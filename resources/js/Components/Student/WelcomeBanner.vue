@@ -7,6 +7,9 @@ const props = withDefaults(
     studentName: string
     avatarUrl?: string | null
     studentId?: number | string
+    major?: string
+    majorEn?: string
+    personalizedGreeting?: string
     academicTerm?: string
     academicTermKm?: string
     unreadAnnouncementsCount?: number
@@ -21,6 +24,9 @@ const props = withDefaults(
   {
     avatarUrl: null,
     studentId: undefined,
+    major: '',
+    majorEn: '',
+    personalizedGreeting: '',
     academicTerm: '',
     academicTermKm: '',
     unreadAnnouncementsCount: 0,
@@ -130,14 +136,32 @@ const handleOpenAnnouncements = () => {
         </div>
 
         <!-- Greeting Headings -->
-        <div class="min-w-0 space-y-0.5">
-          <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-300 leading-snug">
-            {{ greetingTitle }}
+        <div class="min-w-0 space-y-1">
+          <p class="text-xs sm:text-sm font-semibold text-[#7045F5] dark:text-purple-300 leading-snug">
+            {{ personalizedGreeting || greetingTitle }}
           </p>
-          <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 leading-snug">
-            <span class="truncate">{{ safeName }}!</span>
-            <span class="shrink-0 text-xl sm:text-2xl" aria-hidden="true">👋</span>
-          </h1>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 leading-snug">
+              <span class="truncate">{{ safeName }}!</span>
+              <span class="shrink-0 text-xl sm:text-2xl" aria-hidden="true">👋</span>
+            </h1>
+
+            <!-- Student ID & Major Badges -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span
+                v-if="studentId"
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100/80 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40"
+              >
+                ID: {{ studentId }}
+              </span>
+              <span
+                v-if="major || majorEn"
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100/80 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/40"
+              >
+                🎓 {{ currentLang === 'km' ? (major || majorEn) : (majorEn || major) }}
+              </span>
+            </div>
+          </div>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium line-clamp-1 pt-0.5">
             {{ motivationalText }}
           </p>

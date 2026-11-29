@@ -50,13 +50,20 @@ class DashboardController extends Controller
 
                 // 1. Academic Term & Welcome Banner Profile from DB
                 $academicTerm = $this->resolveActiveAcademicTerm();
+                $greetingData = $this->resolvePersonalizedKhmerGreeting($user);
                 $studentProfile = [
-                    'id'         => $user->id,
-                    'name'       => $user->name,
-                    'name_kh'    => $user->name_kh ?: $user->name,
-                    'email'      => $user->email,
-                    'avatar'     => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
-                    'avatar_url' => $user->avatar_url,
+                    'id'           => $user->id,
+                    'student_id'   => $user->student_code ?: ('SPI-' . str_pad($user->id, 5, '0', STR_PAD_LEFT)),
+                    'major'        => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា (IT)'),
+                    'major_en'     => $user->major?->name ?: 'Information Technology',
+                    'greeting_kh'  => $greetingData['personalized'],
+                    'greeting_en'  => $greetingData['personalized_en'],
+                    'time_greeting'=> $greetingData['time_greeting'],
+                    'name'         => $user->name,
+                    'name_kh'      => $user->name_kh ?: $user->name,
+                    'email'        => $user->email,
+                    'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
+                    'avatar_url'   => $user->avatar_url,
                 ];
 
                 // 2. Real Enrollments & Course Progress from DB
@@ -150,7 +157,7 @@ class DashboardController extends Controller
 
                 // 9. AI Recommendations strictly from `ai_recommendations` DB table
                 try {
-                    $aiRecommendationsData = $this->buildAiRecommendations($user);
+                    $aiRecommendationsData = $this->buildAiRecommendations($user, $continueCourseData, $enrollments);
                 } catch (\Throwable $e) {
                     $aiRecommendationsData = [];
                 }
@@ -233,14 +240,21 @@ class DashboardController extends Controller
                 'user_id'   => $user->id,
             ]);
 
+            $fallbackGreeting = $this->resolvePersonalizedKhmerGreeting($user);
             return Inertia::render('Student/Dashboard', [
                 'studentProfile'           => [
-                    'id'         => $user->id,
-                    'name'       => $user->name,
-                    'name_kh'    => $user->name_kh ?: $user->name,
-                    'email'      => $user->email,
-                    'avatar'     => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
-                    'avatar_url' => $user->avatar_url,
+                    'id'           => $user->id,
+                    'student_id'   => $user->student_code ?: ('SPI-' . str_pad($user->id, 5, '0', STR_PAD_LEFT)),
+                    'major'        => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា (IT)'),
+                    'major_en'     => $user->major?->name ?: 'Information Technology',
+                    'greeting_kh'  => $fallbackGreeting['personalized'],
+                    'greeting_en'  => $fallbackGreeting['personalized_en'],
+                    'time_greeting'=> $fallbackGreeting['time_greeting'],
+                    'name'         => $user->name,
+                    'name_kh'      => $user->name_kh ?: $user->name,
+                    'email'        => $user->email,
+                    'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
+                    'avatar_url'   => $user->avatar_url,
                 ],
                 'academicTerm'             => ['en' => 'Semester 1 • Academic Year 2026-2027', 'km' => 'ឆមាសទី ១ • ឆ្នាំសិក្សា ២០២៦-២០២៧'],
                 'announcements'            => [],
@@ -755,24 +769,56 @@ class DashboardController extends Controller
         ];
     }
 
+    protected function resolvePersonalizedKhmerGreeting(User $user): array
+    {
+        $now = now(DashboardAnalyticsService::TIMEZONE);
+        $hour = (int) $now->format('H');
+
+        if ($hour >= 5 && $hour < 12) {
+            $timeGreeting = 'អរុណសួស្តី'; // Good morning
+            $timeGreetingEn = 'Good morning';
+        } elseif ($hour >= 12 && $hour < 17) {
+            $timeGreeting = 'ទិវាសួស្តី'; // Good afternoon
+            $timeGreetingEn = 'Good afternoon';
+        } elseif ($hour >= 17 && $hour < 21) {
+            $timeGreeting = 'សាយណ្ហសួស្តី'; // Good evening
+            $timeGreetingEn = 'Good evening';
+        } else {
+            $timeGreeting = 'រាត្រីសួស្តី'; // Good night
+            $timeGreetingEn = 'Good night';
+        }
+
+        $name = $user->name_kh ?: $user->name;
+
+        return [
+            'time_greeting'    => $timeGreeting,
+            'time_greeting_en' => $timeGreetingEn,
+            'title'            => "សូមស្វាគមន៍មកកាន់ SPI E-Learning,",
+            'title_en'         => "Welcome to SPI E-Learning,",
+            'personalized'     => "{$timeGreeting}, {$name}!",
+            'personalized_en'  => "{$timeGreetingEn}, {$user->name}!",
+        ];
+    }
+
     protected function buildRecentActivities(User $user): array
     {
         $recentActivitiesList = [];
 
         try {
+            // 1. Recently opened lessons
             $recentLessons = LessonProgress::where('user_id', $user->id)
                 ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'updated_at'])
                 ->with(['lesson:id,course_id,title,kh_title', 'lesson.course:id,title,title_kh'])
                 ->latest('updated_at')
-                ->take(3)
+                ->take(4)
                 ->get();
 
             foreach ($recentLessons as $lp) {
                 if ($lp->lesson && $lp->lesson->course) {
                     $recentActivitiesList[] = [
                         'id'          => 'lp-' . $lp->id,
-                        'type'        => 'play',
-                        'iconBg'      => 'bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/30',
+                        'type'        => 'lesson',
+                        'iconBg'      => 'bg-purple-100 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300',
                         'title'       => $lp->lesson->title,
                         'title_km'    => $lp->lesson->kh_title ?: $lp->lesson->title,
                         'course'      => $lp->lesson->course->title,
@@ -787,11 +833,12 @@ class DashboardController extends Controller
                 }
             }
 
+            // 2. Recent quiz attempts
             $recentQuizzes = QuizAttempt::where('user_id', $user->id)
                 ->select(['id', 'user_id', 'quiz_id', 'score', 'passed', 'submitted_at'])
                 ->with(['quiz:id,course_id,title', 'quiz.course:id,title,title_kh'])
                 ->latest('submitted_at')
-                ->take(2)
+                ->take(3)
                 ->get();
 
             foreach ($recentQuizzes as $qa) {
@@ -799,8 +846,8 @@ class DashboardController extends Controller
                     $scorePct = round((float) ($qa->score ?? 0));
                     $recentActivitiesList[] = [
                         'id'          => 'qa-' . $qa->id,
-                        'type'        => 'check',
-                        'iconBg'      => 'bg-emerald-600/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
+                        'type'        => 'quiz',
+                        'iconBg'      => 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300',
                         'title'       => $qa->quiz->title . ' (' . $scorePct . '%)',
                         'title_km'    => $qa->quiz->title . ' (ពិន្ទុ ' . $scorePct . '%)',
                         'course'      => $qa->quiz->course->title,
@@ -815,8 +862,37 @@ class DashboardController extends Controller
                 }
             }
 
+            // 3. Recent assignment submissions
+            if (Schema::hasTable('assignment_submissions')) {
+                $recentAssignments = AssignmentSubmission::where('user_id', $user->id)
+                    ->select(['id', 'user_id', 'course_id', 'title', 'score', 'status', 'submitted_at', 'updated_at'])
+                    ->with('course:id,title,title_kh')
+                    ->latest('submitted_at')
+                    ->take(3)
+                    ->get();
+
+                foreach ($recentAssignments as $as) {
+                    $asScore = $as->score !== null ? (int) $as->score : null;
+                    $recentActivitiesList[] = [
+                        'id'          => 'as-' . $as->id,
+                        'type'        => 'assignment',
+                        'iconBg'      => 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300',
+                        'title'       => $as->title ?: 'Assignment Submission',
+                        'title_km'    => $as->title ?: 'កិច្ចការបានបញ្ជូន',
+                        'course'      => $as->course?->title ?? 'Course',
+                        'course_km'   => $as->course?->title_kh ?: ($as->course?->title ?? 'វគ្គសិក្សា'),
+                        'time'        => $as->submitted_at ? Carbon::parse($as->submitted_at)->diffForHumans() : ($as->updated_at ? $as->updated_at->diffForHumans() : 'Recently'),
+                        'href'        => '/student/assignments',
+                        'timestamp'   => $as->submitted_at ? Carbon::parse($as->submitted_at)->timestamp : ($as->updated_at ? $as->updated_at->timestamp : 0),
+                        'progress'    => $asScore !== null ? $asScore : 100,
+                        'category'    => 'Assignment',
+                        'category_km' => 'កិច្ចការ',
+                    ];
+                }
+            }
+
             usort($recentActivitiesList, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
-            $recentActivitiesList = array_slice($recentActivitiesList, 0, 3);
+            $recentActivitiesList = array_slice($recentActivitiesList, 0, 6);
         } catch (\Throwable $e) {
             $recentActivitiesList = [];
         }
@@ -839,31 +915,37 @@ class DashboardController extends Controller
                     ->where('due_at', '>=', now())
                     ->with('course:id,title,title_kh')
                     ->orderBy('due_at')
-                    ->take(3)
+                    ->take(4)
                     ->get();
 
                 foreach ($deadlines as $d) {
                     $dueAt = $d->due_at ? Carbon::parse($d->due_at)->timezone(DashboardAnalyticsService::TIMEZONE) : null;
+                    $diffHours = $dueAt ? now(DashboardAnalyticsService::TIMEZONE)->diffInHours($dueAt, false) : 999;
+                    $status = $diffHours <= 24 ? 'urgent' : ($diffHours <= 72 ? 'due_soon' : 'upcoming');
+                    $statusKm = $diffHours <= 24 ? 'ជិតផុតកំណត់' : ($diffHours <= 72 ? 'ជិតដល់ពេល' : 'ខាងមុខ');
+
                     $events[] = [
-                        'id'        => 'dl-' . $d->id,
-                        'type'      => $d->deadline_type === 'quiz' ? 'quiz' : 'assignment',
-                        'title'     => $d->title,
-                        'title_km'  => $d->title,
-                        'course'    => $d->course?->title ?? 'Course',
-                        'course_km' => $d->course?->title_kh ?: ($d->course?->title ?? 'វគ្គសិក្សា'),
-                        'date'      => $dueAt ? $dueAt->format('M d, Y') : '',
-                        'time'      => $dueAt ? $dueAt->format('h:i A') : '',
-                        'href'      => '/student/assignments',
+                        'id'         => 'dl-' . $d->id,
+                        'type'       => $d->deadline_type === 'quiz' ? 'quiz' : 'assignment',
+                        'title'      => $d->title,
+                        'title_km'   => $d->title,
+                        'course'     => $d->course?->title ?? 'Course',
+                        'course_km'  => $d->course?->title_kh ?: ($d->course?->title ?? 'វគ្គសិក្សា'),
+                        'date'       => $dueAt ? $dueAt->format('M d, Y') : '',
+                        'time'       => $dueAt ? $dueAt->format('h:i A') : '',
+                        'status'     => $status,
+                        'status_km'  => $statusKm,
+                        'href'       => $d->deadline_type === 'quiz' ? '/student/quizzes/practice' : '/student/assignments',
                     ];
                 }
             }
 
-            if (count($events) < 3 && Schema::hasTable('quizzes')) {
+            if (count($events) < 4 && Schema::hasTable('quizzes')) {
                 $quizzes = Quiz::whereIn('course_id', $activeCourseIds)
-                    ->select(['id', 'course_id', 'title', 'time_limit_minutes'])
+                    ->select(['id', 'course_id', 'title', 'time_limit_minutes', 'created_at'])
                     ->with('course:id,title,title_kh')
                     ->latest('id')
-                    ->take(3 - count($events))
+                    ->take(4 - count($events))
                     ->get();
 
                 foreach ($quizzes as $q) {
@@ -880,6 +962,8 @@ class DashboardController extends Controller
                         'course_km' => $q->course?->title_kh ?: ($q->course?->title ?? 'វគ្គសិក្សា'),
                         'date'      => $refDate->format('M d, Y'),
                         'time'      => $durationMins . ' mins',
+                        'status'    => 'upcoming',
+                        'status_km' => 'ខាងមុខ',
                         'href'      => '/student/quizzes/practice',
                     ];
                 }
@@ -933,37 +1017,154 @@ class DashboardController extends Controller
         ];
     }
 
-    protected function buildAiRecommendations(User $user): array
+    protected function buildAiRecommendations(
+        User $user,
+        ?array $continueCourse = null,
+        ?Collection $enrollments = null
+    ): array
     {
+        $items = [];
+        $seen = [];
+
         try {
-            if (!Schema::hasTable('ai_recommendations')) {
-                return [];
-            }
+            if (Schema::hasTable('ai_recommendations')) {
+                $rows = AiRecommendation::where('user_id', $user->id)
+                    ->where('is_dismissed', false)
+                    ->with(['lesson:id,course_id,title,kh_title', 'lesson.course:id,title,title_kh'])
+                    ->latest('id')
+                    ->take(4)
+                    ->get();
 
-            $rows = AiRecommendation::where('user_id', $user->id)
-                ->where('is_dismissed', false)
-                ->with(['lesson:id,course_id,title,kh_title', 'lesson.course:id,title,title_kh'])
-                ->latest('id')
-                ->get();
-
-            $seen = [];
-            $items = [];
-            foreach ($rows as $rec) {
-                $dedupeKey = $rec->type . '|' . trim((string) $rec->reason);
-                if (isset($seen[$dedupeKey])) {
-                    continue;
-                }
-                $seen[$dedupeKey] = true;
-                $items[] = $this->formatAiRecommendation($rec);
-                if (count($items) >= 4) {
-                    break;
+                foreach ($rows as $rec) {
+                    $formatted = $this->formatAiRecommendation($rec);
+                    $items[] = $formatted;
+                    $seen[$formatted['type']] = true;
                 }
             }
-
-            return $items;
         } catch (\Throwable $e) {
-            return [];
+            // fallback
         }
+
+        // 1. Next Recommended Lesson
+        if (!isset($seen['next_lesson']) && !isset($seen['next_module']) && !isset($seen['resume'])) {
+            if (!empty($continueCourse) && !empty($continueCourse['title'])) {
+                $lessonTitle = $continueCourse['lastLesson_kh'] ?? $continueCourse['lastLesson'] ?? 'មេរៀនបន្ទាប់';
+                $courseTitle = $continueCourse['title_kh'] ?? $continueCourse['title'] ?? 'វគ្គសិក្សា';
+                $items[] = [
+                    'id'             => 'rec-next-lesson',
+                    'type'           => 'next_lesson',
+                    'title'          => "Next Lesson: {$lessonTitle}",
+                    'title_km'       => "មេរៀនណែនាំបន្ទាប់៖ {$lessonTitle}",
+                    'badge'          => 'Next Lesson',
+                    'badge_km'       => 'មេរៀនបន្ទាប់',
+                    'desc'           => "Based on your active progress in {$courseTitle}, continue with this lesson.",
+                    'desc_km'        => "ផ្អែកលើវឌ្ឍនភាពសិក្សារបស់អ្នកក្នុង «{$courseTitle}» សូមបន្តមេរៀននេះដើម្បីសម្រេចគោលដៅ។",
+                    'actionLabel'    => 'Resume Lesson',
+                    'actionLabel_km' => 'បន្តមេរៀន',
+                    'actionHref'     => $continueCourse['href'] ?? '/student/my-courses/current',
+                ];
+                $seen['next_lesson'] = true;
+            }
+        }
+
+        // 2. Weak Learning Topics
+        if (!isset($seen['weak_topic']) && !isset($seen['remedial'])) {
+            try {
+                $lowAttempt = QuizAttempt::where('user_id', $user->id)
+                    ->where('score', '<', 80)
+                    ->with(['quiz:id,course_id,title', 'quiz.course:id,title,title_kh'])
+                    ->latest('submitted_at')
+                    ->first();
+
+                if ($lowAttempt && $lowAttempt->quiz) {
+                    $qTitle = $lowAttempt->quiz->title;
+                    $score = round((float) $lowAttempt->score);
+                    $items[] = [
+                        'id'             => 'rec-weak-topic',
+                        'type'           => 'weak_topic',
+                        'title'          => "Strengthen: {$qTitle}",
+                        'title_km'       => "ចំណុចត្រូវពង្រឹង៖ {$qTitle}",
+                        'badge'          => 'Weak Topic',
+                        'badge_km'       => 'ចំណុចខ្សោយ',
+                        'desc'           => "Scored {$score}% on {$qTitle}. AI recommends an extra practice drill.",
+                        'desc_km'        => "ពិន្ទុរបស់អ្នកលើ «{$qTitle}» គឺ {$score}%។ AI ណែនាំឱ្យអនុវត្តលំហាត់ឡើងវិញ។",
+                        'actionLabel'    => 'Practice Drill',
+                        'actionLabel_km' => 'អនុវត្តលំហាត់',
+                        'actionHref'     => '/student/quizzes/practice',
+                    ];
+                    $seen['weak_topic'] = true;
+                }
+            } catch (\Throwable $e) {}
+
+            if (!isset($seen['weak_topic'])) {
+                $items[] = [
+                    'id'             => 'rec-weak-topic-default',
+                    'type'           => 'weak_topic',
+                    'title'          => 'Practice & Reinforce Knowledge',
+                    'title_km'       => 'ពង្រឹងចំណេះដឹងតាមរយៈ Quiz',
+                    'badge'          => 'Practice Drill',
+                    'badge_km'       => 'លំហាត់អនុវត្ត',
+                    'desc'           => 'Complete interactive quizzes to identify and strengthen your weak topics.',
+                    'desc_km'        => 'អនុវត្តកម្រងសំណួរដើម្បីវាយតម្លៃ និងពង្រឹងចំណុចខ្វះខាតរបស់អ្នក។',
+                    'actionLabel'    => 'Start Practice',
+                    'actionLabel_km' => 'ចាប់ផ្តើមអនុវត្ត',
+                    'actionHref'     => '/student/quizzes/practice',
+                ];
+                $seen['weak_topic'] = true;
+            }
+        }
+
+        // 3. Recommended Learning Materials
+        if (!isset($seen['material']) && !isset($seen['review'])) {
+            try {
+                $activeCourseIds = $enrollments ? $enrollments->pluck('course_id')->filter()->all() : [];
+                $material = null;
+                if (!empty($activeCourseIds) && Schema::hasTable('course_materials')) {
+                    $material = CourseMaterial::whereIn('course_id', $activeCourseIds)
+                        ->with('course:id,title,title_kh')
+                        ->latest('id')
+                        ->first();
+                }
+
+                if ($material) {
+                    $matTitle = $material->title ?: 'Course Slides & Guide';
+                    $matCourse = $material->course?->title_kh ?: ($material->course?->title ?? 'វគ្គសិក្សា');
+                    $items[] = [
+                        'id'             => 'rec-material-' . $material->id,
+                        'type'           => 'material',
+                        'title'          => "Material: {$matTitle}",
+                        'title_km'       => "ឯកសារជំនួយ៖ {$matTitle}",
+                        'badge'          => 'Course Material',
+                        'badge_km'       => 'ឯកសារមេរៀន',
+                        'desc'           => "Key study resources and slides available for {$matCourse}.",
+                        'desc_km'        => "ឯកសារស្លាយ និងសៀវភៅជំនួយស្មារតីសម្រាប់ «{$matCourse}»។",
+                        'actionLabel'    => 'View Material',
+                        'actionLabel_km' => 'មើលឯកសារ',
+                        'actionHref'     => '/student/materials',
+                    ];
+                    $seen['material'] = true;
+                }
+            } catch (\Throwable $e) {}
+
+            if (!isset($seen['material'])) {
+                $items[] = [
+                    'id'             => 'rec-material-default',
+                    'type'           => 'material',
+                    'title'          => 'Recommended Learning Resources',
+                    'title_km'       => 'ឯកសារជំនួយការសិក្សាដែលណែនាំ',
+                    'badge'          => 'Resources',
+                    'badge_km'       => 'ឯកសារជំនួយ',
+                    'desc'           => 'Review lecture slides and reference guides to prepare for assessments.',
+                    'desc_km'        => 'ពិនិត្យឯកសារ និងស្លាយមេរៀនសំខាន់ៗ ដើម្បីត្រៀមខ្លួនសម្រាប់ការប្រឡង។',
+                    'actionLabel'    => 'Browse Materials',
+                    'actionLabel_km' => 'មើលឯកសារ',
+                    'actionHref'     => '/student/materials',
+                ];
+                $seen['material'] = true;
+            }
+        }
+
+        return array_slice($items, 0, 3);
     }
 
     protected function formatAiRecommendation(AiRecommendation $rec): array
