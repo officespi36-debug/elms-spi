@@ -10,6 +10,9 @@ class StudentQuestion extends Model
     use HasFactory;
 
     protected $fillable = [
+        'student_id',
+        'course_id',
+        'lesson_id',
         'question_code',
         'question_text',
         'course_name',
@@ -23,6 +26,7 @@ class StudentQuestion extends Model
         'ai_draft_answer',
         'ai_confidence',
         'final_answer',
+        'attachment_url',
         'answered_by',
         'helpful_votes',
         'is_faq',
@@ -45,5 +49,10 @@ class StudentQuestion extends Model
         return $this->belongsTo(User::class, 'student_id')->withDefault([
             'name' => $this->student_name ?? 'Student'
         ]);
+    }
+
+    public function lesson()
+    {
+        return $this->belongsTo(Lesson::class, 'lesson_id');
     }
 }

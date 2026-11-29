@@ -759,9 +759,20 @@ const upcomingEvents = computed(() => {
                   :alt="continueCourseData.title"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm flex items-center gap-1.5 bg-emerald-500 text-white">
-                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                  <span>{{ continueCourseData.progress === 100 ? 'បានបញ្ចប់' : 'កំពុងសិក្សា' }}</span>
+                <span
+                  class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm flex items-center gap-1.5"
+                  :class="continueCourseData.progress === 100 ? 'bg-emerald-500 text-white' : 'bg-blue-600 text-white'"
+                >
+                  <template v-if="continueCourseData.progress === 100">
+                    <svg class="w-3 h-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>{{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }}</span>
+                  </template>
+                  <template v-else>
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                    <span>{{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }}</span>
+                  </template>
                 </span>
               </Link>
 
@@ -901,7 +912,7 @@ const upcomingEvents = computed(() => {
               <Link
                 v-for="c in filteredCourses"
                 :key="c.id"
-                :href="c.continue_url || c.href"
+                :href="c.status === 'completed' ? (c.overview_url || c.continue_url || c.href) : (c.continue_url || c.href)"
                 class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
               >
                 <!-- 16:9 Thumbnail Cover -->
@@ -914,10 +925,18 @@ const upcomingEvents = computed(() => {
                   <!-- Status Pill Badge top-left -->
                   <span
                     class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm flex items-center gap-1.5"
-                    :class="c.progress === 100 ? 'bg-emerald-500 text-white' : 'bg-emerald-500 text-white'"
+                    :class="c.progress === 100 ? 'bg-emerald-500 text-white' : 'bg-blue-600 text-white'"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                    <span>{{ c.progress === 100 ? 'បានបញ្ចប់' : 'កំពុងសិក្សា' }}</span>
+                    <template v-if="c.progress === 100">
+                      <svg class="w-3 h-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      <span>{{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }}</span>
+                    </template>
+                    <template v-else>
+                      <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                      <span>{{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }}</span>
+                    </template>
                   </span>
                 </div>
 

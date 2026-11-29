@@ -711,6 +711,15 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/course-discussions', [Student\DiscussionController::class, 'courseDiscussions'])->name('course-discussions');
             Route::get('/faq', [Student\DiscussionController::class, 'faq'])->name('faq');
             Route::get('/tickets', [Student\DiscussionController::class, 'tickets'])->name('tickets');
+
+            // Write actions (questions, threads, replies, tickets)
+            Route::post('/questions', [Student\DiscussionController::class, 'storeQuestion'])->middleware('throttle:10,1')->name('questions.store');
+            Route::post('/questions/{question}/helpful', [Student\DiscussionController::class, 'voteHelpful'])->middleware('throttle:30,1')->name('questions.helpful');
+            Route::post('/threads', [Student\DiscussionController::class, 'storeThread'])->middleware('throttle:10,1')->name('threads.store');
+            Route::post('/threads/{thread}/comments', [Student\DiscussionController::class, 'storeComment'])->middleware('throttle:20,1')->name('threads.comments.store');
+            Route::post('/threads/{thread}/like', [Student\DiscussionController::class, 'likeThread'])->middleware('throttle:30,1')->name('threads.like');
+            Route::post('/tickets', [Student\DiscussionController::class, 'storeTicket'])->middleware('throttle:5,1')->name('tickets.store');
+            Route::post('/tickets/{ticket}/reply', [Student\DiscussionController::class, 'replyTicket'])->middleware('throttle:20,1')->name('tickets.reply');
         });
 
         Route::get('/notifications', [Student\NotificationController::class, 'index'])->name('notifications');

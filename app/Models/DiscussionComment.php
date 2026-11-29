@@ -11,6 +11,7 @@ class DiscussionComment extends Model
 
     protected $fillable = [
         'thread_id',
+        'user_id',
         'author_name',
         'author_role',
         'content',
@@ -24,4 +25,14 @@ class DiscussionComment extends Model
         'is_best_answer' => 'boolean',
         'is_teacher_answer' => 'boolean',
     ];
+
+    public function thread()
+    {
+        return $this->belongsTo(DiscussionThread::class, 'thread_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 }

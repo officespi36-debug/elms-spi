@@ -28,6 +28,7 @@ class SupportTicket extends Model
     use HasFactory;
 
     protected $fillable = [
+        'student_id',
         'ticket_code',
         'student_name',
         'student_email',
@@ -38,6 +39,7 @@ class SupportTicket extends Model
         'sla_time_left',
         'is_overdue',
         'status',
+        'resolved_at',
         'message',
         'evidence_url',
         'timeline',
@@ -46,5 +48,11 @@ class SupportTicket extends Model
     protected $casts = [
         'is_overdue' => 'boolean',
         'timeline' => 'array',
+        'resolved_at' => 'datetime',
     ];
+
+    public function student()
+    {
+        return $this->belongsTo(User::class, 'student_id');
+    }
 }

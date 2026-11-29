@@ -525,6 +525,27 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Calendar & Schedule' }
     ]
   }
+  if (url.startsWith('/student/discussions')) {
+    const tabParam = (url.split('?')[1] ?? '')
+      .split('&')
+      .map(pair => pair.split('='))
+      .find(([key]) => key === 'tab')?.[1]
+
+    const tabLabels: Record<string, string> = {
+      'ask': 'Ask a Question',
+      'my-questions': 'My Questions',
+      'course-discussions': 'Course Discussions',
+      'discussions': 'Course Discussions',
+      'faq': 'Course FAQ',
+      'tickets': 'Support Tickets',
+    }
+
+    return [
+      { label: 'Dashboard', href: '/student/dashboard' },
+      { label: 'Discussion & Support' },
+      { label: tabLabels[tabParam ?? 'ask'] ?? 'Ask a Question' }
+    ]
+  }
   if (url.startsWith('/student/profile')) {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
@@ -575,6 +596,12 @@ const breadcrumbTranslations: Record<string, { km: string; en: string }> = {
   'Upcoming Quizzes': { km: 'កាលបរិច្ឆេទប្រឡង Quiz', en: 'Upcoming Quizzes' },
   'Assignments Due': { km: 'ថ្ងៃកំណត់កិច្ចការផ្ទះ', en: 'Assignments Due' },
   'Academic Events': { km: 'ព្រឹត្តិការណ៍សិក្សាធិការ', en: 'Academic Events' },
+  'Discussion & Support': { km: 'ពិភាក្សា & ជំនួយ', en: 'Discussion & Support' },
+  'Ask a Question': { km: 'សួរសំណួរ', en: 'Ask a Question' },
+  'My Questions': { km: 'សំណួររបស់ខ្ញុំ', en: 'My Questions' },
+  'Course Discussions': { km: 'ពិភាក្សាតាមវគ្គសិក្សា', en: 'Course Discussions' },
+  'Course FAQ': { km: 'សំណួរចម្លើយវគ្គសិក្សា', en: 'Course FAQ' },
+  'Support Tickets': { km: 'សំបុត្រជំនួយ', en: 'Support Tickets' },
   'Profile & Settings': { km: 'គណនី & ការកំណត់', en: 'Profile & Settings' },
 }
 
@@ -1064,6 +1091,21 @@ const studentNav: NavItem[] = [
       { name: 'Upcoming Quizzes', khName: 'កាលបរិច្ឆេទប្រឡង Quiz', href: '/student/calendar/upcoming-quiz', iconUrl: '/images/nav/quiz.svg' },
       { name: 'Assignments Due', khName: 'ថ្ងៃកំណត់កិច្ចការផ្ទះ', href: '/student/calendar/assignment-due', iconUrl: '/images/nav/analytics.svg' },
       { name: 'Academic Events', khName: 'ព្រឹត្តិការណ៍សិក្សាធិការ', href: '/student/calendar/academic-events', iconUrl: '/images/nav/sub/semesters.svg' },
+    ]
+  },
+  {
+    key: 'discussions',
+    name: 'Discussion & Support',
+    khName: 'ពិភាក្សា & ជំនួយ',
+    iconUrl: '/images/nav/sub/overview.svg',
+    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+    badge: { text: 'Q&A', colorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+    children: [
+      { name: 'Ask a Question', khName: 'សួរសំណួរ', href: '/student/discussions?tab=ask' },
+      { name: 'My Questions', khName: 'សំណួររបស់ខ្ញុំ', href: '/student/discussions?tab=my-questions' },
+      { name: 'Course Discussions', khName: 'ពិភាក្សាតាមវគ្គសិក្សា', href: '/student/discussions?tab=course-discussions' },
+      { name: 'Course FAQ', khName: 'សំណួរចម្លើយវគ្គសិក្សា', href: '/student/discussions?tab=faq' },
+      { name: 'Support Tickets', khName: 'សំបុត្រជំនួយ', href: '/student/discussions?tab=tickets' },
     ]
   },
   {
