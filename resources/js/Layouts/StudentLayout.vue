@@ -1309,16 +1309,7 @@ onMounted(() => {
     '/student/certificates/my-certificates',
   ]
 
-  setTimeout(() => {
-    Object.keys(expandedModules.value).forEach(k => {
-      if (expandedModules.value[k]) {
-        prefetchModuleChildren(k)
-      }
-    })
-    coreStudentRoutes.forEach((routeHref, idx) => {
-      setTimeout(() => prefetchRoute(routeHref), 120 + idx * 90)
-    })
-  }, 100)
+  // Routes are prefetched on user hover via Inertia's prefetch="hover" on Link components
 })
 
 onUnmounted(() => {
