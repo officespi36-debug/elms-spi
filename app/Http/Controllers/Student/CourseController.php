@@ -493,20 +493,23 @@ class CourseController extends Controller
             try {
                 $studyDailySeconds = (int) StudyDaily::where('user_id', $user->id)->sum('seconds');
                 $lpSeconds = (int) LessonProgress::where('user_id', $user->id)->sum('seconds_watched');
-                $totalStudySeconds = max($studyDailySeconds, $lpSeconds);
-                if ($totalStudySeconds === 0) {
-                    $analyticsService = app(DashboardAnalyticsService::class);
-                    $win30 = $analyticsService->getWindowAnalytics($user, 30);
-                    $totalStudySeconds = (int) ($win30['totalSeconds'] ?? 0);
-                }
+                $analyticsService = app(DashboardAnalyticsService::class);
+                $win30 = $analyticsService->getWindowAnalytics($user, 30);
+                $analyticsSeconds = (int) ($win30['totalSeconds'] ?? 0);
+                $totalStudySeconds = max($studyDailySeconds, $lpSeconds, $analyticsSeconds);
             } catch (\Throwable $e) {
                 $totalStudySeconds = 0;
             }
 
             $studyHours = (int) floor($totalStudySeconds / 3600);
             $studyMinutes = (int) floor(($totalStudySeconds % 3600) / 60);
-            $studyTimeDisplay = $studyHours > 0 ? "{$studyHours}h " . str_pad((string)$studyMinutes, 2, '0', STR_PAD_LEFT) . "m" : "{$studyMinutes}m";
-            $studyTimeDisplayKh = $studyHours > 0 ? "{$studyHours} ម៉ោង {$studyMinutes} នាទី" : "{$studyMinutes} នាទី";
+            if ($studyHours > 0) {
+                $studyTimeDisplay = $studyMinutes > 0 ? "{$studyHours}h {$studyMinutes}m" : "{$studyHours}h";
+                $studyTimeDisplayKh = $studyMinutes > 0 ? "{$studyHours} ម៉ោង {$studyMinutes} នាទី" : "{$studyHours} ម៉ោង";
+            } else {
+                $studyTimeDisplay = "{$studyMinutes}m";
+                $studyTimeDisplayKh = "{$studyMinutes} នាទី";
+            }
 
             $stats = [
                 'total_courses'        => $totalCourses,

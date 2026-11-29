@@ -38,7 +38,7 @@
             }
 
             try {
-                var currentDeployBuild = 'v_20261129_student_dashboard_high_performance_v54';
+                var currentDeployBuild = 'v_20261129_student_current_courses_premium_v55';
                 if (localStorage.getItem('spi_app_deploy') !== currentDeployBuild) {
                     localStorage.setItem('spi_app_deploy', currentDeployBuild);
                     if ('caches' in window) {

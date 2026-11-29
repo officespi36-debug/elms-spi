@@ -383,34 +383,13 @@ const retryLoading = () => {
           </div>
         </div>
 
-        <!-- Right Side: Action Buttons & Academic Illustration -->
-        <div class="flex items-center gap-4 z-10">
-          <div class="hidden sm:flex items-center gap-2.5">
-            <Link
-              href="/student/browse"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#7045F5] hover:bg-[#5f35e0] text-white font-bold text-xs shadow-md shadow-[#7045F5]/25 hover:shadow-lg transition-all"
-            >
-              <Sparkles class="w-3.5 h-3.5" />
-              <span>{{ isKm ? 'ស្វែងរកវគ្គសិក្សា' : 'Explore Courses' }}</span>
-            </Link>
-
-            <Link
-              href="/student/ai/tutor"
-              class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-800/50 text-[#7045F5] dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/40 font-bold text-xs shadow-xs transition-all"
-            >
-              <Sparkles class="w-3.5 h-3.5 text-amber-500" />
-              <span>{{ isKm ? 'ការណែនាំពី AI' : 'AI Learning' }}</span>
-            </Link>
-          </div>
-
-          <!-- Academic Illustration (Books, Cap, Building) -->
-          <div class="hidden md:block shrink-0 h-24 sm:h-28 w-44 sm:w-56 relative z-0 opacity-95 pointer-events-none">
-            <img
-              :src="'/images/dashboard/academic-books-banner.svg'"
-              alt="Academic Stack"
-              class="w-full h-full object-contain object-right"
-            />
-          </div>
+        <!-- Academic Illustration (Books, Cap, Building) matching Reference Image -->
+        <div class="shrink-0 h-20 sm:h-24 md:h-28 w-44 sm:w-56 md:w-64 relative z-0 opacity-95 pointer-events-none">
+          <img
+            :src="'/images/dashboard/academic-books-banner.svg'"
+            alt="Academic Stack"
+            class="w-full h-full object-contain object-right"
+          />
         </div>
       </section>
 
@@ -436,14 +415,14 @@ const retryLoading = () => {
       <section aria-label="Course Statistics" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <!-- Card 1: វគ្គសិក្សាសរុប (Total Courses) -->
         <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
-          <div class="w-12 h-12 rounded-full bg-purple-100/80 dark:bg-purple-950/50 text-[#7045F5] dark:text-purple-400 flex items-center justify-center shrink-0">
+          <div class="w-12 h-12 rounded-full bg-[#7045F5] text-white flex items-center justify-center shrink-0 shadow-sm">
             <BookCopy class="w-6 h-6" />
           </div>
           <div class="space-y-0.5 min-w-0">
-            <div class="text-2xl sm:text-3xl font-black text-[#7045F5] dark:text-purple-400 leading-none tabular-nums">
+            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {{ totalCoursesCount }}
             </div>
-            <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+            <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
               {{ isKm ? 'វគ្គសិក្សាសរុប' : 'Total Courses' }}
             </div>
             <div class="text-[11px] text-slate-400 font-medium">
@@ -454,14 +433,14 @@ const retryLoading = () => {
 
         <!-- Card 2: កំពុងសិក្សា (In Progress) -->
         <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
-          <div class="w-12 h-12 rounded-full bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <div class="w-12 h-12 rounded-full bg-[#10B981] text-white flex items-center justify-center shrink-0 shadow-sm">
             <Play class="w-6 h-6 fill-current translate-x-0.5" />
           </div>
           <div class="space-y-0.5 min-w-0">
-            <div class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 leading-none tabular-nums">
+            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {{ inProgressCount }}
             </div>
-            <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+            <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
               {{ isKm ? 'កំពុងសិក្សា' : 'In Progress' }}
             </div>
             <div class="text-[11px] text-slate-400 font-medium">
@@ -472,14 +451,14 @@ const retryLoading = () => {
 
         <!-- Card 3: បានបញ្ចប់ (Completed) -->
         <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
-          <div class="w-12 h-12 rounded-full bg-sky-100/80 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 class="w-6 h-6" />
+          <div class="w-12 h-12 rounded-full bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <Check class="w-6 h-6 stroke-[3]" />
           </div>
           <div class="space-y-0.5 min-w-0">
-            <div class="text-2xl sm:text-3xl font-black text-sky-600 dark:text-sky-400 leading-none tabular-nums">
+            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {{ completedCount }}
             </div>
-            <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+            <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
               {{ isKm ? 'បានបញ្ចប់' : 'Completed' }}
             </div>
             <div class="text-[11px] text-slate-400 font-medium">
@@ -490,14 +469,14 @@ const retryLoading = () => {
 
         <!-- Card 4: ម៉ោងសិក្សាសរុប (Total Study Time) -->
         <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
-          <div class="w-12 h-12 rounded-full bg-amber-100/80 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <div class="w-12 h-12 rounded-full bg-[#F59E0B] text-white flex items-center justify-center shrink-0 shadow-sm">
             <Clock class="w-6 h-6" />
           </div>
           <div class="space-y-0.5 min-w-0">
-            <div class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 leading-none tabular-nums">
+            <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {{ studyTimeDisplay }}
             </div>
-            <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+            <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
               {{ isKm ? 'ម៉ោងសិក្សាសរុប' : 'Total Study Time' }}
             </div>
             <div class="text-[11px] text-slate-400 font-medium">
@@ -546,7 +525,7 @@ const retryLoading = () => {
                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
               <div class="absolute inset-0 bg-black/20 flex items-center justify-center">
-                <div class="w-7 h-7 rounded-full bg-[#7045F5]/90 text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                <div class="w-7 h-7 rounded-full bg-white/95 text-[#7045F5] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
                   <Play class="w-3.5 h-3.5 fill-current translate-x-0.5" />
                 </div>
               </div>
@@ -736,7 +715,7 @@ const retryLoading = () => {
               @click="isSortOpen = !isSortOpen; isMajorOpen = false"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium hover:border-[#7045F5]/40 transition-colors cursor-pointer select-none"
             >
-              <ArrowUpDown class="w-3.5 h-3.5 text-slate-500" />
+              <Filter class="w-3.5 h-3.5 text-slate-500" />
               <span>{{ selectedSortLabel }}</span>
               <ChevronDown class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" :class="{ 'rotate-180': isSortOpen }" />
             </button>

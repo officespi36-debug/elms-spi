@@ -70,7 +70,9 @@ const displayTitle = computed(() => {
 
 const displayMajor = computed(() => {
   const kh = props.course.major_kh
-  const en = props.course.major
+  let en = props.course.major
+  if (en === 'Information Technology') en = 'IT'
+  if (en === 'Tourism and Hospitality Management') en = 'Tourism'
   if (kh && en && kh !== en) {
     return `${kh} (${en})`
   }
@@ -167,7 +169,7 @@ const fallbackThumb = computed(() => {
         <button
           type="button"
           @click.stop.prevent="toggleBookmark"
-          class="w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-white/40 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          class="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/60 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] flex items-center justify-center shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer"
           :aria-label="isBookmarked ? 'Remove bookmark' : 'Add bookmark'"
         >
           <Bookmark :class="['w-4 h-4 transition-colors', isBookmarked ? 'fill-[#7045F5] text-[#7045F5]' : '']" />
@@ -257,10 +259,10 @@ const fallbackThumb = computed(() => {
         <template v-if="isCompleted">
           <Link
             :href="course.overview_url"
-            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border-2 border-[#7045F5]/30 hover:border-[#7045F5] text-[#7045F5] dark:text-[#a78bfa] hover:bg-[#7045F5]/5 font-bold text-xs sm:text-sm shadow-xs transition-all duration-200"
+            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border-2 border-[#7045F5]/40 hover:border-[#7045F5] text-[#7045F5] dark:text-[#a78bfa] hover:bg-[#7045F5]/5 font-bold text-xs sm:text-sm shadow-xs transition-all duration-200"
           >
             <Eye class="w-4 h-4 shrink-0" />
-            <span>{{ isKm ? 'មើលវគ្គសិក្សា' : 'View Course' }}</span>
+            <span>{{ isKm ? 'ពិនិត្យវគ្គសិក្សាឡើងវិញ' : 'Review Course' }}</span>
           </Link>
         </template>
 
