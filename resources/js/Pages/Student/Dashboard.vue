@@ -313,14 +313,16 @@ async function loadDashboard() {
   const targetCompleted = Number(activeStats.completedCount ?? 0)
   const targetCerts = Number(activeStats.certificatesCount ?? 0)
   const parsedTime = parseStudyTime(activeStats.learningTime || '0h 0m')
+  const targetHours = Number(activeStats.studyHours ?? parsedTime.hours ?? 0)
+  const targetMinutes = Number(activeStats.studyMinutes ?? parsedTime.minutes ?? 0)
 
   runCountUp({
     enrolled: targetEnrolled,
     inProgress: targetInProgress,
     completed: targetCompleted,
     certificates: targetCerts,
-    studyHours: parsedTime.hours,
-    studyMinutes: parsedTime.minutes,
+    studyHours: targetHours,
+    studyMinutes: targetMinutes,
   })
 }
 
