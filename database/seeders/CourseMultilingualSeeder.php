@@ -91,6 +91,12 @@ class CourseMultilingualSeeder extends Seeder
                 'thumbnail'      => 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=600&q=80',
                 'level'          => 'beginner',
             ],
+            'TOUR-301' => [
+                'title_kh'       => 'ការអនុវត្តគ្រប់គ្រងបដិសណ្ឋារកិច្ច និងសណ្ឋាគារ',
+                'description_kh' => 'ការប្រតិបត្តិការផ្នែកខាងមុខ ការគ្រប់គ្រងគេហដ្ឋាន និងស្តង់ដាសេវាកម្មសណ្ឋាគារលំដាប់អន្តរជាតិ។',
+                'thumbnail'      => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
+                'level'          => 'intermediate',
+            ],
             'CRS-TH-TB101' => [
                 'title_kh'       => 'មូលដ្ឋានគ្រឹះទេសចរណ៍ និងបដិសណ្ឋារកិច្ច',
                 'description_kh' => 'គោលការណ៍សេវាកម្មបដិសណ្ឋារកិច្ច សីលធម៌អេកូទេសចរណ៍ និងការគ្រប់គ្រងទំនាក់ទំនងអតិថិជន។',

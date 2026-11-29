@@ -10,9 +10,13 @@ use App\Models\LessonProgress;
 use App\Models\Major;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\StudentGoal;
+use App\Models\StudyDaily;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class StudentDashboardSeeder extends Seeder
 {
@@ -20,7 +24,7 @@ class StudentDashboardSeeder extends Seeder
     {
         $mjrIT = Major::where('code', 'MJR-IT-001')->first() ?? Major::first();
 
-        // 1. Ensure Target Student Users Exist with Active Status and Proper Passwords
+        // 1. Target Student Users
         $studentsToSeed = [
             [
                 'email'        => 'kosalsensok582@gmail.com',
@@ -39,6 +43,14 @@ class StudentDashboardSeeder extends Seeder
                 'password'     => 'Kosalsensokpk@12pk',
             ],
             [
+                'email'        => 'ounmengly3@gmail.com',
+                'name'         => 'Mengly Khun',
+                'name_kh'      => 'ឃុន ម៉េងលី',
+                'student_code' => 'SPI-2026-369',
+                'phone'        => '012999888',
+                'password'     => 'password',
+            ],
+            [
                 'email'        => 'student@elms.com',
                 'name'         => 'Chan Dara Student',
                 'name_kh'      => 'ចាន់ ដារ៉ា',
@@ -50,12 +62,20 @@ class StudentDashboardSeeder extends Seeder
 
         $targetUsers = [];
         foreach ($studentsToSeed as $data) {
+            $existing = User::where('email', $data['email'])->first();
+            $code = $existing?->student_code;
+            if (!$code) {
+                $code = User::where('student_code', $data['student_code'])->exists()
+                    ? 'SPI-2026-' . rand(600, 999)
+                    : $data['student_code'];
+            }
+
             $user = User::updateOrCreate(['email' => $data['email']], [
                 'name'           => $data['name'],
                 'name_kh'        => $data['name_kh'],
                 'password'       => Hash::make($data['password']),
                 'role'           => 'student',
-                'student_code'   => $data['student_code'],
+                'student_code'   => $code,
                 'phone'          => $data['phone'],
                 'major_id'       => $mjrIT?->id,
                 'academic_year'  => 'Academic Year 2026 – 2027',
@@ -64,37 +84,46 @@ class StudentDashboardSeeder extends Seeder
                 'login_attempts' => 0,
                 'locked_until'   => null,
             ]);
-            $targetUsers[] = $user;
+            $targetUsers[$user->id] = $user;
         }
 
-        // 2. Define the Realistic 9-Course Curriculum Plan
-        // 3 In Progress + 4 Completed + 2 Not Started = 9 Total Courses
+        // Also include any user matching Mengly Khun by name
+        $existingMengly = User::where('name', 'like', '%Mengly%')
+            ->orWhere('name_kh', 'like', '%ម៉េងលី%')
+            ->get();
+        foreach ($existingMengly as $em) {
+            $targetUsers[$em->id] = $em;
+        }
+
+        // 2. Realistic 6-Course Curriculum with Real Database Course Codes
+        // 3 In Progress + 2 Completed + 1 Not Started = 6 Total Courses
         $curriculum = [
-            // In Progress (Active)
+            // In Progress: Web Development (Course 56)
             [
                 'course_code' => 'CRS-IT-WD101',
                 'status'      => 'active',
-                'complete_n'  => 1, // 1 of 6 lessons done (16%), Lesson 2 in-progress
+                'complete_n'  => 1, // 1 of 3 lessons completed, 1 in progress
                 'enrolled_at' => now()->subDays(25),
             ],
+            // In Progress: Plant Science (Course 60)
             [
-                'course_code' => 'CRS-MODERN-482',
+                'course_code' => 'CRS-AG-PS101',
                 'status'      => 'active',
-                'complete_n'  => 1, // 1 of 2 lessons done (50%)
+                'complete_n'  => 1, // 1 of 3 lessons completed
                 'enrolled_at' => now()->subDays(20),
             ],
+            // In Progress: Tourism Basics (Course 58)
             [
-                'course_code' => 'CRS-BUSINE-739',
+                'course_code' => 'CRS-TM-TB101',
                 'status'      => 'active',
-                'complete_n'  => 1, // 1 of 2 lessons done (50%)
+                'complete_n'  => 2, // 2 of 3 lessons completed
                 'enrolled_at' => now()->subDays(15),
             ],
-
-            // Completed (100% with certificates & quiz attempts)
+            // Completed: C Programming (Course 57)
             [
                 'course_code' => 'CRS-IT-CP101',
                 'status'      => 'completed',
-                'complete_n'  => 99, // all lessons done
+                'complete_n'  => 99, // 100% completed
                 'cert_code'   => 'VER-CP101-8982',
                 'cert_num'    => 'CERT-SPI-CP101-001',
                 'grade'       => 'A',
@@ -102,10 +131,11 @@ class StudentDashboardSeeder extends Seeder
                 'quiz_score'  => 92,
                 'enrolled_at' => now()->subDays(60),
             ],
+            // Completed: English Grammar (Course 59)
             [
                 'course_code' => 'CRS-EL-EG101',
                 'status'      => 'completed',
-                'complete_n'  => 99,
+                'complete_n'  => 99, // 100% completed
                 'cert_code'   => 'VER-EG101-7712',
                 'cert_num'    => 'CERT-SPI-EG101-002',
                 'grade'       => 'A',
@@ -113,41 +143,12 @@ class StudentDashboardSeeder extends Seeder
                 'quiz_score'  => 88,
                 'enrolled_at' => now()->subDays(55),
             ],
+            // Not Started / Recently Enrolled: Hotel Management (Course 55)
             [
-                'course_code' => 'CRS-SW-SW101',
-                'status'      => 'completed',
-                'complete_n'  => 99,
-                'cert_code'   => 'VER-SW101-6543',
-                'cert_num'    => 'CERT-SPI-SW101-003',
-                'grade'       => 'B+',
-                'score'       => 85,
-                'quiz_score'  => 85,
-                'enrolled_at' => now()->subDays(50),
-            ],
-            [
-                'course_code' => 'CRS-AG-PS101',
-                'status'      => 'completed',
-                'complete_n'  => 99,
-                'cert_code'   => 'VER-PS101-4321',
-                'cert_num'    => 'CERT-SPI-PS101-004',
-                'grade'       => 'A',
-                'score'       => 92,
-                'quiz_score'  => 90,
-                'enrolled_at' => now()->subDays(45),
-            ],
-
-            // Not Started (Active Enrollment with 0% progress)
-            [
-                'course_code' => 'CRS-SUSTAI-251',
+                'course_code' => 'TOUR-301',
                 'status'      => 'active',
-                'complete_n'  => 0,
-                'enrolled_at' => now()->subDays(5),
-            ],
-            [
-                'course_code' => 'CRS-ADVANC-506',
-                'status'      => 'active',
-                'complete_n'  => 0,
-                'enrolled_at' => now()->subDays(2),
+                'complete_n'  => 0, // 0% progress
+                'enrolled_at' => now()->subDays(3),
             ],
         ];
 
@@ -184,20 +185,20 @@ class StudentDashboardSeeder extends Seeder
                         ]);
                         $completedCount++;
                     } elseif ($item['status'] === 'active' && $idx === $item['complete_n']) {
-                        // Current in-progress lesson (partially watched, not yet completed)
-                        $duration = $lesson->duration_seconds ?: 1200;
-                        $watched = min(450, (int) round($duration * 0.38));
+                        // Current in-progress lesson (partially watched)
+                        $duration = $lesson->duration_seconds ?: 1800;
+                        $watched = (int) round($duration * 0.45);
                         LessonProgress::updateOrCreate([
                             'user_id'   => $studentUser->id,
                             'lesson_id' => $lesson->id,
                         ], [
-                            'percent'           => (int) round(($watched / $duration) * 100),
+                            'percent'           => 45,
                             'seconds_watched'   => $watched,
                             'completed_at'      => null,
                             'client_updated_at' => now(),
                         ]);
                     } else {
-                        // Uncompleted lesson - clear
+                        // Uncompleted lesson
                         LessonProgress::where('user_id', $studentUser->id)
                             ->where('lesson_id', $lesson->id)
                             ->delete();
@@ -210,12 +211,12 @@ class StudentDashboardSeeder extends Seeder
                         'student_id' => $studentUser->id,
                         'course_id'  => $course->id,
                     ], [
-                        'certificate_number' => $item['cert_num'] . '-' . $studentUser->id,
-                        'verification_code'  => $item['cert_code'] . '-' . $studentUser->id,
-                        'issued_at'          => now()->subDays(15),
-                        'grade'              => $item['grade'],
-                        'score'              => $item['score'],
-                        'status'             => 'issued',
+                        'certificate_number'   => $item['cert_num'] . '-' . $studentUser->id,
+                        'verification_code'    => $item['cert_code'] . '-' . $studentUser->id,
+                        'issued_at'            => now()->subDays(15),
+                        'grade'                => $item['grade'],
+                        'score'                => $item['score'],
+                        'status'               => 'issued',
                         'show_reason_publicly' => true,
                     ]);
 
@@ -235,10 +236,68 @@ class StudentDashboardSeeder extends Seeder
                         ]);
                     }
                 } else {
-                    // Remove accidental certificates for active or enrolled
                     Certificate::where('student_id', $studentUser->id)
                         ->where('course_id', $course->id)
                         ->delete();
+                }
+            }
+
+            // 4. Seed Study Daily Time in MySQL
+            if (Schema::hasTable('study_daily')) {
+                $days = [
+                    ['days_ago' => 6, 'kind' => 'lesson',   'seconds' => 5400],  // 1.5h
+                    ['days_ago' => 5, 'kind' => 'practice', 'seconds' => 7200],  // 2h
+                    ['days_ago' => 4, 'kind' => 'lesson',   'seconds' => 9000],  // 2.5h
+                    ['days_ago' => 3, 'kind' => 'quiz',     'seconds' => 3600],  // 1h
+                    ['days_ago' => 2, 'kind' => 'lesson',   'seconds' => 10800], // 3h
+                    ['days_ago' => 1, 'kind' => 'practice', 'seconds' => 12600], // 3.5h
+                    ['days_ago' => 0, 'kind' => 'lesson',   'seconds' => 7200],  // 2h
+                ];
+                foreach ($days as $d) {
+                    $date = Carbon::now('Asia/Phnom_Penh')->subDays($d['days_ago'])->toDateString();
+                    StudyDaily::updateOrCreate([
+                        'user_id'    => $studentUser->id,
+                        'study_date' => $date,
+                        'kind'       => $d['kind'],
+                    ], [
+                        'seconds' => $d['seconds'],
+                    ]);
+                }
+            }
+
+            // 5. Seed Real Student Goals in MySQL
+            if (Schema::hasTable('student_goals')) {
+                $todayDate = Carbon::now('Asia/Phnom_Penh')->toDateString();
+                $goals = [
+                    [
+                        'title'        => 'Review Unit 2: Core Methodologies in Web Dev',
+                        'title_km'     => 'ពិនិត្យឡើងវិញមេរៀនទី២៖ Core Methodologies ក្នុង Web Dev',
+                        'is_completed' => true,
+                        'target_route' => '/student/my-courses/enrolled',
+                    ],
+                    [
+                        'title'        => 'Complete Quiz: Hotel & Hospitality Practice',
+                        'title_km'     => 'ធ្វើតេស្ត Quiz៖ ការអនុវត្តគ្រប់គ្រងបដិសណ្ឋារកិច្ច',
+                        'is_completed' => false,
+                        'target_route' => '/student/assessment/quizzes',
+                    ],
+                    [
+                        'title'        => 'Submit Assignment: Tourism Marketing Plan',
+                        'title_km'     => 'ដាក់កិច្ចការ Assignment៖ ផែនការទីផ្សារទេសចរណ៍',
+                        'is_completed' => false,
+                        'target_route' => '/student/assessment/assignments',
+                    ],
+                ];
+                foreach ($goals as $g) {
+                    StudentGoal::firstOrCreate([
+                        'user_id' => $studentUser->id,
+                        'title'   => $g['title'],
+                    ], [
+                        'title_km'     => $g['title_km'],
+                        'is_completed' => $g['is_completed'],
+                        'target_route' => $g['target_route'],
+                        'goal_date'    => $todayDate,
+                    ]);
                 }
             }
         }
