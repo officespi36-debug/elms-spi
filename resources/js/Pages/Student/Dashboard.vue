@@ -101,7 +101,7 @@ const props = defineProps<{
   }>
   recentActivities?: Array<{
     id: string | number
-    type: 'play' | 'check' | 'doc'
+    type: 'lesson' | 'quiz' | 'assignment' | 'play' | 'check' | 'doc' | string
     iconBg?: string
     title: string
     title_km?: string
@@ -111,18 +111,23 @@ const props = defineProps<{
     href: string
     progress?: number
     percent?: number
+    score?: number | string
+    status?: string
+    status_km?: string
     category?: string
     category_km?: string
   }>
   upcomingEvents?: Array<{
     id: string | number
-    type: 'quiz' | 'live' | 'assignment'
+    type: 'quiz' | 'live' | 'assignment' | string
     title: string
     title_km?: string
     course: string
     course_km?: string
     date: string
     time: string
+    status?: 'urgent' | 'due_soon' | 'upcoming' | string
+    status_km?: string
     href: string
   }>
   todayGoals?: {

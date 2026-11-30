@@ -139,7 +139,6 @@ const form = useForm({
 })
 
 const showPassword = ref(false)
-const receiptPreview = ref<string | null>(null)
 
 const isRegisterEmailFocused = ref(false)
 const selectedRegisterSuggestionIndex = ref(-1)
@@ -361,15 +360,6 @@ watch(
   },
   { deep: true }
 )
-
-const handleFileChange = (e: Event) => {
-  const target = e.target as HTMLInputElement
-  if (target.files && target.files[0]) {
-    const file = target.files[0]
-    form.receipt = file
-    receiptPreview.value = URL.createObjectURL(file)
-  }
-}
 
 const submit = () => {
   showErrorModal.value = false
