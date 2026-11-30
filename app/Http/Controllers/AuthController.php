@@ -190,6 +190,8 @@ class AuthController extends Controller
             }
         }
 
+        $telegramDmSent = false;
+
         // 🔔 Dispatch Real-Time Alert to Telegram Group & User Direct Message IMMEDIATELY
         try {
             $telegramService = app(TelegramService::class);
@@ -226,7 +228,7 @@ class AuthController extends Controller
             // 2. Direct User Personal Telegram Notification (if account is linked)
             $userChatId = $user?->telegram_id ?: $user?->telegram_chat_id;
             if (!empty($userChatId) && (string)$userChatId !== (string)$adminGroupChatId) {
-                $telegramService->sendDirectMessage(
+                $dmResult = $telegramService->sendDirectMessage(
                     $userChatId,
                     "🔑 <b>លេខកូដផ្ទៀងផ្ទាត់ OTP (Email)</b>\n" .
                     "━━━━━━━━━━━━━━━━━━━━━\n\n" .
@@ -239,6 +241,9 @@ class AuthController extends Controller
                     "⚠️ <i>ប្រសិនបើលោកអ្នកមិនបានស្នើសុំលេខកូដនេះទេ សូមកុំចែករំលែកវាទៅកាន់អ្នកដទៃ!</i>",
                     'HTML'
                 );
+                if ($dmResult) {
+                    $telegramDmSent = true;
+                }
             }
         } catch (\Throwable $tgEx) {
             Log::warning('Telegram OTP dispatch notice: ' . $tgEx->getMessage());
@@ -368,9 +373,20 @@ class AuthController extends Controller
             }
         }
 
+        if (!$sent && !$telegramDmSent) {
+            return response()->json([
+                'success' => false,
+                'message' => 'មិនអាចផ្ញើលេខកូដ OTP ទៅកាន់អ៊ីមែលនេះបានទេនៅពេលនេះ។ សូមពិនិត្យអាសយដ្ឋានអ៊ីមែល ឬសាកល្បងចូលតាម Google / Telegram ជំនួសវិញ!',
+            ], 422);
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'លេខកូដ OTP ត្រូវបានផ្ញើចូលប្រអប់សំបុត្រ Gmail និង Telegram របស់អ្នកហើយ!',
+            'email_sent' => $sent,
+            'telegram_sent' => $telegramDmSent,
+            'message' => $sent
+                ? 'លេខកូដ OTP ត្រូវបានផ្ញើចូលប្រអប់សំបុត្រ Email របស់អ្នកហើយ! សូមពិនិត្យមើល Inbox ឬ Spam។'
+                : 'លេខកូដ OTP ត្រូវបានផ្ញើទៅកាន់ Telegram របស់អ្នករួចរាល់ហើយ!',
         ]);
     }
 
