@@ -533,12 +533,14 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/enrolled', [Student\CourseController::class, 'enrolled'])->name('enrolled');
             Route::get('/current', [Student\CourseController::class, 'current'])->name('current');
             Route::get('/{course}/continue', [Student\CourseController::class, 'continueCourse'])->name('continue');
+            Route::get('/{course}/learn', [Student\CourseController::class, 'continueCourse'])->name('learn');
             Route::get('/completed', [Student\CourseController::class, 'completed'])->name('completed');
             Route::get('/browse', [Student\BrowseController::class, 'index'])->name('browse');
             Route::get('/overview', [Student\CourseController::class, 'overview'])->name('overview');
             Route::get('/{course}', [Student\CourseController::class, 'overview'])->name('show');
             Route::get('/{course}/overview', [Student\CourseController::class, 'overview'])->name('course.overview');
             Route::get('/{course}/lessons/{lesson}', [Student\CourseController::class, 'showLesson'])->name('lessons.show');
+            Route::get('/{course}/learn/{lesson}', [Student\CourseController::class, 'showLesson'])->name('learn.lesson');
             Route::get('/wishlist', [Student\CourseController::class, 'wishlist'])->name('wishlist');
         });
         Route::get('/courses/{course}/continue', [Student\CourseController::class, 'continueCourse']);

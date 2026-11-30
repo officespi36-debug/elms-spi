@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 
-export type LessonTabId = 'content' | 'overview' | 'resources' | 'discussion'
+export type LessonTabId = 'content' | 'overview' | 'resources' | 'assessments' | 'discussion'
 
 const props = defineProps<{
   modelValue: LessonTabId
   resourcesCount: number
+  assessmentsCount?: number
   discussionCount: number
 }>()
 
@@ -13,12 +14,18 @@ const emit = defineEmits<{
   (e: 'update:modelValue', tab: LessonTabId): void
 }>()
 
-const tabs: Array<{ id: LessonTabId; label: string }> = [
-  { id: 'content', label: 'Lesson Content' },
-  { id: 'overview', label: 'Overview' },
-  { id: 'resources', label: 'Resources' },
-  { id: 'discussion', label: 'Discussion' },
-]
+const tabs = computed<Array<{ id: LessonTabId; label: string }>>(() => {
+  const base: Array<{ id: LessonTabId; label: string }> = [
+    { id: 'overview', label: 'Description' },
+    { id: 'content', label: 'Lesson Content' },
+    { id: 'resources', label: 'Materials' },
+  ]
+  if ((props.assessmentsCount ?? 0) > 0) {
+    base.push({ id: 'assessments', label: 'Test' })
+  }
+  base.push({ id: 'discussion', label: 'Discussion' })
+  return base
+})
 
 const tabRefs = ref<Record<string, HTMLElement | null>>({})
 const indicatorStyle = ref({ left: '0px', width: '0px' })
@@ -38,14 +45,15 @@ watch(() => props.modelValue, updateIndicator)
 onMounted(updateIndicator)
 
 const handleKeydown = (e: KeyboardEvent, currentIdx: number) => {
+  const list = tabs.value
   if (e.key === 'ArrowRight') {
     e.preventDefault()
-    const next = tabs[(currentIdx + 1) % tabs.length]
+    const next = list[(currentIdx + 1) % list.length]
     emit('update:modelValue', next.id)
     tabRefs.value[next.id]?.focus()
   } else if (e.key === 'ArrowLeft') {
     e.preventDefault()
-    const prev = tabs[(currentIdx - 1 + tabs.length) % tabs.length]
+    const prev = list[(currentIdx - 1 + list.length) % list.length]
     emit('update:modelValue', prev.id)
     tabRefs.value[prev.id]?.focus()
   }
@@ -81,6 +89,12 @@ const handleKeydown = (e: KeyboardEvent, currentIdx: number) => {
           class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
         >
           {{ resourcesCount }}
+        </span>
+        <span
+          v-if="tab.id === 'assessments' && (assessmentsCount ?? 0) > 0"
+          class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300"
+        >
+          {{ assessmentsCount }}
         </span>
         <span
           v-if="tab.id === 'discussion' && discussionCount > 0"

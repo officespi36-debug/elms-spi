@@ -119,12 +119,13 @@ class StudentLearningService
      */
     public function getCourseCurriculum(User $user, Course $course): array
     {
-        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v6";
+        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v7";
 
         return Cache::remember($cacheKey, 60, function () use ($user, $course) {
             $course->load([
-                'teacher:id,name,avatar',
-                'major:id,name',
+                'teacher:id,name,name_kh,avatar',
+                'major:id,name,name_kh',
+                'subject:id,name,name_kh',
                 'modules' => fn($q) => $q->orderBy('order'),
                 'modules.lessons' => fn($q) => $q->orderBy('order'),
             ]);
@@ -268,16 +269,25 @@ class StudentLearningService
                 ];
             }
 
+            $totalDurationSeconds = collect($flattenedLessons)->sum('duration_seconds');
+
             return [
                 'course'                   => [
-                    'id'          => $course->id,
-                    'title'       => $course->title,
-                    'code'        => $course->code,
-                    'description' => $course->description,
-                    'thumbnail'   => $course->thumbnail,
-                    'status'      => $course->status,
+                    'id'                     => $course->id,
+                    'title'                  => $course->title,
+                    'title_kh'               => $course->title_kh ?: $course->title,
+                    'code'                   => $course->code,
+                    'description'            => $course->description,
+                    'thumbnail'              => $course->thumbnail,
+                    'status'                 => $course->status,
+                    'major'                  => $course->major?->name ?: null,
+                    'major_kh'               => $course->major?->name_kh ?: ($course->major?->name ?: null),
+                    'subject'                => $course->subject?->name ?: null,
+                    'subject_kh'             => $course->subject?->name_kh ?: ($course->subject?->name ?: null),
+                    'total_duration_seconds' => (int) $totalDurationSeconds,
                 ],
                 'teacher_name'             => $course->teacher?->name ?: 'SPI Instructor',
+                'teacher_name_kh'          => $course->teacher?->name_kh ?: ($course->teacher?->name ?: 'គ្រូបង្រៀន SPI'),
                 'teacher_avatar'           => $course->teacher?->avatar,
                 'major_name'               => $course->major?->name ?: 'Academic Studies',
                 'lessons'                  => $flattenedLessons,
@@ -296,6 +306,7 @@ class StudentLearningService
      */
     public function invalidateCourseCache(int $userId, int $courseId): void
     {
+        Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v7");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v6");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v5");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v4");

@@ -53,20 +53,36 @@ const props = defineProps<{
   course: {
     id: number
     title: string
+    title_kh?: string
     code?: string
     description?: string
     thumbnail?: string
     teacher_id?: number
+    major?: string | null
+    major_kh?: string | null
+    subject?: string | null
+    subject_kh?: string | null
+    total_duration_seconds?: number
   }
   currentLesson: LessonItem
   chapters: ChapterItem[]
   breadcrumbs?: Array<{ label: string; href?: string }>
   studentFirstName?: string
   teacherName?: string
+  teacherNameKh?: string
   overallProgress?: number
   completedLessonsCount?: number
   totalLessonsCount?: number
   resources?: Array<any>
+  assessments?: Array<{
+    id: number
+    title: string
+    title_kh?: string
+    type: string
+    time_limit_minutes?: number | null
+    passing_score?: number | null
+    href: string
+  }>
   comments?: Array<any>
   discussionCounts?: {
     all: number
@@ -86,16 +102,16 @@ const props = defineProps<{
 }>()
 
 // Active tab state (respects initial ?tab= query parameter; defaults to 'content' so students see lesson content first)
-const getInitialTab = (): 'overview' | 'content' | 'resources' | 'discussion' => {
+const getInitialTab = (): 'overview' | 'content' | 'resources' | 'assessments' | 'discussion' => {
   if (typeof window !== 'undefined') {
     const p = new URLSearchParams(window.location.search).get('tab')
-    if (p && ['overview', 'content', 'resources', 'discussion'].includes(p)) {
+    if (p && ['overview', 'content', 'resources', 'assessments', 'discussion'].includes(p)) {
       return p as any
     }
   }
   return 'content'
 }
-const activeTab = ref<'overview' | 'content' | 'resources' | 'discussion'>(getInitialTab())
+const activeTab = ref<'overview' | 'content' | 'resources' | 'assessments' | 'discussion'>(getInitialTab())
 const showStickyBar = ref(false)
 const readingPercent = ref(0)
 const justCompleted = ref(false)
@@ -474,10 +490,44 @@ const saveVideoProgress = async (secondsToSend: number, isBeacon = false, isRetr
   }
 }
 
-// Playback Simulation (Only runs when a real video provider exists)
+// Resume HTML5 video from saved position (or restart from 0 if at/near the end)
+const handleVideoLoadedMetadata = () => {
+  const el = html5VideoRef.value
+  if (!el) return
+  if (el.duration && Number.isFinite(el.duration)) {
+    currentDuration.value = Math.round(el.duration)
+  }
+  const savedPos = Number(props.currentLesson?.watched_seconds || 0)
+  const dur = currentDuration.value || Math.round(el.duration || 0)
+  if (savedPos > 0 && dur > 0 && savedPos < Math.max(1, dur - 5)) {
+    el.currentTime = savedPos
+    currentSeconds.value = savedPos
+  } else if (savedPos >= Math.max(1, dur - 5) && dur > 5) {
+    el.currentTime = 0
+    currentSeconds.value = 0
+  }
+}
+
+let lastProgressSaveAt = 0
+const handleHtml5TimeUpdate = () => {
+  const el = html5VideoRef.value
+  if (!el) return
+  const pos = el.currentTime || 0
+  currentSeconds.value = pos
+  if (pos > maxWatchedSeconds.value) {
+    maxWatchedSeconds.value = pos
+  }
+  const nowMs = Date.now()
+  if (nowMs - lastProgressSaveAt >= 15000) {
+    lastProgressSaveAt = nowMs
+    saveVideoProgress(pos)
+  }
+}
+
+// Fallback timer only for non-HTML5 providers where native timeupdate is unavailable
 const startPlaybackSimulation = () => {
   if (progressTimer) clearInterval(progressTimer)
-  if (videoProvider.value === 'none') return
+  if (videoProvider.value === 'none' || videoProvider.value === 'mp4') return
 
   progressTimer = setInterval(() => {
     if (isVideoPlaying.value) {
@@ -1466,21 +1516,29 @@ const handleOnline = () => {
   }
 }
 
-// Unload / sendBeacon handler
+// Unload / pagehide / visibilitychange sendBeacon handler
 const handleBeforeUnload = () => {
   saveVideoProgress(currentSeconds.value, true)
+}
+
+const handleVisibilityChange = () => {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    saveVideoProgress(currentSeconds.value, true)
+  }
 }
 
 onMounted(() => {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search)
     const tabParam = params.get('tab')
-    if (tabParam && ['overview', 'content', 'resources', 'discussion'].includes(tabParam)) {
+    if (tabParam && ['overview', 'content', 'resources', 'assessments', 'discussion'].includes(tabParam)) {
       activeTab.value = tabParam as any
     }
     checkHashAndHighlight()
     window.addEventListener('keydown', handleKeydown)
     window.addEventListener('beforeunload', handleBeforeUnload)
+    window.addEventListener('pagehide', handleBeforeUnload)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener('online', handleOnline)
     window.addEventListener('click', closeCommentMenu)
     discussionPollTimer = setInterval(pollForNewComments, 30000)
@@ -1497,6 +1555,8 @@ onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', handleKeydown)
     window.removeEventListener('beforeunload', handleBeforeUnload)
+    window.removeEventListener('pagehide', handleBeforeUnload)
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
     window.removeEventListener('online', handleOnline)
     window.removeEventListener('click', closeCommentMenu)
   }
@@ -1568,9 +1628,16 @@ onUnmounted(() => {
           <!-- 1. Top Bar Card -->
           <LessonHeader
             :title="currentLesson.kh_title || currentLesson.title"
-            :course-title="course.title"
-            :teacher-name="teacherDisplay"
+            :course-title="course.title_kh || course.title"
+            :teacher-name="teacherNameKh || teacherDisplay"
+            :major-name="course.major_kh || course.major || null"
+            :subject-name="course.subject_kh || course.subject || null"
             :lesson-type="currentLesson.type || (videoProvider === 'none' ? 'reading' : 'video')"
+            :completed-count="localCompletedCount"
+            :total-count="totalLessonsCount"
+            :total-duration="course.total_duration_seconds ? formatSeconds(course.total_duration_seconds) : null"
+            :progress-percent="localProgressPercent"
+            back-href="/student/my-courses/enrolled"
             :has-previous="!!previousLessonItem"
             :has-next="!!nextLessonItem"
             :is-next-locked="!!nextLessonItem?.is_locked"
@@ -1636,9 +1703,12 @@ onUnmounted(() => {
                 preload="metadata"
                 @click="togglePlayPause"
                 @dblclick="handleKeydown({ code: 'KeyF', key: 'F', preventDefault: () => {} } as any)"
+                @loadedmetadata="handleVideoLoadedMetadata"
                 @play="isVideoPlaying = true"
-                @pause="isVideoPlaying = false; saveVideoProgress(currentSeconds)"
-                @timeupdate="currentSeconds = html5VideoRef?.currentTime || currentSeconds"
+                @pause="isVideoPlaying = false; saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
+                @seeked="saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
+                @ended="isVideoPlaying = false; saveVideoProgress(currentDuration)"
+                @timeupdate="handleHtml5TimeUpdate"
                 @error="handleVideoError"
               ></video>
 
@@ -1767,6 +1837,7 @@ onUnmounted(() => {
             <LessonTabs
               v-model="activeTab"
               :resources-count="localResources?.length || 0"
+              :assessments-count="assessments?.length || 0"
               :discussion-count="localComments?.length || 0"
             />
           </div>
@@ -1948,6 +2019,42 @@ onUnmounted(() => {
               <span class="text-3xl block mb-2">📁</span>
               <p class="font-semibold text-slate-800 dark:text-slate-200">No downloadable resources for this lesson</p>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">គ្មានឯកសារទាញយកសម្រាប់មេរៀននេះនៅឡើយទេ។</p>
+            </div>
+          </div>
+
+          <!-- TAB CONTENT: Test / Assessments (Links to existing Student Assessment pages) -->
+          <div
+            v-if="assessments && assessments.length > 0"
+            v-show="activeTab === 'assessments'"
+            id="panel-assessments"
+            role="tabpanel"
+            aria-labelledby="tab-assessments"
+            class="space-y-4 rounded-b-2xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900/80"
+          >
+            <div class="grid grid-cols-1 gap-3">
+              <Link
+                v-for="item in assessments"
+                :key="item.id"
+                :href="item.href"
+                class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 hover:border-purple-400 dark:hover:border-purple-500/50 transition-all group"
+              >
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+                      {{ item.type }}
+                    </span>
+                    <span v-if="item.time_limit_minutes" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      ⏱ {{ item.time_limit_minutes }}m
+                    </span>
+                  </div>
+                  <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 mt-1 truncate">
+                    {{ item.title_kh || item.title }}
+                  </p>
+                </div>
+                <span class="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold shrink-0 group-hover:bg-purple-500 transition-colors">
+                  ចូលធ្វើតេស្ត →
+                </span>
+              </Link>
             </div>
           </div>
 

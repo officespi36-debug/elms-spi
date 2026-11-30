@@ -451,15 +451,10 @@ class CourseController extends Controller
         }
 
         try {
-            // Optional direct jump if requested explicitly via query param (e.g. ?redirect=1 or ?jump=1)
-            if ($request->boolean('redirect') || $request->boolean('jump')) {
-                $resolved = $continueService->resolve($user);
-                if ($resolved && !empty($resolved['course']) && !empty($resolved['lesson'])) {
-                    return redirect()->to("/student/my-courses/{$resolved['course']->id}/lessons/{$resolved['lesson']->id}");
-                }
-                if ($resolved && !empty($resolved['course'])) {
-                    return redirect()->to("/student/my-courses/{$resolved['course']->id}/continue");
-                }
+            // Direct jump to most recently accessed unfinished course & lesson (single source of truth)
+            $resolved = $continueService->resolve($user);
+            if ($resolved && !empty($resolved['course']) && !empty($resolved['lesson'])) {
+                return redirect()->to("/student/my-courses/{$resolved['course']->id}/lessons/{$resolved['lesson']->id}");
             }
 
             // Load the student's active/completed enrollments for published courses (no N+1).
@@ -1047,13 +1042,38 @@ class CourseController extends Controller
         $nameParts = explode(' ', trim($user->name ?: 'Student'));
         $studentFirstName = $nameParts[0];
 
-        // 5. Breadcrumbs
+        // 5. Breadcrumbs (My Learning › Current Courses › Course title)
         $breadcrumbs = [
-            ['label' => 'Dashboard', 'href' => '/student/dashboard'],
-            ['label' => 'My Courses', 'href' => '/student/my-courses/enrolled'],
-            ['label' => $course->title, 'href' => "/student/courses/{$course->id}/overview"],
-            ['label' => $lessonItem['title']]
+            ['label' => 'My Learning', 'href' => '/student/my-courses/enrolled'],
+            ['label' => 'Current Courses', 'href' => '/student/my-courses/enrolled'],
+            ['label' => $course->title_kh ?: $course->title, 'href' => "/student/courses/{$course->id}/overview"],
         ];
+
+        // 5b. Related published assessments (Quizzes & Assignments) for this course
+        $assessments = [];
+        try {
+            if (Schema::hasTable('quizzes')) {
+                $quizRows = \App\Models\Quiz::where('course_id', $course->id)
+                    ->where('status', 'published')
+                    ->orderBy('id')
+                    ->get(['id', 'title', 'type', 'time_limit_minutes', 'passing_score']);
+
+                $assessments = $quizRows->map(function ($q) {
+                    $isAssignment = in_array(strtolower((string) $q->type), ['assignment', 'homework', 'project'], true);
+                    return [
+                        'id'                 => $q->id,
+                        'title'              => $q->title,
+                        'title_kh'           => $q->title,
+                        'type'               => $q->type ?: 'quiz',
+                        'time_limit_minutes' => $q->time_limit_minutes,
+                        'passing_score'      => $q->passing_score,
+                        'href'               => $isAssignment ? '/student/quizzes/assignments' : "/student/quiz/{$q->id}",
+                    ];
+                })->values()->all();
+            }
+        } catch (\Throwable $e) {
+            $assessments = [];
+        }
 
         // 6. Resources & Comments for this lesson
         $resources = LessonResource::where('lesson_id', $lesson->id)
@@ -1162,10 +1182,12 @@ class CourseController extends Controller
             'breadcrumbs'           => $breadcrumbs,
             'studentFirstName'      => $studentFirstName,
             'teacherName'           => $curriculum['teacher_name'],
+            'teacherNameKh'         => $curriculum['teacher_name_kh'] ?? $curriculum['teacher_name'],
             'overallProgress'       => $curriculum['overall_progress_percent'],
             'completedLessonsCount' => $curriculum['completed_lessons_count'],
             'totalLessonsCount'     => $curriculum['total_lessons_count'],
             'resources'             => $resources,
+            'assessments'           => $assessments,
             'comments'              => $comments,
             'discussionCounts'      => $discussionCounts,
             'courseTeacherId'       => $course->teacher_id,

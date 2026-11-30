@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Lock, BookOpen, PlayCircle, FlaskConical } from 'lucide-vue-next'
+import { Link } from '@inertiajs/vue3'
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, BookOpen, PlayCircle, FlaskConical } from 'lucide-vue-next'
 
 const props = defineProps<{
   title: string
   courseTitle: string
   teacherName?: string
+  majorName?: string | null
+  subjectName?: string | null
   lessonType?: string
+  completedCount?: number
+  totalCount?: number
+  totalDuration?: string | null
+  progressPercent?: number
+  backHref?: string
   hasPrevious: boolean
   hasNext: boolean
   isNextLocked: boolean
@@ -24,6 +32,14 @@ const nextTooltip = 'Complete this lesson to unlock the next one (បញ្ច�
     class="bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 rounded-2xl px-4 sm:px-5 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
   >
     <div class="flex items-center gap-3.5 min-w-0">
+      <Link
+        :href="backHref || '/student/my-courses/enrolled'"
+        aria-label="Back to Current Courses"
+        class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-purple-50 dark:hover:bg-purple-900/30 text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-300 flex items-center justify-center shrink-0 transition-colors"
+      >
+        <ArrowLeft class="w-4 h-4" />
+      </Link>
+
       <div
         class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/40 dark:to-indigo-900/30 border border-purple-200/60 dark:border-purple-700/40 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0 shadow-2xs"
         aria-hidden="true"
@@ -42,6 +58,23 @@ const nextTooltip = 'Complete this lesson to unlock the next one (បញ្ច�
           <span v-if="teacherName" class="mx-1.5 text-slate-300 dark:text-slate-600">•</span>
           <span v-if="teacherName">{{ teacherName }}</span>
         </p>
+        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+          <span v-if="majorName" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-700/40">
+            {{ majorName }}
+          </span>
+          <span v-if="subjectName" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            {{ subjectName }}
+          </span>
+          <span v-if="(totalCount ?? 0) > 0" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+            {{ completedCount ?? 0 }} / {{ totalCount }} មេរៀន
+          </span>
+          <span v-if="totalDuration" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+            {{ totalDuration }}
+          </span>
+          <span v-if="progressPercent !== undefined" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 tabular-nums">
+            {{ progressPercent }}%
+          </span>
+        </div>
       </div>
     </div>
 
