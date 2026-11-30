@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Course;
 use App\Models\Major;
-use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\TelegramService;
@@ -104,7 +102,7 @@ class RegisteredUserController extends Controller
             return redirect()->route('teacher.dashboard')->with('success', 'ចុះឈ្មោះគណនីលោកគ្រូ/អ្នកគ្រូបានជោគជ័យ!');
         }
 
-        // ─── STUDENT REGISTRATION ───
+        // ─── STUDENT REGISTRATION (NO PAYMENT) ───
         $request->validate([
             'name' => 'required|string|max:255',
             'name_kh' => 'nullable|string|max:255',
@@ -113,8 +111,6 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::min(8)],
             'major_id' => 'required|exists:majors,id',
             'study_type' => 'required|in:on_campus,online',
-            'payment_method' => 'nullable|in:aba,cash',
-            'receipt' => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
             'terms' => 'accepted',
         ], [
             'email.unique' => 'អាសយដ្ឋានអ៊ីមែលនេះមានក្នុងប្រព័ន្ធរួចហើយ',
@@ -129,17 +125,9 @@ class RegisteredUserController extends Controller
             $studentCode = 'STU-' . $year . '-' . mt_rand(10000, 99999);
         } while (User::where('student_code', $studentCode)->exists());
 
-        // Handle optional receipt upload
-        $receiptPath = null;
-        if ($request->hasFile('receipt')) {
-            $receiptPath = $request->file('receipt')->store('receipts', 'public');
-        }
-
-        $amount = ($request->payment_method === 'aba') ? 324.00 : 360.00;
-
-        $user = DB::transaction(function () use ($request, $studentCode, $receiptPath, $amount) {
-            // Create Student Account
-            $user = User::create([
+        // Create Student Account directly (No payment, 100% free registration)
+        $user = DB::transaction(function () use ($request, $studentCode) {
+            return User::create([
                 'name' => $request->name,
                 'name_kh' => $request->name_kh,
                 'email' => $request->email,
@@ -152,41 +140,17 @@ class RegisteredUserController extends Controller
                 'status' => 'active',
                 'is_active' => true,
             ]);
-
-            // Create Initial Registration Payment Record if applicable (failsafe)
-            try {
-                $course = Course::first();
-                $teacherId = User::where('role', 'teacher')->value('id') ?? User::where('role', 'admin')->value('id');
-
-                if ($course && $teacherId && ($request->filled('payment_method') || $receiptPath)) {
-                    Payment::create([
-                        'student_id' => $user->id,
-                        'course_id' => $course->id,
-                        'teacher_id' => $teacherId,
-                        'amount' => $amount,
-                        'currency' => 'USD',
-                        'aba_transaction_id' => 'REG-' . strtoupper(Str::random(10)),
-                        'payment_slip' => $receiptPath,
-                        'status' => $receiptPath ? 'verifying' : 'pending',
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Initial payment record skipped: ' . $e->getMessage());
-            }
-
-            return $user;
         });
 
         $user->load(['major.department.faculty']);
 
-        // Send Telegram Notification asynchronously after HTTP response
-        $paymentMethodLabel = strtoupper($request->payment_method ?? 'Cash');
-        dispatch(function () use ($telegramService, $user, $paymentMethodLabel, $amount, $receiptPath) {
+        // Send Telegram Notification asynchronously after HTTP response (Free / Direct)
+        dispatch(function () use ($telegramService, $user) {
             try {
                 $telegramService->notifyNewStudentRegistration($user, [
-                    'method' => $paymentMethodLabel,
-                    'amount' => $amount,
-                    'receipt' => $receiptPath,
+                    'method' => 'Direct (Free Registration)',
+                    'amount' => 0.00,
+                    'receipt' => null,
                 ]);
             } catch (\Throwable $e) {
                 Log::warning('Student registration Telegram notify failed: ' . $e->getMessage());

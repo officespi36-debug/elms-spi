@@ -135,9 +135,6 @@ const form = useForm({
   role: 'student' as 'student' | 'teacher',
   major_id: null as number | null,
   study_type: 'on_campus' as 'on_campus' | 'online',
-  payment_method: 'aba' as 'aba' | 'cash',
-  receipt: null as File | null,
-  payment_confirmed: false,
   terms: false,
 })
 
