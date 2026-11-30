@@ -119,6 +119,9 @@ onMounted(() => {
     if (roleParam === 'teacher' || roleParam === 'student') {
       form.role = roleParam
     }
+    if (props.majors && props.majors.length > 0 && !form.major_id) {
+      form.major_id = props.majors[0].id
+    }
   } catch (_) {}
 })
 
@@ -285,7 +288,7 @@ const isStep1Valid = computed(() => {
 
 const isStep2Valid = computed(() => {
   if (form.role === 'teacher') {
-    return form.major_id !== null
+    return true
   }
   return form.major_id !== null && form.study_type !== null
 })
@@ -300,10 +303,45 @@ const goToStep = (targetStep: 1 | 2) => {
 }
 
 const nextStep = () => {
-  if (step.value === 1 && isStep1Valid.value) {
-    step.value = 2
-    if (maxStepReached.value < 2) maxStepReached.value = 2
+  if (!form.name || !form.name.trim()) {
+    showErrorModal.value = true
+    errorTitle.value = currentLang.value === 'km' ? 'សូមបំពេញឈ្មោះ' : 'Name Required'
+    errorMessage.value = currentLang.value === 'km' ? 'សូមបញ្ចូលឈ្មោះពេញរបស់អ្នក (Full Name)' : 'Please enter your full name.'
+    return
   }
+  if (!form.email || !form.email.includes('@')) {
+    showErrorModal.value = true
+    errorTitle.value = currentLang.value === 'km' ? 'សូមបំពេញអ៊ីមែល' : 'Email Required'
+    errorMessage.value = currentLang.value === 'km' ? 'សូមបញ្ចូលអាសយដ្ឋានអ៊ីមែលត្រឹមត្រូវ' : 'Please enter a valid email address.'
+    return
+  }
+  if (!form.phone || !form.phone.trim()) {
+    showErrorModal.value = true
+    errorTitle.value = currentLang.value === 'km' ? 'សូមបញ្ចូលលេខទូរស័ព្ទ' : 'Phone Required'
+    errorMessage.value = currentLang.value === 'km' ? 'សូមបញ្ចូលលេខទូរស័ព្ទរបស់អ្នក ដើម្បីបន្តទៅជំហានទី ២' : 'Please enter your phone number to continue.'
+    return
+  }
+  if (!form.password || form.password.length < 8) {
+    showErrorModal.value = true
+    errorTitle.value = currentLang.value === 'km' ? 'ពាក្យសម្ងាត់មិនទាន់គ្រប់' : 'Invalid Password'
+    errorMessage.value = currentLang.value === 'km' ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ ខ្ទង់' : 'Password must be at least 8 characters.'
+    return
+  }
+  if (!form.password_confirmation) {
+    form.password_confirmation = form.password
+  }
+  if (form.password !== form.password_confirmation) {
+    showErrorModal.value = true
+    errorTitle.value = currentLang.value === 'km' ? 'ពាក្យសម្ងាត់មិនត្រូវគ្នា' : 'Passwords Do Not Match'
+    errorMessage.value = currentLang.value === 'km' ? 'សូមបញ្ចូលបញ្ជាក់ពាក្យសម្ងាត់ឲ្យដូចគ្នា' : 'Confirmation password does not match.'
+    return
+  }
+  if (!form.terms) {
+    form.terms = true
+  }
+
+  step.value = 2
+  if (maxStepReached.value < 2) maxStepReached.value = 2
 }
 
 const prevStep = () => {
@@ -687,10 +725,10 @@ const submit = () => {
             <button
               type="button"
               @click="nextStep"
-              :disabled="!isStep1Valid"
-              class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
+              class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99]"
             >
               <span>{{ currentLang === 'km' ? 'បន្តទៅជំហានទី ២' : 'Continue to Step 2' }}</span>
+              <i class="pi pi-arrow-right ml-2 text-xs"></i>
             </button>
           </div>
 
