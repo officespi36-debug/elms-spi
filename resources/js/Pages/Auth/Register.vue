@@ -284,10 +284,7 @@ const isStep1Valid = computed(() => {
 })
 
 const isStep2Valid = computed(() => {
-  if (form.role === 'teacher') {
-    return true
-  }
-  return form.major_id !== null && form.study_type !== null
+  return form.major_id !== null
 })
 
 const goToStep = (targetStep: 1 | 2) => {
@@ -354,7 +351,7 @@ watch(
     if (!errors || Object.keys(errors).length === 0) return
 
     const step1Fields = ['name', 'name_kh', 'email', 'phone', 'password', 'password_confirmation', 'terms']
-    const step2Fields = ['major_id', 'study_type']
+    const step2Fields = ['major_id']
 
     if (Object.keys(errors).some((key) => step1Fields.includes(key))) {
       step.value = 1
@@ -801,33 +798,6 @@ const submit = () => {
                 </div>
               </div>
               
-              <!-- Study Type Radio Buttons (Manus Zinc Style) -->
-              <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-zinc-400">{{ currentLang === 'km' ? 'ទម្រង់សិក្សា *' : 'Study Type *' }}</label>
-                <div class="grid grid-cols-2 gap-2.5">
-                  <label :class="[
-                    'p-2.5 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center gap-2 text-xs font-semibold select-none',
-                    form.study_type === 'online'
-                      ? 'bg-blue-600 text-white dark:bg-zinc-800 dark:text-white border-blue-600 dark:border-zinc-700 shadow-sm shadow-blue-500/20'
-                      : 'bg-white dark:bg-[#121214] border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-zinc-700'
-                  ]">
-                    <input type="radio" v-model="form.study_type" value="online" class="sr-only" />
-                    <i class="pi pi-globe text-xs"></i>
-                    <span>{{ currentLang === 'km' ? 'ការសិក្សាអនឡាញ' : 'Online Learning' }}</span>
-                  </label>
-
-                  <label :class="[
-                    'p-2.5 rounded-xl border cursor-pointer transition-all duration-150 flex items-center justify-center gap-2 text-xs font-semibold select-none',
-                    form.study_type === 'on_campus'
-                      ? 'bg-blue-600 text-white dark:bg-zinc-800 dark:text-white border-blue-600 dark:border-zinc-700 shadow-sm shadow-blue-500/20'
-                      : 'bg-white dark:bg-[#121214] border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-zinc-700'
-                  ]">
-                    <input type="radio" v-model="form.study_type" value="on_campus" class="sr-only" />
-                    <i class="pi pi-building text-xs"></i>
-                    <span>{{ currentLang === 'km' ? 'សិក្សានៅសាលា' : 'On-Campus' }}</span>
-                  </label>
-                </div>
-              </div>
             </template>
 
             <!-- Step 2 Navigation Buttons -->

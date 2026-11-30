@@ -110,7 +110,7 @@ class RegisteredUserController extends Controller
             'phone' => 'required|string|max:50',
             'password' => ['required', 'confirmed', Rules\Password::min(8)],
             'major_id' => 'required|exists:majors,id',
-            'study_type' => 'required|in:on_campus,online',
+            'study_type' => 'nullable|string',
             'terms' => 'accepted',
         ], [
             'email.unique' => 'អាសយដ្ឋានអ៊ីមែលនេះមានក្នុងប្រព័ន្ធរួចហើយ',
@@ -136,7 +136,7 @@ class RegisteredUserController extends Controller
                 'role' => 'student',
                 'major_id' => $request->major_id,
                 'student_code' => $studentCode,
-                'study_type' => $request->study_type,
+                'study_type' => $request->input('study_type', 'on_campus'),
                 'status' => 'active',
                 'is_active' => true,
             ]);
