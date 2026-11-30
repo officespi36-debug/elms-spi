@@ -153,21 +153,25 @@ class RegisteredUserController extends Controller
                 'is_active' => true,
             ]);
 
-            // Create Initial Registration Payment Record if applicable
-            $course = Course::first();
-            $teacherId = User::where('role', 'teacher')->value('id') ?? User::where('role', 'admin')->value('id');
+            // Create Initial Registration Payment Record if applicable (failsafe)
+            try {
+                $course = Course::first();
+                $teacherId = User::where('role', 'teacher')->value('id') ?? User::where('role', 'admin')->value('id');
 
-            if ($course && $teacherId && ($request->filled('payment_method') || $receiptPath)) {
-                Payment::create([
-                    'student_id' => $user->id,
-                    'course_id' => $course->id,
-                    'teacher_id' => $teacherId,
-                    'amount' => $amount,
-                    'currency' => 'USD',
-                    'aba_transaction_id' => 'REG-' . strtoupper(Str::random(10)),
-                    'payment_slip' => $receiptPath,
-                    'status' => $receiptPath ? 'verifying' : 'pending',
-                ]);
+                if ($course && $teacherId && ($request->filled('payment_method') || $receiptPath)) {
+                    Payment::create([
+                        'student_id' => $user->id,
+                        'course_id' => $course->id,
+                        'teacher_id' => $teacherId,
+                        'amount' => $amount,
+                        'currency' => 'USD',
+                        'aba_transaction_id' => 'REG-' . strtoupper(Str::random(10)),
+                        'payment_slip' => $receiptPath,
+                        'status' => $receiptPath ? 'verifying' : 'pending',
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Initial payment record skipped: ' . $e->getMessage());
             }
 
             return $user;
