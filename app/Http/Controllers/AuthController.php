@@ -782,10 +782,10 @@ class AuthController extends Controller
         $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
         $botUsername = config('services.telegram.bot_username') ?: 'elms_verification_bot';
 
-        $userChatId = $user?->telegram_chat_id 
-            ?: $user?->telegram_id 
-            ?: Setting::get('phone_tg_' . $cleanPhone) 
-            ?: Setting::get('phone_tg_' . $localPhone) 
+        $userChatId = $user?->telegram_chat_id
+            ?: $user?->telegram_id
+            ?: Setting::get('phone_tg_' . $cleanPhone)
+            ?: Setting::get('phone_tg_' . $localPhone)
             ?: Setting::get('phone_tg_' . $intlPhone)
             ?: (strlen($last8) >= 8 ? Setting::get('phone_tg_' . $last8) : null);
 
@@ -907,8 +907,8 @@ class AuthController extends Controller
         $successMessage = match ($dispatchChannel) {
             'telegram_bot' => "លេខកូដ OTP ត្រូវបានផ្ញើចូលទៅកាន់ Telegram របស់អ្នក (@{$botUsername}) រួចរាល់ហើយ!",
             'telegram_gateway' => 'លេខកូដផ្ទៀងផ្ទាត់ត្រូវបានផ្ញើទៅកាន់ Telegram របស់អ្នកតាមរយៈ @VerificationCodes រួចរាល់ហើយ!',
-            default => $smsDelivered 
-                ? 'លេខកូដ OTP ត្រូវបានផ្ញើជូនតាមរយៈសារ SMS រួចរាល់ហើយ!' 
+            default => $smsDelivered
+                ? 'លេខកូដ OTP ត្រូវបានផ្ញើជូនតាមរយៈសារ SMS រួចរាល់ហើយ!'
                 : 'សូមចុចប៊ូតុង Telegram Bot ខាងក្រោម ដើម្បីទទួលលេខកូដ OTP ៦ ខ្ទង់ភ្លាមៗ (ឥតគិតថ្លៃ ១០០%)!',
         };
 
@@ -1072,7 +1072,7 @@ class AuthController extends Controller
 
             // Expire Telegram OTP Message when successfully verified
             try {
-                $savedOtpMsg = Cache::get('tg_otp_msg_' . $cleanDigits) 
+                $savedOtpMsg = Cache::get('tg_otp_msg_' . $cleanDigits)
                     ?: Cache::get('tg_otp_msg_' . ($user?->telegram_chat_id ?: $user?->telegram_id));
                 if ($savedOtpMsg && !empty($savedOtpMsg['chat_id']) && !empty($savedOtpMsg['msg_id'])) {
                     app(TelegramService::class)->expireOtpMessage($savedOtpMsg['chat_id'], (int) $savedOtpMsg['msg_id']);

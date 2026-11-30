@@ -24,6 +24,8 @@ interface Major {
 
 const props = defineProps<{
   majors?: Major[]
+  initialEmail?: string
+  initialRole?: string
 }>()
 
 const step = ref<1 | 2>(1)
@@ -102,11 +104,11 @@ onMounted(() => {
   initTheme()
   document.addEventListener('click', handleClickOutside)
 
-  // Pre-fill email and role from URL query parameters if redirected from Login flow
+  // Pre-fill email and role from server props or URL query parameters if redirected from Login flow
   try {
     const params = new URLSearchParams(window.location.search)
-    const emailParam = params.get('email')
-    const roleParam = params.get('role')
+    const emailParam = props.initialEmail || params.get('email')
+    const roleParam = props.initialRole || params.get('role')
     if (emailParam) {
       form.email = emailParam
       if (!form.name) {
@@ -362,7 +364,12 @@ const submit = () => {
         showErrorModal.value = false
       }, 4500)
     },
-    onFinish: () => form.reset('password', 'password_confirmation'),
+    onFinish: () => {
+      form.reset('password', 'password_confirmation')
+      if (!registerSuccess.value) {
+        isRegistering.value = false
+      }
+    },
   })
 }
 </script>

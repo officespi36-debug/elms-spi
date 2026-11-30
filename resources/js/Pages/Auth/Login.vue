@@ -166,7 +166,7 @@ const calculateMostUsedMethod = () => {
       return
     }
     const counts = JSON.parse(countsStr) as Record<string, number>
-    
+
     // Default is Google
     let topMethod: 'google' | 'github' | 'email' | 'phone' = 'google'
     let maxCount = Number(counts['google']) || 0
@@ -273,6 +273,7 @@ const handleCheckIdentifier = async () => {
     } else {
       matchedUser.value = null
       // Step 2: New Account -> Seamlessly redirect to the full SPI Academic Registration Wizard
+      authProvider.value = 'email'
       isAuthenticating.value = true
       authLoadingTitle.value = currentLang.value === 'km' ? 'គណនីថ្មី! កំពុងនាំអ្នកទៅកាន់ផ្ទាំងចុះឈ្មោះ...' : 'New Account! Redirecting to Registration...'
       authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ដើម្បីបំពេញព័ត៌មានចុះឈ្មោះ...' : 'Please wait a moment to complete your registration profile...'
@@ -1211,7 +1212,7 @@ const submit = async () => {
 
       const firstError = Object.values(errors)[0]
       let msg = typeof firstError === 'string' ? firstError : ''
-      
+
       if (currentLang.value === 'en') {
         if (msg.includes('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច') || msg.includes('8 តួអក្សរ') || msg.includes('៨ តួអក្សរ')) {
           msg = 'Password must be at least 8 characters.'
@@ -1595,7 +1596,7 @@ onUnmounted(() => {
 
 <template>
   <div class="min-h-screen w-full bg-[#f8fafc] dark:bg-[#000000] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
-    
+
     <!-- Manus AI Signature Interactive Matrix Dots Background -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
       <AuthAnimatedBackground />
@@ -1650,10 +1651,10 @@ onUnmounted(() => {
 
     <!-- Main Auth Center Stage -->
     <main class="w-full flex-grow flex flex-col items-center justify-center px-4 py-6 relative z-10">
-      
+
       <!-- Normal Form View (When not in full loading overlay) -->
       <div v-if="!isAuthenticating" class="w-full max-w-[390px] flex flex-col items-center">
-        
+
         <!-- Center E-LMS Logo -->
         <div class="mb-3.5 relative group">
           <div class="absolute -inset-1.5 bg-sky-500/20 rounded-full blur-md opacity-40 group-hover:opacity-80 transition duration-300 pointer-events-none"></div>
@@ -1742,10 +1743,10 @@ onUnmounted(() => {
         <!-- STEP 1 (Default Screen): IDENTIFIER ONLY (No Password & No Role Tabs)     -->
         <!-- ========================================================================= -->
         <div v-if="step === 'identifier' && authMode === 'password'" class="w-full space-y-4">
-          
+
           <!-- Social Buttons Stack (Google, Telegram, Email) -->
           <div class="w-full space-y-2.5 pt-2.5">
-            
+
             <!-- 1. Google Button -->
             <button
               type="button"
@@ -1856,7 +1857,7 @@ onUnmounted(() => {
 
           <!-- Single Identifier Form (Email / ID) -->
           <form @submit.prevent="handleCheckIdentifier" class="w-full space-y-2.5">
-            
+
             <!-- Email / ID Input -->
             <div class="w-full">
               <input
@@ -1918,7 +1919,7 @@ onUnmounted(() => {
         <!-- ========================================================================= -->
         <div v-else-if="step === 'enter_password' && authMode === 'password'" class="w-full space-y-3 animate-fade-in">
           <form @submit.prevent="submit" class="w-full space-y-3">
-            
+
             <!-- Email & Role Display Pill with Edit Button -->
             <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-[#121214] shadow-2xs">
               <div class="flex items-center gap-2 min-w-0">

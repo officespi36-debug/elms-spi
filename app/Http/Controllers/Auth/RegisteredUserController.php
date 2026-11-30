@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
@@ -21,7 +23,7 @@ class RegisteredUserController extends Controller
     /**
      * Display the multi-step registration view.
      */
-    public function create()
+    public function create(Request $request)
     {
         $allowRegistration = Setting::where('key', 'allow_registration')->value('value');
 
@@ -37,6 +39,8 @@ class RegisteredUserController extends Controller
 
         return Inertia::render('Auth/Register', [
             'majors' => $majors,
+            'initialEmail' => (string) $request->query('email', ''),
+            'initialRole' => (string) $request->query('role', ''),
         ]);
     }
 
@@ -69,23 +73,31 @@ class RegisteredUserController extends Controller
                 'terms.accepted' => 'សូមយល់ព្រមតាមលក្ខខណ្ឌប្រើប្រាស់',
             ]);
 
-            $user = User::create([
-                'name' => $request->name,
-                'name_kh' => $request->name_kh,
-                'email' => $request->email,
-                'phone' => $request->phone,
-                'password' => Hash::make($request->password),
-                'role' => 'teacher',
-                'major_id' => $request->major_id,
-                'qualification' => $request->input('qualification', 'Higher Education Educator'),
-                'expertise' => $request->input('expertise', 'Lecturer / Academic Professor'),
-                'status' => 'active',
-                'is_active' => true,
-            ]);
+            $user = DB::transaction(function () use ($request) {
+                return User::create([
+                    'name' => $request->name,
+                    'name_kh' => $request->name_kh,
+                    'email' => $request->email,
+                    'phone' => $request->phone,
+                    'password' => Hash::make($request->password),
+                    'role' => 'teacher',
+                    'major_id' => $request->major_id,
+                    'qualification' => $request->input('qualification', 'Higher Education Educator'),
+                    'expertise' => $request->input('expertise', 'Lecturer / Academic Professor'),
+                    'status' => 'active',
+                    'is_active' => true,
+                ]);
+            });
 
             $user->load(['major.department.faculty']);
 
-            $telegramService->notifyTeacherCreated($user, '[Self-registered]');
+            dispatch(function () use ($telegramService, $user) {
+                try {
+                    $telegramService->notifyTeacherCreated($user, '[Self-registered]');
+                } catch (\Throwable $e) {
+                    Log::warning('Teacher registration Telegram notify failed: ' . $e->getMessage());
+                }
+            })->afterResponse();
 
             Auth::login($user);
 
@@ -123,48 +135,59 @@ class RegisteredUserController extends Controller
             $receiptPath = $request->file('receipt')->store('receipts', 'public');
         }
 
-        // Create Student Account
-        $user = User::create([
-            'name' => $request->name,
-            'name_kh' => $request->name_kh,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => Hash::make($request->password),
-            'role' => 'student',
-            'major_id' => $request->major_id,
-            'student_code' => $studentCode,
-            'study_type' => $request->study_type,
-            'status' => 'active',
-            'is_active' => true,
-        ]);
+        $amount = ($request->payment_method === 'aba') ? 324.00 : 360.00;
+
+        $user = DB::transaction(function () use ($request, $studentCode, $receiptPath, $amount) {
+            // Create Student Account
+            $user = User::create([
+                'name' => $request->name,
+                'name_kh' => $request->name_kh,
+                'email' => $request->email,
+                'phone' => $request->phone,
+                'password' => Hash::make($request->password),
+                'role' => 'student',
+                'major_id' => $request->major_id,
+                'student_code' => $studentCode,
+                'study_type' => $request->study_type,
+                'status' => 'active',
+                'is_active' => true,
+            ]);
+
+            // Create Initial Registration Payment Record if applicable
+            $course = Course::first();
+            $teacherId = User::where('role', 'teacher')->value('id') ?? User::where('role', 'admin')->value('id');
+
+            if ($course && $teacherId && ($request->filled('payment_method') || $receiptPath)) {
+                Payment::create([
+                    'student_id' => $user->id,
+                    'course_id' => $course->id,
+                    'teacher_id' => $teacherId,
+                    'amount' => $amount,
+                    'currency' => 'USD',
+                    'aba_transaction_id' => 'REG-' . strtoupper(Str::random(10)),
+                    'payment_slip' => $receiptPath,
+                    'status' => $receiptPath ? 'verifying' : 'pending',
+                ]);
+            }
+
+            return $user;
+        });
 
         $user->load(['major.department.faculty']);
 
-        // Create Initial Registration Payment Record if applicable
-        $amount = ($request->payment_method === 'aba') ? 324.00 : 360.00;
-
-        $course = Course::first();
-        $teacherId = User::where('role', 'teacher')->value('id') ?? User::where('role', 'admin')->value('id');
-
-        if ($course && $teacherId && ($request->filled('payment_method') || $receiptPath)) {
-            Payment::create([
-                'student_id' => $user->id,
-                'course_id' => $course->id,
-                'teacher_id' => $teacherId,
-                'amount' => $amount,
-                'currency' => 'USD',
-                'aba_transaction_id' => 'REG-' . strtoupper(Str::random(10)),
-                'payment_slip' => $receiptPath,
-                'status' => $receiptPath ? 'verifying' : 'pending',
-            ]);
-        }
-
-        // Send Telegram Notification
-        $telegramService->notifyNewStudentRegistration($user, [
-            'method' => strtoupper($request->payment_method ?? 'Cash'),
-            'amount' => $amount,
-            'receipt' => $receiptPath,
-        ]);
+        // Send Telegram Notification asynchronously after HTTP response
+        $paymentMethodLabel = strtoupper($request->payment_method ?? 'Cash');
+        dispatch(function () use ($telegramService, $user, $paymentMethodLabel, $amount, $receiptPath) {
+            try {
+                $telegramService->notifyNewStudentRegistration($user, [
+                    'method' => $paymentMethodLabel,
+                    'amount' => $amount,
+                    'receipt' => $receiptPath,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Student registration Telegram notify failed: ' . $e->getMessage());
+            }
+        })->afterResponse();
 
         // Auto Login & Redirect to Student Dashboard
         Auth::login($user);
