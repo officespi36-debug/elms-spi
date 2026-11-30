@@ -70,6 +70,8 @@ class CourseController extends Controller
             $sort = 'newest';
         }
         $q = substr(trim((string) $request->query('q', '')), 0, 100);
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = 9;
 
         $savedView = is_array($user->preferences) ? ($user->preferences['courses_view'] ?? 'grid') : 'grid';
         $urlView = $request->query('view');
@@ -97,7 +99,7 @@ class CourseController extends Controller
             ->selectRaw('COUNT(*) as cnt, MAX(updated_at) as max_upd')
             ->first();
         $stateStamp = ($enrMeta->cnt ?? 0) . ':' . ($enrMeta->max_upd ?? '') . ':' . ($lpMeta->cnt ?? 0) . ':' . ($lpMeta->max_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v6_" . md5($stateStamp);
+        $cacheKey = "student_enrolled_{$user->id}_v7_" . md5($stateStamp);
 
         $cachedItems = Cache::remember($cacheKey, 60, function () use ($user, $progressService) {
             $withRelations = [
@@ -202,6 +204,18 @@ class CourseController extends Controller
                 $currentLesson = $item['current_lesson'] ?? null;
                 $learningHref = "/student/my-courses/{$c->id}/continue";
 
+                $lessonsDone = (int) ($item['lessons_done'] ?? 0);
+                $lessonsTotal = (int) ($item['lessons_total'] ?? 0);
+                $completionPercent = $lessonsTotal > 0
+                    ? (int) round(($lessonsDone / $lessonsTotal) * 100)
+                    : 0;
+                if ($item['state'] === 'completed' && $lessonsTotal > 0) {
+                    $completionPercent = 100;
+                } elseif ($lessonsTotal === 0) {
+                    $completionPercent = 0;
+                }
+                $lastActivityAt = !empty($item['last_activity_at']) ? (string) $item['last_activity_at'] : null;
+
                 return [
                     'id'                  => $c->id,
                     'enrollment_id'       => $enr->id,
@@ -224,8 +238,8 @@ class CourseController extends Controller
                     'subjectKh'           => $c->subject?->name_kh ?: ($c->subject?->name ?: null),
                     'status'              => $item['state'],
                     'statusLabel'         => $item['state_label'],
-                    'progress'            => (int) $item['percent'],
-                    'progress_percentage' => (int) ($item['progress_percentage'] ?? $item['percent']),
+                    'progress'            => $completionPercent,
+                    'progress_percentage' => $completionPercent,
                     'teacher'             => [
                         'name'    => $teacherName,
                         'name_kh' => $progressService->cleanTeacherNameKh($c->teacher, $c),
@@ -238,10 +252,11 @@ class CourseController extends Controller
                     'totalChapters'       => $item['total_chapters'] ?? $item['total_modules'],
                     'currentLesson'       => $item['current_lesson_title'],
                     'currentLessonKh'     => $currentLesson?->kh_title ?: $item['current_lesson_title'],
-                    'completedLessons'    => $item['lessons_done'],
-                    'totalLessons'        => $item['lessons_total'],
-                    'remainingTime'       => $item['percent'] >= 100 ? 'Completed' : 'Study in progress',
-                    'lastAccessed'        => $item['last_activity_at'] ?: 'Not started yet',
+                    'completedLessons'    => $lessonsDone,
+                    'totalLessons'        => $lessonsTotal,
+                    'remainingTime'       => $completionPercent >= 100 ? 'Completed' : 'Study in progress',
+                    'last_accessed_at'    => $lastActivityAt,
+                    'lastAccessed'        => $lastActivityAt,
                     'lastAccessedTimeMs'  => $item['last_activity_ms'],
                     'enrolledDate'        => $enrolledDateStr,
                     'overviewHref'        => "/student/courses/{$c->id}/overview",
@@ -362,9 +377,18 @@ class CourseController extends Controller
             });
         }
 
-        // 7. Sort
+        // 7. Sort (server-side with validated, whitelisted values; nulls last for recently accessed)
         if ($sort === 'recent') {
-            $filtered = $filtered->sortByDesc('lastAccessedTimeMs');
+            $filtered = $filtered->sort(function ($a, $b) {
+                $aMs = (int) ($a['lastAccessedTimeMs'] ?? 0);
+                $bMs = (int) ($b['lastAccessedTimeMs'] ?? 0);
+                if ($aMs === 0 && $bMs === 0) {
+                    return ((int) ($b['enrolledTimestampMs'] ?? 0)) <=> ((int) ($a['enrolledTimestampMs'] ?? 0));
+                }
+                if ($aMs === 0) return 1;
+                if ($bMs === 0) return -1;
+                return $bMs <=> $aMs;
+            });
         } elseif ($sort === 'progress') {
             $filtered = $filtered->sortByDesc('progress');
         } elseif ($sort === 'title') {
@@ -375,25 +399,33 @@ class CourseController extends Controller
             $filtered = $filtered->sortByDesc('enrolledTimestampMs');
         }
 
-        $savedOfflineIds = is_array($user->preferences) && is_array($user->preferences['offline_course_ids'] ?? null)
-            ? array_values(array_unique(array_map('intval', $user->preferences['offline_course_ids'])))
-            : [];
+        // 8. Server-side pagination
+        $filteredValues = $filtered->values();
+        $totalFiltered = $filteredValues->count();
+        $lastPage = max(1, (int) ceil($totalFiltered / $perPage));
+        $currentPage = min($page, $lastPage);
+        $paginatedItems = $filteredValues->forPage($currentPage, $perPage)->values()->all();
 
         return Inertia::render('Student/MyCourses/EnrolledCourses', [
-            'enrollments'           => $filtered->values()->all(),
-            'all_enrollments'       => $allCoursesList->values()->all(),
-            'counts'                => $counts,
-            'categories'            => $distinctCategories,
-            'categoryOptions'       => $categoryOptions,
-            'subjectOptions'        => $subjectOptions,
-            'savedOfflineCourseIds' => $savedOfflineIds,
-            'filters'               => [
+            'enrollments'     => $paginatedItems,
+            'counts'          => $counts,
+            'categories'      => $distinctCategories,
+            'categoryOptions' => $categoryOptions,
+            'subjectOptions'  => $subjectOptions,
+            'pagination'      => [
+                'current_page' => $currentPage,
+                'last_page'    => $lastPage,
+                'per_page'     => $perPage,
+                'total'        => $totalFiltered,
+            ],
+            'filters'         => [
                 'status'   => $status,
                 'category' => $category,
                 'subject'  => $subject,
                 'sort'     => $sort,
                 'q'        => $q,
                 'view'     => $view,
+                'page'     => $currentPage,
             ],
         ]);
     }

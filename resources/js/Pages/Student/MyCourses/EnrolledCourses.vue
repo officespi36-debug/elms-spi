@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
-import { isCourseCachedOffline, saveCourseForOffline, getAllOfflineCourses } from '@/offline/sync'
 import { useLanguage } from '@/Services/i18n'
 
 const { t, currentLang } = useLanguage()
@@ -46,7 +45,8 @@ interface EnrolledCourseItem {
   completedLessons: number
   totalLessons: number
   remainingTime: string
-  lastAccessed: string
+  last_accessed_at?: string | null
+  lastAccessed?: string | null
   lastAccessedTimeMs: number
   enrolledTimestampMs?: number
   enrolledDate: string
@@ -61,7 +61,6 @@ interface EnrolledCourseItem {
 
 const props = defineProps<{
   enrollments?: EnrolledCourseItem[]
-  all_enrollments?: EnrolledCourseItem[]
   counts?: {
     all: number
     in_progress: number
@@ -80,7 +79,12 @@ const props = defineProps<{
     label_en: string
     label_km: string
   }>
-  savedOfflineCourseIds?: number[]
+  pagination?: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
   filters?: {
     status?: string
     category?: string
@@ -88,6 +92,7 @@ const props = defineProps<{
     sort?: string
     q?: string
     view?: string
+    page?: number
   }
 }>()
 
@@ -100,8 +105,7 @@ const selectedSubject = ref(props.filters?.subject || 'all')
 const selectedSort = ref(props.filters?.sort || 'newest')
 const isLoading = ref(false)
 const loadError = ref<string | null>(null)
-const currentPage = ref(1)
-const perPage = 9
+const currentPage = ref(props.pagination?.current_page || props.filters?.page || 1)
 const resolveInitialViewMode = (): 'grid' | 'list' => {
   if (typeof window !== 'undefined') {
     const urlView = new URLSearchParams(window.location.search).get('view')
@@ -148,10 +152,13 @@ watch(() => props.filters?.status, (s) => {
     activeTab.value = s as any
   }
 })
+watch(() => props.pagination?.current_page, (p) => {
+  if (p) {
+    currentPage.value = p
+  }
+})
 
 const activeDropdownId = ref<number | null>(null)
-const cachedCourseIds = ref<number[]>([...(props.savedOfflineCourseIds || [])])
-const savingOfflineId = ref<number | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const copyLinkSuccessId = ref<number | null>(null)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -165,80 +172,19 @@ const getInitials = (name?: string) => {
   return name.slice(0, 2).toUpperCase()
 }
 
-// Base source of all enrolled courses from Database props
-const allCourses = computed<EnrolledCourseItem[]>(() => {
-  return props.all_enrollments ?? props.enrollments ?? []
-})
-
-// Real Enrolled Courses dynamically filtered and sorted client-side (0ms, no loading)
+// Server-filtered, server-sorted, server-paginated enrolled courses from Database API
 const courses = computed<EnrolledCourseItem[]>(() => {
-  let list = [...allCourses.value]
-
-  if (activeTab.value !== 'all') {
-    list = list.filter(c => c.status === activeTab.value)
-  }
-
-  if (selectedCategory.value !== 'all') {
-    const catLower = selectedCategory.value.toLowerCase()
-    list = list.filter(c =>
-      (c.category || '').toLowerCase() === catLower ||
-      (c.categoryKh || '').toLowerCase() === catLower
-    )
-  }
-
-  if (selectedSubject.value !== 'all') {
-    const subLower = selectedSubject.value.toLowerCase()
-    list = list.filter(c =>
-      (c.subject || '').toLowerCase() === subLower ||
-      (c.subjectKh || '').toLowerCase() === subLower
-    )
-  }
-
-  const q = searchQuery.value.trim().toLowerCase()
-  if (q) {
-    list = list.filter(c =>
-      (c.title || '').toLowerCase().includes(q) ||
-      (c.titleKh || '').toLowerCase().includes(q) ||
-      (c.teacher?.name || '').toLowerCase().includes(q) ||
-      (c.teacher?.name_kh || '').toLowerCase().includes(q) ||
-      (c.category || '').toLowerCase().includes(q) ||
-      (c.categoryKh || '').toLowerCase().includes(q) ||
-      (c.subject || '').toLowerCase().includes(q) ||
-      (c.subjectKh || '').toLowerCase().includes(q) ||
-      (c.currentLesson || '').toLowerCase().includes(q) ||
-      (c.currentChapter || '').toLowerCase().includes(q)
-    )
-  }
-
-  if (selectedSort.value === 'recent') {
-    list.sort((a, b) => (b.lastAccessedTimeMs || 0) - (a.lastAccessedTimeMs || 0))
-  } else if (selectedSort.value === 'progress') {
-    list.sort((a, b) => (b.progress || 0) - (a.progress || 0))
-  } else if (selectedSort.value === 'title') {
-    list.sort((a, b) => (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' }))
-  } else if (selectedSort.value === 'oldest') {
-    list.sort((a, b) => (a.enrolledTimestampMs || 0) - (b.enrolledTimestampMs || 0))
-  } else {
-    list.sort((a, b) => (b.enrolledTimestampMs || 0) - (a.enrolledTimestampMs || 0))
-  }
-
-  return list
+  return props.enrollments ?? []
 })
 
-const totalPages = computed(() => Math.max(1, Math.ceil(courses.value.length / perPage)))
+const allCourses = courses
 
-const paginatedCourses = computed<EnrolledCourseItem[]>(() => {
-  const safePage = Math.min(Math.max(1, currentPage.value), totalPages.value)
-  const start = (safePage - 1) * perPage
-  return courses.value.slice(start, start + perPage)
-})
+const totalFiltered = computed(() => props.pagination?.total ?? courses.value.length)
+const totalPages = computed(() => Math.max(1, props.pagination?.last_page ?? 1))
+const paginatedCourses = courses
 
 const pageNumbers = computed<number[]>(() => {
   return Array.from({ length: totalPages.value }, (_, idx) => idx + 1)
-})
-
-watch([activeTab, selectedCategory, selectedSubject, selectedSort, searchQuery], () => {
-  currentPage.value = 1
 })
 
 const counts = computed(() => {
@@ -347,7 +293,7 @@ const localizedStatusLabel = (course: EnrolledCourseItem) => {
   return course.statusLabel
 }
 
-const localizedLastAccessed = (val?: string) => {
+const localizedLastAccessed = (val?: string | null) => {
   if (!val || val === 'Not started yet') {
     return t('មិនទាន់ចាប់ផ្តើមនៅឡើយ', 'Not started yet')
   }
@@ -358,29 +304,40 @@ const hasActiveFilters = computed(() => {
   return activeTab.value !== 'all' || selectedCategory.value !== 'all' || selectedSubject.value !== 'all' || searchQuery.value.trim().length > 0
 })
 
-const triggerServerFilter = () => {
-  if (typeof window === 'undefined') return
-  try {
-    const url = new URL(window.location.href)
-    url.searchParams.set('status', activeTab.value)
-    url.searchParams.set('category', selectedCategory.value)
-    url.searchParams.set('subject', selectedSubject.value)
-    url.searchParams.set('sort', selectedSort.value)
-    if (searchQuery.value.trim()) {
-      url.searchParams.set('q', searchQuery.value.trim())
-    } else {
-      url.searchParams.delete('q')
-    }
-    url.searchParams.set('view', viewMode.value)
-    window.history.replaceState(window.history.state, '', url.toString())
-  } catch (e) {}
+const triggerServerFilter = (targetPage = 1) => {
+  currentPage.value = targetPage
+  loadError.value = null
+  const params: Record<string, string | number> = {
+    status: activeTab.value,
+    category: selectedCategory.value,
+    subject: selectedSubject.value,
+    sort: selectedSort.value,
+    view: viewMode.value,
+    page: targetPage,
+  }
+  if (searchQuery.value.trim()) {
+    params.q = searchQuery.value.trim()
+  }
+  router.get('/student/my-courses/enrolled', params, {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true,
+    onError: () => {
+      loadError.value = t('មានបញ្ហាក្នុងការទាញយកទិន្នន័យវគ្គសិក្សា។ សូមព្យាយាមម្តងទៀត។', 'Unable to load your courses. Please try again.')
+    },
+  })
+}
+
+const goToPage = (page: number) => {
+  if (page < 1 || page > totalPages.value || page === currentPage.value) return
+  triggerServerFilter(page)
 }
 
 const onSearchInput = () => {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
-    triggerServerFilter()
-  }, 120)
+    triggerServerFilter(1)
+  }, 250)
 }
 
 const prefetchedCourseHrefs = new Set<string>()
@@ -395,19 +352,19 @@ const prefetchCourse = (course: EnrolledCourseItem) => {
 
 const changeTab = (tab: 'all' | 'in_progress' | 'not_started' | 'completed' | 'coming_soon') => {
   activeTab.value = tab
-  triggerServerFilter()
+  triggerServerFilter(1)
 }
 
 const onCategoryChange = () => {
-  triggerServerFilter()
+  triggerServerFilter(1)
 }
 
 const onSubjectChange = () => {
-  triggerServerFilter()
+  triggerServerFilter(1)
 }
 
 const onSortChange = () => {
-  triggerServerFilter()
+  triggerServerFilter(1)
 }
 
 const retryLoad = () => {
@@ -459,60 +416,7 @@ const resetFilters = () => {
   selectedCategory.value = 'all'
   selectedSubject.value = 'all'
   selectedSort.value = 'newest'
-  currentPage.value = 1
-  triggerServerFilter()
-}
-
-const refreshCachedCourses = async () => {
-  const dbIds = new Set<number>(props.savedOfflineCourseIds || [])
-  try {
-    const all = await getAllOfflineCourses()
-    all.forEach(c => dbIds.add(Number(c.id)))
-  } catch (e) {}
-  cachedCourseIds.value = Array.from(dbIds)
-}
-
-const persistOfflineCourseIdsToDb = async (ids: number[]) => {
-  try {
-    const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
-    await fetch('/student/preferences', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': csrf,
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({ offline_course_ids: ids }),
-    })
-  } catch (e) {}
-}
-
-const handleSaveCourseOffline = async (course: EnrolledCourseItem) => {
-  savingOfflineId.value = course.id
-  try {
-    const isAlreadySaved = cachedCourseIds.value.includes(course.id)
-    if (isAlreadySaved) {
-      cachedCourseIds.value = cachedCourseIds.value.filter(id => id !== course.id)
-      await persistOfflineCourseIdsToDb(cachedCourseIds.value)
-    } else {
-      try {
-        await saveCourseForOffline({
-          id: course.id,
-          title: course.title,
-          teacher: course.teacher.name,
-          progress: course.progress,
-          thumbnail: course.thumbnail || '',
-        })
-      } catch (e) {}
-      if (!cachedCourseIds.value.includes(course.id)) {
-        cachedCourseIds.value = [...cachedCourseIds.value, course.id]
-      }
-      await persistOfflineCourseIdsToDb(cachedCourseIds.value)
-    }
-  } finally {
-    savingOfflineId.value = null
-    activeDropdownId.value = null
-  }
+  triggerServerFilter(1)
 }
 
 const toggleDropdown = (id: number, e: Event) => {
@@ -604,7 +508,6 @@ let removeFinishListener: (() => void) | null = null
 let removeErrorListener: (() => void) | null = null
 
 onMounted(() => {
-  refreshCachedCourses()
   window.addEventListener('click', closeAllDropdowns)
   window.addEventListener('keydown', handleGlobalKeyDown)
   removeStartListener = router.on('start', (event) => {
@@ -641,7 +544,7 @@ onUnmounted(() => {
       { label: t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }
     ]"
   >
-    <div class="space-y-6 pb-24 font-['Inter','Kantumruy_Pro',sans-serif]">
+    <div class="space-y-6 pb-32 pr-0 sm:pr-6 lg:pr-14 font-['Inter','Kantumruy_Pro',sans-serif]">
       
       <!-- 1. PAGE HEADER (Title, Subtitle & Search Bar) -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1199,19 +1102,6 @@ onUnmounted(() => {
                     </span>
                     <span v-if="copyLinkSuccessId === course.id" class="text-purple-600 dark:text-purple-400 font-bold">✓</span>
                   </button>
-
-                  <button
-                    @click="handleSaveCourseOffline(course)"
-                    type="button"
-                    :disabled="savingOfflineId === course.id"
-                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-purple-50 dark:hover:bg-purple-600/20 hover:text-purple-600 dark:hover:text-purple-300 font-medium text-left cursor-pointer transition-colors disabled:opacity-60"
-                  >
-                    <span class="flex items-center gap-2.5">
-                      <span>{{ cachedCourseIds.includes(course.id) ? '✅' : '📥' }}</span>
-                      <span>{{ savingOfflineId === course.id ? t('កំពុងរក្សាទុក...', 'Saving...') : (cachedCourseIds.includes(course.id) ? t('បានរក្សាទុកសម្រាប់ Offline', 'Saved Offline') : t('រក្សាទុកសម្រាប់ Offline', 'Save for Offline')) }}</span>
-                    </span>
-                    <span v-if="cachedCourseIds.includes(course.id)" class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
-                  </button>
                 </div>
               </div>
 
@@ -1327,7 +1217,7 @@ onUnmounted(() => {
                     </div>
                     <div class="flex items-center gap-1.5">
                       <span>⏱</span>
-                      <span>{{ localizedLastAccessed(course.lastAccessed) }}</span>
+                      <span>{{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course.last_accessed_at ?? course.lastAccessed) }}</span>
                     </div>
                   </template>
                 </div>
@@ -1337,14 +1227,24 @@ onUnmounted(() => {
               <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80" @click.stop>
                 
                 <!-- Main Action Button -->
-                <Link
-                  v-if="course.status === 'coming_soon' || course.status === 'no_content'"
-                  :href="course.overviewHref"
-                  class="col-span-2 py-2.5 px-3 rounded-xl bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-[#dfe3e7] dark:border-[#2d2f31] flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[48px] sm:min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                >
-                  <span>ⓘ</span>
-                  <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
-                </Link>
+                <template v-if="course.totalLessons === 0 || course.status === 'coming_soon' || course.status === 'no_content'">
+                  <button
+                    type="button"
+                    disabled
+                    :title="t('មិនទាន់មានមេរៀននៅឡើយទេ', 'No lessons available yet')"
+                    class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-semibold text-xs border border-slate-200 dark:border-slate-700/70 flex items-center justify-center gap-1.5 text-center cursor-not-allowed opacity-75 min-h-[48px] sm:min-h-[44px]"
+                  >
+                    <span>⏸</span>
+                    <span>{{ t('មិនទាន់មានមេរៀន', 'No lessons yet') }}</span>
+                  </button>
+                  <Link
+                    :href="course.overviewHref"
+                    class="py-2.5 px-3 rounded-xl bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-[#dfe3e7] dark:border-[#2d2f31] flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[48px] sm:min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  >
+                    <span>ⓘ</span>
+                    <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
+                  </Link>
+                </template>
 
                 <Link
                   v-else-if="course.status === 'in_progress'"
@@ -1374,7 +1274,7 @@ onUnmounted(() => {
                 </Link>
 
                 <!-- Secondary Button (Course Details or Certificate) -->
-                <template v-if="course.status !== 'coming_soon' && course.status !== 'no_content'">
+                <template v-if="course.totalLessons > 0 && course.status !== 'coming_soon' && course.status !== 'no_content'">
                   <Link
                     v-if="course.status === 'completed' && course.has_certificate && course.certificateHref"
                     :href="course.certificateHref"
@@ -1458,6 +1358,8 @@ onUnmounted(() => {
                   <span>•</span>
                   <span v-if="course.totalLessons > 0">{{ course.completedLessons }} / {{ course.totalLessons }} {{ t('មេរៀន', 'Lessons') }}</span>
                   <span v-else>{{ t('មិនទាន់មានមេរៀននៅឡើយទេ', 'No lessons yet') }}</span>
+                  <span>•</span>
+                  <span>⏱ {{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course.last_accessed_at ?? course.lastAccessed) }}</span>
                 </div>
               </div>
             </div>
@@ -1481,13 +1383,15 @@ onUnmounted(() => {
               </div>
 
               <div class="flex items-center gap-2">
-                <Link
-                  v-if="course.status === 'coming_soon' || course.status === 'no_content'"
-                  :href="course.overviewHref"
-                  class="px-4 py-2 rounded-xl bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-[#dfe3e7] dark:border-[#2d2f31] cursor-pointer min-h-[38px] flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                <button
+                  v-if="course.totalLessons === 0 || course.status === 'coming_soon' || course.status === 'no_content'"
+                  type="button"
+                  disabled
+                  :title="t('មិនទាន់មានមេរៀននៅឡើយទេ', 'No lessons available yet')"
+                  class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-semibold text-xs border border-slate-200 dark:border-slate-700/70 cursor-not-allowed opacity-75 min-h-[38px] flex items-center whitespace-nowrap"
                 >
-                  {{ t('ព័ត៌មានលម្អិត', 'Details') }}
-                </Link>
+                  {{ t('មិនទាន់មានមេរៀន', 'No lessons yet') }}
+                </button>
                 <Link
                   v-else-if="course.status === 'in_progress'"
                   :href="course.learningHref"
@@ -1537,14 +1441,14 @@ onUnmounted(() => {
         <!-- 4. PAGINATION FOOTER -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
           <div>
-            {{ currentLang === 'km' ? `កំពុងបង្ហាញ ${paginatedCourses.length} នៃ ${courses.length} វគ្គសិក្សា (សរុប ${counts.all})` : `Showing ${paginatedCourses.length} of ${courses.length} courses (${counts.all} total)` }}
+            {{ currentLang === 'km' ? `កំពុងបង្ហាញ ${paginatedCourses.length} នៃ ${totalFiltered} វគ្គសិក្សា (សរុប ${counts.all})` : `Showing ${paginatedCourses.length} of ${totalFiltered} courses (${counts.all} total)` }}
           </div>
 
           <div v-if="totalPages > 1" class="flex items-center gap-1.5 self-center sm:self-auto">
             <button
               type="button"
               :disabled="currentPage <= 1"
-              @click="currentPage = Math.max(1, currentPage - 1)"
+              @click="goToPage(currentPage - 1)"
               :class="[
                 currentPage <= 1
                   ? 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800/60 text-slate-400 dark:text-slate-600 cursor-not-allowed'
@@ -1559,7 +1463,7 @@ onUnmounted(() => {
               v-for="p in pageNumbers"
               :key="p"
               type="button"
-              @click="currentPage = p"
+              @click="goToPage(p)"
               :class="[
                 currentPage === p
                   ? 'bg-purple-600 text-white font-bold shadow-xs'
@@ -1572,7 +1476,7 @@ onUnmounted(() => {
             <button
               type="button"
               :disabled="currentPage >= totalPages"
-              @click="currentPage = Math.min(totalPages, currentPage + 1)"
+              @click="goToPage(currentPage + 1)"
               :class="[
                 currentPage >= totalPages
                   ? 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800/60 text-slate-400 dark:text-slate-600 cursor-not-allowed'
