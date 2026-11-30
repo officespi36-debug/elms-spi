@@ -323,7 +323,8 @@ const dynamicBreadcrumbs = computed(() => {
     return props.breadcrumbs
   }
   const url = page.url
-  if (url.startsWith('/student/my-courses/current') || url.startsWith('/student/courses/current')) {
+  if (url.startsWith('/student/my-courses/current') || url.startsWith('/student/courses/current') ||
+      /\/student\/my-courses\/\d+\/learn/.test(url) || /\/student\/my-courses\/\d+\/lessons\//.test(url)) {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'My Courses', href: '/student/my-courses/enrolled' },
@@ -1102,12 +1103,14 @@ const isSubActive = (subHref: string) => {
            currentPath.startsWith('/student/browse')
   }
 
-  // Course Learning Room: active on /student/my-courses/current, /continue, and any lesson route
+  // Course Learning Room: active on /student/my-courses/current, /continue, /lessons/, /learn/
   if (subHref === '/student/my-courses/current') {
     return currentPath === '/student/my-courses/current' ||
            currentPath.includes('/continue') ||
            currentPath.includes('/lessons/') ||
-           currentUrl.includes('/lessons/')
+           currentUrl.includes('/lessons/') ||
+           currentPath.includes('/learn/') ||
+           currentPath.includes('/learn') && /\/my-courses\/\d+\/learn/.test(currentPath)
   }
 
   // Learning Progress
