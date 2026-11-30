@@ -13,6 +13,9 @@ git push origin main
 
 if %ERRORLEVEL% EQU 0 (
     echo.
+    echo [2/2] Triggering Render Auto-Deploy via Deploy Hook...
+    curl -s -X POST "https://api.render.com/deploy/srv-da7qsm3bc2fs73bt2dng?key=kYkBIT_RTfw" >nul 2>&1
+    echo.
     echo ========================================================
     echo  [SUCCESS] Code pushed to GitHub main branch!
     echo  Render Auto-Deploy is now triggered automatically.
