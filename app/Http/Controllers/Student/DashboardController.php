@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\AiRecommendation;
 use App\Models\Announcement;
+use App\Models\AssignmentSubmission;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\Deadline;
@@ -38,7 +39,7 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v8";
+        $cacheKey = "student_dashboard_payload_{$user->id}_v9";
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }
@@ -81,6 +82,49 @@ class DashboardController extends Controller
                         ])
                         ->latest('updated_at')
                         ->get();
+
+                    // If newly registered student has 0 active enrollments, auto-enroll in published major courses
+                    if ($enrollments->isEmpty()) {
+                        $coursesToEnroll = Course::where('status', 'published')
+                            ->where(function ($q) use ($user) {
+                                if ($user->major_id) {
+                                    $q->where('major_id', $user->major_id);
+                                }
+                            })
+                            ->get();
+
+                        if ($coursesToEnroll->isEmpty()) {
+                            $coursesToEnroll = Course::where('status', 'published')->take(2)->get();
+                        }
+
+                        foreach ($coursesToEnroll as $course) {
+                            Enrollment::firstOrCreate([
+                                'student_id' => $user->id,
+                                'course_id'  => $course->id,
+                            ], [
+                                'semester'    => $course->semester ?: 'Semester 1',
+                                'status'      => 'active',
+                                'enrolled_at' => now(),
+                                'source'      => 'system',
+                                'seen_at'     => now(),
+                            ]);
+                        }
+
+                        // Re-query enrollments
+                        $enrollments = Enrollment::where('student_id', $user->id)
+                            ->whereIn('status', ['active', 'completed'])
+                            ->select(['id', 'student_id', 'course_id', 'status', 'enrolled_at', 'updated_at'])
+                            ->with([
+                                'course:id,title,title_kh,code,teacher_id,major_id,thumbnail',
+                                'course.teacher:id,name,name_kh,email,avatar',
+                                'course.major:id,name,name_kh',
+                                'course.modules:id,course_id,title,kh_title,order',
+                                'course.modules.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
+                                'course.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
+                            ])
+                            ->latest('updated_at')
+                            ->get();
+                    }
                 } catch (\Throwable $e) {
                     $enrollments = collect();
                 }
@@ -888,6 +932,36 @@ class DashboardController extends Controller
                         'category'    => 'Assignment',
                         'category_km' => 'កិច្ចការ',
                     ];
+                }
+            }
+
+            // 4. Fallback to enrolled courses if student has no lesson/quiz activities yet
+            if (empty($recentActivitiesList)) {
+                $recentEnrollments = Enrollment::where('student_id', $user->id)
+                    ->whereIn('status', ['active', 'completed'])
+                    ->with('course:id,title,title_kh')
+                    ->latest('enrolled_at')
+                    ->take(3)
+                    ->get();
+
+                foreach ($recentEnrollments as $enr) {
+                    if ($enr->course) {
+                        $recentActivitiesList[] = [
+                            'id'          => 'enr-' . $enr->id,
+                            'type'        => 'lesson',
+                            'iconBg'      => 'bg-purple-100 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300',
+                            'title'       => 'Enrolled: ' . $enr->course->title,
+                            'title_km'    => 'បានចុះឈ្មោះចូលរៀន៖ ' . ($enr->course->title_kh ?: $enr->course->title),
+                            'course'      => $enr->course->title,
+                            'course_km'   => $enr->course->title_kh ?: $enr->course->title,
+                            'time'        => $enr->enrolled_at ? $enr->enrolled_at->diffForHumans() : 'ថ្មីៗនេះ',
+                            'href'        => "/student/courses/{$enr->course_id}/overview",
+                            'timestamp'   => $enr->enrolled_at ? $enr->enrolled_at->timestamp : now()->timestamp,
+                            'progress'    => 0,
+                            'category'    => 'Course',
+                            'category_km' => 'វគ្គសិក្សា',
+                        ];
+                    }
                 }
             }
 

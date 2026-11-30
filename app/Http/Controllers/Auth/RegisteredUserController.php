@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Major;
 use App\Models\Setting;
 use App\Models\User;
@@ -143,6 +145,32 @@ class RegisteredUserController extends Controller
         });
 
         $user->load(['major.department.faculty']);
+
+        // Auto-enroll student into their major's published academic courses (100% Free / Ready)
+        try {
+            $coursesToEnroll = Course::where('status', 'published')
+                ->where('major_id', $user->major_id)
+                ->get();
+
+            if ($coursesToEnroll->isEmpty()) {
+                $coursesToEnroll = Course::where('status', 'published')->take(2)->get();
+            }
+
+            foreach ($coursesToEnroll as $course) {
+                Enrollment::firstOrCreate([
+                    'student_id' => $user->id,
+                    'course_id'  => $course->id,
+                ], [
+                    'semester'    => $course->semester ?: 'Semester 1',
+                    'status'      => 'active',
+                    'enrolled_at' => now(),
+                    'source'      => 'system',
+                    'seen_at'     => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student registration auto-enroll failed: ' . $e->getMessage());
+        }
 
         // Send Telegram Notification asynchronously after HTTP response (Free / Direct)
         dispatch(function () use ($telegramService, $user) {
