@@ -989,7 +989,7 @@ const studentNav: NavItem[] = [
     children: [
       { name: 'Current Courses', khName: 'វគ្គសិក្សាបច្ចុប្បន្ន', href: '/student/my-courses/enrolled' },
       { name: 'Course Learning Room', khName: 'បន្ទប់រៀនវគ្គសិក្សា', href: '/student/my-courses/current' },
-      { name: 'Learning Progress', khName: 'វឌ្ឍនភាពសិក្សា', href: '/student/progress/learning-time' },
+      { name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time' },
       { name: 'Learning Materials', khName: 'ឯកសារមេរៀន', href: '/student/content' },
     ]
   },
@@ -1556,7 +1556,7 @@ const onIconError = (e: Event) => {
                     ? 'bg-purple-50 text-[#7045F5] border border-purple-200/80 font-bold dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30' 
                     : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-[#F1F5F9] dark:hover:bg-slate-800/60 border border-transparent',
                   isSidebarCollapsed ? 'justify-center w-11 h-11 p-0 rounded-2xl mx-auto' : 'px-3 w-full justify-between py-2 rounded-xl',
-                  'group flex items-center text-xs font-medium transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 outline-none'
+                  'group flex items-center text-xs font-medium transition-all duration-200 cursor-pointer focus:outline-none outline-none'
                 ]"
               >
                 <div :class="[isSidebarCollapsed ? 'justify-center w-full' : '', 'flex items-center gap-x-2.5 truncate']">
@@ -1630,7 +1630,7 @@ const onIconError = (e: Event) => {
                       isSubActive(sub.href)
                         ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30'
                         : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 border border-transparent font-medium',
-                      'flex items-center gap-x-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors duration-75 active:scale-[0.98] truncate group/sub select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 outline-none'
+                      'flex items-center gap-x-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors duration-75 active:scale-[0.98] truncate group/sub select-none focus:outline-none outline-none'
                     ]"
                   >
                     <!-- Current Courses (BookOpenCheck) -->
@@ -1874,7 +1874,7 @@ const onIconError = (e: Event) => {
                 isChildActive(item.children)
                   ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/40'
                   : 'text-[#64748b] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 outline-none'
+                'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium cursor-pointer focus:outline-none outline-none'
               ]"
             >
               <div class="flex items-center gap-2.5 truncate">

@@ -64,6 +64,7 @@ class CourseController extends Controller
             $status = 'all';
         }
         $category = (string) $request->query('category', 'all');
+        $subject = (string) $request->query('subject', 'all');
         $sort = (string) $request->query('sort', 'newest');
         if (!in_array($sort, ['newest', 'oldest', 'recent', 'progress', 'title'], true)) {
             $sort = 'newest';
@@ -96,12 +97,13 @@ class CourseController extends Controller
             ->selectRaw('COUNT(*) as cnt, MAX(updated_at) as max_upd')
             ->first();
         $stateStamp = ($enrMeta->cnt ?? 0) . ':' . ($enrMeta->max_upd ?? '') . ':' . ($lpMeta->cnt ?? 0) . ':' . ($lpMeta->max_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v5_" . md5($stateStamp);
+        $cacheKey = "student_enrolled_{$user->id}_v6_" . md5($stateStamp);
 
         $cachedItems = Cache::remember($cacheKey, 60, function () use ($user, $progressService) {
             $withRelations = [
                 'course.teacher:id,name,name_kh,email,avatar,role',
                 'course.major:id,name,name_kh',
+                'course.subject:id,name,name_kh,code',
                 'course.modules:id,course_id,title,kh_title,order',
                 'course.modules.chapters:id,module_id,chapter_number,title,kh_title,order',
                 'course.modules.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
@@ -113,7 +115,7 @@ class CourseController extends Controller
 
             $enrollments = Enrollment::where('student_id', $user->id)
                 ->whereIn('status', ['active', 'completed'])
-                ->whereHas('course')
+                ->whereHas('course', fn ($q) => $q->where('status', 'published'))
                 ->with($withRelations)
                 ->latest('updated_at')
                 ->get();
@@ -198,9 +200,7 @@ class CourseController extends Controller
 
                 $hasEnrolledBy = $enr->relationLoaded('enrolledBy') && $enr->enrolledBy;
                 $currentLesson = $item['current_lesson'] ?? null;
-                $learningHref = !empty($currentLesson?->id)
-                    ? "/student/my-courses/{$c->id}/lessons/{$currentLesson->id}"
-                    : "/student/my-courses/{$c->id}/continue";
+                $learningHref = "/student/my-courses/{$c->id}/continue";
 
                 return [
                     'id'                  => $c->id,
@@ -220,6 +220,8 @@ class CourseController extends Controller
                     'thumbnail'           => $thumb ?: null,
                     'category'            => $c->major?->name ?: 'Academic Studies',
                     'categoryKh'          => $c->major?->name_kh ?: ($c->major?->name ?: 'ការសិក្សាទូទៅ'),
+                    'subject'             => $c->subject?->name ?: null,
+                    'subjectKh'           => $c->subject?->name_kh ?: ($c->subject?->name ?: null),
                     'status'              => $item['state'],
                     'statusLabel'         => $item['state_label'],
                     'progress'            => (int) $item['percent'],
@@ -307,7 +309,25 @@ class CourseController extends Controller
         $categoryOptions = array_values($categoryOptionsMap);
         $distinctCategories = array_map(fn ($o) => $o['value'], $categoryOptions);
 
-        // 6. Filter by status, category, and multilingual search query
+        // Build real Subject options from enrolled courses (only when courses have subjects)
+        $subjectOptionsMap = [];
+        foreach ($allCoursesList as $cItem) {
+            $sVal = trim((string) ($cItem['subject'] ?? ''));
+            if ($sVal === '') {
+                continue;
+            }
+            $sKey = mb_strtolower($sVal, 'UTF-8');
+            if (!isset($subjectOptionsMap[$sKey])) {
+                $subjectOptionsMap[$sKey] = [
+                    'value'    => $sVal,
+                    'label_en' => $sVal,
+                    'label_km' => trim((string) ($cItem['subjectKh'] ?: $sVal)),
+                ];
+            }
+        }
+        $subjectOptions = array_values($subjectOptionsMap);
+
+        // 6. Filter by status, category, subject, and multilingual search query
         $filtered = $allCoursesList;
         if ($status !== 'all') {
             $filtered = $filtered->where('status', $status);
@@ -319,6 +339,13 @@ class CourseController extends Controller
                     || mb_strtolower((string) ($item['categoryKh'] ?? ''), 'UTF-8') === $catLower;
             });
         }
+        if ($subject !== 'all') {
+            $subLower = mb_strtolower($subject, 'UTF-8');
+            $filtered = $filtered->filter(function ($item) use ($subLower) {
+                return mb_strtolower((string) ($item['subject'] ?? ''), 'UTF-8') === $subLower
+                    || mb_strtolower((string) ($item['subjectKh'] ?? ''), 'UTF-8') === $subLower;
+            });
+        }
         if ($q !== '') {
             $qLower = mb_strtolower($q, 'UTF-8');
             $filtered = $filtered->filter(function ($item) use ($qLower) {
@@ -328,6 +355,8 @@ class CourseController extends Controller
                     || str_contains(mb_strtolower((string) ($item['teacher']['name_kh'] ?? ''), 'UTF-8'), $qLower)
                     || str_contains(mb_strtolower((string) ($item['category'] ?? ''), 'UTF-8'), $qLower)
                     || str_contains(mb_strtolower((string) ($item['categoryKh'] ?? ''), 'UTF-8'), $qLower)
+                    || str_contains(mb_strtolower((string) ($item['subject'] ?? ''), 'UTF-8'), $qLower)
+                    || str_contains(mb_strtolower((string) ($item['subjectKh'] ?? ''), 'UTF-8'), $qLower)
                     || str_contains(mb_strtolower((string) ($item['currentLesson'] ?? ''), 'UTF-8'), $qLower)
                     || str_contains(mb_strtolower((string) ($item['currentChapter'] ?? ''), 'UTF-8'), $qLower);
             });
@@ -356,10 +385,12 @@ class CourseController extends Controller
             'counts'                => $counts,
             'categories'            => $distinctCategories,
             'categoryOptions'       => $categoryOptions,
+            'subjectOptions'        => $subjectOptions,
             'savedOfflineCourseIds' => $savedOfflineIds,
             'filters'               => [
                 'status'   => $status,
                 'category' => $category,
+                'subject'  => $subject,
                 'sort'     => $sort,
                 'q'        => $q,
                 'view'     => $view,
@@ -864,19 +895,20 @@ class CourseController extends Controller
     {
         $user = $request->user();
 
-        // 1. Enrollment check
+        // 1. Strict Enrollment & Course Availability Authorization
+        if ($course->status !== 'published') {
+            abort(403, 'Unauthorized access to unpublished course.');
+        }
+
         $enrollment = Enrollment::where('student_id', $user->id)
             ->where('course_id', $course->id)
             ->first();
 
         if (!$enrollment) {
-            if ($course->status === 'published') {
-                $enrollment = app(EnrollmentService::class)->enroll($user, $course, 'self', $user);
-            } else {
-                return redirect()->route('student.my-courses.enrolled')
-                    ->with('error', 'វគ្គសិក្សាមិនទាន់ត្រូវបានដាក់ឱ្យដំណើរការនៅឡើយទេ (Course is not published).');
-            }
-        } elseif (!in_array($enrollment->status, ['active', 'completed'], true)) {
+            abort(403, 'Unauthorized access. You are not enrolled in this course.');
+        }
+
+        if (!in_array($enrollment->status, ['active', 'completed'], true)) {
             return redirect()->route('student.my-courses.enrolled')
                 ->with('warning', 'ស្ថានភាពចុះឈ្មោះមិនទាន់សកម្មទេ (Enrollment is not active).');
         }
@@ -934,29 +966,29 @@ class CourseController extends Controller
             abort(404, 'Lesson does not belong to this course.');
         }
 
-        // 2. Authorization: Ensure enrollment exists (auto-enroll if student is viewing a published course)
+        // 2. Authorization: Ensure course is published and student is enrolled
+        if ($course->status !== 'published') {
+            abort(403, 'Unauthorized access to unpublished course.');
+        }
+
         $enrollment = Enrollment::where('student_id', $user->id)
             ->where('course_id', $course->id)
             ->first();
 
         if (!$enrollment) {
-            if ($course->status === 'published') {
-                $enrollment = app(EnrollmentService::class)->enroll($user, $course, 'self', $user);
-            } else {
-                abort(403, 'Unauthorized access to unpublished course.');
-            }
-        } else {
-            if ($enrollment->status !== 'active' && $enrollment->status !== 'completed') {
-                abort(403, 'Your enrollment in this course is not active.');
-            }
+            abort(403, 'Unauthorized access. You are not enrolled in this course.');
+        }
 
-            // Mark seen_at idempotently
-            if (isset($enrollment->seen_at) && $enrollment->seen_at === null) {
-                try {
-                    $enrollment->update(['seen_at' => now()]);
-                } catch (\Throwable $e) {}
-                Cache::forget("student.{$user->id}.new_enrollments");
-            }
+        if ($enrollment->status !== 'active' && $enrollment->status !== 'completed') {
+            abort(403, 'Your enrollment in this course is not active.');
+        }
+
+        // Mark seen_at idempotently
+        if (isset($enrollment->seen_at) && $enrollment->seen_at === null) {
+            try {
+                $enrollment->update(['seen_at' => now()]);
+            } catch (\Throwable $e) {}
+            Cache::forget("student.{$user->id}.new_enrollments");
         }
 
         // 3. Fetch full curriculum with sequential lock states

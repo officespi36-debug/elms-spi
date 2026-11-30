@@ -134,16 +134,35 @@ class ContinueLearningService
             ];
         }
 
-        // Find the first incomplete lesson
+        // Find the first incomplete accessible lesson
         $firstIncomplete = $allLessons->first(function ($l) {
+            return empty($l['is_completed']) && empty($l['is_locked']);
+        }) ?? $allLessons->first(function ($l) {
             return empty($l['is_completed']);
         });
+
+        // Prefer the last active/watched lesson if it is still incomplete and accessible
+        $targetLessonItem = $firstIncomplete;
+        $courseLessonIds = $allLessons->pluck('id')->filter()->all();
+        if (!empty($courseLessonIds)) {
+            $lastActiveProgress = LessonProgress::where('user_id', $user->id)
+                ->whereIn('lesson_id', $courseLessonIds)
+                ->latest('updated_at')
+                ->first();
+
+            if ($lastActiveProgress) {
+                $lastWatchedItem = $allLessons->firstWhere('id', $lastActiveProgress->lesson_id);
+                if ($lastWatchedItem && empty($lastWatchedItem['is_completed']) && empty($lastWatchedItem['is_locked'])) {
+                    $targetLessonItem = $lastWatchedItem;
+                }
+            }
+        }
 
         $totalLessons = $allLessons->count();
         $completedLessons = $allLessons->where('is_completed', true)->count();
         $progressPercent = $totalLessons > 0 ? (int) round(($completedLessons / $totalLessons) * 100) : 0;
 
-        if (!$firstIncomplete) {
+        if (!$targetLessonItem) {
             // All lessons completed in this course
             $lastLesson = $allLessons->last();
             $lastLessonModel = $lastLesson ? Lesson::find($lastLesson['id']) : null;
@@ -162,19 +181,19 @@ class ContinueLearningService
             ];
         }
 
-        $lessonModel = Lesson::find($firstIncomplete['id']);
+        $lessonModel = Lesson::find($targetLessonItem['id']);
         if (!$lessonModel) {
             return null;
         }
 
-        $watchedSeconds = (int) ($firstIncomplete['watched_seconds'] ?? 0);
-        $durationSeconds = (int) ($firstIncomplete['duration_seconds'] ?? 0);
+        $watchedSeconds = (int) ($targetLessonItem['watched_seconds'] ?? 0);
+        $durationSeconds = (int) ($targetLessonItem['duration_seconds'] ?? 0);
         $secondsLeft = max(0, $durationSeconds - $watchedSeconds);
 
         return [
             'course'                  => $targetCourse,
             'lesson'                  => $lessonModel,
-            'lesson_item'             => $firstIncomplete,
+            'lesson_item'             => $targetLessonItem,
             'all_completed'           => false,
             'watched_seconds'         => $watchedSeconds,
             'duration_seconds'        => $durationSeconds,

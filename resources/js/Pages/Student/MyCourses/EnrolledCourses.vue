@@ -25,6 +25,8 @@ interface EnrolledCourseItem {
   thumbnail?: string | null
   category: string
   categoryKh?: string
+  subject?: string | null
+  subjectKh?: string | null
   status: 'in_progress' | 'not_started' | 'completed' | 'coming_soon' | 'no_content'
   statusLabel: string
   progress: number
@@ -73,10 +75,16 @@ const props = defineProps<{
     label_en: string
     label_km: string
   }>
+  subjectOptions?: Array<{
+    value: string
+    label_en: string
+    label_km: string
+  }>
   savedOfflineCourseIds?: number[]
   filters?: {
     status?: string
     category?: string
+    subject?: string
     sort?: string
     q?: string
     view?: string
@@ -88,7 +96,12 @@ const activeTab = ref<'all' | 'in_progress' | 'not_started' | 'completed' | 'com
 )
 const searchQuery = ref(props.filters?.q || '')
 const selectedCategory = ref(props.filters?.category || 'all')
+const selectedSubject = ref(props.filters?.subject || 'all')
 const selectedSort = ref(props.filters?.sort || 'newest')
+const isLoading = ref(false)
+const loadError = ref<string | null>(null)
+const currentPage = ref(1)
+const perPage = 9
 const resolveInitialViewMode = (): 'grid' | 'list' => {
   if (typeof window !== 'undefined') {
     const urlView = new URLSearchParams(window.location.search).get('view')
@@ -173,6 +186,14 @@ const courses = computed<EnrolledCourseItem[]>(() => {
     )
   }
 
+  if (selectedSubject.value !== 'all') {
+    const subLower = selectedSubject.value.toLowerCase()
+    list = list.filter(c =>
+      (c.subject || '').toLowerCase() === subLower ||
+      (c.subjectKh || '').toLowerCase() === subLower
+    )
+  }
+
   const q = searchQuery.value.trim().toLowerCase()
   if (q) {
     list = list.filter(c =>
@@ -182,6 +203,8 @@ const courses = computed<EnrolledCourseItem[]>(() => {
       (c.teacher?.name_kh || '').toLowerCase().includes(q) ||
       (c.category || '').toLowerCase().includes(q) ||
       (c.categoryKh || '').toLowerCase().includes(q) ||
+      (c.subject || '').toLowerCase().includes(q) ||
+      (c.subjectKh || '').toLowerCase().includes(q) ||
       (c.currentLesson || '').toLowerCase().includes(q) ||
       (c.currentChapter || '').toLowerCase().includes(q)
     )
@@ -200,6 +223,22 @@ const courses = computed<EnrolledCourseItem[]>(() => {
   }
 
   return list
+})
+
+const totalPages = computed(() => Math.max(1, Math.ceil(courses.value.length / perPage)))
+
+const paginatedCourses = computed<EnrolledCourseItem[]>(() => {
+  const safePage = Math.min(Math.max(1, currentPage.value), totalPages.value)
+  const start = (safePage - 1) * perPage
+  return courses.value.slice(start, start + perPage)
+})
+
+const pageNumbers = computed<number[]>(() => {
+  return Array.from({ length: totalPages.value }, (_, idx) => idx + 1)
+})
+
+watch([activeTab, selectedCategory, selectedSubject, selectedSort, searchQuery], () => {
+  currentPage.value = 1
 })
 
 const counts = computed(() => {
@@ -263,6 +302,28 @@ const localizedCourseCategory = (course: EnrolledCourseItem) => {
   return course.category
 }
 
+const availableSubjectOptions = computed(() => {
+  if (props.subjectOptions && props.subjectOptions.length > 0) {
+    return props.subjectOptions
+  }
+  const map = new Map<string, { value: string; label_en: string; label_km: string }>()
+  for (const c of allCourses.value) {
+    if (c.subject && !map.has(c.subject)) {
+      map.set(c.subject, {
+        value: c.subject,
+        label_en: c.subject,
+        label_km: c.subjectKh || c.subject,
+      })
+    }
+  }
+  return Array.from(map.values())
+})
+
+const localizedCourseSubject = (course: EnrolledCourseItem) => {
+  if (!course.subject) return ''
+  return currentLang.value === 'km' ? (course.subjectKh || course.subject) : course.subject
+}
+
 const localizedCourseTitle = (course: EnrolledCourseItem): string => {
   if (currentLang.value === 'km') {
     return course.titleKh || course.title
@@ -294,7 +355,7 @@ const localizedLastAccessed = (val?: string) => {
 }
 
 const hasActiveFilters = computed(() => {
-  return activeTab.value !== 'all' || selectedCategory.value !== 'all' || searchQuery.value.trim().length > 0
+  return activeTab.value !== 'all' || selectedCategory.value !== 'all' || selectedSubject.value !== 'all' || searchQuery.value.trim().length > 0
 })
 
 const triggerServerFilter = () => {
@@ -303,6 +364,7 @@ const triggerServerFilter = () => {
     const url = new URL(window.location.href)
     url.searchParams.set('status', activeTab.value)
     url.searchParams.set('category', selectedCategory.value)
+    url.searchParams.set('subject', selectedSubject.value)
     url.searchParams.set('sort', selectedSort.value)
     if (searchQuery.value.trim()) {
       url.searchParams.set('q', searchQuery.value.trim())
@@ -340,8 +402,25 @@ const onCategoryChange = () => {
   triggerServerFilter()
 }
 
+const onSubjectChange = () => {
+  triggerServerFilter()
+}
+
 const onSortChange = () => {
   triggerServerFilter()
+}
+
+const retryLoad = () => {
+  loadError.value = null
+  isLoading.value = true
+  router.reload({
+    onError: () => {
+      loadError.value = t('មានបញ្ហាក្នុងការទាញយកទិន្នន័យវគ្គសិក្សា។ សូមព្យាយាមម្តងទៀត។', 'Unable to load your courses. Please try again.')
+    },
+    onFinish: () => {
+      isLoading.value = false
+    },
+  })
 }
 
 const setViewMode = (mode: 'grid' | 'list') => {
@@ -378,7 +457,9 @@ const resetFilters = () => {
   activeTab.value = 'all'
   searchQuery.value = ''
   selectedCategory.value = 'all'
+  selectedSubject.value = 'all'
   selectedSort.value = 'newest'
+  currentPage.value = 1
   triggerServerFilter()
 }
 
@@ -518,26 +599,46 @@ const handleGlobalKeyDown = (e: KeyboardEvent) => {
   }
 }
 
+let removeStartListener: (() => void) | null = null
+let removeFinishListener: (() => void) | null = null
+let removeErrorListener: (() => void) | null = null
+
 onMounted(() => {
   refreshCachedCourses()
   window.addEventListener('click', closeAllDropdowns)
   window.addEventListener('keydown', handleGlobalKeyDown)
+  removeStartListener = router.on('start', (event) => {
+    if (event.detail.visit.url.pathname.includes('/my-courses/enrolled')) {
+      isLoading.value = true
+      loadError.value = null
+    }
+  })
+  removeFinishListener = router.on('finish', () => {
+    isLoading.value = false
+  })
+  removeErrorListener = router.on('exception', () => {
+    isLoading.value = false
+    loadError.value = t('មានបញ្ហាក្នុងការទាញយកទិន្នន័យវគ្គសិក្សា។ សូមព្យាយាមម្តងទៀត។', 'Unable to load your courses. Please try again.')
+  })
 })
 
 onUnmounted(() => {
   window.removeEventListener('click', closeAllDropdowns)
   window.removeEventListener('keydown', handleGlobalKeyDown)
   if (debounceTimer) clearTimeout(debounceTimer)
+  if (removeStartListener) removeStartListener()
+  if (removeFinishListener) removeFinishListener()
+  if (removeErrorListener) removeErrorListener()
 })
 </script>
 
 <template>
   <StudentLayout
-    :title="t('វគ្គសិក្សាដែលបានចុះឈ្មោះ', 'Enrolled Courses')"
+    :title="t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses')"
     :breadcrumbs="[
       { label: t('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), href: '/student/dashboard' },
-      { label: t('វគ្គសិក្សារបស់ខ្ញុំ', 'My Courses'), href: '/student/my-courses/enrolled' },
-      { label: t('វគ្គសិក្សាដែលបានចុះឈ្មោះ', 'Enrolled Courses') }
+      { label: t('ការសិក្សារបស់ខ្ញុំ', 'My Learning'), href: '/student/my-courses/enrolled' },
+      { label: t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }
     ]"
   >
     <div class="space-y-6 pb-24 font-['Inter','Kantumruy_Pro',sans-serif]">
@@ -545,11 +646,14 @@ onUnmounted(() => {
       <!-- 1. PAGE HEADER (Title, Subtitle & Search Bar) -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 mb-1">
+            {{ t('ការសិក្សារបស់ខ្ញុំ', 'My Learning') }}
+          </span>
           <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            {{ t('វគ្គសិក្សាដែលបានចុះឈ្មោះ', 'Enrolled Courses') }}
+            {{ t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }}
           </h1>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 font-['Kantumruy_Pro',sans-serif]">
-            {{ t('វគ្គសិក្សាទាំងអស់ដែលអ្នកបានចុះឈ្មោះចូលរៀនដោយជោគជ័យ។', 'All courses you have successfully enrolled in.') }}
+            {{ t('ចូលប្រើវគ្គសិក្សាដែលអ្នកបានចុះឈ្មោះ តាមដានវឌ្ឍនភាព និងបន្តការសិក្សារបស់អ្នក។', 'Access your enrolled courses, track your learning progress, and continue learning.') }}
           </p>
         </div>
 
@@ -583,6 +687,70 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- SUMMARY INFORMATION (Real Database Stats) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button
+          type="button"
+          @click="changeTab('all')"
+          class="text-left rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] p-4 shadow-xs hover:border-purple-300 dark:hover:border-purple-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {{ t('វគ្គសិក្សាបានចុះឈ្មោះសរុប', 'Total Enrolled Courses') }}
+            </p>
+            <p class="text-2xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+              {{ counts.all }}
+            </p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          @click="changeTab('in_progress')"
+          class="text-left rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] p-4 shadow-xs hover:border-indigo-300 dark:hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {{ t('វគ្គសិក្សាកំពុងសិក្សា', 'In Progress Courses') }}
+            </p>
+            <p class="text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums mt-0.5">
+              {{ counts.in_progress }}
+            </p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          @click="changeTab('completed')"
+          class="text-left rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] p-4 shadow-xs hover:border-emerald-300 dark:hover:border-emerald-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {{ t('វគ្គសិក្សាបានបញ្ចប់', 'Completed Courses') }}
+            </p>
+            <p class="text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+              {{ counts.completed }}
+            </p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </button>
       </div>
 
       <!-- 2. FILTER CONTROLS & TABS ROW -->
@@ -675,16 +843,33 @@ onUnmounted(() => {
         <!-- Right Side: Category, Sort Dropdown & View Mode Switcher -->
         <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
           
-          <!-- Category Filter -->
+          <!-- Category (Major) Filter -->
           <div class="relative">
             <select
               v-model="selectedCategory"
               @change="onCategoryChange"
               class="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-purple-500/50 cursor-pointer shadow-xs"
             >
-              <option value="all">{{ t('គ្រប់ប្រភេទ', 'All Categories') }}</option>
+              <option value="all">{{ t('គ្រប់ជំនាញ', 'All Majors') }}</option>
               <option v-for="cat in availableCategoryOptions" :key="cat.value" :value="cat.value">
                 {{ currentLang === 'km' ? (cat.label_km || cat.label_en) : cat.label_en }}
+              </option>
+            </select>
+            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500 text-xs">
+              ▼
+            </div>
+          </div>
+
+          <!-- Subject Filter (only when subjects exist in enrolled courses) -->
+          <div v-if="availableSubjectOptions.length > 0" class="relative">
+            <select
+              v-model="selectedSubject"
+              @change="onSubjectChange"
+              class="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-purple-500/50 cursor-pointer shadow-xs"
+            >
+              <option value="all">{{ t('គ្រប់មុខវិជ្ជា', 'All Subjects') }}</option>
+              <option v-for="sub in availableSubjectOptions" :key="sub.value" :value="sub.value">
+                {{ currentLang === 'km' ? (sub.label_km || sub.label_en) : sub.label_en }}
               </option>
             </select>
             <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500 text-xs">
@@ -749,13 +934,58 @@ onUnmounted(() => {
         </div>
       </div>
 
+      <!-- ERROR STATE WITH RETRY -->
+      <div
+        v-if="loadError"
+        class="rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.1 12.28A1 1 0 004.06 17.5h15.88a1 1 0 00.87-1.36l-7.1-12.28a1 1 0 00-1.72 0z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-rose-900 dark:text-rose-200">{{ t('មានបញ្ហាបណ្តាញ ឬទិន្នន័យ', 'Failed to load courses') }}</p>
+            <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">{{ loadError }}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="retryLoad"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0"
+        >
+          {{ t('ព្យាយាមម្តងទៀត', 'Retry') }}
+        </button>
+      </div>
+
+      <!-- LOADING SKELETON -->
+      <div v-else-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div
+          v-for="n in 4"
+          :key="n"
+          class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl overflow-hidden animate-pulse"
+        >
+          <div class="h-48 bg-slate-200 dark:bg-slate-800"></div>
+          <div class="p-6 space-y-4">
+            <div class="h-5 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-4 w-1/2 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+              <div class="h-11 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+              <div class="h-11 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 3. COURSE CARDS CONTAINER (GRID OR LIST) -->
-      <div v-if="courses.length > 0">
+      <div v-else-if="courses.length > 0">
         
         <!-- GRID VIEW (Matching Dashboard #3 clean surface & light/dark parity) -->
         <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div
-            v-for="course in courses"
+            v-for="course in paginatedCourses"
             :key="course.id"
             @mouseenter="prefetchCourse(course)"
             @click="navigateToCourseOverview(course)"
@@ -991,6 +1221,19 @@ onUnmounted(() => {
             <div class="p-6 space-y-4 flex-1 flex flex-col justify-between">
               
               <div class="space-y-3">
+                <!-- Major & Subject Badges -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-500/30">
+                    {{ localizedCourseCategory(course) }}
+                  </span>
+                  <span
+                    v-if="course.subject"
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700"
+                  >
+                    {{ localizedCourseSubject(course) }}
+                  </span>
+                </div>
+
                 <!-- Title & Teacher Row -->
                 <div>
                   <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors leading-snug line-clamp-2">
@@ -1160,7 +1403,7 @@ onUnmounted(() => {
         <!-- LIST VIEW -->
         <div v-else class="space-y-4">
           <div
-            v-for="course in courses"
+            v-for="course in paginatedCourses"
             :key="course.id"
             @mouseenter="prefetchCourse(course)"
             @click="navigateToCourseOverview(course)"
@@ -1200,6 +1443,7 @@ onUnmounted(() => {
                     {{ localizedStatusLabel(course) }}
                   </span>
                   <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">• {{ localizedCourseCategory(course) }}</span>
+                  <span v-if="course.subject" class="text-xs text-slate-500 dark:text-slate-400 font-medium">• {{ localizedCourseSubject(course) }}</span>
                 </div>
 
                 <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors truncate">
@@ -1293,27 +1537,49 @@ onUnmounted(() => {
         <!-- 4. PAGINATION FOOTER -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
           <div>
-            {{ currentLang === 'km' ? `កំពុងបង្ហាញ ${courses.length} នៃ ${counts.all} វគ្គសិក្សា` : `Showing ${courses.length} of ${counts.all} courses` }}
+            {{ currentLang === 'km' ? `កំពុងបង្ហាញ ${paginatedCourses.length} នៃ ${courses.length} វគ្គសិក្សា (សរុប ${counts.all})` : `Showing ${paginatedCourses.length} of ${courses.length} courses (${counts.all} total)` }}
           </div>
 
-          <div class="flex items-center gap-1.5 self-center sm:self-auto">
+          <div v-if="totalPages > 1" class="flex items-center gap-1.5 self-center sm:self-auto">
             <button
               type="button"
-              disabled
-              class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/60 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+              :disabled="currentPage <= 1"
+              @click="currentPage = Math.max(1, currentPage - 1)"
+              :class="[
+                currentPage <= 1
+                  ? 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800/60 text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer',
+                'px-2.5 py-1.5 rounded-lg border transition-colors'
+              ]"
+              :aria-label="t('ទំព័រមុន', 'Previous page')"
             >
               ‹
             </button>
             <button
+              v-for="p in pageNumbers"
+              :key="p"
               type="button"
-              class="px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold shadow-xs cursor-pointer"
+              @click="currentPage = p"
+              :class="[
+                currentPage === p
+                  ? 'bg-purple-600 text-white font-bold shadow-xs'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800',
+                'px-3 py-1.5 rounded-lg cursor-pointer transition-colors'
+              ]"
             >
-              1
+              {{ p }}
             </button>
             <button
               type="button"
-              disabled
-              class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/60 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+              :disabled="currentPage >= totalPages"
+              @click="currentPage = Math.min(totalPages, currentPage + 1)"
+              :class="[
+                currentPage >= totalPages
+                  ? 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800/60 text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer',
+                'px-2.5 py-1.5 rounded-lg border transition-colors'
+              ]"
+              :aria-label="t('ទំព័របន្ទាប់', 'Next page')"
             >
               ›
             </button>
