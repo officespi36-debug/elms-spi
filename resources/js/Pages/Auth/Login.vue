@@ -3,7 +3,6 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useForm, Link, router, usePage } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
-import NetworkStatusPill from '../../Components/NetworkStatusPill.vue'
 import TelegramLoginModal from '../../Components/TelegramLoginModal.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
@@ -1621,9 +1620,6 @@ onUnmounted(() => {
 
       <!-- Right Controls: Language & Theme Switchers -->
       <div class="flex items-center gap-2.5">
-        <!-- Network Status Pill (Online / Offline) -->
-        <NetworkStatusPill :current-lang="currentLang" @click="playTopBarSound('network')" />
-        
         <!-- Language Switcher Pill (Direct 1-Click Toggle: Khmer / English) -->
         <button
           type="button"

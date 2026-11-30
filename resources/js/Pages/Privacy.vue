@@ -3,7 +3,6 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../Services/i18n'
 import AuthAnimatedBackground from '../Components/AuthAnimatedBackground.vue'
-import NetworkStatusPill from '../Components/NetworkStatusPill.vue'
 
 const logoUrl = '/images/logo.png'
 const isDark = ref(true)
@@ -93,9 +92,6 @@ onUnmounted(() => {
 
       <!-- Right Controls: Language & Theme Switchers & Back Link -->
       <div class="flex items-center gap-2.5">
-        <!-- Network Status Pill (Online / Offline) -->
-        <NetworkStatusPill :current-lang="currentLang" />
-
         <!-- Language Switcher Pill -->
         <div class="relative lang-switcher-container">
           <button

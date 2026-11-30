@@ -3,7 +3,6 @@ import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useForm, usePage, Link, router } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
-import NetworkStatusPill from '../../Components/NetworkStatusPill.vue'
 
 const props = defineProps<{
   status?: string
@@ -385,9 +384,6 @@ const onResetPassword = () => {
 
       <!-- Right Controls: Language & Theme Switchers -->
       <div class="flex items-center gap-2.5">
-        <!-- Network Status Pill (Online / Offline) -->
-        <NetworkStatusPill :current-lang="currentLang" />
-
         <!-- Language Switcher Pill -->
         <div class="relative lang-switcher-container">
           <button

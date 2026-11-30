@@ -3,7 +3,6 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useForm, Link } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
-import NetworkStatusPill from '../../Components/NetworkStatusPill.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 
@@ -379,9 +378,6 @@ const submit = () => {
       </Link>
 
       <div class="flex items-center gap-3">
-        <!-- Network Status Pill (Online / Offline) -->
-        <NetworkStatusPill :current-lang="currentLang" />
-
         <!-- Language Switcher Pill -->
         <div class="relative lang-switcher-container">
           <button
