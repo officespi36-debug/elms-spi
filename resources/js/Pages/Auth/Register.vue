@@ -532,8 +532,8 @@ const submit = () => {
           </div>
         </div>
 
-        <!-- Role Selection Tabs (Only Student & Teacher) -->
-        <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800 text-xs shadow-2xs">
+        <!-- Role Selection Tabs (Only Student & Teacher - only shown in Step 1) -->
+        <div v-if="step === 1" class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-zinc-900/80 border border-slate-200 dark:border-zinc-800 text-xs shadow-2xs">
           <button
             type="button"
             @click="form.role = 'student'"
