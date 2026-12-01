@@ -396,15 +396,22 @@ class UserController extends Controller
 
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
-            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            
-            $destinationPath = public_path('uploads/avatars');
-            if (!file_exists($destinationPath)) {
-                mkdir($destinationPath, 0777, true);
-            }
-            $file->move($destinationPath, $filename);
+            $ext = $file->getClientOriginalExtension() ?: 'png';
+            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $ext;
 
-            $avatarUrl = '/uploads/avatars/' . $filename;
+            $destinationPath = public_path('uploads/avatars');
+            if (!is_dir($destinationPath)) {
+                @mkdir($destinationPath, 0775, true);
+            }
+
+            if (is_dir($destinationPath) && is_writable($destinationPath)) {
+                $file->move($destinationPath, $filename);
+                $avatarUrl = '/uploads/avatars/' . $filename;
+            } else {
+                $storedPath = $file->storeAs('avatars', $filename, 'public');
+                $avatarUrl = '/storage/' . ltrim($storedPath, '/');
+            }
+
             $user->update(['avatar' => $avatarUrl]);
 
             return back()->with('success', 'Avatar updated successfully.');

@@ -43,10 +43,10 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative --no-scripts
 
 # Set directory permissions
-RUN mkdir -p /var/www/html/database \
+RUN mkdir -p /var/www/html/database /var/www/html/public/uploads/avatars /var/www/html/public/uploads/assignments \
     && touch /var/www/html/database/database.sqlite \
-    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database \
-    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database /var/www/html/public/uploads \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database /var/www/html/public/uploads
 
 # Copy PHP and OPcache performance configurations
 COPY .docker/opcache.ini /usr/local/etc/php/conf.d/opcache.ini

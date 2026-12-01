@@ -524,7 +524,7 @@ class CourseFeeInvoiceService
 
         $txData = $this->getTransactionHistoryData($user);
         $invData = $this->getMyPaymentsData($user);
-        $prefs = $user->preferences()->pluck('value', 'key');
+        $prefs = is_array($user->preferences) ? $user->preferences : [];
 
         $latestPaid = Payment::where('student_id', $user->id)
             ->whereIn('status', ['paid', 'approved', 'completed'])
