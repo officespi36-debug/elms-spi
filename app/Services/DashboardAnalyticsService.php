@@ -81,12 +81,20 @@ class DashboardAnalyticsService
         Cache::forget("student_dashboard_payload_{$userId}_v8");
         Cache::forget("student_dashboard_payload_{$userId}_v9");
         Cache::forget("student_dashboard_payload_{$userId}_v10");
+        Cache::forget("student_dashboard_payload_{$userId}_v11");
         Cache::forget("student_stats_{$userId}");
         Cache::forget("student_enrolled_{$userId}");
         Cache::forget("student_enrolled_{$userId}_v2");
         Cache::forget("student_enrolled_{$userId}_v3");
         Cache::forget("student_enrolled_{$userId}_v4");
         Cache::forget("student_enrolled_{$userId}_v5");
+        Cache::forget("student_learning_content_{$userId}_v1");
+        Cache::forget("student.{$userId}.continue_learning_url");
+        foreach (['7d', '30d', '90d', 'this_month', 'all'] as $r) {
+            foreach (['daily', 'weekly', 'monthly'] as $g) {
+                Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v1");
+            }
+        }
         PathProgressService::invalidateForUser($userId);
         WeakTopicService::invalidateForUser($userId);
     }

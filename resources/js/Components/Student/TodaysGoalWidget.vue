@@ -399,23 +399,48 @@ const handleOpenTask = (task: GoalItem) => {
 
       <!-- Progress Section -->
       <div class="mt-4">
-        <div class="text-right text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5 tabular-nums">
-          {{ currentLang === 'km' ? `សម្រេចបាន ${progressPercent}%` : `${progressPercent}% completed` }}
+        <div class="flex items-center justify-between text-xs font-medium mb-1.5">
+          <span
+            v-if="totalCount > 0 && progressPercent === 100"
+            class="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+            <span>{{ currentLang === 'km' ? 'សម្រេចគោលដៅទាំងអស់ហើយ!' : 'All goals completed!' }}</span>
+          </span>
+          <span v-else class="text-slate-400 dark:text-slate-500">
+            {{ currentLang === 'km' ? 'វឌ្ឍនភាពថ្ងៃនេះ' : 'Daily progress' }}
+          </span>
+          <span class="text-slate-600 dark:text-slate-300 font-bold tabular-nums">
+            {{ currentLang === 'km' ? `${progressPercent}%` : `${progressPercent}%` }}
+          </span>
         </div>
         <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
-            class="h-full bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] rounded-full transition-all duration-300 ease-out"
+            class="h-full rounded-full transition-all duration-500 ease-out"
+            :class="progressPercent === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : 'bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED]'"
             :style="{ width: `${progressPercent}%` }"
           ></div>
         </div>
       </div>
 
       <!-- Task List Items -->
-      <div v-if="goals.length > 0" class="space-y-2.5 mt-4">
+      <TransitionGroup
+        v-if="goals.length > 0"
+        name="goal-list"
+        tag="div"
+        class="space-y-2.5 mt-4 relative"
+      >
         <div
           v-for="item in goals"
           :key="item.id"
-          class="group p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-indigo-100 dark:hover:border-indigo-500/30 bg-slate-50/50 dark:bg-slate-900/40 hover:bg-white dark:hover:bg-slate-900 transition flex items-center justify-between gap-3"
+          class="group p-3 rounded-xl border transition-all duration-200 flex items-center justify-between gap-3"
+          :class="
+            item.isCompleted
+              ? 'border-emerald-100/80 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-950/10'
+              : 'border-slate-100 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-500/30 bg-slate-50/60 dark:bg-slate-900/40 hover:bg-white dark:hover:bg-slate-900 hover:shadow-2xs'
+          "
         >
           <button
             @click="toggleGoal(item.id)"
@@ -461,7 +486,7 @@ const handleOpenTask = (task: GoalItem) => {
             <button
               @click="deleteGoal(item.id)"
               type="button"
-              class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
+              class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
               :title="currentLang === 'km' ? 'លុប' : 'Delete goal'"
               :aria-label="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
             >
@@ -471,7 +496,7 @@ const handleOpenTask = (task: GoalItem) => {
             </button>
           </div>
         </div>
-      </div>
+      </TransitionGroup>
 
       <!-- Empty State -->
       <div
@@ -517,3 +542,18 @@ const handleOpenTask = (task: GoalItem) => {
     </template>
   </div>
 </template>
+
+<style scoped>
+.goal-list-enter-active,
+.goal-list-leave-active {
+  transition: all 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.goal-list-enter-from,
+.goal-list-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+.goal-list-move {
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+</style>

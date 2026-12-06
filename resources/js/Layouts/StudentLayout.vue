@@ -1052,8 +1052,23 @@ const studentNav: NavItem[] = [
   }
 ]
 
+const continueLearningUrl = computed<string>(() => {
+  const url = (page.props as any)?.continue_learning_url
+  return typeof url === 'string' && url.startsWith('/student/') ? url : '/student/my-courses/current'
+})
+
 const sidebarNavItems = computed<NavItem[]>(() => {
   return studentNav.map(item => {
+    if (item.key === 'myLearning' && item.children) {
+      return {
+        ...item,
+        children: item.children.map(sub =>
+          sub.href === '/student/my-courses/current'
+            ? { ...sub, href: continueLearningUrl.value }
+            : sub
+        )
+      }
+    }
     if (item.key === 'notifications') {
       const count = unreadNotificationsCount.value
       return {
@@ -1069,6 +1084,8 @@ const sidebarNavItems = computed<NavItem[]>(() => {
 })
 
 const pendingNavPath = ref<string | null>(null)
+const isNavLoading = ref(false)
+let removeNavStartListener: (() => void) | null = null
 let removeNavFinishListener: (() => void) | null = null
 
 const isDirectActive = (href?: string) => {
@@ -1104,7 +1121,7 @@ const isSubActive = (subHref: string) => {
   }
 
   // Course Learning Room: active on /student/my-courses/current, /continue, /lessons/, /learn/
-  if (subHref === '/student/my-courses/current') {
+  if (subHref === '/student/my-courses/current' || subHref === continueLearningUrl.value || subHref.includes('/lessons/')) {
     return currentPath === '/student/my-courses/current' ||
            currentPath.includes('/continue') ||
            currentPath.includes('/lessons/') ||
@@ -1216,7 +1233,7 @@ const prefetchedUrls = new Map<string, number>()
 const PREFETCH_TTL_MS = 270_000 // 4.5 minutes (aligned with 5m Inertia cache)
 
 const prefetchRoute = (href: string) => {
-  if (!href || href.includes('/my-courses/current')) return
+  if (!href || href === '/student/my-courses/current') return
   const currentPath = page.url.split(/[?#]/)[0]
   if (href === currentPath) return
   const lastFetched = prefetchedUrls.get(href)
@@ -1228,23 +1245,24 @@ const prefetchRoute = (href: string) => {
 }
 
 const prefetchModuleChildren = (key: string) => {
-  const mod = studentNav.find(m => m.key === key)
+  const mod = sidebarNavItems.value.find(m => m.key === key)
   if (!mod?.children?.length) return
   mod.children.forEach((sub, idx) => {
-    setTimeout(() => prefetchRoute(sub.href), idx * 50)
+    setTimeout(() => prefetchRoute(sub.href), idx * 35)
   })
 }
 
 const warmupPrimaryStudentRoutes = () => {
-  // Proactively warm the highest-traffic student routes in the background so clicking is instant (0ms)
+  // Proactively warm all 4 My Learning routes + Dashboard in the background so clicking is instant (0ms)
   const priorityRoutes = [
-    '/student/my-courses/enrolled',
     '/student/dashboard',
+    '/student/my-courses/enrolled',
+    continueLearningUrl.value,
     '/student/progress/learning-time',
     '/student/content',
   ]
   priorityRoutes.forEach((href, idx) => {
-    setTimeout(() => prefetchRoute(href), 250 + idx * 140)
+    setTimeout(() => prefetchRoute(href), 120 + idx * 90)
   })
 }
 
@@ -1348,8 +1366,12 @@ onMounted(() => {
   window.addEventListener('click', handleDocumentClick)
 
   // Proactively prefetch core Student routes & expanded sidebar routes for instant 0ms clicks
+  removeNavStartListener = router.on('start', () => {
+    isNavLoading.value = true
+  })
   removeNavFinishListener = router.on('finish', () => {
     pendingNavPath.value = null
+    isNavLoading.value = false
   })
 
   const coreStudentRoutes = [
@@ -1368,6 +1390,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (removeNavStartListener) removeNavStartListener()
   if (removeNavFinishListener) removeNavFinishListener()
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('online', updateOnlineStatus)
@@ -1395,6 +1418,13 @@ const onIconError = (e: Event) => {
   <Head :title="pageTitle" />
   <GlobalToast />
   <GlobalLoadingOverlay />
+  <!-- Ultra-fast subtle top navigation progress bar -->
+  <div
+    v-if="isNavLoading"
+    class="fixed top-0 left-0 right-0 h-0.5 z-[100] overflow-hidden bg-purple-100/60 dark:bg-purple-950/40 pointer-events-none"
+  >
+    <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
+  </div>
   <div class="min-h-screen bg-[#f8fafd] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop Sidebar (Fixed Positioning exactly like Admin & Teacher layouts) -->
     <aside
@@ -1500,6 +1530,9 @@ const onIconError = (e: Event) => {
               <Link
                 :href="item.href!"
                 prefetch="hover"
+                cache-for="5m"
+                @pointerenter="prefetchRoute(item.href!)"
+                @click="pendingNavPath = item.href!"
                 :title="currentLang === 'km' ? item.khName : item.name"
                 :class="[
                   isDirectActive(item.href)
@@ -1644,31 +1677,32 @@ const onIconError = (e: Event) => {
                 >
                   <Link
                     :href="sub.href"
-                    :prefetch="sub.href.includes('/my-courses/current') ? false : 'hover'"
-                    :cache-for="sub.href.includes('/my-courses/current') ? false : '5m'"
+                    :prefetch="sub.href === '/student/my-courses/current' ? false : 'hover'"
+                    :cache-for="sub.href === '/student/my-courses/current' ? false : '5m'"
+                    @pointerenter="prefetchRoute(sub.href)"
                     @click="pendingNavPath = sub.href"
                     :title="currentLang === 'km' ? sub.khName : sub.name"
                     :class="[
                       isSubActive(sub.href)
-                        ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30'
+                        ? 'bg-purple-50/90 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30'
                         : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 border border-transparent font-medium',
-                      'flex items-center gap-x-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors duration-75 active:scale-[0.98] truncate group/sub select-none focus:outline-none outline-none'
+                      'flex items-center gap-x-2 rounded-xl px-2.5 py-2 text-[11.5px] transition-all duration-100 active:scale-[0.98] truncate group/sub select-none focus:outline-none outline-none'
                     ]"
                   >
                     <!-- Current Courses (BookOpenCheck) -->
-                    <svg v-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                     </svg>
                     <!-- Course Learning Room (PlayCircle) -->
-                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current' || sub.href.includes('/lessons/')" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
                     </svg>
                     <!-- Learning Progress (TrendingUp) -->
-                    <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
                     </svg>
                     <!-- Learning Materials (FileText) -->
-                    <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
                     </svg>
                     <!-- Quizzes (HelpCircle) -->
@@ -1733,8 +1767,10 @@ const onIconError = (e: Event) => {
                     v-for="sub in item.children"
                     :key="sub.href"
                     :href="sub.href"
-                    :prefetch="sub.href.includes('/my-courses/current') ? false : 'hover'"
-                    :cache-for="sub.href.includes('/my-courses/current') ? false : '3m'"
+                    :prefetch="sub.href === '/student/my-courses/current' ? false : 'hover'"
+                    :cache-for="sub.href === '/student/my-courses/current' ? false : '5m'"
+                    @pointerenter="prefetchRoute(sub.href)"
+                    @click="pendingNavPath = sub.href"
                     :class="[
                       isSubActive(sub.href)
                         ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30'
@@ -2434,5 +2470,13 @@ const onIconError = (e: Event) => {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.4);
+}
+@keyframes navShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
 }
 </style>

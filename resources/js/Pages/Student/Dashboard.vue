@@ -34,6 +34,9 @@ import {
   Star,
   Flame,
   Award,
+  Check,
+  RotateCcw,
+  TrendingUp,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -96,6 +99,7 @@ const props = defineProps<{
     lessons_total?: number
     lessons_done?: number
     last_accessed?: string
+    last_accessed_km?: string
     teacher: string
     teacher_kh?: string
     progress: number
@@ -115,6 +119,7 @@ const props = defineProps<{
     lessons_total?: number
     lessons_done?: number
     last_accessed?: string
+    last_accessed_km?: string
     teacher: string
     teacher_kh?: string
     progress: number
@@ -138,6 +143,7 @@ const props = defineProps<{
     course: string
     course_km?: string
     time: string
+    time_km?: string
     href: string
     progress?: number
     percent?: number
@@ -157,6 +163,7 @@ const props = defineProps<{
     date: string
     date_km?: string
     time: string
+    time_km?: string
     status?: 'urgent' | 'due_soon' | 'upcoming' | string
     status_km?: string
     href: string
@@ -187,6 +194,15 @@ const props = defineProps<{
     lessonsPct: number
     practicePct: number
     quizPct: number
+    trend?: string | null
+    trendPct?: number | null
+    series?: Array<{
+      date: string
+      label: string
+      label_km?: string
+      seconds: number
+      formatted: string
+    }>
   }
   quizPerformance?: {
     hasData?: boolean
@@ -222,6 +238,8 @@ const props = defineProps<{
     shadowColor?: string
     progress?: string
     progress_km?: string
+    metric?: number
+    bestScore?: number
     href: string
     unlocked?: boolean
   }>
@@ -254,6 +272,8 @@ const formatStudyDuration = (timeStr?: string | null): string => {
 const loading = ref(!props.stats)
 const loadingStep = ref<'skeleton' | 'counting' | 'ready'>(props.stats ? 'ready' : 'skeleton')
 const isRefreshing = ref(false)
+const justSynced = ref(false)
+let syncedTimer: ReturnType<typeof setTimeout> | null = null
 const error = ref('')
 const liveStats = ref<any>(props.stats || null)
 
@@ -268,6 +288,7 @@ const handleCourseImgError = (e: Event) => {
 const refreshDashboard = () => {
   if (isRefreshing.value) return
   isRefreshing.value = true
+  justSynced.value = false
   router.get('/student/dashboard', { refresh: 1 }, {
     preserveState: true,
     preserveScroll: true,
@@ -284,7 +305,16 @@ const refreshDashboard = () => {
       'aiRecommendations',
       'achievements',
       'unreadAnnouncementsCount',
+      'announcements',
+      'academicTerm',
     ],
+    onSuccess: () => {
+      justSynced.value = true
+      if (syncedTimer) clearTimeout(syncedTimer)
+      syncedTimer = setTimeout(() => {
+        justSynced.value = false
+      }, 2400)
+    },
     onFinish: () => {
       isRefreshing.value = false
     },
@@ -499,10 +529,17 @@ const completedCoursesCount = computed(() => {
 
 const totalCoursesCount = computed(() => coursesToDisplay.value.length)
 
-// Default filter tab
+// Default filter tab (preserve user choice across refreshes)
 const selectedCourseFilter = ref<'in_progress' | 'completed' | 'all'>('all')
+const hasManuallySelectedCourseFilter = ref(false)
+
+const selectCourseFilter = (tab: 'in_progress' | 'completed' | 'all') => {
+  hasManuallySelectedCourseFilter.value = true
+  selectedCourseFilter.value = tab
+}
 
 watch(coursesToDisplay, (newCourses) => {
+  if (hasManuallySelectedCourseFilter.value) return
   if (newCourses && newCourses.length > 0) {
     const hasInProg = newCourses.some(c => c.status === 'in_progress' || c.status === 'not_started')
     const hasComp = newCourses.some(c => c.status === 'completed')
@@ -613,23 +650,57 @@ const sendUserCustomAi = () => {
   handleSendAiPrompt(text)
 }
 
-// 4 Achievements Badges
+const resetAiChat = () => {
+  const isKm = currentLang.value === 'km'
+  aiMessages.value = [
+    {
+      role: 'ai',
+      text: isKm
+        ? 'សួស្តី ' + (user.value?.name || 'សិស្ស') + '! ខ្ញុំជា AI Tutor 24/7 របស់អ្នក។ តើអ្នកចង់ឱ្យខ្ញុំជួយពន្យល់ ឬរៀបចំផែនការរៀនអ្វីថ្ងៃនេះ?'
+        : 'Hi ' + (user.value?.name || 'Student') + '! I am your 24/7 AI Academic Tutor. How can I assist with your course questions and study plan today?',
+      time: isKm ? 'ឥឡូវនេះ' : 'Just now',
+    },
+  ]
+}
+
+// 7-Day Study Activity Chart Data (from DB)
+const hoveredDayIdx = ref<number | null>(null)
+const studySeries = computed(() => {
+  const raw = props.studyTimeBreakdown?.series
+  if (Array.isArray(raw) && raw.length > 0) {
+    return raw
+  }
+  return []
+})
+const maxSeriesSeconds = computed(() => {
+  if (studySeries.value.length === 0) return 1
+  return Math.max(60, ...studySeries.value.map(pt => Number(pt.seconds || 0)))
+})
+
+// 4 Achievements Badges (100% DB-driven)
 const achievementsList = computed(() => {
   const isKm = currentLang.value === 'km'
   const completedVal = props.stats?.completedCount ?? 0
-  const quizMasterVal = (props.quizPerformance?.hasData && (props.quizPerformance?.averageScoreNum ?? 0) >= 75)
-    ? 1
-    : (props.stats?.completedCount ? 1 : 0)
-
-  let streakVal = isKm ? '0 ថ្ងៃ' : '0 Days'
+  const achQuiz = props.achievements?.find(a => a.id === 'quiz_master')
   const achStreak = props.achievements?.find(a => a.id === 'streak')
-  if (achStreak) {
-    if (isKm && achStreak.progress_km) {
-      streakVal = achStreak.progress_km.replace('/៧ ថ្ងៃ', ' ថ្ងៃ').replace('/7 Days', ' ថ្ងៃ')
-    } else if (achStreak.progress) {
-      streakVal = achStreak.progress.replace('/7 Days', ' Days')
-    }
-  }
+  const achTop = props.achievements?.find(a => a.id === 'top_performer')
+
+  const passedQuizzes = typeof achQuiz?.metric === 'number'
+    ? achQuiz.metric
+    : (props.quizPerformance?.attemptsCount ?? 0)
+  const bestQuizScore = typeof achQuiz?.bestScore === 'number'
+    ? achQuiz.bestScore
+    : (props.quizPerformance?.averageScoreNum ?? 0)
+  const quizMasterDisplay = bestQuizScore > 0
+    ? `${bestQuizScore}%`
+    : (passedQuizzes > 0 ? String(passedQuizzes) : '0')
+  const quizMasterSub = passedQuizzes > 0
+    ? (isKm ? `ជាប់ ${passedQuizzes} Quiz` : `${passedQuizzes} passed`)
+    : (isKm ? 'មិនទាន់មានពិន្ទុ' : 'No attempts yet')
+
+  const streakDays = typeof achStreak?.metric === 'number' ? achStreak.metric : 0
+  const streakVal = isKm ? `${streakDays} ថ្ងៃ` : `${streakDays} ${streakDays === 1 ? 'Day' : 'Days'}`
+  const streakSub = isKm ? `គោលដៅ ៧ ថ្ងៃ` : `Goal: 7 Days`
 
   const certsVal = props.stats?.certificatesCount ?? 0
 
@@ -638,6 +709,8 @@ const achievementsList = computed(() => {
       id: 'completed',
       title: isKm ? 'វគ្គសិក្សាបញ្ចប់' : 'Courses Completed',
       value: completedVal.toString(),
+      sub: isKm ? `ក្នុងចំណោម ${props.stats?.enrolledCount ?? 0} វគ្គ` : `of ${props.stats?.enrolledCount ?? 0} enrolled`,
+      unlocked: completedVal > 0,
       type: 'trophy',
       bgGradient: 'from-amber-400 to-yellow-500',
       badgeBg: 'bg-amber-50/70 border-amber-200/60 dark:bg-amber-950/20 dark:border-amber-800/40',
@@ -647,7 +720,9 @@ const achievementsList = computed(() => {
     {
       id: 'quiz_master',
       title: isKm ? 'ជើងខ្លាំង Quiz' : 'Quiz Master',
-      value: quizMasterVal.toString(),
+      value: quizMasterDisplay,
+      sub: quizMasterSub,
+      unlocked: Boolean(achQuiz?.unlocked),
       type: 'star',
       bgGradient: 'from-violet-500 to-purple-600',
       badgeBg: 'bg-purple-50/70 border-purple-200/60 dark:bg-purple-950/20 dark:border-purple-800/40',
@@ -658,6 +733,8 @@ const achievementsList = computed(() => {
       id: 'streak',
       title: isKm ? 'សន្ទុះសិក្សា' : 'Learning Streak',
       value: streakVal,
+      sub: streakSub,
+      unlocked: Boolean(achStreak?.unlocked),
       type: 'book',
       bgGradient: 'from-blue-500 to-indigo-600',
       badgeBg: 'bg-blue-50/70 border-blue-200/60 dark:bg-blue-950/20 dark:border-blue-800/40',
@@ -668,6 +745,8 @@ const achievementsList = computed(() => {
       id: 'certs',
       title: isKm ? 'វិញ្ញាបនបត្រ' : 'Certificates',
       value: certsVal.toString(),
+      sub: certsVal > 0 ? (isKm ? 'ផ្លូវការ SPI' : 'Verified SPI') : (isKm ? 'បញ្ចប់វគ្គដើម្បីទទួល' : 'Finish to earn'),
+      unlocked: Boolean(achTop?.unlocked) || certsVal > 0,
       type: 'medal',
       bgGradient: 'from-emerald-500 to-teal-600',
       badgeBg: 'bg-emerald-50/70 border-emerald-200/60 dark:bg-emerald-950/20 dark:border-emerald-800/40',
@@ -870,14 +949,25 @@ const aiRecommendationsList = computed(() => {
           @click="refreshDashboard"
           :disabled="isRefreshing"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-500 dark:text-slate-300 hover:text-[#7045F5] text-[11px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
+          :class="justSynced
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300'
+            : 'bg-white dark:bg-[#1e1f20] border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-500 dark:text-slate-300 hover:text-[#7045F5]'"
           :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
         >
+          <Check v-if="justSynced && !isRefreshing" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <RefreshCw
+            v-else
             class="w-3.5 h-3.5 transition-transform"
             :class="{ 'animate-spin text-[#7045F5]': isRefreshing }"
           />
-          <span>{{ isRefreshing ? (currentLang === 'km' ? 'កំពុងផ្ទុក...' : 'Syncing...') : (currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh') }}</span>
+          <span>{{
+            isRefreshing
+              ? (currentLang === 'km' ? 'កំពុងផ្ទុក...' : 'Syncing...')
+              : justSynced
+                ? (currentLang === 'km' ? 'បានធ្វើបច្ចុប្បន្នភាព' : 'Synced')
+                : (currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh')
+          }}</span>
         </button>
       </div>
 
@@ -915,6 +1005,11 @@ const aiRecommendationsList = computed(() => {
                   @error="handleCourseImgError"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-300 flex items-center justify-center pointer-events-none">
+                  <span class="w-11 h-11 rounded-full bg-white/95 text-[#7045F5] shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300">
+                    <Play class="w-4.5 h-4.5 fill-current ml-0.5" />
+                  </span>
+                </div>
                 <span
                   class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold shadow-sm backdrop-blur-md border inline-flex items-center gap-1.5"
                   :class="continueCourseData.progress === 100
@@ -999,7 +1094,7 @@ const aiRecommendationsList = computed(() => {
                     </span>
                     <span class="inline-flex items-center gap-1.5">
                       <Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{{ currentLang === 'km' ? 'ចូលរៀនថ្មីៗ: ' : 'Last accessed: ' }}{{ continueCourseData.last_accessed || (currentLang === 'km' ? 'ថ្មីៗនេះ' : 'Recently') }}</span>
+                      <span>{{ currentLang === 'km' ? 'ចូលរៀនថ្មីៗ: ' : 'Last accessed: ' }}{{ currentLang === 'km' ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed || 'ថ្មីៗនេះ') : (continueCourseData.last_accessed || 'Recently') }}</span>
                     </span>
                   </div>
 
@@ -1047,36 +1142,36 @@ const aiRecommendationsList = computed(() => {
                 <!-- Course Filter Pills -->
                 <div class="flex items-center gap-1.5 ml-0 sm:ml-2">
                   <button
-                    @click="selectedCourseFilter = 'in_progress'"
+                    @click="selectCourseFilter('in_progress')"
                     type="button"
                     :class="[
                       selectedCourseFilter === 'in_progress'
                         ? 'bg-[#7045F5] text-white shadow-xs font-bold'
-                        : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200',
+                        : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#323538]',
                       'px-3 py-1 rounded-full text-xs transition-all cursor-pointer'
                     ]"
                   >
                     {{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }} ({{ inProgressCoursesCount }})
                   </button>
                   <button
-                    @click="selectedCourseFilter = 'completed'"
+                    @click="selectCourseFilter('completed')"
                     type="button"
                     :class="[
                       selectedCourseFilter === 'completed'
                         ? 'bg-[#7045F5] text-white shadow-xs font-bold'
-                        : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200',
+                        : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#323538]',
                       'px-3 py-1 rounded-full text-xs transition-all cursor-pointer'
                     ]"
                   >
                     {{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }} ({{ completedCoursesCount }})
                   </button>
                   <button
-                    @click="selectedCourseFilter = 'all'"
+                    @click="selectCourseFilter('all')"
                     type="button"
                     :class="[
                       selectedCourseFilter === 'all'
                         ? 'bg-[#7045F5] text-white shadow-xs font-bold'
-                        : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200',
+                        : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#323538]',
                       'px-3 py-1 rounded-full text-xs transition-all cursor-pointer'
                     ]"
                   >
@@ -1099,7 +1194,7 @@ const aiRecommendationsList = computed(() => {
               <div
                 v-for="course in filteredCourses.slice(0, 6)"
                 :key="course.id"
-                class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7045F5] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
+                class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7045F5] rounded-2xl overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group"
               >
                 <div>
                   <Link :href="course.continue_url || course.href" class="block relative h-32 bg-slate-900 overflow-hidden">
@@ -1323,7 +1418,7 @@ const aiRecommendationsList = computed(() => {
                   <div class="flex-1 min-w-0 space-y-1">
                     <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                       <span>{{ currentLang === 'km' ? (act.category_km || (act.type === 'quiz' ? 'កម្រងសំណួរ' : act.type === 'assignment' ? 'កិច្ចការ' : 'មេរៀន')) : (act.category || (act.type === 'quiz' ? 'Quiz' : act.type === 'assignment' ? 'Assignment' : 'Lesson')) }}</span>
-                      <span>{{ act.time }}</span>
+                      <span>{{ currentLang === 'km' ? (act.time_km || act.time) : act.time }}</span>
                     </div>
                     <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-2 min-h-[2.2rem] group-hover:text-[#7045F5] transition-colors leading-snug">
                       {{ act.cleanTitle }}
@@ -1404,11 +1499,18 @@ const aiRecommendationsList = computed(() => {
                 :key="ach.id"
                 :href="ach.href"
                 :class="[
-                  'rounded-2xl p-3.5 border transition-all hover:shadow-md hover:-translate-y-0.5 flex flex-col items-center text-center gap-2',
+                  'relative rounded-2xl p-3.5 border transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex flex-col items-center text-center gap-2 group',
                   ach.badgeBg
                 ]"
               >
-                <div :class="['w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-sm', ach.bgGradient]">
+                <span
+                  v-if="ach.unlocked"
+                  class="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-2xs"
+                  :title="currentLang === 'km' ? 'បានដោះសោ' : 'Unlocked'"
+                >
+                  <Check class="w-2.5 h-2.5 stroke-[3]" />
+                </span>
+                <div :class="['w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform', ach.bgGradient]">
                   <Trophy v-if="ach.type === 'trophy'" class="w-5 h-5" />
                   <Star v-else-if="ach.type === 'star'" class="w-5 h-5" />
                   <Flame v-else-if="ach.type === 'book'" class="w-5 h-5" />
@@ -1417,6 +1519,7 @@ const aiRecommendationsList = computed(() => {
                 <div class="min-w-0 w-full">
                   <div :class="['text-lg font-black tabular-nums leading-tight', ach.textColor]">{{ ach.value }}</div>
                   <div class="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate mt-0.5">{{ ach.title }}</div>
+                  <div v-if="ach.sub" class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ ach.sub }}</div>
                 </div>
               </Link>
             </div>
@@ -1450,9 +1553,9 @@ const aiRecommendationsList = computed(() => {
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-              <!-- Left Pane: Study Breakdown Bars -->
-              <div class="md:col-span-7 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+              <!-- Left Pane: 7-Day Activity Chart + Study Breakdown Bars -->
+              <div class="md:col-span-7 space-y-4">
                 <div class="flex sm:hidden items-center justify-between text-xs">
                   <span class="text-slate-500 dark:text-slate-400 font-medium">
                     {{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ' : 'Daily Average' }}
@@ -1460,6 +1563,57 @@ const aiRecommendationsList = computed(() => {
                   <span class="font-black text-slate-900 dark:text-white tabular-nums">
                     {{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}
                   </span>
+                </div>
+
+                <!-- Interactive 7-Day Study Activity Bar Chart -->
+                <div
+                  v-if="studySeries.length > 0"
+                  class="rounded-xl bg-slate-50/80 dark:bg-[#131314] border border-slate-100 dark:border-white/5 p-3"
+                >
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      {{ currentLang === 'km' ? 'សកម្មភាពសិក្សា ៧ ថ្ងៃចុងក្រោយ' : 'Last 7 Days Activity' }}
+                    </span>
+                    <span class="text-[11px] font-bold text-[#7045F5] dark:text-purple-300 tabular-nums">
+                      {{
+                        hoveredDayIdx !== null && studySeries[hoveredDayIdx]
+                          ? `${currentLang === 'km' ? (studySeries[hoveredDayIdx].label_km || studySeries[hoveredDayIdx].label) : studySeries[hoveredDayIdx].label}: ${studySeries[hoveredDayIdx].formatted}`
+                          : (props.studyTimeBreakdown?.total || '0h 0m')
+                      }}
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-7 gap-2 items-end h-20 pt-2">
+                    <div
+                      v-for="(pt, idx) in studySeries"
+                      :key="pt.date || idx"
+                      class="flex flex-col items-center gap-1.5 h-full justify-end group cursor-pointer"
+                      @mouseenter="hoveredDayIdx = idx"
+                      @mouseleave="hoveredDayIdx = null"
+                    >
+                      <div class="w-full flex-1 flex items-end justify-center">
+                        <div
+                          class="w-full max-w-[26px] rounded-t-md transition-all duration-300"
+                          :class="[
+                            pt.seconds > 0
+                              ? (hoveredDayIdx === idx
+                                  ? 'bg-gradient-to-t from-[#5b32e6] to-[#8C65F7] shadow-sm shadow-purple-500/30'
+                                  : 'bg-gradient-to-t from-[#7045F5] to-indigo-400 opacity-85 group-hover:opacity-100')
+                              : 'bg-slate-200/80 dark:bg-white/10'
+                          ]"
+                          :style="{
+                            height: pt.seconds > 0 ? `${Math.max(14, Math.round((pt.seconds / maxSeriesSeconds) * 100))}%` : '6px'
+                          }"
+                          :title="`${pt.date}: ${pt.formatted}`"
+                        ></div>
+                      </div>
+                      <span
+                        class="text-[10px] font-semibold transition-colors"
+                        :class="hoveredDayIdx === idx ? 'text-[#7045F5] dark:text-purple-300 font-bold' : 'text-slate-400 dark:text-slate-500'"
+                      >
+                        {{ currentLang === 'km' ? (pt.label_km || pt.label) : pt.label }}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="space-y-3 text-xs">
@@ -1517,10 +1671,19 @@ const aiRecommendationsList = computed(() => {
               </div>
 
               <!-- Right Pane: Quiz Performance Metrics -->
-              <div class="md:col-span-5 md:border-l md:border-slate-100 md:dark:border-white/5 md:pl-5 space-y-2.5">
-                <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  {{ currentLang === 'km' ? 'លទ្ធផលកម្រងសំណួរ (Quiz)' : 'Quiz Performance' }}
-                </p>
+              <div class="md:col-span-5 md:border-l md:border-slate-100 md:dark:border-white/5 md:pl-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    {{ currentLang === 'km' ? 'លទ្ធផលកម្រងសំណួរ (Quiz)' : 'Quiz Performance' }}
+                  </p>
+                  <span
+                    v-if="props.quizPerformance?.trend"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40"
+                  >
+                    <TrendingUp class="w-3 h-3 shrink-0" />
+                    <span>{{ props.quizPerformance.trend }}</span>
+                  </span>
+                </div>
                 <div class="grid grid-cols-3 gap-2.5 text-center">
                   <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-100/80 dark:border-purple-800/30">
                     <div class="text-base font-black text-[#7045F5] dark:text-purple-300 tabular-nums">
@@ -1632,7 +1795,7 @@ const aiRecommendationsList = computed(() => {
                       <span class="truncate">{{ currentLang === 'km' ? (item.course_km || item.course) : item.course }}</span>
                       <span class="inline-flex items-center gap-1 text-slate-400 shrink-0 whitespace-nowrap">
                         <Clock class="w-3 h-3 shrink-0" />
-                        <span>{{ item.time || '23:59' }}</span>
+                        <span>{{ currentLang === 'km' ? (item.time_km || item.time || '23:59') : (item.time || '23:59') }}</span>
                       </span>
                     </div>
                   </div>
@@ -1745,6 +1908,16 @@ const aiRecommendationsList = computed(() => {
 
               <!-- Expanded AI Chat Stream and Input -->
               <div v-if="isAiChatExpanded" class="space-y-3 pt-2 animate-in fade-in duration-200">
+                <div v-if="aiMessages.length > 1" class="flex items-center justify-end">
+                  <button
+                    @click="resetAiChat"
+                    type="button"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-400 hover:text-[#7045F5] transition-colors cursor-pointer"
+                  >
+                    <RotateCcw class="w-3 h-3" />
+                    <span>{{ currentLang === 'km' ? 'សម្អាតសារ' : 'Clear chat' }}</span>
+                  </button>
+                </div>
                 <div ref="aiChatStreamRef" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
                   <div
                     v-for="(msg, idx) in aiMessages"

@@ -9,6 +9,7 @@ use App\Models\QuizAttempt;
 use App\Models\StudyDaily;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class LearningActivityService
@@ -31,14 +32,33 @@ class LearningActivityService
             return $this->emptyAnalytics($windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, $today);
         }
 
+        $cacheKey = "student_learning_activity_{$user->id}_{$normalizedRange}_{$normalizedGranularity}_v1";
+
+        return Cache::remember($cacheKey, 120, function () use ($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity) {
+            return $this->computeStudentLearningActivity($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity);
+        });
+    }
+
+    protected function computeStudentLearningActivity(
+        User $user,
+        Carbon $now,
+        Carbon $today,
+        Carbon $windowStart,
+        Carbon $windowEnd,
+        int $windowDays,
+        string $normalizedRange,
+        string $normalizedGranularity
+    ): array {
         $studyDailyRows = collect();
         $lessonProgresses = collect();
         $quizAttempts = collect();
         $enrolledCount = 0;
         $certsCount = 0;
 
+        $hasStudyDaily = Cache::remember('schema_has_study_daily', 3600, fn () => Schema::hasTable('study_daily'));
+
         try {
-            if (Schema::hasTable('study_daily')) {
+            if ($hasStudyDaily) {
                 $studyDailyRows = StudyDaily::where('user_id', $user->id)
                     ->get(['study_date', 'kind', 'seconds']);
             }
@@ -48,7 +68,8 @@ class LearningActivityService
 
         try {
             $lessonProgresses = LessonProgress::where('user_id', $user->id)
-                ->with(['lesson.course'])
+                ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'created_at', 'updated_at'])
+                ->with(['lesson:id,course_id,title,kh_title,duration_seconds', 'lesson.course:id,title,title_kh'])
                 ->get();
         } catch (\Throwable $e) {
             $lessonProgresses = collect();
@@ -56,7 +77,8 @@ class LearningActivityService
 
         try {
             $quizAttempts = QuizAttempt::where('user_id', $user->id)
-                ->with(['quiz.course'])
+                ->select(['id', 'user_id', 'quiz_id', 'score', 'passed', 'started_at', 'submitted_at', 'created_at', 'updated_at'])
+                ->with(['quiz:id,course_id,title,type,time_limit_minutes', 'quiz.course:id,title,title_kh'])
                 ->get();
         } catch (\Throwable $e) {
             $quizAttempts = collect();

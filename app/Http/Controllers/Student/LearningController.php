@@ -17,6 +17,7 @@ use App\Services\CloudflareAIService;
 use App\Services\DashboardAnalyticsService;
 use App\Services\StudentLearningService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 
 class LearningController extends Controller
@@ -38,6 +39,14 @@ class LearningController extends Controller
                 'links'           => [],
             ];
         }
+
+        return Cache::remember("student_learning_content_{$user->id}_v1", 120, function () use ($user) {
+            return $this->computeEnrolledContentPayload($user);
+        });
+    }
+
+    protected function computeEnrolledContentPayload($user): array
+    {
 
         $enrollments = Enrollment::where('student_id', $user->id)
             ->whereIn('status', ['active', 'completed'])
@@ -649,6 +658,8 @@ class LearningController extends Controller
             'video_seconds' => $videoSeconds,
         ]);
 
+        Cache::forget("student_learning_content_{$user->id}_v1");
+
         return response()->json([
             'success' => true,
             'message' => 'បានរក្សាទុកកំណត់ចំណាំជោគជ័យ!',
@@ -665,6 +676,7 @@ class LearningController extends Controller
         abort_unless((int) $note->user_id === (int) $user->id, 403, 'Unauthorized action.');
 
         $note->delete();
+        Cache::forget("student_learning_content_{$user->id}_v1");
 
         return response()->json([
             'success' => true,

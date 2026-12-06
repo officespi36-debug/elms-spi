@@ -188,28 +188,52 @@ const selectedRange = ref(props.filters?.range || '7d')
 const selectedGranularity = ref<'daily' | 'weekly'>(
   props.filters?.granularity === 'weekly' ? 'weekly' : 'daily'
 )
+const isFiltering = ref(false)
 const isReportModalOpen = ref(false)
 const hoveredChartPoint = ref<ChartPoint | null>(null)
 
+const prefetchFilter = (range: string, granularity: 'daily' | 'weekly') => {
+  try {
+    router.prefetch('/student/progress/learning-time', {
+      data: { range, granularity },
+      only: ['analytics', 'filters'],
+    }, { cacheFor: '2m' })
+  } catch {}
+}
+
 const setRange = (range: string) => {
+  if (selectedRange.value === range) return
   selectedRange.value = range
+  isFiltering.value = true
   router.get('/student/progress/learning-time', {
     range: range,
     granularity: selectedGranularity.value,
   }, {
+    only: ['analytics', 'filters'],
     preserveScroll: true,
     preserveState: true,
+    replace: true,
+    onFinish: () => {
+      isFiltering.value = false
+    },
   })
 }
 
 const setGranularity = (granularity: 'daily' | 'weekly') => {
+  if (selectedGranularity.value === granularity) return
   selectedGranularity.value = granularity
+  isFiltering.value = true
   router.get('/student/progress/learning-time', {
     range: selectedRange.value,
     granularity: granularity,
   }, {
+    only: ['analytics', 'filters'],
     preserveScroll: true,
     preserveState: true,
+    replace: true,
+    onFinish: () => {
+      isFiltering.value = false
+    },
   })
 }
 
@@ -355,12 +379,13 @@ const getHeatmapColor = (level: number) => {
               v-for="r in rangeOptions"
               :key="r.key"
               type="button"
+              @mouseenter="prefetchFilter(r.key, selectedGranularity)"
               @click="setRange(r.key)"
               :class="[
                 selectedRange.toLowerCase() === r.key
                   ? 'bg-purple-600 text-white shadow-md shadow-purple-900/30'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200',
-                'px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer'
+                'px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer'
               ]"
             >
               {{ r.label }}
@@ -464,12 +489,13 @@ const getHeatmapColor = (level: number) => {
                   v-for="g in (['daily', 'weekly'] as const)"
                   :key="g"
                   type="button"
+                  @mouseenter="prefetchFilter(selectedRange, g)"
                   @click="setGranularity(g)"
                   :class="[
                     selectedGranularity === g
                       ? 'bg-purple-600 text-white font-bold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                    'px-2 py-0.5 rounded text-[10px] capitalize transition-all cursor-pointer'
+                    'px-2 py-0.5 rounded text-[10px] capitalize transition-all active:scale-95 cursor-pointer'
                   ]"
                 >
                   {{ isKhmer ? (g === 'daily' ? 'ប្រចាំថ្ងៃ' : 'ប្រចាំសប្តាហ៍') : g }}

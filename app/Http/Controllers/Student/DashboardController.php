@@ -43,9 +43,10 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v10";
+        $cacheKey = "student_dashboard_payload_{$user->id}_v11";
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
+            app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
         }
 
         try {
@@ -145,11 +146,35 @@ class DashboardController extends Controller
                 try {
                     $win7 = $analyticsService->getWindowAnalytics($user, 7);
                     $quizPerformanceData = $analyticsService->getQuizPerformance($user);
-                    $studyBreakdown = $win7['breakdown'] ?? [];
+                    $khDays = [
+                        'Mon' => 'ចន្ទ',
+                        'Tue' => 'អង្គារ',
+                        'Wed' => 'ពុធ',
+                        'Thu' => 'ព្រហ',
+                        'Fri' => 'សុក្រ',
+                        'Sat' => 'សៅរ៍',
+                        'Sun' => 'អាទិត្យ',
+                    ];
+                    $series = collect($win7['series'] ?? [])->map(function ($pt) use ($khDays) {
+                        $lbl = (string) ($pt['label'] ?? '');
+                        return [
+                            'date'      => $pt['date'] ?? '',
+                            'label'     => $lbl,
+                            'label_km'  => $khDays[$lbl] ?? $lbl,
+                            'seconds'   => (int) ($pt['seconds'] ?? 0),
+                            'formatted' => (string) ($pt['formatted'] ?? '0h 0m'),
+                        ];
+                    })->values()->all();
+
+                    $studyBreakdown = array_merge($win7['breakdown'] ?? [], [
+                        'series'   => $series,
+                        'trend'    => $win7['trend'] ?? null,
+                        'trendPct' => $win7['trendPct'] ?? null,
+                    ]);
                 } catch (\Throwable $e) {
-                    $win7 = ['total' => '0h 0m', 'totalSeconds' => 0, 'breakdown' => []];
+                    $win7 = ['total' => '0h 0m', 'totalSeconds' => 0, 'breakdown' => [], 'series' => []];
                     $quizPerformanceData = ['hasData' => false, 'averageScore' => '—', 'averageScoreNum' => 0];
-                    $studyBreakdown = [];
+                    $studyBreakdown = ['series' => []];
                 }
 
                 // 4. Stats Strip computed from DB using pre-computed analytics
@@ -380,7 +405,7 @@ class DashboardController extends Controller
             'title'        => $title,
             'title_km'     => $titleKm,
             'is_completed' => false,
-            'target_route' => !empty($validated['target_route']) ? trim((string) $validated['target_route']) : '/student/my-courses/enrolled',
+            'target_route' => $this->normalizeGoalRoute(!empty($validated['target_route']) ? trim((string) $validated['target_route']) : null),
             'goal_date'    => now(DashboardAnalyticsService::TIMEZONE)->toDateString(),
         ]);
 
@@ -737,28 +762,37 @@ class DashboardController extends Controller
                 $lessonsDone = $lessonsTotal;
             }
 
-            if (!empty($item['last_activity_at'])) {
-                $lastActivity = (string) $item['last_activity_at'];
+            $lastActivityEn = 'Recently';
+            $lastActivityKm = 'ថ្មីៗនេះ';
+            if (!empty($item['last_activity_ms']) && (int) $item['last_activity_ms'] > 0) {
+                try {
+                    $dt = Carbon::createFromTimestampMs((int) $item['last_activity_ms'])->timezone(DashboardAnalyticsService::TIMEZONE);
+                    $lastActivityEn = $dt->copy()->locale('en')->diffForHumans();
+                    $lastActivityKm = $dt->copy()->locale('km')->diffForHumans();
+                } catch (\Throwable $e) {
+                    // keep defaults
+                }
             } elseif (!empty($item['latest_activity'])) {
                 try {
-                    $lastActivity = Carbon::parse($item['latest_activity'])->diffForHumans();
+                    $dt = Carbon::parse($item['latest_activity'])->timezone(DashboardAnalyticsService::TIMEZONE);
+                    $lastActivityEn = $dt->copy()->locale('en')->diffForHumans();
+                    $lastActivityKm = $dt->copy()->locale('km')->diffForHumans();
                 } catch (\Throwable $e) {
-                    $lastActivity = 'ថ្មីៗនេះ';
+                    // keep defaults
                 }
-            } else {
-                $lastActivity = 'ថ្មីៗនេះ';
             }
 
             $list[] = [
-                'id'            => $course->id,
-                'title'         => $course->title,
-                'title_kh'      => $course->title_kh ?: $course->title,
-                'code'          => $course->code,
-                'major_name'    => $majorName,
-                'major_kh'      => $majorKh,
-                'lessons_total' => $lessonsTotal,
-                'lessons_done'  => $lessonsDone,
-                'last_accessed' => $lastActivity,
+                'id'               => $course->id,
+                'title'            => $course->title,
+                'title_kh'         => $course->title_kh ?: $course->title,
+                'code'             => $course->code,
+                'major_name'       => $majorName,
+                'major_kh'         => $majorKh,
+                'lessons_total'    => $lessonsTotal,
+                'lessons_done'     => $lessonsDone,
+                'last_accessed'    => $lastActivityEn,
+                'last_accessed_km' => $lastActivityKm,
                 'teacher'       => $teacherName,
                 'teacher_kh'    => $teacherNameKh,
                 'progress'      => $progress,
@@ -855,9 +889,10 @@ class DashboardController extends Controller
             'chapter_kh'    => $activeCourse->major?->name_kh ?: ($activeCourse->major?->name ?? 'កម្មវិធីសិក្សា'),
             'major_name'    => $activeCourseItem['major_name'] ?? ($activeCourse->major?->name ?? 'Information Technology'),
             'major_kh'      => $activeCourseItem['major_kh'] ?? ($activeCourse->major?->name_kh ?: 'បច្ចេកវិទ្យាព័ត៌មាន'),
-            'lessons_total' => $contTotal,
-            'lessons_done'  => $contDone,
-            'last_accessed' => $activeCourseItem['last_accessed'] ?? 'ថ្មីៗនេះ',
+            'lessons_total'    => $contTotal,
+            'lessons_done'     => $contDone,
+            'last_accessed'    => $activeCourseItem['last_accessed'] ?? 'Recently',
+            'last_accessed_km' => $activeCourseItem['last_accessed_km'] ?? 'ថ្មីៗនេះ',
             'teacher'       => $activeCourseItem['teacher'] ?? $progressService->cleanTeacherName($activeCourse->teacher, $activeCourse),
             'teacher_kh'    => $activeCourseItem['teacher_kh'] ?? $progressService->cleanTeacherNameKh($activeCourse->teacher, $activeCourse),
             'progress'      => (int) ($activeItem['percent'] ?? 0),
@@ -916,6 +951,7 @@ class DashboardController extends Controller
 
             foreach ($recentLessons as $lp) {
                 if ($lp->lesson && $lp->lesson->course) {
+                    $lpTime = $lp->updated_at ? $lp->updated_at->copy()->timezone(DashboardAnalyticsService::TIMEZONE) : null;
                     $recentActivitiesList[] = [
                         'id'          => 'lp-' . $lp->id,
                         'type'        => 'lesson',
@@ -924,9 +960,10 @@ class DashboardController extends Controller
                         'title_km'    => $lp->lesson->kh_title ?: $lp->lesson->title,
                         'course'      => $lp->lesson->course->title,
                         'course_km'   => $lp->lesson->course->title_kh ?: $lp->lesson->course->title,
-                        'time'        => $lp->updated_at ? $lp->updated_at->diffForHumans() : 'Today',
+                        'time'        => $lpTime ? $lpTime->copy()->locale('en')->diffForHumans() : 'Today',
+                        'time_km'     => $lpTime ? $lpTime->copy()->locale('km')->diffForHumans() : 'ថ្ងៃនេះ',
                         'href'        => "/student/my-courses/{$lp->lesson->course_id}/lessons/{$lp->lesson_id}",
-                        'timestamp'   => $lp->updated_at ? $lp->updated_at->timestamp : 0,
+                        'timestamp'   => $lpTime ? $lpTime->timestamp : 0,
                         'progress'    => (int) ($lp->percent ?? 0),
                         'category'    => 'Lesson',
                         'category_km' => 'មេរៀន',
@@ -945,6 +982,7 @@ class DashboardController extends Controller
             foreach ($recentQuizzes as $qa) {
                 if ($qa->quiz && $qa->quiz->course) {
                     $scorePct = round((float) ($qa->score ?? 0));
+                    $qaTime = $qa->submitted_at ? Carbon::parse($qa->submitted_at)->timezone(DashboardAnalyticsService::TIMEZONE) : null;
                     $recentActivitiesList[] = [
                         'id'          => 'qa-' . $qa->id,
                         'type'        => 'quiz',
@@ -953,9 +991,10 @@ class DashboardController extends Controller
                         'title_km'    => $qa->quiz->title . ' (ពិន្ទុ ' . $scorePct . '%)',
                         'course'      => $qa->quiz->course->title,
                         'course_km'   => $qa->quiz->course->title_kh ?: $qa->quiz->course->title,
-                        'time'        => $qa->submitted_at ? Carbon::parse($qa->submitted_at)->diffForHumans() : 'Recently',
+                        'time'        => $qaTime ? $qaTime->copy()->locale('en')->diffForHumans() : 'Recently',
+                        'time_km'     => $qaTime ? $qaTime->copy()->locale('km')->diffForHumans() : 'ថ្មីៗនេះ',
                         'href'        => '/student/quizzes/scores',
-                        'timestamp'   => $qa->submitted_at ? Carbon::parse($qa->submitted_at)->timestamp : 0,
+                        'timestamp'   => $qaTime ? $qaTime->timestamp : 0,
                         'progress'    => $scorePct,
                         'score'       => $scorePct . '%',
                         'category'    => 'Quiz',
@@ -978,6 +1017,9 @@ class DashboardController extends Controller
                     $asStatusRaw = strtolower((string) ($as->status ?? 'submitted'));
                     $asStatusEn = $asStatusRaw === 'graded' ? 'Graded' : ($asStatusRaw === 'late' ? 'Submitted Late' : 'Submitted');
                     $asStatusKm = $asStatusRaw === 'graded' ? 'បានដាក់ពិន្ទុ' : ($asStatusRaw === 'late' ? 'ប្រគល់យឺត' : 'បានប្រគល់');
+                    $asTime = $as->submitted_at
+                        ? Carbon::parse($as->submitted_at)->timezone(DashboardAnalyticsService::TIMEZONE)
+                        : ($as->updated_at ? $as->updated_at->copy()->timezone(DashboardAnalyticsService::TIMEZONE) : null);
                     $recentActivitiesList[] = [
                         'id'          => 'as-' . $as->id,
                         'type'        => 'assignment',
@@ -986,9 +1028,10 @@ class DashboardController extends Controller
                         'title_km'    => $as->title ?: 'កិច្ចការបានបញ្ជូន',
                         'course'      => $as->course?->title ?? 'Course',
                         'course_km'   => $as->course?->title_kh ?: ($as->course?->title ?? 'វគ្គសិក្សា'),
-                        'time'        => $as->submitted_at ? Carbon::parse($as->submitted_at)->diffForHumans() : ($as->updated_at ? $as->updated_at->diffForHumans() : 'Recently'),
+                        'time'        => $asTime ? $asTime->copy()->locale('en')->diffForHumans() : 'Recently',
+                        'time_km'     => $asTime ? $asTime->copy()->locale('km')->diffForHumans() : 'ថ្មីៗនេះ',
                         'href'        => '/student/assignments',
-                        'timestamp'   => $as->submitted_at ? Carbon::parse($as->submitted_at)->timestamp : ($as->updated_at ? $as->updated_at->timestamp : 0),
+                        'timestamp'   => $asTime ? $asTime->timestamp : 0,
                         'progress'    => $asScore !== null ? $asScore : 100,
                         'score'       => $asScore !== null ? $asScore . '%' : null,
                         'status'      => $asStatusEn,
@@ -1010,6 +1053,7 @@ class DashboardController extends Controller
 
                 foreach ($recentEnrollments as $enr) {
                     if ($enr->course) {
+                        $enrTime = $enr->enrolled_at ? $enr->enrolled_at->copy()->timezone(DashboardAnalyticsService::TIMEZONE) : null;
                         $recentActivitiesList[] = [
                             'id'          => 'enr-' . $enr->id,
                             'type'        => 'lesson',
@@ -1018,9 +1062,10 @@ class DashboardController extends Controller
                             'title_km'    => 'បានចុះឈ្មោះចូលរៀន៖ ' . ($enr->course->title_kh ?: $enr->course->title),
                             'course'      => $enr->course->title,
                             'course_km'   => $enr->course->title_kh ?: $enr->course->title,
-                            'time'        => $enr->enrolled_at ? $enr->enrolled_at->diffForHumans() : 'ថ្មីៗនេះ',
+                            'time'        => $enrTime ? $enrTime->copy()->locale('en')->diffForHumans() : 'Recently',
+                            'time_km'     => $enrTime ? $enrTime->copy()->locale('km')->diffForHumans() : 'ថ្មីៗនេះ',
                             'href'        => "/student/courses/{$enr->course_id}/overview",
-                            'timestamp'   => $enr->enrolled_at ? $enr->enrolled_at->timestamp : now()->timestamp,
+                            'timestamp'   => $enrTime ? $enrTime->timestamp : now()->timestamp,
                             'progress'    => 0,
                             'category'    => 'Course',
                             'category_km' => 'វគ្គសិក្សា',
@@ -1142,6 +1187,7 @@ class DashboardController extends Controller
                         'date'      => 'Available',
                         'date_km'   => 'អាចធ្វើបាន',
                         'time'      => $durationMins . ' mins',
+                        'time_km'   => $durationMins . ' នាទី',
                         'status'    => 'upcoming',
                         'status_km' => 'ខាងមុខ',
                         'href'      => "/student/quiz/{$q->id}",
@@ -1190,8 +1236,25 @@ class DashboardController extends Controller
         ];
     }
 
+    protected function normalizeGoalRoute(?string $route): string
+    {
+        $clean = trim((string) $route);
+        if ($clean === '' || !str_starts_with($clean, '/')) {
+            return '/student/my-courses/enrolled';
+        }
+
+        $legacyMap = [
+            '/student/assessment/quizzes'     => '/student/quizzes/practice',
+            '/student/assessment/assignments' => '/student/assignments',
+            '/student/assessment'             => '/student/quizzes/practice',
+        ];
+
+        return $legacyMap[$clean] ?? $clean;
+    }
+
     protected function formatGoal(StudentGoal $goal): array
     {
+        $route = $this->normalizeGoalRoute($goal->target_route);
         return [
             'id'          => (string) $goal->id,
             'title'       => $goal->title,
@@ -1199,8 +1262,8 @@ class DashboardController extends Controller
             'titleEn'     => $goal->title,
             'isCompleted' => (bool) $goal->is_completed,
             'completed'   => (bool) $goal->is_completed,
-            'targetRoute' => $goal->target_route ?: '/student/my-courses/enrolled',
-            'href'        => $goal->target_route ?: '/student/my-courses/enrolled',
+            'targetRoute' => $route,
+            'href'        => $route,
             'createdAt'   => $goal->created_at ? $goal->created_at->getTimestampMs() : now()->getTimestampMs(),
         ];
     }
@@ -1604,12 +1667,19 @@ class DashboardController extends Controller
         $hasQuick = $computedCompleted >= 1 || $completedLessonsCount >= 1;
 
         $bestQuizScore = 0;
+        $passedQuizzesCount = 0;
         try {
             $bestQuizScore = (int) round(QuizAttempt::where('user_id', $user->id)->max('score') ?? 0);
+            $passedQuizzesCount = (int) QuizAttempt::where('user_id', $user->id)
+                ->where(function ($q) {
+                    $q->where('passed', true)->orWhere('score', '>=', 75);
+                })
+                ->count();
         } catch (\Throwable $e) {
             $bestQuizScore = 0;
+            $passedQuizzesCount = 0;
         }
-        $hasQuizMaster = $bestQuizScore >= 75 || ($avgNum >= 75 && QuizAttempt::where('user_id', $user->id)->exists());
+        $hasQuizMaster = $bestQuizScore >= 75 || $passedQuizzesCount >= 1 || ($avgNum >= 75 && QuizAttempt::where('user_id', $user->id)->exists());
         $hasEarlyBird = $totalSeconds >= 1800;
 
         $certsCount = (int) ($statsData['certificatesCount'] ?? 0);
@@ -1627,7 +1697,8 @@ class DashboardController extends Controller
                 'shadowColor' => 'shadow-orange-500/30',
                 'progress'    => $streakDays > 0 ? "{$streakDays}/7 Days" : '0/7 Days',
                 'progress_km' => $streakDays > 0 ? "{$streakDays}/៧ ថ្ងៃ" : '០/៧ ថ្ងៃ',
-                'href'        => '/student/certificates/achievements',
+                'metric'      => $streakDays,
+                'href'        => '/student/progress/achievements',
                 'unlocked'    => $hasStreak,
             ],
             [
@@ -1641,7 +1712,8 @@ class DashboardController extends Controller
                 'shadowColor' => 'shadow-emerald-500/30',
                 'progress'    => $completedLessonsCount > 0 ? "{$completedLessonsCount} " . ($completedLessonsCount === 1 ? 'lesson' : 'lessons') : '0 lessons',
                 'progress_km' => $completedLessonsCount > 0 ? "{$completedLessonsCount} មេរៀន" : '០ មេរៀន',
-                'href'        => '/student/certificates/achievements',
+                'metric'      => $completedLessonsCount,
+                'href'        => '/student/progress/achievements',
                 'unlocked'    => $hasQuick,
             ],
             [
@@ -1655,7 +1727,9 @@ class DashboardController extends Controller
                 'shadowColor' => 'shadow-purple-600/35',
                 'progress'    => $bestQuizScore > 0 ? "Score: {$bestQuizScore}%" : ($avgNum > 0 ? "Avg: {$avgNum}%" : '0 Quizzes'),
                 'progress_km' => $bestQuizScore > 0 ? "ពិន្ទុ: {$bestQuizScore}%" : ($avgNum > 0 ? "មធ្យម: {$avgNum}%" : '០ Quiz'),
-                'href'        => '/student/certificates/achievements',
+                'metric'      => $passedQuizzesCount,
+                'bestScore'   => $bestQuizScore,
+                'href'        => '/student/quizzes/scores',
                 'unlocked'    => $hasQuizMaster,
             ],
             [

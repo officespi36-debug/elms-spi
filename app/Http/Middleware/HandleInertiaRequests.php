@@ -106,6 +106,18 @@ class HandleInertiaRequests extends Middleware
                     }
                 })
                 : 0,
+            'continue_learning_url' => fn () => $user && ($user->role === 'student' || empty($user->role))
+                ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.continue_learning_url", 60, function () use ($user) {
+                    try {
+                        $resolved = app(\App\Services\ContinueLearningService::class)->resolve($user);
+                        if ($resolved && !empty($resolved['course']) && !empty($resolved['lesson'])) {
+                            return "/student/my-courses/{$resolved['course']->id}/lessons/{$resolved['lesson']->id}";
+                        }
+                    } catch (\Throwable $e) {
+                    }
+                    return '/student/my-courses/current';
+                })
+                : '/student/my-courses/current',
             'new_enrollments_count' => fn () => $user && ($user->role === 'student' || empty($user->role))
                 ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.new_enrollments", 30, function () use ($user) {
                     try {
