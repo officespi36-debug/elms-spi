@@ -3,6 +3,17 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
+import {
+  Info,
+  Play,
+  Award,
+  Link2,
+  BookOpen,
+  Layers,
+  Clock,
+  RefreshCw,
+  Check,
+} from 'lucide-vue-next'
 
 const { t, currentLang } = useLanguage()
 const emptySearchImgUrl = '/images/search-empty-3d.png'
@@ -17,6 +28,7 @@ interface EnrolledCourseItem {
     avatar?: string
   } | null
   enrolled_relative?: string
+  enrolled_relative_km?: string
   source?: string
   slug: string
   title: string
@@ -46,6 +58,7 @@ interface EnrolledCourseItem {
   totalLessons: number
   remainingTime: string
   last_accessed_at?: string | null
+  last_accessed_km?: string | null
   lastAccessed?: string | null
   lastAccessedTimeMs: number
   enrolledTimestampMs?: number
@@ -293,11 +306,52 @@ const localizedStatusLabel = (course: EnrolledCourseItem) => {
   return course.statusLabel
 }
 
-const localizedLastAccessed = (val?: string | null) => {
+const localizedLastAccessed = (course: EnrolledCourseItem) => {
+  const val = currentLang.value === 'km'
+    ? (course.last_accessed_km || course.last_accessed_at || course.lastAccessed)
+    : (course.last_accessed_at || course.lastAccessed)
   if (!val || val === 'Not started yet') {
     return t('មិនទាន់ចាប់ផ្តើមនៅឡើយ', 'Not started yet')
   }
   return val
+}
+
+const isRefreshing = ref(false)
+const justSynced = ref(false)
+let syncedTimer: ReturnType<typeof setTimeout> | null = null
+
+const refreshEnrolled = () => {
+  if (isRefreshing.value) return
+  isRefreshing.value = true
+  justSynced.value = false
+  const params: Record<string, string | number> = {
+    status: activeTab.value,
+    category: selectedCategory.value,
+    subject: selectedSubject.value,
+    sort: selectedSort.value,
+    view: viewMode.value,
+    page: currentPage.value,
+    refresh: 1,
+  }
+  if (searchQuery.value.trim()) {
+    params.q = searchQuery.value.trim()
+  }
+  router.get('/student/my-courses/enrolled', params, {
+    only: ['enrollments', 'counts', 'categoryOptions', 'subjectOptions', 'pagination', 'filters'],
+    preserveState: true,
+    preserveScroll: true,
+    replace: true,
+    onSuccess: () => {
+      justSynced.value = true
+      if (syncedTimer) clearTimeout(syncedTimer)
+      syncedTimer = setTimeout(() => {
+        justSynced.value = false
+      }, 2200)
+    },
+    onFinish: () => {
+      isRefreshing.value = false
+    },
+  })
 }
 
 const hasActiveFilters = computed(() => {
@@ -319,6 +373,7 @@ const triggerServerFilter = (targetPage = 1) => {
     params.q = searchQuery.value.trim()
   }
   router.get('/student/my-courses/enrolled', params, {
+    only: ['enrollments', 'counts', 'pagination', 'filters'],
     preserveState: true,
     preserveScroll: true,
     replace: true,
@@ -326,6 +381,27 @@ const triggerServerFilter = (targetPage = 1) => {
       loadError.value = t('មានបញ្ហាក្នុងការទាញយកទិន្នន័យវគ្គសិក្សា។ សូមព្យាយាមម្តងទៀត។', 'Unable to load your courses. Please try again.')
     },
   })
+}
+
+const prefetchTab = (tab: 'all' | 'in_progress' | 'not_started' | 'completed' | 'coming_soon') => {
+  if (activeTab.value === tab) return
+  const params: Record<string, string | number> = {
+    status: tab,
+    category: selectedCategory.value,
+    subject: selectedSubject.value,
+    sort: selectedSort.value,
+    view: viewMode.value,
+    page: 1,
+  }
+  if (searchQuery.value.trim()) {
+    params.q = searchQuery.value.trim()
+  }
+  try {
+    router.prefetch('/student/my-courses/enrolled', {
+      data: params,
+      only: ['enrollments', 'counts', 'pagination', 'filters'],
+    }, { cacheFor: '2m' })
+  } catch (e) {}
 }
 
 const goToPage = (page: number) => {
@@ -342,12 +418,16 @@ const onSearchInput = () => {
 
 const prefetchedCourseHrefs = new Set<string>()
 const prefetchCourse = (course: EnrolledCourseItem) => {
-  const href = course?.overviewHref
-  if (!href || prefetchedCourseHrefs.has(href)) return
-  prefetchedCourseHrefs.add(href)
-  try {
-    router.prefetch(href, {}, { cacheFor: '2m' })
-  } catch (e) {}
+  const targets = [course?.overviewHref, course?.learningHref].filter(
+    (h): h is string => Boolean(h) && !h.includes('/continue')
+  )
+  for (const href of targets) {
+    if (prefetchedCourseHrefs.has(href)) continue
+    prefetchedCourseHrefs.add(href)
+    try {
+      router.prefetch(href, {}, { cacheFor: '3m' })
+    } catch (e) {}
+  }
 }
 
 const changeTab = (tab: 'all' | 'in_progress' | 'not_started' | 'completed' | 'coming_soon') => {
@@ -460,7 +540,9 @@ const navigateToCourseOverview = (course: EnrolledCourseItem) => {
 const formatEnrollmentMeta = (course: any) => {
   const source = course.source
   const enrolledBy = course.enrolled_by
-  const relative = course.enrolled_relative || t('ថ្មីៗនេះ', 'Recently')
+  const relative = currentLang.value === 'km'
+    ? (course.enrolled_relative_km || course.enrolled_relative || 'ថ្មីៗនេះ')
+    : (course.enrolled_relative || 'Recently')
   const date = course.enrolledDate || relative
 
   if (source === 'teacher' || source === 'admin') {
@@ -573,35 +655,52 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <!-- In-Page Search Box (Shortcut key '/') -->
-        <div class="relative w-full md:w-80">
-          <div class="relative flex items-center">
-            <span class="absolute left-3.5 text-slate-400 pointer-events-none">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input
-              ref="searchInputRef"
-              v-model="searchQuery"
-              @input="onSearchInput"
-              type="text"
-              :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search courses...')"
-              class="w-full pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500/50 shadow-xs dark:shadow-inner transition-all"
-            />
-            <div class="absolute right-2.5 flex items-center gap-1">
-              <button
-                v-if="searchQuery"
-                @click="searchQuery = ''; triggerServerFilter()"
-                type="button"
-                class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-0.5 text-xs cursor-pointer"
-                :title="t('លុបការស្វែងរក', 'Clear Search')"
-              >
-                ✕
-              </button>
-              <kbd class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-xs" :title="t('ចុច \'/\' ដើម្បីស្វែងរក', 'Press \'/\' to search')">/</kbd>
+        <!-- Search Box & Live DB Refresh -->
+        <div class="flex items-center gap-2.5 w-full md:w-auto">
+          <div class="relative flex-1 md:w-72">
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-slate-400 pointer-events-none">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </span>
+              <input
+                ref="searchInputRef"
+                v-model="searchQuery"
+                @input="onSearchInput"
+                type="text"
+                :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search courses...')"
+                class="w-full pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500/50 shadow-xs dark:shadow-inner transition-all"
+              />
+              <div class="absolute right-2.5 flex items-center gap-1">
+                <button
+                  v-if="searchQuery"
+                  @click="searchQuery = ''; triggerServerFilter()"
+                  type="button"
+                  class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-0.5 text-xs cursor-pointer"
+                  :title="t('លុបការស្វែងរក', 'Clear Search')"
+                >
+                  ✕
+                </button>
+                <kbd class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-xs" :title="t('ចុច \'/\' ដើម្បីស្វែងរក', 'Press \'/\' to search')">/</kbd>
+              </div>
             </div>
           </div>
+
+          <button
+            @click="refreshEnrolled"
+            :disabled="isRefreshing"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold shadow-xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
+            :class="justSynced
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300'
+              : 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-800 hover:border-purple-400 text-slate-600 dark:text-slate-300 hover:text-purple-600'"
+            :title="t('ផ្ទុកទិន្នន័យថ្មីពី Database', 'Sync live data from Database')"
+          >
+            <Check v-if="justSynced && !isRefreshing" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <RefreshCw v-else class="w-3.5 h-3.5" :class="{ 'animate-spin text-purple-600': isRefreshing }" />
+            <span class="hidden sm:inline">{{ isRefreshing ? t('កំពុងផ្ទុក...', 'Syncing...') : justSynced ? t('រួចរាល់', 'Synced') : t('ផ្ទុកឡើងវិញ', 'Refresh') }}</span>
+          </button>
         </div>
       </div>
 
@@ -675,6 +774,7 @@ onUnmounted(() => {
         <!-- Filter Tabs (Horizontal scroll on mobile) -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
           <button
+            @mouseenter="prefetchTab('all')"
             @click="changeTab('all')"
             type="button"
             :class="[
@@ -691,6 +791,7 @@ onUnmounted(() => {
           </button>
 
           <button
+            @mouseenter="prefetchTab('in_progress')"
             @click="changeTab('in_progress')"
             type="button"
             :class="[
@@ -707,6 +808,7 @@ onUnmounted(() => {
           </button>
 
           <button
+            @mouseenter="prefetchTab('not_started')"
             @click="changeTab('not_started')"
             type="button"
             :class="[
@@ -723,6 +825,7 @@ onUnmounted(() => {
           </button>
 
           <button
+            @mouseenter="prefetchTab('completed')"
             @click="changeTab('completed')"
             type="button"
             :class="[
@@ -1082,7 +1185,7 @@ onUnmounted(() => {
                     :href="course.overviewHref"
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-purple-50 dark:hover:bg-purple-600/20 hover:text-purple-600 dark:hover:text-purple-300 font-medium transition-colors"
                   >
-                    <span>ℹ️</span>
+                    <Info class="w-4 h-4 shrink-0 text-slate-400" />
                     <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
                   </Link>
 
@@ -1091,7 +1194,7 @@ onUnmounted(() => {
                     :href="course.learningHref"
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-purple-50 dark:hover:bg-purple-600/20 hover:text-purple-600 dark:hover:text-purple-300 font-medium transition-colors"
                   >
-                    <span>▶️</span>
+                    <Play class="w-4 h-4 shrink-0 text-purple-500" />
                     <span>{{ course.status === 'not_started' ? t('ចាប់ផ្តើមរៀន', 'Start Learning') : (course.status === 'completed' ? t('ពិនិត្យវគ្គសិក្សាឡើងវិញ', 'Review Course') : t('បន្តការសិក្សា', 'Continue Learning')) }}</span>
                   </Link>
 
@@ -1100,7 +1203,7 @@ onUnmounted(() => {
                     :href="course.certificateHref"
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-600/20 font-medium transition-colors"
                   >
-                    <span>🏆</span>
+                    <Award class="w-4 h-4 shrink-0 text-emerald-500" />
                     <span>{{ t('ទាញយកវិញ្ញាបនបត្រ', 'Download Certificate') }}</span>
                   </Link>
 
@@ -1110,10 +1213,10 @@ onUnmounted(() => {
                     class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-left cursor-pointer transition-colors"
                   >
                     <span class="flex items-center gap-2.5">
-                      <span>🔗</span>
+                      <Link2 class="w-4 h-4 shrink-0 text-slate-400" />
                       <span>{{ copyLinkSuccessId === course.id ? t('បានចម្លងតំណរួចរាល់!', 'Copied to Clipboard!') : t('ចម្លងតំណវគ្គសិក្សា', 'Copy Course Link') }}</span>
                     </span>
-                    <span v-if="copyLinkSuccessId === course.id" class="text-purple-600 dark:text-purple-400 font-bold">✓</span>
+                    <Check v-if="copyLinkSuccessId === course.id" class="w-4 h-4 text-purple-600 dark:text-purple-400" />
                   </button>
                 </div>
               </div>
@@ -1207,30 +1310,30 @@ onUnmounted(() => {
                 <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/60 mt-2 font-['Kantumruy_Pro',sans-serif] tabular-nums">
                   <template v-if="course.totalLessons === 0">
                     <div class="flex items-center gap-1.5">
-                      <span>📖</span>
+                      <BookOpen class="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{{ t('ទិដ្ឋភាពទូទៅវគ្គសិក្សា', 'Course Overview') }}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                      <span>📑</span>
+                      <Layers class="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{{ t('0 មេរៀន', '0 Lessons') }}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                      <span>⏱</span>
+                      <Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{{ t('មិនទាន់ចាប់ផ្តើមនៅឡើយ', 'Not started yet') }}</span>
                     </div>
                   </template>
                   <template v-else>
                     <div class="flex items-center gap-1.5">
-                      <span>📖</span>
+                      <BookOpen class="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{{ currentLang === 'km' ? `ជំពូក/ម៉ូឌុល ${course.currentModuleIndex || 1} នៃ ${course.totalChapters}` : `Chapter/Module ${course.currentModuleIndex || 1} of ${course.totalChapters}` }}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                      <span>📑</span>
+                      <Layers class="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{{ course.completedLessons }} / {{ course.totalLessons }} {{ t('មេរៀន', 'Lessons') }}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                      <span>⏱</span>
-                      <span>{{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course.last_accessed_at ?? course.lastAccessed) }}</span>
+                      <Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course) }}</span>
                     </div>
                   </template>
                 </div>
@@ -1372,7 +1475,7 @@ onUnmounted(() => {
                   <span v-if="course.totalLessons > 0">{{ course.completedLessons }} / {{ course.totalLessons }} {{ t('មេរៀន', 'Lessons') }}</span>
                   <span v-else>{{ t('មិនទាន់មានមេរៀននៅឡើយទេ', 'No lessons yet') }}</span>
                   <span>•</span>
-                  <span>⏱ {{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course.last_accessed_at ?? course.lastAccessed) }}</span>
+                  <span class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" /> {{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course) }}</span>
                 </div>
               </div>
             </div>

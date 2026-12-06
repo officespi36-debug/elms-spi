@@ -101,7 +101,10 @@ class CourseController extends Controller
             [$user->id, $user->id, $user->id, $user->id]
         );
         $stateStamp = ($meta->enr_cnt ?? 0) . ':' . ($meta->enr_upd ?? '') . ':' . ($meta->lp_cnt ?? 0) . ':' . ($meta->lp_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v8_" . md5($stateStamp);
+        $cacheKey = "student_enrolled_{$user->id}_v9_" . md5($stateStamp);
+        if ($request->has('refresh') || $request->has('bust')) {
+            Cache::forget($cacheKey);
+        }
 
         $cachedItems = Cache::remember($cacheKey, 300, function () use ($user, $progressService) {
             $withRelations = [
@@ -179,15 +182,17 @@ class CourseController extends Controller
                     $enrolledDateStr = '';
                 }
 
-                $enrolledRel = 'Recently';
+                $enrolledRelEn = 'Recently';
+                $enrolledRelKm = 'ថ្មីៗនេះ';
                 try {
-                    if ($enr->enrolled_at) {
-                        $enrolledRel = Carbon::parse($enr->enrolled_at)->diffForHumans();
-                    } elseif ($enr->created_at) {
-                        $enrolledRel = Carbon::parse($enr->created_at)->diffForHumans();
+                    $enrDt = $enr->enrolled_at ?: $enr->created_at;
+                    if ($enrDt) {
+                        $parsedEnr = Carbon::parse($enrDt)->timezone(DashboardAnalyticsService::TIMEZONE);
+                        $enrolledRelEn = $parsedEnr->copy()->locale('en')->diffForHumans();
+                        $enrolledRelKm = $parsedEnr->copy()->locale('km')->diffForHumans();
                     }
                 } catch (\Throwable $e) {
-                    $enrolledRel = 'Recently';
+                    // keep defaults
                 }
 
                 $enrolledTimestampMs = 0;
@@ -205,31 +210,48 @@ class CourseController extends Controller
 
                 $hasEnrolledBy = $enr->relationLoaded('enrolledBy') && $enr->enrolledBy;
                 $currentLesson = $item['current_lesson'] ?? null;
-                $learningHref = "/student/my-courses/{$c->id}/continue";
+                $learningHref = !empty($currentLesson?->id)
+                    ? "/student/my-courses/{$c->id}/lessons/{$currentLesson->id}"
+                    : "/student/my-courses/{$c->id}/continue";
 
                 $lessonsDone = (int) ($item['lessons_done'] ?? 0);
                 $lessonsTotal = (int) ($item['lessons_total'] ?? 0);
-                $completionPercent = $lessonsTotal > 0
-                    ? (int) round(($lessonsDone / $lessonsTotal) * 100)
-                    : 0;
+                // Keep progress % 100% consistent with CourseProgressService & Student Dashboard
+                $completionPercent = (int) ($item['percent'] ?? 0);
                 if ($item['state'] === 'completed' && $lessonsTotal > 0) {
                     $completionPercent = 100;
                 } elseif ($lessonsTotal === 0) {
                     $completionPercent = 0;
                 }
-                $lastActivityAt = !empty($item['last_activity_at']) ? (string) $item['last_activity_at'] : null;
+
+                $lastActivityEn = null;
+                $lastActivityKm = null;
+                if (!empty($item['last_activity_ms']) && (int) $item['last_activity_ms'] > 0) {
+                    try {
+                        $dtAct = Carbon::createFromTimestampMs((int) $item['last_activity_ms'])->timezone(DashboardAnalyticsService::TIMEZONE);
+                        $lastActivityEn = $dtAct->copy()->locale('en')->diffForHumans();
+                        $lastActivityKm = $dtAct->copy()->locale('km')->diffForHumans();
+                    } catch (\Throwable $e) {
+                        $lastActivityEn = !empty($item['last_activity_at']) ? (string) $item['last_activity_at'] : null;
+                        $lastActivityKm = $lastActivityEn;
+                    }
+                } elseif (!empty($item['last_activity_at'])) {
+                    $lastActivityEn = (string) $item['last_activity_at'];
+                    $lastActivityKm = $lastActivityEn;
+                }
 
                 return [
-                    'id'                  => $c->id,
-                    'enrollment_id'       => $enr->id,
-                    'enrolledTimestampMs' => $enrolledTimestampMs,
-                    'is_new'              => array_key_exists('seen_at', $enr->getAttributes()) ? ($enr->seen_at === null) : false,
-                    'enrolled_by'         => $hasEnrolledBy ? [
+                    'id'                   => $c->id,
+                    'enrollment_id'        => $enr->id,
+                    'enrolledTimestampMs'  => $enrolledTimestampMs,
+                    'is_new'               => array_key_exists('seen_at', $enr->getAttributes()) ? ($enr->seen_at === null) : false,
+                    'enrolled_by'          => $hasEnrolledBy ? [
                         'name'   => $enr->enrolledBy->name,
                         'role'   => $enr->enrolledBy->role,
                         'avatar' => $enr->enrolledBy->avatar,
                     ] : null,
-                    'enrolled_relative'   => $enrolledRel,
+                    'enrolled_relative'    => $enrolledRelEn,
+                    'enrolled_relative_km' => $enrolledRelKm,
                     'source'              => $enr->source ?: 'system',
                     'slug'                => $c->code ?: ('course-' . $c->id),
                     'title'               => $c->title,
@@ -258,8 +280,9 @@ class CourseController extends Controller
                     'completedLessons'    => $lessonsDone,
                     'totalLessons'        => $lessonsTotal,
                     'remainingTime'       => $completionPercent >= 100 ? 'Completed' : 'Study in progress',
-                    'last_accessed_at'    => $lastActivityAt,
-                    'lastAccessed'        => $lastActivityAt,
+                    'last_accessed_at'    => $lastActivityEn,
+                    'last_accessed_km'    => $lastActivityKm,
+                    'lastAccessed'        => $lastActivityEn,
                     'lastAccessedTimeMs'  => $item['last_activity_ms'],
                     'enrolledDate'        => $enrolledDateStr,
                     'overviewHref'        => "/student/courses/{$c->id}/overview",
