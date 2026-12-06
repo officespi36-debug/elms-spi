@@ -506,20 +506,32 @@ const handleGlobalKeyDown = (e: KeyboardEvent) => {
 let removeStartListener: (() => void) | null = null
 let removeFinishListener: (() => void) | null = null
 let removeErrorListener: (() => void) | null = null
+let loadingDelayTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   window.addEventListener('click', closeAllDropdowns)
   window.addEventListener('keydown', handleGlobalKeyDown)
   removeStartListener = router.on('start', (event) => {
-    if (event.detail.visit.url.pathname.includes('/my-courses/enrolled')) {
-      isLoading.value = true
+    if (event.detail.visit.url.pathname.includes('/my-courses/enrolled') && !event.detail.visit.prefetch) {
       loadError.value = null
+      if (loadingDelayTimer) clearTimeout(loadingDelayTimer)
+      loadingDelayTimer = setTimeout(() => {
+        isLoading.value = true
+      }, 180)
     }
   })
   removeFinishListener = router.on('finish', () => {
+    if (loadingDelayTimer) {
+      clearTimeout(loadingDelayTimer)
+      loadingDelayTimer = null
+    }
     isLoading.value = false
   })
   removeErrorListener = router.on('exception', () => {
+    if (loadingDelayTimer) {
+      clearTimeout(loadingDelayTimer)
+      loadingDelayTimer = null
+    }
     isLoading.value = false
     loadError.value = t('មានបញ្ហាក្នុងការទាញយកទិន្នន័យវគ្គសិក្សា។ សូមព្យាយាមម្តងទៀត។', 'Unable to load your courses. Please try again.')
   })
@@ -529,6 +541,7 @@ onUnmounted(() => {
   window.removeEventListener('click', closeAllDropdowns)
   window.removeEventListener('keydown', handleGlobalKeyDown)
   if (debounceTimer) clearTimeout(debounceTimer)
+  if (loadingDelayTimer) clearTimeout(loadingDelayTimer)
   if (removeStartListener) removeStartListener()
   if (removeFinishListener) removeFinishListener()
   if (removeErrorListener) removeErrorListener()

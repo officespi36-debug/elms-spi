@@ -1212,14 +1212,18 @@ const isModuleActive = (item: NavItem) => {
   return isDirectActive(item.href)
 }
 
-const prefetchedUrls = new Set<string>()
+const prefetchedUrls = new Map<string, number>()
+const PREFETCH_TTL_MS = 270_000 // 4.5 minutes (aligned with 5m Inertia cache)
+
 const prefetchRoute = (href: string) => {
-  if (!href || href.includes('/my-courses/current') || prefetchedUrls.has(href)) return
+  if (!href || href.includes('/my-courses/current')) return
   const currentPath = page.url.split(/[?#]/)[0]
   if (href === currentPath) return
-  prefetchedUrls.add(href)
+  const lastFetched = prefetchedUrls.get(href)
+  if (lastFetched && Date.now() - lastFetched < PREFETCH_TTL_MS) return
+  prefetchedUrls.set(href, Date.now())
   try {
-    router.prefetch(href, {}, { cacheFor: '3m' })
+    router.prefetch(href, {}, { cacheFor: '5m' })
   } catch (e) {}
 }
 
@@ -1227,7 +1231,20 @@ const prefetchModuleChildren = (key: string) => {
   const mod = studentNav.find(m => m.key === key)
   if (!mod?.children?.length) return
   mod.children.forEach((sub, idx) => {
-    setTimeout(() => prefetchRoute(sub.href), idx * 70)
+    setTimeout(() => prefetchRoute(sub.href), idx * 50)
+  })
+}
+
+const warmupPrimaryStudentRoutes = () => {
+  // Proactively warm the highest-traffic student routes in the background so clicking is instant (0ms)
+  const priorityRoutes = [
+    '/student/my-courses/enrolled',
+    '/student/dashboard',
+    '/student/progress/learning-time',
+    '/student/content',
+  ]
+  priorityRoutes.forEach((href, idx) => {
+    setTimeout(() => prefetchRoute(href), 250 + idx * 140)
   })
 }
 
@@ -1324,6 +1341,7 @@ onMounted(() => {
   }
 
   loadPersistedNotifications()
+  warmupPrimaryStudentRoutes()
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
@@ -1552,6 +1570,7 @@ const onIconError = (e: Event) => {
             <div v-else class="space-y-0.5 w-full flex flex-col items-center">
               <button
                 @click="toggleModule(item.key!)"
+                @mouseenter="prefetchModuleChildren(item.key!)"
                 type="button"
                 :title="currentLang === 'km' ? item.khName : item.name"
                 :class="[
@@ -1626,7 +1645,7 @@ const onIconError = (e: Event) => {
                   <Link
                     :href="sub.href"
                     :prefetch="sub.href.includes('/my-courses/current') ? false : 'hover'"
-                    :cache-for="sub.href.includes('/my-courses/current') ? false : '3m'"
+                    :cache-for="sub.href.includes('/my-courses/current') ? false : '5m'"
                     @click="pendingNavPath = sub.href"
                     :title="currentLang === 'km' ? sub.khName : sub.name"
                     :class="[
@@ -1923,7 +1942,7 @@ const onIconError = (e: Event) => {
                 :key="sub.href"
                 :href="sub.href"
                 :prefetch="sub.href.includes('/my-courses/current') ? false : 'hover'"
-                :cache-for="sub.href.includes('/my-courses/current') ? false : '3m'"
+                :cache-for="sub.href.includes('/my-courses/current') ? false : '5m'"
                 @click="sidebarOpen = false"
                 :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-300 font-bold' : 'text-[#64748b] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white', 'flex items-center gap-2 py-1.5 text-[11px] truncate group/sub']"
               >

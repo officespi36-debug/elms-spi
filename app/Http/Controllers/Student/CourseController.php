@@ -32,6 +32,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -90,18 +91,19 @@ class CourseController extends Controller
             $view = in_array($savedView, ['grid', 'list'], true) ? $savedView : 'grid';
         }
 
-        // 2 & 3. Dynamic state stamp so new enrollments or progress never show stale cache
-        $enrMeta = Enrollment::where('student_id', $user->id)
-            ->whereIn('status', ['active', 'completed'])
-            ->selectRaw('COUNT(*) as cnt, MAX(updated_at) as max_upd')
-            ->first();
-        $lpMeta = LessonProgress::where('user_id', $user->id)
-            ->selectRaw('COUNT(*) as cnt, MAX(updated_at) as max_upd')
-            ->first();
-        $stateStamp = ($enrMeta->cnt ?? 0) . ':' . ($enrMeta->max_upd ?? '') . ':' . ($lpMeta->cnt ?? 0) . ':' . ($lpMeta->max_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v7_" . md5($stateStamp);
+        // 2 & 3. Dynamic state stamp in a single lightweight query so new enrollments or progress never show stale cache
+        $meta = DB::selectOne(
+            "SELECT
+                (SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS enr_cnt,
+                (SELECT MAX(updated_at) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS enr_upd,
+                (SELECT COUNT(*) FROM lesson_progress WHERE user_id = ?) AS lp_cnt,
+                (SELECT MAX(updated_at) FROM lesson_progress WHERE user_id = ?) AS lp_upd",
+            [$user->id, $user->id, $user->id, $user->id]
+        );
+        $stateStamp = ($meta->enr_cnt ?? 0) . ':' . ($meta->enr_upd ?? '') . ':' . ($meta->lp_cnt ?? 0) . ':' . ($meta->lp_upd ?? '');
+        $cacheKey = "student_enrolled_{$user->id}_v8_" . md5($stateStamp);
 
-        $cachedItems = Cache::remember($cacheKey, 60, function () use ($user, $progressService) {
+        $cachedItems = Cache::remember($cacheKey, 300, function () use ($user, $progressService) {
             $withRelations = [
                 'course.teacher:id,name,name_kh,email,avatar,role',
                 'course.major:id,name,name_kh',
@@ -111,7 +113,8 @@ class CourseController extends Controller
                 'course.modules.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
                 'course.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
             ];
-            if (Schema::hasColumn('enrollments', 'enrolled_by')) {
+            $hasEnrolledByCol = Cache::remember('schema_enrollments_has_enrolled_by', 3600, fn () => Schema::hasColumn('enrollments', 'enrolled_by'));
+            if ($hasEnrolledByCol) {
                 $withRelations[] = 'enrolledBy:id,name,role,avatar';
             }
 
@@ -287,10 +290,12 @@ class CourseController extends Controller
             'coming_soon' => $comingSoonCount,
         ];
 
-        // 5. Real categories from `majors` table merged with any category present on enrolled courses
+        // 5. Real categories from `majors` table (cached 1h) merged with any category present on enrolled courses
         $categoryOptionsMap = [];
         try {
-            $majors = Major::query()->select(['id', 'name', 'name_kh'])->orderBy('id')->get();
+            $majors = Cache::remember('student_enrolled_majors_v1', 3600, function () {
+                return Major::query()->select(['id', 'name', 'name_kh'])->orderBy('id')->get();
+            });
             foreach ($majors as $m) {
                 $val = trim((string) ($m->name ?? ''));
                 if ($val === '') {
