@@ -5,6 +5,36 @@ import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import WelcomeBanner from '@/Components/Student/WelcomeBanner.vue'
 import { i18n } from '@/Services/i18n'
+import {
+  Play,
+  Search,
+  ClipboardCheck,
+  BookOpen,
+  Bot,
+  Layers,
+  Clock,
+  ArrowRight,
+  ChevronRight,
+  Calendar,
+  CalendarDays,
+  HelpCircle,
+  Video,
+  FileText,
+  Sparkles,
+  Target,
+  ArrowUpRight,
+  Loader2,
+  Lightbulb,
+  PenLine,
+  BarChart3,
+  CheckCircle2,
+  CircleDashed,
+  RefreshCw,
+  Trophy,
+  Star,
+  Flame,
+  Award,
+} from 'lucide-vue-next'
 
 const props = defineProps<{
   studentProfile?: {
@@ -803,35 +833,35 @@ const aiRecommendationsList = computed(() => {
             :href="continueCourseData?.href || '/student/my-courses/current'"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
-            <span>▶</span>
+            <Play class="w-3.5 h-3.5 fill-current shrink-0" />
             <span>{{ currentLang === 'km' ? 'បន្តមេរៀន' : 'Resume Lesson' }}</span>
           </Link>
           <Link
             href="/student/browse"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
-            <span>🔍</span>
+            <Search class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
           </Link>
           <Link
             href="/student/quizzes/practice"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
-            <span>📝</span>
+            <ClipboardCheck class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{{ currentLang === 'km' ? 'អនុវត្ត Quiz' : 'Practice Quiz' }}</span>
           </Link>
           <Link
             href="/student/content"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
-            <span>📚</span>
+            <BookOpen class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{{ currentLang === 'km' ? 'ឯកសារមេរៀន' : 'Materials' }}</span>
           </Link>
           <Link
             href="/student/ai-tutor/chat"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
-            <span>🤖</span>
+            <Bot class="w-3.5 h-3.5 text-[#7045F5] shrink-0" />
             <span>{{ currentLang === 'km' ? 'AI Tutor 24/7' : 'AI Tutor 24/7' }}</span>
           </Link>
         </div>
@@ -843,16 +873,10 @@ const aiRecommendationsList = computed(() => {
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-500 dark:text-slate-300 hover:text-[#7045F5] text-[11px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
           :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
         >
-          <svg
+          <RefreshCw
             class="w-3.5 h-3.5 transition-transform"
             :class="{ 'animate-spin text-[#7045F5]': isRefreshing }"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
+          />
           <span>{{ isRefreshing ? (currentLang === 'km' ? 'កំពុងផ្ទុក...' : 'Syncing...') : (currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh') }}</span>
         </button>
       </div>
@@ -892,17 +916,17 @@ const aiRecommendationsList = computed(() => {
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <span
-                  class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm flex items-center gap-1.5"
-                  :class="continueCourseData.progress === 100 ? 'bg-emerald-500 text-white' : 'bg-blue-600 text-white'"
+                  class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold shadow-sm backdrop-blur-md border inline-flex items-center gap-1.5"
+                  :class="continueCourseData.progress === 100
+                    ? 'bg-white/95 dark:bg-slate-900/90 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30'
+                    : 'bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border-slate-200/80 dark:border-white/15'"
                 >
                   <template v-if="continueCourseData.progress === 100">
-                    <svg class="w-3 h-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
+                    <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }}</span>
                   </template>
                   <template v-else>
-                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                    <BookOpen class="w-3.5 h-3.5 text-[#7045F5] dark:text-purple-400 shrink-0" />
                     <span>{{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }}</span>
                   </template>
                 </span>
@@ -936,7 +960,7 @@ const aiRecommendationsList = computed(() => {
                 <!-- Next Incomplete Lesson Highlight -->
                 <div class="p-2.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-800/40 flex items-center justify-between gap-3 text-xs">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-sm">📖</span>
+                    <BookOpen class="w-4 h-4 text-[#7045F5] dark:text-purple-300 shrink-0" />
                     <div class="min-w-0">
                       <span class="font-bold text-[#7045F5] dark:text-purple-300">
                         {{ currentLang === 'km' ? 'មេរៀនបន្ទាប់៖' : 'Next Lesson:' }}
@@ -969,8 +993,14 @@ const aiRecommendationsList = computed(() => {
                 <!-- Footer details + CTA Button -->
                 <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    <span>📚 {{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }} {{ currentLang === 'km' ? 'មេរៀន' : 'Lessons' }}</span>
-                    <span>🕒 {{ currentLang === 'km' ? 'ចូលរៀនថ្មីៗ: ' : 'Last accessed: ' }}{{ continueCourseData.last_accessed || (currentLang === 'km' ? 'ថ្មីៗនេះ' : 'Recently') }}</span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <Layers class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }} {{ currentLang === 'km' ? 'មេរៀន' : 'Lessons' }}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>{{ currentLang === 'km' ? 'ចូលរៀនថ្មីៗ: ' : 'Last accessed: ' }}{{ continueCourseData.last_accessed || (currentLang === 'km' ? 'ថ្មីៗនេះ' : 'Recently') }}</span>
+                    </span>
                   </div>
 
                   <Link
@@ -991,9 +1021,9 @@ const aiRecommendationsList = computed(() => {
               <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 {{ currentLang === 'km' ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}
               </p>
-              <Link href="/student/browse" class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#7045F5] text-white text-xs font-bold shadow-md hover:bg-[#5b32e6] transition-all">
+              <Link href="/student/browse" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#7045F5] text-white text-xs font-bold shadow-md hover:bg-[#5b32e6] transition-all">
                 <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
-                <span>→</span>
+                <ArrowRight class="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
@@ -1057,9 +1087,10 @@ const aiRecommendationsList = computed(() => {
 
               <Link
                 href="/student/my-courses/enrolled"
-                class="text-xs font-bold text-[#7045F5] hover:underline self-start sm:self-auto"
+                class="inline-flex items-center gap-0.5 text-xs font-bold text-[#7045F5] hover:underline self-start sm:self-auto"
               >
-                {{ currentLang === 'km' ? 'មើលវគ្គសិក្សាទាំងអស់ >' : 'View All Courses >' }}
+                <span>{{ currentLang === 'km' ? 'មើលវគ្គសិក្សាទាំងអស់' : 'View All Courses' }}</span>
+                <ChevronRight class="w-3.5 h-3.5" />
               </Link>
             </div>
 
@@ -1082,18 +1113,21 @@ const aiRecommendationsList = computed(() => {
                     />
                     <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15 pointer-events-none"></div>
                     <span
-                      class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm backdrop-blur-sm flex items-center gap-1"
+                      class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold shadow-sm backdrop-blur-md border inline-flex items-center gap-1.5"
                       :class="[
                         course.status === 'completed'
-                          ? 'bg-emerald-600/95 text-white'
+                          ? 'bg-white/95 dark:bg-slate-900/90 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30'
                           : course.status === 'in_progress'
-                            ? 'bg-blue-600/95 text-white'
+                            ? 'bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border-slate-200/80 dark:border-white/15'
                             : course.status === 'no_content'
-                              ? 'bg-amber-500/95 text-white'
-                              : 'bg-slate-900/85 text-white'
+                              ? 'bg-white/95 dark:bg-slate-900/90 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-500/30'
+                              : 'bg-white/95 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/15'
                       ]"
                     >
-                      <span v-if="course.status === 'in_progress'" class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                      <CheckCircle2 v-if="course.status === 'completed'" class="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <BookOpen v-else-if="course.status === 'in_progress'" class="w-3 h-3 text-[#7045F5] dark:text-purple-400 shrink-0" />
+                      <Clock v-else-if="course.status === 'no_content'" class="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <CircleDashed v-else class="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
                       <span>{{
                         course.status === 'completed'
                           ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed')
@@ -1148,9 +1182,10 @@ const aiRecommendationsList = computed(() => {
                   </Link>
                   <Link
                     :href="course.continue_url || course.href"
-                    class="px-3.5 py-1.5 rounded-full bg-[#7045F5]/10 hover:bg-[#7045F5] text-[#7045F5] hover:text-white font-bold text-xs transition-all"
+                    class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#7045F5]/10 hover:bg-[#7045F5] text-[#7045F5] hover:text-white font-bold text-xs transition-all"
                   >
-                    {{ course.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យឡើងវិញ' : 'Review') : (currentLang === 'km' ? 'ចូលរៀន →' : 'Continue →') }}
+                    <span>{{ course.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យឡើងវិញ' : 'Review') : (currentLang === 'km' ? 'ចូលរៀន' : 'Continue') }}</span>
+                    <ArrowRight v-if="course.progress !== 100" class="w-3.5 h-3.5 shrink-0" />
                   </Link>
                 </div>
               </div>
@@ -1162,7 +1197,8 @@ const aiRecommendationsList = computed(() => {
                 {{ currentLang === 'km' ? 'មិនមានវគ្គសិក្សាក្នុងប្រភេទនេះទេ។' : 'No courses found in this category.' }}
               </p>
               <Link href="/student/browse" class="inline-flex items-center gap-1 text-[#7045F5] font-bold hover:underline">
-                <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សាថ្មី →' : 'Browse Course Catalog →' }}</span>
+                <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សាថ្មី' : 'Browse Course Catalog' }}</span>
+                <ArrowRight class="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
@@ -1240,9 +1276,10 @@ const aiRecommendationsList = computed(() => {
 
               <Link
                 href="/student/progress/learning-time"
-                class="text-xs font-bold text-[#7045F5] hover:underline self-start sm:self-auto"
+                class="inline-flex items-center gap-0.5 text-xs font-bold text-[#7045F5] hover:underline self-start sm:self-auto"
               >
-                <span>{{ currentLang === 'km' ? 'មើលប្រវត្តិទាំងអស់ >' : 'View Full History >' }}</span>
+                <span>{{ currentLang === 'km' ? 'មើលប្រវត្តិទាំងអស់' : 'View Full History' }}</span>
+                <ChevronRight class="w-3.5 h-3.5" />
               </Link>
             </div>
 
@@ -1354,9 +1391,10 @@ const aiRecommendationsList = computed(() => {
               </div>
               <Link
                 href="/student/progress/achievements"
-                class="text-xs font-bold text-[#7045F5] hover:underline"
+                class="inline-flex items-center gap-0.5 text-xs font-bold text-[#7045F5] hover:underline"
               >
-                {{ currentLang === 'km' ? 'មើលទាំងអស់ >' : 'View All >' }}
+                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View All' }}</span>
+                <ChevronRight class="w-3.5 h-3.5" />
               </Link>
             </div>
 
@@ -1371,19 +1409,10 @@ const aiRecommendationsList = computed(() => {
                 ]"
               >
                 <div :class="['w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-sm', ach.bgGradient]">
-                  <svg v-if="ach.type === 'trophy'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                  </svg>
-                  <svg v-else-if="ach.type === 'star'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                  <svg v-else-if="ach.type === 'book'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-                  </svg>
-                  <svg v-else class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="8" r="6" />
-                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
-                  </svg>
+                  <Trophy v-if="ach.type === 'trophy'" class="w-5 h-5" />
+                  <Star v-else-if="ach.type === 'star'" class="w-5 h-5" />
+                  <Flame v-else-if="ach.type === 'book'" class="w-5 h-5" />
+                  <Award v-else class="w-5 h-5" />
                 </div>
                 <div class="min-w-0 w-full">
                   <div :class="['text-lg font-black tabular-nums leading-tight', ach.textColor]">{{ ach.value }}</div>
@@ -1410,13 +1439,16 @@ const aiRecommendationsList = computed(() => {
           <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-3.5">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
               <div class="flex items-center gap-2">
-                <span class="text-base">📅</span>
+                <div class="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <Calendar class="w-4 h-4" />
+                </div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                   {{ currentLang === 'km' ? 'សកម្មភាពជិតមកដល់' : 'Upcoming Activities' }}
                 </h3>
               </div>
-              <Link href="/student/calendar" class="text-xs text-[#7045F5] hover:underline font-bold">
-                {{ currentLang === 'km' ? 'មើលទាំងអស់ >' : 'View All >' }}
+              <Link href="/student/calendar" class="inline-flex items-center gap-0.5 text-xs text-[#7045F5] hover:underline font-bold">
+                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View All' }}</span>
+                <ChevronRight class="w-3.5 h-3.5" />
               </Link>
             </div>
 
@@ -1430,10 +1462,12 @@ const aiRecommendationsList = computed(() => {
               >
                 <div class="flex items-start gap-2.5 min-w-0">
                   <div
-                    class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs mt-0.5"
+                    class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
                     :class="item.type === 'quiz' ? 'bg-purple-100 text-[#7045F5] dark:bg-purple-950/50 dark:text-purple-300' : item.type === 'live' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300'"
                   >
-                    {{ item.type === 'quiz' ? 'Q' : item.type === 'live' ? 'L' : 'A' }}
+                    <HelpCircle v-if="item.type === 'quiz'" class="w-4 h-4" />
+                    <Video v-else-if="item.type === 'live'" class="w-4 h-4" />
+                    <FileText v-else class="w-4 h-4" />
                   </div>
                   <div class="flex-1 min-w-0 space-y-0.5">
                     <div class="flex items-center justify-between gap-1.5 flex-wrap">
@@ -1457,8 +1491,9 @@ const aiRecommendationsList = computed(() => {
                           {{ currentLang === 'km' ? (item.status_km || 'ជិតដល់ពេល') : 'Due Soon' }}
                         </span>
                       </div>
-                      <span class="text-[11px] font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
-                        📅 {{ currentLang === 'km' ? (item.date_km || item.date || 'ខាងមុខ') : (item.date || 'Upcoming') }}
+                      <span class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                        <CalendarDays class="w-3 h-3 shrink-0" />
+                        <span>{{ currentLang === 'km' ? (item.date_km || item.date || 'ខាងមុខ') : (item.date || 'Upcoming') }}</span>
                       </span>
                     </div>
                     <h4 class="font-bold text-xs text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#7045F5] transition-colors">
@@ -1466,7 +1501,10 @@ const aiRecommendationsList = computed(() => {
                     </h4>
                     <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                       <span class="truncate">{{ currentLang === 'km' ? (item.course_km || item.course) : item.course }}</span>
-                      <span class="text-slate-400 shrink-0 whitespace-nowrap">🕒 {{ item.time || '23:59' }}</span>
+                      <span class="inline-flex items-center gap-1 text-slate-400 shrink-0 whitespace-nowrap">
+                        <Clock class="w-3 h-3 shrink-0" />
+                        <span>{{ item.time || '23:59' }}</span>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1483,13 +1521,15 @@ const aiRecommendationsList = computed(() => {
           <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-3.5">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
               <div class="flex items-center gap-2">
-                <span class="text-base">✨</span>
+                <div class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-[#7045F5] dark:text-purple-400 flex items-center justify-center shrink-0">
+                  <Sparkles class="w-4 h-4" />
+                </div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                   {{ currentLang === 'km' ? 'ការណែនាំពី AI' : 'AI Recommendations' }}
                 </h3>
               </div>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50/80 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 <span>Online</span>
               </span>
             </div>
@@ -1510,16 +1550,18 @@ const aiRecommendationsList = computed(() => {
               >
                 <div class="flex items-center justify-between gap-2">
                   <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1"
+                    class="px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-1"
                     :class="[
                       rec.type === 'next_lesson'
-                        ? 'bg-purple-100 text-purple-700'
+                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300'
                         : rec.type === 'weak_topic'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-blue-100 text-blue-700'
+                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'
+                          : 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
                     ]"
                   >
-                    <span>{{ rec.type === 'next_lesson' ? '📖' : rec.type === 'weak_topic' ? '🎯' : '📑' }}</span>
+                    <BookOpen v-if="rec.type === 'next_lesson'" class="w-3 h-3 shrink-0" />
+                    <Target v-else-if="rec.type === 'weak_topic'" class="w-3 h-3 shrink-0" />
+                    <FileText v-else class="w-3 h-3 shrink-0" />
                     <span>{{ currentLang === 'km' ? (rec.badge_km || rec.badge) : rec.badge }}</span>
                   </span>
                 </div>
@@ -1536,7 +1578,7 @@ const aiRecommendationsList = computed(() => {
                 <div class="pt-1 flex items-center justify-end">
                   <Link
                     :href="rec.actionHref || '/student/my-courses/current'"
-                    class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all shadow-xs"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs"
                     :class="[
                       rec.type === 'next_lesson'
                         ? 'bg-[#7045F5] hover:bg-[#5b32e6] text-white'
@@ -1546,7 +1588,7 @@ const aiRecommendationsList = computed(() => {
                     ]"
                   >
                     <span>{{ currentLang === 'km' ? (rec.actionLabel_km || rec.actionLabel) : rec.actionLabel }}</span>
-                    <span>→</span>
+                    <ArrowRight class="w-3.5 h-3.5 shrink-0" />
                   </Link>
                 </div>
               </div>
@@ -1560,14 +1602,15 @@ const aiRecommendationsList = computed(() => {
                   type="button"
                   class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#7045F5] to-[#5b32e6] hover:from-[#5f35e0] hover:to-[#4e27cc] text-white font-bold text-xs shadow-md shadow-purple-500/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-98 cursor-pointer"
                 >
-                  <span>🤖 {{ currentLang === 'km' ? 'សួរ SPI AI Tutor 24/7' : 'Ask SPI AI Tutor 24/7' }}</span>
+                  <Bot class="w-4 h-4 shrink-0" />
+                  <span>{{ currentLang === 'km' ? 'សួរ SPI AI Tutor 24/7' : 'Ask SPI AI Tutor 24/7' }}</span>
                 </button>
                 <Link
                   href="/student/ai-tutor/chat"
                   :title="currentLang === 'km' ? 'បើកទំព័រ AI Tutor ពេញលេញ' : 'Open full AI Tutor'"
-                  class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-[#25272a] hover:bg-purple-50 dark:hover:bg-purple-950/30 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] font-bold text-xs transition-all shrink-0"
+                  class="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-[#25272a] hover:bg-purple-50 dark:hover:bg-purple-950/30 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] transition-all shrink-0"
                 >
-                  ↗
+                  <ArrowUpRight class="w-4 h-4" />
                 </Link>
               </div>
 
@@ -1588,7 +1631,7 @@ const aiRecommendationsList = computed(() => {
                   </div>
 
                   <div v-if="isAiTyping" class="p-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/30 text-[#7045F5] text-xs flex items-center gap-2">
-                    <span class="animate-spin text-sm">⏳</span>
+                    <Loader2 class="w-3.5 h-3.5 animate-spin shrink-0" />
                     <span>{{ currentLang === 'km' ? 'AI Tutor កំពុងវិភាគចម្លើយ...' : 'AI Tutor is thinking...' }}</span>
                   </div>
                 </div>
@@ -1598,16 +1641,18 @@ const aiRecommendationsList = computed(() => {
                   <button
                     @click="handleSendAiPrompt(currentLang === 'km' ? 'ពន្យល់មេរៀននេះ' : 'Explain this lesson')"
                     type="button"
-                    class="py-1.5 px-2 rounded-lg bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 text-center font-medium truncate cursor-pointer"
+                    class="py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center justify-center gap-1.5 font-medium truncate cursor-pointer"
                   >
-                    💡 {{ currentLang === 'km' ? 'ពន្យល់មេរៀននេះ' : 'Explain lesson' }}
+                    <Lightbulb class="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span class="truncate">{{ currentLang === 'km' ? 'ពន្យល់មេរៀននេះ' : 'Explain lesson' }}</span>
                   </button>
                   <button
                     @click="handleSendAiPrompt(currentLang === 'km' ? 'ផ្តល់ឧទាហរណ៍' : 'Give me an example')"
                     type="button"
-                    class="py-1.5 px-2 rounded-lg bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 text-center font-medium truncate cursor-pointer"
+                    class="py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center justify-center gap-1.5 font-medium truncate cursor-pointer"
                   >
-                    📝 {{ currentLang === 'km' ? 'ផ្តល់ឧទាហរណ៍' : 'Give example' }}
+                    <PenLine class="w-3.5 h-3.5 text-[#7045F5] shrink-0" />
+                    <span class="truncate">{{ currentLang === 'km' ? 'ផ្តល់ឧទាហរណ៍' : 'Give example' }}</span>
                   </button>
                 </div>
 
@@ -1637,13 +1682,16 @@ const aiRecommendationsList = computed(() => {
           <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
               <div class="flex items-center gap-2">
-                <span class="text-base">📊</span>
+                <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <BarChart3 class="w-4 h-4" />
+                </div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                   {{ currentLang === 'km' ? 'ការវិភាគការសិក្សា (៧ ថ្ងៃ)' : 'Learning Analytics (7D)' }}
                 </h3>
               </div>
-              <Link href="/student/progress/overview" class="text-xs text-[#7045F5] hover:underline font-bold">
-                {{ currentLang === 'km' ? 'លម្អិត >' : 'Details >' }}
+              <Link href="/student/progress/overview" class="inline-flex items-center gap-0.5 text-xs text-[#7045F5] hover:underline font-bold">
+                <span>{{ currentLang === 'km' ? 'លម្អិត' : 'Details' }}</span>
+                <ChevronRight class="w-3.5 h-3.5" />
               </Link>
             </div>
 
