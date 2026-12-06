@@ -9,6 +9,7 @@ use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
 use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\CourseMaterial;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\LessonProgress;
@@ -157,7 +158,7 @@ class DashboardController extends Controller
                         'inProgressCount'   => 0,
                         'completedCount'    => 0,
                         'certificatesCount' => 0,
-                        'learningTime'      => '0 ម៉ោង',
+                        'learningTime'      => '0h 0m',
                         'studyHours'        => 0,
                         'studyMinutes'      => 0,
                         'totalSeconds'      => 0,
@@ -476,8 +477,7 @@ class DashboardController extends Controller
 
             $enrolledCount = $computedProgress->count();
             $completedCount = $computedProgress->where('state', 'completed')->count();
-            $inProgressCount = $computedProgress->where('state', 'in_progress')->count()
-                ?: $computedProgress->where('state', 'not_started')->count();
+            $inProgressCount = $computedProgress->whereIn('state', ['in_progress', 'not_started'])->count();
         } catch (\Throwable $e) {
             $enrolledCount = 0;
             $inProgressCount = 0;
@@ -684,12 +684,16 @@ class DashboardController extends Controller
                 ? (int) $item['lessons_total']
                 : (!empty($item['total_lessons'])
                     ? (int) $item['total_lessons']
-                    : ($progress >= 100 ? 3 : 3));
+                    : (!empty($item['totalLessons'])
+                        ? (int) $item['totalLessons']
+                        : $course->lessons->count()));
             $lessonsDone = !empty($item['lessons_done'])
                 ? (int) $item['lessons_done']
                 : (!empty($item['completed_lessons'])
                     ? (int) $item['completed_lessons']
-                    : ($progress >= 100 ? $lessonsTotal : 0));
+                    : (!empty($item['doneCount'])
+                        ? (int) $item['doneCount']
+                        : ($progress >= 100 ? $lessonsTotal : 0)));
             if ($progress >= 100 && $lessonsDone < $lessonsTotal) {
                 $lessonsDone = $lessonsTotal;
             }
@@ -782,12 +786,26 @@ class DashboardController extends Controller
 
         $contTotal = !empty($activeCourseItem['lessons_total'])
             ? (int) $activeCourseItem['lessons_total']
-            : (int) ($activeItem['totalLessons'] ?? 3);
+            : (int) ($activeItem['totalLessons'] ?? $activeCourse->lessons->count());
         $contDone = !empty($activeCourseItem['lessons_done'])
             ? (int) $activeCourseItem['lessons_done']
             : (int) ($activeItem['doneCount'] ?? 0);
         if ($allCompleted && $contDone < $contTotal) {
             $contDone = $contTotal;
+        }
+
+        $nextDurationSecs = (int) ($nextLesson?->duration_seconds ?? 0);
+        if ($allCompleted) {
+            $formattedTimeLeft = 'Completed';
+        } elseif ($nextDurationSecs > 0) {
+            $hrs = intdiv($nextDurationSecs, 3600);
+            $mins = intdiv($nextDurationSecs % 3600, 60);
+            $secs = $nextDurationSecs % 60;
+            $formattedTimeLeft = $hrs > 0
+                ? sprintf('%d:%02d:%02d', $hrs, $mins, $secs)
+                : sprintf('%02d:%02d', $mins, $secs);
+        } else {
+            $formattedTimeLeft = '15:00';
         }
 
         return [
@@ -806,7 +824,7 @@ class DashboardController extends Controller
             'progress'      => (int) ($activeItem['percent'] ?? 0),
             'lastLesson'    => $nextLesson?->title ?? ($allCompleted ? 'All Lessons Completed' : 'Start Course'),
             'lastLesson_kh' => $nextLesson?->kh_title ?: ($nextLesson?->title ?? ($allCompleted ? 'បានបញ្ចប់មេរៀនទាំងអស់' : 'ចាប់ផ្តើមមេរៀន')),
-            'timeLeft'      => $allCompleted ? 'Completed' : '25:00',
+            'timeLeft'      => $formattedTimeLeft,
             'thumbnail'     => $activeCourseItem['thumbnail'] ?? $this->normalizeThumbnail($activeCourse->thumbnail),
             'href'          => $href,
             'overviewHref'  => '/student/courses/' . $activeCourse->id . '/overview',
@@ -900,6 +918,7 @@ class DashboardController extends Controller
                         'href'        => '/student/quizzes/scores',
                         'timestamp'   => $qa->submitted_at ? Carbon::parse($qa->submitted_at)->timestamp : 0,
                         'progress'    => $scorePct,
+                        'score'       => $scorePct . '%',
                         'category'    => 'Quiz',
                         'category_km' => 'កម្រងសំណួរ',
                     ];
@@ -917,6 +936,9 @@ class DashboardController extends Controller
 
                 foreach ($recentAssignments as $as) {
                     $asScore = $as->score !== null ? (int) $as->score : null;
+                    $asStatusRaw = strtolower((string) ($as->status ?? 'submitted'));
+                    $asStatusEn = $asStatusRaw === 'graded' ? 'Graded' : ($asStatusRaw === 'late' ? 'Submitted Late' : 'Submitted');
+                    $asStatusKm = $asStatusRaw === 'graded' ? 'បានដាក់ពិន្ទុ' : ($asStatusRaw === 'late' ? 'ប្រគល់យឺត' : 'បានប្រគល់');
                     $recentActivitiesList[] = [
                         'id'          => 'as-' . $as->id,
                         'type'        => 'assignment',
@@ -929,6 +951,9 @@ class DashboardController extends Controller
                         'href'        => '/student/assignments',
                         'timestamp'   => $as->submitted_at ? Carbon::parse($as->submitted_at)->timestamp : ($as->updated_at ? $as->updated_at->timestamp : 0),
                         'progress'    => $asScore !== null ? $asScore : 100,
+                        'score'       => $asScore !== null ? $asScore . '%' : null,
+                        'status'      => $asStatusEn,
+                        'status_km'   => $asStatusKm,
                         'category'    => 'Assignment',
                         'category_km' => 'កិច្ចការ',
                     ];
@@ -1214,7 +1239,7 @@ class DashboardController extends Controller
                         'desc_km'        => "ឯកសារស្លាយ និងសៀវភៅជំនួយស្មារតីសម្រាប់ «{$matCourse}»។",
                         'actionLabel'    => 'View Material',
                         'actionLabel_km' => 'មើលឯកសារ',
-                        'actionHref'     => '/student/materials',
+                        'actionHref'     => '/student/content',
                     ];
                     $seen['material'] = true;
                 }
@@ -1232,7 +1257,7 @@ class DashboardController extends Controller
                     'desc_km'        => 'ពិនិត្យឯកសារ និងស្លាយមេរៀនសំខាន់ៗ ដើម្បីត្រៀមខ្លួនសម្រាប់ការប្រឡង។',
                     'actionLabel'    => 'Browse Materials',
                     'actionLabel_km' => 'មើលឯកសារ',
-                    'actionHref'     => '/student/materials',
+                    'actionHref'     => '/student/content',
                 ];
                 $seen['material'] = true;
             }

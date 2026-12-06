@@ -621,13 +621,6 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/quiz/{quiz}', [Student\QuizController::class, 'show'])->name('quiz');
         Route::post('/quiz/{quiz}/submit', [Student\QuizController::class, 'submit'])->name('quiz.submit');
-        Route::get('/payments', [Student\PaymentController::class, 'index'])->name('payments');
-        Route::prefix('payments')->name('payments.')->group(function () {
-            Route::get('/my-payments', [Student\PaymentController::class, 'myPayments'])->name('my-payments');
-            Route::get('/pending', [Student\PaymentController::class, 'pending'])->name('pending');
-            Route::get('/history', [Student\PaymentController::class, 'history'])->name('history');
-            Route::get('/receipts', [Student\PaymentController::class, 'receipts'])->name('receipts');
-        });
         Route::get('/payments/{course}/upload', [Student\PaymentController::class, 'create'])->name('payments.create');
         Route::post('/payments/{course}', [Student\PaymentController::class, 'store'])->name('payments.store');
         Route::get('/ai-path', [Student\AiPathController::class, 'index'])->name('ai-path');
@@ -764,6 +757,7 @@ Route::middleware(['auth'])->group(function () {
 
         // Route Aliases for Direct Dashboard Links
         Route::get('/assignments', [Student\QuizController::class, 'assignments'])->name('assignments');
+        Route::get('/materials', [Student\LearningController::class, 'content'])->name('materials');
         Route::get('/learning-content/resources', [Student\LearningController::class, 'notes'])->name('learning-content.resources');
         Route::get('/certificates/achievements', [Student\ProgressController::class, 'achievementsBadges'])->name('certificates.achievements');
 
