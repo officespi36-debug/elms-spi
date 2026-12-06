@@ -43,202 +43,202 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v11";
+        $cacheKey = "student_dashboard_core_{$user->id}_v1";
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }
 
         try {
             $payload = Cache::remember($cacheKey, 60, function () use ($user) {
-                $progressService = app(CourseProgressService::class);
-                $analyticsService = app(DashboardAnalyticsService::class);
+                $user->loadMissing(['major:id,name,name_kh']);
 
-                // 1. Academic Term & Welcome Banner Profile from DB
+                // 1. Student Header & Academic Record (single eager-loaded query)
+                $academicRecord = null;
+                if ($this->hasTableCached('academic_records')) {
+                    $academicRecord = \App\Models\AcademicRecord::query()
+                        ->where('user_id', $user->id)
+                        ->with(['major:id,name,name_kh', 'semester:id,name', 'academicYear:id,name'])
+                        ->latest('id')
+                        ->first();
+                }
+
                 $academicTerm = $this->resolveActiveAcademicTerm();
-                $greetingData = $this->resolvePersonalizedKhmerGreeting($user);
-                $studentProfile = [
+                $majorNameEn = $academicRecord?->major?->name ?? $user->major?->name ?? null;
+                $majorNameKm = $academicRecord?->major?->name_kh ?? $user->major?->name_kh ?? $majorNameEn;
+
+                $studentHeader = [
                     'id'           => $user->id,
-                    'student_id'   => $user->student_code ?: ('SPI-' . str_pad($user->id, 5, '0', STR_PAD_LEFT)),
-                    'major'        => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា (IT)'),
-                    'major_en'     => $user->major?->name ?: 'Information Technology',
-                    'greeting_kh'  => $greetingData['personalized'],
-                    'greeting_en'  => $greetingData['personalized_en'],
-                    'time_greeting'=> $greetingData['time_greeting'],
-                    'name'         => $user->name,
-                    'name_kh'      => $user->name_kh ?: $user->name,
-                    'email'        => $user->email,
-                    'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
-                    'avatar_url'   => $user->avatar_url,
+                    'student_code' => $user->student_code ?: ('SPI-' . str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)),
+                    'full_name'    => $user->name,
+                    'full_name_kh' => $user->name_kh ?: $user->name,
+                    'major'        => $majorNameEn,
+                    'major_kh'     => $majorNameKm,
+                    'semester_en'  => $academicTerm['en'] ?: null,
+                    'semester_km'  => $academicTerm['km'] ?: null,
                 ];
 
-                // 2. Real Enrollments & Course Progress from DB
-                try {
-                    $enrollments = Enrollment::where('student_id', $user->id)
-                        ->whereIn('status', ['active', 'completed'])
-                        ->select(['id', 'student_id', 'course_id', 'status', 'enrolled_at', 'updated_at'])
-                        ->with([
-                            'course:id,title,title_kh,code,teacher_id,major_id,thumbnail',
-                            'course.teacher:id,name,name_kh,email,avatar',
-                            'course.major:id,name,name_kh',
-                            'course.modules:id,course_id,title,kh_title,order',
-                            'course.modules.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
-                            'course.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
-                        ])
-                        ->latest('updated_at')
-                        ->get();
+                // 2. Active Enrolled Courses (single eager-loaded query, ZERO N+1)
+                $enrollments = Enrollment::query()
+                    ->where('student_id', $user->id)
+                    ->where('status', 'active')
+                    ->whereHas('course', fn ($q) => $q->where('status', 'published'))
+                    ->with([
+                        'course:id,code,title,title_kh,teacher_id,major_id,semester,status',
+                        'course.teacher:id,name,name_kh',
+                    ])
+                    ->latest('enrolled_at')
+                    ->get();
 
-                    // If newly registered student has 0 active enrollments, auto-enroll in published major courses
-                    if ($enrollments->isEmpty()) {
-                        $coursesToEnroll = Course::where('status', 'published')
-                            ->where(function ($q) use ($user) {
-                                if ($user->major_id) {
-                                    $q->where('major_id', $user->major_id);
-                                }
-                            })
-                            ->get();
+                $enrolledCourseIds = $enrollments->pluck('course_id')->filter()->unique()->values()->all();
 
-                        if ($coursesToEnroll->isEmpty()) {
-                            $coursesToEnroll = Course::where('status', 'published')->take(2)->get();
-                        }
-
-                        foreach ($coursesToEnroll as $course) {
-                            Enrollment::firstOrCreate([
-                                'student_id' => $user->id,
-                                'course_id'  => $course->id,
-                            ], [
-                                'semester'    => $course->semester ?: 'Semester 1',
-                                'status'      => 'active',
-                                'enrolled_at' => now(),
-                                'source'      => 'system',
-                                'seen_at'     => now(),
-                            ]);
-                        }
-
-                        // Re-query enrollments
-                        $enrollments = Enrollment::where('student_id', $user->id)
-                            ->whereIn('status', ['active', 'completed'])
-                            ->select(['id', 'student_id', 'course_id', 'status', 'enrolled_at', 'updated_at'])
-                            ->with([
-                                'course:id,title,title_kh,code,teacher_id,major_id,thumbnail',
-                                'course.teacher:id,name,name_kh,email,avatar',
-                                'course.major:id,name,name_kh',
-                                'course.modules:id,course_id,title,kh_title,order',
-                                'course.modules.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
-                                'course.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
-                            ])
-                            ->latest('updated_at')
-                            ->get();
+                $enrolledCourses = $enrollments->map(function (Enrollment $enr) {
+                    $course = $enr->course;
+                    if (!$course) {
+                        return null;
                     }
-                } catch (\Throwable $e) {
-                    $enrollments = collect();
-                }
+                    $instructorEn = $course->teacher?->name ?? null;
+                    $instructorKm = $course->teacher?->name_kh ?: $instructorEn;
 
-                try {
-                    $computedProgress = $progressService->calculateForEnrollments($user, $enrollments);
-                    $myCoursesList = $this->buildCoursesList($computedProgress, $progressService);
-                } catch (\Throwable $e) {
-                    $computedProgress = collect();
-                    $myCoursesList = [];
-                }
-
-                // 3. Analytics (7D + Quiz Performance) from DB - executed ONCE
-                try {
-                    $win7 = $analyticsService->getWindowAnalytics($user, 7);
-                    $quizPerformanceData = $analyticsService->getQuizPerformance($user);
-                    $studyBreakdown = $win7['breakdown'] ?? [];
-                } catch (\Throwable $e) {
-                    $win7 = ['total' => '0h 0m', 'totalSeconds' => 0, 'breakdown' => []];
-                    $quizPerformanceData = ['hasData' => false, 'averageScore' => '—', 'averageScoreNum' => 0];
-                    $studyBreakdown = [];
-                }
-
-                // 4. Stats Strip computed from DB using pre-computed analytics
-                try {
-                    $statsData = $this->computeStats($user, $enrollments, $computedProgress, $win7, $quizPerformanceData);
-                } catch (\Throwable $e) {
-                    $statsData = [
-                        'enrolledCount'     => $enrollments->count(),
-                        'inProgressCount'   => 0,
-                        'completedCount'    => 0,
-                        'certificatesCount' => 0,
-                        'learningTime'      => '0h 0m',
-                        'studyHours'        => 0,
-                        'studyMinutes'      => 0,
-                        'totalSeconds'      => 0,
-                        'averageScore'      => '—',
-                        'averageScoreNum'   => 0,
+                    return [
+                        'id'            => $course->id,
+                        'enrollment_id' => $enr->id,
+                        'code'          => $course->code ?: null,
+                        'title'         => $course->title,
+                        'title_kh'      => $course->title_kh ?: $course->title,
+                        'instructor'    => $instructorEn,
+                        'instructor_kh' => $instructorKm,
+                        'semester'      => $enr->semester ?? $course->semester ?? null,
+                        'status'        => $enr->status,
+                        'href'          => "/student/my-courses/{$course->id}/continue",
+                        'overview_href' => "/student/courses/{$course->id}/overview",
                     ];
+                })->filter()->values()->all();
+
+                // 3. Upcoming Pending Deadlines / Assignments (ONLY pending, sorted by due_at ASC, ZERO N+1)
+                $pendingDeadlines = [];
+                if (!empty($enrolledCourseIds) && $this->hasTableCached('deadlines')) {
+                    $submittedQuizIds = [];
+                    $submittedCourseTitles = [];
+                    if ($this->hasTableCached('assignment_submissions')) {
+                        $subs = AssignmentSubmission::query()
+                            ->where('user_id', $user->id)
+                            ->whereIn('course_id', $enrolledCourseIds)
+                            ->whereIn('status', ['submitted', 'graded'])
+                            ->get(['quiz_id', 'course_id', 'title']);
+                        $submittedQuizIds = $subs->pluck('quiz_id')->filter()->unique()->all();
+                        $submittedCourseTitles = $subs->map(fn ($s) => $s->course_id . ':' . mb_strtolower(trim((string) $s->title)))->all();
+                    }
+
+                    $completedQuizIds = [];
+                    if ($this->hasTableCached('quiz_attempts')) {
+                        $completedQuizIds = QuizAttempt::query()
+                            ->where('user_id', $user->id)
+                            ->whereIn('status', ['completed', 'graded', 'submitted'])
+                            ->pluck('quiz_id')
+                            ->filter()
+                            ->unique()
+                            ->all();
+                    }
+
+                    $deadlines = Deadline::query()
+                        ->whereIn('course_id', $enrolledCourseIds)
+                        ->where('status', 'active')
+                        ->whereNotNull('due_at')
+                        ->where('due_at', '>=', now())
+                        ->with('course:id,code,title,title_kh')
+                        ->orderBy('due_at', 'asc')
+                        ->limit(15)
+                        ->get(['id', 'course_id', 'linked_type', 'linked_id', 'title', 'deadline_type', 'due_at', 'status']);
+
+                    foreach ($deadlines as $dl) {
+                        $linkedId = $dl->linked_id ? (int) $dl->linked_id : null;
+                        $isSubmitted = false;
+                        if ($linkedId && (in_array($linkedId, $submittedQuizIds, true) || in_array($linkedId, $completedQuizIds, true))) {
+                            $isSubmitted = true;
+                        }
+                        if (!$isSubmitted && in_array($dl->course_id . ':' . mb_strtolower(trim((string) $dl->title)), $submittedCourseTitles, true)) {
+                            $isSubmitted = true;
+                        }
+                        if ($isSubmitted) {
+                            continue;
+                        }
+
+                        $isQuiz = ($dl->deadline_type === 'quiz' || $dl->linked_type === 'quiz');
+                        $href = $isQuiz && $linkedId
+                            ? "/student/quizzes/{$linkedId}"
+                            : "/student/quizzes/assignments";
+
+                        $pendingDeadlines[] = [
+                            'id'          => $dl->id,
+                            'course_id'   => $dl->course_id,
+                            'course_code' => $dl->course?->code ?? null,
+                            'course_en'   => $dl->course?->title ?? null,
+                            'course_kh'   => $dl->course?->title_kh ?: ($dl->course?->title ?? null),
+                            'title'       => $dl->title,
+                            'type'        => $dl->deadline_type ?: ($dl->linked_type ?: 'assignment'),
+                            'due_at'      => $dl->due_at?->toIso8601String(),
+                            'due_label'   => $dl->due_at?->timezone(DashboardAnalyticsService::TIMEZONE)->format('M d, Y · H:i'),
+                            'is_urgent'   => $dl->due_at ? $dl->due_at->diffInHours(now(), false) >= -48 : false,
+                            'href'        => $href,
+                        ];
+                    }
                 }
 
-                // 5. Continue Learning Course (resolved in-memory from $computedProgress without extra queries)
-                try {
-                    $continueCourseData = $this->buildContinueCourse($user, $myCoursesList, $computedProgress, $progressService);
-                } catch (\Throwable $e) {
-                    $continueCourseData = null;
+                // 4. Grades Summary (100% real DB — GPA from academic_records, graded scores from assignment_submissions & quiz_attempts)
+                $gpa = $academicRecord && $academicRecord->gpa !== null ? (float) $academicRecord->gpa : null;
+                $totalCredits = $academicRecord && $academicRecord->total_credits !== null ? (int) $academicRecord->total_credits : null;
+
+                $scores = [];
+                $gradedAssignmentsCount = 0;
+                if ($this->hasTableCached('assignment_submissions')) {
+                    $subStats = AssignmentSubmission::query()
+                        ->where('user_id', $user->id)
+                        ->whereNotNull('score')
+                        ->selectRaw('COUNT(*) as cnt, AVG(score) as avg_score')
+                        ->first();
+                    $gradedAssignmentsCount = (int) ($subStats->cnt ?? 0);
+                    if ($gradedAssignmentsCount > 0 && $subStats->avg_score !== null) {
+                        $scores[] = ['avg' => (float) $subStats->avg_score, 'cnt' => $gradedAssignmentsCount];
+                    }
                 }
 
-                // 6. Recent Learning Activities strictly for Auth::user()
-                try {
-                    $recentActivitiesList = $this->buildRecentActivities($user);
-                } catch (\Throwable $e) {
-                    $recentActivitiesList = [];
+                $gradedQuizzesCount = 0;
+                if ($this->hasTableCached('quiz_attempts')) {
+                    $quizStats = QuizAttempt::query()
+                        ->where('user_id', $user->id)
+                        ->whereNotNull('score')
+                        ->selectRaw('COUNT(*) as cnt, AVG(score) as avg_score')
+                        ->first();
+                    $gradedQuizzesCount = (int) ($quizStats->cnt ?? 0);
+                    if ($gradedQuizzesCount > 0 && $quizStats->avg_score !== null) {
+                        $scores[] = ['avg' => (float) $quizStats->avg_score, 'cnt' => $gradedQuizzesCount];
+                    }
                 }
 
-                // 7. Upcoming Quizzes & Deadlines from real DB records
-                try {
-                    $upcomingEventsList = $this->buildUpcomingEvents($enrollments);
-                } catch (\Throwable $e) {
-                    $upcomingEventsList = [];
+                $totalGradedCount = $gradedAssignmentsCount + $gradedQuizzesCount;
+                $averageGrade = null;
+                if ($totalGradedCount > 0) {
+                    $weightedSum = 0.0;
+                    foreach ($scores as $s) {
+                        $weightedSum += $s['avg'] * $s['cnt'];
+                    }
+                    $averageGrade = round($weightedSum / $totalGradedCount, 1);
                 }
 
-                // 8. Today's Goals strictly from `student_goals` DB table
-                try {
-                    $todayGoalsList = $this->buildTodayGoalsPayload($user);
-                } catch (\Throwable $e) {
-                    $todayGoalsList = [
-                        'completedCount' => 0,
-                        'totalCount'     => 0,
-                        'percentage'     => 0,
-                        'items'          => [],
-                    ];
-                }
-
-                // 9. Announcements strictly from `announcements` DB table
-                try {
-                    [$announcementsList, $unreadAnnouncementsCount] = $this->buildAnnouncements($user);
-                } catch (\Throwable $e) {
-                    $announcementsList = [];
-                    $unreadAnnouncementsCount = 0;
-                }
-
-                $hasStudiedBefore = (($statsData['enrolledCount'] ?? 0) > 0) && (
-                    ($statsData['inProgressCount'] ?? 0) > 0 ||
-                    ($statsData['completedCount'] ?? 0) > 0 ||
-                    !empty($continueCourseData) ||
-                    !empty($recentActivitiesList) ||
-                    ($statsData['studyHours'] ?? 0) > 0 ||
-                    ($statsData['studyMinutes'] ?? 0) > 0
-                );
+                $gradesSummary = [
+                    'gpa'                      => $gpa,
+                    'total_credits'            => $totalCredits,
+                    'average_score'            => $averageGrade,
+                    'graded_count'             => $totalGradedCount,
+                    'graded_assignments_count' => $gradedAssignmentsCount,
+                    'graded_quizzes_count'     => $gradedQuizzesCount,
+                ];
 
                 return [
-                    'studentProfile'           => $studentProfile,
-                    'academicTerm'             => $academicTerm,
-                    'announcements'            => $announcementsList,
-                    'unreadAnnouncementsCount' => $unreadAnnouncementsCount,
-                    'hasStudiedBefore'         => $hasStudiedBefore,
-                    'enrollments'              => $enrollments->map(fn ($e) => [
-                        'id'        => $e->id,
-                        'course_id' => $e->course_id,
-                        'status'    => $e->status,
-                    ])->values()->all(),
-                    'stats'                    => $statsData,
-                    'continueCourse'           => $continueCourseData,
-                    'dbCourses'                => $myCoursesList,
-                    'recentActivities'         => $recentActivitiesList,
-                    'upcomingEvents'           => $upcomingEventsList,
-                    'todayGoals'               => $todayGoalsList,
-                    'studyTimeBreakdown'       => $studyBreakdown,
-                    'quizPerformance'          => $quizPerformanceData,
+                    'studentHeader'    => $studentHeader,
+                    'enrolledCourses'  => $enrolledCourses,
+                    'pendingDeadlines' => $pendingDeadlines,
+                    'gradesSummary'    => $gradesSummary,
                 ];
             });
 
@@ -249,49 +249,27 @@ class DashboardController extends Controller
                 'user_id'   => $user->id,
             ]);
 
-            $fallbackGreeting = $this->resolvePersonalizedKhmerGreeting($user);
             return Inertia::render('Student/Dashboard', [
-                'studentProfile'           => [
+                'studentHeader' => [
                     'id'           => $user->id,
-                    'student_id'   => $user->student_code ?: ('SPI-' . str_pad($user->id, 5, '0', STR_PAD_LEFT)),
-                    'major'        => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា (IT)'),
-                    'major_en'     => $user->major?->name ?: 'Information Technology',
-                    'greeting_kh'  => $fallbackGreeting['personalized'],
-                    'greeting_en'  => $fallbackGreeting['personalized_en'],
-                    'time_greeting'=> $fallbackGreeting['time_greeting'],
-                    'name'         => $user->name,
-                    'name_kh'      => $user->name_kh ?: $user->name,
-                    'email'        => $user->email,
-                    'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
-                    'avatar_url'   => $user->avatar_url,
+                    'student_code' => $user->student_code ?: ('SPI-' . str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)),
+                    'full_name'    => $user->name,
+                    'full_name_kh' => $user->name_kh ?: $user->name,
+                    'major'        => null,
+                    'major_kh'     => null,
+                    'semester_en'  => null,
+                    'semester_km'  => null,
                 ],
-                'academicTerm'             => ['en' => 'Semester 1 • Academic Year 2026-2027', 'km' => 'ឆមាសទី ១ • ឆ្នាំសិក្សា ២០២៦-២០២៧'],
-                'announcements'            => [],
-                'unreadAnnouncementsCount' => 0,
-                'hasStudiedBefore'         => false,
-                'enrollments'              => [],
-                'stats'                    => [
-                    'enrolledCount'     => 0,
-                    'inProgressCount'   => 0,
-                    'completedCount'    => 0,
-                    'certificatesCount' => 0,
-                    'learningTime'      => '0h 0m',
-                    'studyHours'        => 0,
-                    'studyMinutes'      => 0,
-                    'totalSeconds'      => 0,
-                    'averageScore'      => '—',
-                    'averageScoreNum'   => 0,
+                'enrolledCourses'  => [],
+                'pendingDeadlines' => [],
+                'gradesSummary'    => [
+                    'gpa'                      => null,
+                    'total_credits'            => null,
+                    'average_score'            => null,
+                    'graded_count'             => 0,
+                    'graded_assignments_count' => 0,
+                    'graded_quizzes_count'     => 0,
                 ],
-                'continueCourse'           => null,
-                'dbCourses'                => [],
-                'recentActivities'         => [],
-                'upcomingEvents'           => [],
-                'todayGoals'               => ['completedCount' => 0, 'totalCount' => 0, 'percentage' => 0, 'items' => []],
-                'studyTimeBreakdown'       => [],
-                'quizPerformance'          => ['hasData' => false, 'averageScore' => '—', 'averageScoreNum' => 0],
-                'learningOverview'         => ['week' => [], 'last_week' => [], 'month' => []],
-                'aiRecommendations'        => [],
-                'achievements'             => [],
             ]);
         }
     }
