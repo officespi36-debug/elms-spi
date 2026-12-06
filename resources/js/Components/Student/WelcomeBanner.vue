@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { GraduationCap, CalendarDays } from 'lucide-vue-next'
+import { GraduationCap, CalendarDays, IdCard } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{
@@ -121,19 +121,24 @@ const handleOpenAnnouncements = () => {
     <div v-else class="relative z-10 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
       <!-- Left: Student Avatar + Greeting Text -->
       <div class="flex items-center gap-4 sm:gap-5 min-w-0">
-        <!-- Student Avatar Circle (matching reference thick white ring & soft shadow) -->
-        <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shrink-0 ring-4 ring-white dark:ring-[#282a2c] shadow-md border border-slate-100 dark:border-white/10 bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center">
-          <img
-            v-if="avatarUrl && !avatarImgError"
-            :src="avatarUrl"
-            :alt="safeName"
-            class="w-full h-full object-cover"
-            @error="avatarImgError = true"
-          />
-          <span v-else class="text-white font-black text-xl sm:text-2xl tracking-wider select-none">
-            {{ getInitials(safeName) }}
-          </span>
-          <span class="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1e1f20]"></span>
+        <!-- Student Avatar Circle (unclipped online status dot) -->
+        <div class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0">
+          <div class="w-full h-full rounded-full overflow-hidden ring-4 ring-white dark:ring-[#282a2c] shadow-md border border-slate-100 dark:border-white/10 bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center">
+            <img
+              v-if="avatarUrl && !avatarImgError"
+              :src="avatarUrl"
+              :alt="safeName"
+              class="w-full h-full object-cover"
+              @error="avatarImgError = true"
+            />
+            <span v-else class="text-white font-black text-xl sm:text-2xl tracking-wider select-none">
+              {{ getInitials(safeName) }}
+            </span>
+          </div>
+          <span
+            class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1e1f20] shadow-xs"
+            aria-label="Online"
+          ></span>
         </div>
 
         <!-- Greeting Headings -->
@@ -150,9 +155,10 @@ const handleOpenAnnouncements = () => {
             <div class="flex items-center gap-1.5 flex-wrap">
               <span
                 v-if="studentId"
-                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100/80 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40"
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100/80 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40"
               >
-                ID: {{ studentId }}
+                <IdCard class="w-3.5 h-3.5 shrink-0" />
+                <span>ID: {{ studentId }}</span>
               </span>
               <span
                 v-if="major || majorEn"
