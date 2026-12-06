@@ -146,7 +146,7 @@ const handleOpenAnnouncements = () => {
               <span class="shrink-0 text-xl sm:text-2xl" aria-hidden="true">👋</span>
             </h1>
 
-            <!-- Student ID & Major Badges -->
+            <!-- Student ID, Major & Academic Term Badges -->
             <div class="flex items-center gap-1.5 flex-wrap">
               <span
                 v-if="studentId"
@@ -159,6 +159,12 @@ const handleOpenAnnouncements = () => {
                 class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100/80 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/40"
               >
                 🎓 {{ currentLang === 'km' ? (major || majorEn) : (majorEn || major) }}
+              </span>
+              <span
+                v-if="academicTerm || academicTermKm"
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40"
+              >
+                🗓️ {{ currentLang === 'km' ? (academicTermKm || academicTerm) : (academicTerm || academicTermKm) }}
               </span>
             </div>
           </div>

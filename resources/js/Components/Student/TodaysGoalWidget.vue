@@ -247,6 +247,42 @@ const saveNewGoal = async () => {
   }
 }
 
+const quickAddGoal = async (titleEn: string, titleKm: string, targetRoute: string) => {
+  if (isSaving.value) return
+  isSaving.value = true
+  goalError.value = null
+
+  try {
+    const response = await fetch('/student/goals', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: getCsrfHeaders(),
+      body: JSON.stringify({
+        title: titleEn,
+        title_km: titleKm,
+        target_route: targetRoute,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+
+    const data = await response.json().catch(() => null)
+    if (data?.todayGoals) {
+      goals.value = mapGoalPayload(data.todayGoals)
+    } else if (data?.goal) {
+      goals.value.push(data.goal)
+    }
+  } catch {
+    goalError.value = props.currentLang === 'km'
+      ? 'មិនអាចរក្សាទុកគោលដៅទៅ Database បានទេ'
+      : 'Could not save study goal to database'
+  } finally {
+    isSaving.value = false
+  }
+}
+
 const handleOpenTask = (task: GoalItem) => {
   if (props.onOpenTask) {
     props.onOpenTask(task)
@@ -440,14 +476,43 @@ const handleOpenTask = (task: GoalItem) => {
       <!-- Empty State -->
       <div
         v-else
-        class="mt-4 py-6 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/30 text-center space-y-2"
+        class="mt-4 py-5 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/30 text-center space-y-3"
       >
-        <p class="text-xs font-medium text-slate-600 dark:text-slate-300">
-          {{ currentLang === 'km' ? 'មិនទាន់មានគោលដៅសិក្សាសម្រាប់ថ្ងៃនេះនៅឡើយទេ។' : 'No study goals set for today yet.' }}
-        </p>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500">
-          {{ currentLang === 'km' ? 'សូមចុចប៊ូតុង + ខាងលើដើម្បីបន្ថែមគោលដៅសិក្សាប្រចាំថ្ងៃរបស់អ្នក។' : 'Click the + button above to add a daily study target.' }}
-        </p>
+        <div class="space-y-1">
+          <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            {{ currentLang === 'km' ? 'មិនទាន់មានគោលដៅសិក្សាសម្រាប់ថ្ងៃនេះនៅឡើយទេ។' : 'No study goals set for today yet.' }}
+          </p>
+          <p class="text-[11px] text-slate-400 dark:text-slate-500">
+            {{ currentLang === 'km' ? 'បន្ថែមគោលដៅផ្ទាល់ខ្លួន ឬជ្រើសរើសគោលដៅរហ័សខាងក្រោម៖' : 'Add your own target or pick a quick goal below:' }}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-1.5">
+          <button
+            @click="quickAddGoal('Complete 1 lesson today', 'បញ្ចប់មេរៀន ១ ថ្ងៃនេះ', '/student/my-courses/current')"
+            :disabled="isSaving"
+            type="button"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-[#1e1f20] border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition cursor-pointer disabled:opacity-50"
+          >
+            + {{ currentLang === 'km' ? 'បញ្ចប់មេរៀន ១' : 'Finish 1 lesson' }}
+          </button>
+          <button
+            @click="quickAddGoal('Practice 1 course quiz', 'អនុវត្ត Quiz ១ វគ្គ', '/student/quizzes/practice')"
+            :disabled="isSaving"
+            type="button"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-[#1e1f20] border border-purple-200 dark:border-purple-500/30 text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-500/10 transition cursor-pointer disabled:opacity-50"
+          >
+            + {{ currentLang === 'km' ? 'អនុវត្ត Quiz ១' : 'Take 1 quiz' }}
+          </button>
+        </div>
+
+        <button
+          @click="openAddInput"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#7045F5] to-[#5b32e6] text-white text-xs font-bold shadow-xs hover:opacity-95 transition cursor-pointer"
+        >
+          <span>+ {{ currentLang === 'km' ? 'បន្ថែមគោលដៅថ្មី' : 'Add Custom Goal' }}</span>
+        </button>
       </div>
     </template>
   </div>

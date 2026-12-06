@@ -125,6 +125,7 @@ const props = defineProps<{
     course: string
     course_km?: string
     date: string
+    date_km?: string
     time: string
     status?: 'urgent' | 'due_soon' | 'upcoming' | string
     status_km?: string
@@ -655,7 +656,7 @@ const aiRecommendationsList = computed(() => {
     :title="currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'"
     :breadcrumbs="[
       { label: currentLang === 'km' ? 'ផ្ទាំងដើម' : 'Dashboard' },
-      { label: 'Student Dashboard' }
+      { label: currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងសិស្ស' : 'Student Dashboard' }
     ]"
   >
     <div class="student-dashboard space-y-6 pb-28 sm:pb-36 notranslate font-khmer" translate="no" style="padding-bottom: 112px;">
@@ -963,9 +964,9 @@ const aiRecommendationsList = computed(() => {
             </div>
 
             <!-- Filtered Courses Grid -->
-            <div v-if="filteredCourses.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div v-if="filteredCourses.length > 0" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               <div
-                v-for="course in filteredCourses.slice(0, 4)"
+                v-for="course in filteredCourses.slice(0, 6)"
                 :key="course.id"
                 class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7045F5] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
               >
@@ -976,11 +977,21 @@ const aiRecommendationsList = computed(() => {
                       :alt="course.title"
                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15 pointer-events-none"></div>
                     <span
-                      class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-xs"
-                      :class="course.badgeClass"
+                      class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm backdrop-blur-sm flex items-center gap-1"
+                      :class="[
+                        course.status === 'completed'
+                          ? 'bg-emerald-600/95 text-white'
+                          : course.status === 'in_progress'
+                            ? 'bg-blue-600/95 text-white'
+                            : course.status === 'no_content'
+                              ? 'bg-amber-500/95 text-white'
+                              : 'bg-slate-900/85 text-white'
+                      ]"
                     >
-                      {{
+                      <span v-if="course.status === 'in_progress'" class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                      <span>{{
                         course.status === 'completed'
                           ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed')
                           : course.status === 'in_progress'
@@ -988,7 +999,7 @@ const aiRecommendationsList = computed(() => {
                             : course.status === 'no_content'
                               ? (currentLang === 'km' ? 'ឆាប់ៗនេះ' : 'Coming Soon')
                               : (currentLang === 'km' ? 'មិនទាន់ចាប់ផ្តើម' : 'Not Started')
-                      }}
+                      }}</span>
                     </span>
                   </Link>
 
@@ -1312,53 +1323,48 @@ const aiRecommendationsList = computed(() => {
                 v-for="item in upcomingEvents"
                 :key="item.id"
                 :href="item.href"
-                class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-[#131314] border border-slate-200/70 dark:border-white/5 hover:border-[#7045F5] transition-all group"
+                class="block p-3 rounded-xl bg-slate-50/70 dark:bg-[#131314] border border-slate-200/70 dark:border-white/5 hover:border-[#7045F5] hover:bg-white dark:hover:bg-[#1a1b1d] transition-all group space-y-2"
               >
                 <div class="flex items-start gap-2.5 min-w-0">
                   <div
                     class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs mt-0.5"
-                    :class="item.type === 'quiz' ? 'bg-purple-100 text-[#7045F5]' : item.type === 'live' ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'"
+                    :class="item.type === 'quiz' ? 'bg-purple-100 text-[#7045F5] dark:bg-purple-950/50 dark:text-purple-300' : item.type === 'live' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300'"
                   >
                     {{ item.type === 'quiz' ? 'Q' : item.type === 'live' ? 'L' : 'A' }}
                   </div>
-                  <div class="min-w-0 space-y-0.5">
-                    <div class="flex items-center gap-1.5">
-                      <span
-                        class="px-1.5 py-0.2 rounded text-[9.5px] font-black uppercase tracking-wider inline-block"
-                        :class="item.type === 'quiz' ? 'bg-purple-100 text-purple-700' : item.type === 'live' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'"
-                      >
-                        {{ item.type === 'live' ? (currentLang === 'km' ? 'ផ្ទាល់' : 'LIVE') : item.type }}
-                      </span>
-                      <!-- Status badge: urgent / due_soon / upcoming -->
-                      <span
-                        v-if="item.status === 'urgent'"
-                        class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-50 text-rose-600 border border-rose-200"
-                      >
-                        {{ currentLang === 'km' ? (item.status_km || 'ជិតផុតកំណត់') : 'Urgent' }}
-                      </span>
-                      <span
-                        v-else-if="item.status === 'due_soon'"
-                        class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-600 border border-amber-200"
-                      >
-                        {{ currentLang === 'km' ? (item.status_km || 'ជិតដល់ពេល') : 'Due Soon' }}
+                  <div class="flex-1 min-w-0 space-y-0.5">
+                    <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                      <div class="flex items-center gap-1.5">
+                        <span
+                          class="px-1.5 py-0.2 rounded text-[9.5px] font-black uppercase tracking-wider inline-block"
+                          :class="item.type === 'quiz' ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300' : item.type === 'live' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'"
+                        >
+                          {{ item.type === 'live' ? (currentLang === 'km' ? 'ផ្ទាល់' : 'LIVE') : item.type }}
+                        </span>
+                        <span
+                          v-if="item.status === 'urgent'"
+                          class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/40 dark:border-rose-800/40"
+                        >
+                          {{ currentLang === 'km' ? (item.status_km || 'ជិតផុតកំណត់') : 'Urgent' }}
+                        </span>
+                        <span
+                          v-else-if="item.status === 'due_soon'"
+                          class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/40"
+                        >
+                          {{ currentLang === 'km' ? (item.status_km || 'ជិតដល់ពេល') : 'Due Soon' }}
+                        </span>
+                      </div>
+                      <span class="text-[11px] font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                        📅 {{ currentLang === 'km' ? (item.date_km || item.date || 'ខាងមុខ') : (item.date || 'Upcoming') }}
                       </span>
                     </div>
                     <h4 class="font-bold text-xs text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#7045F5] transition-colors">
                       {{ currentLang === 'km' ? (item.title_km || item.title) : item.title }}
                     </h4>
-                    <p class="text-[11px] text-slate-500 truncate">
-                      {{ currentLang === 'km' ? (item.course_km || item.course) : item.course }}
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Date & Time on right -->
-                <div class="text-right shrink-0">
-                  <div class="text-xs font-bold text-rose-600 dark:text-rose-400">
-                    📅 {{ item.date || (currentLang === 'km' ? 'ខាងមុខ' : 'Upcoming') }}
-                  </div>
-                  <div class="text-[11px] text-slate-400">
-                    🕒 {{ item.time || '23:59' }}
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span class="truncate">{{ currentLang === 'km' ? (item.course_km || item.course) : item.course }}</span>
+                      <span class="text-slate-400 shrink-0 whitespace-nowrap">🕒 {{ item.time || '23:59' }}</span>
+                    </div>
                   </div>
                 </div>
               </Link>
@@ -1520,6 +1526,114 @@ const aiRecommendationsList = computed(() => {
                     </svg>
                   </button>
                 </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION G: LEARNING ANALYTICS & QUIZ PERFORMANCE (DB-backed) -->
+          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-base">📊</span>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                  {{ currentLang === 'km' ? 'ការវិភាគការសិក្សា (៧ ថ្ងៃ)' : 'Learning Analytics (7D)' }}
+                </h3>
+              </div>
+              <Link href="/student/progress/overview" class="text-xs text-[#7045F5] hover:underline font-bold">
+                {{ currentLang === 'km' ? 'លម្អិត >' : 'Details >' }}
+              </Link>
+            </div>
+
+            <!-- Study Breakdown Bars -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-500 dark:text-slate-400 font-medium">
+                  {{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ' : 'Daily Average' }}
+                </span>
+                <span class="font-black text-slate-900 dark:text-white tabular-nums">
+                  {{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}
+                </span>
+              </div>
+
+              <div class="space-y-2 text-[11px]">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">
+                      {{ currentLang === 'km' ? 'មេរៀន (Lessons)' : 'Lessons' }}
+                    </span>
+                    <span class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                      {{ props.studyTimeBreakdown?.lessons || '0h 0m' }} ({{ props.studyTimeBreakdown?.lessonsPct ?? 0 }}%)
+                    </span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-gradient-to-r from-[#7045F5] to-indigo-500 transition-all duration-500"
+                      :style="{ width: `${props.studyTimeBreakdown?.lessonsPct ?? 0}%` }"
+                    ></div>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">
+                      {{ currentLang === 'km' ? 'កម្រងសំណួរ (Quizzes)' : 'Quizzes' }}
+                    </span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {{ props.studyTimeBreakdown?.quiz || '0h 0m' }} ({{ props.studyTimeBreakdown?.quizPct ?? 0 }}%)
+                    </span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
+                      :style="{ width: `${props.studyTimeBreakdown?.quizPct ?? 0}%` }"
+                    ></div>
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">
+                      {{ currentLang === 'km' ? 'អនុវត្ត (Practice)' : 'Practice' }}
+                    </span>
+                    <span class="font-bold text-sky-600 dark:text-sky-400 tabular-nums">
+                      {{ props.studyTimeBreakdown?.practice || '0h 0m' }} ({{ props.studyTimeBreakdown?.practicePct ?? 0 }}%)
+                    </span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 transition-all duration-500"
+                      :style="{ width: `${props.studyTimeBreakdown?.practicePct ?? 0}%` }"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quiz Performance Mini Strip -->
+            <div class="pt-3 border-t border-slate-100 dark:border-white/5 grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-100/80 dark:border-purple-800/30">
+                <div class="text-sm font-black text-[#7045F5] dark:text-purple-300 tabular-nums">
+                  {{ props.quizPerformance?.averageScore || '—' }}
+                </div>
+                <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                  {{ currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Avg Score' }}
+                </div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100/80 dark:border-emerald-800/30">
+                <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {{ props.quizPerformance?.highestScore || '—' }}
+                </div>
+                <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                  {{ currentLang === 'km' ? 'ខ្ពស់បំផុត' : 'Best Score' }}
+                </div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-100/80 dark:border-blue-800/30">
+                <div class="text-sm font-black text-blue-600 dark:text-blue-400 tabular-nums">
+                  {{ props.quizPerformance?.attemptsCount ?? 0 }}
+                </div>
+                <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                  {{ currentLang === 'km' ? 'ចំនួន Quiz' : 'Attempts' }}
+                </div>
               </div>
             </div>
           </div>
