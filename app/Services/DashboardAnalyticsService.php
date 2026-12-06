@@ -80,6 +80,7 @@ class DashboardAnalyticsService
         Cache::forget("student_dashboard_payload_{$userId}_v7");
         Cache::forget("student_dashboard_payload_{$userId}_v8");
         Cache::forget("student_dashboard_payload_{$userId}_v9");
+        Cache::forget("student_dashboard_payload_{$userId}_v10");
         Cache::forget("student_stats_{$userId}");
         Cache::forget("student_enrolled_{$userId}");
         Cache::forget("student_enrolled_{$userId}_v2");
@@ -171,7 +172,7 @@ class DashboardAnalyticsService
             $allTimeQuizByKind = ['practice' => 0, 'quiz' => 0];
             try {
                 $quizAttempts = QuizAttempt::where('user_id', $user->id)
-                    ->with('quiz:id,duration_minutes,type')
+                    ->with('quiz:id,time_limit_minutes,type')
                     ->get();
 
                 foreach ($quizAttempts as $qa) {
@@ -180,7 +181,7 @@ class DashboardAnalyticsService
                         $qaSec = max(60, min(7200, (int) abs(Carbon::parse($qa->submitted_at)->diffInSeconds(Carbon::parse($qa->started_at)))));
                     }
                     if ($qaSec <= 0) {
-                        $qaSec = max(180, min(3600, ((int) ($qa->quiz?->duration_minutes ?? 10)) * 60));
+                        $qaSec = max(180, min(3600, ((int) ($qa->quiz?->time_limit_minutes ?? 10)) * 60));
                     }
 
                     $kind = str_contains(strtolower((string) ($qa->quiz?->type ?? '')), 'practice') ? 'practice' : 'quiz';

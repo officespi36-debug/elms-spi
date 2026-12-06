@@ -18,15 +18,18 @@ use App\Models\QuizAttempt;
 use App\Models\Semester;
 use App\Models\StudentGoal;
 use App\Models\StudyDaily;
+use App\Models\TeacherSchedule;
 use App\Models\User;
 use App\Services\ContinueLearningService;
 use App\Services\CourseProgressService;
 use App\Services\DashboardAnalyticsService;
+use App\Services\StudentNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -40,13 +43,13 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v9";
+        $cacheKey = "student_dashboard_payload_{$user->id}_v10";
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }
 
         try {
-            $payload = Cache::remember($cacheKey, 60, function () use ($user) {
+            $payload = Cache::remember($cacheKey, 15, function () use ($user) {
                 $progressService = app(CourseProgressService::class);
                 $analyticsService = app(DashboardAnalyticsService::class);
 
@@ -485,8 +488,13 @@ class DashboardController extends Controller
         }
 
         try {
-            $certsCount = Certificate::where('student_id', $user->id)->whereIn('status', ['valid', 'issued'])->count();
+            $certsCount = Certificate::where('student_id', $user->id)
+                ->where(function ($q) {
+                    $q->whereNull('status')->orWhereIn('status', ['valid', 'issued']);
+                })
+                ->count();
         } catch (\Throwable $e) {
+            Log::warning('Dashboard certificates count query failed: ' . $e->getMessage());
             $certsCount = 0;
         }
 
@@ -774,7 +782,7 @@ class DashboardController extends Controller
         }
 
         $activeCourse = $activeItem['course'];
-        $nextLesson = $activeItem['nextLesson'] ?? null;
+        $nextLesson = $activeItem['current_lesson'] ?? $activeItem['nextLesson'] ?? null;
         $activeCourseItem = collect($myCoursesList)->firstWhere('id', $activeCourse->id);
         $allCompleted = ($activeItem['state'] ?? '') === 'completed';
 
@@ -784,12 +792,12 @@ class DashboardController extends Controller
                 ? "/student/my-courses/{$activeCourse->id}/lessons/{$nextLesson->id}"
                 : "/student/courses/{$activeCourse->id}/overview");
 
-        $contTotal = !empty($activeCourseItem['lessons_total'])
+        $contTotal = isset($activeCourseItem['lessons_total'])
             ? (int) $activeCourseItem['lessons_total']
-            : (int) ($activeItem['totalLessons'] ?? $activeCourse->lessons->count());
-        $contDone = !empty($activeCourseItem['lessons_done'])
+            : (int) ($activeItem['lessons_total'] ?? $activeItem['totalLessons'] ?? $activeCourse->lessons->count());
+        $contDone = isset($activeCourseItem['lessons_done'])
             ? (int) $activeCourseItem['lessons_done']
-            : (int) ($activeItem['doneCount'] ?? 0);
+            : (int) ($activeItem['lessons_done'] ?? $activeItem['doneCount'] ?? 0);
         if ($allCompleted && $contDone < $contTotal) {
             $contDone = $contTotal;
         }
@@ -1012,6 +1020,9 @@ class DashboardController extends Controller
             if (Schema::hasTable('deadlines')) {
                 $deadlines = Deadline::whereIn('course_id', $activeCourseIds)
                     ->where('due_at', '>=', now())
+                    ->where(function ($q) {
+                        $q->whereNull('status')->orWhere('status', '!=', 'closed');
+                    })
                     ->with('course:id,title,title_kh')
                     ->orderBy('due_at')
                     ->take(4)
@@ -1022,10 +1033,14 @@ class DashboardController extends Controller
                     $diffHours = $dueAt ? now(DashboardAnalyticsService::TIMEZONE)->diffInHours($dueAt, false) : 999;
                     $status = $diffHours <= 24 ? 'urgent' : ($diffHours <= 72 ? 'due_soon' : 'upcoming');
                     $statusKm = $diffHours <= 24 ? 'ជិតផុតកំណត់' : ($diffHours <= 72 ? 'ជិតដល់ពេល' : 'ខាងមុខ');
+                    $isQuiz = strtolower((string) ($d->linked_type ?? '')) === 'quiz';
+                    $href = $isQuiz
+                        ? (!empty($d->linked_id) ? "/student/quiz/{$d->linked_id}" : '/student/quizzes/practice')
+                        : '/student/assignments';
 
                     $events[] = [
                         'id'         => 'dl-' . $d->id,
-                        'type'       => $d->deadline_type === 'quiz' ? 'quiz' : 'assignment',
+                        'type'       => $isQuiz ? 'quiz' : 'assignment',
                         'title'      => $d->title,
                         'title_km'   => $d->title,
                         'course'     => $d->course?->title ?? 'Course',
@@ -1034,13 +1049,47 @@ class DashboardController extends Controller
                         'time'       => $dueAt ? $dueAt->format('h:i A') : '',
                         'status'     => $status,
                         'status_km'  => $statusKm,
-                        'href'       => $d->deadline_type === 'quiz' ? '/student/quizzes/practice' : '/student/assignments',
+                        'href'       => $href,
+                        '_sort_ts'   => $dueAt ? $dueAt->timestamp : PHP_INT_MAX,
+                    ];
+                }
+            }
+
+            if (count($events) < 4 && Schema::hasTable('teacher_schedules')) {
+                $liveClasses = TeacherSchedule::whereIn('course_id', $activeCourseIds)
+                    ->where('start_at', '>=', now())
+                    ->whereIn('status', ['upcoming', 'live'])
+                    ->with('course:id,title,title_kh')
+                    ->orderBy('start_at')
+                    ->take(4 - count($events))
+                    ->get();
+
+                foreach ($liveClasses as $lc) {
+                    $startAt = $lc->start_at ? Carbon::parse($lc->start_at)->timezone(DashboardAnalyticsService::TIMEZONE) : null;
+                    $diffHours = $startAt ? now(DashboardAnalyticsService::TIMEZONE)->diffInHours($startAt, false) : 999;
+                    $status = $diffHours <= 24 ? 'urgent' : ($diffHours <= 72 ? 'due_soon' : 'upcoming');
+                    $statusKm = $diffHours <= 24 ? 'ជិតចាប់ផ្តើម' : ($diffHours <= 72 ? 'ជិតដល់ពេល' : 'ខាងមុខ');
+
+                    $events[] = [
+                        'id'        => 'lc-' . $lc->id,
+                        'type'      => 'live',
+                        'title'     => $lc->title,
+                        'title_km'  => $lc->title,
+                        'course'    => $lc->course?->title ?? 'Live Class',
+                        'course_km' => $lc->course?->title_kh ?: ($lc->course?->title ?? 'ថ្នាក់រៀនផ្ទាល់'),
+                        'date'      => $startAt ? $startAt->format('M d, Y') : '',
+                        'time'      => $startAt ? $startAt->format('h:i A') : '',
+                        'status'    => $status,
+                        'status_km' => $statusKm,
+                        'href'      => '/student/calendar/live-class',
+                        '_sort_ts'  => $startAt ? $startAt->timestamp : PHP_INT_MAX,
                     ];
                 }
             }
 
             if (count($events) < 4 && Schema::hasTable('quizzes')) {
                 $quizzes = Quiz::whereIn('course_id', $activeCourseIds)
+                    ->where('status', 'published')
                     ->select(['id', 'course_id', 'title', 'time_limit_minutes', 'created_at'])
                     ->with('course:id,title,title_kh')
                     ->latest('id')
@@ -1063,11 +1112,19 @@ class DashboardController extends Controller
                         'time'      => $durationMins . ' mins',
                         'status'    => 'upcoming',
                         'status_km' => 'ខាងមុខ',
-                        'href'      => '/student/quizzes/practice',
+                        'href'      => "/student/quiz/{$q->id}",
+                        '_sort_ts'  => PHP_INT_MAX,
                     ];
                 }
             }
+
+            usort($events, fn ($a, $b) => ($a['_sort_ts'] ?? PHP_INT_MAX) <=> ($b['_sort_ts'] ?? PHP_INT_MAX));
+            $events = array_map(function ($ev) {
+                unset($ev['_sort_ts']);
+                return $ev;
+            }, array_slice($events, 0, 4));
         } catch (\Throwable $e) {
+            Log::warning('Dashboard upcoming events query failed: ' . $e->getMessage());
             return [];
         }
 
@@ -1408,19 +1465,29 @@ class DashboardController extends Controller
                 ->latest('id')
                 ->get();
 
+            $readKeyMap = StudentNotificationService::getReadKeyMap($user);
             $readIds = Cache::get("user_{$user->id}_read_notifications", []);
             $seen = [];
             $items = [];
             $unreadCount = 0;
 
             foreach ($rows as $a) {
+                $filters = is_array($a->audience_filters)
+                    ? $a->audience_filters
+                    : (is_string($a->audience_filters) ? json_decode($a->audience_filters, true) : []);
+                if (!empty($filters['major_id']) && !empty($user->major_id) && (int) $filters['major_id'] !== (int) $user->major_id) {
+                    continue;
+                }
+
                 $dedupeKey = trim((string) ($a->title_en ?: $a->title_kh)) . '|' . trim((string) ($a->body_en ?: $a->body_kh));
                 if (isset($seen[$dedupeKey])) {
                     continue;
                 }
                 $seen[$dedupeKey] = true;
 
-                $isRead = in_array(1000 + (int) $a->id, is_array($readIds) ? $readIds : [], true);
+                $notifKey = 'announcement:' . (int) $a->id;
+                $isRead = isset($readKeyMap[$notifKey])
+                    || in_array(1000 + (int) $a->id, is_array($readIds) ? $readIds : [], true);
                 if (!$isRead) {
                     $unreadCount++;
                 }
@@ -1453,11 +1520,49 @@ class DashboardController extends Controller
 
         $streakDays = 0;
         try {
-            $streakDays = StudyDaily::where('user_id', $user->id)
-                ->where('seconds', '>', 0)
-                ->distinct('study_date')
-                ->count('study_date');
+            $activeDates = [];
+            $since = Carbon::now(DashboardAnalyticsService::TIMEZONE)->subDays(30)->startOfDay();
+
+            if (Schema::hasTable('study_daily')) {
+                $sdDates = StudyDaily::where('user_id', $user->id)
+                    ->where('seconds', '>', 0)
+                    ->where('study_date', '>=', $since->toDateString())
+                    ->pluck('study_date');
+                foreach ($sdDates as $d) {
+                    $activeDates[Carbon::parse($d)->format('Y-m-d')] = true;
+                }
+            }
+
+            $lpDates = LessonProgress::where('user_id', $user->id)
+                ->where('updated_at', '>=', $since)
+                ->pluck('updated_at');
+            foreach ($lpDates as $dt) {
+                if ($dt) {
+                    $activeDates[Carbon::parse($dt)->timezone(DashboardAnalyticsService::TIMEZONE)->format('Y-m-d')] = true;
+                }
+            }
+
+            $qaDates = QuizAttempt::where('user_id', $user->id)
+                ->whereNotNull('submitted_at')
+                ->where('submitted_at', '>=', $since)
+                ->pluck('submitted_at');
+            foreach ($qaDates as $dt) {
+                if ($dt) {
+                    $activeDates[Carbon::parse($dt)->timezone(DashboardAnalyticsService::TIMEZONE)->format('Y-m-d')] = true;
+                }
+            }
+
+            // Compute consecutive streak ending today or yesterday
+            $cursor = Carbon::now(DashboardAnalyticsService::TIMEZONE)->startOfDay();
+            if (!isset($activeDates[$cursor->format('Y-m-d')])) {
+                $cursor->subDay();
+            }
+            while (isset($activeDates[$cursor->format('Y-m-d')])) {
+                $streakDays++;
+                $cursor->subDay();
+            }
         } catch (\Throwable $e) {
+            Log::warning('Dashboard streak calculation failed: ' . $e->getMessage());
             $streakDays = 0;
         }
         if ($streakDays === 0 && $totalSeconds > 0) {

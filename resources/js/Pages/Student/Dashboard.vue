@@ -1317,17 +1317,17 @@ const aiRecommendationsList = computed(() => {
                 <div class="flex items-start gap-2.5 min-w-0">
                   <div
                     class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs mt-0.5"
-                    :class="item.type === 'quiz' ? 'bg-purple-100 text-[#7045F5]' : 'bg-blue-100 text-blue-600'"
+                    :class="item.type === 'quiz' ? 'bg-purple-100 text-[#7045F5]' : item.type === 'live' ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'"
                   >
-                    {{ item.type === 'quiz' ? 'Q' : 'A' }}
+                    {{ item.type === 'quiz' ? 'Q' : item.type === 'live' ? 'L' : 'A' }}
                   </div>
                   <div class="min-w-0 space-y-0.5">
                     <div class="flex items-center gap-1.5">
                       <span
                         class="px-1.5 py-0.2 rounded text-[9.5px] font-black uppercase tracking-wider inline-block"
-                        :class="item.type === 'quiz' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'"
+                        :class="item.type === 'quiz' ? 'bg-purple-100 text-purple-700' : item.type === 'live' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'"
                       >
-                        {{ item.type }}
+                        {{ item.type === 'live' ? (currentLang === 'km' ? 'ផ្ទាល់' : 'LIVE') : item.type }}
                       </span>
                       <!-- Status badge: urgent / due_soon / upcoming -->
                       <span
