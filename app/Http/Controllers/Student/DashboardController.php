@@ -43,7 +43,7 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v10";
+        $cacheKey = "student_dashboard_payload_{$user->id}_v11";
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }
@@ -203,14 +203,7 @@ class DashboardController extends Controller
                     ];
                 }
 
-                // 9. AI Recommendations strictly from `ai_recommendations` DB table
-                try {
-                    $aiRecommendationsData = $this->buildAiRecommendations($user, $continueCourseData, $enrollments);
-                } catch (\Throwable $e) {
-                    $aiRecommendationsData = [];
-                }
-
-                // 10. Announcements strictly from `announcements` DB table
+                // 9. Announcements strictly from `announcements` DB table
                 try {
                     [$announcementsList, $unreadAnnouncementsCount] = $this->buildAnnouncements($user);
                 } catch (\Throwable $e) {
@@ -218,40 +211,7 @@ class DashboardController extends Controller
                     $unreadAnnouncementsCount = 0;
                 }
 
-                // 11. Achievements computed from real DB records
-                $completedLessonsCount = 0;
-                try {
-                    $completedLessonsCount = LessonProgress::where('user_id', $user->id)
-                        ->where(function ($q) {
-                            $q->where('percent', '>=', 90)->orWhereNotNull('completed_at');
-                        })
-                        ->count();
-                } catch (\Throwable $e) {
-                    $completedLessonsCount = 0;
-                }
-
-                try {
-                    $achievementsData = $this->buildAchievements(
-                        $user,
-                        $statsData,
-                        (int) ($statsData['completedCount'] ?? 0),
-                        $completedLessonsCount
-                    );
-                } catch (\Throwable $e) {
-                    $achievementsData = [];
-                }
-
-                $hasAnyLessonProgress = $completedLessonsCount > 0;
-                try {
-                    if (!$hasAnyLessonProgress) {
-                        $hasAnyLessonProgress = LessonProgress::where('user_id', $user->id)->exists();
-                    }
-                } catch (\Throwable $e) {
-                    $hasAnyLessonProgress = false;
-                }
-
                 $hasStudiedBefore = (($statsData['enrolledCount'] ?? 0) > 0) && (
-                    $hasAnyLessonProgress ||
                     ($statsData['inProgressCount'] ?? 0) > 0 ||
                     ($statsData['completedCount'] ?? 0) > 0 ||
                     !empty($continueCourseData) ||
@@ -279,8 +239,6 @@ class DashboardController extends Controller
                     'todayGoals'               => $todayGoalsList,
                     'studyTimeBreakdown'       => $studyBreakdown,
                     'quizPerformance'          => $quizPerformanceData,
-                    'aiRecommendations'        => $aiRecommendationsData,
-                    'achievements'             => $achievementsData,
                 ];
             });
 
@@ -844,20 +802,20 @@ class DashboardController extends Controller
                 ? sprintf('%d:%02d:%02d', $hrs, $mins, $secs)
                 : sprintf('%02d:%02d', $mins, $secs);
         } else {
-            $formattedTimeLeft = '15:00';
+            $formattedTimeLeft = null;
         }
 
         return [
             'id'            => $activeCourse->id,
             'title'         => $activeCourse->title,
             'title_kh'      => $activeCourse->title_kh ?: $activeCourse->title,
-            'chapter'       => $activeCourse->major?->name ?? 'Course Curriculum',
-            'chapter_kh'    => $activeCourse->major?->name_kh ?: ($activeCourse->major?->name ?? 'កម្មវិធីសិក្សា'),
-            'major_name'    => $activeCourseItem['major_name'] ?? ($activeCourse->major?->name ?? 'Information Technology'),
-            'major_kh'      => $activeCourseItem['major_kh'] ?? ($activeCourse->major?->name_kh ?: 'បច្ចេកវិទ្យាព័ត៌មាន'),
+            'chapter'       => $activeCourse->major?->name ?? '',
+            'chapter_kh'    => $activeCourse->major?->name_kh ?: ($activeCourse->major?->name ?? ''),
+            'major_name'    => $activeCourseItem['major_name'] ?? ($activeCourse->major?->name ?? ''),
+            'major_kh'      => $activeCourseItem['major_kh'] ?? ($activeCourse->major?->name_kh ?: ($activeCourse->major?->name ?? '')),
             'lessons_total' => $contTotal,
             'lessons_done'  => $contDone,
-            'last_accessed' => $activeCourseItem['last_accessed'] ?? 'ថ្មីៗនេះ',
+            'last_accessed' => $activeCourseItem['last_accessed'] ?? null,
             'teacher'       => $activeCourseItem['teacher'] ?? $progressService->cleanTeacherName($activeCourse->teacher, $activeCourse),
             'teacher_kh'    => $activeCourseItem['teacher_kh'] ?? $progressService->cleanTeacherNameKh($activeCourse->teacher, $activeCourse),
             'progress'      => (int) ($activeItem['percent'] ?? 0),
