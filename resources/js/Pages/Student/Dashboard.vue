@@ -220,11 +220,46 @@ const formatStudyDuration = (timeStr?: string | null): string => {
   return timeStr
 }
 
-// Loading & Animation System
-const loading = ref(true)
-const loadingStep = ref<'skeleton' | 'counting' | 'ready'>('skeleton')
+// Loading & Animation System (zero-flash when Inertia props are already hydrated)
+const loading = ref(!props.stats)
+const loadingStep = ref<'skeleton' | 'counting' | 'ready'>(props.stats ? 'ready' : 'skeleton')
+const isRefreshing = ref(false)
 const error = ref('')
-const liveStats = ref<any>(null)
+const liveStats = ref<any>(props.stats || null)
+
+const DEFAULT_COURSE_THUMB = '/images/courses/default-study-book.png'
+const handleCourseImgError = (e: Event) => {
+  const img = e.target as HTMLImageElement | null
+  if (img && !img.src.endsWith(DEFAULT_COURSE_THUMB)) {
+    img.src = DEFAULT_COURSE_THUMB
+  }
+}
+
+const refreshDashboard = () => {
+  if (isRefreshing.value) return
+  isRefreshing.value = true
+  router.get('/student/dashboard', { refresh: 1 }, {
+    preserveState: true,
+    preserveScroll: true,
+    replace: true,
+    only: [
+      'stats',
+      'continueCourse',
+      'dbCourses',
+      'recentActivities',
+      'upcomingEvents',
+      'todayGoals',
+      'studyTimeBreakdown',
+      'quizPerformance',
+      'aiRecommendations',
+      'achievements',
+      'unreadAnnouncementsCount',
+    ],
+    onFinish: () => {
+      isRefreshing.value = false
+    },
+  })
+}
 
 // Animated count-up values
 const animatedEnrolled = ref(0)
@@ -267,7 +302,7 @@ function runCountUp(targets: {
   }
 
   loadingStep.value = 'counting'
-  const duration = 1000
+  const duration = 450
   const startTime = performance.now()
 
   function step(currentTime: number) {
@@ -299,24 +334,25 @@ async function loadDashboard() {
     liveStats.value = props.stats
     loading.value = false
     loadingStep.value = 'ready'
-  } else {
-    loading.value = true
-    loadingStep.value = 'skeleton'
-    try {
-      const response = await fetch('/api/student/dashboard', {
-        credentials: 'same-origin',
-        headers: {
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        liveStats.value = data.stats || data
+    return
+  }
+
+  loading.value = true
+  loadingStep.value = 'skeleton'
+  try {
+    const response = await fetch('/api/student/dashboard', {
+      credentials: 'same-origin',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
       }
-    } catch (err: any) {
-      console.warn('Dashboard API fallback:', err)
+    })
+    if (response.ok) {
+      const data = await response.json()
+      liveStats.value = data.stats || data
     }
+  } catch (err: any) {
+    console.warn('Dashboard API fallback:', err)
   }
 
   const activeStats = liveStats.value || props.stats || {}
@@ -760,6 +796,67 @@ const aiRecommendationsList = computed(() => {
         </div>
       </section>
 
+      <!-- QUICK ACTIONS BAR (1-click smooth navigation + live DB refresh) -->
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <Link
+            :href="continueCourseData?.href || '/student/my-courses/current'"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+          >
+            <span>▶</span>
+            <span>{{ currentLang === 'km' ? 'បន្តមេរៀន' : 'Resume Lesson' }}</span>
+          </Link>
+          <Link
+            href="/student/browse"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+          >
+            <span>🔍</span>
+            <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
+          </Link>
+          <Link
+            href="/student/quizzes/practice"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+          >
+            <span>📝</span>
+            <span>{{ currentLang === 'km' ? 'អនុវត្ត Quiz' : 'Practice Quiz' }}</span>
+          </Link>
+          <Link
+            href="/student/content"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+          >
+            <span>📚</span>
+            <span>{{ currentLang === 'km' ? 'ឯកសារមេរៀន' : 'Materials' }}</span>
+          </Link>
+          <Link
+            href="/student/ai-tutor/chat"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+          >
+            <span>🤖</span>
+            <span>{{ currentLang === 'km' ? 'AI Tutor 24/7' : 'AI Tutor 24/7' }}</span>
+          </Link>
+        </div>
+
+        <button
+          @click="refreshDashboard"
+          :disabled="isRefreshing"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-500 dark:text-slate-300 hover:text-[#7045F5] text-[11px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
+          :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
+        >
+          <svg
+            class="w-3.5 h-3.5 transition-transform"
+            :class="{ 'animate-spin text-[#7045F5]': isRefreshing }"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>{{ isRefreshing ? (currentLang === 'km' ? 'កំពុងផ្ទុក...' : 'Syncing...') : (currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh') }}</span>
+        </button>
+      </div>
+
       <!-- 2-COLUMN MAIN CONTENT (SECTIONS C, D, E, F) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         
@@ -787,8 +884,11 @@ const aiRecommendationsList = computed(() => {
               <!-- 16:9 Thumbnail -->
               <Link :href="continueCourseData.href" class="relative w-full md:w-64 h-40 rounded-xl overflow-hidden shrink-0 bg-slate-900 shadow-sm border border-slate-100 dark:border-white/10 group-hover:scale-[1.01] transition-transform">
                 <img
-                  :src="continueCourseData.thumbnail || '/images/courses/default-study-book.png'"
+                  :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
                   :alt="continueCourseData.title"
+                  fetchpriority="high"
+                  decoding="async"
+                  @error="handleCourseImgError"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <span
@@ -973,8 +1073,11 @@ const aiRecommendationsList = computed(() => {
                 <div>
                   <Link :href="course.continue_url || course.href" class="block relative h-32 bg-slate-900 overflow-hidden">
                     <img
-                      :src="course.thumbnail || '/images/courses/default-study-book.png'"
+                      :src="course.thumbnail || DEFAULT_COURSE_THUMB"
                       :alt="course.title"
+                      loading="lazy"
+                      decoding="async"
+                      @error="handleCourseImgError"
                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15 pointer-events-none"></div>
@@ -1648,19 +1751,39 @@ const aiRecommendationsList = computed(() => {
 
 <style scoped>
 .stat-card {
-  animation: statCardEnter 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: statCardEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
 }
 .stat-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
+}
+.stat-card:active {
+  transform: translateY(-1px) scale(0.99);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 @keyframes statCardEnter {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-card {
+    animation: none;
+    transition: none;
+  }
+  .stat-card:hover {
+    transform: none;
   }
 }
 </style>

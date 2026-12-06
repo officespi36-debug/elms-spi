@@ -49,7 +49,7 @@ class DashboardController extends Controller
         }
 
         try {
-            $payload = Cache::remember($cacheKey, 15, function () use ($user) {
+            $payload = Cache::remember($cacheKey, 60, function () use ($user) {
                 $progressService = app(CourseProgressService::class);
                 $analyticsService = app(DashboardAnalyticsService::class);
 
@@ -266,7 +266,11 @@ class DashboardController extends Controller
                     'announcements'            => $announcementsList,
                     'unreadAnnouncementsCount' => $unreadAnnouncementsCount,
                     'hasStudiedBefore'         => $hasStudiedBefore,
-                    'enrollments'              => $enrollments->values()->toArray(),
+                    'enrollments'              => $enrollments->map(fn ($e) => [
+                        'id'        => $e->id,
+                        'course_id' => $e->course_id,
+                        'status'    => $e->status,
+                    ])->values()->all(),
                     'stats'                    => $statsData,
                     'continueCourse'           => $continueCourseData,
                     'dbCourses'                => $myCoursesList,
@@ -275,7 +279,6 @@ class DashboardController extends Controller
                     'todayGoals'               => $todayGoalsList,
                     'studyTimeBreakdown'       => $studyBreakdown,
                     'quizPerformance'          => $quizPerformanceData,
-                    'learningOverview'         => ['week' => $win7, 'last_week' => [], 'month' => []],
                     'aiRecommendations'        => $aiRecommendationsData,
                     'achievements'             => $achievementsData,
                 ];
@@ -542,13 +545,41 @@ class DashboardController extends Controller
         ]);
     }
 
+    protected function hasTableCached(string $table): bool
+    {
+        static $tables = null;
+        if ($tables === null) {
+            $tables = Cache::remember('student_dash_schema_tables_v1', 3600, function () {
+                $check = [
+                    'academic_years',
+                    'semesters',
+                    'assignment_submissions',
+                    'deadlines',
+                    'teacher_schedules',
+                    'quizzes',
+                    'student_goals',
+                    'ai_recommendations',
+                    'course_materials',
+                    'announcements',
+                    'study_daily',
+                ];
+                $map = [];
+                foreach ($check as $t) {
+                    $map[$t] = Schema::hasTable($t);
+                }
+                return $map;
+            });
+        }
+        return $tables[$table] ?? Schema::hasTable($table);
+    }
+
     protected function resolveActiveAcademicTerm(): array
     {
         $year = null;
         $semester = null;
 
         try {
-            if (Schema::hasTable('academic_years')) {
+            if ($this->hasTableCached('academic_years')) {
                 $year = AcademicYear::where('is_active', true)
                     ->orWhere('status', 'active')
                     ->orderByDesc('is_active')
@@ -556,7 +587,7 @@ class DashboardController extends Controller
                     ->first() ?? AcademicYear::latest('id')->first();
             }
 
-            if (Schema::hasTable('semesters')) {
+            if ($this->hasTableCached('semesters')) {
                 $semQuery = Semester::query();
                 if ($year) {
                     $semQuery->where('academic_year_id', $year->id);
@@ -934,7 +965,7 @@ class DashboardController extends Controller
             }
 
             // 3. Recent assignment submissions
-            if (Schema::hasTable('assignment_submissions')) {
+            if ($this->hasTableCached('assignment_submissions')) {
                 $recentAssignments = AssignmentSubmission::where('user_id', $user->id)
                     ->select(['id', 'user_id', 'course_id', 'title', 'score', 'status', 'submitted_at', 'updated_at'])
                     ->with('course:id,title,title_kh')
@@ -1017,7 +1048,7 @@ class DashboardController extends Controller
                 return [];
             }
 
-            if (Schema::hasTable('deadlines')) {
+            if ($this->hasTableCached('deadlines')) {
                 $deadlines = Deadline::whereIn('course_id', $activeCourseIds)
                     ->where('due_at', '>=', now())
                     ->where(function ($q) {
@@ -1055,7 +1086,7 @@ class DashboardController extends Controller
                 }
             }
 
-            if (count($events) < 4 && Schema::hasTable('teacher_schedules')) {
+            if (count($events) < 4 && $this->hasTableCached('teacher_schedules')) {
                 $liveClasses = TeacherSchedule::whereIn('course_id', $activeCourseIds)
                     ->where('start_at', '>=', now())
                     ->whereIn('status', ['upcoming', 'live'])
@@ -1087,7 +1118,7 @@ class DashboardController extends Controller
                 }
             }
 
-            if (count($events) < 4 && Schema::hasTable('quizzes')) {
+            if (count($events) < 4 && $this->hasTableCached('quizzes')) {
                 $quizzes = Quiz::whereIn('course_id', $activeCourseIds)
                     ->where('status', 'published')
                     ->select(['id', 'course_id', 'title', 'time_limit_minutes', 'created_at'])
@@ -1134,7 +1165,7 @@ class DashboardController extends Controller
 
     protected function buildTodayGoalsPayload(User $user): array
     {
-        if (!Schema::hasTable('student_goals')) {
+        if (!$this->hasTableCached('student_goals')) {
             return [
                 'completedCount' => 0,
                 'totalCount'     => 0,
@@ -1184,7 +1215,7 @@ class DashboardController extends Controller
         $seen = [];
 
         try {
-            if (Schema::hasTable('ai_recommendations')) {
+            if ($this->hasTableCached('ai_recommendations')) {
                 $rows = AiRecommendation::where('user_id', $user->id)
                     ->where('is_dismissed', false)
                     ->with(['lesson:id,course_id,title,kh_title', 'lesson.course:id,title,title_kh'])
@@ -1276,7 +1307,7 @@ class DashboardController extends Controller
             try {
                 $activeCourseIds = $enrollments ? $enrollments->pluck('course_id')->filter()->all() : [];
                 $material = null;
-                if (!empty($activeCourseIds) && Schema::hasTable('course_materials')) {
+                if (!empty($activeCourseIds) && $this->hasTableCached('course_materials')) {
                     $material = CourseMaterial::whereIn('course_id', $activeCourseIds)
                         ->with('course:id,title,title_kh')
                         ->latest('id')
@@ -1451,7 +1482,7 @@ class DashboardController extends Controller
     protected function buildAnnouncements(User $user): array
     {
         try {
-            if (!Schema::hasTable('announcements')) {
+            if (!$this->hasTableCached('announcements')) {
                 return [[], 0];
             }
 
@@ -1524,7 +1555,7 @@ class DashboardController extends Controller
             $activeDates = [];
             $since = Carbon::now(DashboardAnalyticsService::TIMEZONE)->subDays(30)->startOfDay();
 
-            if (Schema::hasTable('study_daily')) {
+            if ($this->hasTableCached('study_daily')) {
                 $sdDates = StudyDaily::where('user_id', $user->id)
                     ->where('seconds', '>', 0)
                     ->where('study_date', '>=', $since->toDateString())
