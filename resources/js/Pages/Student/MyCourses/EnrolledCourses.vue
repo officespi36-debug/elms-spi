@@ -13,6 +13,10 @@ import {
   Clock,
   RefreshCw,
   Check,
+  Eye,
+  Pause,
+  CheckCircle2,
+  CircleDashed,
 } from 'lucide-vue-next'
 
 const { t, currentLang } = useLanguage()
@@ -640,7 +644,7 @@ onUnmounted(() => {
     ]"
   >
     <div class="space-y-6 pb-32 pr-0 sm:pr-6 lg:pr-14 font-['Inter','Kantumruy_Pro',sans-serif]">
-      
+
       <!-- 1. PAGE HEADER (Title, Subtitle & Search Bar) -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -704,12 +708,18 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- SUMMARY INFORMATION (Real Database Stats) -->
+      <!-- SUMMARY INFORMATION (Soft Pastel KPI Cards - Real Database Stats) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <button
           type="button"
+          @mouseenter="prefetchTab('all')"
           @click="changeTab('all')"
-          class="text-left rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] p-4 shadow-xs hover:border-purple-300 dark:hover:border-purple-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+          :class="[
+            activeTab === 'all'
+              ? 'border-indigo-300/90 dark:border-indigo-500/50 bg-indigo-50/40 dark:bg-indigo-950/20 ring-1 ring-indigo-200/70 dark:ring-indigo-500/20 shadow-sm'
+              : 'border-slate-200/80 dark:border-[#2d2f31] bg-white/95 dark:bg-[#1e1f20] hover:border-indigo-200 dark:hover:border-indigo-500/30 hover:shadow-sm',
+            'text-left rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-between gap-3 cursor-pointer'
+          ]"
         >
           <div>
             <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -719,17 +729,21 @@ onUnmounted(() => {
               {{ counts.all }}
             </p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-500/15 dark:to-purple-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-100/80 dark:border-indigo-500/20 flex items-center justify-center shrink-0">
+            <BookOpen class="w-5 h-5" />
           </div>
         </button>
 
         <button
           type="button"
+          @mouseenter="prefetchTab('in_progress')"
           @click="changeTab('in_progress')"
-          class="text-left rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] p-4 shadow-xs hover:border-indigo-300 dark:hover:border-indigo-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+          :class="[
+            activeTab === 'in_progress'
+              ? 'border-violet-300/90 dark:border-violet-500/50 bg-violet-50/40 dark:bg-violet-950/20 ring-1 ring-violet-200/70 dark:ring-violet-500/20 shadow-sm'
+              : 'border-slate-200/80 dark:border-[#2d2f31] bg-white/95 dark:bg-[#1e1f20] hover:border-violet-200 dark:hover:border-violet-500/30 hover:shadow-sm',
+            'text-left rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-between gap-3 cursor-pointer'
+          ]"
         >
           <div>
             <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -739,18 +753,21 @@ onUnmounted(() => {
               {{ counts.in_progress }}
             </p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-500/15 dark:to-indigo-500/15 text-violet-600 dark:text-violet-300 border border-violet-100/80 dark:border-violet-500/20 flex items-center justify-center shrink-0">
+            <Play class="w-5 h-5 ml-0.5" />
           </div>
         </button>
 
         <button
           type="button"
+          @mouseenter="prefetchTab('completed')"
           @click="changeTab('completed')"
-          class="text-left rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] p-4 shadow-xs hover:border-emerald-300 dark:hover:border-emerald-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+          :class="[
+            activeTab === 'completed'
+              ? 'border-emerald-300/90 dark:border-emerald-500/50 bg-emerald-50/40 dark:bg-emerald-950/20 ring-1 ring-emerald-200/70 dark:ring-emerald-500/20 shadow-sm'
+              : 'border-slate-200/80 dark:border-[#2d2f31] bg-white/95 dark:bg-[#1e1f20] hover:border-emerald-200 dark:hover:border-emerald-500/30 hover:shadow-sm',
+            'text-left rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-between gap-3 cursor-pointer'
+          ]"
         >
           <div>
             <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -760,18 +777,16 @@ onUnmounted(() => {
               {{ counts.completed }}
             </p>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-500/15 dark:to-teal-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-100/80 dark:border-emerald-500/20 flex items-center justify-center shrink-0">
+            <CheckCircle2 class="w-5 h-5" />
           </div>
         </button>
       </div>
 
       <!-- 2. FILTER CONTROLS & TABS ROW -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-4">
-        
-        <!-- Filter Tabs (Horizontal scroll on mobile) -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/70 dark:border-slate-800/80 pb-4">
+
+        <!-- Filter Tabs (Cohesive Soft Pill Style) -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
           <button
             @mouseenter="prefetchTab('all')"
@@ -779,13 +794,13 @@ onUnmounted(() => {
             type="button"
             :class="[
               activeTab === 'all'
-                ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800',
-              'px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2 transition-colors duration-100 active:scale-[0.97] cursor-pointer shadow-xs shrink-0'
+                ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-sm shadow-indigo-500/20 border-transparent'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#282a2c] border-slate-200/80 dark:border-[#2d2f31]',
+              'px-3.5 py-1.5 rounded-full text-xs flex items-center gap-2 border transition-all duration-150 active:scale-[0.97] cursor-pointer shrink-0'
             ]"
           >
             <span>{{ t('វគ្គសិក្សាទាំងអស់', 'All Courses') }}</span>
-            <span :class="[activeTab === 'all' ? 'bg-purple-700/80 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300', 'px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums']">
+            <span :class="[activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300', 'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums']">
               {{ counts.all }}
             </span>
           </button>
@@ -796,13 +811,13 @@ onUnmounted(() => {
             type="button"
             :class="[
               activeTab === 'in_progress'
-                ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800',
-              'px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2 transition-colors duration-100 active:scale-[0.97] cursor-pointer shadow-xs shrink-0'
+                ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-sm shadow-indigo-500/20 border-transparent'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#282a2c] border-slate-200/80 dark:border-[#2d2f31]',
+              'px-3.5 py-1.5 rounded-full text-xs flex items-center gap-2 border transition-all duration-150 active:scale-[0.97] cursor-pointer shrink-0'
             ]"
           >
             <span>{{ t('កំពុងសិក្សា', 'In Progress') }}</span>
-            <span :class="[activeTab === 'in_progress' ? 'bg-purple-700/80 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300', 'px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums']">
+            <span :class="[activeTab === 'in_progress' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300', 'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums']">
               {{ counts.in_progress }}
             </span>
           </button>
@@ -813,13 +828,13 @@ onUnmounted(() => {
             type="button"
             :class="[
               activeTab === 'not_started'
-                ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800',
-              'px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2 transition-colors duration-100 active:scale-[0.97] cursor-pointer shadow-xs shrink-0'
+                ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-sm shadow-indigo-500/20 border-transparent'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#282a2c] border-slate-200/80 dark:border-[#2d2f31]',
+              'px-3.5 py-1.5 rounded-full text-xs flex items-center gap-2 border transition-all duration-150 active:scale-[0.97] cursor-pointer shrink-0'
             ]"
           >
             <span>{{ t('មិនទាន់ចាប់ផ្តើម', 'Not Started') }}</span>
-            <span :class="[activeTab === 'not_started' ? 'bg-purple-700/80 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300', 'px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums']">
+            <span :class="[activeTab === 'not_started' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300', 'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums']">
               {{ counts.not_started }}
             </span>
           </button>
@@ -830,13 +845,13 @@ onUnmounted(() => {
             type="button"
             :class="[
               activeTab === 'completed'
-                ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-md shadow-purple-600/20'
-                : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#282a2c] border border-[#dfe3e7] dark:border-[#2d2f31]',
-              'px-3.5 py-1.5 rounded-full text-xs flex items-center gap-2 transition-colors duration-100 active:scale-[0.97] cursor-pointer shadow-xs shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500'
+                ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-sm shadow-indigo-500/20 border-transparent'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#282a2c] border-slate-200/80 dark:border-[#2d2f31]',
+              'px-3.5 py-1.5 rounded-full text-xs flex items-center gap-2 border transition-all duration-150 active:scale-[0.97] cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500'
             ]"
           >
             <span>{{ t('បានបញ្ចប់', 'Completed') }}</span>
-            <span :class="[activeTab === 'completed' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300', 'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums']">
+            <span :class="[activeTab === 'completed' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300', 'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums']">
               {{ counts.completed }}
             </span>
           </button>
@@ -861,7 +876,7 @@ onUnmounted(() => {
 
         <!-- Right Side: Category, Sort Dropdown & View Mode Switcher -->
         <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-          
+
           <!-- Category (Major) Filter -->
           <div class="relative">
             <select
@@ -979,20 +994,20 @@ onUnmounted(() => {
       </div>
 
       <!-- LOADING SKELETON -->
-      <div v-else-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div v-else-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <div
-          v-for="n in 4"
+          v-for="n in 6"
           :key="n"
-          class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl overflow-hidden animate-pulse"
+          class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-white/[0.08] rounded-2xl overflow-hidden animate-pulse"
         >
-          <div class="h-48 bg-slate-200 dark:bg-slate-800"></div>
-          <div class="p-6 space-y-4">
-            <div class="h-5 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
-            <div class="h-4 w-1/2 bg-slate-200 dark:bg-slate-800 rounded"></div>
+          <div class="h-40 bg-slate-200/80 dark:bg-slate-800"></div>
+          <div class="p-5 space-y-3.5">
+            <div class="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-3.5 w-1/2 bg-slate-200 dark:bg-slate-800 rounded"></div>
             <div class="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full"></div>
-            <div class="grid grid-cols-2 gap-3 pt-2">
-              <div class="h-11 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-              <div class="h-11 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+              <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
             </div>
           </div>
         </div>
@@ -1000,19 +1015,20 @@ onUnmounted(() => {
 
       <!-- 3. COURSE CARDS CONTAINER (GRID OR LIST) -->
       <div v-else-if="courses.length > 0">
-        
-        <!-- GRID VIEW (Matching Dashboard #3 clean surface & light/dark parity) -->
-        <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- GRID VIEW (Balanced 3-Column Soft Card Grid) -->
+        <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           <div
-            v-for="course in paginatedCourses"
+            v-for="(course, idx) in paginatedCourses"
             :key="course.id"
+            :style="{ animationDelay: `${Math.min(idx, 6) * 40}ms` }"
             @mouseenter="prefetchCourse(course)"
             @click="navigateToCourseOverview(course)"
-            class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 hover:dark:border-purple-400/60 rounded-3xl overflow-hidden shadow-sm dark:shadow-xl transition-all duration-200 hover:-translate-y-1 group flex flex-col justify-between cursor-pointer relative"
+            class="course-card bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-300 dark:hover:border-indigo-500/40 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-200 hover:-translate-y-1 group flex flex-col justify-between cursor-pointer relative"
           >
             <!-- TOP CARD HEADER / THUMBNAIL OR 3D ILLUSTRATION BOX -->
-            <div class="relative w-full h-48 border-b border-slate-100 dark:border-white/5">
-              
+            <div class="relative w-full h-40 border-b border-slate-100/80 dark:border-white/5">
+
               <!-- Inner visual wrapper with overflow-hidden for image & glow -->
               <div class="absolute inset-0 bg-slate-900 dark:bg-[#131314] flex items-center justify-center overflow-hidden">
                 <!-- Real Image Thumbnail if available -->
@@ -1023,7 +1039,12 @@ onUnmounted(() => {
                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     @error="(e: any) => { e.target.style.display = 'none'; (course as any)._thumbError = true }"
                   />
-                  <div class="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/15 pointer-events-none"></div>
+                  <div class="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/20 pointer-events-none"></div>
+                  <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center pointer-events-none">
+                    <span class="w-10 h-10 rounded-full bg-white/95 text-[#6366F1] shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300">
+                      <Play class="w-4 h-4 fill-current ml-0.5" />
+                    </span>
+                  </div>
                 </div>
 
                 <!-- Ambient Glow & Radial Gradient Fallback -->
@@ -1118,47 +1139,51 @@ onUnmounted(() => {
                 </template>
               </div>
 
-              <!-- Status Badges (Top-Left) -->
-              <div class="absolute top-4 left-4 z-20 flex items-center gap-2">
+              <!-- Soft Frosted-Glass Status Badges (Top-Left) -->
+              <div class="absolute top-3 left-3 z-20 flex items-center gap-1.5">
                 <!-- NEW Badge -->
                 <span
                   v-if="course.is_new"
-                  class="px-2.5 py-1 rounded-full text-xs font-black bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-md shadow-pink-600/30 flex items-center gap-1.5 animate-pulse"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-sm flex items-center gap-1.5 animate-pulse"
                 >
                   <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
                   {{ t('ថ្មី', 'NEW') }}
                 </span>
 
-                <!-- Coming Soon Badge (Solid high-contrast Amber) -->
+                <!-- Coming Soon Badge -->
                 <span
                   v-if="course.status === 'coming_soon' || course.status === 'no_content'"
-                  class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/95 dark:text-amber-200 dark:border-amber-700 shadow-md"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/92 dark:bg-slate-900/85 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30 shadow-xs backdrop-blur-md"
                 >
-                  {{ t('នឹងមកដល់ឆាប់ៗ', 'Coming soon') }}
+                  <Clock class="w-3 h-3 text-amber-500 shrink-0" />
+                  <span>{{ t('នឹងមកដល់ឆាប់ៗ', 'Coming soon') }}</span>
                 </span>
 
-                <!-- Not Started Badge (Slate / Gray) -->
+                <!-- Not Started Badge -->
                 <span
                   v-else-if="course.status === 'not_started'"
-                  class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800/90 text-slate-200 border border-slate-700/60 shadow-md backdrop-blur-md"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/92 dark:bg-slate-900/85 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/15 shadow-xs backdrop-blur-md"
                 >
-                  {{ t('មិនទាន់ចាប់ផ្តើម', 'Not Started') }}
+                  <CircleDashed class="w-3 h-3 text-slate-400 shrink-0" />
+                  <span>{{ t('មិនទាន់ចាប់ផ្តើម', 'Not Started') }}</span>
                 </span>
 
-                <!-- In Progress Badge (Purple) -->
+                <!-- In Progress Badge -->
                 <span
                   v-else-if="course.status === 'in_progress'"
-                  class="px-3 py-1 rounded-full text-xs font-bold bg-purple-600/95 text-white shadow-md shadow-purple-600/30 backdrop-blur-md"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/92 dark:bg-slate-900/85 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 shadow-xs backdrop-blur-md"
                 >
-                  {{ t('កំពុងសិក្សា', 'In Progress') }}
+                  <BookOpen class="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span>{{ t('កំពុងសិក្សា', 'In Progress') }}</span>
                 </span>
 
-                <!-- Completed Badge (Emerald Green) -->
+                <!-- Completed Badge -->
                 <span
                   v-else-if="course.status === 'completed'"
-                  class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600/95 text-white shadow-md shadow-emerald-600/30 backdrop-blur-md"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/92 dark:bg-slate-900/85 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 shadow-xs backdrop-blur-md"
                 >
-                  {{ t('បានបញ្ចប់', 'Completed') }}
+                  <CheckCircle2 class="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{{ t('បានបញ្ចប់', 'Completed') }}</span>
                 </span>
               </div>
 
@@ -1224,8 +1249,8 @@ onUnmounted(() => {
             </div>
 
             <!-- CARD BODY CONTENT -->
-            <div class="p-6 space-y-4 flex-1 flex flex-col justify-between">
-              
+            <div class="p-5 space-y-3.5 flex-1 flex flex-col justify-between">
+
               <div class="space-y-3">
                 <!-- Major & Subject Badges -->
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1340,53 +1365,53 @@ onUnmounted(() => {
               </div>
 
               <!-- ACTION BUTTONS ROW -->
-              <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80" @click.stop>
-                
+              <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800/80" @click.stop>
+
                 <!-- Main Action Button -->
                 <template v-if="course.totalLessons === 0 || course.status === 'coming_soon' || course.status === 'no_content'">
                   <button
                     type="button"
                     disabled
                     :title="t('មិនទាន់មានមេរៀននៅឡើយទេ', 'No lessons available yet')"
-                    class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-semibold text-xs border border-slate-200 dark:border-slate-700/70 flex items-center justify-center gap-1.5 text-center cursor-not-allowed opacity-75 min-h-[48px] sm:min-h-[44px]"
+                    class="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-semibold text-xs border border-slate-200 dark:border-slate-700/70 flex items-center justify-center gap-1.5 text-center cursor-not-allowed opacity-75 min-h-[40px]"
                   >
-                    <span>⏸</span>
+                    <Pause class="w-3.5 h-3.5 shrink-0" />
                     <span>{{ t('មិនទាន់មានមេរៀន', 'No lessons yet') }}</span>
                   </button>
                   <Link
                     :href="course.overviewHref"
-                    class="py-2.5 px-3 rounded-xl bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-[#dfe3e7] dark:border-[#2d2f31] flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[48px] sm:min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                    class="py-2 px-3 rounded-xl bg-slate-50 dark:bg-[#25272a] hover:bg-slate-100 dark:hover:bg-[#2f3136] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/80 dark:border-[#323539] flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   >
-                    <span>ⓘ</span>
-                    <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
+                    <Info class="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                    <span>{{ t('ព័ត៌មានលម្អិត', 'Details') }}</span>
                   </Link>
                 </template>
 
                 <Link
                   v-else-if="course.status === 'in_progress'"
                   :href="course.learningHref"
-                  class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:opacity-95 text-white font-bold text-xs shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[48px] sm:min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
-                  <span>▶</span>
-                  <span>{{ t('បន្តការសិក្សា', 'Continue Learning') }}</span>
+                  <Play class="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>{{ t('បន្តការសិក្សា', 'Continue') }}</span>
                 </Link>
 
                 <Link
                   v-else-if="course.status === 'not_started'"
                   :href="course.learningHref"
-                  class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:opacity-95 text-white font-bold text-xs shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[48px] sm:min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
-                  <span>▶</span>
-                  <span>{{ t('ចូលរៀន', 'Start Learning') }}</span>
+                  <Play class="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>{{ t('ចូលរៀន', 'Start') }}</span>
                 </Link>
 
                 <Link
                   v-else-if="course.status === 'completed'"
                   :href="course.learningHref"
-                  class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:opacity-95 text-white font-bold text-xs shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 transition-all text-center cursor-pointer min-h-[48px] sm:min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
-                  <span>👁</span>
-                  <span>{{ t('ពិនិត្យវគ្គសិក្សាឡើងវិញ', 'Review Course') }}</span>
+                  <Eye class="w-3.5 h-3.5 shrink-0" />
+                  <span>{{ t('ពិនិត្យឡើងវិញ', 'Review') }}</span>
                 </Link>
 
                 <!-- Secondary Button (Course Details or Certificate) -->
@@ -1394,19 +1419,19 @@ onUnmounted(() => {
                   <Link
                     v-if="course.status === 'completed' && course.has_certificate && course.certificateHref"
                     :href="course.certificateHref"
-                    class="py-2.5 px-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-600/20 hover:bg-emerald-500/20 dark:hover:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-500/30 dark:border-emerald-500/40 flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-95 transition-all text-center cursor-pointer min-h-[44px]"
+                    class="py-2 px-3 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px]"
                   >
-                    <span>🏆</span>
+                    <Award class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span>{{ t('វិញ្ញាបនបត្រ', 'Certificate') }}</span>
                   </Link>
 
                   <Link
                     v-else
                     :href="course.overviewHref"
-                    class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold text-xs border border-slate-200 dark:border-slate-800 flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-95 transition-all text-center cursor-pointer min-h-[44px]"
+                    class="py-2 px-3 rounded-xl bg-slate-50/90 dark:bg-[#25272a] hover:bg-slate-100 dark:hover:bg-[#2f3136] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/80 dark:border-[#323539] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px]"
                   >
-                    <span>ⓘ</span>
-                    <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
+                    <Info class="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                    <span>{{ t('ព័ត៌មានលម្អិត', 'Details') }}</span>
                   </Link>
                 </template>
 
@@ -1416,14 +1441,15 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- LIST VIEW -->
-        <div v-else class="space-y-4">
+        <!-- LIST VIEW (Soft, Clean, Balanced Rows) -->
+        <div v-else class="space-y-3.5">
           <div
-            v-for="course in paginatedCourses"
+            v-for="(course, idx) in paginatedCourses"
             :key="course.id"
+            :style="{ animationDelay: `${Math.min(idx, 6) * 35}ms` }"
             @mouseenter="prefetchCourse(course)"
             @click="navigateToCourseOverview(course)"
-            class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 hover:dark:border-purple-400/60 rounded-3xl p-4 sm:p-5 shadow-sm dark:shadow-xl transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer group"
+            class="course-card bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-300 dark:hover:border-indigo-500/40 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer group"
           >
             <!-- Left Info -->
             <div class="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">
@@ -1466,15 +1492,16 @@ onUnmounted(() => {
                   {{ localizedCourseTitle(course) }}
                 </h3>
 
-                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-['Kantumruy_Pro',sans-serif] tabular-nums">
-                  <span>{{ t('គ្រូបង្រៀន៖', 'Instructor:') }} <Link :href="course.overviewHref" @click.stop class="hover:text-purple-600 dark:hover:text-purple-400 hover:underline font-medium text-slate-700 dark:text-slate-200">{{ localizedTeacherName(course.teacher) }}</Link></span>
-                  <span class="text-purple-600 dark:text-purple-400 font-medium">
-                    • {{ formatEnrollmentMeta(course) }}
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-['Kantumruy_Pro',sans-serif] tabular-nums">
+                  <span>{{ t('គ្រូបង្រៀន៖', 'Instructor:') }} <Link :href="course.overviewHref" @click.stop class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline font-medium text-slate-700 dark:text-slate-200">{{ localizedTeacherName(course.teacher) }}</Link></span>
+                  <span class="text-indigo-600 dark:text-indigo-400 font-medium">
+                    {{ formatEnrollmentMeta(course) }}
                   </span>
-                  <span>•</span>
-                  <span v-if="course.totalLessons > 0">{{ course.completedLessons }} / {{ course.totalLessons }} {{ t('មេរៀន', 'Lessons') }}</span>
+                  <span class="inline-flex items-center gap-1" v-if="course.totalLessons > 0">
+                    <Layers class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>{{ course.completedLessons }} / {{ course.totalLessons }} {{ t('មេរៀន', 'Lessons') }}</span>
+                  </span>
                   <span v-else>{{ t('មិនទាន់មានមេរៀននៅឡើយទេ', 'No lessons yet') }}</span>
-                  <span>•</span>
                   <span class="inline-flex items-center gap-1"><Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" /> {{ t('ចូលរៀនចុងក្រោយ៖', 'Last accessed:') }} {{ localizedLastAccessed(course) }}</span>
                 </div>
               </div>
@@ -1533,9 +1560,9 @@ onUnmounted(() => {
                 <Link
                   v-if="course.status === 'completed' && course.has_certificate && course.certificateHref"
                   :href="course.certificateHref"
-                  class="px-3.5 py-2 rounded-xl bg-emerald-500/10 dark:bg-emerald-600/20 hover:bg-emerald-500/20 dark:hover:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-500/30 dark:border-emerald-500/40 cursor-pointer min-h-[38px] flex items-center gap-1 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200/80 dark:border-emerald-500/30 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
-                  <span>🏆</span>
+                  <Award class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span>{{ t('វិញ្ញាបនបត្រ', 'Certificate') }}</span>
                 </Link>
 
@@ -1617,7 +1644,7 @@ onUnmounted(() => {
         <div class="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto flex items-center justify-center select-none py-0.5">
           <!-- Ambient Soft Radial Aura Glow -->
           <div class="absolute inset-1 rounded-full bg-gradient-to-tr from-cyan-400/25 via-sky-400/30 to-purple-500/25 dark:from-cyan-400/20 dark:via-sky-500/20 dark:to-purple-500/25 blur-xl pointer-events-none transform scale-105"></div>
-          
+
           <img
             :src="emptySearchImgUrl"
             alt="Search Empty"
@@ -1677,3 +1704,24 @@ onUnmounted(() => {
     </div>
   </StudentLayout>
 </template>
+
+<style scoped>
+.course-card {
+  animation: courseCardEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes courseCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-card {
+    animation: none;
+  }
+}
+</style>
