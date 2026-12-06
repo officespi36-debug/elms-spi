@@ -440,7 +440,7 @@ const statsCards = computed(() => {
       type: 'enrolled',
       title: currentLang.value === 'km' ? 'វគ្គសិក្សាចុះឈ្មោះ' : 'Enrolled Courses',
       value: enrolledDisplay,
-      subtitle: currentLang.value === 'km' ? 'វគ្គសិក្សាចុះឈ្មោះ' : 'Enrolled Courses',
+      subtitle: currentLang.value === 'km' ? 'សកម្មក្នុងឆមាសនេះ' : 'Active this term',
       gradient: 'from-[#6E42E5] to-[#8C65F7]',
       wavePath: 'M0 18 Q 20 4, 40 14 T 70 6 T 100 12 L 100 25 L 0 25 Z',
       waveLine: 'M0 18 Q 20 4, 40 14 T 70 6 T 100 12',
@@ -827,8 +827,8 @@ const aiRecommendationsList = computed(() => {
       </section>
 
       <!-- QUICK ACTIONS BAR (1-click smooth navigation + live DB refresh) -->
-      <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div class="bg-white/90 dark:bg-[#1e1f20]/90 border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl px-3.5 py-2.5 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <Link
             :href="continueCourseData?.href || '/student/my-courses/current'"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
@@ -1422,6 +1422,135 @@ const aiRecommendationsList = computed(() => {
             </div>
           </div>
 
+          <!-- SECTION G: LEARNING ANALYTICS & QUIZ PERFORMANCE (Balanced 2-pane card in Left Column) -->
+          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <BarChart3 class="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
+                    {{ currentLang === 'km' ? 'ការវិភាគការសិក្សា (៧ ថ្ងៃ)' : 'Learning Analytics (7D)' }}
+                  </h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    {{ currentLang === 'km' ? 'សង្ខេបពេលវេលាសិក្សា និងលទ្ធផលកម្រងសំណួរ' : 'Study time distribution & quiz performance summary' }}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 dark:bg-[#131314] border border-slate-200/80 dark:border-white/10 text-xs">
+                  <span class="text-slate-500 dark:text-slate-400 font-medium">{{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ៖' : 'Daily Avg:' }}</span>
+                  <span class="font-black text-slate-900 dark:text-white tabular-nums">{{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}</span>
+                </div>
+                <Link href="/student/progress/overview" class="inline-flex items-center gap-0.5 text-xs text-[#7045F5] hover:underline font-bold shrink-0">
+                  <span>{{ currentLang === 'km' ? 'លម្អិត' : 'Details' }}</span>
+                  <ChevronRight class="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+              <!-- Left Pane: Study Breakdown Bars -->
+              <div class="md:col-span-7 space-y-3">
+                <div class="flex sm:hidden items-center justify-between text-xs">
+                  <span class="text-slate-500 dark:text-slate-400 font-medium">
+                    {{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ' : 'Daily Average' }}
+                  </span>
+                  <span class="font-black text-slate-900 dark:text-white tabular-nums">
+                    {{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}
+                  </span>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-slate-700 dark:text-slate-300">
+                        {{ currentLang === 'km' ? 'មេរៀន (Lessons)' : 'Lessons' }}
+                      </span>
+                      <span class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                        {{ props.studyTimeBreakdown?.lessons || '0h 0m' }} ({{ props.studyTimeBreakdown?.lessonsPct ?? 0 }}%)
+                      </span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                      <div
+                        class="h-full rounded-full bg-gradient-to-r from-[#7045F5] to-indigo-500 transition-all duration-500"
+                        :style="{ width: `${props.studyTimeBreakdown?.lessonsPct ?? 0}%` }"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-slate-700 dark:text-slate-300">
+                        {{ currentLang === 'km' ? 'កម្រងសំណួរ (Quizzes)' : 'Quizzes' }}
+                      </span>
+                      <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {{ props.studyTimeBreakdown?.quiz || '0h 0m' }} ({{ props.studyTimeBreakdown?.quizPct ?? 0 }}%)
+                      </span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                      <div
+                        class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
+                        :style="{ width: `${props.studyTimeBreakdown?.quizPct ?? 0}%` }"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-slate-700 dark:text-slate-300">
+                        {{ currentLang === 'km' ? 'អនុវត្ត (Practice)' : 'Practice' }}
+                      </span>
+                      <span class="font-bold text-sky-600 dark:text-sky-400 tabular-nums">
+                        {{ props.studyTimeBreakdown?.practice || '0h 0m' }} ({{ props.studyTimeBreakdown?.practicePct ?? 0 }}%)
+                      </span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                      <div
+                        class="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 transition-all duration-500"
+                        :style="{ width: `${props.studyTimeBreakdown?.practicePct ?? 0}%` }"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Pane: Quiz Performance Metrics -->
+              <div class="md:col-span-5 md:border-l md:border-slate-100 md:dark:border-white/5 md:pl-5 space-y-2.5">
+                <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  {{ currentLang === 'km' ? 'លទ្ធផលកម្រងសំណួរ (Quiz)' : 'Quiz Performance' }}
+                </p>
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                  <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-100/80 dark:border-purple-800/30">
+                    <div class="text-base font-black text-[#7045F5] dark:text-purple-300 tabular-nums">
+                      {{ props.quizPerformance?.averageScore || '—' }}
+                    </div>
+                    <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                      {{ currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Avg Score' }}
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100/80 dark:border-emerald-800/30">
+                    <div class="text-base font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {{ props.quizPerformance?.highestScore || '—' }}
+                    </div>
+                    <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                      {{ currentLang === 'km' ? 'ខ្ពស់បំផុត' : 'Best Score' }}
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-100/80 dark:border-blue-800/30">
+                    <div class="text-base font-black text-blue-600 dark:text-blue-400 tabular-nums">
+                      {{ props.quizPerformance?.attemptsCount ?? 0 }}
+                    </div>
+                    <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                      {{ currentLang === 'km' ? 'ចំនួន Quiz' : 'Attempts' }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
 
         <!-- RIGHT COLUMN (lg:col-span-4 or ~28% width) -->
@@ -1674,117 +1803,6 @@ const aiRecommendationsList = computed(() => {
                     </svg>
                   </button>
                 </form>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION G: LEARNING ANALYTICS & QUIZ PERFORMANCE (DB-backed) -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
-              <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <BarChart3 class="w-4 h-4" />
-                </div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">
-                  {{ currentLang === 'km' ? 'ការវិភាគការសិក្សា (៧ ថ្ងៃ)' : 'Learning Analytics (7D)' }}
-                </h3>
-              </div>
-              <Link href="/student/progress/overview" class="inline-flex items-center gap-0.5 text-xs text-[#7045F5] hover:underline font-bold">
-                <span>{{ currentLang === 'km' ? 'លម្អិត' : 'Details' }}</span>
-                <ChevronRight class="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <!-- Study Breakdown Bars -->
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-500 dark:text-slate-400 font-medium">
-                  {{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ' : 'Daily Average' }}
-                </span>
-                <span class="font-black text-slate-900 dark:text-white tabular-nums">
-                  {{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}
-                </span>
-              </div>
-
-              <div class="space-y-2 text-[11px]">
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-700 dark:text-slate-300">
-                      {{ currentLang === 'km' ? 'មេរៀន (Lessons)' : 'Lessons' }}
-                    </span>
-                    <span class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
-                      {{ props.studyTimeBreakdown?.lessons || '0h 0m' }} ({{ props.studyTimeBreakdown?.lessonsPct ?? 0 }}%)
-                    </span>
-                  </div>
-                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                    <div
-                      class="h-full rounded-full bg-gradient-to-r from-[#7045F5] to-indigo-500 transition-all duration-500"
-                      :style="{ width: `${props.studyTimeBreakdown?.lessonsPct ?? 0}%` }"
-                    ></div>
-                  </div>
-                </div>
-
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-700 dark:text-slate-300">
-                      {{ currentLang === 'km' ? 'កម្រងសំណួរ (Quizzes)' : 'Quizzes' }}
-                    </span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      {{ props.studyTimeBreakdown?.quiz || '0h 0m' }} ({{ props.studyTimeBreakdown?.quizPct ?? 0 }}%)
-                    </span>
-                  </div>
-                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                    <div
-                      class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
-                      :style="{ width: `${props.studyTimeBreakdown?.quizPct ?? 0}%` }"
-                    ></div>
-                  </div>
-                </div>
-
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between">
-                    <span class="font-semibold text-slate-700 dark:text-slate-300">
-                      {{ currentLang === 'km' ? 'អនុវត្ត (Practice)' : 'Practice' }}
-                    </span>
-                    <span class="font-bold text-sky-600 dark:text-sky-400 tabular-nums">
-                      {{ props.studyTimeBreakdown?.practice || '0h 0m' }} ({{ props.studyTimeBreakdown?.practicePct ?? 0 }}%)
-                    </span>
-                  </div>
-                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                    <div
-                      class="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 transition-all duration-500"
-                      :style="{ width: `${props.studyTimeBreakdown?.practicePct ?? 0}%` }"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Quiz Performance Mini Strip -->
-            <div class="pt-3 border-t border-slate-100 dark:border-white/5 grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-100/80 dark:border-purple-800/30">
-                <div class="text-sm font-black text-[#7045F5] dark:text-purple-300 tabular-nums">
-                  {{ props.quizPerformance?.averageScore || '—' }}
-                </div>
-                <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-                  {{ currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Avg Score' }}
-                </div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100/80 dark:border-emerald-800/30">
-                <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {{ props.quizPerformance?.highestScore || '—' }}
-                </div>
-                <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-                  {{ currentLang === 'km' ? 'ខ្ពស់បំផុត' : 'Best Score' }}
-                </div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-100/80 dark:border-blue-800/30">
-                <div class="text-sm font-black text-blue-600 dark:text-blue-400 tabular-nums">
-                  {{ props.quizPerformance?.attemptsCount ?? 0 }}
-                </div>
-                <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-                  {{ currentLang === 'km' ? 'ចំនួន Quiz' : 'Attempts' }}
-                </div>
               </div>
             </div>
           </div>
