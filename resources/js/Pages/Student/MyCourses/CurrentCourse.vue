@@ -276,6 +276,7 @@ const videoVolume = ref(1)
 const isFullscreen = ref(false)
 const isTheaterMode = ref(false)
 const isPipActive = ref(false)
+const isMiniPlayer = ref(false)
 const isBuffering = ref(false)
 const bufferedPercent = ref(0)
 const showControlsOverlay = ref(true)
@@ -350,20 +351,72 @@ const selectPlaybackSpeed = (spd: '0.5x' | '0.75x' | '1x' | '1.25x' | '1.5x' | '
   triggerCenterFeedback(spd)
 }
 
+const dockFromMiniPlayer = () => {
+  isMiniPlayer.value = false
+  if (typeof document !== 'undefined' && !(document as any).pictureInPictureElement) {
+    isPipActive.value = false
+  }
+}
+
 const togglePictureInPicture = async () => {
+  if (typeof document === 'undefined') return
+
+  // 1. If floating in-page Mini-Player is active, dock it back cleanly
+  if (isMiniPlayer.value) {
+    dockFromMiniPlayer()
+    triggerCenterFeedback(isKm.value ? 'អេក្រង់ធំ' : 'Docked')
+    return
+  }
+
   const el = html5VideoRef.value as any
-  if (!el || typeof document === 'undefined') return
+
+  // 2. If native browser PiP is already active, exit it
   try {
     if ((document as any).pictureInPictureElement) {
       await (document as any).exitPictureInPicture()
       isPipActive.value = false
-    } else if (el.requestPictureInPicture) {
-      await el.requestPictureInPicture()
-      isPipActive.value = true
+      return
+    }
+    if (el && el.webkitPresentationMode === 'picture-in-picture' && typeof el.webkitSetPresentationMode === 'function') {
+      el.webkitSetPresentationMode('inline')
+      isPipActive.value = false
+      return
     }
   } catch {
-    // ignore if browser blocks PiP
+    isPipActive.value = false
   }
+
+  // 3. Try native OS Picture-in-Picture first (Chrome / Edge / Safari / Brave)
+  if (el && videoProvider.value === 'mp4') {
+    try {
+      el.disablePictureInPicture = false
+      // Ensure metadata is loaded before requesting native PiP (avoids InvalidStateError)
+      if (el.readyState < 1) {
+        await el.play().catch(() => {})
+      }
+      if ((document as any).pictureInPictureEnabled && typeof el.requestPictureInPicture === 'function') {
+        await el.requestPictureInPicture()
+        isPipActive.value = true
+        isMiniPlayer.value = false
+        triggerCenterFeedback('PiP')
+        return
+      }
+      if (typeof el.webkitSetPresentationMode === 'function') {
+        el.webkitSetPresentationMode('picture-in-picture')
+        isPipActive.value = true
+        isMiniPlayer.value = false
+        triggerCenterFeedback('PiP')
+        return
+      }
+    } catch {
+      // Native PiP blocked/unavailable in this browser — fall through to guaranteed Mini-Player
+    }
+  }
+
+  // 4. Guaranteed universal fallback: YouTube-style Floating Mini-Player (works in EVERY browser)
+  isMiniPlayer.value = true
+  isPipActive.value = true
+  triggerQuickToast(isKm.value ? 'បានបើកអេក្រង់តូច (Mini-Player)' : 'Mini-Player active')
 }
 
 const toggleFullscreenPlayer = async () => {
@@ -2013,6 +2066,11 @@ const handleKeydown = (e: KeyboardEvent) => {
       document.exitFullscreen().catch(() => {})
       isFullscreen.value = false
     }
+  } else if (e.key === 'i' || e.key === 'I') {
+    e.preventDefault()
+    togglePictureInPicture()
+  } else if (e.key === 'Escape' && isMiniPlayer.value) {
+    dockFromMiniPlayer()
   } else if (e.key === 'n' || e.key === 'N') {
     e.preventDefault()
     handleNextNav()
@@ -2155,17 +2213,50 @@ onUnmounted(() => {
           />
 
           <!-- 2. PRO CINEMA EDTECH VIDEO PLAYER (ONLY when real video exists) -->
-          <div
-            v-if="videoProvider !== 'none'"
-            ref="videoPlayerContainer"
-            @mouseenter="handleVideoMouseEnter"
-            @mousemove="revealControlsTemporarily"
-            @mouseleave="handleVideoMouseLeave"
-            :class="[
-              isTheaterMode ? 'aspect-[21/9] max-h-[72vh]' : 'aspect-video',
-              'relative w-full rounded-[22px] overflow-hidden bg-[#0c0e14] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_12px_40px_rgba(15,23,42,0.14)] group select-none'
-            ]"
-          >
+          <div v-if="videoProvider !== 'none'" class="relative">
+            <!-- Placeholder shown in main stage while Floating Mini-Player is active -->
+            <div
+              v-if="isMiniPlayer"
+              :class="isTheaterMode ? 'aspect-[21/9] max-h-[72vh]' : 'aspect-video'"
+              class="w-full rounded-[22px] bg-slate-900/95 dark:bg-[#141518] border border-slate-200/80 dark:border-[#2d2f31] flex flex-col items-center justify-center gap-3 text-center p-6"
+            >
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-400 flex items-center justify-center">
+                <PictureInPicture2 class="w-6 h-6" />
+              </div>
+              <p class="text-sm font-bold text-white">
+                {{ isKm ? 'វីដេអូកំពុងលេងក្នុងអេក្រង់តូច (Mini-Player)' : 'Playing in Mini-Player' }}
+              </p>
+              <button
+                type="button"
+                @click="dockFromMiniPlayer"
+                class="px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer"
+              >
+                {{ isKm ? 'ត្រឡប់ទៅអេក្រង់ធំ' : 'Return to main player' }}
+              </button>
+            </div>
+
+            <div
+              ref="videoPlayerContainer"
+              @mouseenter="handleVideoMouseEnter"
+              @mousemove="revealControlsTemporarily"
+              @mouseleave="handleVideoMouseLeave"
+              :class="[
+                isMiniPlayer
+                  ? 'fixed bottom-5 right-5 z-50 w-[300px] sm:w-[390px] aspect-video rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.55)] ring-1 ring-indigo-400/50'
+                  : (isTheaterMode ? 'relative w-full aspect-[21/9] max-h-[72vh] rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_12px_40px_rgba(15,23,42,0.14)]' : 'relative w-full aspect-video rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_12px_40px_rgba(15,23,42,0.14)]'),
+                'overflow-hidden bg-[#0c0e14] group select-none'
+              ]"
+            >
+              <!-- Quick Dock/Close Button when in Floating Mini-Player -->
+              <button
+                v-if="isMiniPlayer"
+                type="button"
+                @click.stop="dockFromMiniPlayer"
+                :title="isKm ? 'ត្រឡប់ទៅអេក្រង់ធំ (Esc)' : 'Return to main player (Esc)'"
+                class="absolute top-2.5 right-2.5 z-40 w-7 h-7 rounded-full bg-black/70 hover:bg-indigo-600 text-white border border-white/20 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X class="w-3.5 h-3.5" />
+              </button>
             <!-- Video Playback Error State with Retry Button -->
             <div
               v-if="videoPlaybackError"
@@ -2213,6 +2304,8 @@ onUnmounted(() => {
                 @seeked="saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
                 @ended="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(currentDuration)"
                 @timeupdate="handleHtml5TimeUpdate"
+                @enterpictureinpicture="isPipActive = true; isMiniPlayer = false"
+                @leavepictureinpicture="isPipActive = false"
                 @error="handleVideoError"
               ></video>
 
@@ -2466,12 +2559,13 @@ onUnmounted(() => {
                     </transition>
                   </div>
 
-                  <!-- Picture-in-Picture -->
+                  <!-- Picture-in-Picture / Mini-Player -->
                   <button
                     type="button"
-                    @click="togglePictureInPicture"
-                    :title="isKm ? 'បង្ហាញអេក្រង់តូច (PiP)' : 'Picture-in-Picture'"
-                    class="hidden sm:flex w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white items-center justify-center transition-colors cursor-pointer"
+                    @click.stop="togglePictureInPicture"
+                    :title="isPipActive || isMiniPlayer ? (isKm ? 'ចាកចេញពីអេក្រង់តូច (I)' : 'Exit Picture-in-Picture (I)') : (isKm ? 'បង្ហាញអេក្រង់តូច (PiP / I)' : 'Picture-in-Picture (I)')"
+                    class="flex w-8 h-8 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
+                    :class="isPipActive || isMiniPlayer ? 'text-indigo-300 bg-indigo-500/25' : 'text-white/90 hover:text-white'"
                   >
                     <PictureInPicture2 class="w-4 h-4" />
                   </button>
@@ -2499,6 +2593,7 @@ onUnmounted(() => {
                   </button>
                 </div>
               </div>
+            </div>
             </div>
           </div>
 
