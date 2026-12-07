@@ -693,13 +693,6 @@ const printReport = () => {
 
       <!-- ================= LOADING SKELETON ================= -->
       <div v-if="isFiltering" class="space-y-6 animate-pulse" aria-busy="true" :aria-label="isKhmer ? 'កំពុងផ្ទុកទិន្នន័យ...' : 'Loading analytics...'">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div v-for="n in 4" :key="n" class="h-28 rounded-[22px] bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] p-5 space-y-3">
-            <div class="h-3 w-24 rounded-full bg-slate-200 dark:bg-[#2d2f31]"></div>
-            <div class="h-7 w-28 rounded-lg bg-slate-200 dark:bg-[#2d2f31]"></div>
-            <div class="h-2.5 w-32 rounded-full bg-slate-100 dark:bg-[#25272a]"></div>
-          </div>
-        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-8 h-64 rounded-[22px] bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31]"></div>
           <div class="lg:col-span-4 h-64 rounded-[22px] bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31]"></div>
@@ -709,74 +702,7 @@ const printReport = () => {
 
       <!-- ================= MAIN CONTENT ================= -->
       <template v-else>
-        <!-- ================= 2. 4 SUMMARY CARDS: TODAY, THIS WEEK, TOTAL, STREAK ================= -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- CARD 1: Today -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-indigo-300/80 dark:hover:border-indigo-700/60 transition-all flex items-center justify-between gap-3 group">
-            <div class="space-y-1 min-w-0">
-              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ម៉ោងសិក្សាថ្ងៃនេះ' : 'Today' }}</p>
-              <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
-                {{ summary.today_study_time || '0h 00m' }}
-              </p>
-              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                {{ (summary.today_seconds || 0) > 0 ? (isKhmer ? 'បានសិក្សាថ្ងៃនេះ' : 'Recorded today') : (isKhmer ? 'មិនទាន់មានសកម្មភាពថ្ងៃនេះ' : 'No activity today yet') }}
-              </p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Clock class="w-5 h-5" />
-            </div>
-          </div>
-
-          <!-- CARD 2: This Week -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-blue-300/80 dark:hover:border-blue-700/60 transition-all flex items-center justify-between gap-3 group">
-            <div class="space-y-1 min-w-0">
-              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ isKhmer ? 'សប្តាហ៍នេះ' : 'This Week' }}</p>
-              <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
-                {{ summary.this_week_study_time || '0h 00m' }}
-              </p>
-              <p class="text-[11px] font-medium truncate" :class="summary.this_week_positive !== false ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'">
-                {{ isKhmer && summary.this_week_trend_kh ? summary.this_week_trend_kh : (summary.this_week_trend || '0% vs last week') }}
-              </p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <CalendarDays class="w-5 h-5" />
-            </div>
-          </div>
-
-          <!-- CARD 3: Total Learning Time -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-violet-300/80 dark:hover:border-violet-700/60 transition-all flex items-center justify-between gap-3 group">
-            <div class="space-y-1 min-w-0">
-              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ម៉ោងសិក្សាសរុប' : 'Total Learning Time' }}</p>
-              <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
-                {{ summary.total_study_time }}
-              </p>
-              <p class="text-[11px] font-medium truncate" :class="summary.time_trend_positive !== false ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'">
-                {{ isKhmer && summary.time_trend_kh ? summary.time_trend_kh : summary.time_trend }}
-              </p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-violet-50 dark:bg-violet-950/60 border border-violet-100 dark:border-violet-800/50 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <TrendingUp class="w-5 h-5" />
-            </div>
-          </div>
-
-          <!-- CARD 4: Learning Streak -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-orange-300/80 dark:hover:border-orange-700/60 transition-all flex items-center justify-between gap-3 group">
-            <div class="space-y-1 min-w-0">
-              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ស្ទ្រីកសិក្សាជាប់គ្នា' : 'Learning Streak' }}</p>
-              <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
-                {{ learningStreak.current_streak }} <span class="text-sm font-bold text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ថ្ងៃ' : 'Days' }}</span>
-              </p>
-              <p class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 truncate">
-                {{ isKhmer ? `ខ្ពស់បំផុត ${learningStreak.best_streak} ថ្ងៃ` : `Best: ${learningStreak.best_streak} days` }}
-              </p>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/60 border border-orange-100 dark:border-orange-800/50 text-orange-500 dark:text-orange-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Flame class="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        <!-- ================= 3. CHARTS & CALENDAR HEATMAP ================= -->
+        <!-- ================= 2. CHARTS & CALENDAR HEATMAP ================= -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <!-- LEFT 8/12: Study Time Over Time + Activity Donut -->
           <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-12 gap-6">
