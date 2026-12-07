@@ -2248,6 +2248,7 @@ class CourseController extends Controller
                             'duration'        => $vDur,
                             'durationSeconds' => $vSecs,
                             'status'          => $cv->status ?: 'ready',
+                            'completed'       => $cv->lesson_id ? in_array((int) $cv->lesson_id, $completedLessonIds, true) : false,
                             'url'             => $vUrl,
                             'lessonHref'      => $cv->lesson_id ? "/student/my-courses/{$realCourse->id}/lessons/{$cv->lesson_id}" : null,
                             'source'          => 'course_videos',
@@ -2271,6 +2272,7 @@ class CourseController extends Controller
                         'duration'        => $vSecs > 0 ? sprintf('%02d:%02d', intdiv($vSecs, 60), $vSecs % 60) : '—',
                         'durationSeconds' => $vSecs,
                         'status'          => 'ready',
+                        'completed'       => in_array((int) $l->id, $completedLessonIds, true),
                         'url'             => $l->video_url ?: null,
                         'lessonHref'      => "/student/my-courses/{$realCourse->id}/lessons/{$l->id}",
                         'source'          => 'lesson',
@@ -2484,6 +2486,8 @@ class CourseController extends Controller
                 'body'   => $cleanBody !== '' ? $cleanBody : null,
             ]
         );
+
+        Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
 
         if ($request->expectsJson() && !$request->header('X-Inertia')) {
             return response()->json([

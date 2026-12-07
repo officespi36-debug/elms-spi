@@ -416,6 +416,8 @@ class BrowseController extends Controller
             $wishlisted = true;
         }
 
+        \Illuminate\Support\Facades\Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
+
         if ($request->expectsJson() && !$request->header('X-Inertia')) {
             return response()->json([
                 'ok'         => true,
@@ -437,6 +439,8 @@ class BrowseController extends Controller
         CourseWishlist::where('user_id', $user->id)
             ->where('course_id', $course->id)
             ->delete();
+
+        \Illuminate\Support\Facades\Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
 
         if ($request->expectsJson() && !$request->header('X-Inertia')) {
             return response()->json([

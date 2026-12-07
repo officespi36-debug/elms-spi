@@ -48,6 +48,7 @@ class EnrollmentController extends Controller
         Cache::forget("student.{$user->id}.enrolled_count");
         Cache::forget("student.{$user->id}.notifications");
         Cache::forget("student.{$user->id}.continue_recommended");
+        Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
         app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
 
         if ($enrollment->status === 'pending_payment') {
