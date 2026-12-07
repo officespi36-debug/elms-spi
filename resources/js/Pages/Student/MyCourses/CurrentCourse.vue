@@ -15,11 +15,13 @@ import {
   BookmarkPlus,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
   Download,
   FileText,
+  Flag,
   FolderOpen,
   GraduationCap,
   ImagePlus,
@@ -30,6 +32,7 @@ import {
   Minimize,
   MoreHorizontal,
   Pause,
+  Pencil,
   PictureInPicture2,
   Play,
   RectangleHorizontal,
@@ -3154,14 +3157,17 @@ onUnmounted(() => {
                 <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                   {{ isKm ? 'តម្រៀបតាម៖' : 'Sort by:' }}
                 </span>
-                <select
-                  v-model="discussionSort"
-                  class="text-xs bg-white dark:bg-[#232528] border border-slate-200/90 dark:border-[#2d2f31] rounded-full px-3 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
-                >
-                  <option value="newest">{{ isKm ? 'ថ្មីបំផុត' : 'Newest First' }}</option>
-                  <option value="oldest">{{ isKm ? 'ចាស់បំផុត' : 'Oldest First' }}</option>
-                  <option value="helpful">{{ isKm ? 'មានប្រយោជន៍បំផុត' : 'Most Helpful' }}</option>
-                </select>
+                <div class="relative">
+                  <select
+                    v-model="discussionSort"
+                    class="appearance-none text-xs bg-white dark:bg-[#232528] border border-slate-200/90 dark:border-[#2d2f31] rounded-full pl-3.5 pr-8 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
+                  >
+                    <option value="newest">{{ isKm ? 'ថ្មីបំផុត' : 'Newest First' }}</option>
+                    <option value="oldest">{{ isKm ? 'ចាស់បំផុត' : 'Oldest First' }}</option>
+                    <option value="helpful">{{ isKm ? 'មានប្រយោជន៍បំផុត' : 'Most Helpful' }}</option>
+                  </select>
+                  <ChevronDown class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
             </div>
 
@@ -3330,35 +3336,35 @@ onUnmounted(() => {
                     <!-- Dropdown Content -->
                     <div
                       v-if="activeMenuCommentId === comm.id"
-                      class="absolute right-0 mt-1 w-36 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 z-30 text-xs"
+                      class="absolute right-0 mt-1 w-40 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] shadow-xl py-1.5 z-30 text-xs"
                     >
                       <button
                         v-if="canEditComment(comm)"
                         type="button"
                         @click="startEditComment(comm)"
-                        class="w-full px-3 py-1.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                        class="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2 cursor-pointer"
                       >
-                        <span>✏️</span>
-                        <span>Edit (15m)</span>
+                        <Pencil class="w-3.5 h-3.5 text-indigo-500" />
+                        <span>{{ isKm ? 'កែសម្រួល' : 'Edit (15m)' }}</span>
                       </button>
 
                       <button
                         v-if="comm.user_id === currentUserId || (courseTeacherId && currentUserId === courseTeacherId) || comm.user?.role === 'admin'"
                         type="button"
                         @click="deleteComment(comm.id)"
-                        class="w-full px-3 py-1.5 text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 cursor-pointer"
+                        class="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer"
                       >
-                        <span>🗑️</span>
-                        <span>Delete</span>
+                        <Trash2 class="w-3.5 h-3.5" />
+                        <span>{{ isKm ? 'លុបចោល' : 'Delete' }}</span>
                       </button>
 
                       <button
                         type="button"
                         @click="openReportModal(comm)"
-                        class="w-full px-3 py-1.5 text-left text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center gap-2 cursor-pointer"
+                        class="w-full px-3.5 py-2 text-left text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center gap-2 cursor-pointer"
                       >
-                        <span>🚩</span>
-                        <span>Report</span>
+                        <Flag class="w-3.5 h-3.5" />
+                        <span>{{ isKm ? 'រាយការណ៍' : 'Report' }}</span>
                       </button>
                     </div>
                   </div>
@@ -3377,8 +3383,11 @@ onUnmounted(() => {
                   </button>
                 </div>
 
-                <!-- Comment Body / In-place Edit Form -->
-                <div class="pl-12">
+                <!-- Comment Body / In-place Edit Form (Skip redundant body if it is only the same timestamp) -->
+                <div
+                  v-if="editingCommentId === comm.id || (comm.body || '').trim() !== (comm.video_timestamp_formatted || formatSeconds(comm.video_seconds ?? -1))"
+                  class="pl-12"
+                >
                   <!-- In-place Edit Form -->
                   <div v-if="editingCommentId === comm.id" class="space-y-2">
                     <textarea
@@ -3457,21 +3466,25 @@ onUnmounted(() => {
                     v-if="comm.replies && comm.replies.length > 0"
                     type="button"
                     @click="toggleReplies(comm.id)"
-                    class="text-purple-600 dark:text-purple-400 font-bold hover:underline cursor-pointer flex items-center gap-1 ml-auto text-[11px]"
+                    class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer flex items-center gap-1 ml-auto text-[11px]"
                   >
-                    <span>{{ expandedReplies[comm.id] ? 'Hide' : 'View' }} {{ comm.replies.length }} repl{{ comm.replies.length > 1 ? 'ies' : 'y' }}</span>
-                    <span>{{ expandedReplies[comm.id] ? '▲' : '▼' }}</span>
+                    <span>
+                      {{ expandedReplies[comm.id]
+                        ? (isKm ? `លាក់ចម្លើយ (${comm.replies.length})` : `Hide ${comm.replies.length} repl${comm.replies.length > 1 ? 'ies' : 'y'}`)
+                        : (isKm ? `មើលចម្លើយ (${comm.replies.length})` : `View ${comm.replies.length} repl${comm.replies.length > 1 ? 'ies' : 'y'}`) }}
+                    </span>
+                    <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="expandedReplies[comm.id] ? 'rotate-180' : ''" />
                   </button>
                 </div>
 
                 <!-- Inline Reply Form -->
                 <div v-if="replyingToId === comm.id" class="pl-12 pt-2">
-                  <div class="flex items-start gap-2 bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-purple-200 dark:border-purple-800/40">
+                  <div class="flex items-start gap-2 bg-slate-50/80 dark:bg-[#151618] p-2.5 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/40">
                     <textarea
                       v-model="replyText"
                       rows="2"
-                      placeholder="Write a clear reply or solution..."
-                      class="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500 font-['Kantumruy_Pro',sans-serif] resize-none"
+                      :placeholder="isKm ? 'សរសេរចម្លើយ ឬមតិយោបល់របស់អ្នក...' : 'Write a clear reply or solution...'"
+                      class="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 font-['Kantumruy_Pro',sans-serif] resize-none"
                       @keydown.ctrl.enter="postComment(comm.id)"
                       @keydown.meta.enter="postComment(comm.id)"
                     ></textarea>
@@ -3479,9 +3492,10 @@ onUnmounted(() => {
                       type="button"
                       @click="postComment(comm.id)"
                       :disabled="isPostingComment || replyText.trim().length < 2"
-                      class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs disabled:opacity-40 cursor-pointer shadow-xs shrink-0 self-end"
+                      class="px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs disabled:opacity-40 cursor-pointer shadow-xs shrink-0 self-end inline-flex items-center gap-1.5"
                     >
-                      Reply
+                      <Send class="w-3 h-3" />
+                      <span>{{ isKm ? 'ឆ្លើយតប' : 'Reply' }}</span>
                     </button>
                   </div>
                 </div>
@@ -3558,10 +3572,10 @@ onUnmounted(() => {
                           v-if="rep.user_id === currentUserId || (courseTeacherId && currentUserId === courseTeacherId)"
                           type="button"
                           @click="deleteComment(rep.id, comm.id)"
-                          title="Delete reply"
-                          class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors cursor-pointer text-[11px]"
+                          :title="isKm ? 'លុបចម្លើយ' : 'Delete reply'"
+                          class="text-slate-400 hover:text-rose-500 p-1 rounded-full transition-colors cursor-pointer"
                         >
-                          🗑️
+                          <Trash2 class="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
