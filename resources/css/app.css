@@ -103,6 +103,11 @@ a:focus-visible {
   outline-offset: 2px !important;
 }
 
+button[role="tab"]:focus,
+button[role="tab"]:focus-visible {
+  outline: none !important;
+}
+
 input[type="text"],
 input[type="email"],
 input[type="password"],
