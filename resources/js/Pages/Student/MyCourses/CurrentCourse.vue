@@ -11,6 +11,7 @@ import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
 import { useLanguage } from '@/Services/i18n'
 import {
   ArrowRight,
+  Bookmark,
   BookmarkPlus,
   BookOpen,
   CheckCircle2,
@@ -21,10 +22,13 @@ import {
   FileText,
   FolderOpen,
   GraduationCap,
+  ImagePlus,
   Lightbulb,
+  Link2,
   Maximize,
   MessageSquare,
   Minimize,
+  MoreHorizontal,
   Pause,
   PictureInPicture2,
   Play,
@@ -33,10 +37,15 @@ import {
   RotateCcw,
   RotateCw,
   Send,
+  Share2,
   Sparkles,
+  ThumbsUp,
+  Trash2,
+  Upload,
   Volume1,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-vue-next'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
@@ -63,6 +72,7 @@ interface LessonItem {
   summary?: string | null
   objectives?: string[] | null
   content?: string | null
+  thumbnail?: string | null
   preview_url?: string | null
   video_provider?: string | null
 }
@@ -127,6 +137,13 @@ const props = defineProps<{
     can_complete: boolean
     reason?: string
     next_url?: string
+  }
+  lessonEngagement?: {
+    likes_count: number
+    liked_by_me: boolean
+    bookmarked_by_me: boolean
+    enrolled_count: number
+    instructor_avatar?: string | null
   }
   currentUserId?: number
 }>()
@@ -386,6 +403,236 @@ const watchedMilestonePercent = computed(() => {
   return Math.min(100, Math.round((watched / dur) * 100))
 })
 
+// ─── YouTube-Style Action Bar & Custom Lesson Thumbnail State ───
+const localLikesCount = ref(props.lessonEngagement?.likes_count ?? 0)
+const localLikedByMe = ref(Boolean(props.lessonEngagement?.liked_by_me))
+const localBookmarkedByMe = ref(Boolean(props.lessonEngagement?.bookmarked_by_me))
+const isTogglingLike = ref(false)
+const isTogglingBookmark = ref(false)
+const showMoreActionsMenu = ref(false)
+const hasStartedVideoOnce = ref(false)
+
+const localLessonThumbnail = ref<string | null>(props.currentLesson?.thumbnail || null)
+const showThumbnailModal = ref(false)
+const thumbnailInputMode = ref<'upload' | 'url'>('upload')
+const thumbnailUrlInput = ref('')
+const thumbnailPreviewData = ref<string | null>(null)
+const isSavingThumbnail = ref(false)
+const thumbnailError = ref<string | null>(null)
+const thumbnailFileInputRef = ref<HTMLInputElement | null>(null)
+
+const activePosterUrl = computed(() => localLessonThumbnail.value || props.course.thumbnail || null)
+
+const instructorInitials = computed(() => {
+  const name = (isKm.value ? (props.teacherNameKh || teacherDisplay.value) : teacherDisplay.value) || 'SP'
+  const parts = name.trim().split(/\s+/)
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+  return name.slice(0, 2).toUpperCase()
+})
+
+watch(() => props.lessonEngagement, (next) => {
+  if (!next) return
+  localLikesCount.value = next.likes_count ?? 0
+  localLikedByMe.value = Boolean(next.liked_by_me)
+  localBookmarkedByMe.value = Boolean(next.bookmarked_by_me)
+})
+
+const triggerQuickToast = (msg: string, type: 'success' | 'warning' | 'error' = 'success') => {
+  toastType.value = type
+  toastMessage.value = msg
+  showToast.value = true
+  setTimeout(() => { showToast.value = false }, 3200)
+}
+
+const toggleLessonLike = async () => {
+  if (!props.currentLesson?.id || isTogglingLike.value) return
+  const prevLiked = localLikedByMe.value
+  const prevCount = localLikesCount.value
+  localLikedByMe.value = !prevLiked
+  localLikesCount.value = Math.max(0, prevCount + (prevLiked ? -1 : 1))
+  isTogglingLike.value = true
+
+  try {
+    const res = await fetch(`/student/lessons/${props.currentLesson.id}/like`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({}),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    if (data.ok) {
+      localLikedByMe.value = Boolean(data.liked)
+      localLikesCount.value = Number(data.likes_count ?? localLikesCount.value)
+    }
+  } catch {
+    localLikedByMe.value = prevLiked
+    localLikesCount.value = prevCount
+  } finally {
+    isTogglingLike.value = false
+  }
+}
+
+const toggleLessonBookmark = async () => {
+  if (!props.currentLesson?.id || isTogglingBookmark.value) return
+  const prev = localBookmarkedByMe.value
+  localBookmarkedByMe.value = !prev
+  isTogglingBookmark.value = true
+
+  try {
+    const res = await fetch(`/student/lessons/${props.currentLesson.id}/bookmark`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({}),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    if (data.ok) {
+      localBookmarkedByMe.value = Boolean(data.bookmarked)
+      triggerQuickToast(
+        localBookmarkedByMe.value
+          ? (isKm.value ? 'បានរក្សាទុកមេរៀននេះ!' : 'Lesson saved to bookmarks!')
+          : (isKm.value ? 'បានដកចេញពីបញ្ជីរក្សាទុក' : 'Removed from bookmarks')
+      )
+    }
+  } catch {
+    localBookmarkedByMe.value = prev
+  } finally {
+    isTogglingBookmark.value = false
+  }
+}
+
+const shareCurrentLesson = async () => {
+  if (typeof window === 'undefined') return
+  const url = window.location.href
+  const title = isKm.value ? (props.currentLesson?.kh_title || props.currentLesson?.title || '') : (props.currentLesson?.title || '')
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, url })
+      return
+    }
+    await navigator.clipboard.writeText(url)
+    triggerQuickToast(isKm.value ? 'បានចម្លងតំណមេរៀនរួចរាល់!' : 'Lesson link copied!')
+  } catch {
+    triggerQuickToast(isKm.value ? 'បានចម្លងតំណមេរៀន!' : 'Link copied!')
+  }
+}
+
+const openThumbnailModal = () => {
+  thumbnailError.value = null
+  thumbnailPreviewData.value = localLessonThumbnail.value
+  thumbnailUrlInput.value = localLessonThumbnail.value && !localLessonThumbnail.value.startsWith('data:')
+    ? localLessonThumbnail.value
+    : ''
+  showThumbnailModal.value = true
+}
+
+const compressImageFileToDataUri = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Failed to read image file'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Invalid image'))
+      img.onload = () => {
+        const maxW = 1280
+        const maxH = 720
+        let { width, height } = img
+        const ratio = Math.min(maxW / width, maxH / height, 1)
+        width = Math.round(width * ratio)
+        height = Math.round(height * ratio)
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('Canvas unavailable'))
+        ctx.drawImage(img, 0, 0, width, height)
+        resolve(canvas.toDataURL('image/jpeg', 0.84))
+      }
+      img.src = String(reader.result || '')
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+const handleThumbnailFileChange = async (e: Event) => {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  thumbnailError.value = null
+  if (!file.type.startsWith('image/')) {
+    thumbnailError.value = isKm.value ? 'សូមជ្រើសរើសឯកសាររូបភាព (JPG, PNG, WEBP)។' : 'Please select an image file (JPG, PNG, WEBP).'
+    return
+  }
+  try {
+    thumbnailPreviewData.value = await compressImageFileToDataUri(file)
+  } catch {
+    thumbnailError.value = isKm.value ? 'មិនអាចអានរូបភាពនេះបានទេ។' : 'Could not process this image.'
+  }
+}
+
+const saveLessonThumbnail = async (remove = false) => {
+  if (!props.currentLesson?.id || isSavingThumbnail.value) return
+  thumbnailError.value = null
+  const bodyPayload: Record<string, any> = {}
+
+  if (remove) {
+    bodyPayload.remove = true
+  } else if (thumbnailInputMode.value === 'url') {
+    const u = thumbnailUrlInput.value.trim()
+    if (!u || (!u.startsWith('http://') && !u.startsWith('https://'))) {
+      thumbnailError.value = isKm.value ? 'សូមបញ្ចូលតំណរូបភាព https:// ត្រឹមត្រូវ។' : 'Please enter a valid https:// image URL.'
+      return
+    }
+    bodyPayload.thumbnail_url = u
+  } else {
+    if (!thumbnailPreviewData.value) {
+      thumbnailError.value = isKm.value ? 'សូមជ្រើសរើសរូបភាពជាមុនសិន។' : 'Please select an image first.'
+      return
+    }
+    if (thumbnailPreviewData.value.startsWith('data:image/')) {
+      bodyPayload.thumbnail_data = thumbnailPreviewData.value
+    } else {
+      bodyPayload.thumbnail_url = thumbnailPreviewData.value
+    }
+  }
+
+  isSavingThumbnail.value = true
+  try {
+    const res = await fetch(`/student/lessons/${props.currentLesson.id}/thumbnail`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(bodyPayload),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Failed to save thumbnail')
+    }
+    localLessonThumbnail.value = data.thumbnail || null
+    showThumbnailModal.value = false
+    triggerQuickToast(
+      remove
+        ? (isKm.value ? 'បានត្រឡប់ទៅរូបភាពដើមវិញ!' : 'Thumbnail reset to default!')
+        : (isKm.value ? 'បានរក្សាទុករូបភាព Thumbnail ដោយជោគជ័យ!' : 'Lesson thumbnail updated!')
+    )
+  } catch (err: any) {
+    thumbnailError.value = err?.message || (isKm.value ? 'រក្សាទុកមិនបានជោគជ័យទេ។' : 'Could not save thumbnail.')
+  } finally {
+    isSavingThumbnail.value = false
+  }
+}
+
 // YouTube-style Hover to Play Preview State
 const isHoveringVideo = ref(false)
 const isPreviewMode = ref(false)
@@ -504,6 +751,8 @@ watch(() => props.currentLesson, (newLesson) => {
     isPreviewMode.value = false
     videoPlaybackError.value = false
     fallbackVideoIndex.value = -1
+    hasStartedVideoOnce.value = false
+    localLessonThumbnail.value = newLesson.thumbnail || null
 
     // Auto expand the chapter containing this lesson
     localChapters.value.forEach(c => {
@@ -781,6 +1030,7 @@ const startPlaybackSimulation = () => {
 
 const togglePlayPause = () => {
   if (!isVideoPlaying.value) {
+    hasStartedVideoOnce.value = true
     isVideoPlaying.value = true
     isLockedPlay.value = true
     isPreviewMode.value = false
@@ -1927,7 +2177,7 @@ onUnmounted(() => {
               <video
                 ref="html5VideoRef"
                 :src="activeMp4Url"
-                :poster="course.thumbnail || undefined"
+                :poster="activePosterUrl || undefined"
                 class="w-full h-full object-cover cursor-pointer"
                 playsinline
                 preload="metadata"
@@ -1936,15 +2186,23 @@ onUnmounted(() => {
                 @loadedmetadata="handleVideoLoadedMetadata"
                 @progress="updateBufferedRange"
                 @waiting="isBuffering = true"
-                @playing="isBuffering = false; isVideoPlaying = true; revealControlsTemporarily()"
+                @playing="isBuffering = false; hasStartedVideoOnce = true; isVideoPlaying = true; revealControlsTemporarily()"
                 @canplay="isBuffering = false"
-                @play="isVideoPlaying = true; revealControlsTemporarily()"
+                @play="hasStartedVideoOnce = true; isVideoPlaying = true; revealControlsTemporarily()"
                 @pause="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
                 @seeked="saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
                 @ended="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(currentDuration)"
                 @timeupdate="handleHtml5TimeUpdate"
                 @error="handleVideoError"
               ></video>
+
+              <!-- Crisp Custom Thumbnail Poster Overlay (Before First Play) -->
+              <img
+                v-if="!hasStartedVideoOnce && activePosterUrl"
+                :src="activePosterUrl"
+                :alt="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
+                class="absolute inset-0 w-full h-full object-cover z-10 pointer-events-none"
+              />
 
               <!-- Subtle Buffering Spinner -->
               <div
@@ -2224,9 +2482,300 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <!-- 2b. YOUTUBE-STYLE ACTION BAR (Instructor + Thumbnail + Like + Share + Ask AI + Bookmark + More) -->
+          <div
+            v-if="videoProvider !== 'none'"
+            class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] px-4 sm:px-5 py-3 shadow-[0_2px_14px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3"
+          >
+            <!-- Left: Instructor Channel Identity + Add Thumbnail Pill -->
+            <div class="flex items-center gap-3 min-w-0">
+              <img
+                v-if="lessonEngagement?.instructor_avatar"
+                :src="lessonEngagement.instructor_avatar"
+                :alt="isKm ? (teacherNameKh || teacherDisplay) : teacherDisplay"
+                class="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-100 dark:ring-indigo-900/50 shrink-0"
+              />
+              <span
+                v-else
+                class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
+              >
+                {{ instructorInitials }}
+              </span>
+
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {{ isKm ? (teacherNameKh || teacherDisplay) : teacherDisplay }}
+                </p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
+                  {{ (lessonEngagement?.enrolled_count ?? 0) > 0
+                    ? (isKm ? `និស្សិត ${lessonEngagement?.enrolled_count} នាក់` : `${lessonEngagement?.enrolled_count} students`)
+                    : (isKm ? 'គ្រូបង្រៀនវគ្គសិក្សា' : 'Course Instructor') }}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                @click="openThumbnailModal"
+                class="ml-1 h-9 px-3.5 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/80 dark:border-[#34373a] hover:border-indigo-200 dark:hover:border-indigo-700/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
+              >
+                <ImagePlus class="w-3.5 h-3.5 text-indigo-500" />
+                <span>{{ isKm ? 'ដាក់ Thumbnail' : 'Thumbnail' }}</span>
+              </button>
+            </div>
+
+            <!-- Right: YouTube-Style Pill Action Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <!-- Like Button with DB Counter -->
+              <button
+                type="button"
+                @click="toggleLessonLike"
+                :disabled="isTogglingLike"
+                :aria-pressed="localLikedByMe ? 'true' : 'false'"
+                :class="localLikedByMe
+                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50'
+                  : 'bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
+                class="h-9 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer tabular-nums"
+              >
+                <ThumbsUp class="w-3.5 h-3.5 transition-transform" :class="localLikedByMe ? 'fill-indigo-600 dark:fill-indigo-400 scale-110' : ''" />
+                <span>{{ localLikesCount }}</span>
+              </button>
+
+              <!-- Share Button -->
+              <button
+                type="button"
+                @click="shareCurrentLesson"
+                :title="isKm ? 'ចែករំលែកមេរៀន' : 'Share lesson'"
+                class="h-9 px-3 sm:px-3.5 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              >
+                <Share2 class="w-3.5 h-3.5" />
+                <span class="hidden sm:inline">{{ isKm ? 'ចែករំលែក' : 'Share' }}</span>
+              </button>
+
+              <!-- Ask AI Button -->
+              <button
+                type="button"
+                @click="openAiAssistant()"
+                :title="isKm ? 'សួរ AI Tutor អំពីវីដេអូនេះ' : 'Ask AI Tutor'"
+                class="h-9 w-9 sm:w-auto sm:px-3.5 rounded-full bg-indigo-50/90 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/40 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              >
+                <Sparkles class="w-3.5 h-3.5" />
+                <span class="hidden md:inline">{{ isKm ? 'សួរ AI' : 'Ask AI' }}</span>
+              </button>
+
+              <!-- Bookmark / Save Button -->
+              <button
+                type="button"
+                @click="toggleLessonBookmark"
+                :disabled="isTogglingBookmark"
+                :aria-pressed="localBookmarkedByMe ? 'true' : 'false'"
+                :title="localBookmarkedByMe ? (isKm ? 'បានរក្សាទុក' : 'Saved') : (isKm ? 'រក្សាទុកមេរៀន' : 'Save lesson')"
+                :class="localBookmarkedByMe
+                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50'
+                  : 'bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
+                class="h-9 w-9 rounded-full border inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+              >
+                <Bookmark class="w-3.5 h-3.5" :class="localBookmarkedByMe ? 'fill-indigo-600 dark:fill-indigo-400' : ''" />
+              </button>
+
+              <!-- More Actions Popover -->
+              <div class="relative">
+                <button
+                  type="button"
+                  @click.stop="showMoreActionsMenu = !showMoreActionsMenu"
+                  :aria-label="isKm ? 'មុខងារបន្ថែម' : 'More actions'"
+                  class="h-9 w-9 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                >
+                  <MoreHorizontal class="w-4 h-4" />
+                </button>
+
+                <transition
+                  enter-active-class="transition duration-150 ease-out"
+                  enter-from-class="opacity-0 translate-y-1 scale-95"
+                  enter-to-class="opacity-100 translate-y-0 scale-100"
+                  leave-active-class="transition duration-100 ease-in"
+                  leave-from-class="opacity-100 translate-y-0 scale-100"
+                  leave-to-class="opacity-0 translate-y-1 scale-95"
+                >
+                  <div
+                    v-if="showMoreActionsMenu"
+                    class="absolute right-0 top-11 w-52 py-1.5 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] shadow-xl z-40"
+                  >
+                    <button
+                      type="button"
+                      @click="showMoreActionsMenu = false; jumpToNoteAtCurrentTime()"
+                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2 cursor-pointer"
+                    >
+                      <BookmarkPlus class="w-3.5 h-3.5 text-indigo-500" />
+                      <span>{{ isKm ? 'កត់ត្រានៅនាទីបច្ចុប្បន្ន' : 'Note at current time' }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click="showMoreActionsMenu = false; activeTab = 'resources'; scrollToLessonContent()"
+                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2 cursor-pointer"
+                    >
+                      <FileText class="w-3.5 h-3.5 text-emerald-500" />
+                      <span>{{ isKm ? 'ឯកសារសិក្សា' : 'Study Materials' }}</span>
+                    </button>
+                    <Link
+                      :href="`/student/courses/${course.id}/overview`"
+                      prefetch="hover"
+                      cache-for="3m"
+                      @click="showMoreActionsMenu = false"
+                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2"
+                    >
+                      <BookOpen class="w-3.5 h-3.5 text-violet-500" />
+                      <span>{{ isKm ? 'ព័ត៌មានវគ្គសិក្សា' : 'Course Overview' }}</span>
+                    </Link>
+                  </div>
+                </transition>
+              </div>
+            </div>
+          </div>
+
+          <!-- THUMBNAIL UPLOAD / URL MODAL -->
+          <transition
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
+            leave-active-class="transition duration-150 ease-in"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+          >
+            <div
+              v-if="showThumbnailModal"
+              class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+              @click.self="showThumbnailModal = false"
+            >
+              <div class="w-full max-w-lg rounded-[24px] bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-[#2d2f31] flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <ImagePlus class="w-4 h-4 text-indigo-500" />
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                      {{ isKm ? 'បន្ថែម ឬប្តូររូបភាព Thumbnail វីដេអូ' : 'Add or Change Video Thumbnail' }}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    @click="showThumbnailModal = false"
+                    class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-[#282a2c] text-slate-500 flex items-center justify-center cursor-pointer"
+                  >
+                    <X class="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div class="p-5 space-y-4">
+                  <!-- Mode Switcher -->
+                  <div class="flex items-center gap-2 p-1 rounded-full bg-slate-100 dark:bg-[#151618]">
+                    <button
+                      type="button"
+                      @click="thumbnailInputMode = 'upload'"
+                      :class="thumbnailInputMode === 'upload'
+                        ? 'bg-white dark:bg-[#282a2c] text-indigo-600 dark:text-indigo-300 font-bold shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 font-medium'"
+                      class="flex-1 py-2 rounded-full text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Upload class="w-3.5 h-3.5" />
+                      <span>{{ isKm ? 'បញ្ចូលពីម៉ាស៊ីន' : 'Upload Image' }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click="thumbnailInputMode = 'url'"
+                      :class="thumbnailInputMode === 'url'
+                        ? 'bg-white dark:bg-[#282a2c] text-indigo-600 dark:text-indigo-300 font-bold shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 font-medium'"
+                      class="flex-1 py-2 rounded-full text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Link2 class="w-3.5 h-3.5" />
+                      <span>{{ isKm ? 'បិទភ្ជាប់តំណ URL' : 'Image URL' }}</span>
+                    </button>
+                  </div>
+
+                  <!-- Live 16:9 Preview -->
+                  <div class="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] flex items-center justify-center">
+                    <img
+                      v-if="(thumbnailInputMode === 'url' ? thumbnailUrlInput : thumbnailPreviewData) || activePosterUrl"
+                      :src="(thumbnailInputMode === 'url' ? thumbnailUrlInput : thumbnailPreviewData) || activePosterUrl || ''"
+                      alt="Thumbnail Preview"
+                      class="w-full h-full object-cover"
+                    />
+                    <div v-else class="text-center text-xs text-slate-400 space-y-1.5">
+                      <ImagePlus class="w-8 h-8 mx-auto opacity-60" />
+                      <p>{{ isKm ? 'មិនទាន់មានរូបភាព Thumbnail' : 'No thumbnail selected' }}</p>
+                    </div>
+                  </div>
+
+                  <!-- Upload Picker -->
+                  <div v-if="thumbnailInputMode === 'upload'" class="space-y-2">
+                    <input
+                      ref="thumbnailFileInputRef"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="hidden"
+                      @change="handleThumbnailFileChange"
+                    />
+                    <button
+                      type="button"
+                      @click="thumbnailFileInputRef?.click()"
+                      class="w-full py-3 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-700/60 bg-indigo-50/50 dark:bg-indigo-950/30 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Upload class="w-4 h-4" />
+                      <span>{{ isKm ? 'ជ្រើសរើសរូបភាព (JPG, PNG, WEBP)' : 'Choose Image (JPG, PNG, WEBP)' }}</span>
+                    </button>
+                  </div>
+
+                  <!-- URL Input -->
+                  <div v-else class="space-y-1.5">
+                    <input
+                      v-model="thumbnailUrlInput"
+                      type="url"
+                      :placeholder="isKm ? 'https://example.com/thumbnail.jpg' : 'https://example.com/thumbnail.jpg'"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#151618] border border-slate-200 dark:border-[#2d2f31] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
+                    />
+                  </div>
+
+                  <p v-if="thumbnailError" class="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                    {{ thumbnailError }}
+                  </p>
+                </div>
+
+                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-[#151618] border-t border-slate-100 dark:border-[#2d2f31] flex items-center justify-between gap-2">
+                  <button
+                    v-if="localLessonThumbnail"
+                    type="button"
+                    @click="saveLessonThumbnail(true)"
+                    :disabled="isSavingThumbnail"
+                    class="px-3.5 py-2 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                    <span>{{ isKm ? 'លុបរូបភាព' : 'Reset' }}</span>
+                  </button>
+                  <span v-else></span>
+
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      @click="showThumbnailModal = false"
+                      class="px-4 py-2 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#282a2c] cursor-pointer"
+                    >
+                      {{ isKm ? 'បោះបង់' : 'Cancel' }}
+                    </button>
+                    <button
+                      type="button"
+                      @click="saveLessonThumbnail(false)"
+                      :disabled="isSavingThumbnail"
+                      class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-[0_3px_12px_rgba(99,102,241,0.28)] cursor-pointer disabled:opacity-60"
+                    >
+                      {{ isSavingThumbnail ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : (isKm ? 'រក្សាទុក Thumbnail' : 'Save Thumbnail') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </transition>
+
           <!-- Soft Study Stage (When no video URL is attached) -->
           <LessonHero
-            v-else
+            v-if="videoProvider === 'none'"
             :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
             :description="currentLesson.summary || course.description"
             :lesson-type="currentLesson.type === 'lab' ? 'lab' : 'reading'"

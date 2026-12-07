@@ -556,6 +556,9 @@ Route::middleware(['auth'])->group(function () {
         // Lesson Progress & Completion API endpoints
         Route::post('/lessons/{lesson}/progress', [Student\CourseController::class, 'saveProgress'])->middleware('throttle:120,1')->name('lessons.progress');
         Route::post('/lessons/{lesson}/complete', [Student\CourseController::class, 'completeLesson'])->name('lessons.complete');
+        Route::post('/lessons/{lesson}/like', [Student\CourseController::class, 'toggleLessonLike'])->name('lessons.like');
+        Route::post('/lessons/{lesson}/bookmark', [Student\CourseController::class, 'toggleLessonBookmark'])->name('lessons.bookmark');
+        Route::post('/lessons/{lesson}/thumbnail', [Student\CourseController::class, 'updateLessonThumbnail'])->name('lessons.thumbnail');
         Route::get('/lessons/{lesson}/resources/{resource}', [Student\CourseController::class, 'downloadResource'])->name('lessons.resources.download');
         Route::post('/enrollments/{enrollment}/seen', [Student\CourseController::class, 'markEnrollmentSeen'])->name('enrollments.seen');
 

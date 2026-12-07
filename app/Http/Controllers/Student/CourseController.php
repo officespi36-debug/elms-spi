@@ -1282,6 +1282,36 @@ class CourseController extends Controller
             }
         }
 
+        // 7b. Lesson Engagement (YouTube-style likes, bookmarks, enrolled count, instructor avatar)
+        $lessonEngagement = [
+            'likes_count'       => 0,
+            'liked_by_me'       => false,
+            'bookmarked_by_me'  => false,
+            'enrolled_count'    => 0,
+            'instructor_avatar' => $course->teacher?->avatar_url ?: null,
+        ];
+        try {
+            $lessonEngagement['enrolled_count'] = (int) Enrollment::where('course_id', $course->id)
+                ->whereIn('status', ['active', 'completed'])
+                ->count();
+            if (Schema::hasTable('lesson_likes')) {
+                $lessonEngagement['likes_count'] = (int) DB::table('lesson_likes')
+                    ->where('lesson_id', $lesson->id)
+                    ->count();
+                $lessonEngagement['liked_by_me'] = DB::table('lesson_likes')
+                    ->where('lesson_id', $lesson->id)
+                    ->where('user_id', $user->id)
+                    ->exists();
+            }
+            if (Schema::hasTable('lesson_bookmarks')) {
+                $lessonEngagement['bookmarked_by_me'] = DB::table('lesson_bookmarks')
+                    ->where('lesson_id', $lesson->id)
+                    ->where('user_id', $user->id)
+                    ->exists();
+            }
+        } catch (\Throwable $e) {
+        }
+
         return Inertia::render('Student/MyCourses/CurrentCourse', [
             'course'                => $curriculum['course'],
             'currentLesson'         => $lessonItem,
@@ -1299,7 +1329,147 @@ class CourseController extends Controller
             'discussionCounts'      => $discussionCounts,
             'courseTeacherId'       => $course->teacher_id,
             'completionAction'      => $completionAction,
+            'lessonEngagement'      => $lessonEngagement,
             'currentUserId'         => $user->id,
+        ]);
+    }
+
+    /**
+     * Toggle a student's like on a lesson (YouTube-style reaction).
+     */
+    public function toggleLessonLike(Request $request, Lesson $lesson)
+    {
+        $user = $request->user();
+        if (!Schema::hasTable('lesson_likes')) {
+            return response()->json(['ok' => false, 'error' => 'Reactions table unavailable'], 503);
+        }
+
+        $exists = DB::table('lesson_likes')
+            ->where('user_id', $user->id)
+            ->where('lesson_id', $lesson->id)
+            ->exists();
+
+        if ($exists) {
+            DB::table('lesson_likes')
+                ->where('user_id', $user->id)
+                ->where('lesson_id', $lesson->id)
+                ->delete();
+            $liked = false;
+        } else {
+            DB::table('lesson_likes')->insert([
+                'user_id'    => $user->id,
+                'lesson_id'  => $lesson->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $liked = true;
+        }
+
+        $count = (int) DB::table('lesson_likes')->where('lesson_id', $lesson->id)->count();
+
+        return response()->json([
+            'ok'          => true,
+            'liked'       => $liked,
+            'likes_count' => $count,
+        ]);
+    }
+
+    /**
+     * Toggle a student's bookmark/save on a lesson.
+     */
+    public function toggleLessonBookmark(Request $request, Lesson $lesson)
+    {
+        $user = $request->user();
+        if (!Schema::hasTable('lesson_bookmarks')) {
+            return response()->json(['ok' => false, 'error' => 'Bookmarks table unavailable'], 503);
+        }
+
+        $exists = DB::table('lesson_bookmarks')
+            ->where('user_id', $user->id)
+            ->where('lesson_id', $lesson->id)
+            ->exists();
+
+        if ($exists) {
+            DB::table('lesson_bookmarks')
+                ->where('user_id', $user->id)
+                ->where('lesson_id', $lesson->id)
+                ->delete();
+            $bookmarked = false;
+        } else {
+            DB::table('lesson_bookmarks')->insert([
+                'user_id'    => $user->id,
+                'lesson_id'  => $lesson->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $bookmarked = true;
+        }
+
+        return response()->json([
+            'ok'         => true,
+            'bookmarked' => $bookmarked,
+        ]);
+    }
+
+    /**
+     * Upload or set a custom Thumbnail image for a lesson video (persisted in DB).
+     */
+    public function updateLessonThumbnail(Request $request, Lesson $lesson, StudentLearningService $learningService)
+    {
+        $user = $request->user();
+        $course = $lesson->course ?: Course::find($lesson->course_id);
+        if (!$course) {
+            return response()->json(['ok' => false, 'error' => 'Course not found'], 404);
+        }
+
+        // Allow enrolled students, course teacher, or admins
+        $isAllowed = in_array($user->role, ['admin', 'super_admin', 'teacher'], true)
+            || (int) $course->teacher_id === (int) $user->id
+            || Enrollment::where('student_id', $user->id)->where('course_id', $course->id)->exists();
+
+        if (!$isAllowed) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 403);
+        }
+
+        $thumbnailValue = null;
+
+        if ($request->boolean('remove')) {
+            $thumbnailValue = null;
+        } elseif ($request->hasFile('thumbnail_file')) {
+            $request->validate([
+                'thumbnail_file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            ]);
+            $file = $request->file('thumbnail_file');
+            $mime = $file->getMimeType() ?: 'image/jpeg';
+            $raw = file_get_contents($file->getRealPath());
+            $thumbnailValue = 'data:' . $mime . ';base64,' . base64_encode($raw);
+        } elseif ($request->filled('thumbnail_data')) {
+            $dataUri = trim((string) $request->input('thumbnail_data'));
+            if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+\/=]+$/', $dataUri)) {
+                return response()->json(['ok' => false, 'error' => 'Invalid image data format.'], 422);
+            }
+            if (strlen($dataUri) > 2_500_000) {
+                return response()->json(['ok' => false, 'error' => 'Image is too large after compression.'], 422);
+            }
+            $thumbnailValue = $dataUri;
+        } elseif ($request->filled('thumbnail_url')) {
+            $request->validate([
+                'thumbnail_url' => ['required', 'url', 'max:1000'],
+            ]);
+            $thumbnailValue = trim((string) $request->input('thumbnail_url'));
+        } else {
+            return response()->json(['ok' => false, 'error' => 'Please choose an image or enter an image URL.'], 422);
+        }
+
+        $lesson->thumbnail = $thumbnailValue;
+        $lesson->save();
+
+        // Clear curriculum caches for this user so reload shows the saved thumbnail immediately
+        $learningService->invalidateCourseCache($user->id, $course->id);
+
+        return response()->json([
+            'ok'        => true,
+            'thumbnail' => $lesson->thumbnail,
         ]);
     }
 

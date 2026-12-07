@@ -250,6 +250,7 @@ class StudentLearningService
                     'video_provider'   => $resolvedProvider,
                     'type'             => $l->type ?: 'video',
                     'video_url'        => $resolvedVideoUrl,
+                    'thumbnail'        => $l->thumbnail ?: null,
                     'file_url'         => $l->file_url,
                     'duration_seconds' => $duration,
                     'duration_formatted' => $this->formatDuration($duration),
