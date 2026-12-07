@@ -14,6 +14,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Code2,
   Download,
@@ -306,6 +307,7 @@ const hoveredChartIndex = ref<number | null>(null)
 const hoveredBreakdownKey = ref<string | null>(null)
 const hoveredHeatmapCell = ref<HeatmapCell | null>(null)
 const activityTypeFilter = ref<'all' | 'Lesson' | 'Quiz' | 'Practice'>('all')
+const showAllActivities = ref(false)
 
 watch(() => props.filters, (f) => {
   if (!f) return
@@ -415,10 +417,10 @@ const chartSvgPoints = computed<ChartPoint[]>(() => {
   if (!pts || pts.length === 0) return []
   const width = 520
   const height = 160
-  const paddingX = 16
-  const paddingY = 18
+  const paddingX = 12
+  const paddingY = 12
   const usableW = width - paddingX * 2
-  const usableH = height - paddingY * 2
+  const usableH = height - paddingY * 2 // 136 -> bottom (0h) sits exactly at y = 148
 
   const maxH = maxAxisHours.value
   const stepX = pts.length === 1 ? 0 : usableW / (pts.length - 1)
@@ -435,7 +437,7 @@ const chartSvgPath = computed<string>(() => {
   const pts = chartSvgPoints.value
   if (!pts || pts.length === 0) return ''
   if (pts.length === 1) {
-    return `M 16,${pts[0].y} L 504,${pts[0].y}`
+    return `M 12,${pts[0].y} L 508,${pts[0].y}`
   }
   let path = `M ${pts[0].x},${pts[0].y}`
   for (let i = 0; i < pts.length - 1; i++) {
@@ -452,7 +454,7 @@ const chartSvgAreaPath = computed<string>(() => {
   if (!pts || pts.length === 0) return ''
   const baseLine = 148
   if (pts.length === 1) {
-    return `M 16,${pts[0].y} L 504,${pts[0].y} L 504,${baseLine} L 16,${baseLine} Z`
+    return `M 12,${pts[0].y} L 508,${pts[0].y} L 508,${baseLine} L 12,${baseLine} Z`
   }
   return `${chartSvgPath.value} L ${pts[pts.length - 1].x},${baseLine} L ${pts[0].x},${baseLine} Z`
 })
@@ -497,6 +499,11 @@ const quizActivityItem = computed(() => {
 const filteredActivities = computed(() => {
   if (activityTypeFilter.value === 'all') return recentActivities.value
   return recentActivities.value.filter(a => a.type === activityTypeFilter.value)
+})
+
+const visibleActivities = computed(() => {
+  if (showAllActivities.value) return filteredActivities.value
+  return filteredActivities.value.slice(0, 6)
 })
 
 const activityTypeCounts = computed(() => ({
@@ -633,21 +640,24 @@ const printReport = () => {
             <label for="course-filter-select" class="sr-only">
               {{ isKhmer ? 'ជ្រើសរើសវគ្គសិក្សា' : 'Filter by course' }}
             </label>
-            <select
-              id="course-filter-select"
-              :value="selectedCourseId"
-              @change="handleCourseFilterChange"
-              class="min-w-[200px] max-w-xs px-3.5 py-1.5 rounded-full bg-slate-50 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all cursor-pointer"
-            >
-              <option value="all">{{ isKhmer ? 'គ្រប់វគ្គសិក្សាទាំងអស់' : 'All Enrolled Courses' }}</option>
-              <option
-                v-for="c in courseOptions"
-                :key="c.id"
-                :value="String(c.id)"
+            <div class="relative min-w-[210px] max-w-xs">
+              <select
+                id="course-filter-select"
+                :value="selectedCourseId"
+                @change="handleCourseFilterChange"
+                class="w-full appearance-none pl-3.5 pr-9 py-1.5 rounded-full bg-slate-50 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] hover:border-indigo-300 dark:hover:border-indigo-700/60 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all cursor-pointer"
               >
-                {{ isKhmer && c.title_kh ? c.title_kh : c.title }}
-              </option>
-            </select>
+                <option value="all">{{ isKhmer ? 'គ្រប់វគ្គសិក្សាទាំងអស់' : 'All Enrolled Courses' }}</option>
+                <option
+                  v-for="c in courseOptions"
+                  :key="c.id"
+                  :value="String(c.id)"
+                >
+                  {{ isKhmer && c.title_kh ? c.title_kh : c.title }}
+                </option>
+              </select>
+              <ChevronDown class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
 
           <!-- Date Range Pills -->
@@ -810,67 +820,67 @@ const printReport = () => {
                 </div>
 
                 <div class="ml-9 h-full relative flex flex-col">
-                  <div class="absolute inset-x-0 top-1 bottom-6 flex flex-col justify-between pointer-events-none">
-                    <div v-for="n in 5" :key="n" class="w-full border-b border-dashed border-slate-200/80 dark:border-[#2d2f31]"></div>
-                  </div>
+                  <div class="relative flex-1" @mouseleave="hoveredChartIndex = null">
+                    <div class="absolute inset-x-0 top-[7.5%] bottom-[7.5%] flex flex-col justify-between pointer-events-none">
+                      <div v-for="n in 5" :key="n" class="w-full border-b border-dashed border-slate-200/80 dark:border-[#2d2f31]"></div>
+                    </div>
 
-                  <svg
-                    role="img"
-                    :aria-label="chartAriaLabel"
-                    class="w-full flex-1 overflow-visible"
-                    viewBox="0 0 520 160"
-                    preserveAspectRatio="none"
-                    @mouseleave="hoveredChartIndex = null"
-                  >
-                    <defs>
-                      <linearGradient id="learningTimeAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#6366f1" stop-opacity="0.32" />
-                        <stop offset="100%" stop-color="#6366f1" stop-opacity="0.0" />
-                      </linearGradient>
-                      <linearGradient id="learningTimeStrokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#6366f1" />
-                        <stop offset="100%" stop-color="#8b5cf6" />
-                      </linearGradient>
-                    </defs>
+                    <svg
+                      role="img"
+                      :aria-label="chartAriaLabel"
+                      class="w-full h-full overflow-visible"
+                      viewBox="0 0 520 160"
+                      preserveAspectRatio="none"
+                    >
+                      <defs>
+                        <linearGradient id="learningTimeAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28" />
+                          <stop offset="100%" stop-color="#6366f1" stop-opacity="0.0" />
+                        </linearGradient>
+                        <linearGradient id="learningTimeStrokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stop-color="#6366f1" />
+                          <stop offset="100%" stop-color="#8b5cf6" />
+                        </linearGradient>
+                      </defs>
 
-                    <path :d="chartSvgAreaPath" fill="url(#learningTimeAreaGrad)" />
-                    <path
-                      :d="chartSvgPath"
-                      fill="none"
-                      stroke="url(#learningTimeStrokeGrad)"
-                      stroke-width="2.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
+                      <path :d="chartSvgAreaPath" fill="url(#learningTimeAreaGrad)" />
+                      <path
+                        :d="chartSvgPath"
+                        fill="none"
+                        stroke="url(#learningTimeStrokeGrad)"
+                        stroke-width="2.5"
+                        vector-effect="non-scaling-stroke"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
 
-                    <line
+                    <!-- Crisp Non-Stretched Crosshair & Circular Dots Overlay -->
+                    <div
                       v-if="hoveredChartPoint"
-                      :x1="hoveredChartPoint.x"
-                      :x2="hoveredChartPoint.x"
-                      y1="14"
-                      y2="148"
-                      stroke="#818cf8"
-                      stroke-width="1.2"
-                      stroke-dasharray="4 3"
-                      opacity="0.7"
-                    />
+                      class="absolute top-[7.5%] bottom-[7.5%] w-px border-l border-dashed border-indigo-400/70 pointer-events-none transition-all duration-75"
+                      :style="{ left: `${(hoveredChartPoint.x / 520) * 100}%` }"
+                    ></div>
 
-                    <g
+                    <button
                       v-for="(pt, idx) in chartSvgPoints"
                       :key="idx"
-                      class="cursor-pointer"
+                      type="button"
                       @mouseenter="hoveredChartIndex = idx"
+                      @focus="hoveredChartIndex = idx"
+                      :aria-label="`${pt.label}: ${pt.duration}`"
+                      class="absolute inset-y-0 -translate-x-1/2 w-7 bg-transparent cursor-pointer focus:outline-none group/pt"
+                      :style="{ left: `${(pt.x / 520) * 100}%` }"
                     >
-                      <rect :x="pt.x - 18" y="0" width="36" height="160" fill="transparent" />
-                      <circle v-if="hoveredChartIndex === idx" :cx="pt.x" :cy="pt.y" r="9" fill="#6366f1" opacity="0.2" />
-                      <circle
-                        :cx="pt.x"
-                        :cy="pt.y"
-                        :r="hoveredChartIndex === idx ? 5.5 : 3.5"
-                        class="fill-white dark:fill-[#1e1f20] stroke-indigo-500 stroke-2 transition-all duration-150"
-                      />
-                    </g>
-                  </svg>
+                      <span
+                        class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150"
+                        :class="hoveredChartIndex === idx
+                          ? 'w-3.5 h-3.5 bg-indigo-500 ring-4 ring-indigo-500/20 shadow-sm'
+                          : 'w-2.5 h-2.5 bg-white dark:bg-[#1e1f20] border-2 border-indigo-500'"
+                        :style="{ top: `${(pt.y / 160) * 100}%` }"
+                      ></span>
+                    </button>
+                  </div>
 
                   <div class="w-full flex justify-between text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums pt-1.5">
                     <span v-for="(lbl, idx) in xAxisLabels" :key="idx" class="truncate">{{ lbl }}</span>
@@ -1202,7 +1212,7 @@ const printReport = () => {
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-[#2d2f31]/70">
                   <tr
-                    v-for="item in filteredActivities"
+                    v-for="item in visibleActivities"
                     :key="item.id"
                     class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group"
                   >
@@ -1284,11 +1294,25 @@ const printReport = () => {
                   </tr>
                 </tbody>
               </table>
+
+              <div v-if="filteredActivities.length > 6" class="pt-3 text-center border-t border-slate-100 dark:border-[#2d2f31]">
+                <button
+                  type="button"
+                  @click="showAllActivities = !showAllActivities"
+                  class="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                >
+                  <span>
+                    {{ showAllActivities
+                      ? (isKhmer ? 'បង្ហាញតិចជាងមុន' : 'Show less')
+                      : (isKhmer ? `បង្ហាញទាំងអស់ (${filteredActivities.length})` : `Show all (${filteredActivities.length})`) }}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
           <!-- RIGHT 4/12: Learning Streak & Recent Achievements -->
-          <div class="lg:col-span-4 space-y-6">
+          <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24 self-start">
             <!-- Learning Streak -->
             <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
               <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
