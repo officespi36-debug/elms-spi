@@ -313,6 +313,20 @@ class CourseController extends Controller
             'coming_soon' => $comingSoonCount,
         ];
 
+        $totalLessonsDone = (int) $allCoursesList->sum('completedLessons');
+        $totalLessonsAll = (int) $allCoursesList->sum('totalLessons');
+        $overallProgress = $allCoursesList->isNotEmpty()
+            ? (int) round((float) $allCoursesList->avg('progress'))
+            : 0;
+        $certificatesCount = (int) $allCoursesList->where('has_certificate', true)->count();
+
+        $summary = [
+            'overallProgress'   => $overallProgress,
+            'totalLessonsDone'  => $totalLessonsDone,
+            'totalLessonsAll'   => $totalLessonsAll,
+            'certificatesCount' => $certificatesCount,
+        ];
+
         // 5. Real categories from `majors` table (cached 1h) merged with any category present on enrolled courses
         $categoryOptionsMap = [];
         try {
@@ -437,6 +451,7 @@ class CourseController extends Controller
         return Inertia::render('Student/MyCourses/EnrolledCourses', [
             'enrollments'     => $paginatedItems,
             'counts'          => $counts,
+            'summary'         => $summary,
             'categories'      => $distinctCategories,
             'categoryOptions' => $categoryOptions,
             'subjectOptions'  => $subjectOptions,

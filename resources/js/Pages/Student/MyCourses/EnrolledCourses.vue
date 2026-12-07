@@ -17,6 +17,10 @@ import {
   Pause,
   CheckCircle2,
   CircleDashed,
+  ChevronDown,
+  Compass,
+  Search,
+  X,
 } from 'lucide-vue-next'
 
 const { t, currentLang } = useLanguage()
@@ -84,6 +88,12 @@ const props = defineProps<{
     not_started: number
     completed: number
     coming_soon?: number
+  }
+  summary?: {
+    overallProgress: number
+    totalLessonsDone: number
+    totalLessonsAll: number
+    certificatesCount: number
   }
   categories?: string[]
   categoryOptions?: Array<{
@@ -645,66 +655,91 @@ onUnmounted(() => {
   >
     <div class="space-y-6 pb-32 pr-0 sm:pr-6 lg:pr-14 font-['Inter','Kantumruy_Pro',sans-serif]">
 
-      <!-- 1. PAGE HEADER (Title, Subtitle & Search Bar) -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 mb-1">
-            {{ t('ការសិក្សារបស់ខ្ញុំ', 'My Learning') }}
-          </span>
-          <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            {{ t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }}
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 font-['Kantumruy_Pro',sans-serif]">
-            {{ t('ចូលប្រើវគ្គសិក្សាដែលអ្នកបានចុះឈ្មោះ តាមដានវឌ្ឍនភាព និងបន្តការសិក្សារបស់អ្នក។', 'Access your enrolled courses, track your learning progress, and continue learning.') }}
-          </p>
-        </div>
-
-        <!-- Search Box & Live DB Refresh -->
-        <div class="flex items-center gap-2.5 w-full md:w-auto">
-          <div class="relative flex-1 md:w-72">
-            <div class="relative flex items-center">
-              <span class="absolute left-3.5 text-slate-400 pointer-events-none">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </span>
-              <input
-                ref="searchInputRef"
-                v-model="searchQuery"
-                @input="onSearchInput"
-                type="text"
-                :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search courses...')"
-                class="w-full pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500/50 shadow-xs dark:shadow-inner transition-all"
-              />
-              <div class="absolute right-2.5 flex items-center gap-1">
-                <button
-                  v-if="searchQuery"
-                  @click="searchQuery = ''; triggerServerFilter()"
-                  type="button"
-                  class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-0.5 text-xs cursor-pointer"
-                  :title="t('លុបការស្វែងរក', 'Clear Search')"
-                >
-                  ✕
-                </button>
-                <kbd class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-xs" :title="t('ចុច \'/\' ដើម្បីស្វែងរក', 'Press \'/\' to search')">/</kbd>
+      <!-- 1. SOFT HERO HEADER (Title, Real DB Overall Progress, Search & Actions) -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-indigo-50/35 to-purple-50/45 dark:from-[#1e1f20] dark:via-[#1f2029] dark:to-[#1d1c27] border border-slate-200/75 dark:border-white/[0.08] p-5 sm:p-6 shadow-xs">
+        <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-indigo-200/20 dark:bg-indigo-500/10 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="space-y-1.5 min-w-0">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/70 dark:border-indigo-500/30 text-[11px] font-bold text-indigo-600 dark:text-indigo-300">
+              <BookOpen class="w-3 h-3 shrink-0" />
+              <span>{{ t('ការសិក្សារបស់ខ្ញុំ', 'My Learning') }}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-snug">
+              {{ t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }}
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-['Kantumruy_Pro',sans-serif]">
+              {{ t('ចូលប្រើវគ្គសិក្សាដែលអ្នកបានចុះឈ្មោះ តាមដានវឌ្ឍនភាព និងបន្តការសិក្សារបស់អ្នក។', 'Access your enrolled courses, track your learning progress, and continue learning.') }}
+            </p>
+            <div v-if="props.summary && counts.all > 0" class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/85 dark:bg-white/[0.06] border border-slate-200/70 dark:border-white/10 shadow-2xs">
+                <span class="text-slate-500 dark:text-slate-400 font-medium">{{ t('វឌ្ឍនភាពសរុប៖', 'Overall:') }}</span>
+                <span class="font-black text-indigo-600 dark:text-indigo-300 tabular-nums">{{ props.summary.overallProgress }}%</span>
+                <span class="w-16 h-1.5 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+                  <span
+                    class="block h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] transition-all duration-500"
+                    :style="{ width: `${props.summary.overallProgress}%` }"
+                  ></span>
+                </span>
               </div>
+              <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+                <Layers class="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <span>{{ props.summary.totalLessonsDone }} / {{ props.summary.totalLessonsAll }} {{ t('មេរៀនបានបញ្ចប់', 'lessons done') }}</span>
+              </span>
             </div>
           </div>
 
-          <button
-            @click="refreshEnrolled"
-            :disabled="isRefreshing"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold shadow-xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
-            :class="justSynced
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300'
-              : 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-800 hover:border-purple-400 text-slate-600 dark:text-slate-300 hover:text-purple-600'"
-            :title="t('ផ្ទុកទិន្នន័យថ្មីពី Database', 'Sync live data from Database')"
-          >
-            <Check v-if="justSynced && !isRefreshing" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <RefreshCw v-else class="w-3.5 h-3.5" :class="{ 'animate-spin text-purple-600': isRefreshing }" />
-            <span class="hidden sm:inline">{{ isRefreshing ? t('កំពុងផ្ទុក...', 'Syncing...') : justSynced ? t('រួចរាល់', 'Synced') : t('ផ្ទុកឡើងវិញ', 'Refresh') }}</span>
-          </button>
+          <!-- Search Box, Browse & Live DB Refresh -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+            <div class="relative flex-1 sm:w-64 lg:w-72">
+              <div class="relative flex items-center">
+                <Search class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+                <input
+                  ref="searchInputRef"
+                  v-model="searchQuery"
+                  @input="onSearchInput"
+                  type="text"
+                  :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search courses...')"
+                  class="w-full pl-10 pr-11 py-2 rounded-full bg-white/95 dark:bg-[#131314] border border-slate-200/90 dark:border-white/10 focus:border-indigo-400 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shadow-2xs transition-all"
+                />
+                <div class="absolute right-2.5 flex items-center gap-1">
+                  <button
+                    v-if="searchQuery"
+                    @click="searchQuery = ''; triggerServerFilter()"
+                    type="button"
+                    class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-0.5 cursor-pointer"
+                    :title="t('លុបការស្វែងរក', 'Clear Search')"
+                  >
+                    <X class="w-3.5 h-3.5" />
+                  </button>
+                  <kbd class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-full" :title="t('ចុច \'/\' ដើម្បីស្វែងរក', 'Press \'/\' to search')">/</kbd>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href="/student/browse"
+              prefetch="hover"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#131314] border border-slate-200/90 dark:border-white/10 hover:border-indigo-300 text-slate-700 dark:text-slate-200 hover:text-indigo-600 text-xs font-semibold shadow-2xs active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+            >
+              <Compass class="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <span class="hidden sm:inline">{{ t('ស្វែងរកវគ្គថ្មី', 'Browse') }}</span>
+            </Link>
+
+            <button
+              @click="refreshEnrolled"
+              :disabled="isRefreshing"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
+              :class="justSynced
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300'
+                : 'bg-white/95 dark:bg-[#131314] border-slate-200/90 dark:border-white/10 hover:border-indigo-300 text-slate-600 dark:text-slate-300 hover:text-indigo-600'"
+              :title="t('ផ្ទុកទិន្នន័យថ្មីពី Database', 'Sync live data from Database')"
+            >
+              <Check v-if="justSynced && !isRefreshing" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <RefreshCw v-else class="w-3.5 h-3.5" :class="{ 'animate-spin text-indigo-600': isRefreshing }" />
+              <span class="hidden sm:inline">{{ isRefreshing ? t('កំពុងផ្ទុក...', 'Syncing...') : justSynced ? t('រួចរាល់', 'Synced') : t('ផ្ទុកឡើងវិញ', 'Refresh') }}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -783,8 +818,8 @@ onUnmounted(() => {
         </button>
       </div>
 
-      <!-- 2. FILTER CONTROLS & TABS ROW -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/70 dark:border-slate-800/80 pb-4">
+      <!-- 2. SOFT UNIFIED FILTER TOOLBAR -->
+      <div class="bg-white/90 dark:bg-[#1e1f20]/90 backdrop-blur-md border border-slate-200/75 dark:border-white/[0.08] rounded-2xl p-3 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
 
         <!-- Filter Tabs (Cohesive Soft Pill Style) -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
@@ -882,16 +917,14 @@ onUnmounted(() => {
             <select
               v-model="selectedCategory"
               @change="onCategoryChange"
-              class="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-purple-500/50 cursor-pointer shadow-xs"
+              class="appearance-none bg-slate-50/80 dark:bg-[#131314] border border-slate-200/80 dark:border-white/10 hover:border-indigo-300 dark:hover:border-indigo-500/40 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-colors"
             >
               <option value="all">{{ t('គ្រប់ជំនាញ', 'All Majors') }}</option>
               <option v-for="cat in availableCategoryOptions" :key="cat.value" :value="cat.value">
                 {{ currentLang === 'km' ? (cat.label_km || cat.label_en) : cat.label_en }}
               </option>
             </select>
-            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500 text-xs">
-              ▼
-            </div>
+            <ChevronDown class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" />
           </div>
 
           <!-- Subject Filter (only when subjects exist in enrolled courses) -->
@@ -899,16 +932,14 @@ onUnmounted(() => {
             <select
               v-model="selectedSubject"
               @change="onSubjectChange"
-              class="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-purple-500/50 cursor-pointer shadow-xs"
+              class="appearance-none bg-slate-50/80 dark:bg-[#131314] border border-slate-200/80 dark:border-white/10 hover:border-indigo-300 dark:hover:border-indigo-500/40 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-colors"
             >
               <option value="all">{{ t('គ្រប់មុខវិជ្ជា', 'All Subjects') }}</option>
               <option v-for="sub in availableSubjectOptions" :key="sub.value" :value="sub.value">
                 {{ currentLang === 'km' ? (sub.label_km || sub.label_en) : sub.label_en }}
               </option>
             </select>
-            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500 text-xs">
-              ▼
-            </div>
+            <ChevronDown class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" />
           </div>
 
           <!-- Sort Filter -->
@@ -916,7 +947,7 @@ onUnmounted(() => {
             <select
               v-model="selectedSort"
               @change="onSortChange"
-              class="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-purple-500/50 cursor-pointer shadow-xs"
+              class="appearance-none bg-slate-50/80 dark:bg-[#131314] border border-slate-200/80 dark:border-white/10 hover:border-indigo-300 dark:hover:border-indigo-500/40 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer transition-colors"
             >
               <option value="newest">{{ t('តម្រៀបតាម៖ ថ្មីបំផុត', 'Sort by: Newest') }}</option>
               <option value="oldest">{{ t('តម្រៀបតាម៖ ចាស់បំផុត', 'Sort by: Oldest') }}</option>
@@ -924,9 +955,7 @@ onUnmounted(() => {
               <option value="title">{{ t('ឈ្មោះវគ្គសិក្សា (A-Z)', 'Course Name (A-Z)') }}</option>
               <option value="recent">{{ t('ចូលមើលថ្មីៗ', 'Recently Accessed') }}</option>
             </select>
-            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500 text-xs">
-              ▼
-            </div>
+            <ChevronDown class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" />
           </div>
 
           <!-- Grid / List Switcher -->
@@ -1297,6 +1326,20 @@ onUnmounted(() => {
                       {{ formatEnrollmentMeta(course) }}
                     </span>
                   </div>
+                </div>
+
+                <!-- Next Lesson Preview Strip (from real DB current_lesson) -->
+                <div
+                  v-if="course.status !== 'completed' && course.totalLessons > 0 && course.currentLesson"
+                  class="px-3 py-2 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-100/80 dark:border-indigo-800/30 flex items-center gap-2 text-[11px]"
+                >
+                  <Play class="w-3 h-3 text-indigo-600 dark:text-indigo-400 fill-current shrink-0" />
+                  <span class="font-bold text-indigo-600 dark:text-indigo-300 shrink-0">
+                    {{ t('បន្ទាប់៖', 'Next:') }}
+                  </span>
+                  <span class="text-slate-700 dark:text-slate-200 truncate font-medium">
+                    {{ currentLang === 'km' ? (course.currentLessonKh || course.currentLesson) : course.currentLesson }}
+                  </span>
                 </div>
 
                 <!-- Progress Bar & Percentage -->
