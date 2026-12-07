@@ -3759,17 +3759,21 @@ onUnmounted(() => {
 
       </div>
 
-      <!-- 4. Glassmorphic Sticky Bottom Action Bar (appears past 60% scroll or on short pages) -->
+      <!-- 4. Floating Glass Lesson Dock (auto-hides when inline bottom bar is visible) -->
       <StickyActionBar
         :visible="showStickyBar"
         :has-previous="!!previousLessonItem"
-        :reading-percent="readingPercent"
+        :has-next="!!nextLessonItem"
+        :lesson-title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
+        :has-video="videoProvider !== 'none'"
+        :reading-percent="videoProvider !== 'none' ? watchedMilestonePercent : readingPercent"
         :is-completing="isCompleting"
         :is-eligible="isEligibleToComplete"
         :is-completed="isLessonCompletedLocally"
         :action-label="smartActionLabel"
         :just-completed="justCompleted"
         @previous="handlePreviousNav"
+        @prefetch-previous="prefetchLessonById(previousLessonItem?.id)"
         @action="handleSmartAction"
       />
 

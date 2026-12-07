@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronLeft, CheckCircle2, Sparkles } from 'lucide-vue-next'
+import { ArrowRight, BookOpen, CheckCircle2, ChevronLeft, GraduationCap, PlayCircle, Sparkles } from 'lucide-vue-next'
 import { useLanguage } from '@/Services/i18n'
 
-defineProps<{
+const props = defineProps<{
   visible: boolean
   hasPrevious: boolean
+  hasNext?: boolean
+  lessonTitle?: string
+  hasVideo?: boolean
   readingPercent: number
   isCompleting: boolean
   isEligible: boolean
@@ -17,66 +20,105 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'previous'): void
   (e: 'action'): void
+  (e: 'prefetch-previous'): void
 }>()
 
 const { currentLang } = useLanguage()
 const isKm = computed(() => currentLang.value === 'km')
+
+const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props.readingPercent || 0))))
 </script>
 
 <template>
   <Transition
-    enter-active-class="transition duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
-    enter-from-class="translate-y-full opacity-0"
-    enter-to-class="translate-y-0 opacity-100"
+    enter-active-class="transition duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+    enter-from-class="translate-y-8 opacity-0 scale-95"
+    enter-to-class="translate-y-0 opacity-100 scale-100"
     leave-active-class="transition duration-200 ease-in"
-    leave-from-class="translate-y-0 opacity-100"
-    leave-to-class="translate-y-full opacity-0"
+    leave-from-class="translate-y-0 opacity-100 scale-100"
+    leave-to-class="translate-y-8 opacity-0 scale-95"
   >
     <div
       v-if="visible"
       role="region"
       :aria-label="isKm ? 'របារសកម្មភាពមេរៀន' : 'Lesson action bar'"
-      class="fixed bottom-0 left-0 right-0 z-30 backdrop-blur-md bg-white/90 dark:bg-[#18191b]/90 border-t border-slate-200/80 dark:border-[#2d2f31] shadow-[0_-8px_30px_rgba(15,23,42,0.08)] px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl pointer-events-none"
     >
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div
+        class="pointer-events-auto flex items-center justify-between gap-2.5 sm:gap-3 rounded-full bg-white/92 dark:bg-[#1e1f20]/92 backdrop-blur-xl border border-slate-200/90 dark:border-[#34373a] shadow-[0_14px_40px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45)] p-2 pl-2.5"
+      >
+        <!-- Left: Previous Lesson Pill -->
         <button
           type="button"
           @click="emit('previous')"
+          @mouseenter="hasPrevious && emit('prefetch-previous')"
           :disabled="!hasPrevious"
+          :title="isKm ? 'មេរៀនមុន' : 'Previous lesson'"
           :aria-label="isKm ? 'មេរៀនមុន' : 'Previous lesson'"
-          class="min-h-[42px] px-3.5 py-2 rounded-full border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#232528] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          class="h-10 px-3 sm:px-3.5 rounded-full border border-slate-200/90 dark:border-[#34373a] bg-slate-50/90 dark:bg-[#282a2c] hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:border-indigo-200 dark:hover:border-indigo-700/50 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1 transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
         >
           <ChevronLeft class="w-4 h-4" />
           <span class="hidden sm:inline">{{ isKm ? 'មេរៀនមុន' : 'Previous' }}</span>
         </button>
 
-        <!-- Reading progress pill with clear label -->
-        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xs">
-          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
-            {{ isKm ? 'ការអាន' : 'Reading' }}
-          </span>
-          <div class="flex-1 h-1.5 rounded-full bg-slate-200/80 dark:bg-[#282a2c] overflow-hidden">
+        <!-- Center: Lesson Title + Live Progress Indicator -->
+        <div class="hidden md:flex flex-col justify-center gap-1 flex-1 min-w-0 px-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
+              <PlayCircle v-if="hasVideo" class="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <BookOpen v-else class="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <span class="truncate">{{ lessonTitle || (hasVideo ? (isKm ? 'វឌ្ឍនភាពវីដេអូ' : 'Video progress') : (isKm ? 'វឌ្ឍនភាពអាន' : 'Reading progress')) }}</span>
+            </span>
+            <span
+              :class="clampedPercent >= 90 || isCompleted ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'"
+              class="text-[11px] font-extrabold tabular-nums shrink-0"
+            >
+              {{ isCompleted ? 100 : clampedPercent }}%
+            </span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
             <div
-              class="h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] transition-all duration-300"
-              :style="{ width: `${Math.min(100, Math.round(readingPercent))}%` }"
+              class="h-full rounded-full transition-all duration-300 ease-out"
+              :class="clampedPercent >= 90 || isCompleted
+                ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
+                : 'bg-gradient-to-r from-[#6366f1] via-[#7c3aed] to-[#a855f7]'"
+              :style="{ width: `${isCompleted ? 100 : clampedPercent}%` }"
             ></div>
           </div>
-          <span class="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-            {{ Math.min(100, Math.round(readingPercent)) }}%
+        </div>
+
+        <!-- Mobile Compact % Pill -->
+        <div class="flex md:hidden items-center gap-2 flex-1 min-w-0 px-1">
+          <div class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-300"
+              :class="clampedPercent >= 90 || isCompleted
+                ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
+                : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed]'"
+              :style="{ width: `${isCompleted ? 100 : clampedPercent}%` }"
+            ></div>
+          </div>
+          <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+            {{ isCompleted ? 100 : clampedPercent }}%
           </span>
         </div>
 
-        <!-- Primary Complete & Continue button + celebratory confetti burst -->
-        <div class="relative flex-1 sm:flex-initial">
+        <!-- Right: Primary Complete & Continue / Finish CTA + Confetti -->
+        <div class="relative shrink-0">
           <button
             type="button"
             @click="emit('action')"
             :disabled="isCompleting || (!isCompleted && !isEligible)"
-            class="w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs sm:text-sm font-bold shadow-[0_4px_14px_rgba(99,102,241,0.3)] hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            class="h-10 px-4 sm:px-5 rounded-full text-white text-xs font-bold transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            :class="isCompleted
+              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-[0_4px_14px_rgba(16,185,129,0.3)]'
+              : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] shadow-[0_4px_16px_rgba(99,102,241,0.35)] hover:-translate-y-0.5'"
           >
-            <CheckCircle2 v-if="justCompleted || isCompleted" class="w-4 h-4 text-emerald-300 animate-bounce" />
+            <CheckCircle2 v-if="justCompleted || isCompleted" class="w-4 h-4 text-white" :class="justCompleted ? 'animate-bounce' : ''" />
+            <GraduationCap v-else-if="!hasNext" class="w-4 h-4" />
             <Sparkles v-else class="w-4 h-4" />
             <span>{{ isCompleting ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : actionLabel }}</span>
+            <ArrowRight v-if="hasNext && !isCompleting" class="w-3.5 h-3.5" />
           </button>
 
           <!-- Lightweight CSS confetti burst on completion -->
