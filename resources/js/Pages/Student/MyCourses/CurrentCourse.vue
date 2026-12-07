@@ -20,10 +20,13 @@ import {
   FileText,
   FolderOpen,
   GraduationCap,
+  Lightbulb,
   Maximize,
+  MessageSquare,
   Pause,
   Play,
   RefreshCw,
+  Send,
   Sparkles,
   Volume2,
   VolumeX,
@@ -156,9 +159,12 @@ const getInitialTab = (): 'overview' | 'content' | 'resources' | 'assessments' |
 }
 const activeTab = ref<'overview' | 'content' | 'resources' | 'assessments' | 'discussion'>(getInitialTab())
 const showStickyBar = ref(false)
+const inlineActionBarRef = ref<HTMLElement | null>(null)
+const isInlineBarVisible = ref(false)
 const readingPercent = ref(0)
 const justCompleted = ref(false)
 const isSwitchingLesson = ref(false)
+let inlineBarObserver: IntersectionObserver | null = null
 
 const scrollToLessonContent = () => {
   if (typeof document === 'undefined') return
@@ -178,8 +184,8 @@ const handlePageScroll = () => {
   }
   const pct = Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100))
   readingPercent.value = pct
-  // Show sticky bar only while scrolling mid-page; hide near the bottom where the inline action bar is already visible
-  showStickyBar.value = (pct >= 35 && pct < 85) && window.scrollY > 280
+  // Never show sticky bar when the inline bottom action bar is already visible on screen
+  showStickyBar.value = !isInlineBarVisible.value && window.scrollY > 300
 }
 
 let removeInertiaStart: (() => void) | null = null
@@ -188,6 +194,16 @@ let removeInertiaFinish: (() => void) | null = null
 onMounted(() => {
   if (typeof window !== 'undefined') {
     window.addEventListener('scroll', handlePageScroll, { passive: true })
+    if ('IntersectionObserver' in window && inlineActionBarRef.value) {
+      inlineBarObserver = new IntersectionObserver(
+        (entries) => {
+          isInlineBarVisible.value = Boolean(entries[0]?.isIntersecting)
+          handlePageScroll()
+        },
+        { threshold: 0.05 }
+      )
+      inlineBarObserver.observe(inlineActionBarRef.value)
+    }
     handlePageScroll()
     removeInertiaStart = router.on('start', (e: any) => {
       if (!e?.detail?.visit?.prefetch && String(e?.detail?.visit?.url || '').includes('/lessons/')) {
@@ -215,6 +231,10 @@ onMounted(() => {
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('scroll', handlePageScroll)
+  }
+  if (inlineBarObserver) {
+    inlineBarObserver.disconnect()
+    inlineBarObserver = null
   }
   if (removeInertiaStart) removeInertiaStart()
   if (removeInertiaFinish) removeInertiaFinish()
@@ -254,9 +274,21 @@ const isSavingProgress = ref(false)
 const isCompleting = ref(false)
 const videoPlaybackError = ref(false)
 
+const FALLBACK_MP4_URLS = [
+  'https://media.w3.org/2010/05/sintel/trailer.mp4',
+  'https://media.w3.org/2010/05/bunny/trailer.mp4',
+  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+]
+const fallbackVideoIndex = ref(-1)
+
 const normalizedPrimaryVideoUrl = computed(() => {
   const raw = (props.currentLesson?.video_url || '').trim()
   if (!raw) return ''
+  // Immediately bypass deprecated Google gtv-videos-bucket URLs that return HTTP 403
+  if (raw.includes('gtv-videos-bucket')) {
+    const idx = Math.abs(Number(props.currentLesson?.id || 0)) % FALLBACK_MP4_URLS.length
+    return FALLBACK_MP4_URLS[idx]
+  }
   if (raw.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:') {
     return raw.replace(/^http:\/\//i, 'https://')
   }
@@ -270,14 +302,30 @@ const normalizedPrimaryVideoUrl = computed(() => {
 })
 
 const activeMp4Url = computed(() => {
+  if (fallbackVideoIndex.value >= 0 && fallbackVideoIndex.value < FALLBACK_MP4_URLS.length) {
+    return FALLBACK_MP4_URLS[fallbackVideoIndex.value]
+  }
   return normalizedPrimaryVideoUrl.value
 })
 
 const handleVideoError = () => {
+  // Automatically try verified fallback MP4 URLs before displaying the error state
+  const nextIdx = fallbackVideoIndex.value + 1
+  if (nextIdx < FALLBACK_MP4_URLS.length) {
+    fallbackVideoIndex.value = nextIdx
+    videoPlaybackError.value = false
+    nextTick(() => {
+      if (html5VideoRef.value) {
+        html5VideoRef.value.load()
+      }
+    })
+    return
+  }
   videoPlaybackError.value = true
 }
 
 const retryVideoPlayback = () => {
+  fallbackVideoIndex.value = 0
   videoPlaybackError.value = false
   nextTick(() => {
     if (html5VideoRef.value && activeMp4Url.value) {
@@ -316,6 +364,7 @@ watch(() => props.currentLesson, (newLesson) => {
     isLockedPlay.value = false
     isPreviewMode.value = false
     videoPlaybackError.value = false
+    fallbackVideoIndex.value = -1
 
     // Auto expand the chapter containing this lesson
     localChapters.value.forEach(c => {
@@ -617,6 +666,7 @@ const togglePlayPause = () => {
     isLockedPlay.value = false
     isPreviewMode.value = false
     videoPlaybackError.value = false
+    fallbackVideoIndex.value = -1
     if (html5VideoRef.value) {
       html5VideoRef.value.pause()
     }
@@ -2185,13 +2235,16 @@ onUnmounted(() => {
                   @click="discussionFilter = 'all'"
                   :class="[
                     discussionFilter === 'all'
-                      ? 'bg-purple-600 text-white font-bold shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
-                    'px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
+                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
-                  <span>All</span>
-                  <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/10 font-mono">
+                  <span>{{ isKm ? 'ទាំងអស់' : 'All' }}</span>
+                  <span
+                    :class="discussionFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                  >
                     {{ discussionCounts.all }}
                   </span>
                 </button>
@@ -2201,13 +2254,16 @@ onUnmounted(() => {
                   @click="discussionFilter = 'unanswered'"
                   :class="[
                     discussionFilter === 'unanswered'
-                      ? 'bg-purple-600 text-white font-bold shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
-                    'px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
+                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
-                  <span>Unanswered</span>
-                  <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/10 font-mono">
+                  <span>{{ isKm ? 'មិនទាន់ឆ្លើយ' : 'Unanswered' }}</span>
+                  <span
+                    :class="discussionFilter === 'unanswered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                  >
                     {{ discussionCounts.unanswered }}
                   </span>
                 </button>
@@ -2217,13 +2273,16 @@ onUnmounted(() => {
                   @click="discussionFilter = 'answered'"
                   :class="[
                     discussionFilter === 'answered'
-                      ? 'bg-purple-600 text-white font-bold shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
-                    'px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
+                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
-                  <span>Answered</span>
-                  <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/10 font-mono">
+                  <span>{{ isKm ? 'បានឆ្លើយរួច' : 'Answered' }}</span>
+                  <span
+                    :class="discussionFilter === 'answered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                  >
                     {{ discussionCounts.answered }}
                   </span>
                 </button>
@@ -2233,13 +2292,16 @@ onUnmounted(() => {
                   @click="discussionFilter = 'mine'"
                   :class="[
                     discussionFilter === 'mine'
-                      ? 'bg-purple-600 text-white font-bold shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
-                    'px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
+                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
-                  <span>My Questions</span>
-                  <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-black/10 dark:bg-white/10 font-mono">
+                  <span>{{ isKm ? 'សំណួររបស់ខ្ញុំ' : 'My Questions' }}</span>
+                  <span
+                    :class="discussionFilter === 'mine' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                  >
                     {{ discussionCounts.mine }}
                   </span>
                 </button>
@@ -2247,39 +2309,43 @@ onUnmounted(() => {
 
               <!-- Sort Dropdown -->
               <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Sort by:</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  {{ isKm ? 'តម្រៀបតាម៖' : 'Sort by:' }}
+                </span>
                 <select
                   v-model="discussionSort"
-                  class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-purple-500 font-medium cursor-pointer shadow-2xs"
+                  class="text-xs bg-white dark:bg-[#232528] border border-slate-200/90 dark:border-[#2d2f31] rounded-full px-3 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
                 >
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="helpful">Most Helpful / Liked</option>
+                  <option value="newest">{{ isKm ? 'ថ្មីបំផុត' : 'Newest First' }}</option>
+                  <option value="oldest">{{ isKm ? 'ចាស់បំផុត' : 'Oldest First' }}</option>
+                  <option value="helpful">{{ isKm ? 'មានប្រយោជន៍បំផុត' : 'Most Helpful' }}</option>
                 </select>
               </div>
             </div>
 
             <!-- Question Composer Card -->
-            <div class="p-4 sm:p-5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-3 transition-all">
+            <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl space-y-3 transition-all">
               <div class="flex items-center justify-between">
                 <label for="new-comment-input" class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                  <span class="text-base">💬</span>
-                  <span>Ask a Question or Join Discussion</span>
+                  <MessageSquare class="w-4 h-4 text-indigo-500" />
+                  <span>{{ isKm ? 'សួរសំណួរ ឬចូលរួមពិភាក្សា' : 'Ask a Question or Join Discussion' }}</span>
                 </label>
                 <span class="text-[10px] text-slate-400 tabular-nums">
                   {{ newCommentText.length }}/1000
                 </span>
               </div>
 
-              <div class="space-y-2">
+              <div class="space-y-2.5">
                 <textarea
                   id="new-comment-input"
                   ref="commentTextareaRef"
                   v-model="newCommentText"
                   maxlength="1000"
                   rows="3"
-                  placeholder="Ask a question about this lesson... (Tip: type e.g. 07:40 to link directly to a video moment)"
-                  class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 shadow-2xs font-['Kantumruy_Pro',sans-serif] resize-y min-h-[75px]"
+                  :placeholder="isKm
+                    ? 'សរសេរសំណួរអំពីមេរៀននេះ... (គន្លឹះ៖ វាយឧទាហរណ៍ 07:40 ដើម្បីភ្ជាប់ទៅនាទីវីដេអូ)'
+                    : 'Ask a question about this lesson... (Tip: type e.g. 07:40 to link directly to a video moment)'"
+                  class="w-full px-4 py-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 font-['Kantumruy_Pro',sans-serif] resize-y min-h-[75px] transition-all"
                   @keydown.ctrl.enter="postComment(null)"
                   @keydown.meta.enter="postComment(null)"
                 ></textarea>
@@ -2291,31 +2357,35 @@ onUnmounted(() => {
                     <button
                       type="button"
                       @click="insertCurrentVideoTime"
-                      title="Insert current video timestamp"
-                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-mono text-[11px] font-bold border border-purple-200 dark:border-purple-800/40 transition-colors cursor-pointer"
+                      :title="isKm ? 'បញ្ចូលនាទីវីដេអូបច្ចុប្បន្ន' : 'Insert current video timestamp'"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold border border-indigo-200/70 dark:border-indigo-800/40 transition-colors cursor-pointer tabular-nums"
                     >
-                      <span>⏱️ + Current Time</span>
-                      <span class="text-[10px] opacity-80">({{ formatSeconds(currentSeconds) }})</span>
+                      <Clock class="w-3.5 h-3.5" />
+                      <span>{{ isKm ? '+ នាទីបច្ចុប្បន្ន' : '+ Current Time' }}</span>
+                      <span class="opacity-80">({{ formatSeconds(currentSeconds) }})</span>
                     </button>
-                    <span class="hidden md:inline text-[10px] text-slate-400">
-                      💡 Click timestamp to jump video directly
+                    <span class="hidden md:inline-flex items-center gap-1 text-[10px] text-slate-400">
+                      <Lightbulb class="w-3 h-3 text-amber-400" />
+                      {{ isKm ? 'ចុចលើនាទីដើម្បីលោតទៅកាន់វីដេអូផ្ទាល់' : 'Click timestamp to jump video directly' }}
                     </span>
                   </div>
 
                   <!-- Post Button & Keyboard hint -->
-                  <div class="flex items-center gap-2">
-                    <span class="hidden sm:inline text-[10px] text-slate-400">Ctrl + Enter to send</span>
+                  <div class="flex items-center gap-2.5">
+                    <span class="hidden sm:inline text-[10px] text-slate-400">
+                      {{ isKm ? 'Ctrl + Enter ដើម្បីផ្ញើ' : 'Ctrl + Enter to send' }}
+                    </span>
                     <button
                       @click="postComment(null)"
                       :disabled="isPostingComment || newCommentText.trim().length < 2"
-                      class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all shadow-md shadow-purple-600/20 cursor-pointer flex items-center gap-2"
+                      class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all shadow-[0_3px_10px_rgba(99,102,241,0.28)] cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <svg v-if="isPostingComment" class="animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                       </svg>
-                      <span v-if="isPostingComment">Posting...</span>
-                      <span v-else>Post Question</span>
+                      <Send v-else class="w-3.5 h-3.5" />
+                      <span>{{ isPostingComment ? (isKm ? 'កំពុងផ្ញើ...' : 'Posting...') : (isKm ? 'ផ្ញើសំណួរ' : 'Post Question') }}</span>
                     </button>
                   </div>
                 </div>
@@ -2696,21 +2766,25 @@ onUnmounted(() => {
             <!-- Empty State for Discussion -->
             <div
               v-else
-              class="p-10 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xs space-y-3"
+              class="p-10 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#151618] border border-dashed border-slate-200 dark:border-[#2d2f31] rounded-2xl space-y-3"
             >
-              <span class="text-4xl block">💬</span>
+              <MessageSquare class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
               <div>
-                <p class="font-bold text-slate-800 dark:text-slate-200 text-sm">No questions asked yet</p>
+                <p class="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                  {{ isKm ? 'មិនទាន់មានសំណួរនៅឡើយទេ' : 'No questions asked yet' }}
+                </p>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Have a question about this lecture? Ask below and the instructor or peers will help you!
+                  {{ isKm
+                    ? 'មានចម្ងល់អំពីមេរៀននេះមែនទេ? សូមសួរខាងលើ ដើម្បីឲ្យគ្រូបង្រៀន ឬមិត្តរួមថ្នាក់ជួយឆ្លើយ!'
+                    : 'Have a question about this lecture? Ask above and the instructor or peers will help you!' }}
                 </p>
               </div>
               <button
                 type="button"
                 @click="focusComposer"
-                class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-all shadow-md shadow-purple-600/20 cursor-pointer"
+                class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs transition-all shadow-[0_3px_10px_rgba(99,102,241,0.28)] cursor-pointer"
               >
-                Ask the First Question
+                {{ isKm ? 'សួរសំណួរដំបូង' : 'Ask the First Question' }}
               </button>
             </div>
 
@@ -2778,7 +2852,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Bottom Action Buttons: Previous Lesson & Smart Completion Action -->
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-[#2d2f31]">
+          <div ref="inlineActionBarRef" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-[#2d2f31]">
             <button
               @click="handlePreviousNav"
               @mouseenter="previousLessonItem && prefetchLessonById(previousLessonItem.id)"
