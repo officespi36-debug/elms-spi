@@ -132,7 +132,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     class="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :class="[
                       lsn.id === currentLessonId
-                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-l-[3px] border-l-indigo-600 text-indigo-900 dark:text-white font-bold'
+                        ? 'bg-indigo-50/95 dark:bg-indigo-950/60 ring-1 ring-indigo-200/80 dark:ring-indigo-800/60 text-indigo-700 dark:text-indigo-200 font-bold'
                         : lsn.is_locked
                           ? 'text-slate-400 dark:text-slate-500 opacity-75 cursor-not-allowed'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] cursor-pointer'
@@ -231,7 +231,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     class="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2"
                     :class="
                       lsn.id === currentLessonId
-                        ? 'bg-indigo-50 dark:bg-indigo-950/50 border-l-[3px] border-l-indigo-600 font-bold text-indigo-900 dark:text-white'
+                        ? 'bg-indigo-50/95 dark:bg-indigo-950/60 ring-1 ring-indigo-200/80 dark:ring-indigo-800/60 font-bold text-indigo-700 dark:text-indigo-200'
                         : lsn.is_locked
                           ? 'text-slate-400 opacity-75'
                           : 'text-slate-700 dark:text-slate-200'

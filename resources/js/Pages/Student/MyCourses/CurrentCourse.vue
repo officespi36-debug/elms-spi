@@ -1683,16 +1683,13 @@ onUnmounted(() => {
 
           <!-- 1. Top Bar Card -->
           <LessonHeader
-            :title="currentLesson.kh_title || currentLesson.title"
-            :course-title="course.title_kh || course.title"
-            :teacher-name="teacherNameKh || teacherDisplay"
-            :major-name="course.major_kh || course.major || null"
-            :subject-name="course.subject_kh || course.subject || null"
-            :lesson-type="currentLesson.type || (videoProvider === 'none' ? 'reading' : 'video')"
-            :completed-count="localCompletedCount"
-            :total-count="totalLessonsCount"
-            :total-duration="course.total_duration_seconds ? formatSeconds(course.total_duration_seconds) : null"
-            :progress-percent="localProgressPercent"
+            :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
+            :course-title="isKm ? (course.title_kh || course.title) : course.title"
+            :teacher-name="isKm ? (teacherNameKh || teacherDisplay) : teacherDisplay"
+            :lesson-type="videoProvider === 'none' ? (currentLesson.type === 'lab' ? 'lab' : 'reading') : 'video'"
+            :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
+            :total-count="allOrderedLessons.length || totalLessonsCount || 1"
+            :lesson-duration="currentLesson.duration_formatted || (currentLesson.duration_seconds ? formatSeconds(currentLesson.duration_seconds) : null)"
             back-href="/student/my-courses/enrolled"
             :has-previous="!!previousLessonItem"
             :has-next="!!nextLessonItem"
@@ -1703,12 +1700,13 @@ onUnmounted(() => {
             @prefetch-next="prefetchLessonById(nextLessonItem?.id)"
           />
 
-          <!-- Video Player Screen -->
+          <!-- 2. Video Player Screen (ONLY when real video exists) -->
           <div
+            v-if="videoProvider !== 'none'"
             ref="videoPlayerContainer"
             @mouseenter="handleVideoMouseEnter"
             @mouseleave="handleVideoMouseLeave"
-            class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/30 group transition-all"
+            class="relative rounded-[22px] overflow-hidden bg-slate-950 border border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/30 group transition-all"
           >
             <!-- YouTube Hover Preview Indicator Badge -->
             <transition
@@ -1803,23 +1801,8 @@ onUnmounted(() => {
               ></iframe>
             </div>
 
-            <!-- 3. Redesigned Two-Column Study Hero (When no video URL is attached) -->
-            <LessonHero
-              v-else
-              :title="currentLesson.kh_title || currentLesson.title"
-              :description="currentLesson.summary || course.description"
-              :lesson-type="currentLesson.type || 'reading'"
-              :duration-formatted="currentLesson.duration_formatted || formatSeconds(currentLesson.duration_seconds)"
-              :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
-              :total-lessons="allOrderedLessons.length || totalLessonsCount || 1"
-              :objectives="currentLesson.objectives"
-              @start-lesson="() => { activeTab = 'content'; scrollToLessonContent() }"
-              @read-materials="() => { activeTab = 'resources'; scrollToLessonContent() }"
-            />
-
-            <!-- Video Player Bottom Control Bar (Shown only when real video exists) -->
+            <!-- Video Player Bottom Control Bar -->
             <div
-              v-if="videoProvider !== 'none'"
               class="bg-slate-950/90 border-t border-slate-800/80 px-4 py-3 space-y-2"
             >
               <!-- Scrub bar with YouTube Hover Time Tooltip -->
@@ -1890,15 +1873,34 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- 3. Sticky Lesson Navigation Tabs with sliding underline -->
-          <div id="lesson-content-section" class="scroll-mt-24">
+          <!-- Soft Study Stage (When no video URL is attached) -->
+          <LessonHero
+            v-else
+            :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
+            :description="currentLesson.summary || course.description"
+            :lesson-type="currentLesson.type === 'lab' ? 'lab' : 'reading'"
+            :duration-formatted="currentLesson.duration_formatted || formatSeconds(currentLesson.duration_seconds)"
+            :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
+            :total-lessons="allOrderedLessons.length || totalLessonsCount || 1"
+            :resources-count="localResources?.length || 0"
+            :objectives="currentLesson.objectives"
+            :thumbnail-url="course.thumbnail || null"
+            @start-lesson="() => { activeTab = 'content'; scrollToLessonContent() }"
+            @read-materials="() => { activeTab = 'resources'; scrollToLessonContent() }"
+            @ask-ai="openAiAssistant()"
+          />
+
+          <!-- 3. UNIFIED SEAMLESS TABS + CONTENT CARD (Zero gap between tabs and panels) -->
+          <div
+            id="lesson-content-section"
+            class="scroll-mt-24 rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] shadow-[0_4px_24px_rgba(15,23,42,0.03)] overflow-hidden"
+          >
             <LessonTabs
               v-model="activeTab"
               :resources-count="localResources?.length || 0"
               :assessments-count="assessments?.length || 0"
               :discussion-count="localComments?.length || 0"
             />
-          </div>
 
           <!-- TAB CONTENT: Overview -->
           <div
@@ -1906,7 +1908,7 @@ onUnmounted(() => {
             id="panel-overview"
             role="tabpanel"
             aria-labelledby="tab-overview"
-            class="space-y-5 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
+            class="space-y-5 p-5 sm:p-6"
           >
             <!-- About This Lesson Section (Only show if summary from DB exists) -->
             <div v-if="currentLesson.summary" class="space-y-2">
@@ -1996,7 +1998,7 @@ onUnmounted(() => {
             id="panel-content"
             role="tabpanel"
             aria-labelledby="tab-content"
-            class="space-y-4 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
+            class="space-y-4 p-5 sm:p-6"
           >
             <div
               v-if="currentLesson.content && currentLesson.content.trim()"
@@ -2052,7 +2054,7 @@ onUnmounted(() => {
             id="panel-resources"
             role="tabpanel"
             aria-labelledby="tab-resources"
-            class="space-y-3 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
+            class="space-y-3 p-5 sm:p-6"
           >
             <div v-if="localResources && localResources.length > 0" class="space-y-2.5">
               <div
@@ -2103,7 +2105,7 @@ onUnmounted(() => {
             id="panel-assessments"
             role="tabpanel"
             aria-labelledby="tab-assessments"
-            class="space-y-4 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
+            class="space-y-4 p-5 sm:p-6"
           >
             <div class="grid grid-cols-1 gap-3">
               <Link
@@ -2142,7 +2144,7 @@ onUnmounted(() => {
             id="panel-discussion"
             role="tabpanel"
             aria-labelledby="tab-discussion"
-            class="space-y-6 rounded-b-2xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900/80"
+            class="space-y-6 p-5 sm:p-6"
           >
             <!-- Floating New Questions Notification Pill -->
             <transition
@@ -2762,6 +2764,7 @@ onUnmounted(() => {
                 </div>
               </div>
             </div>
+          </div>
           </div>
 
           <!-- Bottom Action Buttons: Previous Lesson & Smart Completion Action -->
