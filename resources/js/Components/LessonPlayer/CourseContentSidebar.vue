@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
-import { ChevronDown, Check, Lock, Play, BookOpen, FlaskConical, ListTree, X } from 'lucide-vue-next'
+import { ChevronDown, Check, Lock, Play, BookOpen, FlaskConical, ListTree, X, Layers, Search } from 'lucide-vue-next'
 import ProgressRing from './ProgressRing.vue'
 import { useLanguage } from '@/Services/i18n'
 
@@ -10,6 +10,7 @@ interface SidebarLesson {
   kh_title?: string
   type?: string
   duration_formatted?: string
+  percent?: number
   is_completed: boolean
   is_locked: boolean
 }
@@ -43,9 +44,38 @@ const { currentLang } = useLanguage()
 const isKm = computed(() => currentLang.value === 'km')
 
 const mobileDrawerOpen = ref(false)
+const searchQuery = ref('')
+
 const lockedTooltip = computed(() =>
   isKm.value ? 'បញ្ចប់មេរៀនមុនជាមុនសិន' : 'Complete the previous unit first'
 )
+
+const nonEmptyChapters = computed(() =>
+  props.chapters.filter(c => c.lessons && c.lessons.length > 0)
+)
+
+const showSearchBox = computed(() => props.totalCount >= 6)
+
+const filteredChapters = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return nonEmptyChapters.value
+  return nonEmptyChapters.value
+    .map(c => ({
+      ...c,
+      expanded: true,
+      lessons: c.lessons.filter(l =>
+        (l.title || '').toLowerCase().includes(q) ||
+        (l.kh_title || '').toLowerCase().includes(q)
+      ),
+    }))
+    .filter(c => c.lessons.length > 0)
+})
+
+const chapterPercent = (chap: SidebarChapter) => {
+  if (!chap.lessons?.length) return 0
+  const done = chap.lessons.filter(l => l.is_completed).length
+  return Math.round((done / chap.lessons.length) * 100)
+}
 
 const scrollActiveIntoView = async () => {
   await nextTick()
@@ -73,44 +103,88 @@ const handleSelect = (lesson: SidebarLesson) => {
       :total-count="totalCount"
     />
 
-    <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
-        <h2 class="text-sm font-bold text-slate-900 dark:text-white">
-          {{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}
-        </h2>
+    <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+            <Layers class="w-4 h-4" />
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
+              {{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}
+            </h2>
+            <p class="text-[11px] text-slate-400 tabular-nums mt-0.5">
+              {{ nonEmptyChapters.length }} {{ isKm ? 'ជំពូក' : 'Chapters' }} · {{ totalCount }} {{ isKm ? 'មេរៀន' : 'Lessons' }}
+            </p>
+          </div>
+        </div>
+
         <button
           type="button"
           @click="emit('toggle-expand-all')"
-          class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded px-1"
+          class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer shrink-0"
         >
-          {{ chapters.length > 0 && chapters.every(c => c.expanded)
+          {{ nonEmptyChapters.length > 0 && nonEmptyChapters.every(c => c.expanded)
             ? (isKm ? 'បង្រួមទាំងអស់' : 'Collapse All')
             : (isKm ? 'ពង្រីកទាំងអស់' : 'Expand All') }}
         </button>
       </div>
 
-      <div class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
+      <!-- Optional Quick Lesson Search (when 6+ lessons) -->
+      <div v-if="showSearchBox" class="relative">
+        <Search class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          :placeholder="isKm ? 'ស្វែងរកមេរៀន...' : 'Search lessons...'"
+          class="w-full pl-8 pr-3 py-2 rounded-full bg-slate-50 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+        />
+      </div>
+
+      <!-- Chapters Accordion List -->
+      <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-0.5">
         <div
-          v-for="chap in chapters.filter(c => c.lessons && c.lessons.length > 0)"
+          v-for="chap in filteredChapters"
           :key="chap.id"
-          class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#151618] overflow-hidden"
+          class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#151618] overflow-hidden transition-colors"
         >
           <button
             type="button"
             @click="emit('toggle-chapter', chap)"
             :aria-expanded="!!chap.expanded"
-            class="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-[#232528] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            class="w-full px-3.5 py-3 text-left hover:bg-slate-100/70 dark:hover:bg-[#232528] transition-colors cursor-pointer focus:outline-none space-y-2"
           >
-            <span class="truncate leading-relaxed">{{ isKm ? (chap.kh_title || chap.title) : chap.title }}</span>
-            <span class="flex items-center gap-2 shrink-0">
-              <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold tabular-nums">
-                {{ chap.progress }}
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate leading-snug">
+                {{ isKm ? (chap.kh_title || chap.title) : chap.title }}
               </span>
-              <ChevronDown
-                class="w-4 h-4 text-slate-400 transition-transform duration-200"
-                :class="chap.expanded ? 'rotate-180 text-indigo-500' : 'rotate-0'"
-              />
-            </span>
+              <span class="flex items-center gap-1.5 shrink-0">
+                <span
+                  :class="chapterPercent(chap) >= 100
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                >
+                  {{ chap.progress }}
+                </span>
+                <ChevronDown
+                  class="w-4 h-4 text-slate-400 transition-transform duration-200"
+                  :class="chap.expanded ? 'rotate-180 text-indigo-500' : 'rotate-0'"
+                />
+              </span>
+            </div>
+
+            <!-- Subtle Chapter Mini Progress Bar -->
+            <div class="w-full h-1 rounded-full bg-slate-200/70 dark:bg-[#282a2c] overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all duration-500"
+                :class="chapterPercent(chap) >= 100
+                  ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
+                  : 'bg-gradient-to-r from-[#6366f1] to-[#8b5cf6]'"
+                :style="{ width: `${chapterPercent(chap)}%` }"
+              ></div>
+            </div>
           </button>
 
           <!-- Smooth CSS grid height animation -->
@@ -119,7 +193,7 @@ const handleSelect = (lesson: SidebarLesson) => {
             :class="chap.expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
           >
             <div class="overflow-hidden">
-              <ul class="border-t border-slate-200/70 dark:border-[#2d2f31] p-2 space-y-1 bg-white dark:bg-[#1e1f20]">
+              <ul class="border-t border-slate-200/70 dark:border-[#2d2f31] p-2 space-y-1.5 bg-white dark:bg-[#1e1f20]">
                 <li v-for="lsn in chap.lessons" :key="lsn.id">
                   <button
                     :id="`sidebar-lesson-${lsn.id}`"
@@ -129,33 +203,88 @@ const handleSelect = (lesson: SidebarLesson) => {
                     :disabled="lsn.is_locked"
                     :aria-current="lsn.id === currentLessonId ? 'step' : undefined"
                     :title="lsn.is_locked ? lockedTooltip : ''"
-                    class="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    class="group w-full px-3 py-2.5 rounded-xl text-left text-xs transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :class="[
                       lsn.id === currentLessonId
-                        ? 'bg-indigo-50/95 dark:bg-indigo-950/60 ring-1 ring-indigo-200/80 dark:ring-indigo-800/60 text-indigo-700 dark:text-indigo-200 font-bold'
+                        ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/60 dark:to-violet-950/40 ring-1 ring-indigo-200/90 dark:ring-indigo-700/60 text-indigo-700 dark:text-indigo-200 shadow-[0_2px_10px_rgba(99,102,241,0.08)]'
                         : lsn.is_locked
-                          ? 'text-slate-400 dark:text-slate-500 opacity-75 cursor-not-allowed'
+                          ? 'text-slate-400 dark:text-slate-500 opacity-70 cursor-not-allowed'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] cursor-pointer'
                     ]"
                   >
-                    <span class="flex items-center gap-2.5 min-w-0">
-                      <span
-                        v-if="lsn.is_completed"
-                        class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
-                      >
-                        <Check class="w-3.5 h-3.5" />
+                    <div class="flex items-center justify-between gap-2.5">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <!-- Lesson State Icon -->
+                        <span
+                          v-if="lsn.is_completed"
+                          class="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
+                        >
+                          <Check class="w-3.5 h-3.5" />
+                        </span>
+                        <span
+                          v-else-if="lsn.is_locked"
+                          class="w-6 h-6 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-400 flex items-center justify-center shrink-0"
+                        >
+                          <Lock class="w-3 h-3" />
+                        </span>
+                        <span
+                          v-else-if="lsn.id === currentLessonId"
+                          class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#6366f1] to-[#7c3aed] text-white flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(99,102,241,0.35)]"
+                        >
+                          <FlaskConical v-if="lsn.type === 'lab'" class="w-3 h-3" />
+                          <Play v-else-if="lsn.type === 'video' || !lsn.type" class="w-3 h-3 fill-white ml-0.5" />
+                          <BookOpen v-else class="w-3 h-3" />
+                        </span>
+                        <span
+                          v-else
+                          class="w-6 h-6 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/50 transition-colors"
+                        >
+                          <FlaskConical v-if="lsn.type === 'lab'" class="w-3 h-3" />
+                          <Play v-else-if="lsn.type === 'video' || !lsn.type" class="w-3 h-3 ml-0.5" />
+                          <BookOpen v-else class="w-3 h-3" />
+                        </span>
+
+                        <span class="min-w-0 flex-1">
+                          <span
+                            :class="lsn.id === currentLessonId ? 'font-bold' : 'font-medium'"
+                            class="block truncate leading-snug"
+                          >
+                            {{ isKm ? (lsn.kh_title || lsn.title) : lsn.title }}
+                          </span>
+                          <span
+                            v-if="lsn.id === currentLessonId"
+                            class="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-500 dark:text-indigo-300 mt-0.5"
+                          >
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                            {{ isKm ? 'កំពុងសិក្សា' : 'Now studying' }}
+                          </span>
+                        </span>
                       </span>
-                      <Lock v-else-if="lsn.is_locked" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
-                      <FlaskConical v-else-if="lsn.type === 'lab'" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      <Play v-else-if="lsn.type === 'video'" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      <BookOpen v-else class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
 
-                      <span class="truncate leading-relaxed">{{ isKm ? (lsn.kh_title || lsn.title) : lsn.title }}</span>
-                    </span>
+                      <span
+                        v-if="lsn.duration_formatted"
+                        :class="lsn.id === currentLessonId
+                          ? 'bg-white/90 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-200 font-bold'
+                          : 'text-slate-400 dark:text-slate-500 font-medium'"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-mono tabular-nums shrink-0"
+                      >
+                        {{ lsn.duration_formatted }}
+                      </span>
+                    </div>
 
-                    <span v-if="lsn.duration_formatted" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                      {{ lsn.duration_formatted }}
-                    </span>
+                    <!-- Mini Watched Bar for In-Progress Lessons -->
+                    <div
+                      v-if="!lsn.is_completed && (lsn.percent ?? 0) > 0 && (lsn.percent ?? 0) < 100"
+                      class="mt-2 ml-8.5 flex items-center gap-2"
+                    >
+                      <div class="flex-1 h-1 rounded-full bg-indigo-100 dark:bg-[#282a2c] overflow-hidden">
+                        <div
+                          class="h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#8b5cf6]"
+                          :style="{ width: `${Math.min(100, lsn.percent || 0)}%` }"
+                        ></div>
+                      </div>
+                      <span class="text-[9px] font-bold text-indigo-500 tabular-nums">{{ lsn.percent }}%</span>
+                    </div>
                   </button>
                 </li>
               </ul>
@@ -172,7 +301,7 @@ const handleSelect = (lesson: SidebarLesson) => {
       type="button"
       @click="mobileDrawerOpen = true"
       :aria-label="isKm ? 'បើកមាតិកាវគ្គសិក្សា' : 'Open course content drawer'"
-      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold shadow-xl flex items-center gap-2 cursor-pointer"
+      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white text-xs font-bold shadow-[0_6px_20px_rgba(99,102,241,0.38)] flex items-center gap-2 cursor-pointer"
     >
       <ListTree class="w-4 h-4" />
       <span>{{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }} ({{ completedCount }}/{{ totalCount }})</span>
@@ -214,7 +343,7 @@ const handleSelect = (lesson: SidebarLesson) => {
 
           <div class="space-y-2.5">
             <div
-              v-for="chap in chapters.filter(c => c.lessons && c.lessons.length > 0)"
+              v-for="chap in nonEmptyChapters"
               :key="`mob-${chap.id}`"
               class="rounded-2xl border border-slate-200 dark:border-[#2d2f31] overflow-hidden"
             >
