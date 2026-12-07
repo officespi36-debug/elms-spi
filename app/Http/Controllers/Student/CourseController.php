@@ -1121,12 +1121,63 @@ class CourseController extends Controller
             }
         });
 
-        // 6. Resources (cached 5m) & Comments for this lesson
-        $resources = Cache::remember("lesson_{$lesson->id}_resources_v1", 300, function () use ($lesson) {
-            return LessonResource::where('lesson_id', $lesson->id)
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get();
+        // 6. Resources (lesson_resources + course_materials, cached 5m) & Comments for this lesson
+        $resources = Cache::remember("course_{$course->id}_lesson_{$lesson->id}_resources_v2", 300, function () use ($course, $lesson) {
+            $items = [];
+
+            try {
+                $lessonRes = LessonResource::where('lesson_id', $lesson->id)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get();
+
+                foreach ($lessonRes as $lr) {
+                    $ext = strtoupper((string) ($lr->file_extension ?: pathinfo((string) ($lr->original_name ?: $lr->disk_path), PATHINFO_EXTENSION) ?: 'FILE'));
+                    $items[] = [
+                        'id'             => 'lr-' . $lr->id,
+                        'title'          => $lr->title,
+                        'file_extension' => $ext,
+                        'mime'           => $lr->mime ?? null,
+                        'formatted_size' => $lr->formatted_size ?? null,
+                        'download_url'   => "/student/lessons/{$lesson->id}/resources/{$lr->id}",
+                        'source'         => 'lesson_resources',
+                    ];
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if (Schema::hasTable('course_materials')) {
+                    $courseMats = CourseMaterial::where('course_id', $course->id)
+                        ->orderBy('id')
+                        ->get();
+
+                    foreach ($courseMats as $cm) {
+                        $mUrl = $cm->file_url;
+                        if (!$mUrl && $cm->file_path) {
+                            $fp = trim((string) $cm->file_path);
+                            $mUrl = (str_starts_with($fp, 'http://') || str_starts_with($fp, 'https://') || str_starts_with($fp, '/'))
+                                ? $fp
+                                : asset('storage/' . ltrim($fp, '/'));
+                        }
+                        if (!$mUrl) {
+                            continue;
+                        }
+                        $items[] = [
+                            'id'             => 'cm-' . $cm->id,
+                            'title'          => $cm->title,
+                            'file_extension' => strtoupper((string) ($cm->type ?: 'PDF')),
+                            'mime'           => null,
+                            'formatted_size' => $cm->file_size ?: ($cm->file_name ?: null),
+                            'download_url'   => $mUrl,
+                            'source'         => 'course_materials',
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            return $items;
         });
 
         $commentsQuery = LessonComment::where('lesson_id', $lesson->id)

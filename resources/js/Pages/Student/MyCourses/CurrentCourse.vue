@@ -8,6 +8,20 @@ import LessonTabs from '@/Components/LessonPlayer/LessonTabs.vue'
 import CourseContentSidebar from '@/Components/LessonPlayer/CourseContentSidebar.vue'
 import StickyActionBar from '@/Components/LessonPlayer/StickyActionBar.vue'
 import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
+import { useLanguage } from '@/Services/i18n'
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Download,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  Sparkles,
+} from 'lucide-vue-next'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github-dark.css'
@@ -101,6 +115,29 @@ const props = defineProps<{
   currentUserId?: number
 }>()
 
+const { currentLang } = useLanguage()
+const isKm = computed(() => currentLang.value === 'km')
+
+const localizedBreadcrumbs = computed(() => {
+  const courseTitle = isKm.value
+    ? (props.course.title_kh || props.course.title)
+    : props.course.title
+  return [
+    { label: isKm.value ? 'ការសិក្សារបស់ខ្ញុំ' : 'My Learning', href: '/student/my-courses/enrolled' },
+    { label: isKm.value ? 'វគ្គសិក្សាបច្ចុប្បន្ន' : 'Current Courses', href: '/student/my-courses/enrolled' },
+    { label: courseTitle, href: `/student/courses/${props.course.id}/overview` },
+  ]
+})
+
+const prefetchLessonById = (lessonId?: number | string | null) => {
+  if (!lessonId || !props.course?.id) return
+  try {
+    router.prefetch(`/student/my-courses/${props.course.id}/lessons/${lessonId}`, { method: 'get' }, { cacheFor: '3m' })
+  } catch {
+    // ignore if prefetch unavailable
+  }
+}
+
 // Active tab state (respects initial ?tab= query parameter; defaults to 'content' so students see lesson content first)
 const getInitialTab = (): 'overview' | 'content' | 'resources' | 'assessments' | 'discussion' => {
   if (typeof window !== 'undefined') {
@@ -128,14 +165,15 @@ const scrollToLessonContent = () => {
 const handlePageScroll = () => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   const docHeight = document.documentElement.scrollHeight - window.innerHeight
-  if (docHeight <= 0) {
+  if (docHeight <= 120) {
     readingPercent.value = 100
-    showStickyBar.value = true
+    showStickyBar.value = false
     return
   }
   const pct = Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100))
   readingPercent.value = pct
-  showStickyBar.value = pct >= 60 || window.scrollY > 360
+  // Show sticky bar only while scrolling mid-page; hide near the bottom where the inline action bar is already visible
+  showStickyBar.value = (pct >= 35 && pct < 85) && window.scrollY > 280
 }
 
 let removeInertiaStart: (() => void) | null = null
@@ -155,6 +193,16 @@ onMounted(() => {
     })
     router.on('error', () => { isSwitchingLesson.value = false })
     router.on('cancel', () => { isSwitchingLesson.value = false })
+
+    // Proactively warm up adjacent unlocked lessons so Previous/Next feels instant (0ms)
+    window.setTimeout(() => {
+      if (previousLessonItem.value) {
+        prefetchLessonById(previousLessonItem.value.id)
+      }
+      if (nextLessonItem.value && !nextLessonItem.value.is_locked) {
+        prefetchLessonById(nextLessonItem.value.id)
+      }
+    }, 180)
   }
 })
 
@@ -1430,16 +1478,24 @@ const isEligibleToComplete = computed(() => {
 })
 
 const smartActionLabel = computed(() => {
-  if (isCompleting.value) return 'Saving...'
+  if (isCompleting.value) return isKm.value ? 'កំពុងរក្សាទុក...' : 'Saving...'
   if (isLessonCompletedLocally.value) {
-    return nextLessonItem.value ? 'Next Lesson →' : 'Finish Course 🎓'
+    if (nextLessonItem.value) {
+      return isKm.value ? 'មេរៀនបន្ទាប់' : 'Next Lesson'
+    }
+    return isKm.value ? 'បញ្ចប់វគ្គសិក្សា' : 'Finish Course'
   }
   if (!isEligibleToComplete.value) {
     const watched = Math.max(currentSeconds.value, maxWatchedSeconds.value, props.currentLesson?.watched_seconds || 0)
     const pct = Math.min(100, Math.floor((watched / (currentDuration.value || 1)) * 100))
-    return `Watch 90% to continue (${pct}% / 90%)`
+    return isKm.value
+      ? `ទស្សនា 90% ដើម្បីបន្ត (${pct}% / 90%)`
+      : `Watch 90% to continue (${pct}% / 90%)`
   }
-  return nextLessonItem.value ? 'Mark Complete & Continue →' : 'Complete & Finish Course 🎓'
+  if (nextLessonItem.value) {
+    return isKm.value ? 'បញ្ចប់មេរៀន និងបន្ត' : 'Mark Complete & Continue'
+  }
+  return isKm.value ? 'បញ្ចប់មេរៀន និងវគ្គសិក្សា' : 'Complete & Finish Course'
 })
 
 const completionNotice = computed(() => {
@@ -1565,8 +1621,8 @@ onUnmounted(() => {
 
 <template>
   <StudentLayout
-    :title="`${currentLesson?.title || 'Lesson Player'} — ${course.title}`"
-    :breadcrumbs="breadcrumbs"
+    :title="`${(isKm ? (currentLesson?.kh_title || currentLesson?.title) : currentLesson?.title) || (isKm ? 'បន្ទប់រៀន' : 'Lesson Player')} — ${isKm ? (course.title_kh || course.title) : course.title}`"
+    :breadcrumbs="localizedBreadcrumbs"
   >
     <div class="space-y-5 pb-24 relative">
 
@@ -1643,6 +1699,8 @@ onUnmounted(() => {
             :is-next-locked="!!nextLessonItem?.is_locked"
             @previous="handlePreviousNav"
             @next="handleNextNav"
+            @prefetch-previous="prefetchLessonById(previousLessonItem?.id)"
+            @prefetch-next="prefetchLessonById(nextLessonItem?.id)"
           />
 
           <!-- Video Player Screen -->
@@ -1848,14 +1906,14 @@ onUnmounted(() => {
             id="panel-overview"
             role="tabpanel"
             aria-labelledby="tab-overview"
-            class="space-y-5 rounded-b-2xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900/80"
+            class="space-y-5 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
           >
             <!-- About This Lesson Section (Only show if summary from DB exists) -->
             <div v-if="currentLesson.summary" class="space-y-2">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white capitalize">
-                About this lesson
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                {{ isKm ? 'អំពីមេរៀននេះ' : 'About this lesson' }}
               </h3>
-              <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
                 {{ currentLesson.summary }}
               </p>
             </div>
@@ -1863,11 +1921,11 @@ onUnmounted(() => {
             <!-- What you will learn Section (Only show if objectives from DB exist) -->
             <div v-if="currentLesson.objectives && currentLesson.objectives.length > 0" class="space-y-2.5">
               <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                What you will learn:
+                {{ isKm ? 'អ្វីដែលអ្នកនឹងរៀន' : 'What you will learn' }}
               </h4>
-              <ul class="space-y-2 text-xs text-slate-600 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif]">
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif]">
                 <li v-for="(obj, idx) in currentLesson.objectives" :key="idx" class="flex items-start gap-2.5">
-                  <span class="w-4 h-4 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-[10px] font-bold mt-0.5 shrink-0">✓</span>
+                  <CheckCircle2 class="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
                   <span>{{ obj }}</span>
                 </li>
               </ul>
@@ -1876,45 +1934,58 @@ onUnmounted(() => {
             <!-- Structured Fallback Overview if lesson summary & objectives are empty -->
             <div
               v-if="!currentLesson.summary && (!currentLesson.objectives || currentLesson.objectives.length === 0)"
-              class="p-5 sm:p-6 bg-slate-50/90 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3"
+              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-[#151618] rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] space-y-3"
             >
               <div class="flex items-center justify-between gap-3 flex-wrap">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 flex items-center justify-center text-sm font-bold">📘</span>
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    <BookOpen class="w-4 h-4" />
+                  </span>
                   <div>
-                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{{ currentLesson.kh_title || currentLesson.title }}</h4>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ course.title }} <span v-if="teacherName">• {{ teacherName }}</span></p>
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                      {{ isKm ? (course.title_kh || course.title) : course.title }}
+                      <span v-if="teacherNameKh || teacherName"> • {{ isKm ? (teacherNameKh || teacherName) : teacherName }}</span>
+                    </p>
                   </div>
                 </div>
-                <span v-if="currentLesson.duration_formatted" class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                  ⏱ {{ currentLesson.duration_formatted }}
+                <span v-if="currentLesson.duration_formatted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                  <Clock class="w-3.5 h-3.5 text-indigo-500" />
+                  {{ currentLesson.duration_formatted }}
                 </span>
               </div>
-              <p v-if="course.description" class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p v-if="course.description" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {{ course.description }}
               </p>
               <p v-else class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                សិក្សាមេរៀននេះ និងពិនិត្យមើលខ្លឹមសារមេរៀន ឬសួរ AI Assistant ដើម្បីទទួលបានការពន្យល់លម្អិត។
+                {{ isKm
+                  ? 'សិក្សាមេរៀននេះ និងពិនិត្យមើលខ្លឹមសារមេរៀន ឬសួរ AI Assistant ដើម្បីទទួលបានការពន្យល់លម្អិត។'
+                  : 'Study this lesson and review the notes or ask the AI Assistant for detailed explanations.' }}
               </p>
             </div>
 
-            <!-- Need help banner with Ask AI Assistant (Opens FAB Panel) -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-white to-purple-50/80 dark:from-indigo-950/60 dark:via-purple-950/40 dark:to-slate-900 border border-purple-200 dark:border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs dark:shadow-xl">
+            <!-- Need help banner with Ask AI Assistant -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/70 dark:from-indigo-950/40 dark:via-[#1e1f20] dark:to-violet-950/30 border border-indigo-200/70 dark:border-indigo-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h4 class="text-xs font-bold text-slate-900 dark:text-white">Need help understanding this lesson?</h4>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                  {{ studentFirstName ? `Hello ${studentFirstName}! ` : '' }}Ask our AI Assistant to explain or give you examples.
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  {{ isKm ? 'ត្រូវការជំនួយក្នុងការយល់មេរៀននេះមែនទេ?' : 'Need help understanding this lesson?' }}
+                </h4>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  {{ isKm
+                    ? 'សួរ AI Assistant ដើម្បីឲ្យជួយពន្យល់ សង្ខេប ឬផ្តល់ឧទាហរណ៍បន្ថែម។'
+                    : `${studentFirstName ? `Hello ${studentFirstName}! ` : ''}Ask our AI Assistant to explain or give you examples.` }}
                 </p>
               </div>
 
               <button
                 @click="openAiAssistant()"
-                aria-label="Ask AI Assistant"
+                :aria-label="isKm ? 'សួរ AI Assistant' : 'Ask AI Assistant'"
                 type="button"
-                class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg shadow-purple-600/20 flex items-center gap-2 transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                class="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs shadow-[0_4px_14px_rgba(99,102,241,0.28)] flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
               >
-                <span>✨ Ask AI Assistant</span>
-                <span>›</span>
+                <Sparkles class="w-3.5 h-3.5" />
+                <span>{{ isKm ? 'សួរ AI Assistant' : 'Ask AI Assistant' }}</span>
+                <ChevronRight class="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -1925,48 +1996,52 @@ onUnmounted(() => {
             id="panel-content"
             role="tabpanel"
             aria-labelledby="tab-content"
-            class="space-y-4 rounded-b-2xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900/80"
+            class="space-y-4 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
           >
             <div
               v-if="currentLesson.content && currentLesson.content.trim()"
-              class="bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 rounded-3xl shadow-2xs space-y-4"
+              class="bg-white dark:bg-[#18191b] border border-slate-200/80 dark:border-[#2d2f31] p-5 sm:p-6 rounded-2xl space-y-4"
             >
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>📖</span>
-                  <span>Lesson Content & Notes</span>
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#2d2f31]">
+                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <BookOpen class="w-4 h-4 text-indigo-500" />
+                  <span>{{ isKm ? 'ខ្លឹមសារមេរៀន និងកំណត់ត្រា' : 'Lesson Content & Notes' }}</span>
                 </h4>
               </div>
               <div
                 @click="handleContentClick"
-                class="lesson-markdown-body text-xs leading-[1.8] text-slate-700 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif] max-w-[75ch] space-y-3"
+                class="lesson-markdown-body text-xs sm:text-sm leading-[1.85] text-slate-700 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif] max-w-[75ch] space-y-3"
                 v-html="parsedContent"
               ></div>
             </div>
 
             <div
               v-else
-              class="p-6 sm:p-8 bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-4"
+              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl space-y-4"
             >
               <div class="flex items-start justify-between gap-3 flex-wrap">
-                <div class="space-y-1">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 text-[11px] font-bold">
-                    📖 Study Guide
+                <div class="space-y-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold border border-indigo-200/60 dark:border-indigo-800/40">
+                    <BookOpen class="w-3.5 h-3.5" />
+                    {{ isKm ? 'មគ្គុទ្ទេសក៍សិក្សា' : 'Study Guide' }}
                   </span>
-                  <h4 class="text-base font-bold text-slate-900 dark:text-white leading-[1.6]">
-                    {{ currentLesson.kh_title || currentLesson.title }}
+                  <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                    {{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}
                   </h4>
                 </div>
                 <button
                   type="button"
                   @click="openAiAssistant()"
-                  class="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#6366f1] text-white text-xs font-bold shadow-md shadow-purple-600/20 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer shrink-0"
+                  class="min-h-[40px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-[0_4px_14px_rgba(99,102,241,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5"
                 >
-                  ✨ Ask AI Tutor for Notes
+                  <Sparkles class="w-3.5 h-3.5" />
+                  <span>{{ isKm ? 'សួរ AI Tutor សង្ខេបមេរៀន' : 'Ask AI Tutor for Notes' }}</span>
                 </button>
               </div>
-              <p class="text-[15px] sm:text-base text-slate-700 dark:text-slate-300 leading-[1.75]">
-                {{ currentLesson.summary || course.description || 'សូមពិនិត្យមើលឯកសារជំនួយក្នុងផ្ទាំង Resources ឬប្រើប្រាស់ AI Tutor ដើម្បីទទួលបានការពន្យល់លម្អិតអំពីមេរៀននេះ។' }}
+              <p class="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                {{ currentLesson.summary || course.description || (isKm
+                  ? 'សូមពិនិត្យមើលឯកសារជំនួយក្នុងផ្ទាំង ឯកសារ ឬប្រើប្រាស់ AI Tutor ដើម្បីទទួលបានការពន្យល់លម្អិតអំពីមេរៀននេះ។'
+                  : 'Check the Materials tab for study guides or use AI Tutor for a detailed explanation of this lesson.') }}
               </p>
             </div>
           </div>
@@ -1977,48 +2052,47 @@ onUnmounted(() => {
             id="panel-resources"
             role="tabpanel"
             aria-labelledby="tab-resources"
-            class="space-y-3 rounded-b-2xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900/80"
+            class="space-y-3 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
           >
-            <div v-if="localResources && localResources.length > 0" class="space-y-3">
+            <div v-if="localResources && localResources.length > 0" class="space-y-2.5">
               <div
                 v-for="res in localResources"
                 :key="res.id"
-                class="p-4 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between gap-3 text-xs shadow-2xs hover:border-purple-300 dark:hover:border-purple-700/50 transition-all"
+                class="group p-4 bg-slate-50/70 dark:bg-[#151618] hover:bg-emerald-50/35 dark:hover:bg-emerald-950/20 border border-slate-200/80 dark:border-[#2d2f31] hover:border-emerald-200/80 dark:hover:border-emerald-800/40 rounded-2xl flex items-center justify-between gap-3 text-xs transition-all"
               >
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center text-lg shrink-0 border border-purple-100 dark:border-purple-800/40">
-                    <span v-if="res.file_extension === 'PDF' || (res.mime && res.mime.includes('pdf'))">📕</span>
-                    <span v-else-if="['ZIP','RAR','7Z'].includes(res.file_extension)">📦</span>
-                    <span v-else-if="['DOC','DOCX'].includes(res.file_extension)">📘</span>
-                    <span v-else-if="['XLS','XLSX','CSV'].includes(res.file_extension)">📊</span>
-                    <span v-else-if="['PPT','PPTX'].includes(res.file_extension)">📙</span>
-                    <span v-else>📄</span>
+                  <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex flex-col items-center justify-center shrink-0">
+                    <FileText class="w-4 h-4" />
+                    <span class="text-[8px] font-black uppercase leading-none mt-0.5">{{ (res.file_extension || 'FILE').slice(0, 4) }}</span>
                   </div>
                   <div class="min-w-0">
-                    <p class="font-bold text-slate-900 dark:text-white truncate">{{ res.title }}</p>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {{ res.file_extension || 'FILE' }} • {{ res.formatted_size || 'Attached' }}
+                    <p class="font-bold text-slate-900 dark:text-white truncate text-xs sm:text-sm">{{ res.title }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      {{ res.file_extension || 'FILE' }}
+                      <template v-if="res.formatted_size"> • {{ res.formatted_size }}</template>
                     </p>
                   </div>
                 </div>
                 <a
-                  :href="`/student/lessons/${currentLesson.id}/resources/${res.id}`"
-                  download
-                  class="px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-600 hover:text-white dark:hover:bg-purple-600 text-purple-600 dark:text-purple-400 text-xs font-bold border border-purple-200 dark:border-purple-800/40 transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+                  :href="res.download_url || `/student/lessons/${currentLesson.id}/resources/${res.id}`"
+                  target="_blank"
+                  rel="noopener"
+                  class="px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-bold shadow-[0_3px_10px_rgba(16,185,129,0.24)] transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0"
                 >
-                  <span>⬇</span>
-                  <span>Download</span>
+                  <Download class="w-3.5 h-3.5" />
+                  <span>{{ isKm ? 'ទាញយក' : 'Download' }}</span>
                 </a>
               </div>
             </div>
 
             <div
               v-else
-              class="p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xs"
+              class="p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#151618] border border-dashed border-slate-200 dark:border-[#2d2f31] rounded-2xl space-y-2"
             >
-              <span class="text-3xl block mb-2">📁</span>
-              <p class="font-semibold text-slate-800 dark:text-slate-200">No downloadable resources for this lesson</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">គ្មានឯកសារទាញយកសម្រាប់មេរៀននេះនៅឡើយទេ។</p>
+              <FolderOpen class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
+              <p class="font-semibold text-slate-700 dark:text-slate-200">
+                {{ isKm ? 'គ្មានឯកសារទាញយកសម្រាប់មេរៀននេះនៅឡើយទេ។' : 'No downloadable resources for this lesson yet.' }}
+              </p>
             </div>
           </div>
 
@@ -2029,30 +2103,34 @@ onUnmounted(() => {
             id="panel-assessments"
             role="tabpanel"
             aria-labelledby="tab-assessments"
-            class="space-y-4 rounded-b-2xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900/80"
+            class="space-y-4 rounded-b-[20px] border border-t-0 border-slate-200/80 bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:border-[#2d2f31] dark:bg-[#1e1f20]"
           >
             <div class="grid grid-cols-1 gap-3">
               <Link
                 v-for="item in assessments"
                 :key="item.id"
                 :href="item.href"
-                class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 hover:border-purple-400 dark:hover:border-purple-500/50 transition-all group"
+                prefetch="hover"
+                cache-for="3m"
+                class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50/70 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all group"
               >
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
                       {{ item.type }}
                     </span>
-                    <span v-if="item.time_limit_minutes" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      ⏱ {{ item.time_limit_minutes }}m
+                    <span v-if="item.time_limit_minutes" class="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <Clock class="w-3 h-3" />
+                      {{ item.time_limit_minutes }}{{ isKm ? ' នាទី' : 'm' }}
                     </span>
                   </div>
-                  <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 mt-1 truncate">
-                    {{ item.title_kh || item.title }}
+                  <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 mt-1.5 truncate">
+                    {{ isKm ? (item.title_kh || item.title) : item.title }}
                   </p>
                 </div>
-                <span class="px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold shrink-0 group-hover:bg-purple-500 transition-colors">
-                  ចូលធ្វើតេស្ត →
+                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] group-hover:from-[#5558e6] group-hover:to-[#6d28d9] text-white text-xs font-bold shrink-0 shadow-[0_3px_10px_rgba(99,102,241,0.25)] transition-all">
+                  <span>{{ isKm ? 'ចូលធ្វើតេស្ត' : 'Start Test' }}</span>
+                  <ArrowRight class="w-3.5 h-3.5" />
                 </span>
               </Link>
             </div>
@@ -2687,37 +2765,42 @@ onUnmounted(() => {
           </div>
 
           <!-- Bottom Action Buttons: Previous Lesson & Smart Completion Action -->
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-[#2d2f31]">
             <button
               @click="handlePreviousNav"
+              @mouseenter="previousLessonItem && prefetchLessonById(previousLessonItem.id)"
               :disabled="!previousLessonItem"
-              aria-label="Previous lesson"
+              :aria-label="isKm ? 'មេរៀនមុន' : 'Previous lesson'"
               type="button"
               :class="[
-                !previousLessonItem ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer',
-                'w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 transition-colors shadow-2xs'
+                !previousLessonItem ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-100 dark:hover:bg-[#282a2c] hover:border-indigo-200 dark:hover:border-indigo-700/50 cursor-pointer active:scale-95',
+                'w-full sm:w-auto px-4 py-2.5 rounded-full bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/90 dark:border-[#2d2f31] flex items-center justify-center gap-1.5 transition-all'
               ]"
             >
-              <span>←</span>
-              <span>Previous Lesson</span>
+              <ChevronLeft class="w-4 h-4" />
+              <span>{{ isKm ? 'មេរៀនមុន' : 'Previous Lesson' }}</span>
             </button>
 
             <!-- Smart Complete & Next Action Button -->
             <div class="flex flex-col items-end gap-1 w-full sm:w-auto">
               <button
                 @click="handleSmartAction"
+                @mouseenter="nextLessonItem && !nextLessonItem.is_locked && prefetchLessonById(nextLessonItem.id)"
                 :disabled="isCompleting || (!isLessonCompletedLocally && !isEligibleToComplete)"
-                aria-label="Smart Complete and Next"
+                :aria-label="smartActionLabel"
                 type="button"
                 :class="[
                   isCompleting || (!isLessonCompletedLocally && !isEligibleToComplete)
-                    ? 'opacity-50 cursor-not-allowed bg-purple-600/70'
-                    : 'bg-purple-600 hover:bg-purple-500 hover:scale-105 active:scale-95 cursor-pointer shadow-lg shadow-purple-600/20',
-                  'w-full sm:w-auto px-5 py-2.5 rounded-xl text-white font-bold text-xs flex items-center justify-center gap-2 transition-all'
+                    ? 'opacity-50 cursor-not-allowed bg-indigo-500/70'
+                    : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-[0_6px_18px_rgba(99,102,241,0.3)]',
+                  'w-full sm:w-auto px-6 py-2.5 rounded-full text-white font-bold text-xs flex items-center justify-center gap-2 transition-all'
                 ]"
               >
-                <span v-if="isCompleting">Saving...</span>
-                <span v-else>{{ smartActionLabel }}</span>
+                <CheckCircle2 v-if="isLessonCompletedLocally" class="w-4 h-4 text-emerald-300" />
+                <GraduationCap v-else-if="!nextLessonItem" class="w-4 h-4" />
+                <Sparkles v-else class="w-4 h-4" />
+                <span>{{ isCompleting ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : smartActionLabel }}</span>
+                <ArrowRight v-if="nextLessonItem && !isCompleting" class="w-3.5 h-3.5" />
               </button>
               <span
                 v-if="completionNotice"
@@ -2741,6 +2824,7 @@ onUnmounted(() => {
             @toggle-chapter="toggleChapter"
             @toggle-expand-all="toggleExpandAll"
             @select-lesson="(lsn) => router.visit(`/student/my-courses/${course.id}/lessons/${lsn.id}`)"
+            @prefetch-lesson="(lsn) => prefetchLessonById(lsn.id)"
           />
         </div>
 
