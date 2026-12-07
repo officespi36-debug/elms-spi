@@ -52,9 +52,9 @@ class CourseApprovalAndEnrollmentSeeder extends Seeder
             // Ensure lessons exist
             if ($c->lessons()->count() === 0) {
                 $mod = \App\Models\Module::firstOrCreate(['course_id' => $c->id, 'title' => 'Module 1: Fundamental Concepts'], ['order' => 1]);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 1: Introduction & Principles', 'order' => 1, 'duration_seconds' => 3000]);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 2: Core Methodologies', 'order' => 2, 'duration_seconds' => 3600]);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 3: Practical Laboratory Case', 'order' => 3, 'duration_seconds' => 4500]);
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 1: Introduction & Principles', 'order' => 1, 'duration_seconds' => 3000, 'video_provider' => 'mp4', 'video_url' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4']);
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 2: Core Methodologies', 'order' => 2, 'duration_seconds' => 3600, 'video_provider' => 'mp4', 'video_url' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4']);
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 3: Practical Laboratory Case', 'order' => 3, 'duration_seconds' => 4500, 'video_provider' => 'mp4', 'video_url' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4']);
             }
 
             // Ensure materials exist

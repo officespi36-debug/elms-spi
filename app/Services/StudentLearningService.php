@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\Course;
+use App\Models\CourseVideo;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class StudentLearningService
 {
@@ -119,7 +121,7 @@ class StudentLearningService
      */
     public function getCourseCurriculum(User $user, Course $course): array
     {
-        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v7";
+        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v8";
 
         return Cache::remember($cacheKey, 60, function () use ($user, $course) {
             $course->load([
@@ -173,6 +175,19 @@ class StudentLearningService
 
             $lessonIds = $orderedLessons->pluck('id')->all();
 
+            // Fetch any CourseVideo rows linked to these lessons (fallback when lessons.video_url is empty)
+            $courseVideosByLesson = collect();
+            try {
+                if (Schema::hasTable('course_videos')) {
+                    $courseVideosByLesson = CourseVideo::where('course_id', $course->id)
+                        ->whereNotNull('lesson_id')
+                        ->orderBy('id')
+                        ->get()
+                        ->keyBy('lesson_id');
+                }
+            } catch (\Throwable $e) {
+            }
+
             // Fetch progress for this user
             $progressRecords = LessonProgress::where('user_id', $user->id)
                 ->whereIn('lesson_id', $lessonIds)
@@ -203,6 +218,25 @@ class StudentLearningService
 
                 $duration = (int) ($l->duration_seconds ?? 0);
 
+                $resolvedVideoUrl = trim((string) ($l->video_url ?? ''));
+                if ($resolvedVideoUrl === '' && $courseVideosByLesson->has($l->id)) {
+                    $cv = $courseVideosByLesson->get($l->id);
+                    $cvUrl = trim((string) ($cv->cloudinary_url ?? ''));
+                    if ($cvUrl === '' && !empty($cv->video_path)) {
+                        $vp = trim((string) $cv->video_path);
+                        $cvUrl = (str_starts_with($vp, 'http://') || str_starts_with($vp, 'https://') || str_starts_with($vp, '/'))
+                            ? $vp
+                            : asset('storage/' . ltrim($vp, '/'));
+                    }
+                    $resolvedVideoUrl = $cvUrl;
+                }
+                $resolvedVideoUrl = $resolvedVideoUrl !== '' ? $resolvedVideoUrl : null;
+                $resolvedProvider = $l->video_provider ?: ($resolvedVideoUrl
+                    ? (str_contains($resolvedVideoUrl, 'youtube') || str_contains($resolvedVideoUrl, 'youtu.be')
+                        ? 'youtube'
+                        : (str_contains($resolvedVideoUrl, 'vimeo.com') ? 'vimeo' : 'mp4'))
+                    : null);
+
                 $flattenedLessons[] = [
                     'id'               => $l->id,
                     'module_id'        => $l->module_id,
@@ -212,10 +246,10 @@ class StudentLearningService
                     'summary'          => $l->summary,
                     'objectives'       => $l->objectives,
                     'content'          => $l->content,
-                    'preview_url'      => $l->preview_url,
-                    'video_provider'   => $l->video_provider ?: ($l->video_url ? (str_contains($l->video_url, 'youtube') || str_contains($l->video_url, 'youtu.be') ? 'youtube' : 'mp4') : null),
+                    'preview_url'      => $l->preview_url ?: $resolvedVideoUrl,
+                    'video_provider'   => $resolvedProvider,
                     'type'             => $l->type ?: 'video',
-                    'video_url'        => $l->video_url,
+                    'video_url'        => $resolvedVideoUrl,
                     'file_url'         => $l->file_url,
                     'duration_seconds' => $duration,
                     'duration_formatted' => $this->formatDuration($duration),
@@ -306,6 +340,7 @@ class StudentLearningService
      */
     public function invalidateCourseCache(int $userId, int $courseId): void
     {
+        Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v8");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v7");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v6");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v5");

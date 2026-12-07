@@ -20,7 +20,13 @@ import {
   FileText,
   FolderOpen,
   GraduationCap,
+  Maximize,
+  Pause,
+  Play,
+  RefreshCw,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from 'lucide-vue-next'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
@@ -1722,8 +1728,11 @@ onUnmounted(() => {
                 class="absolute top-4 left-4 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/85 backdrop-blur-md border border-purple-500/50 text-white text-xs font-semibold shadow-xl pointer-events-none"
               >
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                <span class="text-purple-300 font-bold uppercase tracking-wider text-[10px]">{{ videoProvider === 'youtube' ? 'YouTube Preview' : 'Preview' }}</span>
-                <span class="text-slate-400 text-[10px]">🔇 Muted</span>
+                <span class="text-indigo-300 font-bold uppercase tracking-wider text-[10px]">{{ videoProvider === 'youtube' ? 'YouTube Preview' : (isKm ? 'មើលជាមុន' : 'Preview') }}</span>
+                <span class="inline-flex items-center gap-1 text-slate-300 text-[10px]">
+                  <VolumeX class="w-3 h-3" />
+                  {{ isKm ? 'បិទសំឡេង' : 'Muted' }}
+                </span>
               </div>
             </transition>
 
@@ -1742,10 +1751,10 @@ onUnmounted(() => {
               <button
                 @click="retryVideoPlayback"
                 type="button"
-                class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+                class="px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
               >
-                <span>🔄</span>
-                <span>Retry (ព្យាយាមម្តងទៀត)</span>
+                <RefreshCw class="w-3.5 h-3.5" />
+                <span>{{ isKm ? 'ព្យាយាមម្តងទៀត' : 'Retry' }}</span>
               </button>
             </div>
 
@@ -1754,6 +1763,7 @@ onUnmounted(() => {
               <video
                 ref="html5VideoRef"
                 :src="activeMp4Url"
+                :poster="course.thumbnail || undefined"
                 class="w-full h-full object-contain cursor-pointer"
                 playsinline
                 preload="metadata"
@@ -1834,39 +1844,39 @@ onUnmounted(() => {
                 <div class="flex items-center gap-3">
                   <button
                     @click="togglePlayPause"
-                    aria-label="Play pause control"
-                    class="hover:text-white transition-colors cursor-pointer"
+                    :aria-label="isVideoPlaying ? (isKm ? 'ផ្អាក' : 'Pause') : (isKm ? 'ចាក់វីដេអូ' : 'Play')"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <span v-if="!isVideoPlaying">▶</span>
-                    <span v-else>❚❚</span>
+                    <Play v-if="!isVideoPlaying" class="w-3.5 h-3.5 fill-white ml-0.5" />
+                    <Pause v-else class="w-3.5 h-3.5 fill-white" />
                   </button>
                   <button
                     @click="isMuted = !isMuted"
-                    aria-label="Mute unmute"
-                    class="hover:text-white transition-colors cursor-pointer"
+                    :aria-label="isMuted ? (isKm ? 'បើកសំឡេង' : 'Unmute') : (isKm ? 'បិទសំឡេង' : 'Mute')"
+                    class="w-8 h-8 rounded-full hover:bg-white/10 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <span v-if="!isMuted">🔊</span>
-                    <span v-else>🔇</span>
+                    <Volume2 v-if="!isMuted" class="w-4 h-4" />
+                    <VolumeX v-else class="w-4 h-4 text-rose-400" />
                   </button>
-                  <span class="text-[11px] font-sans tabular-nums text-slate-400">
+                  <span class="text-[11px] font-mono tabular-nums text-slate-300">
                     {{ currentWatchedFormatted }} / {{ currentDurationFormatted }}
                   </span>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
                   <button
                     @click="videoSpeed = videoSpeed === '1x' ? '1.25x' : videoSpeed === '1.25x' ? '1.5x' : videoSpeed === '1.5x' ? '2x' : '1x'"
-                    aria-label="Playback speed"
-                    class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 transition-colors cursor-pointer"
+                    :aria-label="isKm ? 'ល្បឿនវីដេអូ' : 'Playback speed'"
+                    class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition-colors cursor-pointer tabular-nums"
                   >
                     {{ videoSpeed }}
                   </button>
                   <button
                     @click="handleKeydown({ code: 'KeyF', key: 'F', preventDefault: () => {} } as any)"
-                    aria-label="Fullscreen toggle"
-                    class="hover:text-white transition-colors cursor-pointer text-slate-400"
+                    :aria-label="isKm ? 'ពេញអេក្រង់' : 'Fullscreen'"
+                    class="w-8 h-8 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    ⛶
+                    <Maximize class="w-4 h-4" />
                   </button>
                 </div>
               </div>
