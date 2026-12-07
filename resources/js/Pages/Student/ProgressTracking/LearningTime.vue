@@ -599,16 +599,10 @@ const printReport = () => {
               <Clock class="w-6 h-6" />
             </div>
             <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  {{ isKhmer ? 'ម៉ោងសិក្សា និងវឌ្ឍនភាព' : 'Learning Time & Progress' }}
-                </h1>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">
-                  <Sparkles class="w-3 h-3" />
-                  {{ isKhmer ? 'ទិន្នន័យពិត' : 'Live DB' }}
-                </span>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                {{ isKhmer ? 'ម៉ោងសិក្សា និងវឌ្ឍនភាព' : 'Learning Time & Progress' }}
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                 {{ isKhmer ? 'តាមដានម៉ោងសិក្សាពិត វឌ្ឍនភាពតាមវគ្គសិក្សា និងទម្លាប់សិក្សាប្រចាំថ្ងៃរបស់អ្នក។' : 'Track your real learning time, per-course progress, and daily study streak.' }}
               </p>
             </div>
@@ -788,7 +782,7 @@ const printReport = () => {
           <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-12 gap-6">
 
             <!-- Card A (7/12): Accessible Study Time Chart (SVG + Table Alternative) -->
-            <div class="md:col-span-7 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] flex flex-col justify-between space-y-4">
+            <div class="md:col-span-7 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] flex flex-col space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-7 h-7 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -834,7 +828,7 @@ const printReport = () => {
               </div>
 
               <!-- Empty State -->
-              <div v-if="!hasAnyStudyTime" class="h-48 flex flex-col items-center justify-center text-center px-4 space-y-2.5">
+              <div v-if="!hasAnyStudyTime" class="flex-1 min-h-[220px] flex flex-col items-center justify-center text-center px-4 space-y-2.5">
                 <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <TrendingUp class="w-5 h-5" />
                 </div>
@@ -854,7 +848,7 @@ const printReport = () => {
               </div>
 
               <!-- Accessible Table Alternative -->
-              <div v-else-if="showChartTable" class="h-48 overflow-y-auto custom-scrollbar">
+              <div v-else-if="showChartTable" class="flex-1 min-h-[220px] max-h-[260px] overflow-y-auto custom-scrollbar">
                 <table class="w-full text-left text-xs">
                   <caption class="sr-only">{{ chartAriaLabel }}</caption>
                   <thead class="text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-[#2d2f31] sticky top-0 bg-white dark:bg-[#1e1f20]">
@@ -875,7 +869,7 @@ const printReport = () => {
               </div>
 
               <!-- Interactive SVG Area Chart -->
-              <div v-else class="relative w-full h-48 pt-2">
+              <div v-else class="relative w-full flex-1 min-h-[220px] pt-3 flex flex-col">
                 <div
                   v-if="hoveredChartPoint"
                   class="absolute top-0 right-1 z-20 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/95 dark:bg-[#111214] text-white border border-indigo-500/40 shadow-lg text-[11px] pointer-events-none"
@@ -1272,13 +1266,12 @@ const printReport = () => {
               <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
                 <thead class="text-[11px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-[#2d2f31]">
                   <tr>
-                    <th class="py-2.5 px-3">{{ isKhmer ? 'សកម្មភាព' : 'Activity' }}</th>
-                    <th class="py-2.5 px-3">{{ isKhmer ? 'វគ្គសិក្សា' : 'Course' }}</th>
-                    <th class="py-2.5 px-3">{{ isKhmer ? 'ប្រភេទ' : 'Type' }}</th>
-                    <th class="py-2.5 px-3">{{ isKhmer ? 'រយៈពេល' : 'Duration' }}</th>
-                    <th class="py-2.5 px-3">{{ isKhmer ? 'ពេលវេលា' : 'Date' }}</th>
-                    <th class="py-2.5 px-3">{{ isKhmer ? 'វឌ្ឍនភាព' : 'Progress' }}</th>
-                    <th class="py-2.5 px-2"></th>
+                    <th class="py-2.5 px-2.5">{{ isKhmer ? 'សកម្មភាព' : 'Activity' }}</th>
+                    <th class="py-2.5 px-2.5 hidden sm:table-cell">{{ isKhmer ? 'វគ្គសិក្សា' : 'Course' }}</th>
+                    <th class="py-2.5 px-2.5">{{ isKhmer ? 'រយៈពេល' : 'Duration' }}</th>
+                    <th class="py-2.5 px-2.5 hidden md:table-cell">{{ isKhmer ? 'ពេលវេលា' : 'Date' }}</th>
+                    <th class="py-2.5 px-2.5 text-right">{{ isKhmer ? 'វឌ្ឍនភាព' : 'Progress' }}</th>
+                    <th class="py-2.5 pl-1 pr-2 w-8"></th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-[#2d2f31]/70">
@@ -1287,8 +1280,8 @@ const printReport = () => {
                     :key="item.id"
                     class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group"
                   >
-                    <td class="py-3 px-3">
-                      <Link :href="item.href || '/student/my-courses/enrolled'" class="flex items-center gap-3 min-w-0">
+                    <td class="py-3 px-2.5">
+                      <Link :href="item.href || '/student/my-courses/enrolled'" class="flex items-center gap-2.5 min-w-0">
                         <div
                           :class="[
                             item.type === 'Lesson'
@@ -1304,58 +1297,56 @@ const printReport = () => {
                           <Code2 v-else class="w-4 h-4" />
                         </div>
                         <div class="min-w-0">
-                          <p class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors truncate max-w-[190px]">
+                          <p class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors truncate max-w-[180px] xl:max-w-[220px]">
                             {{ isKhmer && item.title_kh ? item.title_kh : item.title }}
                           </p>
-                          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[190px]">
-                            {{ isKhmer && item.description_kh ? item.description_kh : item.description }}
-                          </p>
+                          <div class="flex items-center gap-1.5 mt-0.5">
+                            <span
+                              class="px-1.5 py-0.2 rounded-md text-[9px] font-bold"
+                              :class="[
+                                item.type === 'Lesson'
+                                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                                  : item.type === 'Quiz'
+                                    ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                              ]"
+                            >
+                              {{ activityTypeLabel(item.type) }}
+                            </span>
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
+                              {{ isKhmer && item.description_kh ? item.description_kh : item.description }}
+                            </span>
+                          </div>
                         </div>
                       </Link>
                     </td>
 
-                    <td class="py-3 px-3">
-                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#25272a] border border-slate-200/70 dark:border-[#34373a] text-slate-700 dark:text-slate-300 text-[10px] font-semibold max-w-[130px] truncate">
+                    <td class="py-3 px-2.5 hidden sm:table-cell">
+                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#25272a] border border-slate-200/70 dark:border-[#34373a] text-slate-700 dark:text-slate-300 text-[10px] font-semibold max-w-[140px] truncate">
                         {{ isKhmer && item.course_kh ? item.course_kh : item.course }}
                       </span>
                     </td>
 
-                    <td class="py-3 px-3">
-                      <span
-                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
-                        :class="[
-                          item.type === 'Lesson'
-                            ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                            : item.type === 'Quiz'
-                              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                              : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                        ]"
-                      >
-                        {{ activityTypeLabel(item.type) }}
-                      </span>
-                    </td>
-
-                    <td class="py-3 px-3 font-mono font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                    <td class="py-3 px-2.5 font-mono font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                       {{ item.duration }}
                     </td>
 
-                    <td class="py-3 px-3 text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <td class="py-3 px-2.5 text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap hidden md:table-cell">
                       {{ isKhmer && item.time_kh ? item.time_kh : item.time }}
                     </td>
 
-                    <td class="py-3 px-3 w-28">
-                      <div class="flex items-center gap-2">
-                        <div class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
-                          <div
-                            :class="[item.progress_color, 'h-full rounded-full transition-all duration-500']"
-                            :style="{ width: `${item.progress}%` }"
-                          ></div>
-                        </div>
-                        <span class="text-[11px] font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums w-8 text-right">{{ item.progress }}%</span>
-                      </div>
+                    <td class="py-3 px-2.5 text-right whitespace-nowrap">
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums"
+                        :class="item.progress >= 100
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'"
+                      >
+                        {{ item.progress }}%
+                      </span>
                     </td>
 
-                    <td class="py-3 px-2 text-right">
+                    <td class="py-3 pl-1 pr-2 text-right">
                       <Link
                         :href="item.href || '/student/my-courses/enrolled'"
                         class="inline-flex w-7 h-7 rounded-full items-center justify-center text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/50 transition-colors"
