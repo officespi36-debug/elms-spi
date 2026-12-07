@@ -276,6 +276,28 @@ class ContentController extends Controller
             'transcode_progress' => 100,
         ]);
 
+        // If Teacher also uploaded/provided a Thumbnail, persist it directly to the linked Lesson
+        $thumbValue = null;
+        if ($request->hasFile('thumbnail_file')) {
+            $request->validate([
+                'thumbnail_file' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            ]);
+            $tFile = $request->file('thumbnail_file');
+            $tMime = $tFile->getMimeType() ?: 'image/jpeg';
+            $thumbValue = 'data:' . $tMime . ';base64,' . base64_encode(file_get_contents($tFile->getRealPath()));
+        } elseif ($request->filled('thumbnail_url')) {
+            $thumbValue = trim((string) $request->input('thumbnail_url'));
+        }
+
+        if ($thumbValue !== null && !empty($validated['lesson_id'])) {
+            Lesson::where('id', $validated['lesson_id'])
+                ->where('course_id', $course->id)
+                ->update([
+                    'thumbnail' => $thumbValue,
+                    'video_url' => $fileUrl,
+                ]);
+        }
+
         if ($request->wantsJson()) {
             return response()->json(['status' => 'success', 'video' => $video, 'message' => 'Video uploaded and ready!']);
         }

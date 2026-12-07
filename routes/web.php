@@ -383,6 +383,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('courses/{course}/modules/reorder', [Teacher\ModuleController::class, 'reorder'])->name('modules.reorder');
         Route::resource('modules.lessons', Teacher\LessonController::class)->shallow();
         Route::post('modules/{module}/lessons/reorder', [Teacher\LessonController::class, 'reorder'])->name('lessons.reorder');
+        Route::post('lessons/{lesson}/thumbnail', [Teacher\LessonController::class, 'updateThumbnail'])->name('lessons.thumbnail');
 
         // Content Delivery Module
         Route::get('content', [Teacher\ContentController::class, 'index'])->name('content.index');

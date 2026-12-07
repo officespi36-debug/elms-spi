@@ -1312,6 +1312,9 @@ class CourseController extends Controller
         } catch (\Throwable $e) {
         }
 
+        $canManageThumbnail = in_array($user->role, ['admin', 'super_admin'], true)
+            || (int) $course->teacher_id === (int) $user->id;
+
         return Inertia::render('Student/MyCourses/CurrentCourse', [
             'course'                => $curriculum['course'],
             'currentLesson'         => $lessonItem,
@@ -1330,6 +1333,7 @@ class CourseController extends Controller
             'courseTeacherId'       => $course->teacher_id,
             'completionAction'      => $completionAction,
             'lessonEngagement'      => $lessonEngagement,
+            'canManageThumbnail'    => $canManageThumbnail,
             'currentUserId'         => $user->id,
         ]);
     }
@@ -1422,13 +1426,15 @@ class CourseController extends Controller
             return response()->json(['ok' => false, 'error' => 'Course not found'], 404);
         }
 
-        // Allow enrolled students, course teacher, or admins
-        $isAllowed = in_array($user->role, ['admin', 'super_admin', 'teacher'], true)
-            || (int) $course->teacher_id === (int) $user->id
-            || Enrollment::where('student_id', $user->id)->where('course_id', $course->id)->exists();
+        // Official LMS RBAC: ONLY the course teacher or Admin can set/change lesson thumbnails
+        $isAllowed = in_array($user->role, ['admin', 'super_admin'], true)
+            || (int) $course->teacher_id === (int) $user->id;
 
         if (!$isAllowed) {
-            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 403);
+            return response()->json([
+                'ok'    => false,
+                'error' => 'មានតែគ្រូបង្រៀនម្ចាស់វគ្គសិក្សា ឬអ្នកគ្រប់គ្រងប្រព័ន្ធប៉ុណ្ណោះដែលមានសិទ្ធិដាក់ ឬប្តូរ Thumbnail (Only the course instructor or admin can manage thumbnails).',
+            ], 403);
         }
 
         $thumbnailValue = null;

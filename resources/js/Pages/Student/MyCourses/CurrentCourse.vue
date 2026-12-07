@@ -145,6 +145,7 @@ const props = defineProps<{
     enrolled_count: number
     instructor_avatar?: string | null
   }
+  canManageThumbnail?: boolean
   currentUserId?: number
 }>()
 
@@ -2514,6 +2515,7 @@ onUnmounted(() => {
               </div>
 
               <button
+                v-if="canManageThumbnail"
                 type="button"
                 @click="openThumbnailModal"
                 class="ml-1 h-9 px-3.5 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/80 dark:border-[#34373a] hover:border-indigo-200 dark:hover:border-indigo-700/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"

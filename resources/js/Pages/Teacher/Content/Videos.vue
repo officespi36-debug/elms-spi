@@ -54,8 +54,20 @@ const uploadForm = useForm({
   title: '',
   video: null as File | null,
   cloudinary_url: '',
+  thumbnail_file: null as File | null,
+  thumbnail_url: '',
   duration: '18:45',
 })
+
+const thumbnailPreviewUrl = ref<string | null>(null)
+const handleThumbnailSelect = (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (file) {
+    uploadForm.thumbnail_file = file
+    thumbnailPreviewUrl.value = URL.createObjectURL(file)
+  }
+}
 
 // Video Player Modal
 const activePlayingVideo = ref<any>(null)
@@ -382,6 +394,22 @@ const triggerReady = (video: any) => {
               type="url"
               placeholder="https://res.cloudinary.com/.../video.mp4"
               class="w-full px-3 py-2 bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-xl text-slate-900 dark:text-white"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="font-bold text-slate-700 dark:text-slate-300">Video Thumbnail Image (JPG, PNG, WEBP)</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              @change="handleThumbnailSelect"
+              class="w-full px-3 py-2 bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-gray-700 rounded-xl text-slate-900 dark:text-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white"
+            />
+            <img
+              v-if="thumbnailPreviewUrl"
+              :src="thumbnailPreviewUrl"
+              alt="Thumbnail Preview"
+              class="w-full h-32 object-cover rounded-xl border border-slate-200 dark:border-gray-700"
             />
           </div>
 
