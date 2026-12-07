@@ -41,13 +41,41 @@ class ProgressController extends Controller
 
     public function learningTime(Request $request)
     {
-        $range = $request->query('range', '7d');
-        $granularity = $request->query('granularity', 'daily');
+        $user = $request->user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $allowedRanges = ['7d', '30d', '90d', 'this_month', 'all'];
+        $allowedGranularities = ['daily', 'weekly'];
+
+        $rawRange = strtolower(trim((string) $request->query('range', '7d')));
+        $range = in_array($rawRange, $allowedRanges, true) ? $rawRange : '7d';
+
+        $rawGranularity = strtolower(trim((string) $request->query('granularity', 'daily')));
+        $granularity = in_array($rawGranularity, $allowedGranularities, true) ? $rawGranularity : 'daily';
+
+        $courseId = null;
+        if ($request->filled('course_id') && (string) $request->query('course_id') !== 'all') {
+            $parsedCourseId = filter_var($request->query('course_id'), FILTER_VALIDATE_INT);
+            if ($parsedCourseId === false || $parsedCourseId <= 0) {
+                abort(422, 'Invalid course filter.');
+            }
+            $isEnrolled = Enrollment::where('student_id', $user->id)
+                ->where('course_id', $parsedCourseId)
+                ->whereIn('status', ['active', 'completed'])
+                ->exists();
+            if (!$isEnrolled) {
+                abort(403, 'Unauthorized access to this course.');
+            }
+            $courseId = (int) $parsedCourseId;
+        }
 
         $analytics = app(LearningActivityService::class)->getStudentLearningActivity(
-            $request->user(),
+            $user,
             $range,
-            $granularity
+            $granularity,
+            $courseId
         );
 
         return Inertia::render('Student/ProgressTracking/LearningTime', [
@@ -55,6 +83,7 @@ class ProgressController extends Controller
             'filters'   => [
                 'range'       => $range,
                 'granularity' => $granularity,
+                'course_id'   => $courseId,
             ],
         ]);
     }
