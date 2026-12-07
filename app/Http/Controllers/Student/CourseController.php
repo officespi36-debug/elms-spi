@@ -1398,7 +1398,12 @@ class CourseController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $duration = (int) ($lesson->duration_seconds ?: 1100);
+        $dbDuration = (int) ($lesson->duration_seconds ?: 1100);
+        $clientDuration = (int) $request->input('duration', 0);
+        // Use actual playable media duration when smaller than seeded nominal duration
+        $duration = ($clientDuration > 0 && ($dbDuration <= 0 || $clientDuration < $dbDuration))
+            ? $clientDuration
+            : $dbDuration;
         $hasVideo = !empty(trim((string) ($lesson->video_url ?? '')));
         $prog = LessonProgress::firstOrNew([
             'user_id'   => $user->id,
@@ -1412,10 +1417,11 @@ class CourseController extends Controller
         }
 
         $threshold = (int) round(0.9 * $duration);
+        $alreadyReachedThreshold = ((int) ($prog->percent ?? 0)) >= 90;
 
         // Verification: Enforce 90% watch threshold only when the lesson actually has a video.
         // Reading/non-video lessons can be completed directly once studied.
-        if ($hasVideo && $duration > 0 && $watchedSeconds < $threshold) {
+        if ($hasVideo && $duration > 0 && !$alreadyReachedThreshold && $watchedSeconds < $threshold) {
             return response()->json([
                 'error' => "សូមទស្សនាមេរៀនយ៉ាងហោចណាស់ 90% (យ៉ាងតិច {$threshold} វិនាទី) មុននឹងបញ្ចប់មេរៀន។ (Please watch at least 90% of the lesson before completing)",
                 'watched_seconds' => $watchedSeconds,

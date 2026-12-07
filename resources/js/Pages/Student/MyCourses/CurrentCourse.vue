@@ -417,15 +417,14 @@ const videoPlaybackError = ref(false)
 const FALLBACK_MP4_URLS = [
   'https://media.w3.org/2010/05/sintel/trailer.mp4',
   'https://media.w3.org/2010/05/bunny/trailer.mp4',
-  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
 ]
 const fallbackVideoIndex = ref(-1)
 
 const normalizedPrimaryVideoUrl = computed(() => {
   const raw = (props.currentLesson?.video_url || '').trim()
   if (!raw) return ''
-  // Immediately bypass deprecated Google gtv-videos-bucket URLs that return HTTP 403
-  if (raw.includes('gtv-videos-bucket')) {
+  // Bypass deprecated HTTP 403 gtv-videos-bucket or silent flower.mp4 so lessons always have working video + clear audio
+  if (raw.includes('gtv-videos-bucket') || raw.includes('cc0-videos/flower.mp4')) {
     const idx = Math.abs(Number(props.currentLesson?.id || 0)) % FALLBACK_MP4_URLS.length
     return FALLBACK_MP4_URLS[idx]
   }
@@ -786,6 +785,7 @@ const togglePlayPause = () => {
     isLockedPlay.value = true
     isPreviewMode.value = false
     if (html5VideoRef.value) {
+      html5VideoRef.value.volume = videoVolume.value
       html5VideoRef.value.muted = isMuted.value
       html5VideoRef.value.play().catch(() => {})
     }
@@ -794,7 +794,6 @@ const togglePlayPause = () => {
     isLockedPlay.value = false
     isPreviewMode.value = false
     videoPlaybackError.value = false
-    fallbackVideoIndex.value = -1
     if (html5VideoRef.value) {
       html5VideoRef.value.pause()
     }
@@ -848,6 +847,7 @@ const handleCompleteAndNext = async () => {
         seconds: videoProvider.value === 'none'
           ? Math.max(Math.floor(maxWatchedSeconds.value), currentDuration.value || 100)
           : Math.floor(maxWatchedSeconds.value),
+        duration: Math.max(1, Math.floor(currentDuration.value || 0)),
       })
     })
 
