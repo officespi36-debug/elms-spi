@@ -935,6 +935,19 @@ const saveVideoProgress = async (secondsToSend: number, isBeacon = false, isRetr
       throw new Error(`HTTP ${response.status}`)
     }
 
+    // Sync sidebar lesson percentage directly with DB response
+    try {
+      const saved = await response.json()
+      if (saved && typeof saved.percent === 'number') {
+        localChapters.value.forEach(chap => {
+          const match = chap.lessons.find(l => l.id === props.currentLesson.id)
+          if (match) {
+            match.percent = Math.max(match.percent || 0, saved.percent)
+          }
+        })
+      }
+    } catch {}
+
     // Success: reset failure count & hide retry toast
     consecutiveFailures.value = 0
     showRetryProgress.value = false
@@ -1946,6 +1959,9 @@ const handleSmartAction = () => {
   if (isLessonCompletedLocally.value) {
     if (nextLessonItem.value) {
       handleNextNav()
+    } else if (!props.currentLesson?.completed_at) {
+      // Ensure final lesson explicitly persists completed_at, enrollment status, and certificate in DB
+      handleCompleteAndNext()
     } else {
       router.visit(props.completionAction?.next_url || `/student/courses/${props.course.id}/overview`)
     }

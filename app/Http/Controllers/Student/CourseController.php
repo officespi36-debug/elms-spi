@@ -1209,19 +1209,12 @@ class CourseController extends Controller
             return $comm;
         });
 
-        $countsRow = LessonComment::where('lesson_id', $lesson->id)
-            ->whereNull('parent_id')
-            ->selectRaw(
-                'COUNT(*) as total_cnt, SUM(CASE WHEN is_answered = 0 THEN 1 ELSE 0 END) as unanswered_cnt, SUM(CASE WHEN is_answered = 1 THEN 1 ELSE 0 END) as answered_cnt, SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END) as mine_cnt',
-                [$user->id]
-            )
-            ->first();
-
+        $baseCommentQuery = LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id');
         $discussionCounts = [
-            'all'        => (int) ($countsRow->total_cnt ?? 0),
-            'unanswered' => (int) ($countsRow->unanswered_cnt ?? 0),
-            'answered'   => (int) ($countsRow->answered_cnt ?? 0),
-            'mine'       => (int) ($countsRow->mine_cnt ?? 0),
+            'all'        => (clone $baseCommentQuery)->count(),
+            'unanswered' => (clone $baseCommentQuery)->where('is_answered', false)->count(),
+            'answered'   => (clone $baseCommentQuery)->where('is_answered', true)->count(),
+            'mine'       => (clone $baseCommentQuery)->where('user_id', $user->id)->count(),
         ];
 
         // 7. Smart Completion Action calculation
@@ -1232,13 +1225,14 @@ class CourseController extends Controller
 
         $isCurrentCompleted = (bool) $lessonItem['is_completed'];
         $watchedSeconds = (int) ($lessonItem['watched_seconds'] ?? 0);
+        $watchedPercent = (int) ($lessonItem['percent'] ?? 0);
         $durationSeconds = (int) ($lessonItem['duration_seconds'] ?? 600);
         $hasVideo = !empty($lessonItem['video_url']);
 
         $canComplete = true;
         $cannotCompleteReason = null;
 
-        if ($hasVideo && !$isCurrentCompleted) {
+        if ($hasVideo && !$isCurrentCompleted && $watchedPercent < 90) {
             $requiredSeconds = (int) round($durationSeconds * 0.9);
             if ($watchedSeconds < $requiredSeconds) {
                 $canComplete = false;
@@ -1344,6 +1338,20 @@ class CourseController extends Controller
     public function toggleLessonLike(Request $request, Lesson $lesson)
     {
         $user = $request->user();
+        $course = $lesson->course ?: Course::find($lesson->course_id);
+        if (!$course) {
+            return response()->json(['ok' => false, 'error' => 'Course not found'], 404);
+        }
+
+        $isEnrolled = Enrollment::where('student_id', $user->id)
+            ->where('course_id', $course->id)
+            ->whereIn('status', ['active', 'completed'])
+            ->exists();
+        $isStaff = in_array($user->role, ['admin', 'super_admin'], true) || (int) $course->teacher_id === (int) $user->id;
+        if (!$isEnrolled && !$isStaff) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 403);
+        }
+
         if (!Schema::hasTable('lesson_likes')) {
             return response()->json(['ok' => false, 'error' => 'Reactions table unavailable'], 503);
         }
@@ -1360,7 +1368,7 @@ class CourseController extends Controller
                 ->delete();
             $liked = false;
         } else {
-            DB::table('lesson_likes')->insert([
+            DB::table('lesson_likes')->insertOrIgnore([
                 'user_id'    => $user->id,
                 'lesson_id'  => $lesson->id,
                 'created_at' => now(),
@@ -1384,6 +1392,20 @@ class CourseController extends Controller
     public function toggleLessonBookmark(Request $request, Lesson $lesson)
     {
         $user = $request->user();
+        $course = $lesson->course ?: Course::find($lesson->course_id);
+        if (!$course) {
+            return response()->json(['ok' => false, 'error' => 'Course not found'], 404);
+        }
+
+        $isEnrolled = Enrollment::where('student_id', $user->id)
+            ->where('course_id', $course->id)
+            ->whereIn('status', ['active', 'completed'])
+            ->exists();
+        $isStaff = in_array($user->role, ['admin', 'super_admin'], true) || (int) $course->teacher_id === (int) $user->id;
+        if (!$isEnrolled && !$isStaff) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 403);
+        }
+
         if (!Schema::hasTable('lesson_bookmarks')) {
             return response()->json(['ok' => false, 'error' => 'Bookmarks table unavailable'], 503);
         }
@@ -1400,7 +1422,7 @@ class CourseController extends Controller
                 ->delete();
             $bookmarked = false;
         } else {
-            DB::table('lesson_bookmarks')->insert([
+            DB::table('lesson_bookmarks')->insertOrIgnore([
                 'user_id'    => $user->id,
                 'lesson_id'  => $lesson->id,
                 'created_at' => now(),
@@ -1537,6 +1559,11 @@ class CourseController extends Controller
         $prog->client_updated_at = now();
         $prog->save();
 
+        // Keep enrollment's updated_at fresh in DB so Continue Learning & Enrolled Courses stay in sync
+        Enrollment::where('student_id', $user->id)
+            ->where('course_id', $course->id)
+            ->update(['updated_at' => now()]);
+
         $deltaSeconds = max(0, min(40, $newSeconds - $existingSeconds));
         if ($deltaSeconds > 0) {
             app(DashboardAnalyticsService::class)->recordDailyDelta($user->id, 'lesson', $deltaSeconds);
@@ -1626,12 +1653,14 @@ class CourseController extends Controller
 
         $isCourseCompleted = ($completedCount >= $totalCount && $totalCount > 0);
         if ($isCourseCompleted) {
-            $enrollment->update(['status' => 'completed']);
+            $enrollment->update(['status' => 'completed', 'updated_at' => now()]);
             try {
                 $certificateService->issue($user, $course);
             } catch (\Throwable $e) {
                 // Ignore certificate error if template not configured
             }
+        } else {
+            $enrollment->touch();
         }
 
         // Find next lesson URL
@@ -3153,7 +3182,7 @@ class CourseController extends Controller
             $existing->delete();
             $liked = false;
         } else {
-            LessonCommentLike::create([
+            LessonCommentLike::firstOrCreate([
                 'comment_id' => $comment->id,
                 'user_id'    => $user->id,
             ]);
