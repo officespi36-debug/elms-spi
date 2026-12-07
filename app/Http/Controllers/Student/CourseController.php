@@ -1092,16 +1092,19 @@ class CourseController extends Controller
             ['label' => $course->title_kh ?: $course->title, 'href' => "/student/courses/{$course->id}/overview"],
         ];
 
-        // 5b. Related published assessments (Quizzes & Assignments) for this course
-        $assessments = [];
-        try {
-            if (Schema::hasTable('quizzes')) {
+        // 5b. Related published assessments (Quizzes & Assignments) for this course (cached 5m)
+        $assessments = Cache::remember("course_{$course->id}_published_assessments_v1", 300, function () use ($course) {
+            try {
+                $hasQuizzes = Cache::remember('schema_has_quizzes_table', 3600, fn () => Schema::hasTable('quizzes'));
+                if (!$hasQuizzes) {
+                    return [];
+                }
                 $quizRows = \App\Models\Quiz::where('course_id', $course->id)
                     ->where('status', 'published')
                     ->orderBy('id')
                     ->get(['id', 'title', 'type', 'time_limit_minutes', 'passing_score']);
 
-                $assessments = $quizRows->map(function ($q) {
+                return $quizRows->map(function ($q) {
                     $isAssignment = in_array(strtolower((string) $q->type), ['assignment', 'homework', 'project'], true);
                     return [
                         'id'                 => $q->id,
@@ -1113,16 +1116,18 @@ class CourseController extends Controller
                         'href'               => $isAssignment ? '/student/quizzes/assignments' : "/student/quiz/{$q->id}",
                     ];
                 })->values()->all();
+            } catch (\Throwable $e) {
+                return [];
             }
-        } catch (\Throwable $e) {
-            $assessments = [];
-        }
+        });
 
-        // 6. Resources & Comments for this lesson
-        $resources = LessonResource::where('lesson_id', $lesson->id)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+        // 6. Resources (cached 5m) & Comments for this lesson
+        $resources = Cache::remember("lesson_{$lesson->id}_resources_v1", 300, function () use ($lesson) {
+            return LessonResource::where('lesson_id', $lesson->id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+        });
 
         $commentsQuery = LessonComment::where('lesson_id', $lesson->id)
             ->whereNull('parent_id')
@@ -1153,11 +1158,19 @@ class CourseController extends Controller
             return $comm;
         });
 
+        $countsRow = LessonComment::where('lesson_id', $lesson->id)
+            ->whereNull('parent_id')
+            ->selectRaw(
+                'COUNT(*) as total_cnt, SUM(CASE WHEN is_answered = 0 THEN 1 ELSE 0 END) as unanswered_cnt, SUM(CASE WHEN is_answered = 1 THEN 1 ELSE 0 END) as answered_cnt, SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END) as mine_cnt',
+                [$user->id]
+            )
+            ->first();
+
         $discussionCounts = [
-            'all'        => LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id')->count(),
-            'unanswered' => LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id')->where('is_answered', false)->count(),
-            'answered'   => LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id')->where('is_answered', true)->count(),
-            'mine'       => LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id')->where('user_id', $user->id)->count(),
+            'all'        => (int) ($countsRow->total_cnt ?? 0),
+            'unanswered' => (int) ($countsRow->unanswered_cnt ?? 0),
+            'answered'   => (int) ($countsRow->answered_cnt ?? 0),
+            'mine'       => (int) ($countsRow->mine_cnt ?? 0),
         ];
 
         // 7. Smart Completion Action calculation
@@ -2019,6 +2032,32 @@ class CourseController extends Controller
         $user = $request->user();
         $courseData = null;
 
+        // Fast path: resolve courseId early and return 60s cached overview payload for instant clicks
+        $resolvedOverviewId = null;
+        if ($course instanceof Course) {
+            $resolvedOverviewId = (int) $course->id;
+        } elseif ($course !== null && $course !== '') {
+            $rawTmp = trim((string) $course);
+            if (ctype_digit($rawTmp)) {
+                $resolvedOverviewId = (int) $rawTmp;
+            } elseif (preg_match('/^course-(\d+)$/i', $rawTmp, $m)) {
+                $resolvedOverviewId = (int) $m[1];
+            }
+        }
+
+        $overviewCacheKey = ($user && $resolvedOverviewId)
+            ? "student_course_overview_{$user->id}_{$resolvedOverviewId}_v1"
+            : null;
+        if ($overviewCacheKey && !$request->has('refresh') && Cache::has($overviewCacheKey)) {
+            $cachedOverview = Cache::get($overviewCacheKey);
+            if (is_array($cachedOverview)) {
+                return Inertia::render('Student/Courses/Overview', [
+                    'courseId'   => $resolvedOverviewId,
+                    'courseData' => $cachedOverview,
+                ]);
+            }
+        }
+
         $withRelations = [
             'teacher:id,name,name_kh,email,avatar,role,qualification,expertise',
             'major:id,name,name_kh',
@@ -2376,7 +2415,9 @@ class CourseController extends Controller
                 'isWishlisted'     => $isWishlisted,
                 'totalLessons'     => $totalLessons,
                 'completedLessons' => (int) ($progress['lessons_done'] ?? 0),
-                'continueHref'     => "/student/my-courses/{$realCourse->id}/continue",
+                'continueHref'     => !empty($progress['current_lesson']?->id)
+                    ? "/student/my-courses/{$realCourse->id}/lessons/{$progress['current_lesson']->id}"
+                    : "/student/my-courses/{$realCourse->id}/continue",
                 'enrollHref'       => "/student/courses/{$realCourse->id}/enroll",
                 'checkoutHref'     => "/student/payments/{$realCourse->id}/upload",
                 'reviewsHref'      => "/student/courses/{$realCourse->id}/reviews",
@@ -2398,6 +2439,10 @@ class CourseController extends Controller
                 'reviews'          => $reviewsList,
                 'myReview'         => $myReview,
             ];
+
+            if ($user && $realCourse->id) {
+                Cache::put("student_course_overview_{$user->id}_{$realCourse->id}_v1", $courseData, 60);
+            }
         }
 
         return Inertia::render('Student/Courses/Overview', [

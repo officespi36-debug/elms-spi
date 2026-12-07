@@ -431,17 +431,29 @@ const onSearchInput = () => {
 }
 
 const prefetchedCourseHrefs = new Set<string>()
+const prefetchHref = (href?: string | null) => {
+  if (!href || href.includes('/continue') || prefetchedCourseHrefs.has(href)) return
+  prefetchedCourseHrefs.add(href)
+  try {
+    router.prefetch(href, {}, { cacheFor: '3m' })
+  } catch (e) {}
+}
+
 const prefetchCourse = (course: EnrolledCourseItem) => {
-  const targets = [course?.overviewHref, course?.learningHref].filter(
-    (h): h is string => Boolean(h) && !h.includes('/continue')
-  )
-  for (const href of targets) {
-    if (prefetchedCourseHrefs.has(href)) continue
-    prefetchedCourseHrefs.add(href)
-    try {
-      router.prefetch(href, {}, { cacheFor: '3m' })
-    } catch (e) {}
+  prefetchHref(course?.learningHref)
+  prefetchHref(course?.overviewHref)
+  if (course?.has_certificate && course?.certificateHref) {
+    prefetchHref(course.certificateHref)
   }
+}
+
+const warmupVisibleCourses = () => {
+  // Proactively warm the first 3 visible courses (both Continue Learning & Details) so clicking is instant (0ms)
+  const top = paginatedCourses.value.slice(0, 3)
+  top.forEach((course, idx) => {
+    setTimeout(() => prefetchHref(course.learningHref), 120 + idx * 140)
+    setTimeout(() => prefetchHref(course.overviewHref), 220 + idx * 160)
+  })
 }
 
 const changeTab = (tab: 'all' | 'in_progress' | 'not_started' | 'completed' | 'coming_soon') => {
@@ -607,6 +619,7 @@ let loadingDelayTimer: ReturnType<typeof setTimeout> | null = null
 onMounted(() => {
   window.addEventListener('click', closeAllDropdowns)
   window.addEventListener('keydown', handleGlobalKeyDown)
+  warmupVisibleCourses()
   removeStartListener = router.on('start', (event) => {
     if (event.detail.visit.url.pathname.includes('/my-courses/enrolled') && !event.detail.visit.prefetch) {
       loadError.value = null
@@ -1367,7 +1380,10 @@ onUnmounted(() => {
                 <Link
                   v-else-if="course.status === 'in_progress'"
                   :href="course.learningHref"
-                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.learningHref)"
+                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Play class="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>{{ t('បន្តការសិក្សា', 'Continue') }}</span>
@@ -1376,7 +1392,10 @@ onUnmounted(() => {
                 <Link
                   v-else-if="course.status === 'not_started'"
                   :href="course.learningHref"
-                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.learningHref)"
+                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Play class="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>{{ t('ចូលរៀន', 'Start') }}</span>
@@ -1385,7 +1404,10 @@ onUnmounted(() => {
                 <Link
                   v-else-if="course.status === 'completed'"
                   :href="course.learningHref"
-                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.learningHref)"
+                  class="py-2 px-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all text-center cursor-pointer min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Eye class="w-3.5 h-3.5 shrink-0" />
                   <span>{{ t('ពិនិត្យឡើងវិញ', 'Review') }}</span>
@@ -1396,7 +1418,10 @@ onUnmounted(() => {
                   <Link
                     v-if="course.status === 'completed' && course.has_certificate && course.certificateHref"
                     :href="course.certificateHref"
-                    class="py-2 px-3 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px]"
+                    prefetch="hover"
+                    cache-for="3m"
+                    @pointerenter="prefetchHref(course.certificateHref)"
+                    class="py-2 px-3 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all text-center cursor-pointer min-h-[40px]"
                   >
                     <Award class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span>{{ t('វិញ្ញាបនបត្រ', 'Certificate') }}</span>
@@ -1405,7 +1430,10 @@ onUnmounted(() => {
                   <Link
                     v-else
                     :href="course.overviewHref"
-                    class="py-2 px-3 rounded-xl bg-slate-50/90 dark:bg-[#25272a] hover:bg-slate-100 dark:hover:bg-[#2f3136] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/80 dark:border-[#323539] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all text-center cursor-pointer min-h-[40px]"
+                    prefetch="hover"
+                    cache-for="3m"
+                    @pointerenter="prefetchHref(course.overviewHref)"
+                    class="py-2 px-3 rounded-xl bg-slate-50/90 dark:bg-[#25272a] hover:bg-slate-100 dark:hover:bg-[#2f3136] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/80 dark:border-[#323539] flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all text-center cursor-pointer min-h-[40px]"
                   >
                     <Info class="w-3.5 h-3.5 shrink-0 text-slate-400" />
                     <span>{{ t('ព័ត៌មានលម្អិត', 'Details') }}</span>
@@ -1516,7 +1544,10 @@ onUnmounted(() => {
                 <Link
                   v-else-if="course.status === 'in_progress'"
                   :href="course.learningHref"
-                  class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.learningHref)"
+                  class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.96] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Play class="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>{{ t('បន្តការសិក្សា', 'Continue') }}</span>
@@ -1524,7 +1555,10 @@ onUnmounted(() => {
                 <Link
                   v-else-if="course.status === 'not_started'"
                   :href="course.learningHref"
-                  class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.learningHref)"
+                  class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.96] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Play class="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>{{ t('ចូលរៀន', 'Start') }}</span>
@@ -1532,7 +1566,10 @@ onUnmounted(() => {
                 <Link
                   v-else-if="course.status === 'completed'"
                   :href="course.learningHref"
-                  class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.learningHref)"
+                  class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-sm shadow-indigo-500/20 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.96] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <Eye class="w-3.5 h-3.5 shrink-0" />
                   <span>{{ t('ពិនិត្យឡើងវិញ', 'Review') }}</span>
@@ -1541,7 +1578,10 @@ onUnmounted(() => {
                 <Link
                   v-if="course.status === 'completed' && course.has_certificate && course.certificateHref"
                   :href="course.certificateHref"
-                  class="px-3.5 py-2 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200/80 dark:border-emerald-500/30 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.certificateHref)"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-200/80 dark:border-emerald-500/30 cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap active:scale-[0.96] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
                   <Award class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span>{{ t('វិញ្ញាបនបត្រ', 'Certificate') }}</span>
@@ -1549,6 +1589,9 @@ onUnmounted(() => {
 
                 <Link
                   :href="course.overviewHref"
+                  prefetch="hover"
+                  cache-for="3m"
+                  @pointerenter="prefetchHref(course.overviewHref)"
                   :aria-label="currentLang === 'km' ? `ព័ត៌មានលម្អិតសម្រាប់ ${localizedCourseTitle(course)}` : `Course details for ${localizedCourseTitle(course)}`"
                   :title="t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details')"
                   class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 cursor-pointer min-w-[38px] min-h-[38px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
