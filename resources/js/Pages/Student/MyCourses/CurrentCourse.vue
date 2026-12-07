@@ -11,6 +11,7 @@ import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
 import { useLanguage } from '@/Services/i18n'
 import {
   ArrowRight,
+  BookmarkPlus,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -23,11 +24,17 @@ import {
   Lightbulb,
   Maximize,
   MessageSquare,
+  Minimize,
   Pause,
+  PictureInPicture2,
   Play,
+  RectangleHorizontal,
   RefreshCw,
+  RotateCcw,
+  RotateCw,
   Send,
   Sparkles,
+  Volume1,
   Volume2,
   VolumeX,
 } from 'lucide-vue-next'
@@ -240,11 +247,144 @@ onUnmounted(() => {
   if (removeInertiaFinish) removeInertiaFinish()
 })
 const isVideoPlaying = ref(false)
-const videoSpeed = ref<'1x' | '1.25x' | '1.5x' | '2x'>('1x')
+const videoSpeed = ref<'0.5x' | '0.75x' | '1x' | '1.25x' | '1.5x' | '1.75x' | '2x'>('1x')
+const speedOptions: Array<'0.5x' | '0.75x' | '1x' | '1.25x' | '1.5x' | '1.75x' | '2x'> = ['0.5x', '0.75x', '1x', '1.25x', '1.5x', '1.75x', '2x']
+const showSpeedMenu = ref(false)
 const isMuted = ref(false)
+const videoVolume = ref(1)
 const isFullscreen = ref(false)
+const isTheaterMode = ref(false)
+const isPipActive = ref(false)
+const isBuffering = ref(false)
+const bufferedPercent = ref(0)
+const showControlsOverlay = ref(true)
+const centerFeedbackText = ref<string | null>(null)
+let controlsHideTimer: any = null
+let centerFeedbackTimer: any = null
 const videoPlayerContainer = ref<HTMLElement | null>(null)
 const html5VideoRef = ref<HTMLVideoElement | null>(null)
+
+const triggerCenterFeedback = (label: string) => {
+  centerFeedbackText.value = label
+  if (centerFeedbackTimer) clearTimeout(centerFeedbackTimer)
+  centerFeedbackTimer = setTimeout(() => {
+    centerFeedbackText.value = null
+  }, 700)
+}
+
+const revealControlsTemporarily = () => {
+  showControlsOverlay.value = true
+  if (controlsHideTimer) clearTimeout(controlsHideTimer)
+  if (isVideoPlaying.value) {
+    controlsHideTimer = setTimeout(() => {
+      if (isVideoPlaying.value && !showSpeedMenu.value) {
+        showControlsOverlay.value = false
+      }
+    }, 2600)
+  }
+}
+
+const skipBySeconds = (delta: number) => {
+  const el = html5VideoRef.value
+  const dur = currentDuration.value || (el?.duration && Number.isFinite(el.duration) ? el.duration : 0)
+  const base = el ? el.currentTime : currentSeconds.value
+  const target = Math.max(0, Math.min(dur || base + delta, base + delta))
+  currentSeconds.value = target
+  if (el) el.currentTime = target
+  if (target > maxWatchedSeconds.value) maxWatchedSeconds.value = target
+  saveVideoProgress(target)
+  triggerCenterFeedback(delta > 0 ? `+${delta}s` : `${delta}s`)
+  revealControlsTemporarily()
+}
+
+const setVideoVolume = (val: number) => {
+  const clamped = Math.max(0, Math.min(1, val))
+  videoVolume.value = clamped
+  isMuted.value = clamped === 0
+  if (html5VideoRef.value) {
+    html5VideoRef.value.volume = clamped
+    html5VideoRef.value.muted = clamped === 0
+  }
+}
+
+const toggleMute = () => {
+  if (isMuted.value || videoVolume.value === 0) {
+    isMuted.value = false
+    if (videoVolume.value === 0) videoVolume.value = 0.8
+    if (html5VideoRef.value) {
+      html5VideoRef.value.muted = false
+      html5VideoRef.value.volume = videoVolume.value
+    }
+    triggerCenterFeedback(isKm.value ? 'បើកសំឡេង' : 'Unmuted')
+  } else {
+    isMuted.value = true
+    if (html5VideoRef.value) html5VideoRef.value.muted = true
+    triggerCenterFeedback(isKm.value ? 'បិទសំឡេង' : 'Muted')
+  }
+}
+
+const selectPlaybackSpeed = (spd: '0.5x' | '0.75x' | '1x' | '1.25x' | '1.5x' | '1.75x' | '2x') => {
+  videoSpeed.value = spd
+  showSpeedMenu.value = false
+  triggerCenterFeedback(spd)
+}
+
+const togglePictureInPicture = async () => {
+  const el = html5VideoRef.value as any
+  if (!el || typeof document === 'undefined') return
+  try {
+    if ((document as any).pictureInPictureElement) {
+      await (document as any).exitPictureInPicture()
+      isPipActive.value = false
+    } else if (el.requestPictureInPicture) {
+      await el.requestPictureInPicture()
+      isPipActive.value = true
+    }
+  } catch {
+    // ignore if browser blocks PiP
+  }
+}
+
+const toggleFullscreenPlayer = async () => {
+  const container = videoPlayerContainer.value as any
+  if (!container || typeof document === 'undefined') return
+  try {
+    if (!document.fullscreenElement) {
+      await (container.requestFullscreen?.() || html5VideoRef.value?.requestFullscreen?.())
+      isFullscreen.value = true
+    } else {
+      await document.exitFullscreen()
+      isFullscreen.value = false
+    }
+  } catch {
+    // ignore
+  }
+}
+
+const jumpToNoteAtCurrentTime = () => {
+  activeTab.value = 'discussion'
+  nextTick(() => {
+    insertCurrentVideoTime()
+    focusComposer()
+  })
+}
+
+const updateBufferedRange = () => {
+  const el = html5VideoRef.value
+  if (!el || !el.duration || !Number.isFinite(el.duration) || el.buffered.length === 0) return
+  try {
+    const end = el.buffered.end(el.buffered.length - 1)
+    bufferedPercent.value = Math.min(100, Math.round((end / el.duration) * 100))
+  } catch {
+    // ignore
+  }
+}
+
+const watchedMilestonePercent = computed(() => {
+  const dur = currentDuration.value || 1
+  const watched = Math.max(currentSeconds.value, maxWatchedSeconds.value, props.currentLesson?.watched_seconds || 0)
+  return Math.min(100, Math.round((watched / dur) * 100))
+})
 
 // YouTube-style Hover to Play Preview State
 const isHoveringVideo = ref(false)
@@ -427,29 +567,16 @@ const youtubeEmbedUrl = computed(() => {
 
 // ─── YouTube-Style Hover to Play Preview Handlers ───
 const handleVideoMouseEnter = () => {
-  if (videoProvider.value === 'none' && !props.currentLesson?.preview_url) {
-    return
-  }
   isHoveringVideo.value = true
-  if (!isLockedPlay.value) {
-    isPreviewMode.value = true
-    isVideoPlaying.value = true
-    if (html5VideoRef.value) {
-      html5VideoRef.value.muted = true
-      html5VideoRef.value.play().catch(() => {})
-    }
-  }
+  revealControlsTemporarily()
 }
 
 const handleVideoMouseLeave = () => {
   isHoveringVideo.value = false
   scrubHoverPercent.value = null
-  if (isPreviewMode.value && !isLockedPlay.value) {
-    isVideoPlaying.value = false
-    isPreviewMode.value = false
-    if (html5VideoRef.value) {
-      html5VideoRef.value.pause()
-    }
+  showSpeedMenu.value = false
+  if (isVideoPlaying.value) {
+    showControlsOverlay.value = false
   }
 }
 
@@ -620,6 +747,7 @@ const handleHtml5TimeUpdate = () => {
   if (pos > maxWatchedSeconds.value) {
     maxWatchedSeconds.value = pos
   }
+  updateBufferedRange()
   const nowMs = Date.now()
   if (nowMs - lastProgressSaveAt >= 15000) {
     lastProgressSaveAt = nowMs
@@ -1734,8 +1862,8 @@ onUnmounted(() => {
       <!-- MAIN GRID: Left 8 cols (~68%) Video/Hero & Tabs, Right 4 cols (~32%) Course Progress & Accordion -->
       <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- LEFT 8 COLUMNS: Lesson Header, Hero/Video Player, Sticky Tabs, Content, Bottom Actions -->
-        <div class="lg:col-span-8 space-y-5 min-w-0">
+        <!-- LEFT COLUMNS: Lesson Header, Pro Cinema Video Player / Study Stage, Unified Tabs, Bottom Actions -->
+        <div :class="isTheaterMode ? 'lg:col-span-12' : 'lg:col-span-8'" class="space-y-5 min-w-0 transition-all duration-300">
 
           <!-- 1. Top Bar Card -->
           <LessonHeader
@@ -1756,103 +1884,143 @@ onUnmounted(() => {
             @prefetch-next="prefetchLessonById(nextLessonItem?.id)"
           />
 
-          <!-- 2. Video Player Screen (ONLY when real video exists) -->
+          <!-- 2. PRO CINEMA EDTECH VIDEO PLAYER (ONLY when real video exists) -->
           <div
             v-if="videoProvider !== 'none'"
             ref="videoPlayerContainer"
             @mouseenter="handleVideoMouseEnter"
+            @mousemove="revealControlsTemporarily"
             @mouseleave="handleVideoMouseLeave"
-            class="relative rounded-[22px] overflow-hidden bg-slate-950 border border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/30 group transition-all"
+            :class="[
+              isTheaterMode ? 'aspect-[21/9] max-h-[72vh]' : 'aspect-video',
+              'relative w-full rounded-[22px] overflow-hidden bg-[#0c0e14] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_12px_40px_rgba(15,23,42,0.14)] group select-none'
+            ]"
           >
-            <!-- YouTube Hover Preview Indicator Badge -->
-            <transition
-              enter-active-class="transition duration-200 ease-out"
-              enter-from-class="opacity-0 -translate-y-2"
-              enter-to-class="opacity-100 translate-y-0"
-              leave-active-class="transition duration-150 ease-in"
-              leave-from-class="opacity-100 translate-y-0"
-              leave-to-class="opacity-0 -translate-y-2"
-            >
-              <div
-                v-if="isPreviewMode && !isLockedPlay && (videoProvider !== 'none' || currentLesson.preview_url)"
-                class="absolute top-4 left-4 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/85 backdrop-blur-md border border-purple-500/50 text-white text-xs font-semibold shadow-xl pointer-events-none"
-              >
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                <span class="text-indigo-300 font-bold uppercase tracking-wider text-[10px]">{{ videoProvider === 'youtube' ? 'YouTube Preview' : (isKm ? 'មើលជាមុន' : 'Preview') }}</span>
-                <span class="inline-flex items-center gap-1 text-slate-300 text-[10px]">
-                  <VolumeX class="w-3 h-3" />
-                  {{ isKm ? 'បិទសំឡេង' : 'Muted' }}
-                </span>
-              </div>
-            </transition>
-
             <!-- Video Playback Error State with Retry Button -->
             <div
               v-if="videoPlaybackError"
-              class="relative aspect-video w-full flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white space-y-3 z-30"
+              class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white space-y-3 z-30"
             >
               <div class="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center">
                 <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
                 </svg>
               </div>
-              <p class="text-sm font-semibold text-rose-300">មិនអាចផ្ទុកវីដេអូបានទេ (Unable to load video)</p>
-              <p class="text-xs text-slate-400 max-w-sm">សូមពិនិត្យមើលការភ្ជាប់អ៊ីនធឺណិត ឬចុចប៊ូតុងខាងក្រោមដើម្បីព្យាយាមម្តងទៀត។</p>
+              <p class="text-sm font-semibold text-rose-300">
+                {{ isKm ? 'មិនអាចផ្ទុកវីដេអូបានទេ' : 'Unable to load video' }}
+              </p>
+              <p class="text-xs text-slate-400 max-w-sm">
+                {{ isKm ? 'សូមពិនិត្យមើលការភ្ជាប់អ៊ីនធឺណិត ឬចុចប៊ូតុងខាងក្រោមដើម្បីព្យាយាមម្តងទៀត។' : 'Please check your internet connection or click retry below.' }}
+              </p>
               <button
                 @click="retryVideoPlayback"
                 type="button"
-                class="px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
+                class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw class="w-3.5 h-3.5" />
                 <span>{{ isKm ? 'ព្យាយាមម្តងទៀត' : 'Retry' }}</span>
               </button>
             </div>
 
-            <!-- 1. Native HTML5 Video Element (If direct MP4) -->
-            <div v-else-if="videoProvider === 'mp4'" class="relative aspect-video w-full bg-black flex items-center justify-center overflow-hidden">
+            <!-- 1. Native HTML5 Video Element (Direct MP4) -->
+            <template v-else-if="videoProvider === 'mp4'">
               <video
                 ref="html5VideoRef"
                 :src="activeMp4Url"
                 :poster="course.thumbnail || undefined"
-                class="w-full h-full object-contain cursor-pointer"
+                class="w-full h-full object-cover cursor-pointer"
                 playsinline
                 preload="metadata"
                 @click="togglePlayPause"
-                @dblclick="handleKeydown({ code: 'KeyF', key: 'F', preventDefault: () => {} } as any)"
+                @dblclick="toggleFullscreenPlayer"
                 @loadedmetadata="handleVideoLoadedMetadata"
-                @play="isVideoPlaying = true"
-                @pause="isVideoPlaying = false; saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
+                @progress="updateBufferedRange"
+                @waiting="isBuffering = true"
+                @playing="isBuffering = false; isVideoPlaying = true; revealControlsTemporarily()"
+                @canplay="isBuffering = false"
+                @play="isVideoPlaying = true; revealControlsTemporarily()"
+                @pause="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
                 @seeked="saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
-                @ended="isVideoPlaying = false; saveVideoProgress(currentDuration)"
+                @ended="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(currentDuration)"
                 @timeupdate="handleHtml5TimeUpdate"
                 @error="handleVideoError"
               ></video>
 
-              <!-- Central Play Button Overlay (when paused and not in hover preview) -->
+              <!-- Subtle Buffering Spinner -->
+              <div
+                v-if="isBuffering && isVideoPlaying"
+                class="absolute inset-0 z-20 flex items-center justify-center pointer-events-none"
+              >
+                <div class="w-12 h-12 rounded-full bg-black/55 backdrop-blur-md flex items-center justify-center">
+                  <div class="w-6 h-6 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></div>
+                </div>
+              </div>
+
+              <!-- Animated Center Action Feedback Pill (-10s, +10s, 1.5x, Muted) -->
+              <transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="opacity-0 scale-90"
+                enter-to-class="opacity-100 scale-100"
+                leave-active-class="transition duration-200 ease-in"
+                leave-from-class="opacity-100 scale-100"
+                leave-to-class="opacity-0 scale-95"
+              >
+                <div
+                  v-if="centerFeedbackText"
+                  class="absolute inset-0 z-25 flex items-center justify-center pointer-events-none"
+                >
+                  <span class="px-4 py-2 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-white text-xs font-bold tracking-wide shadow-2xl">
+                    {{ centerFeedbackText }}
+                  </span>
+                </div>
+              </transition>
+
+              <!-- Cinema Top Subtle Badge (Shows only when controls visible) -->
+              <div
+                class="absolute top-0 inset-x-0 z-20 px-4 pt-3.5 pb-8 bg-gradient-to-b from-black/65 via-black/25 to-transparent flex items-center justify-between gap-2 transition-opacity duration-300 pointer-events-none"
+                :class="showControlsOverlay || !isVideoPlaying ? 'opacity-100' : 'opacity-0'"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white/95 text-[11px] font-semibold truncate max-w-[260px] sm:max-w-md">
+                    {{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}
+                  </span>
+                </div>
+                <span
+                  :class="watchedMilestonePercent >= 90 || isLessonCompletedLocally
+                    ? 'bg-emerald-500/85 text-white border-emerald-300/40'
+                    : 'bg-black/45 text-white/90 border-white/15'"
+                  class="px-2.5 py-1 rounded-full backdrop-blur-md border text-[11px] font-bold tabular-nums shrink-0 inline-flex items-center gap-1"
+                >
+                  <CheckCircle2 v-if="watchedMilestonePercent >= 90 || isLessonCompletedLocally" class="w-3 h-3" />
+                  <span>{{ watchedMilestonePercent >= 90 || isLessonCompletedLocally
+                    ? (isKm ? 'បានទស្សនាគ្រប់' : 'Watched')
+                    : `${watchedMilestonePercent}%` }}</span>
+                </span>
+              </div>
+
+              <!-- Gorgeous Central Play Button Overlay (When Paused) -->
               <transition
                 enter-active-class="transition duration-200 ease-out"
-                enter-from-class="opacity-0 scale-90"
+                enter-from-class="opacity-0 scale-95"
                 enter-to-class="opacity-100 scale-100"
                 leave-active-class="transition duration-150 ease-in"
                 leave-from-class="opacity-100 scale-100"
-                leave-to-class="opacity-0 scale-90"
+                leave-to-class="opacity-0 scale-95"
               >
                 <div
-                  v-if="!isVideoPlaying && !isPreviewMode"
+                  v-if="!isVideoPlaying"
                   @click="togglePlayPause"
-                  class="absolute inset-0 flex items-center justify-center bg-black/25 backdrop-blur-[2px] cursor-pointer group/overlay transition-all"
+                  class="absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/30 backdrop-blur-[1.5px] cursor-pointer group/overlay transition-all"
                 >
-                  <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shadow-2xl shadow-purple-600/50 group-hover/overlay:scale-110 transition-transform">
-                    <svg class="w-8 h-8 sm:w-10 sm:h-10 ml-1 fill-current" viewBox="0 0 24 24">
-                      <path d="M8 5v14l11-7z"/>
-                    </svg>
+                  <div class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-gradient-to-tr from-[#6366f1] to-[#8b5cf6] text-white flex items-center justify-center shadow-[0_10px_35px_rgba(99,102,241,0.55)] ring-4 ring-white/20 group-hover/overlay:scale-110 group-hover/overlay:ring-white/35 transition-all duration-200">
+                    <Play class="w-7 h-7 sm:w-8 sm:h-8 fill-white ml-1" />
                   </div>
                 </div>
               </transition>
-            </div>
+            </template>
 
             <!-- 2. YouTube Iframe Player (If YouTube URL) -->
-            <div v-else-if="videoProvider === 'youtube'" class="relative aspect-video w-full bg-black">
+            <div v-else-if="videoProvider === 'youtube'" class="w-full h-full bg-black">
               <iframe
                 :src="youtubeEmbedUrl"
                 class="w-full h-full border-0"
@@ -1861,72 +2029,195 @@ onUnmounted(() => {
               ></iframe>
             </div>
 
-            <!-- Video Player Bottom Control Bar -->
+            <!-- 3. FLOATING GLASSMORPHIC PRO CONTROL BAR (MP4) -->
             <div
-              class="bg-slate-950/90 border-t border-slate-800/80 px-4 py-3 space-y-2"
+              v-if="videoProvider === 'mp4' && !videoPlaybackError"
+              class="absolute bottom-0 inset-x-0 z-25 px-4 pb-3.5 pt-10 bg-gradient-to-t from-black/90 via-black/55 to-transparent space-y-2.5 transition-opacity duration-300"
+              :class="showControlsOverlay || !isVideoPlaying ? 'opacity-100' : 'opacity-0 pointer-events-none'"
             >
-              <!-- Scrub bar with YouTube Hover Time Tooltip -->
+              <!-- Interactive Scrubber Bar with Buffer Track, Hover Dot & Time Tooltip -->
               <div
                 @click="seekVideo"
                 @mousemove="handleScrubberMouseMove"
                 @mouseleave="scrubHoverPercent = null"
-                aria-label="Seek progress bar"
-                class="relative w-full h-3 flex items-center cursor-pointer group/bar"
+                :aria-label="isKm ? 'របាររំកិលវីដេអូ' : 'Seek progress bar'"
+                class="relative w-full h-4 flex items-center cursor-pointer group/bar"
               >
-                <!-- YouTube Scrub Hover Time Tooltip -->
+                <!-- Floating Timestamp Preview Tooltip -->
                 <div
                   v-if="scrubHoverPercent !== null"
-                  class="absolute -top-7 transform -translate-x-1/2 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-white text-[10px] font-mono shadow-md pointer-events-none z-30"
-                  :style="{ left: scrubHoverPercent + '%' }"
+                  class="absolute -top-7 transform -translate-x-1/2 px-2 py-0.5 rounded-md bg-slate-900/95 border border-white/15 text-white text-[10px] font-mono font-bold shadow-lg pointer-events-none z-30 tabular-nums"
+                  :style="{ left: `clamp(24px, ${scrubHoverPercent}%, calc(100% - 24px))` }"
                 >
                   {{ scrubHoverTime }}
                 </div>
 
-                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden relative">
+                <!-- Track Background -->
+                <div class="w-full h-1.5 group-hover/bar:h-2 rounded-full bg-white/20 overflow-hidden relative transition-all">
+                  <!-- Buffered Range -->
                   <div
-                    class="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-150 relative"
+                    class="absolute inset-y-0 left-0 bg-white/30 rounded-full transition-all duration-300"
+                    :style="{ width: bufferedPercent + '%' }"
+                  ></div>
+                  <!-- Played Progress -->
+                  <div
+                    class="h-full bg-gradient-to-r from-[#6366f1] via-[#8b5cf6] to-[#a855f7] rounded-full transition-all duration-100 relative"
                     :style="{ width: progressFillPercentage + '%' }"
                   ></div>
                 </div>
+
+                <!-- Glowing Scrubber Handle Dot -->
+                <span
+                  class="absolute w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_10px_rgba(99,102,241,0.9)] ring-2 ring-indigo-500 transform -translate-x-1/2 scale-0 group-hover/bar:scale-100 transition-transform pointer-events-none"
+                  :style="{ left: progressFillPercentage + '%' }"
+                ></span>
               </div>
 
-              <div class="flex items-center justify-between text-xs text-slate-300">
-                <div class="flex items-center gap-3">
+              <!-- Pro Controls Row -->
+              <div class="flex items-center justify-between gap-2 text-white">
+                <!-- Left Controls: Play, -10s, +10s, Volume Slider, Timestamp -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
                   <button
+                    type="button"
                     @click="togglePlayPause"
-                    :aria-label="isVideoPlaying ? (isKm ? 'ផ្អាក' : 'Pause') : (isKm ? 'ចាក់វីដេអូ' : 'Play')"
-                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                    :title="isVideoPlaying ? (isKm ? 'ផ្អាក (Space)' : 'Pause (Space)') : (isKm ? 'ចាក់វីដេអូ (Space)' : 'Play (Space)')"
+                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-indigo-500 text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                   >
                     <Play v-if="!isVideoPlaying" class="w-3.5 h-3.5 fill-white ml-0.5" />
                     <Pause v-else class="w-3.5 h-3.5 fill-white" />
                   </button>
+
                   <button
-                    @click="isMuted = !isMuted"
-                    :aria-label="isMuted ? (isKm ? 'បើកសំឡេង' : 'Unmute') : (isKm ? 'បិទសំឡេង' : 'Mute')"
-                    class="w-8 h-8 rounded-full hover:bg-white/10 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    type="button"
+                    @click="skipBySeconds(-10)"
+                    :title="isKm ? 'ថយក្រោយ 10 វិនាទី' : 'Rewind 10s'"
+                    class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                   >
-                    <Volume2 v-if="!isMuted" class="w-4 h-4" />
-                    <VolumeX v-else class="w-4 h-4 text-rose-400" />
+                    <RotateCcw class="w-4 h-4" />
                   </button>
-                  <span class="text-[11px] font-mono tabular-nums text-slate-300">
-                    {{ currentWatchedFormatted }} / {{ currentDurationFormatted }}
+
+                  <button
+                    type="button"
+                    @click="skipBySeconds(10)"
+                    :title="isKm ? 'ទៅមុខ 10 វិនាទី' : 'Forward 10s'"
+                    class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                  >
+                    <RotateCw class="w-4 h-4" />
+                  </button>
+
+                  <!-- Mute + Smooth Expandable Volume Slider -->
+                  <div class="flex items-center group/vol">
+                    <button
+                      type="button"
+                      @click="toggleMute"
+                      :title="isMuted ? (isKm ? 'បើកសំឡេង (M)' : 'Unmute (M)') : (isKm ? 'បិទសំឡេង (M)' : 'Mute (M)')"
+                      class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <VolumeX v-if="isMuted || videoVolume === 0" class="w-4 h-4 text-rose-400" />
+                      <Volume1 v-else-if="videoVolume < 0.5" class="w-4 h-4" />
+                      <Volume2 v-else class="w-4 h-4" />
+                    </button>
+                    <div class="w-0 overflow-hidden group-hover/vol:w-16 focus-within:w-16 transition-all duration-200 flex items-center">
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        :value="isMuted ? 0 : videoVolume"
+                        @input="setVideoVolume(Number(($event.target as HTMLInputElement).value))"
+                        :aria-label="isKm ? 'កម្រិតសំឡេង' : 'Volume'"
+                        class="w-14 h-1 accent-indigo-400 cursor-pointer ml-1"
+                      />
+                    </div>
+                  </div>
+
+                  <span class="text-[11px] font-mono tabular-nums text-white/90 pl-1">
+                    {{ currentWatchedFormatted }}
+                    <span class="text-white/45 mx-0.5">/</span>
+                    <span class="text-white/70">{{ currentDurationFormatted }}</span>
                   </span>
                 </div>
 
-                <div class="flex items-center gap-2.5">
+                <!-- Right Controls: Note at Time, Speed Menu, PiP, Theater Mode, Fullscreen -->
+                <div class="flex items-center gap-1 sm:gap-1.5">
                   <button
-                    @click="videoSpeed = videoSpeed === '1x' ? '1.25x' : videoSpeed === '1.25x' ? '1.5x' : videoSpeed === '1.5x' ? '2x' : '1x'"
-                    :aria-label="isKm ? 'ល្បឿនវីដេអូ' : 'Playback speed'"
-                    class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition-colors cursor-pointer tabular-nums"
+                    type="button"
+                    @click="jumpToNoteAtCurrentTime"
+                    :title="isKm ? 'កត់ត្រា ឬសួរសំណួរនៅនាទីនេះ' : 'Take note / ask at current timestamp'"
+                    class="hidden sm:inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-white/10 hover:bg-indigo-500/80 text-white/90 hover:text-white text-[11px] font-semibold transition-all cursor-pointer"
                   >
-                    {{ videoSpeed }}
+                    <BookmarkPlus class="w-3.5 h-3.5" />
+                    <span class="hidden md:inline">{{ isKm ? 'កត់ត្រា' : 'Note' }}</span>
                   </button>
+
+                  <!-- Playback Speed Popover Menu -->
+                  <div class="relative">
+                    <button
+                      type="button"
+                      @click.stop="showSpeedMenu = !showSpeedMenu"
+                      :title="isKm ? 'ល្បឿនវីដេអូ' : 'Playback speed'"
+                      class="h-7 px-2.5 rounded-full bg-white/12 hover:bg-white/22 text-[11px] font-bold text-white transition-colors cursor-pointer tabular-nums"
+                    >
+                      {{ videoSpeed }}
+                    </button>
+
+                    <transition
+                      enter-active-class="transition duration-150 ease-out"
+                      enter-from-class="opacity-0 translate-y-1 scale-95"
+                      enter-to-class="opacity-100 translate-y-0 scale-100"
+                      leave-active-class="transition duration-100 ease-in"
+                      leave-from-class="opacity-100 translate-y-0 scale-100"
+                      leave-to-class="opacity-0 translate-y-1 scale-95"
+                    >
+                      <div
+                        v-if="showSpeedMenu"
+                        class="absolute bottom-9 right-0 w-24 py-1.5 rounded-xl bg-slate-900/95 backdrop-blur-md border border-white/15 shadow-2xl z-40"
+                      >
+                        <button
+                          v-for="spd in speedOptions"
+                          :key="spd"
+                          type="button"
+                          @click="selectPlaybackSpeed(spd)"
+                          class="w-full px-3 py-1.5 text-left text-[11px] font-semibold flex items-center justify-between transition-colors cursor-pointer tabular-nums"
+                          :class="videoSpeed === spd ? 'text-indigo-300 bg-indigo-500/20 font-bold' : 'text-slate-200 hover:bg-white/10'"
+                        >
+                          <span>{{ spd }}</span>
+                          <span v-if="videoSpeed === spd" class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                        </button>
+                      </div>
+                    </transition>
+                  </div>
+
+                  <!-- Picture-in-Picture -->
                   <button
-                    @click="handleKeydown({ code: 'KeyF', key: 'F', preventDefault: () => {} } as any)"
-                    :aria-label="isKm ? 'ពេញអេក្រង់' : 'Fullscreen'"
-                    class="w-8 h-8 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    type="button"
+                    @click="togglePictureInPicture"
+                    :title="isKm ? 'បង្ហាញអេក្រង់តូច (PiP)' : 'Picture-in-Picture'"
+                    class="hidden sm:flex w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white items-center justify-center transition-colors cursor-pointer"
                   >
-                    <Maximize class="w-4 h-4" />
+                    <PictureInPicture2 class="w-4 h-4" />
+                  </button>
+
+                  <!-- Theater / Wide Mode (Desktop) -->
+                  <button
+                    type="button"
+                    @click="isTheaterMode = !isTheaterMode"
+                    :title="isTheaterMode ? (isKm ? 'ទំហំធម្មតា' : 'Default view') : (isKm ? 'ទំហំធំ (Theater Mode)' : 'Theater mode')"
+                    class="hidden lg:flex w-8 h-8 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
+                    :class="isTheaterMode ? 'text-indigo-300 bg-indigo-500/25' : 'text-white/90 hover:text-white'"
+                  >
+                    <RectangleHorizontal class="w-4 h-4" />
+                  </button>
+
+                  <!-- Fullscreen -->
+                  <button
+                    type="button"
+                    @click="toggleFullscreenPlayer"
+                    :title="isFullscreen ? (isKm ? 'ចាកចេញពីពេញអេក្រង់ (F)' : 'Exit fullscreen (F)') : (isKm ? 'ពេញអេក្រង់ (F)' : 'Fullscreen (F)')"
+                    class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Minimize v-if="isFullscreen" class="w-4 h-4" />
+                    <Maximize v-else class="w-4 h-4" />
                   </button>
                 </div>
               </div>
