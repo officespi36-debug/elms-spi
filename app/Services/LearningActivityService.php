@@ -32,11 +32,26 @@ class LearningActivityService
             return $this->emptyAnalytics($windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, $today);
         }
 
-        $cacheKey = "student_learning_activity_{$user->id}_{$normalizedRange}_{$normalizedGranularity}_v1";
+        $cacheKey = "student_learning_activity_{$user->id}_{$normalizedRange}_{$normalizedGranularity}_v2";
 
         return Cache::remember($cacheKey, 120, function () use ($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity) {
             return $this->computeStudentLearningActivity($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity);
         });
+    }
+
+    /**
+     * Invalidate all cached learning activity payloads for a user whenever progress changes.
+     */
+    public function invalidateUserCache(int $userId): void
+    {
+        $ranges = ['7d', '30d', '90d', '6m', '1y', 'this_month', 'all'];
+        $granularities = ['daily', 'weekly', 'monthly'];
+        foreach ($ranges as $r) {
+            foreach ($granularities as $g) {
+                Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v2");
+                Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v1");
+            }
+        }
     }
 
     protected function computeStudentLearningActivity(
@@ -173,6 +188,7 @@ class LearningActivityService
                 'type'           => 'Lesson',
                 'duration'       => $this->formatShortDuration($sec),
                 'time'           => $this->formatActivityTimestamp($dt, $today),
+                'time_kh'        => $this->formatActivityTimestampKh($dt, $today),
                 'progress'       => $isCompleted ? 100 : min(99, max(1, $percent)),
                 'icon'           => '▶',
                 'icon_bg'        => 'from-purple-500 to-indigo-600',
@@ -234,6 +250,7 @@ class LearningActivityService
                 'type'           => $isPractice ? 'Practice' : 'Quiz',
                 'duration'       => $this->formatShortDuration($qaSec),
                 'time'           => $this->formatActivityTimestamp($dt, $today),
+                'time_kh'        => $this->formatActivityTimestampKh($dt, $today),
                 'progress'       => min(100, max(0, $scoreVal)),
                 'icon'           => $isPractice ? '💻' : '📝',
                 'icon_bg'        => $isPractice ? 'from-emerald-500 to-teal-600' : 'from-blue-500 to-indigo-600',
@@ -336,15 +353,20 @@ class LearningActivityService
 
         $dateRangeLabel = $windowStart->format('M j') . ' - ' . $windowEnd->format('M j, Y');
         $periodSuffix = $normalizedRange === '7d' ? 'vs last 7 days' : 'vs prior period';
+        $periodSuffixKh = $normalizedRange === '7d' ? 'ធៀបនឹង ៧ ថ្ងៃមុន' : 'ធៀបនឹងរយៈពេលមុន';
 
         $activeDaysNote = 'No activity yet';
+        $activeDaysNoteKh = 'មិនទាន់មានសកម្មភាព';
         if ($windowActiveDays > 0) {
             if ($windowActiveDays >= $windowDays) {
                 $activeDaysNote = 'Perfect!';
+                $activeDaysNoteKh = 'ល្អឥតខ្ចោះ!';
             } elseif ($windowActiveDays >= ceil($windowDays * 0.5)) {
                 $activeDaysNote = 'Consistent!';
+                $activeDaysNoteKh = 'ទៀងទាត់ល្អ!';
             } else {
                 $activeDaysNote = 'Building habit';
+                $activeDaysNoteKh = 'កំពុងបង្កើតទម្លាប់';
             }
         }
 
@@ -353,15 +375,22 @@ class LearningActivityService
             'total_study_time'      => $this->formatDuration($windowTotalSec),
             'total_seconds'         => $windowTotalSec,
             'time_trend'            => $this->formatPercentTrend($windowTotalSec, $prevTotalSec, $periodSuffix),
+            'time_trend_kh'         => $this->formatPercentTrend($windowTotalSec, $prevTotalSec, $periodSuffixKh),
+            'time_trend_positive'   => $windowTotalSec >= $prevTotalSec,
             'daily_average'         => $this->formatDuration($dailyAvgSec),
             'daily_avg_trend'       => $this->formatPercentTrend($dailyAvgSec, $prevDailyAvgSec, $periodSuffix),
+            'daily_avg_trend_kh'    => $this->formatPercentTrend($dailyAvgSec, $prevDailyAvgSec, $periodSuffixKh),
+            'daily_avg_positive'    => $dailyAvgSec >= $prevDailyAvgSec,
             'total_sessions'        => $windowSessions,
             'study_sessions'        => $windowSessions,
             'sessions_trend'        => $this->formatCountTrend($windowSessions, $prevSessions, $periodSuffix),
+            'sessions_trend_kh'     => $this->formatCountTrend($windowSessions, $prevSessions, $periodSuffixKh),
+            'sessions_positive'     => $windowSessions >= $prevSessions,
             'active_days'           => "{$windowActiveDays} / {$windowDays}",
             'active_days_count'     => $windowActiveDays,
             'window_days'           => $windowDays,
             'active_days_note'      => $activeDaysNote,
+            'active_days_note_kh'   => $activeDaysNoteKh,
             'peak_day'              => $this->formatDuration($peakDaySec),
             'longest_session'       => $this->formatDuration($peakDaySec),
             'longest_session_date'  => $peakDayDate ? $peakDayDate->format('M j, Y') : '—',
@@ -459,6 +488,7 @@ class LearningActivityService
                     'day'      => $cellDate->format('D'),
                     'date'     => $cellDate->format('M j'),
                     'iso_date' => $cKey,
+                    'is_today' => $cellDate->isSameDay($today),
                     'hours'    => $hours,
                     'duration' => $this->formatDuration($cm['seconds']),
                     'level'    => $this->resolveHeatmapLevel($cm['seconds']),
@@ -536,6 +566,7 @@ class LearningActivityService
                     'label_kh'    => 'ម៉ោងសិក្សាសរុប',
                     'value'       => $this->formatDuration($twSec),
                     'trend'       => $this->formatPercentTrend($twSec, $lwSec, 'vs last week'),
+                    'trend_kh'    => $this->formatPercentTrend($twSec, $lwSec, 'ធៀបនឹងសប្តាហ៍មុន'),
                     'is_positive' => $twSec >= $lwSec,
                 ],
                 [
@@ -543,6 +574,7 @@ class LearningActivityService
                     'label_kh'    => 'ចំនួនដងសិក្សា',
                     'value'       => (string) $twSessions,
                     'trend'       => $this->formatCountTrend($twSessions, $lwSessions, 'vs last week'),
+                    'trend_kh'    => $this->formatCountTrend($twSessions, $lwSessions, 'ធៀបនឹងសប្តាហ៍មុន'),
                     'is_positive' => $twSessions >= $lwSessions,
                 ],
                 [
@@ -550,6 +582,7 @@ class LearningActivityService
                     'label_kh'    => 'មធ្យមក្នុងមួយដង',
                     'value'       => $this->formatDuration($twAvgSessionSec),
                     'trend'       => $this->formatPercentTrend($twAvgSessionSec, $lwAvgSessionSec, 'vs last week'),
+                    'trend_kh'    => $this->formatPercentTrend($twAvgSessionSec, $lwAvgSessionSec, 'ធៀបនឹងសប្តាហ៍មុន'),
                     'is_positive' => $twAvgSessionSec >= $lwAvgSessionSec,
                 ],
                 [
@@ -557,6 +590,7 @@ class LearningActivityService
                     'label_kh'    => 'ថ្ងៃសកម្ម',
                     'value'       => (string) $twActive,
                     'trend'       => $this->formatCountTrend($twActive, $lwActive, 'vs last week'),
+                    'trend_kh'    => $this->formatCountTrend($twActive, $lwActive, 'ធៀបនឹងសប្តាហ៍មុន'),
                     'is_positive' => $twActive >= $lwActive,
                 ],
                 [
@@ -564,6 +598,7 @@ class LearningActivityService
                     'label_kh'    => 'មេរៀនបានបញ្ចប់',
                     'value'       => (string) $twLessons,
                     'trend'       => $this->formatCountTrend($twLessons, $lwLessons, 'vs last week'),
+                    'trend_kh'    => $this->formatCountTrend($twLessons, $lwLessons, 'ធៀបនឹងសប្តាហ៍មុន'),
                     'is_positive' => $twLessons >= $lwLessons,
                 ],
                 [
@@ -571,6 +606,7 @@ class LearningActivityService
                     'label_kh'    => 'តេស្តបានធ្វើ',
                     'value'       => (string) $twQuizzes,
                     'trend'       => $this->formatCountTrend($twQuizzes, $lwQuizzes, 'vs last week'),
+                    'trend_kh'    => $this->formatCountTrend($twQuizzes, $lwQuizzes, 'ធៀបនឹងសប្តាហ៍មុន'),
                     'is_positive' => $twQuizzes >= $lwQuizzes,
                 ],
             ],
@@ -943,6 +979,17 @@ class LearningActivityService
             return 'Yesterday, ' . $dt->format('h:i A');
         }
         return $dt->format('M j, Y');
+    }
+
+    protected function formatActivityTimestampKh(Carbon $dt, Carbon $today): string
+    {
+        if ($dt->isSameDay($today)) {
+            return 'ថ្ងៃនេះ, ' . $dt->format('H:i');
+        }
+        if ($dt->isSameDay($today->copy()->subDay())) {
+            return 'ម្សិលមិញ, ' . $dt->format('H:i');
+        }
+        return $dt->format('d/m/Y');
     }
 
     protected function formatPercentTrend(int $current, int $previous, string $suffix): string

@@ -1,12 +1,33 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Link, router, usePage } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
+import {
+  Activity,
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  BarChart3,
+  BookOpen,
+  Calendar,
+  CalendarDays,
+  Check,
+  Clock,
+  Code2,
+  Download,
+  FileCheck2,
+  Flame,
+  GraduationCap,
+  Play,
+  Printer,
+  Sparkles,
+  TrendingUp,
+  Trophy,
+  X,
+} from 'lucide-vue-next'
 
 const { isKhmer } = useLanguage()
-const page = usePage()
-const currentLocale = computed(() => isKhmer.value || (page.props as any)?.locale === 'km' ? 'km' : 'en')
 
 interface ActivityItem {
   id: string | number
@@ -19,6 +40,7 @@ interface ActivityItem {
   type: string
   duration: string
   time: string
+  time_kh?: string
   progress: number
   icon: string
   icon_bg: string
@@ -36,6 +58,17 @@ interface ChartPoint {
   duration: string
 }
 
+interface HeatmapCell {
+  day: string
+  date: string
+  iso_date?: string
+  is_today?: boolean
+  hours: number
+  duration?: string
+  level: number
+  sessions: number
+}
+
 const props = defineProps<{
   analytics?: {
     summary: {
@@ -43,15 +76,22 @@ const props = defineProps<{
       total_study_time: string
       total_seconds: number
       time_trend: string
+      time_trend_kh?: string
+      time_trend_positive?: boolean
       daily_average: string
       daily_avg_trend: string
+      daily_avg_trend_kh?: string
+      daily_avg_positive?: boolean
       total_sessions?: number
       study_sessions: number
       sessions_trend: string
+      sessions_trend_kh?: string
+      sessions_positive?: boolean
       active_days: string
       active_days_count?: number
       window_days?: number
       active_days_note: string
+      active_days_note_kh?: string
       peak_day?: string
       longest_session: string
       longest_session_date: string
@@ -93,14 +133,7 @@ const props = defineProps<{
       days: string[]
       weeks: Array<{
         label: string
-        cells: Array<{
-          day: string
-          date: string
-          hours: number
-          duration?: string
-          level: number
-          sessions: number
-        }>
+        cells: HeatmapCell[]
       }>
     }
     recent_activities: ActivityItem[]
@@ -111,6 +144,7 @@ const props = defineProps<{
         label_kh?: string
         value: string
         trend: string
+        trend_kh?: string
         is_positive: boolean
       }>
     }
@@ -147,15 +181,22 @@ const emptySummary = {
   total_study_time: '0h 00m',
   total_seconds: 0,
   time_trend: '0% vs prior period',
+  time_trend_kh: '0% ធៀបនឹងរយៈពេលមុន',
+  time_trend_positive: true,
   daily_average: '0h 00m',
   daily_avg_trend: '0% vs prior period',
+  daily_avg_trend_kh: '0% ធៀបនឹងរយៈពេលមុន',
+  daily_avg_positive: true,
   total_sessions: 0,
   study_sessions: 0,
   sessions_trend: '0 vs prior period',
+  sessions_trend_kh: '0 ធៀបនឹងរយៈពេលមុន',
+  sessions_positive: true,
   active_days: '0 / 7',
   active_days_count: 0,
   window_days: 7,
   active_days_note: 'No activity yet',
+  active_days_note_kh: 'មិនទាន់មានសកម្មភាព',
   peak_day: '0h 00m',
   longest_session: '0h 00m',
   longest_session_date: '—',
@@ -177,12 +218,22 @@ const recentAchievements = computed(() => props.analytics?.recent_achievements |
 const hasAnyStudyTime = computed(() => (summary.value.total_seconds || 0) > 0)
 
 const rangeOptions = [
-  { key: '7d', label: '7D' },
-  { key: '30d', label: '30D' },
-  { key: '90d', label: '90D' },
-  { key: 'this_month', label: 'Month' },
-  { key: 'all', label: 'All' },
+  { key: '7d', labelEn: '7D', labelKm: '៧ ថ្ងៃ' },
+  { key: '30d', labelEn: '30D', labelKm: '៣០ ថ្ងៃ' },
+  { key: '90d', labelEn: '90D', labelKm: '៩០ ថ្ងៃ' },
+  { key: 'this_month', labelEn: 'Month', labelKm: 'ខែនេះ' },
+  { key: 'all', labelEn: 'All', labelKm: 'ទាំងអស់' },
 ]
+
+const khDayMap: Record<string, string> = {
+  Mon: 'ច',
+  Tue: 'អ',
+  Wed: 'ព',
+  Thu: 'ព្រ',
+  Fri: 'សុ',
+  Sat: 'ស',
+  Sun: 'អា',
+}
 
 const selectedRange = ref(props.filters?.range || '7d')
 const selectedGranularity = ref<'daily' | 'weekly'>(
@@ -190,7 +241,10 @@ const selectedGranularity = ref<'daily' | 'weekly'>(
 )
 const isFiltering = ref(false)
 const isReportModalOpen = ref(false)
-const hoveredChartPoint = ref<ChartPoint | null>(null)
+const hoveredChartIndex = ref<number | null>(null)
+const hoveredBreakdownKey = ref<string | null>(null)
+const hoveredHeatmapCell = ref<HeatmapCell | null>(null)
+const activityTypeFilter = ref<'all' | 'Lesson' | 'Quiz' | 'Practice'>('all')
 
 const prefetchFilter = (range: string, granularity: 'daily' | 'weekly') => {
   try {
@@ -204,9 +258,10 @@ const prefetchFilter = (range: string, granularity: 'daily' | 'weekly') => {
 const setRange = (range: string) => {
   if (selectedRange.value === range) return
   selectedRange.value = range
+  hoveredChartIndex.value = null
   isFiltering.value = true
   router.get('/student/progress/learning-time', {
-    range: range,
+    range,
     granularity: selectedGranularity.value,
   }, {
     only: ['analytics', 'filters'],
@@ -222,10 +277,11 @@ const setRange = (range: string) => {
 const setGranularity = (granularity: 'daily' | 'weekly') => {
   if (selectedGranularity.value === granularity) return
   selectedGranularity.value = granularity
+  hoveredChartIndex.value = null
   isFiltering.value = true
   router.get('/student/progress/learning-time', {
     range: selectedRange.value,
-    granularity: granularity,
+    granularity,
   }, {
     only: ['analytics', 'filters'],
     preserveScroll: true,
@@ -263,14 +319,14 @@ const xAxisLabels = computed(() => {
   return labels
 })
 
-// SVG Line Chart Calculation
+// SVG Area/Line Chart Geometry
 const chartSvgPoints = computed<ChartPoint[]>(() => {
   const pts = trendPoints.value
   if (!pts || pts.length === 0) return []
-  const width = 480
-  const height = 150
-  const paddingX = 15
-  const paddingY = 20
+  const width = 520
+  const height = 160
+  const paddingX = 16
+  const paddingY = 18
   const usableW = width - paddingX * 2
   const usableH = height - paddingY * 2
 
@@ -289,7 +345,7 @@ const chartSvgPath = computed<string>(() => {
   const pts = chartSvgPoints.value
   if (!pts || pts.length === 0) return ''
   if (pts.length === 1) {
-    return `M 15,${pts[0].y} L 465,${pts[0].y}`
+    return `M 16,${pts[0].y} L 504,${pts[0].y}`
   }
   let path = `M ${pts[0].x},${pts[0].y}`
   for (let i = 0; i < pts.length - 1; i++) {
@@ -304,13 +360,16 @@ const chartSvgPath = computed<string>(() => {
 const chartSvgAreaPath = computed<string>(() => {
   const pts = chartSvgPoints.value
   if (!pts || pts.length === 0) return ''
-  const baseLine = 140
+  const baseLine = 148
   if (pts.length === 1) {
-    return `M 15,${pts[0].y} L 465,${pts[0].y} L 465,${baseLine} L 15,${baseLine} Z`
+    return `M 16,${pts[0].y} L 504,${pts[0].y} L 504,${baseLine} L 16,${baseLine} Z`
   }
-  let area = chartSvgPath.value
-  area += ` L ${pts[pts.length - 1].x},${baseLine} L ${pts[0].x},${baseLine} Z`
-  return area
+  return `${chartSvgPath.value} L ${pts[pts.length - 1].x},${baseLine} L ${pts[0].x},${baseLine} Z`
+})
+
+const hoveredChartPoint = computed<ChartPoint | null>(() => {
+  if (hoveredChartIndex.value === null) return null
+  return chartSvgPoints.value[hoveredChartIndex.value] || null
 })
 
 // Dynamic Donut Segments (circumference = 100 for r = 15.915)
@@ -330,6 +389,11 @@ const donutSegments = computed(() => {
     })
 })
 
+const activeDonutItem = computed(() => {
+  if (!hoveredBreakdownKey.value) return null
+  return activityBreakdown.value.find(a => (a.key || String(a.id)) === hoveredBreakdownKey.value) || null
+})
+
 const topActivityItem = computed(() => {
   if (!hasAnyStudyTime.value || !activityBreakdown.value.length) return null
   return [...activityBreakdown.value].sort((a, b) => b.percentage - a.percentage)[0]
@@ -339,152 +403,234 @@ const quizActivityItem = computed(() => {
   return activityBreakdown.value.find(a => a.key === 'quiz') || null
 })
 
-// Heatmap level color helper
+// Filtered recent activities
+const filteredActivities = computed(() => {
+  if (activityTypeFilter.value === 'all') return recentActivities.value
+  return recentActivities.value.filter(a => a.type === activityTypeFilter.value)
+})
+
+const activityTypeCounts = computed(() => ({
+  all: recentActivities.value.length,
+  Lesson: recentActivities.value.filter(a => a.type === 'Lesson').length,
+  Quiz: recentActivities.value.filter(a => a.type === 'Quiz').length,
+  Practice: recentActivities.value.filter(a => a.type === 'Practice').length,
+}))
+
+const activityTypeLabel = (type: string) => {
+  if (!isKhmer.value) return type
+  if (type === 'Lesson') return 'មេរៀន'
+  if (type === 'Quiz') return 'តេស្ត'
+  if (type === 'Practice') return 'អនុវត្ត'
+  return type
+}
+
+// Heatmap level color helper (harmonious Light & Dark Mode)
 const getHeatmapColor = (level: number) => {
   switch (level) {
-    case 4: return 'bg-emerald-500 border-emerald-400 text-white'
-    case 3: return 'bg-teal-500 border-teal-400 text-white'
-    case 2: return 'bg-teal-600 dark:bg-teal-700/80 border-teal-500 dark:border-teal-600 text-white dark:text-teal-100'
-    case 1: return 'bg-emerald-100 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-    default: return 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600'
+    case 4:
+      return 'bg-emerald-500 border-emerald-400/80 text-white shadow-[0_2px_8px_rgba(16,185,129,0.3)]'
+    case 3:
+      return 'bg-teal-500 border-teal-400/80 text-white'
+    case 2:
+      return 'bg-emerald-400/85 dark:bg-teal-600/85 border-emerald-400/70 dark:border-teal-500/70 text-white'
+    case 1:
+      return 'bg-emerald-100 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300'
+    default:
+      return 'bg-slate-100/90 dark:bg-[#25272a] border-slate-200/70 dark:border-[#323539] text-slate-400 dark:text-slate-600'
   }
+}
+
+const exportReportCsv = () => {
+  const rows: string[][] = [
+    ['Learning Time Report', summary.value.date_range_label || ''],
+    ['Total Study Time', summary.value.total_study_time],
+    ['Daily Average', summary.value.daily_average],
+    ['Study Sessions', String(summary.value.study_sessions)],
+    ['Active Days', summary.value.active_days],
+    ['Current Streak (Days)', String(learningStreak.value.current_streak)],
+    ['Completed Lessons', String(summary.value.completed_lessons || 0)],
+    [],
+    ['Date', 'Hours', 'Duration'],
+    ...trendPoints.value.map(p => [p.label, String(p.hours), p.duration]),
+  ]
+
+  const csv = rows
+    .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\n')
+
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `learning-time-${selectedRange.value}-${selectedGranularity.value}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+const printReport = () => {
+  if (typeof window !== 'undefined') window.print()
 }
 </script>
 
 <template>
-  <StudentLayout :title="isKhmer ? 'សកម្មភាពនៃការរៀន — វឌ្ឍនភាព និងការវិភាគ' : 'Learning Activity — Progress & Analytics'">
-    <div class="space-y-6 max-w-7xl mx-auto pb-10">
+  <StudentLayout :title="isKhmer ? 'ម៉ោងសិក្សា និងសកម្មភាព — វឌ្ឍនភាព' : 'Learning Time — Progress & Analytics'">
+    <div
+      class="space-y-6 max-w-7xl mx-auto pb-12 transition-opacity duration-200"
+      :class="isFiltering ? 'opacity-65 pointer-events-none' : 'opacity-100'"
+    >
 
-      <!-- ================= 1. PAGE HEADER & DATE FILTERS ================= -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <span>{{ isKhmer ? 'សកម្មភាពនៃការរៀន' : 'Learning Activity' }}</span>
-            <span class="inline-flex p-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-400 text-lg">⏱️</span>
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
-            {{ isKhmer ? 'តាមដានម៉ោងសិក្សា សកម្មភាព និងទម្លាប់សិក្សាប្រចាំថ្ងៃរបស់អ្នកពីទិន្នន័យពិត។' : 'Track your real study time, sessions, and learning consistency.' }}
-          </p>
-        </div>
-
-        <!-- Date Range Filter & Quick Range Pills -->
-        <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-sm">
-            <span>📅</span>
-            <span>{{ summary.date_range_label || '—' }}</span>
+      <!-- ================= 1. HERO HEADER & DATE RANGE CONTROLS ================= -->
+      <div class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-white via-white to-indigo-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-indigo-950/25 border border-slate-200/80 dark:border-[#2d2f31] p-5 sm:p-6 shadow-[0_4px_24px_rgba(15,23,42,0.035)]">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5 min-w-0">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#6366f1] to-[#7c3aed] text-white flex items-center justify-center shadow-[0_6px_20px_rgba(99,102,241,0.3)] shrink-0">
+              <Clock class="w-6 h-6" />
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  {{ isKhmer ? 'ម៉ោងសិក្សា និងសកម្មភាព' : 'Learning Time & Activity' }}
+                </h1>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">
+                  <Sparkles class="w-3 h-3" />
+                  {{ isKhmer ? 'ទិន្នន័យពិត' : 'Live DB' }}
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {{ isKhmer ? 'តាមដានម៉ោងសិក្សា វគ្គសិក្សា និងទម្លាប់រៀនប្រចាំថ្ងៃរបស់អ្នកយ៉ាងច្បាស់លាស់។' : 'Track your real study time, sessions, and daily learning consistency.' }}
+              </p>
+            </div>
           </div>
 
-          <div class="flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-xl p-1 shadow-sm">
+          <!-- Controls: Date Pill + Range Pills + Report Button -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+              <Calendar class="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+              <span>{{ summary.date_range_label || '—' }}</span>
+            </div>
+
+            <div class="inline-flex items-center bg-slate-100/90 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-full p-1">
+              <button
+                v-for="r in rangeOptions"
+                :key="r.key"
+                type="button"
+                @mouseenter="prefetchFilter(r.key, selectedGranularity)"
+                @click="setRange(r.key)"
+                :class="[
+                  selectedRange.toLowerCase() === r.key
+                    ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white shadow-[0_2px_10px_rgba(99,102,241,0.35)]'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
+                  'px-3 py-1 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer'
+                ]"
+              >
+                {{ isKhmer ? r.labelKm : r.labelEn }}
+              </button>
+            </div>
+
             <button
-              v-for="r in rangeOptions"
-              :key="r.key"
               type="button"
-              @mouseenter="prefetchFilter(r.key, selectedGranularity)"
-              @click="setRange(r.key)"
-              :class="[
-                selectedRange.toLowerCase() === r.key
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-900/30'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200',
-                'px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer'
-              ]"
+              @click="isReportModalOpen = true"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#25272a] hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/90 dark:border-[#34373a] hover:border-indigo-200 dark:hover:border-indigo-700/60 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 transition-all active:scale-95 cursor-pointer"
             >
-              {{ r.label }}
+              <BarChart3 class="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+              <span>{{ isKhmer ? 'របាយការណ៍' : 'Report' }}</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- ================= 2. 5 SUMMARY CARDS ================= -->
+      <!-- ================= 2. 5 SUMMARY KPI CARDS ================= -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-
-        <!-- CARD 1: Total Study Time -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-purple-500/40 transition-all flex items-center justify-between group">
-          <div class="space-y-1 z-10">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKhmer ? 'ម៉ោងសិក្សាសរុប' : 'Total Study Time' }}</p>
-            <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.total_study_time }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium pt-0.5">
-              <span>{{ summary.time_trend }}</span>
+        <!-- KPI 1: Total Study Time -->
+        <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-4.5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-indigo-300/80 dark:hover:border-indigo-700/60 transition-all flex items-center justify-between gap-3 group">
+          <div class="space-y-1 min-w-0">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{{ isKhmer ? 'ម៉ោងសិក្សាសរុប' : 'Total Study Time' }}</p>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ summary.total_study_time }}</p>
+            <p class="text-[11px] font-medium truncate" :class="summary.time_trend_positive !== false ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'">
+              {{ isKhmer && summary.time_trend_kh ? summary.time_trend_kh : summary.time_trend }}
             </p>
           </div>
-          <div class="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-600/20 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center text-purple-600 dark:text-purple-400 text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-            ⏱
+          <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <Clock class="w-5 h-5" />
           </div>
         </div>
 
-        <!-- CARD 2: Daily Average -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-blue-500/40 transition-all flex items-center justify-between group">
-          <div class="space-y-1 z-10">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKhmer ? 'មធ្យមភាគប្រចាំថ្ងៃ' : 'Daily Average' }}</p>
-            <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.daily_average }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium pt-0.5">
-              <span>{{ summary.daily_avg_trend }}</span>
+        <!-- KPI 2: Daily Average -->
+        <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-4.5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-blue-300/80 dark:hover:border-blue-700/60 transition-all flex items-center justify-between gap-3 group">
+          <div class="space-y-1 min-w-0">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{{ isKhmer ? 'មធ្យមភាគប្រចាំថ្ងៃ' : 'Daily Average' }}</p>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ summary.daily_average }}</p>
+            <p class="text-[11px] font-medium truncate" :class="summary.daily_avg_positive !== false ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'">
+              {{ isKhmer && summary.daily_avg_trend_kh ? summary.daily_avg_trend_kh : summary.daily_avg_trend }}
             </p>
           </div>
-          <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-600/20 border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-            📅
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <CalendarDays class="w-5 h-5" />
           </div>
         </div>
 
-        <!-- CARD 3: Study Sessions -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-emerald-500/40 transition-all flex items-center justify-between group">
-          <div class="space-y-1 z-10">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKhmer ? 'ចំនួនដងសិក្សា' : 'Study Sessions' }}</p>
-            <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.study_sessions }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium pt-0.5">
-              <span>{{ summary.sessions_trend }}</span>
+        <!-- KPI 3: Study Sessions -->
+        <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-4.5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-emerald-300/80 dark:hover:border-emerald-700/60 transition-all flex items-center justify-between gap-3 group">
+          <div class="space-y-1 min-w-0">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{{ isKhmer ? 'ចំនួនដងសិក្សា' : 'Study Sessions' }}</p>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ summary.study_sessions }}</p>
+            <p class="text-[11px] font-medium truncate" :class="summary.sessions_positive !== false ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'">
+              {{ isKhmer && summary.sessions_trend_kh ? summary.sessions_trend_kh : summary.sessions_trend }}
             </p>
           </div>
-          <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-600/20 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-            〽️
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <Activity class="w-5 h-5" />
           </div>
         </div>
 
-        <!-- CARD 4: Active Days -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-orange-500/40 transition-all flex items-center justify-between group">
-          <div class="space-y-1 z-10">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKhmer ? 'ថ្ងៃសិក្សាសកម្ម' : 'Active Days' }}</p>
-            <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.active_days }}</p>
-            <p class="text-[11px] text-orange-600 dark:text-orange-400 flex items-center gap-1 font-medium pt-0.5">
-              <span>🔥</span>
-              <span>{{ summary.active_days_note }}</span>
+        <!-- KPI 4: Active Days -->
+        <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-4.5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-orange-300/80 dark:hover:border-orange-700/60 transition-all flex items-center justify-between gap-3 group">
+          <div class="space-y-1 min-w-0">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{{ isKhmer ? 'ថ្ងៃសិក្សាសកម្ម' : 'Active Days' }}</p>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ summary.active_days }}</p>
+            <p class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 truncate">
+              {{ isKhmer && summary.active_days_note_kh ? summary.active_days_note_kh : summary.active_days_note }}
             </p>
           </div>
-          <div class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-600/20 border border-orange-200 dark:border-orange-500/30 flex items-center justify-center text-orange-600 dark:text-orange-400 text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-            🔥
+          <div class="w-11 h-11 rounded-2xl bg-orange-50 dark:bg-orange-950/60 border border-orange-100 dark:border-orange-800/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <Flame class="w-5 h-5" />
           </div>
         </div>
 
-        <!-- CARD 5: Peak Day -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-amber-500/40 transition-all flex items-center justify-between group">
-          <div class="space-y-1 z-10">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKhmer ? 'ថ្ងៃសិក្សាប្រើច្រើនបំផុត' : 'Peak Study Day' }}</p>
-            <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.longest_session }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium pt-0.5">
+        <!-- KPI 5: Peak Study Day -->
+        <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-4.5 shadow-[0_2px_14px_rgba(15,23,42,0.03)] hover:border-amber-300/80 dark:hover:border-amber-700/60 transition-all flex items-center justify-between gap-3 group">
+          <div class="space-y-1 min-w-0">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{{ isKhmer ? 'ថ្ងៃសិក្សាច្រើនបំផុត' : 'Peak Study Day' }}</p>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ summary.longest_session }}</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
               {{ summary.longest_session_date }}
             </p>
           </div>
-          <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 text-lg shadow-inner group-hover:scale-110 transition-transform shrink-0">
-            🏆
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <Trophy class="w-5 h-5" />
           </div>
         </div>
-
       </div>
 
-      <!-- ================= 3. MIDDLE ROW: CHARTS & CALENDAR HEATMAP ================= -->
+      <!-- ================= 3. MIDDLE ROW: TREND CHART, DONUT & HEATMAP ================= -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- LEFT (8/12): Study Time Over Time & Study Time by Activity -->
+        <!-- LEFT 8/12: Study Time Trend + Activity Donut -->
         <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-12 gap-6">
 
-          <!-- Card A (7/12 of 8/12): Study Time Over Time -->
-          <div class="md:col-span-7 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3 relative">
-            <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-3">
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                {{ isKhmer ? 'ម៉ោងសិក្សាតាមពេលវេលា' : 'Study Time Over Time' }}
-              </h3>
+          <!-- Card A (7/12): Study Time Over Time -->
+          <div class="md:col-span-7 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <TrendingUp class="w-4 h-4" />
+                </span>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {{ isKhmer ? 'ម៉ោងសិក្សាតាមពេលវេលា' : 'Study Time Over Time' }}
+                </h3>
+              </div>
 
-              <!-- Daily / Weekly Pills -->
-              <div class="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-0.5">
+              <!-- Daily / Weekly Toggle -->
+              <div class="inline-flex items-center bg-slate-100 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-full p-0.5 shrink-0">
                 <button
                   v-for="g in (['daily', 'weekly'] as const)"
                   :key="g"
@@ -493,111 +639,150 @@ const getHeatmapColor = (level: number) => {
                   @click="setGranularity(g)"
                   :class="[
                     selectedGranularity === g
-                      ? 'bg-purple-600 text-white font-bold'
+                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                    'px-2 py-0.5 rounded text-[10px] capitalize transition-all active:scale-95 cursor-pointer'
+                    'px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer'
                   ]"
                 >
-                  {{ isKhmer ? (g === 'daily' ? 'ប្រចាំថ្ងៃ' : 'ប្រចាំសប្តាហ៍') : g }}
+                  {{ isKhmer ? (g === 'daily' ? 'ប្រចាំថ្ងៃ' : 'ប្រចាំសប្តាហ៍') : (g === 'daily' ? 'Daily' : 'Weekly') }}
                 </button>
               </div>
             </div>
 
-            <!-- Empty State when 0 study time -->
-            <div v-if="!hasAnyStudyTime" class="h-44 flex flex-col items-center justify-center text-center px-4 space-y-2">
-              <div class="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 flex items-center justify-center text-lg text-purple-600 dark:text-purple-400">
-                📉
+            <!-- Empty State -->
+            <div v-if="!hasAnyStudyTime" class="h-48 flex flex-col items-center justify-center text-center px-4 space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <TrendingUp class="w-5 h-5" />
               </div>
               <p class="text-xs font-bold text-slate-900 dark:text-white">
                 {{ isKhmer ? 'មិនទាន់មានទិន្នន័យម៉ោងសិក្សាក្នុងរយៈពេលនេះទេ' : 'No study sessions recorded in this period yet' }}
               </p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs">
                 {{ isKhmer ? 'ចាប់ផ្តើមមើលមេរៀន ឬធ្វើតេស្តដើម្បីកត់ត្រាម៉ោងសិក្សារបស់អ្នក។' : 'Watch a lesson or complete a quiz to track your study hours.' }}
               </p>
               <Link
-                href="/student/courses"
-                class="mt-1 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold transition-all shadow-sm"
+                href="/student/my-courses/enrolled"
+                class="mt-1 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-sm transition-all"
               >
-                {{ isKhmer ? 'ស្វែងរកវគ្គសិក្សា →' : 'Browse Courses →' }}
+                <span>{{ isKhmer ? 'ចូលរៀនឥឡូវនេះ' : 'Start Learning' }}</span>
+                <ArrowRight class="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            <!-- Line Chart SVG -->
-            <div v-else class="relative w-full h-44 pt-2">
-              <!-- Y-Axis labels -->
-              <div class="absolute left-0 inset-y-2 flex flex-col justify-between text-[9px] text-slate-400 dark:text-slate-500 font-mono select-none pointer-events-none pb-4">
+            <!-- Interactive SVG Area Chart -->
+            <div v-else class="relative w-full h-48 pt-2">
+              <!-- Floating Tooltip Banner -->
+              <div
+                v-if="hoveredChartPoint"
+                class="absolute top-0 right-1 z-20 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/95 dark:bg-[#111214] text-white border border-indigo-500/40 shadow-lg text-[11px] pointer-events-none"
+              >
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                <span class="font-semibold text-slate-200">{{ hoveredChartPoint.label }}</span>
+                <span class="font-mono font-bold text-indigo-300 tabular-nums">{{ hoveredChartPoint.duration }}</span>
+              </div>
+
+              <!-- Y-Axis Labels -->
+              <div class="absolute left-0 top-2 bottom-6 flex flex-col justify-between text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums select-none pointer-events-none">
                 <span v-for="yl in yAxisLabels" :key="yl">{{ yl }}</span>
               </div>
 
-              <div class="ml-8 h-full relative">
-                <!-- Grid lines -->
-                <div class="absolute inset-0 flex flex-col justify-between pointer-events-none pb-4">
-                  <div class="w-full border-b border-slate-100 dark:border-slate-800/30"></div>
-                  <div class="w-full border-b border-slate-100 dark:border-slate-800/30"></div>
-                  <div class="w-full border-b border-slate-100 dark:border-slate-800/30"></div>
-                  <div class="w-full border-b border-slate-100 dark:border-slate-800/30"></div>
-                  <div class="w-full border-b border-slate-200 dark:border-slate-800/60"></div>
+              <div class="ml-9 h-full relative flex flex-col">
+                <!-- Horizontal Grid Lines -->
+                <div class="absolute inset-x-0 top-1 bottom-6 flex flex-col justify-between pointer-events-none">
+                  <div v-for="n in 5" :key="n" class="w-full border-b border-dashed border-slate-200/80 dark:border-[#2d2f31]"></div>
                 </div>
 
                 <!-- SVG Area & Stroke -->
-                <svg class="w-full h-[115px] overflow-visible" viewBox="0 0 480 150" preserveAspectRatio="none">
+                <svg
+                  class="w-full flex-1 overflow-visible"
+                  viewBox="0 0 520 160"
+                  preserveAspectRatio="none"
+                  @mouseleave="hoveredChartIndex = null"
+                >
                   <defs>
-                    <linearGradient id="activityPurpleGlow" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.35" />
-                      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.0" />
+                    <linearGradient id="learningTimeAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.32" />
+                      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.0" />
+                    </linearGradient>
+                    <linearGradient id="learningTimeStrokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#6366f1" />
+                      <stop offset="100%" stop-color="#8b5cf6" />
                     </linearGradient>
                   </defs>
 
-                  <path :d="chartSvgAreaPath" fill="url(#activityPurpleGlow)" />
+                  <path :d="chartSvgAreaPath" fill="url(#learningTimeAreaGrad)" />
                   <path
                     :d="chartSvgPath"
                     fill="none"
-                    stroke="#A855F7"
-                    stroke-width="2.5"
+                    stroke="url(#learningTimeStrokeGrad)"
+                    stroke-width="2.8"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
 
-                  <circle
+                  <!-- Vertical Crosshair on Hover -->
+                  <line
+                    v-if="hoveredChartPoint"
+                    :x1="hoveredChartPoint.x"
+                    :x2="hoveredChartPoint.x"
+                    y1="14"
+                    y2="148"
+                    stroke="#818cf8"
+                    stroke-width="1.2"
+                    stroke-dasharray="4 3"
+                    opacity="0.7"
+                  />
+
+                  <!-- Interactive Hit Zones & Dots -->
+                  <g
                     v-for="(pt, idx) in chartSvgPoints"
                     :key="idx"
-                    :cx="pt.x"
-                    :cy="pt.y"
-                    r="4"
-                    class="fill-white dark:fill-slate-950 stroke-purple-500 stroke-2 hover:r-6 hover:stroke-purple-700 dark:hover:stroke-white transition-all cursor-pointer"
-                    @mouseenter="hoveredChartPoint = pt"
-                    @mouseleave="hoveredChartPoint = null"
-                  />
+                    class="cursor-pointer"
+                    @mouseenter="hoveredChartIndex = idx"
+                  >
+                    <rect
+                      :x="pt.x - 18"
+                      y="0"
+                      width="36"
+                      height="160"
+                      fill="transparent"
+                    />
+                    <circle
+                      v-if="hoveredChartIndex === idx"
+                      :cx="pt.x"
+                      :cy="pt.y"
+                      r="9"
+                      fill="#6366f1"
+                      opacity="0.2"
+                    />
+                    <circle
+                      :cx="pt.x"
+                      :cy="pt.y"
+                      :r="hoveredChartIndex === idx ? 5.5 : 3.5"
+                      class="fill-white dark:fill-[#1e1f20] stroke-indigo-500 stroke-2 transition-all duration-150"
+                    />
+                  </g>
                 </svg>
 
-                <!-- Dynamic Hover Tooltip -->
-                <div
-                  v-if="hoveredChartPoint"
-                  class="absolute -top-2 right-2 bg-slate-900/95 text-white border border-purple-500/70 rounded-lg px-2.5 py-1 shadow-xl text-[10px] pointer-events-none whitespace-nowrap z-10"
-                >
-                  <p class="font-mono text-center"><strong>{{ hoveredChartPoint.label }}</strong></p>
-                  <p class="text-purple-400 font-bold font-mono text-center">{{ hoveredChartPoint.duration }}</p>
-                </div>
-
-                <!-- Bottom X-Axis labels -->
-                <div class="w-full flex justify-between text-[8px] sm:text-[9px] text-slate-400 dark:text-slate-500 font-mono mt-1 overflow-hidden">
-                  <span v-for="(lbl, idx) in xAxisLabels" :key="idx">{{ lbl }}</span>
+                <!-- Bottom X-Axis Labels -->
+                <div class="w-full flex justify-between text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums pt-1.5">
+                  <span v-for="(lbl, idx) in xAxisLabels" :key="idx" class="truncate">{{ lbl }}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Card B (5/12 of 8/12): Study Time by Activity -->
-          <div class="md:col-span-5 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3 flex flex-col justify-between">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight border-b border-slate-200/80 dark:border-slate-800/60 pb-3">
+          <!-- Card B (5/12): Study Time by Activity Donut -->
+          <div class="md:col-span-5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] flex flex-col justify-between space-y-4">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
               {{ isKhmer ? 'ម៉ោងសិក្សាតាមប្រភេទ' : 'Study Time by Activity' }}
             </h3>
 
-            <div class="flex items-center justify-between gap-3 py-1">
-              <!-- Donut Chart SVG -->
+            <div class="flex items-center justify-between gap-4 py-1">
+              <!-- Interactive Donut SVG -->
               <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
                 <svg class="w-28 h-28 -rotate-90 transform" viewBox="0 0 42 42">
-                  <circle cx="21" cy="21" r="15.915" fill="none" class="stroke-slate-100 dark:stroke-slate-800" stroke-width="4.5" />
+                  <circle cx="21" cy="21" r="15.915" fill="none" class="stroke-slate-100 dark:stroke-[#282a2c]" stroke-width="4.5" />
                   <circle
                     v-for="seg in donutSegments"
                     :key="seg.id"
@@ -606,144 +791,191 @@ const getHeatmapColor = (level: number) => {
                     r="15.915"
                     fill="none"
                     :stroke="seg.color"
-                    stroke-width="4.5"
+                    :stroke-width="hoveredBreakdownKey === (seg.key || String(seg.id)) ? '5.4' : '4.5'"
                     :stroke-dasharray="seg.dashArray"
                     :stroke-dashoffset="seg.dashOffset"
-                    class="transition-all duration-700"
+                    class="transition-all duration-300 cursor-pointer"
+                    @mouseenter="hoveredBreakdownKey = seg.key || String(seg.id)"
+                    @mouseleave="hoveredBreakdownKey = null"
                   />
                 </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span class="text-xs font-black text-slate-900 dark:text-white font-mono leading-tight">{{ summary.total_study_time }}</span>
-                  <span class="text-[9px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'សរុប' : 'Total' }}</span>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
+                  <span class="text-xs font-extrabold text-slate-900 dark:text-white font-mono tabular-nums leading-tight">
+                    {{ activeDonutItem ? activeDonutItem.duration : summary.total_study_time }}
+                  </span>
+                  <span class="text-[9px] text-slate-500 dark:text-slate-400 truncate max-w-[74px] mt-0.5">
+                    {{ activeDonutItem ? `${activeDonutItem.percentage}%` : (isKhmer ? 'សរុប' : 'Total') }}
+                  </span>
                 </div>
               </div>
 
-              <!-- Activity Legend -->
-              <div class="space-y-2 text-xs flex-1">
-                <div v-for="act in activityBreakdown" :key="act.id" class="flex items-center justify-between text-[10px]">
-                  <div class="flex items-center gap-1.5 truncate">
-                    <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: act.color }"></span>
-                    <span class="text-slate-600 dark:text-slate-300 truncate">{{ isKhmer && act.name_kh ? act.name_kh : act.name }}</span>
+              <!-- Legend -->
+              <div class="space-y-2.5 flex-1 min-w-0">
+                <div
+                  v-for="act in activityBreakdown"
+                  :key="act.id"
+                  @mouseenter="hoveredBreakdownKey = act.key || String(act.id)"
+                  @mouseleave="hoveredBreakdownKey = null"
+                  class="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-xl transition-colors cursor-pointer"
+                  :class="hoveredBreakdownKey === (act.key || String(act.id)) ? 'bg-slate-100/80 dark:bg-[#282a2c]' : ''"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: act.color }"></span>
+                    <span class="text-slate-700 dark:text-slate-300 font-medium truncate">
+                      {{ isKhmer && act.name_kh ? act.name_kh : act.name }}
+                    </span>
                   </div>
-                  <div class="text-right font-mono font-bold shrink-0 ml-1">
-                    <span class="text-slate-900 dark:text-white">{{ act.percentage }}%</span>
-                  </div>
+                  <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums shrink-0">{{ act.percentage }}%</span>
                 </div>
               </div>
             </div>
 
-            <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800/60 grid grid-cols-2 gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-              <div>
+            <div class="pt-3 border-t border-slate-100 dark:border-[#2d2f31] grid grid-cols-2 gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <div class="truncate">
                 {{ isKhmer ? 'ច្រើនបំផុត:' : 'Top:' }}
-                <strong class="text-purple-600 dark:text-purple-300">
-                  {{ topActivityItem ? `${topActivityItem.duration}` : '0h 00m' }}
+                <strong class="text-indigo-600 dark:text-indigo-300 font-mono">
+                  {{ topActivityItem ? topActivityItem.duration : '0h 00m' }}
                 </strong>
               </div>
-              <div class="text-right">
-                Quiz:
-                <strong class="text-blue-600 dark:text-blue-300">
+              <div class="text-right truncate">
+                {{ isKhmer ? 'តេស្ត:' : 'Quiz:' }}
+                <strong class="text-blue-600 dark:text-blue-300 font-mono">
                   {{ quizActivityItem ? quizActivityItem.duration : '0h 00m' }}
                 </strong>
               </div>
             </div>
           </div>
-
         </div>
 
-        <!-- RIGHT (4/12): Calendar Heatmap Card -->
-        <div class="lg:col-span-4 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3 flex flex-col justify-between">
-          <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-3">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+        <!-- RIGHT 4/12: Interactive Calendar Heatmap -->
+        <div class="lg:col-span-4 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] flex flex-col justify-between space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">
               {{ isKhmer ? 'ប្រតិទិនសកម្មភាពសិក្សា' : 'Calendar Heatmap' }}
             </h3>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ isKhmer ? '៥ សប្តាហ៍ចុងក្រោយ' : 'Last 5 Weeks' }}</span>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {{ isKhmer ? '៥ សប្តាហ៍ចុងក្រោយ' : 'Last 5 Weeks' }}
+            </span>
+          </div>
+
+          <!-- Instant Hover Detail Strip -->
+          <div class="min-h-[26px] px-3 py-1 rounded-xl bg-slate-50 dark:bg-[#151618] border border-slate-200/70 dark:border-[#2d2f31] flex items-center justify-between text-[11px]">
+            <template v-if="hoveredHeatmapCell">
+              <span class="font-semibold text-slate-700 dark:text-slate-200">{{ hoveredHeatmapCell.date }}</span>
+              <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {{ hoveredHeatmapCell.duration || `${hoveredHeatmapCell.hours}h` }} · {{ hoveredHeatmapCell.sessions }} {{ isKhmer ? 'ដង' : 'sessions' }}
+              </span>
+            </template>
+            <template v-else>
+              <span class="text-slate-400 dark:text-slate-500">
+                {{ isKhmer ? 'ដាក់ម៉ៅលើថ្ងៃណាមួយដើម្បីមើលម៉ោងសិក្សា' : 'Hover any day to inspect study time' }}
+              </span>
+            </template>
           </div>
 
           <!-- Heatmap Grid -->
-          <div class="space-y-2 pt-1">
-            <!-- Day Header (Mon - Sun) -->
-            <div class="grid grid-cols-8 text-center text-[10px] font-mono text-slate-500 dark:text-slate-400 font-bold">
-              <span class="text-left text-[9px] text-slate-400">Wk</span>
-              <span v-for="d in calendarHeatmap.days" :key="d">{{ d }}</span>
+          <div class="space-y-2" @mouseleave="hoveredHeatmapCell = null">
+            <div class="grid grid-cols-8 text-center text-[10px] font-bold text-slate-400 dark:text-slate-500">
+              <span class="text-left">{{ isKhmer ? 'សប្តាហ៍' : 'Wk' }}</span>
+              <span v-for="d in calendarHeatmap.days" :key="d">{{ isKhmer ? (khDayMap[d] || d) : d }}</span>
             </div>
 
-            <!-- Heatmap Rows -->
             <div
               v-for="wk in calendarHeatmap.weeks"
               :key="wk.label"
               class="grid grid-cols-8 items-center gap-1 text-center"
             >
-              <span class="text-[8px] font-mono text-slate-400 dark:text-slate-500 text-left truncate">{{ wk.label.split('-')[0] }}</span>
-              <div
+              <span class="text-[9px] font-mono text-slate-400 dark:text-slate-500 text-left truncate">{{ wk.label.split('-')[0] }}</span>
+              <button
                 v-for="cell in wk.cells"
                 :key="cell.date"
-                :title="`${cell.date}: ${cell.duration || (cell.hours + 'h')} (${cell.sessions} sessions)`"
+                type="button"
+                @mouseenter="hoveredHeatmapCell = cell"
+                @focus="hoveredHeatmapCell = cell"
                 :class="[
                   getHeatmapColor(cell.level),
-                  'w-6 h-6 rounded-md border flex items-center justify-center text-[8px] font-mono font-bold transition-transform hover:scale-125 cursor-pointer mx-auto'
+                  cell.is_today ? 'ring-2 ring-indigo-500 ring-offset-1 ring-offset-white dark:ring-offset-[#1e1f20]' : '',
+                  'w-7 h-7 rounded-lg border flex items-center justify-center text-[9px] font-mono font-bold transition-transform hover:scale-115 cursor-pointer mx-auto'
                 ]"
               >
                 {{ cell.hours > 0 ? (cell.hours >= 1 ? Math.floor(cell.hours) : '•') : '' }}
-              </div>
+              </button>
             </div>
           </div>
 
-          <!-- Heatmap Scale Legend -->
-          <div class="flex items-center justify-between pt-3 border-t border-slate-200/80 dark:border-slate-800/60 text-[9px] text-slate-500 dark:text-slate-400 font-mono">
+          <!-- Scale Legend -->
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#2d2f31] text-[10px] text-slate-500 dark:text-slate-400 font-mono">
             <span>0h</span>
-            <div class="flex items-center gap-1.5">
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800"></span> &lt;1h</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-teal-600 dark:bg-teal-700 border border-teal-500 dark:border-teal-600"></span> 1h+</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-teal-500 border border-teal-400"></span> 3h+</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-500 border border-emerald-400"></span> 5h+</span>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800"></span> &lt;1h</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-400/85 dark:bg-teal-600/85"></span> 1h+</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-teal-500"></span> 3h+</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> 5h+</span>
             </div>
           </div>
         </div>
-
       </div>
 
-      <!-- ================= 4. LOWER ROW: RECENT ACTIVITY TABLE & ACTIVITY BREAKDOWN ================= -->
+      <!-- ================= 4. LOWER ROW: RECENT ACTIVITY TABLE & BREAKDOWN ================= -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- LEFT 8/12: Recent Learning Activity -->
+        <div class="lg:col-span-8 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 sm:p-6 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                {{ isKhmer ? 'សកម្មភាពសិក្សាថ្មីៗ' : 'Recent Learning Activity' }}
+              </h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {{ isKhmer ? 'ចុចលើមេរៀន ឬតេស្តណាមួយដើម្បីបន្តសិក្សាភ្លាមៗ' : 'Click any row to jump straight back into that lesson or quiz' }}
+              </p>
+            </div>
 
-        <!-- LEFT (8/12): Recent Learning Activity Table -->
-        <div class="lg:col-span-8 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-3">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-              {{ isKhmer ? 'សកម្មភាពសិក្សាថ្មីៗ' : 'Recent Learning Activity' }}
-            </h2>
-            <span class="text-xs text-slate-500 dark:text-slate-400">
-              {{ recentActivities.length }} {{ isKhmer ? 'សកម្មភាព' : (recentActivities.length === 1 ? 'Activity' : 'Activities') }}
-            </span>
+            <!-- Type Filter Pills -->
+            <div class="inline-flex items-center gap-1 bg-slate-100/90 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-full p-1">
+              <button
+                v-for="ft in (['all', 'Lesson', 'Quiz', 'Practice'] as const)"
+                :key="ft"
+                type="button"
+                @click="activityTypeFilter = ft"
+                :class="[
+                  activityTypeFilter === ft
+                    ? 'bg-white dark:bg-[#282a2c] text-indigo-600 dark:text-indigo-300 shadow-xs font-bold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium',
+                  'px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer inline-flex items-center gap-1'
+                ]"
+              >
+                <span>{{ ft === 'all' ? (isKhmer ? 'ទាំងអស់' : 'All') : activityTypeLabel(ft) }}</span>
+                <span class="text-[10px] opacity-70 tabular-nums">{{ activityTypeCounts[ft] }}</span>
+              </button>
+            </div>
           </div>
 
           <!-- Empty State -->
-          <div v-if="recentActivities.length === 0" class="py-10 text-center space-y-3">
-            <div class="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-slate-900 border border-purple-200 dark:border-slate-800 flex items-center justify-center text-2xl mx-auto shadow-sm">
-              📚
+          <div v-if="filteredActivities.length === 0" class="py-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+              <BookOpen class="w-6 h-6" />
             </div>
             <div class="space-y-1">
               <p class="text-sm font-bold text-slate-900 dark:text-white">
-                {{ isKhmer ? 'មិនទាន់មានសកម្មភាពសិក្សាថ្មីៗនៅឡើយទេ' : 'No recent learning activities yet' }}
+                {{ isKhmer ? 'មិនទាន់មានសកម្មភាពសិក្សាក្នុងប្រភេទនេះទេ' : 'No learning activities in this category yet' }}
               </p>
               <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                {{ isKhmer ? 'នៅពេលអ្នកចុះឈ្មោះចូលរៀន មើលវីដេអូមេរៀន ឬធ្វើតេស្ត Quiz សកម្មភាពរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។' : 'Once you enroll in a course, watch lessons, or submit quizzes, your activity history will appear here.' }}
+                {{ isKhmer ? 'នៅពេលអ្នកមើលវីដេអូមេរៀន ឬធ្វើតេស្ត Quiz ប្រវត្តិសិក្សារបស់អ្នកនឹងបង្ហាញនៅទីនេះ។' : 'Watch lessons or submit quizzes to see your real-time study log here.' }}
               </p>
             </div>
-            <div class="pt-1">
-              <Link
-                href="/student/courses"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-md transition-all"
-              >
-                <span>{{ isKhmer ? 'រុករកវគ្គសិក្សា' : 'Browse Courses' }}</span>
-                <span>→</span>
-              </Link>
-            </div>
+            <Link
+              href="/student/my-courses/enrolled"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white text-xs font-bold shadow-sm hover:opacity-95 transition-all"
+            >
+              <span>{{ isKhmer ? 'ទៅកាន់វគ្គសិក្សារបស់ខ្ញុំ' : 'Go to My Courses' }}</span>
+              <ArrowRight class="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          <!-- Activity Table -->
+          <!-- Clickable Activity Table -->
           <div v-else class="overflow-x-auto custom-scrollbar">
             <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead class="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800/80">
+              <thead class="text-[11px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-[#2d2f31]">
                 <tr>
                   <th class="py-2.5 px-3">{{ isKhmer ? 'សកម្មភាព' : 'Activity' }}</th>
                   <th class="py-2.5 px-3">{{ isKhmer ? 'វគ្គសិក្សា' : 'Course' }}</th>
@@ -751,110 +983,134 @@ const getHeatmapColor = (level: number) => {
                   <th class="py-2.5 px-3">{{ isKhmer ? 'រយៈពេល' : 'Duration' }}</th>
                   <th class="py-2.5 px-3">{{ isKhmer ? 'ពេលវេលា' : 'Time' }}</th>
                   <th class="py-2.5 px-3">{{ isKhmer ? 'វឌ្ឍនភាព' : 'Progress' }}</th>
+                  <th class="py-2.5 px-2"></th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40 font-medium">
+              <tbody class="divide-y divide-slate-100 dark:divide-[#2d2f31]/70">
                 <tr
-                  v-for="item in recentActivities"
+                  v-for="item in filteredActivities"
                   :key="item.id"
-                  class="hover:bg-slate-50 dark:hover:bg-slate-900/80 transition-colors group"
+                  class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group"
                 >
                   <td class="py-3 px-3">
-                    <div class="flex items-center gap-3">
+                    <Link :href="item.href || '/student/my-courses/enrolled'" class="flex items-center gap-3 min-w-0">
                       <div
                         :class="[
-                          item.icon_bg,
-                          'w-7 h-7 rounded-lg bg-gradient-to-br flex items-center justify-center text-xs font-black shrink-0 text-white shadow-md'
+                          item.type === 'Lesson'
+                            ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800/50'
+                            : item.type === 'Quiz'
+                              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-800/50'
+                              : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50',
+                          'w-8 h-8 rounded-xl border flex items-center justify-center shrink-0'
                         ]"
                       >
-                        {{ item.icon }}
+                        <Play v-if="item.type === 'Lesson'" class="w-3.5 h-3.5 fill-current ml-0.5" />
+                        <FileCheck2 v-else-if="item.type === 'Quiz'" class="w-4 h-4" />
+                        <Code2 v-else class="w-4 h-4" />
                       </div>
-                      <div>
-                        <p class="font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors">
+                      <div class="min-w-0">
+                        <p class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors truncate max-w-[200px]">
                           {{ isKhmer && item.title_kh ? item.title_kh : item.title }}
                         </p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[200px]">
                           {{ isKhmer && item.description_kh ? item.description_kh : item.description }}
                         </p>
                       </div>
-                    </div>
+                    </Link>
                   </td>
 
                   <td class="py-3 px-3">
-                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#25272a] border border-slate-200/70 dark:border-[#34373a] text-slate-700 dark:text-slate-300 text-[10px] font-semibold max-w-[140px] truncate">
                       {{ isKhmer && item.course_kh ? item.course_kh : item.course }}
                     </span>
                   </td>
 
                   <td class="py-3 px-3">
                     <span
-                      class="px-2 py-0.5 rounded-md text-[10px] font-bold border"
+                      class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
                       :class="[
-                        item.type === 'Lesson' ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-500/30' :
-                        item.type === 'Quiz' ? 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-500/30' :
-                        'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30'
+                        item.type === 'Lesson'
+                          ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                          : item.type === 'Quiz'
+                            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                            : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                       ]"
                     >
-                      {{ item.type }}
+                      {{ activityTypeLabel(item.type) }}
                     </span>
                   </td>
 
-                  <td class="py-3 px-3 font-mono font-bold text-slate-900 dark:text-white">
+                  <td class="py-3 px-3 font-mono font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
                     {{ item.duration }}
                   </td>
 
-                  <td class="py-3 px-3 text-[11px] text-slate-500 dark:text-slate-400">
-                    {{ item.time }}
+                  <td class="py-3 px-3 text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {{ isKhmer && item.time_kh ? item.time_kh : item.time }}
                   </td>
 
-                  <td class="py-3 px-3 w-32">
+                  <td class="py-3 px-3 w-28">
                     <div class="flex items-center gap-2">
-                      <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-950 overflow-hidden border border-slate-200 dark:border-slate-800">
+                      <div class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
                         <div
                           :class="[item.progress_color, 'h-full rounded-full transition-all duration-500']"
                           :style="{ width: `${item.progress}%` }"
                         ></div>
                       </div>
-                      <span class="text-xs font-mono font-bold text-slate-800 dark:text-white w-8 text-right">{{ item.progress }}%</span>
+                      <span class="text-[11px] font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums w-8 text-right">{{ item.progress }}%</span>
                     </div>
+                  </td>
+
+                  <td class="py-3 px-2 text-right">
+                    <Link
+                      :href="item.href || '/student/my-courses/enrolled'"
+                      class="inline-flex w-7 h-7 rounded-full items-center justify-center text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/50 transition-colors"
+                      :title="isKhmer ? 'បន្តសិក្សា' : 'Open'"
+                    >
+                      <ArrowUpRight class="w-4 h-4" />
+                    </Link>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div class="pt-2 text-center border-t border-slate-200/80 dark:border-slate-800/60">
+          <div class="pt-3 text-center border-t border-slate-100 dark:border-[#2d2f31]">
             <Link
               href="/student/my-courses/enrolled"
-              class="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors inline-flex items-center gap-1"
+              class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
             >
-              <span>{{ isKhmer ? 'មើលវគ្គសិក្សាទាំងអស់ →' : 'Go to Enrolled Courses →' }}</span>
+              <span>{{ isKhmer ? 'មើលវគ្គសិក្សាទាំងអស់' : 'Go to Enrolled Courses' }}</span>
+              <ArrowRight class="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
 
-        <!-- RIGHT (4/12): Activity Breakdown Card -->
-        <div class="lg:col-span-4 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 flex flex-col justify-between">
+        <!-- RIGHT 4/12: Activity Breakdown -->
+        <div class="lg:col-span-4 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 sm:p-6 shadow-[0_4px_24px_rgba(15,23,42,0.035)] flex flex-col justify-between space-y-5">
           <div class="space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-3">
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                 {{ isKhmer ? 'ការបែងចែកសកម្មភាព' : 'Activity Breakdown' }}
               </h3>
-              <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ selectedRange.toUpperCase() }}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 uppercase">
+                {{ selectedRange }}
+              </span>
             </div>
 
-            <div class="space-y-3">
+            <div class="space-y-4">
               <div v-for="act in activityBreakdown" :key="act.id" class="space-y-1.5 text-xs">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: act.color }"></span>
-                    <span class="text-slate-700 dark:text-slate-300 font-medium">{{ isKhmer && act.name_kh ? act.name_kh : act.name }}</span>
+                    <span class="text-slate-700 dark:text-slate-200 font-semibold truncate">
+                      {{ isKhmer && act.name_kh ? act.name_kh : act.name }}
+                    </span>
                   </div>
-                  <div class="font-mono text-slate-500 dark:text-slate-400">
+                  <div class="font-mono text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                     <strong class="text-slate-900 dark:text-white">{{ act.duration }}</strong> ({{ act.percentage }}%)
                   </div>
                 </div>
-                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-950 overflow-hidden border border-slate-200 dark:border-slate-800">
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
                   <div
                     :class="[act.bg_class, 'h-full rounded-full transition-all duration-500']"
                     :style="{ width: `${act.percentage}%` }"
@@ -864,130 +1120,134 @@ const getHeatmapColor = (level: number) => {
             </div>
           </div>
 
-          <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800/60 flex items-center justify-between text-xs">
-            <span class="text-slate-500 dark:text-slate-400 font-medium">{{ isKhmer ? 'សរុប' : 'Total' }}</span>
-            <span class="font-mono font-black text-slate-900 dark:text-white text-sm">{{ summary.total_study_time }}</span>
+          <div class="pt-3.5 border-t border-slate-100 dark:border-[#2d2f31] flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400 font-semibold">{{ isKhmer ? 'ម៉ោងសិក្សាសរុប' : 'Total Study Time' }}</span>
+            <span class="font-mono font-extrabold text-slate-900 dark:text-white text-sm tabular-nums">{{ summary.total_study_time }}</span>
           </div>
         </div>
-
       </div>
 
-      <!-- ================= 5. BOTTOM ROW: THIS WEEK OVERVIEW & STREAK / ACHIEVEMENTS ================= -->
+      <!-- ================= 5. BOTTOM ROW: THIS WEEK OVERVIEW + STREAK & ACHIEVEMENTS ================= -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- LEFT (8/12): This Week Overview Card -->
-        <div class="lg:col-span-8 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-3">
+        <!-- LEFT 8/12: This Week Overview -->
+        <div class="lg:col-span-8 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 sm:p-6 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
             <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">
                 {{ isKhmer ? 'ទិដ្ឋភាពសប្តាហ៍នេះ' : 'This Week Overview' }}
               </h3>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ thisWeekOverview.date_range }}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ thisWeekOverview.date_range }}</p>
             </div>
 
             <button
               type="button"
               @click="isReportModalOpen = true"
-              class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-950/80 border border-indigo-200/70 dark:border-indigo-800/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-all active:scale-95 cursor-pointer"
             >
-              <span>📊</span>
+              <BarChart3 class="w-3.5 h-3.5" />
               <span>{{ isKhmer ? 'សង្ខេបរបាយការណ៍' : 'Summary Report' }}</span>
             </button>
           </div>
 
-          <!-- 6 Metrics Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-1">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div
               v-for="met in thisWeekOverview.metrics"
               :key="met.label"
-              class="p-3.5 bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl space-y-1"
+              class="p-4 bg-slate-50/90 dark:bg-[#151618] border border-slate-200/70 dark:border-[#2d2f31] rounded-2xl space-y-1.5"
             >
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer && met.label_kh ? met.label_kh : met.label }}</p>
-              <p class="text-xl font-black text-slate-900 dark:text-white font-mono">{{ met.value }}</p>
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {{ isKhmer && met.label_kh ? met.label_kh : met.label }}
+              </p>
+              <p class="text-xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">{{ met.value }}</p>
               <p
-                :class="[
-                  met.is_positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
-                  'text-[10px] flex items-center gap-1 font-medium'
-                ]"
+                :class="met.is_positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
+                class="text-[10px] font-semibold"
               >
-                <span>{{ met.trend }}</span>
+                {{ isKhmer && met.trend_kh ? met.trend_kh : met.trend }}
               </p>
             </div>
           </div>
         </div>
 
-        <!-- RIGHT (4/12): Stacked Widgets (Learning Streak & Achievements) -->
+        <!-- RIGHT 4/12: Learning Streak & Recent Achievements -->
         <div class="lg:col-span-4 space-y-6">
-
-          <!-- Widget 1: Learning Streak -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-2.5">
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+          <!-- Learning Streak -->
+          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                 {{ isKhmer ? 'ស្ទ្រីកសិក្សាជាប់គ្នា' : 'Learning Streak' }}
               </h3>
-              <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ isKhmer ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 Days' }}</span>
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {{ isKhmer ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 Days' }}
+              </span>
             </div>
 
-            <div class="flex items-center justify-between gap-4 py-1">
+            <div class="flex items-center justify-between gap-4">
               <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-500/20 border border-orange-200 dark:border-orange-500/40 text-orange-600 dark:text-orange-400 flex items-center justify-center text-2xl shadow-inner">
-                  🔥
+                <div class="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/50 text-orange-500 dark:text-orange-400 flex items-center justify-center shrink-0">
+                  <Flame class="w-6 h-6" />
                 </div>
                 <div>
-                  <p class="text-lg font-black text-slate-900 dark:text-white font-mono">{{ learningStreak.current_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'Days' }}</p>
-                  <p class="text-[10px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ស្ទ្រីកបច្ចុប្បន្ន' : 'Current Streak' }}</p>
+                  <p class="text-lg font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
+                    {{ learningStreak.current_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'Days' }}
+                  </p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ស្ទ្រីកបច្ចុប្បន្ន' : 'Current Streak' }}</p>
                 </div>
               </div>
 
               <div class="text-right">
-                <p class="text-xs font-bold text-slate-900 dark:text-white font-mono">{{ learningStreak.best_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'Days' }}</p>
+                <p class="text-xs font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+                  {{ learningStreak.best_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'Days' }}
+                </p>
                 <p class="text-[10px] text-slate-500 dark:text-slate-400">
                   {{ isKhmer ? 'ខ្ពស់បំផុត' : 'Best' }} ({{ learningStreak.best_streak_date }})
                 </p>
               </div>
             </div>
 
-            <!-- 7-Day Dynamic Checklist -->
-            <div class="flex items-center justify-between pt-2 border-t border-slate-200/80 dark:border-slate-800/60">
+            <div class="grid grid-cols-7 gap-1 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
               <div
                 v-for="d in learningStreak.days"
                 :key="d.label"
                 class="flex flex-col items-center gap-1"
-                :title="`${d.label}: ${d.active ? 'Active' : 'No study recorded'}`"
+                :title="`${d.label}: ${d.active ? (isKhmer ? 'សកម្ម' : 'Active') : (isKhmer ? 'គ្មានសកម្មភាព' : 'No study')}`"
               >
                 <div
                   :class="[
                     d.active
-                      ? 'bg-emerald-500 text-white shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600',
-                    'w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold'
+                      ? 'bg-emerald-500 text-white shadow-[0_2px_8px_rgba(16,185,129,0.35)]'
+                      : 'bg-slate-100 dark:bg-[#25272a] border border-slate-200/80 dark:border-[#34373a] text-slate-400 dark:text-slate-600',
+                    'w-7 h-7 rounded-full flex items-center justify-center'
                   ]"
                 >
-                  {{ d.active ? '✓' : '·' }}
+                  <Check v-if="d.active" class="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span v-else class="w-1 h-1 rounded-full bg-current"></span>
                 </div>
-                <span class="text-[9px] font-mono text-slate-500 dark:text-slate-400">{{ d.date }}</span>
+                <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400">{{ d.date }}</span>
               </div>
             </div>
           </div>
 
-          <!-- Widget 2: Recent Achievements -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/60 pb-2.5">
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+          <!-- Recent Achievements -->
+          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                 {{ isKhmer ? 'សមិទ្ធផលដែលទទួលបាន' : 'Recent Achievements' }}
               </h3>
-              <Link href="/student/progress/achievements" class="text-xs text-purple-600 dark:text-purple-400 font-bold hover:underline">
+              <Link href="/student/progress/achievements" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
                 {{ isKhmer ? 'មើលទាំងអស់' : 'View All' }}
               </Link>
             </div>
 
-            <!-- Empty Achievements State -->
-            <div v-if="recentAchievements.length === 0" class="py-4 text-center space-y-1.5">
-              <p class="text-xs font-bold text-slate-800 dark:text-slate-300">
+            <div v-if="recentAchievements.length === 0" class="py-5 text-center space-y-1.5">
+              <div class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-[#25272a] text-slate-400 flex items-center justify-center mx-auto">
+                <Award class="w-5 h-5" />
+              </div>
+              <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
                 {{ isKhmer ? 'មិនទាន់មានសមិទ្ធផលនៅឡើយទេ' : 'No achievements unlocked yet' }}
               </p>
               <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                {{ isKhmer ? 'បញ្ចប់មេរៀន និងធ្វើតេស្តដើម្បីទទួលបានស្លាកសញ្ញាដំបូងរបស់អ្នក។' : 'Complete lessons and quizzes to earn your first milestone badge.' }}
+                {{ isKhmer ? 'បញ្ចប់មេរៀន និងធ្វើតេស្តដើម្បីទទួលបានស្លាកសញ្ញាដំបូង។' : 'Complete lessons and quizzes to unlock your first badge.' }}
               </p>
             </div>
 
@@ -995,90 +1255,136 @@ const getHeatmapColor = (level: number) => {
               <div
                 v-for="ach in recentAchievements"
                 :key="ach.id"
-                class="p-2 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800/60 flex items-center justify-between gap-3"
+                class="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-[#151618] border border-slate-200/70 dark:border-[#2d2f31] flex items-center justify-between gap-3"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <div
-                    :class="[
-                      ach.icon_bg,
-                      'w-7 h-7 rounded-xl bg-gradient-to-br flex items-center justify-center text-sm shrink-0'
-                    ]"
-                  >
-                    {{ ach.icon }}
+                  <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <BookOpen v-if="ach.id === 'first_lesson'" class="w-4 h-4" />
+                    <Flame v-else-if="ach.id === 'streak'" class="w-4 h-4 text-orange-500" />
+                    <Trophy v-else-if="ach.id === 'quiz'" class="w-4 h-4 text-emerald-500" />
+                    <GraduationCap v-else-if="ach.id === 'certified'" class="w-4 h-4 text-amber-500" />
+                    <Clock v-else class="w-4 h-4 text-blue-500" />
                   </div>
                   <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ isKhmer && ach.title_kh ? ach.title_kh : ach.title }}</p>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ isKhmer && ach.description_kh ? ach.description_kh : ach.description }}</p>
+                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {{ isKhmer && ach.title_kh ? ach.title_kh : ach.title }}
+                    </p>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                      {{ isKhmer && ach.description_kh ? ach.description_kh : ach.description }}
+                    </p>
                   </div>
                 </div>
-                <span class="text-[9px] text-slate-400 dark:text-slate-500 font-mono shrink-0">{{ ach.date.split(',')[0] }}</span>
+                <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono shrink-0">{{ ach.date.split(',')[0] }}</span>
               </div>
             </div>
           </div>
-
         </div>
-
       </div>
 
     </div>
 
     <!-- ================= MODAL: SUMMARY REPORT ================= -->
-    <div
-      v-if="isReportModalOpen"
-      class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
-      @click="isReportModalOpen = false"
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
     >
       <div
-        class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative"
-        @click.stop
+        v-if="isReportModalOpen"
+        class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        @click="isReportModalOpen = false"
       >
-        <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-2xl">📊</span>
+        <div
+          class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[24px] max-w-lg w-full p-6 space-y-5 shadow-2xl"
+          @click.stop
+        >
+          <div class="border-b border-slate-100 dark:border-[#2d2f31] pb-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <BarChart3 class="w-5 h-5" />
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+                  {{ isKhmer ? 'របាយការណ៍សកម្មភាពសិក្សា' : 'Learning Activity Report' }}
+                </h3>
+                <p class="text-xs text-indigo-600 dark:text-indigo-300 font-medium">
+                  {{ summary.date_range_label }}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="isReportModalOpen = false"
+              class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#282a2c] dark:hover:bg-[#34373a] text-slate-500 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-[#151618] p-4 rounded-2xl border border-slate-200/70 dark:border-[#2d2f31] text-xs">
             <div>
-              <h3 class="text-base font-black text-slate-900 dark:text-white">
-                {{ isKhmer ? 'របាយការណ៍សកម្មភាពសិក្សារបស់និស្សិត' : 'Student Learning Activity Report' }}
-              </h3>
-              <p class="text-[11px] text-purple-600 dark:text-purple-300">
-                {{ summary.date_range_label }}
+              <p class="text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ម៉ោងសិក្សាសរុប' : 'Total Study Time' }}</p>
+              <p class="text-sm font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">{{ summary.total_study_time }}</p>
+            </div>
+            <div>
+              <p class="text-slate-500 dark:text-slate-400">{{ isKhmer ? 'មធ្យមភាគប្រចាំថ្ងៃ' : 'Daily Average' }}</p>
+              <p class="text-sm font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">{{ summary.daily_average }}</p>
+            </div>
+            <div>
+              <p class="text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ចំនួនដងសិក្សា' : 'Total Sessions' }}</p>
+              <p class="text-sm font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">{{ summary.study_sessions }}</p>
+            </div>
+            <div>
+              <p class="text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ថ្ងៃសកម្ម' : 'Active Days' }}</p>
+              <p class="text-sm font-extrabold text-slate-900 dark:text-white font-mono mt-0.5">{{ summary.active_days }}</p>
+            </div>
+            <div>
+              <p class="text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ស្ទ្រីកសិក្សា' : 'Learning Streak' }}</p>
+              <p class="text-sm font-extrabold text-orange-600 dark:text-orange-400 font-mono mt-0.5">
+                {{ learningStreak.current_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'Days' }}
               </p>
             </div>
+            <div>
+              <p class="text-slate-500 dark:text-slate-400">{{ isKhmer ? 'មេរៀនបានបញ្ចប់' : 'Completed Lessons' }}</p>
+              <p class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">{{ summary.completed_lessons || 0 }}</p>
+            </div>
           </div>
-          <button
-            type="button"
-            @click="isReportModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
 
-        <div class="space-y-3 bg-slate-50 dark:bg-slate-950 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
-          <div class="grid grid-cols-2 gap-2.5 text-slate-700 dark:text-slate-300">
-            <p>{{ isKhmer ? 'ម៉ោងសិក្សាសរុប:' : 'Total Study Time:' }} <strong class="text-slate-900 dark:text-white font-mono">{{ summary.total_study_time }}</strong></p>
-            <p>{{ isKhmer ? 'មធ្យមភាគប្រចាំថ្ងៃ:' : 'Daily Average:' }} <strong class="text-slate-900 dark:text-white font-mono">{{ summary.daily_average }}</strong></p>
-            <p>{{ isKhmer ? 'ចំនួនដងសិក្សា:' : 'Total Sessions:' }} <strong class="text-slate-900 dark:text-white font-mono">{{ summary.study_sessions }}</strong></p>
-            <p>{{ isKhmer ? 'ថ្ងៃសកម្ម:' : 'Active Days:' }} <strong class="text-slate-900 dark:text-white font-mono">{{ summary.active_days }}</strong></p>
-            <p>{{ isKhmer ? 'ស្ទ្រីកសិក្សា:' : 'Learning Streak:' }} <strong class="text-orange-600 dark:text-orange-400 font-mono">{{ learningStreak.current_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'Days' }}</strong></p>
-            <p>{{ isKhmer ? 'មេរៀនបានបញ្ចប់:' : 'Completed Lessons:' }} <strong class="text-emerald-600 dark:text-emerald-400 font-mono">{{ summary.completed_lessons || 0 }}</strong></p>
-          </div>
-          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[11px]">
-            {{ isKhmer ? 'របាយការណ៍នេះបង្ហាញពីទិន្នន័យសិក្សាពិតប្រាកដពីមេរៀន និងការប្រឡងរបស់អ្នកក្នុងប្រព័ន្ធ E-LMS។' : 'This live summary reflects your verified lesson progress, study time, and quiz sessions recorded in E-LMS.' }}
-          </div>
-        </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            {{ isKhmer ? 'របាយការណ៍នេះគណនាដោយផ្ទាល់ពីទិន្នន័យសិក្សាពិតប្រាកដ (មេរៀន តេស្ត និងម៉ោងសិក្សា) ក្នុងប្រព័ន្ធ E-LMS។' : 'Calculated directly from your verified lessons, quizzes, and study time recorded in E-LMS.' }}
+          </p>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
-          <button
-            type="button"
-            @click="isReportModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
-          >
-            {{ isKhmer ? 'បិទ' : 'Close' }}
-          </button>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31] text-xs">
+            <button
+              type="button"
+              @click="exportReportCsv"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-bold transition-colors cursor-pointer"
+            >
+              <Download class="w-3.5 h-3.5" />
+              <span>{{ isKhmer ? 'ទាញយក CSV' : 'Export CSV' }}</span>
+            </button>
+            <button
+              type="button"
+              @click="printReport"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-bold transition-colors cursor-pointer"
+            >
+              <Printer class="w-3.5 h-3.5" />
+              <span>{{ isKhmer ? 'បោះពុម្ព' : 'Print' }}</span>
+            </button>
+            <button
+              type="button"
+              @click="isReportModalOpen = false"
+              class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#282a2c] dark:hover:bg-[#34373a] text-slate-700 dark:text-slate-200 font-bold transition-colors cursor-pointer"
+            >
+              {{ isKhmer ? 'បិទ' : 'Close' }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-
+    </Transition>
   </StudentLayout>
 </template>
 
@@ -1096,12 +1402,9 @@ const getHeatmapColor = (level: number) => {
   border-radius: 9999px;
 }
 :root.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #1E293B;
+  background: #323539;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
-}
-:root.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #334155;
 }
 </style>

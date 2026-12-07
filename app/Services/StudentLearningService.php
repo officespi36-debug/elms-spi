@@ -351,6 +351,10 @@ class StudentLearningService
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum");
         Cache::forget("student_course_overview_{$userId}_{$courseId}_v1");
         Cache::forget("student_dashboard_payload_{$userId}");
+        try {
+            app(LearningActivityService::class)->invalidateUserCache($userId);
+        } catch (\Throwable $e) {
+        }
     }
 
     public function formatDuration(int $seconds): string
