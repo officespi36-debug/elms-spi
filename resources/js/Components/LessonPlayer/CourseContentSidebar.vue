@@ -206,7 +206,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     class="group w-full px-3 py-2.5 rounded-xl text-left text-xs transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :class="[
                       lsn.id === currentLessonId
-                        ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/60 dark:to-violet-950/40 ring-1 ring-indigo-200/90 dark:ring-indigo-700/60 text-indigo-700 dark:text-indigo-200 shadow-[0_2px_10px_rgba(99,102,241,0.08)]'
+                        ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/75 dark:via-indigo-950/55 dark:to-violet-950/55 ring-1 ring-indigo-200/90 dark:ring-indigo-500/40 text-indigo-700 dark:text-indigo-100 shadow-[0_2px_10px_rgba(99,102,241,0.08)] dark:shadow-[0_4px_16px_rgba(99,102,241,0.16)]'
                         : lsn.is_locked
                           ? 'text-slate-400 dark:text-slate-500 opacity-70 cursor-not-allowed'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] cursor-pointer'
@@ -255,7 +255,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                             v-if="lsn.id === currentLessonId"
                             class="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-500 dark:text-indigo-300 mt-0.5"
                           >
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-pulse"></span>
                             {{ isKm ? 'កំពុងសិក្សា' : 'Now studying' }}
                           </span>
                         </span>
@@ -264,8 +264,8 @@ const handleSelect = (lesson: SidebarLesson) => {
                       <span
                         v-if="lsn.duration_formatted"
                         :class="lsn.id === currentLessonId
-                          ? 'bg-white/90 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-200 font-bold'
-                          : 'text-slate-400 dark:text-slate-500 font-medium'"
+                          ? 'bg-white/90 dark:bg-[#151618]/85 text-indigo-700 dark:text-indigo-200 font-bold border border-transparent dark:border-indigo-500/25'
+                          : 'text-slate-400 dark:text-slate-400 font-medium'"
                         class="px-2 py-0.5 rounded-full text-[10px] font-mono tabular-nums shrink-0"
                       >
                         {{ lsn.duration_formatted }}
@@ -277,13 +277,13 @@ const handleSelect = (lesson: SidebarLesson) => {
                       v-if="!lsn.is_completed && (lsn.percent ?? 0) > 0 && (lsn.percent ?? 0) < 100"
                       class="mt-2 ml-8.5 flex items-center gap-2"
                     >
-                      <div class="flex-1 h-1 rounded-full bg-indigo-100 dark:bg-[#282a2c] overflow-hidden">
+                      <div class="flex-1 h-1 rounded-full bg-indigo-100 dark:bg-white/10 overflow-hidden">
                         <div
                           class="h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#8b5cf6]"
                           :style="{ width: `${Math.min(100, lsn.percent || 0)}%` }"
                         ></div>
                       </div>
-                      <span class="text-[9px] font-bold text-indigo-500 tabular-nums">{{ lsn.percent }}%</span>
+                      <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{{ lsn.percent }}%</span>
                     </div>
                   </button>
                 </li>
