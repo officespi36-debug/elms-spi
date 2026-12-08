@@ -988,6 +988,7 @@ const studentNav: NavItem[] = [
     name: 'My Learning',
     khName: 'ការសិក្សារបស់ខ្ញុំ',
     children: [
+      { name: 'Browse Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse' },
       { name: 'Current Courses', khName: 'វគ្គសិក្សាបច្ចុប្បន្ន', href: '/student/my-courses/enrolled' },
       { name: 'Course Learning Room', khName: 'បន្ទប់រៀនវគ្គសិក្សា', href: '/student/my-courses/current' },
       { name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time' },
@@ -1112,12 +1113,16 @@ const isSubActive = (subHref: string) => {
   const currentPath = currentUrl.split(/[?#]/)[0]
   const subPath = subHref.split(/[?#]/)[0]
 
-  // Current Courses: active on /student/my-courses/enrolled, /student/my-courses, /student/courses, /student/browse
+  // Browse Courses: active on /student/browse
+  if (subHref === '/student/browse') {
+    return currentPath.startsWith('/student/browse') || currentPath === '/student/my-courses/browse'
+  }
+
+  // Current Courses: active on /student/my-courses/enrolled, /student/my-courses, /student/courses
   if (subHref === '/student/my-courses/enrolled') {
     return currentPath === '/student/my-courses/enrolled' ||
            currentPath === '/student/my-courses' ||
-           currentPath === '/student/courses' ||
-           currentPath.startsWith('/student/browse')
+           currentPath === '/student/courses'
   }
 
   // Course Learning Room: active on /student/my-courses/current, /continue, /lessons/, /learn/
@@ -1689,8 +1694,12 @@ const onIconError = (e: Event) => {
                       'flex items-center gap-x-2 rounded-xl px-2.5 py-2 text-[11.5px] transition-all duration-100 active:scale-[0.98] truncate group/sub select-none focus:outline-none outline-none'
                     ]"
                   >
+                    <!-- Browse Courses (Compass) -->
+                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                    </svg>
                     <!-- Current Courses (BookOpenCheck) -->
-                    <svg v-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                     </svg>
                     <!-- Course Learning Room (PlayCircle) -->
@@ -1779,7 +1788,10 @@ const onIconError = (e: Event) => {
                     ]"
                   >
                     <!-- Submenu Icons in Popover -->
-                    <svg v-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                    </svg>
+                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                     </svg>
                     <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1983,7 +1995,10 @@ const onIconError = (e: Event) => {
                 :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-300 font-bold' : 'text-[#64748b] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white', 'flex items-center gap-2 py-1.5 text-[11px] truncate group/sub']"
               >
                 <!-- Mobile Submenu Line Icons -->
-                <svg v-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                </svg>
+                <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                 </svg>
                 <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
