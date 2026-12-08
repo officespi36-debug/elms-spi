@@ -106,6 +106,17 @@ const isExternalOnly = computed(() => props.item.type === 'link' || !props.item.
     <!-- Right: Actions (Preview + Download OR Open Link, plus Bookmark) -->
     <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-[#2d2f31]">
       <template v-if="isExternalOnly">
+        <button
+          v-if="item.type === 'video'"
+          type="button"
+          @click="emit('preview', item)"
+          :aria-label="`មើលជាមុន ${item.title}`"
+          title="មើលជាមុន"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 dark:hover:bg-purple-950/50 border border-slate-200 dark:border-[#34373a] hover:border-purple-300 dark:hover:border-purple-500/50 text-slate-600 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-300 transition-all active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+        >
+          <Eye class="w-4 h-4" aria-hidden="true" />
+        </button>
+
         <a
           :href="item.fileUrl"
           target="_blank"

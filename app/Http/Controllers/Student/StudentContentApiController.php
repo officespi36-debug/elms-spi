@@ -171,19 +171,39 @@ class StudentContentApiController extends Controller
         $externalUrl = $resolved['external_url'] ?? null;
         $downloadName = $resolved['file_name'] ?: ($resolved['title'] ?: 'document');
 
+        // Increment download_count for CourseMaterial downloads (non-inline)
+        if (!$inline && !empty($resolved['material_id'])) {
+            try {
+                CourseMaterial::where('id', $resolved['material_id'])->increment('download_count');
+            } catch (\Throwable $e) {
+                // Non-blocking
+            }
+        }
+
         if ($storagePath) {
-            $cleanPath = ltrim(preg_replace('#^/?storage/#', '', (string) $storagePath), '/');
+            $rawPath = (string) $storagePath;
+            $cleanPath = ltrim(preg_replace('#^/?storage/#', '', $rawPath), '/');
             if (Storage::disk('public')->exists($cleanPath)) {
-                if ($inline) {
-                    return Storage::disk('public')->response($cleanPath);
-                }
-                return Storage::disk('public')->download($cleanPath, $downloadName);
+                return $inline
+                    ? Storage::disk('public')->response($cleanPath)
+                    : Storage::disk('public')->download($cleanPath, $downloadName);
             }
             if (Storage::disk('local')->exists($cleanPath)) {
-                if ($inline) {
-                    return Storage::disk('local')->response($cleanPath);
-                }
-                return Storage::disk('local')->download($cleanPath, $downloadName);
+                return $inline
+                    ? Storage::disk('local')->response($cleanPath)
+                    : Storage::disk('local')->download($cleanPath, $downloadName);
+            }
+            $absAppPath = storage_path('app/' . ltrim($rawPath, '/'));
+            if (is_file($absAppPath)) {
+                return $inline
+                    ? response()->file($absAppPath)
+                    : response()->download($absAppPath, $downloadName);
+            }
+            $absPublicPath = public_path(ltrim($rawPath, '/'));
+            if (is_file($absPublicPath)) {
+                return $inline
+                    ? response()->file($absPublicPath)
+                    : response()->download($absPublicPath, $downloadName);
             }
         }
 
@@ -253,39 +273,41 @@ class StudentContentApiController extends Controller
         $allItems = [];
 
         // 1. Course Materials (PDF, Word, PowerPoint, Links, etc.)
-        $materials = CourseMaterial::whereIn('course_id', $enrolledCourseIds)
-            ->with(['lesson:id,title'])
-            ->latest()
-            ->get();
+        if (Schema::hasTable('course_materials')) {
+            $materials = CourseMaterial::whereIn('course_id', $enrolledCourseIds)
+                ->with(['lesson:id,title'])
+                ->latest()
+                ->get();
 
-        foreach ($materials as $m) {
-            $course = $coursesMap->get($m->course_id);
-            if (!$course) {
-                continue;
+            foreach ($materials as $m) {
+                $course = $coursesMap->get($m->course_id);
+                if (!$course) {
+                    continue;
+                }
+                $key = 'mat-' . $m->id;
+                $type = $this->detectMaterialType($m->type, $m->file_name, $m->file_url, $m->file_path);
+                $state = $statesByKey->get($key);
+                $isExternalLink = $type === 'link';
+                $protectedBase = "/api/student/content/{$key}/download";
+
+                $allItems[] = [
+                    'id'           => $key,
+                    'title'        => $m->title,
+                    'courseId'     => (int) $course->id,
+                    'courseName'   => $course->title_kh ?: $course->title,
+                    'lesson'       => $m->lesson?->title ?: '',
+                    'teacherName'  => $this->resolveTeacherName($course, $progressService),
+                    'type'         => $type,
+                    'fileUrl'      => $isExternalLink ? ($m->file_url ?: '#') : ($protectedBase . '?inline=1'),
+                    'downloadUrl'  => $isExternalLink ? null : $protectedBase,
+                    'fileSize'     => $isExternalLink ? 'តំណភ្ជាប់' : ($m->file_size ?: ($m->slide_count ? "{$m->slide_count} ស្លាយ" : '—')),
+                    'uploadedAt'   => $m->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                    'uploadedAtKh' => $this->formatKhmerDate($m->created_at),
+                    'timestamp'    => $m->created_at?->getTimestamp() ?? 0,
+                    'isNew'        => !$state || $state->viewed_at === null,
+                    'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
+                ];
             }
-            $key = 'mat-' . $m->id;
-            $type = $this->detectMaterialType($m->type, $m->file_name, $m->file_url, $m->file_path);
-            $state = $statesByKey->get($key);
-            $isExternalLink = $type === 'link';
-            $protectedBase = "/api/student/content/{$key}/download";
-
-            $allItems[] = [
-                'id'           => $key,
-                'title'        => $m->title,
-                'courseId'     => (int) $course->id,
-                'courseName'   => $course->title_kh ?: $course->title,
-                'lesson'       => $m->lesson?->title ?: '',
-                'teacherName'  => $this->resolveTeacherName($course, $progressService),
-                'type'         => $type,
-                'fileUrl'      => $isExternalLink ? ($m->file_url ?: '#') : ($protectedBase . '?inline=1'),
-                'downloadUrl'  => $isExternalLink ? null : $protectedBase,
-                'fileSize'     => $isExternalLink ? 'តំណភ្ជាប់' : ($m->file_size ?: ($m->slide_count ? "{$m->slide_count} ស្លាយ" : '—')),
-                'uploadedAt'   => $m->created_at?->toIso8601String() ?? now()->toIso8601String(),
-                'uploadedAtKh' => $this->formatKhmerDate($m->created_at),
-                'timestamp'    => $m->created_at?->getTimestamp() ?? 0,
-                'isNew'        => !$state || $state->viewed_at === null,
-                'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
-            ];
         }
 
         // 2. Lesson Resources (uploaded downloadable files attached to lessons)
@@ -302,7 +324,7 @@ class StudentContentApiController extends Controller
         $lessonIds = $lessons->pluck('id')->all();
         $lessonsMap = $lessons->keyBy('id');
 
-        if (!empty($lessonIds)) {
+        if (!empty($lessonIds) && Schema::hasTable('lesson_resources')) {
             $resources = LessonResource::whereIn('lesson_id', $lessonIds)
                 ->orderByDesc('created_at')
                 ->get();
@@ -315,7 +337,7 @@ class StudentContentApiController extends Controller
                     continue;
                 }
                 $key = 'res-' . $r->id;
-                $type = $this->detectMaterialType($r->file_extension, $r->original_name, null, $r->file_path);
+                $type = $this->detectMaterialType($r->file_extension, $r->original_name, null, $r->disk_path);
                 $state = $statesByKey->get($key);
                 $protectedBase = "/api/student/content/{$key}/download";
 
@@ -339,11 +361,45 @@ class StudentContentApiController extends Controller
             }
         }
 
+        // 2b. Direct file attachments on Lessons (lessons.file_path / lessons.file_url)
+        foreach ($lessons as $l) {
+            if (empty($l->file_path) && empty($l->file_url)) {
+                continue;
+            }
+            $cid = (int) ($l->course_id ?: $l->module?->course_id ?: 0);
+            $course = $coursesMap->get($cid);
+            if (!$course) {
+                continue;
+            }
+            $key = 'lfile-' . $l->id;
+            $type = $this->detectMaterialType($l->type, $l->file_path, $l->file_url, $l->file_path);
+            $state = $statesByKey->get($key);
+            $isExternalLink = $type === 'link';
+            $protectedBase = "/api/student/content/{$key}/download";
+
+            $allItems[] = [
+                'id'           => $key,
+                'title'        => $l->kh_title ?: $l->title,
+                'courseId'     => (int) $course->id,
+                'courseName'   => $course->title_kh ?: $course->title,
+                'lesson'       => $l->module?->title ?: '',
+                'teacherName'  => $this->resolveTeacherName($course, $progressService),
+                'type'         => $type,
+                'fileUrl'      => $isExternalLink ? ($l->file_url ?: '#') : ($protectedBase . '?inline=1'),
+                'downloadUrl'  => $isExternalLink ? null : $protectedBase,
+                'fileSize'     => $isExternalLink ? 'តំណភ្ជាប់' : strtoupper($type),
+                'uploadedAt'   => $l->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                'uploadedAtKh' => $this->formatKhmerDate($l->created_at),
+                'timestamp'    => $l->created_at?->getTimestamp() ?? 0,
+                'isNew'        => !$state || $state->viewed_at === null,
+                'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
+            ];
+        }
+
         // 3. Course Videos (supplemental video materials; falls back to video lessons if CourseVideo is empty)
-        $courseVideos = CourseVideo::whereIn('course_id', $enrolledCourseIds)
-            ->with(['lesson:id,title'])
-            ->latest()
-            ->get();
+        $courseVideos = Schema::hasTable('course_videos')
+            ? CourseVideo::whereIn('course_id', $enrolledCourseIds)->with(['lesson:id,title'])->latest()->get()
+            : collect();
 
         if ($courseVideos->isNotEmpty()) {
             foreach ($courseVideos as $v) {
@@ -479,7 +535,7 @@ class StudentContentApiController extends Controller
      */
     private function resolveAuthorizedItem(?User $user, string $contentKey): ?array
     {
-        if (!$user || !preg_match('/^(mat|res|vid|les)-(\d+)$/', $contentKey, $m)) {
+        if (!$user || !preg_match('/^(mat|res|vid|les|lfile)-(\d+)$/', $contentKey, $m)) {
             return null;
         }
 
@@ -503,6 +559,7 @@ class StudentContentApiController extends Controller
             }
             return [
                 'course_id'    => (int) $mat->course_id,
+                'material_id'  => (int) $mat->id,
                 'title'        => $mat->title,
                 'file_name'    => $mat->file_name,
                 'storage_path' => $mat->file_path,
@@ -520,8 +577,23 @@ class StudentContentApiController extends Controller
                 'course_id'    => $cid,
                 'title'        => $res->title,
                 'file_name'    => $res->original_name,
-                'storage_path' => $res->file_path,
+                'storage_path' => $res->disk_path,
                 'external_url' => null,
+            ];
+        }
+
+        if ($prefix === 'lfile') {
+            $les = Lesson::with('module')->find($id);
+            $cid = (int) ($les?->course_id ?: $les?->module?->course_id ?: 0);
+            if (!$les || !in_array($cid, $enrolledIds, true)) {
+                return null;
+            }
+            return [
+                'course_id'    => $cid,
+                'title'        => $les->kh_title ?: $les->title,
+                'file_name'    => $les->file_path ? basename($les->file_path) : ($les->title ?: 'document'),
+                'storage_path' => $les->file_path,
+                'external_url' => $les->file_url,
             ];
         }
 

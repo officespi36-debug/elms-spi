@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { X, Download, ExternalLink, FileText } from 'lucide-vue-next'
 import type { ContentDocumentItem } from './types'
 
@@ -11,6 +11,20 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'download', item: ContentDocumentItem): void
 }>()
+
+const embedVideoUrl = computed<string | null>(() => {
+  const url = props.item?.fileUrl || ''
+  if (!url) return null
+  const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/)
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`
+  }
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/)
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}`
+  }
+  return null
+})
 
 const onKeyDown = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && props.item) {
@@ -85,8 +99,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
             :title="item.title"
           ></iframe>
 
+          <iframe
+            v-else-if="item.type === 'video' && embedVideoUrl"
+            :src="embedVideoUrl"
+            class="w-full h-[65vh] border-0 bg-black"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            :title="item.title"
+          ></iframe>
+
           <video
-            v-else-if="item.type === 'video' && item.downloadUrl"
+            v-else-if="item.type === 'video'"
             :src="item.fileUrl"
             controls
             controlsList="nodownload"
