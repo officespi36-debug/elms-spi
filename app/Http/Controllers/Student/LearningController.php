@@ -55,16 +55,17 @@ class LearningController extends Controller
             ->get();
 
         $enrolledCourseIds = $enrollments->pluck('course_id')->unique()->filter()->values()->all();
+        $coursesMap = $enrollments->pluck('course')->keyBy('id');
         $enrolledCourses = $enrollments->map(fn ($enr) => [
             'id'       => $enr->course->id,
             'title'    => $enr->course->title,
-            'title_kh' => $enr->course->title_kh,
+            'title_kh' => $enr->course->title_kh ?: $enr->course->title,
             'code'     => $enr->course->code,
         ])->values()->all();
 
         if (empty($enrolledCourseIds)) {
             $notes = LessonNote::where('user_id', $user->id)
-                ->with(['course:id,title', 'lesson:id,title,course_id'])
+                ->with(['course:id,title,title_kh', 'lesson:id,title,course_id'])
                 ->latest()
                 ->get()
                 ->map(fn (LessonNote $n) => $this->formatLessonNote($n))
@@ -73,6 +74,7 @@ class LearningController extends Controller
 
             return [
                 'enrolledCourses' => [],
+                'lessons'         => [],
                 'videos'          => [],
                 'pdfs'            => [],
                 'slides'          => [],
@@ -83,67 +85,112 @@ class LearningController extends Controller
             ];
         }
 
-        $lessons = Lesson::whereIn('course_id', $enrolledCourseIds)
-            ->with('course:id,title')
+        $lessons = Lesson::query()
+            ->where(function ($lq) use ($enrolledCourseIds) {
+                $lq->whereIn('course_id', $enrolledCourseIds)
+                    ->orWhereHas('module', fn ($mq) => $mq->whereIn('course_id', $enrolledCourseIds));
+            })
+            ->with(['course:id,title,title_kh', 'module:id,course_id,title'])
             ->orderBy('order')
+            ->orderBy('id')
             ->get();
         $lessonIds = $lessons->pluck('id')->all();
 
+        $completedLessonIds = empty($lessonIds)
+            ? []
+            : LessonProgress::where('user_id', $user->id)
+                ->whereIn('lesson_id', $lessonIds)
+                ->where(function ($pq) {
+                    $pq->whereNotNull('completed_at')->orWhere('percent', '>=', 90);
+                })
+                ->pluck('lesson_id')
+                ->map(fn ($id) => (int) $id)
+                ->flip()
+                ->all();
+
+        $formattedLessons = $lessons->map(function (Lesson $l) use ($coursesMap, $completedLessonIds) {
+            $cid = (int) ($l->course_id ?: $l->module?->course_id ?: 0);
+            $courseObj = $l->course ?: $coursesMap->get($cid);
+            return [
+                'id'               => $l->id,
+                'course_id'        => $cid,
+                'course_title'     => $courseObj?->title ?? '',
+                'course_title_kh'  => $courseObj?->title_kh ?: ($courseObj?->title ?? ''),
+                'module_title'     => $l->module?->title ?? '',
+                'title'            => $l->title,
+                'type'             => $l->type ?: 'video',
+                'video_url'        => $l->video_url,
+                'duration'         => $this->formatSeconds((int) ($l->duration_seconds ?? 0)),
+                'duration_seconds' => (int) ($l->duration_seconds ?? 0),
+                'is_completed'     => isset($completedLessonIds[(int) $l->id]),
+                'lesson_href'      => $cid ? "/student/my-courses/{$cid}/lessons/{$l->id}" : null,
+            ];
+        })->values()->all();
+
         $courseVideos = CourseVideo::whereIn('course_id', $enrolledCourseIds)
-            ->with(['course:id,title', 'lesson:id,title,duration_seconds'])
+            ->with(['course:id,title,title_kh', 'lesson:id,title,duration_seconds'])
             ->latest()
             ->get()
             ->map(fn (CourseVideo $v) => [
                 'id'               => $v->id,
                 'course_id'        => $v->course_id,
                 'course_title'     => $v->course?->title ?? '',
+                'course_title_kh'  => $v->course?->title_kh ?: ($v->course?->title ?? ''),
                 'lesson_id'        => $v->lesson_id,
                 'title'            => $v->title ?: ($v->lesson?->title ?? 'Video'),
                 'video_url'        => $v->cloudinary_url ?: ($v->video_path ? '/storage/' . ltrim($v->video_path, '/') : null),
-                'duration'         => $v->duration,
+                'duration'         => $v->duration ?: $this->formatSeconds((int) ($v->duration_seconds ?? $v->lesson?->duration_seconds ?? 0)),
                 'duration_seconds' => (int) ($v->duration_seconds ?? $v->lesson?->duration_seconds ?? 0),
                 'file_size'        => $v->file_size,
                 'status'           => $v->status,
+                'is_completed'     => $v->lesson_id ? isset($completedLessonIds[(int) $v->lesson_id]) : false,
+                'lesson_href'      => $v->lesson_id ? "/student/my-courses/{$v->course_id}/lessons/{$v->lesson_id}" : "/student/my-courses/{$v->course_id}/continue",
             ])
             ->values();
 
         // Include video lessons that may not have a separate CourseVideo record
-        $videoLessons = $lessons->filter(fn (Lesson $l) => !empty($l->video_url) || $l->type === 'video')
-            ->map(fn (Lesson $l) => [
-                'id'               => 'lesson-' . $l->id,
-                'course_id'        => $l->course_id,
-                'course_title'     => $l->course?->title ?? '',
-                'lesson_id'        => $l->id,
-                'title'            => $l->title,
-                'video_url'        => $l->video_url,
-                'duration'         => $this->formatSeconds((int) ($l->duration_seconds ?? 0)),
-                'duration_seconds' => (int) ($l->duration_seconds ?? 0),
+        $videoLessons = collect($formattedLessons)
+            ->filter(fn (array $l) => !empty($l['video_url']) || $l['type'] === 'video')
+            ->map(fn (array $l) => [
+                'id'               => 'lesson-' . $l['id'],
+                'course_id'        => $l['course_id'],
+                'course_title'     => $l['course_title'],
+                'course_title_kh'  => $l['course_title_kh'],
+                'lesson_id'        => $l['id'],
+                'title'            => $l['title'],
+                'video_url'        => $l['video_url'],
+                'duration'         => $l['duration'],
+                'duration_seconds' => $l['duration_seconds'],
                 'file_size'        => null,
                 'status'           => 'published',
+                'is_completed'     => $l['is_completed'],
+                'lesson_href'      => $l['lesson_href'],
             ])
             ->values();
 
         $videos = $courseVideos->isNotEmpty() ? $courseVideos->all() : $videoLessons->all();
 
         $allMaterials = CourseMaterial::whereIn('course_id', $enrolledCourseIds)
-            ->with(['course:id,title', 'lesson:id,title'])
+            ->with(['course:id,title,title_kh', 'lesson:id,title'])
             ->latest()
             ->get();
 
         $formatMaterial = fn (CourseMaterial $m) => [
-            'id'             => $m->id,
-            'course_id'      => $m->course_id,
-            'course_title'   => $m->course?->title ?? '',
-            'lesson_id'      => $m->lesson_id,
-            'lesson_title'   => $m->lesson?->title ?? '',
-            'title'          => $m->title,
-            'type'           => $m->type ?: 'material',
-            'file_url'       => $m->file_url ?: ($m->file_path ? '/storage/' . ltrim($m->file_path, '/') : null),
-            'file_name'      => $m->file_name,
-            'file_size'      => $m->file_size,
-            'slide_count'    => (int) ($m->slide_count ?? 0),
-            'download_count' => (int) ($m->download_count ?? 0),
-            'status'         => $m->status,
+            'id'              => $m->id,
+            'course_id'       => $m->course_id,
+            'course_title'    => $m->course?->title ?? '',
+            'course_title_kh' => $m->course?->title_kh ?: ($m->course?->title ?? ''),
+            'lesson_id'       => $m->lesson_id,
+            'lesson_title'    => $m->lesson?->title ?? '',
+            'title'           => $m->title,
+            'type'            => $m->type ?: 'material',
+            'file_url'        => $m->file_url ?: ($m->file_path ? '/storage/' . ltrim($m->file_path, '/') : null),
+            'file_name'       => $m->file_name,
+            'file_size'       => $m->file_size,
+            'slide_count'     => (int) ($m->slide_count ?? 0),
+            'download_count'  => (int) ($m->download_count ?? 0),
+            'status'          => $m->status,
+            'lesson_href'     => $m->lesson_id ? "/student/my-courses/{$m->course_id}/lessons/{$m->lesson_id}" : "/student/courses/{$m->course_id}/overview",
         ];
 
         $materials = $allMaterials->map($formatMaterial)->values()->all();
@@ -171,25 +218,32 @@ class LearningController extends Controller
         $resources = empty($lessonIds)
             ? []
             : LessonResource::whereIn('lesson_id', $lessonIds)
-                ->with('lesson:id,title,course_id')
+                ->with(['lesson:id,title,course_id,module_id', 'lesson.course:id,title,title_kh', 'lesson.module:id,course_id'])
                 ->orderBy('sort_order')
                 ->get()
-                ->map(fn (LessonResource $r) => [
-                    'id'             => $r->id,
-                    'lesson_id'      => $r->lesson_id,
-                    'lesson_title'   => $r->lesson?->title ?? '',
-                    'course_id'      => $r->lesson?->course_id,
-                    'title'          => $r->title,
-                    'original_name'  => $r->original_name,
-                    'file_extension' => $r->file_extension,
-                    'formatted_size' => $r->formatted_size,
-                    'download_url'   => "/student/lessons/{$r->lesson_id}/resources/{$r->id}",
-                ])
+                ->map(function (LessonResource $r) use ($coursesMap) {
+                    $cid = (int) ($r->lesson?->course_id ?: $r->lesson?->module?->course_id ?: 0);
+                    $courseObj = $r->lesson?->course ?: $coursesMap->get($cid);
+                    return [
+                        'id'              => $r->id,
+                        'lesson_id'       => $r->lesson_id,
+                        'lesson_title'    => $r->lesson?->title ?? '',
+                        'course_id'       => $cid,
+                        'course_title'    => $courseObj?->title ?? '',
+                        'course_title_kh' => $courseObj?->title_kh ?: ($courseObj?->title ?? ''),
+                        'title'           => $r->title,
+                        'original_name'   => $r->original_name,
+                        'file_extension'  => $r->file_extension,
+                        'formatted_size'  => $r->formatted_size,
+                        'download_url'    => "/student/lessons/{$r->lesson_id}/resources/{$r->id}",
+                        'lesson_href'     => $cid ? "/student/my-courses/{$cid}/lessons/{$r->lesson_id}" : null,
+                    ];
+                })
                 ->values()
                 ->all();
 
         $notes = LessonNote::where('user_id', $user->id)
-            ->with(['course:id,title', 'lesson:id,title,course_id'])
+            ->with(['course:id,title,title_kh', 'lesson:id,title,course_id'])
             ->latest()
             ->get()
             ->map(fn (LessonNote $n) => $this->formatLessonNote($n))
@@ -198,6 +252,7 @@ class LearningController extends Controller
 
         return [
             'enrolledCourses' => $enrolledCourses,
+            'lessons'         => $formattedLessons,
             'videos'          => $videos,
             'pdfs'            => $pdfs,
             'slides'          => $slides,
@@ -657,6 +712,7 @@ class LearningController extends Controller
             'body'          => $body,
             'video_seconds' => $videoSeconds,
         ]);
+        $note->load(['course:id,title,title_kh', 'lesson:id,title,course_id']);
 
         Cache::forget("student_learning_content_{$user->id}_v1");
 
@@ -726,19 +782,23 @@ class LearningController extends Controller
     protected function formatLessonNote(LessonNote $note): array
     {
         $sec = (int) ($note->video_seconds ?? 0);
+        $courseTitle = $note->relationLoaded('course') ? ($note->course?->title ?? '') : '';
+        $courseTitleKh = $note->relationLoaded('course') ? ($note->course?->title_kh ?: $courseTitle) : $courseTitle;
         return [
-            'id'            => $note->id,
-            'lesson_id'     => $note->lesson_id,
-            'lesson_title'  => $note->relationLoaded('lesson') ? ($note->lesson?->title ?? '') : '',
-            'course_id'     => $note->course_id,
-            'course_title'  => $note->relationLoaded('course') ? ($note->course?->title ?? '') : '',
-            'body'          => $note->body,
-            'text'          => $note->body,
-            'video_seconds' => $sec,
-            'timestamp'     => $this->formatSeconds($sec),
-            'time'          => $this->formatSeconds($sec),
-            'saved_at'      => $note->created_at ? $note->created_at->format('Y-m-d H:i') : now()->format('Y-m-d H:i'),
-            'savedAt'       => $note->created_at ? $note->created_at->format('Y-m-d H:i') : now()->format('Y-m-d H:i'),
+            'id'              => $note->id,
+            'lesson_id'       => $note->lesson_id,
+            'lesson_title'    => $note->relationLoaded('lesson') ? ($note->lesson?->title ?? '') : '',
+            'course_id'       => $note->course_id,
+            'course_title'    => $courseTitle,
+            'course_title_kh' => $courseTitleKh,
+            'lesson_href'     => ($note->course_id && $note->lesson_id) ? "/student/my-courses/{$note->course_id}/lessons/{$note->lesson_id}" : null,
+            'body'            => $note->body,
+            'text'            => $note->body,
+            'video_seconds'   => $sec,
+            'timestamp'       => $this->formatSeconds($sec),
+            'time'            => $this->formatSeconds($sec),
+            'saved_at'        => $note->created_at ? $note->created_at->format('Y-m-d H:i') : now()->format('Y-m-d H:i'),
+            'savedAt'         => $note->created_at ? $note->created_at->format('Y-m-d H:i') : now()->format('Y-m-d H:i'),
         ];
     }
 

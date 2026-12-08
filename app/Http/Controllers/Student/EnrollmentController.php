@@ -49,6 +49,7 @@ class EnrollmentController extends Controller
         Cache::forget("student.{$user->id}.notifications");
         Cache::forget("student.{$user->id}.continue_recommended");
         Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
+        Cache::forget("student_learning_content_{$user->id}_v1");
         app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
         app(\App\Services\LearningActivityService::class)->invalidateUserCache($user->id);
 
