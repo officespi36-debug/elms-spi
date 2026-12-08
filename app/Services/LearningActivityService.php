@@ -135,12 +135,23 @@ class LearningActivityService
         try {
             $lpQuery = LessonProgress::where('user_id', $user->id)
                 ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'created_at', 'updated_at'])
-                ->with(['lesson:id,course_id,title,kh_title,duration_seconds', 'lesson.course:id,title,title_kh']);
+                ->with([
+                    'lesson:id,course_id,module_id,title,kh_title,duration_seconds',
+                    'lesson.course:id,title,title_kh',
+                    'lesson.module:id,course_id',
+                    'lesson.module.course:id,title,title_kh',
+                ]);
 
             if ($courseId !== null) {
-                $lpQuery->whereHas('lesson', fn ($q) => $q->where('course_id', $courseId));
+                $lpQuery->whereHas('lesson', function ($q) use ($courseId) {
+                    $q->where('course_id', $courseId)
+                      ->orWhereHas('module', fn ($mq) => $mq->where('course_id', $courseId));
+                });
             } elseif (!empty($enrolledCourseIds)) {
-                $lpQuery->whereHas('lesson', fn ($q) => $q->whereIn('course_id', $enrolledCourseIds));
+                $lpQuery->whereHas('lesson', function ($q) use ($enrolledCourseIds) {
+                    $q->whereIn('course_id', $enrolledCourseIds)
+                      ->orWhereHas('module', fn ($mq) => $mq->whereIn('course_id', $enrolledCourseIds));
+                });
             }
 
             $lessonProgresses = $lpQuery->get();
@@ -232,8 +243,9 @@ class LearningActivityService
             }
 
             $lessonTitle = $lp->lesson?->title ?? 'Course Lesson';
-            $courseTitle = $lp->lesson?->course?->title ?? 'Enrolled Course';
-            $courseIdItem = $lp->lesson?->course_id;
+            $resolvedCourse = $lp->lesson?->course ?: $lp->lesson?->module?->course;
+            $courseTitle = $resolvedCourse?->title ?? 'Enrolled Course';
+            $courseIdItem = $lp->lesson?->course_id ?: $lp->lesson?->module?->course_id;
             $lessonId = $lp->lesson_id;
 
             // Respect selected date window for recent activity feed when filtering
@@ -247,7 +259,7 @@ class LearningActivityService
                     'description'    => $isCompleted ? 'Completed lesson' : 'Watched lesson content',
                     'description_kh' => $isCompleted ? 'បានបញ្ចប់មេរៀន' : 'បានសិក្សាមេរៀន',
                     'course'         => $courseTitle,
-                    'course_kh'      => $lp->lesson?->course?->title_kh ?: $courseTitle,
+                    'course_kh'      => $resolvedCourse?->title_kh ?: $courseTitle,
                     'type'           => 'Lesson',
                     'duration'       => $this->formatShortDuration($sec),
                     'time'           => $this->formatActivityTimestamp($dt, $today),
@@ -710,7 +722,7 @@ class LearningActivityService
         $summary['timezone']             = $tz;
 
         // 9. Per-Course Progress Table (reuses enrollments + lessons + lesson_progress + quiz_attempts; zero N+1)
-        $lpByCourse = $lessonProgresses->groupBy(fn ($lp) => (int) ($lp->lesson?->course_id ?? 0));
+        $lpByCourse = $lessonProgresses->groupBy(fn ($lp) => (int) ($lp->lesson?->course_id ?: $lp->lesson?->module?->course_id ?: 0));
         $qaByCourse = $quizAttempts->groupBy(fn ($qa) => (int) ($qa->quiz?->course_id ?? 0));
 
         $courseProgress = [];

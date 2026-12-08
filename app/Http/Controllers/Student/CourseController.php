@@ -1633,6 +1633,7 @@ class CourseController extends Controller
         }
 
         // Idempotent completion
+        $previousSavedSeconds = (int) ($prog->seconds_watched ?? 0);
         if (!$prog->completed_at) {
             $prog->completed_at = now();
         }
@@ -1640,6 +1641,11 @@ class CourseController extends Controller
         $prog->seconds_watched = max($watchedSeconds, $duration);
         $prog->client_updated_at = now();
         $prog->save();
+
+        $deltaSeconds = max(0, min(40, (int) $prog->seconds_watched - $previousSavedSeconds));
+        if ($deltaSeconds > 0) {
+            app(DashboardAnalyticsService::class)->recordDailyDelta($user->id, 'lesson', $deltaSeconds);
+        }
 
         $learningService->invalidateCourseCache($user->id, $course->id);
         app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);

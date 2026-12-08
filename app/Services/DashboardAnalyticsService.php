@@ -90,9 +90,15 @@ class DashboardAnalyticsService
         Cache::forget("student_enrolled_{$userId}_v5");
         Cache::forget("student_learning_content_{$userId}_v1");
         Cache::forget("student.{$userId}.continue_learning_url");
-        foreach (['7d', '30d', '90d', 'this_month', 'all'] as $r) {
-            foreach (['daily', 'weekly', 'monthly'] as $g) {
-                Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v1");
+        try {
+            app(LearningActivityService::class)->invalidateUserCache($userId);
+        } catch (\Throwable $e) {
+            foreach (['7d', '30d', '90d', '6m', '1y', 'this_month', 'all'] as $r) {
+                foreach (['daily', 'weekly', 'monthly'] as $g) {
+                    Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v3");
+                    Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v2");
+                    Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v1");
+                }
             }
         }
         PathProgressService::invalidateForUser($userId);
