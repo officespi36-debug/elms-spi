@@ -158,6 +158,11 @@ const thumbErrors = ref<Record<number, boolean>>({})
 const thumbLoaded = ref<Record<number, boolean>>({})
 const avatarErrors = ref<Record<number, boolean>>({})
 
+watch(() => props.courses?.data, () => {
+  wishlistOverrides.value = {}
+  enrolledOverrides.value = {}
+})
+
 const COURSE_CARD_THEMES = [
   {
     gradient: 'from-[#2563eb] via-[#3b82f6] to-[#4f46e5]',
@@ -424,6 +429,7 @@ const setViewMode = (mode: 'grid' | 'list') => {
   try {
     fetch('/student/preferences', {
       method: 'PATCH',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
@@ -448,6 +454,7 @@ const toggleWishlist = async (course: CatalogCourse) => {
   try {
     const res = await fetch(`/student/courses/${course.id}/wishlist`, {
       method: nextState ? 'POST' : 'DELETE',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
@@ -480,11 +487,20 @@ const handleEnroll = (course: CatalogCourse) => {
     return
   }
 
+  wishlistErrorMsg.value = null
   enrollingCourseId.value = course.id
   router.post(course.enrollHref, {}, {
     preserveScroll: true,
     onSuccess: () => {
       enrolledOverrides.value[course.id] = 'enrolled'
+    },
+    onError: (errors) => {
+      const firstErr = errors && Object.values(errors)[0]
+      wishlistErrorMsg.value = typeof firstErr === 'string' && firstErr.trim()
+        ? firstErr
+        : (currentLang.value === 'km'
+          ? 'មិនអាចចុះឈ្មោះចូលរៀនបានទេ សូមព្យាយាមម្តងទៀត។'
+          : 'Could not enroll right now. Please try again.')
     },
     onFinish: () => {
       enrollingCourseId.value = null

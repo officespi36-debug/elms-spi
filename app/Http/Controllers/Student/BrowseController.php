@@ -209,7 +209,7 @@ class BrowseController extends Controller
         } elseif ($sort === 'title') {
             $query->orderBy('courses.title', 'asc')->orderByDesc('courses.id');
         } elseif ($sort === 'duration') {
-            $query->orderByRaw('COALESCE((SELECT SUM(duration_seconds) FROM lessons WHERE lessons.course_id = courses.id), 0) DESC')->orderByDesc('courses.id');
+            $query->orderByRaw('COALESCE((SELECT SUM(l.duration_seconds) FROM lessons l LEFT JOIN modules m ON l.module_id = m.id WHERE l.course_id = courses.id OR m.course_id = courses.id), 0) DESC')->orderByDesc('courses.id');
         } else {
             // 'popular'
             $query->orderByDesc('enrollments_count')->orderByDesc('courses.id');
@@ -217,6 +217,29 @@ class BrowseController extends Controller
 
         $courses = $query->paginate(12)->withQueryString();
         $pageCourseIds = collect($courses->items())->pluck('id')->all();
+
+        // Fallback batch query for courses whose lessons are linked via modules (lessons.course_id IS NULL)
+        $moduleLessonStatsByCourse = [];
+        $zeroDirectLessonCourseIds = collect($courses->items())
+            ->filter(fn (Course $c) => (int) ($c->lessons_count ?? 0) === 0)
+            ->pluck('id')
+            ->all();
+
+        if (!empty($zeroDirectLessonCourseIds)) {
+            $modRows = DB::table('lessons')
+                ->join('modules', 'lessons.module_id', '=', 'modules.id')
+                ->whereIn('modules.course_id', $zeroDirectLessonCourseIds)
+                ->selectRaw('modules.course_id as cid, COUNT(DISTINCT lessons.id) as l_count, COALESCE(SUM(lessons.duration_seconds), 0) as dur_sum')
+                ->groupBy('modules.course_id')
+                ->get();
+
+            foreach ($modRows as $mr) {
+                $moduleLessonStatsByCourse[(int) $mr->cid] = [
+                    'count'    => (int) $mr->l_count,
+                    'duration' => (int) $mr->dur_sum,
+                ];
+            }
+        }
 
         // Batch per-user enrollment, completion, and wishlist lookup (0 N+1)
         $enrollmentsByCourse = collect();
@@ -237,18 +260,22 @@ class BrowseController extends Controller
             if (!empty($activeCourseIds)) {
                 $completedRows = LessonProgress::query()
                     ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
+                    ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
                     ->where('lesson_progress.user_id', $user->id)
-                    ->whereIn('lessons.course_id', $activeCourseIds)
+                    ->where(function ($cq) use ($activeCourseIds) {
+                        $cq->whereIn('lessons.course_id', $activeCourseIds)
+                            ->orWhereIn('modules.course_id', $activeCourseIds);
+                    })
                     ->where(function ($pq) {
                         $pq->whereNotNull('lesson_progress.completed_at')
                             ->orWhere('lesson_progress.percent', '>=', 90);
                     })
-                    ->selectRaw('lessons.course_id, COUNT(DISTINCT lessons.id) as done_count')
-                    ->groupBy('lessons.course_id')
+                    ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, COUNT(DISTINCT lessons.id) as done_count')
+                    ->groupBy(DB::raw('COALESCE(lessons.course_id, modules.course_id)'))
                     ->get();
 
                 foreach ($completedRows as $row) {
-                    $completedLessonsByCourse[(int) $row->course_id] = (int) $row->done_count;
+                    $completedLessonsByCourse[(int) $row->resolved_course_id] = (int) $row->done_count;
                 }
             }
 
@@ -264,12 +291,17 @@ class BrowseController extends Controller
         $formattedCourses = $courses->through(function (Course $c) use (
             $enrollmentsByCourse,
             $completedLessonsByCourse,
+            $moduleLessonStatsByCourse,
             $wishlistedIds,
             $progressService,
             $hasReviewsTable
         ) {
             $lessonsCount = (int) ($c->lessons_count ?? 0);
             $durationSeconds = (int) ($c->duration_seconds_sum ?? 0);
+            if ($lessonsCount === 0 && isset($moduleLessonStatsByCourse[$c->id])) {
+                $lessonsCount = $moduleLessonStatsByCourse[$c->id]['count'];
+                $durationSeconds = $moduleLessonStatsByCourse[$c->id]['duration'];
+            }
             $enrollment = $enrollmentsByCourse->get($c->id);
 
             $lessonsDoneCount = (int) ($completedLessonsByCourse[$c->id] ?? 0);
@@ -397,6 +429,13 @@ class BrowseController extends Controller
             abort(404);
         }
 
+        if (!Schema::hasTable('course_wishlists')) {
+            if ($request->expectsJson() && !$request->header('X-Inertia')) {
+                return response()->json(['ok' => false, 'message' => 'Wishlist unavailable.'], 503);
+            }
+            return back();
+        }
+
         $user = $request->user();
         $existing = CourseWishlist::where('user_id', $user->id)
             ->where('course_id', $course->id)
@@ -407,16 +446,27 @@ class BrowseController extends Controller
             $wishlisted = false;
         } else {
             if (!$existing) {
-                CourseWishlist::create([
-                    'user_id'    => $user->id,
-                    'course_id'  => $course->id,
-                    'created_at' => now(),
-                ]);
+                try {
+                    CourseWishlist::firstOrCreate(
+                        [
+                            'user_id'   => $user->id,
+                            'course_id' => $course->id,
+                        ],
+                        [
+                            'created_at' => now(),
+                        ]
+                    );
+                } catch (\Illuminate\Database\QueryException $e) {
+                    // Concurrent double-click race on unique (user_id, course_id): verify row exists
+                    if (!CourseWishlist::where('user_id', $user->id)->where('course_id', $course->id)->exists()) {
+                        throw $e;
+                    }
+                }
             }
             $wishlisted = true;
         }
 
-        \Illuminate\Support\Facades\Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
+        Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
 
         if ($request->expectsJson() && !$request->header('X-Inertia')) {
             return response()->json([
@@ -435,12 +485,19 @@ class BrowseController extends Controller
             abort(404);
         }
 
+        if (!Schema::hasTable('course_wishlists')) {
+            if ($request->expectsJson() && !$request->header('X-Inertia')) {
+                return response()->json(['ok' => false, 'message' => 'Wishlist unavailable.'], 503);
+            }
+            return back();
+        }
+
         $user = $request->user();
         CourseWishlist::where('user_id', $user->id)
             ->where('course_id', $course->id)
             ->delete();
 
-        \Illuminate\Support\Facades\Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
+        Cache::forget("student_course_overview_{$user->id}_{$course->id}_v1");
 
         if ($request->expectsJson() && !$request->header('X-Inertia')) {
             return response()->json([
