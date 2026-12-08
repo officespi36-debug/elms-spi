@@ -663,6 +663,14 @@ const printReport = () => {
               </select>
               <ChevronDown class="w-3.5 h-3.5 text-slate-500 dark:text-slate-300 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
+            <button
+              v-if="selectedCourseId !== 'all' || selectedRange !== '7d' || selectedGranularity !== 'daily'"
+              type="button"
+              @click="applyFilters('7d', 'daily', 'all')"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer shrink-0"
+            >
+              {{ isKhmer ? 'កំណត់ឡើងវិញ' : 'Reset' }}
+            </button>
           </div>
 
           <!-- Date Range Pills -->
@@ -875,6 +883,7 @@ const printReport = () => {
                       type="button"
                       @mouseenter="hoveredChartIndex = idx"
                       @focus="hoveredChartIndex = idx"
+                      @click="hoveredChartIndex = hoveredChartIndex === idx ? null : idx"
                       :aria-label="`${pt.label}: ${pt.duration}`"
                       class="absolute inset-y-0 -translate-x-1/2 w-7 bg-transparent cursor-pointer focus:outline-none group/pt"
                       :style="{ left: `${(pt.x / 520) * 100}%` }"
@@ -1022,6 +1031,7 @@ const printReport = () => {
                   type="button"
                   @mouseenter="hoveredHeatmapCell = cell"
                   @focus="hoveredHeatmapCell = cell"
+                  @click="hoveredHeatmapCell = hoveredHeatmapCell?.date === cell.date ? null : cell"
                   :aria-label="`${cell.date}: ${cell.duration || `${cell.hours}h`}`"
                   :class="[
                     getHeatmapColor(cell.level),
@@ -1113,7 +1123,7 @@ const printReport = () => {
                   class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group cursor-pointer"
                 >
                   <td class="py-3.5 px-3">
-                    <Link :href="c.href" class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors block max-w-[260px] truncate">
+                    <Link :href="c.href" @click.stop class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors block max-w-[260px] truncate">
                       {{ isKhmer && c.title_kh ? c.title_kh : c.title }}
                     </Link>
                     <span v-if="c.code" class="text-[10px] font-mono text-slate-400 dark:text-slate-500">{{ c.code }}</span>
@@ -1159,6 +1169,7 @@ const printReport = () => {
                   <td class="py-3.5 px-2 text-right">
                     <Link
                       :href="c.href"
+                      @click.stop
                       class="inline-flex w-7 h-7 rounded-full items-center justify-center text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/50 transition-colors"
                       :title="isKhmer ? 'បន្តសិក្សា' : 'Continue course'"
                     >
@@ -1241,7 +1252,7 @@ const printReport = () => {
                     class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group cursor-pointer"
                   >
                     <td class="py-3 px-2.5">
-                      <Link :href="item.href || '/student/my-courses/enrolled'" class="flex items-center gap-2.5 min-w-0">
+                      <Link :href="item.href || '/student/my-courses/enrolled'" @click.stop class="flex items-center gap-2.5 min-w-0">
                         <div
                           :class="[
                             item.type === 'Lesson'
@@ -1312,6 +1323,7 @@ const printReport = () => {
                     <td class="py-3 pl-1 pr-2 text-right">
                       <Link
                         :href="item.href || '/student/my-courses/enrolled'"
+                        @click.stop
                         class="inline-flex w-7 h-7 rounded-full items-center justify-center text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/50 transition-colors"
                         :title="isKhmer ? 'បន្តសិក្សា' : 'Open'"
                       >
