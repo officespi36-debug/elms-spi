@@ -394,7 +394,7 @@ class StudentContentApiController extends Controller
                     'type'         => $type,
                     'fileUrl'      => $isExternalLink ? ($m->file_url ?: '#') : ($protectedBase . '?inline=1'),
                     'downloadUrl'  => $isExternalLink ? null : $protectedBase,
-                    'fileSize'     => $isExternalLink ? 'តំណភ្ជាប់' : ($m->file_size ?: ($m->slide_count ? "{$m->slide_count} ស្លាយ" : '—')),
+                    'fileSize'     => $isExternalLink ? 'តំណភ្ជាប់' : ($m->file_size ?: ($m->slide_count ? "{$m->slide_count} ស្លាយ" : strtoupper($type))),
                     'uploadedAt'   => $m->created_at?->toIso8601String() ?? now()->toIso8601String(),
                     'uploadedAtKh' => $this->formatKhmerDate($m->created_at),
                     'timestamp'    => $m->created_at?->getTimestamp() ?? 0,

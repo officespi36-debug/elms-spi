@@ -83,7 +83,7 @@ const isExternalOnly = computed(() => props.item.type === 'link' || !props.item.
           </h3>
           <span
             v-if="item.isNew"
-            class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 shrink-0"
+            class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] leading-none font-extrabold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 shrink-0"
           >
             ថ្មី
           </span>

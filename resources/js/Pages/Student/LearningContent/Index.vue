@@ -248,7 +248,7 @@ onUnmounted(() => {
       { label: 'ឯកសារមេរៀន' }
     ]"
   >
-    <div class="max-w-5xl mx-auto space-y-5 pb-16 font-['Noto_Sans_Khmer','Kantumruy_Pro','Inter',sans-serif]">
+    <div class="w-full space-y-5 pb-16 font-['Noto_Sans_Khmer','Kantumruy_Pro','Inter',sans-serif]">
 
       <!-- 1. HEADER -->
       <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
