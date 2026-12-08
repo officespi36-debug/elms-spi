@@ -992,6 +992,16 @@ class CourseController extends Controller
         } catch (\Throwable $e) {}
 
         $firstLesson = $course->lessons()->orderBy('order')->orderBy('id')->first();
+        if (!$firstLesson) {
+            $firstLesson = Lesson::query()
+                ->join('modules', 'lessons.module_id', '=', 'modules.id')
+                ->where('modules.course_id', $course->id)
+                ->select('lessons.*')
+                ->orderBy('modules.order')
+                ->orderBy('lessons.order')
+                ->orderBy('lessons.id')
+                ->first();
+        }
 
         if ($enrollment->status === 'completed') {
             if ($firstLesson) {

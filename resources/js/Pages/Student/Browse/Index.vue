@@ -149,6 +149,7 @@ watch(() => props.filters, (f) => {
 // UI & interaction state
 const isLoading = ref(false)
 const fetchError = ref(false)
+const navigatingKey = ref<string | null>(null)
 const enrollingCourseId = ref<number | null>(null)
 const enrolledOverrides = ref<Record<number, CatalogCourse['cardState']>>({})
 const wishlistPending = ref<Record<number, boolean>>({})
@@ -562,12 +563,18 @@ const handleGlobalKeyDown = (e: KeyboardEvent) => {
   }
 }
 
+let removeFinishListener: (() => void) | null = null
+
 onMounted(() => {
   window.addEventListener('keydown', handleGlobalKeyDown)
+  removeFinishListener = router.on('finish', () => {
+    navigatingKey.value = null
+  })
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalKeyDown)
+  if (removeFinishListener) removeFinishListener()
   if (debounceTimer) clearTimeout(debounceTimer)
   if (activeCancelToken?.cancel) activeCancelToken.cancel()
 })
@@ -1185,6 +1192,8 @@ onUnmounted(() => {
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors line-clamp-2 min-h-[2.5rem]">
                       <Link
                         :href="course.overviewHref"
+                        prefetch
+                        cache-for="30s"
                         class="focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded"
                       >
                         {{ localizedCourseTitle(course) }}
@@ -1266,9 +1275,16 @@ onUnmounted(() => {
                   <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2d2f31]">
                     <Link
                       :href="course.overviewHref"
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 text-[11px] sm:text-[11.5px] font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:details`"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-[11px] sm:text-[11.5px] font-semibold transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
-                      {{ t('browse_cta_view_details') }}
+                      <svg v-if="navigatingKey === `${course.id}:details`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ t('browse_cta_view_details') }}</span>
                     </Link>
 
                     <button
@@ -1283,25 +1299,46 @@ onUnmounted(() => {
                     <Link
                       v-else-if="course.cardState === 'completed'"
                       :href="course.overviewHref"
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:review`"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
-                      {{ t('browse_cta_review') }}
+                      <svg v-if="navigatingKey === `${course.id}:review`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ t('browse_cta_review') }}</span>
                     </Link>
 
                     <Link
                       v-else-if="course.cardState === 'enrolled'"
                       :href="course.continueHref"
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:continue`"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
-                      {{ (course.lessonsDoneCount || 0) > 0 ? t('browse_cta_continue') : (currentLang === 'km' ? 'ចូលរៀន' : 'Start Learning') }}
+                      <svg v-if="navigatingKey === `${course.id}:continue`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ (course.lessonsDoneCount || 0) > 0 ? t('browse_cta_continue') : (currentLang === 'km' ? 'ចូលរៀន' : 'Start Learning') }}</span>
                     </Link>
 
                     <Link
                       v-else-if="course.cardState === 'pending_payment'"
                       :href="course.checkoutHref"
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:checkout`"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                     >
-                      {{ t('browse_cta_complete_payment') }}
+                      <svg v-if="navigatingKey === `${course.id}:checkout`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ t('browse_cta_complete_payment') }}</span>
                     </Link>
 
                     <button
@@ -1309,9 +1346,13 @@ onUnmounted(() => {
                       @click="handleEnroll(course)"
                       type="button"
                       :disabled="enrollingCourseId === course.id"
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
-                      {{ enrollingCourseId === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll') }}
+                      <svg v-if="enrollingCourseId === course.id" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ enrollingCourseId === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll') }}</span>
                     </button>
                   </div>
                 </div>
@@ -1483,9 +1524,16 @@ onUnmounted(() => {
                   <div class="flex items-center gap-2 shrink-0">
                     <Link
                       :href="course.overviewHref"
-                      class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 text-xs font-semibold whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:details`"
+                      class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
-                      {{ t('browse_cta_view_details') }}
+                      <svg v-if="navigatingKey === `${course.id}:details`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ t('browse_cta_view_details') }}</span>
                     </Link>
 
                     <button
@@ -1500,25 +1548,46 @@ onUnmounted(() => {
                     <Link
                       v-else-if="course.cardState === 'completed'"
                       :href="course.overviewHref"
-                      class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:review`"
+                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
-                      {{ t('browse_cta_review') }}
+                      <svg v-if="navigatingKey === `${course.id}:review`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ t('browse_cta_review') }}</span>
                     </Link>
 
                     <Link
                       v-else-if="course.cardState === 'enrolled'"
                       :href="course.continueHref"
-                      class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:continue`"
+                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                     >
-                      {{ (course.lessonsDoneCount || 0) > 0 ? t('browse_cta_continue') : (currentLang === 'km' ? 'ចូលរៀន' : 'Start Learning') }}
+                      <svg v-if="navigatingKey === `${course.id}:continue`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ (course.lessonsDoneCount || 0) > 0 ? t('browse_cta_continue') : (currentLang === 'km' ? 'ចូលរៀន' : 'Start Learning') }}</span>
                     </Link>
 
                     <Link
                       v-else-if="course.cardState === 'pending_payment'"
                       :href="course.checkoutHref"
-                      class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                      prefetch
+                      cache-for="30s"
+                      @click="navigatingKey = `${course.id}:checkout`"
+                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 active:scale-[0.98] text-white text-xs font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                     >
-                      {{ t('browse_cta_complete_payment') }}
+                      <svg v-if="navigatingKey === `${course.id}:checkout`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ t('browse_cta_complete_payment') }}</span>
                     </Link>
 
                     <button
@@ -1526,9 +1595,13 @@ onUnmounted(() => {
                       @click="handleEnroll(course)"
                       type="button"
                       :disabled="enrollingCourseId === course.id"
-                      class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
-                      {{ enrollingCourseId === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll') }}
+                      <svg v-if="enrollingCourseId === course.id" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ enrollingCourseId === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll') }}</span>
                     </button>
                   </div>
                 </div>

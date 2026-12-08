@@ -241,9 +241,11 @@ class BrowseController extends Controller
             }
         }
 
-        // Batch per-user enrollment, completion, and wishlist lookup (0 N+1)
+        // Batch per-user enrollment, completion, next-lesson resolution, and wishlist lookup (0 N+1)
         $enrollmentsByCourse = collect();
         $completedLessonsByCourse = [];
+        $completedLessonIdsByCourse = [];
+        $nextLessonIdByCourse = [];
         $wishlistedIds = [];
 
         if ($user && !empty($pageCourseIds)) {
@@ -254,6 +256,11 @@ class BrowseController extends Controller
 
             $activeCourseIds = $enrollmentsByCourse
                 ->filter(fn ($e) => $e->status === 'active')
+                ->keys()
+                ->all();
+
+            $enrolledOrCompletedCourseIds = $enrollmentsByCourse
+                ->filter(fn ($e) => in_array($e->status, ['active', 'completed'], true))
                 ->keys()
                 ->all();
 
@@ -270,12 +277,53 @@ class BrowseController extends Controller
                         $pq->whereNotNull('lesson_progress.completed_at')
                             ->orWhere('lesson_progress.percent', '>=', 90);
                     })
-                    ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, COUNT(DISTINCT lessons.id) as done_count')
-                    ->groupBy(DB::raw('COALESCE(lessons.course_id, modules.course_id)'))
+                    ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id as lesson_id')
+                    ->distinct()
                     ->get();
 
                 foreach ($completedRows as $row) {
-                    $completedLessonsByCourse[(int) $row->resolved_course_id] = (int) $row->done_count;
+                    $cid = (int) $row->resolved_course_id;
+                    $lid = (int) $row->lesson_id;
+                    $completedLessonIdsByCourse[$cid][$lid] = true;
+                }
+                foreach ($completedLessonIdsByCourse as $cid => $lidMap) {
+                    $completedLessonsByCourse[$cid] = count($lidMap);
+                }
+            }
+
+            // Resolve direct target lesson ID per enrolled/completed course in 1 batch query (eliminates 302 redirect round-trip)
+            if (!empty($enrolledOrCompletedCourseIds)) {
+                $lessonRows = DB::table('lessons')
+                    ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
+                    ->where(function ($lq) use ($enrolledOrCompletedCourseIds) {
+                        $lq->whereIn('lessons.course_id', $enrolledOrCompletedCourseIds)
+                            ->orWhereIn('modules.course_id', $enrolledOrCompletedCourseIds);
+                    })
+                    ->select(['lessons.id as lesson_id'])
+                    ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id')
+                    ->orderBy('modules.order')
+                    ->orderBy('lessons.order')
+                    ->orderBy('lessons.id')
+                    ->get();
+
+                $firstLessonByCourse = [];
+                foreach ($lessonRows as $lr) {
+                    $cid = (int) $lr->resolved_course_id;
+                    $lid = (int) $lr->lesson_id;
+                    if (!isset($firstLessonByCourse[$cid])) {
+                        $firstLessonByCourse[$cid] = $lid;
+                    }
+                    $enrollment = $enrollmentsByCourse->get($cid);
+                    if ($enrollment && $enrollment->status === 'active' && !isset($nextLessonIdByCourse[$cid])) {
+                        if (empty($completedLessonIdsByCourse[$cid][$lid])) {
+                            $nextLessonIdByCourse[$cid] = $lid;
+                        }
+                    }
+                }
+                foreach ($firstLessonByCourse as $cid => $firstLid) {
+                    if (!isset($nextLessonIdByCourse[$cid])) {
+                        $nextLessonIdByCourse[$cid] = $firstLid;
+                    }
                 }
             }
 
@@ -291,6 +339,7 @@ class BrowseController extends Controller
         $formattedCourses = $courses->through(function (Course $c) use (
             $enrollmentsByCourse,
             $completedLessonsByCourse,
+            $nextLessonIdByCourse,
             $moduleLessonStatsByCourse,
             $wishlistedIds,
             $progressService,
@@ -386,7 +435,9 @@ class BrowseController extends Controller
                 'overviewHref'      => "/student/courses/{$c->id}/overview",
                 'courseDetailsHref' => "/student/courses/{$c->id}",
                 'browseShowHref'    => "/student/browse/{$c->id}",
-                'continueHref'      => "/student/my-courses/{$c->id}/continue",
+                'continueHref'      => !empty($nextLessonIdByCourse[$c->id])
+                    ? "/student/my-courses/{$c->id}/lessons/{$nextLessonIdByCourse[$c->id]}"
+                    : "/student/my-courses/{$c->id}/continue",
                 'enrollHref'        => "/student/courses/{$c->id}/enroll",
                 'checkoutHref'      => "/student/payments/{$c->id}/upload",
             ];
