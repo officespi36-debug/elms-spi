@@ -1109,7 +1109,8 @@ const printReport = () => {
                 <tr
                   v-for="c in courseProgressList"
                   :key="c.course_id"
-                  class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group"
+                  @click="router.visit(c.href)"
+                  class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group cursor-pointer"
                 >
                   <td class="py-3.5 px-3">
                     <Link :href="c.href" class="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors block max-w-[260px] truncate">
@@ -1236,7 +1237,8 @@ const printReport = () => {
                   <tr
                     v-for="item in visibleActivities"
                     :key="item.id"
-                    class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group"
+                    @click="router.visit(item.href || '/student/my-courses/enrolled')"
+                    class="hover:bg-slate-50/90 dark:hover:bg-[#25272a]/70 transition-colors group cursor-pointer"
                   >
                     <td class="py-3 px-2.5">
                       <Link :href="item.href || '/student/my-courses/enrolled'" class="flex items-center gap-2.5 min-w-0">
@@ -1280,7 +1282,10 @@ const printReport = () => {
                     </td>
 
                     <td class="py-3 px-2.5 hidden sm:table-cell">
-                      <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#25272a] border border-slate-200/70 dark:border-[#34373a] text-slate-700 dark:text-slate-300 text-[10px] font-semibold max-w-[140px] truncate">
+                      <span
+                        :title="isKhmer && item.course_kh ? item.course_kh : item.course"
+                        class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#25272a] border border-slate-200/70 dark:border-[#34373a] text-slate-700 dark:text-slate-300 text-[10px] font-semibold max-w-[140px] truncate"
+                      >
                         {{ isKhmer && item.course_kh ? item.course_kh : item.course }}
                       </span>
                     </td>
@@ -1346,8 +1351,8 @@ const printReport = () => {
                     {{ isKhmer ? 'ស្ទ្រីកសិក្សា ៧ ថ្ងៃចុងក្រោយ' : '7-Day Study Streak' }}
                   </h3>
                 </div>
-                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
-                  {{ summary.active_days }}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 shrink-0 tabular-nums">
+                  {{ learningStreak.current_streak }} {{ isKhmer ? 'ថ្ងៃ' : 'd' }} · {{ summary.active_days }}
                 </span>
               </div>
 
@@ -1403,13 +1408,14 @@ const printReport = () => {
               </div>
 
               <div v-else class="space-y-2">
-                <div
+                <Link
                   v-for="ach in recentAchievements"
                   :key="ach.id"
-                  class="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-[#151618] border border-slate-200/70 dark:border-[#2d2f31] flex items-center justify-between gap-3"
+                  href="/student/progress/achievements"
+                  class="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-[#151618] hover:bg-indigo-50/50 dark:hover:bg-indigo-950/25 border border-slate-200/70 dark:border-[#2d2f31] hover:border-indigo-200 dark:hover:border-indigo-700/50 flex items-center justify-between gap-3 transition-all group"
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                       <BookOpen v-if="ach.id === 'first_lesson'" class="w-4 h-4" />
                       <Flame v-else-if="ach.id === 'streak'" class="w-4 h-4 text-orange-500" />
                       <Trophy v-else-if="ach.id === 'quiz'" class="w-4 h-4 text-emerald-500" />
@@ -1417,7 +1423,7 @@ const printReport = () => {
                       <Clock v-else class="w-4 h-4 text-blue-500" />
                     </div>
                     <div class="min-w-0">
-                      <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      <p class="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors truncate">
                         {{ isKhmer && ach.title_kh ? ach.title_kh : ach.title }}
                       </p>
                       <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">
@@ -1425,8 +1431,8 @@ const printReport = () => {
                       </p>
                     </div>
                   </div>
-                  <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono shrink-0">{{ ach.date.split(',')[0] }}</span>
-                </div>
+                  <span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono shrink-0">{{ ach.date.split(',')[0] }}</span>
+                </Link>
               </div>
             </div>
           </div>
