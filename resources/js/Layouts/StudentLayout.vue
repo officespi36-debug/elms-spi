@@ -1234,18 +1234,26 @@ const isModuleActive = (item: NavItem) => {
   return isDirectActive(item.href)
 }
 
-const prefetchedUrls = new Map<string, number>()
-const PREFETCH_TTL_MS = 270_000 // 4.5 minutes (aligned with 5m Inertia cache)
+const PREFETCH_TTL_MS = 180_000 // 3 minutes (aligned with 3m Inertia cache)
+const getPrefetchRegistry = (): Map<string, number> => {
+  if (typeof window === 'undefined') return new Map<string, number>()
+  const w = window as unknown as { __elmsPrefetchedUrls?: Map<string, number> }
+  if (!w.__elmsPrefetchedUrls) {
+    w.__elmsPrefetchedUrls = new Map<string, number>()
+  }
+  return w.__elmsPrefetchedUrls
+}
 
 const prefetchRoute = (href: string) => {
   if (!href || href === '/student/my-courses/current') return
   const currentPath = page.url.split(/[?#]/)[0]
   if (href === currentPath) return
-  const lastFetched = prefetchedUrls.get(href)
+  const registry = getPrefetchRegistry()
+  const lastFetched = registry.get(href)
   if (lastFetched && Date.now() - lastFetched < PREFETCH_TTL_MS) return
-  prefetchedUrls.set(href, Date.now())
+  registry.set(href, Date.now())
   try {
-    router.prefetch(href, {}, { cacheFor: '5m' })
+    router.prefetch(href, {}, { cacheFor: '3m' })
   } catch (e) {}
 }
 
@@ -1253,21 +1261,22 @@ const prefetchModuleChildren = (key: string) => {
   const mod = sidebarNavItems.value.find(m => m.key === key)
   if (!mod?.children?.length) return
   mod.children.forEach((sub, idx) => {
-    setTimeout(() => prefetchRoute(sub.href), idx * 35)
+    setTimeout(() => prefetchRoute(sub.href), 60 + idx * 120)
   })
 }
 
 const warmupPrimaryStudentRoutes = () => {
-  // Proactively warm all 4 My Learning routes + Dashboard in the background so clicking is instant (0ms)
+  // Proactively warm all 5 My Learning routes + Dashboard once per TTL so clicking is instant (0ms)
   const priorityRoutes = [
-    '/student/dashboard',
+    '/student/browse',
     '/student/my-courses/enrolled',
     continueLearningUrl.value,
     '/student/progress/learning-time',
     '/student/content',
+    '/student/dashboard',
   ]
   priorityRoutes.forEach((href, idx) => {
-    setTimeout(() => prefetchRoute(href), 120 + idx * 90)
+    setTimeout(() => prefetchRoute(href), 250 + idx * 200)
   })
 }
 
@@ -1370,7 +1379,6 @@ onMounted(() => {
   window.addEventListener('offline', updateOnlineStatus)
   window.addEventListener('click', handleDocumentClick)
 
-  // Proactively prefetch core Student routes & expanded sidebar routes for instant 0ms clicks
   removeNavStartListener = router.on('start', () => {
     isNavLoading.value = true
   })
@@ -1378,20 +1386,6 @@ onMounted(() => {
     pendingNavPath.value = null
     isNavLoading.value = false
   })
-
-  const coreStudentRoutes = [
-    '/student/dashboard',
-    '/student/my-courses/enrolled',
-    '/student/my-courses/completed',
-    '/student/browse',
-    '/student/ai-tutor',
-    '/student/calendar',
-    '/student/progress/overview',
-    '/student/quizzes/practice',
-    '/student/certificates/my-certificates',
-  ]
-
-  // Routes are prefetched on user hover via Inertia's prefetch="hover" on Link components
 })
 
 onUnmounted(() => {
@@ -1683,7 +1677,7 @@ const onIconError = (e: Event) => {
                   <Link
                     :href="sub.href"
                     :prefetch="sub.href === '/student/my-courses/current' ? false : 'hover'"
-                    :cache-for="sub.href === '/student/my-courses/current' ? false : '5m'"
+                    :cache-for="sub.href === '/student/my-courses/current' ? false : '3m'"
                     @pointerenter="prefetchRoute(sub.href)"
                     @click="pendingNavPath = sub.href"
                     :title="currentLang === 'km' ? sub.khName : sub.name"
@@ -1751,7 +1745,11 @@ const onIconError = (e: Event) => {
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
                     <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-purple-400' : 'bg-slate-400 dark:bg-slate-600', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
-                    <span class="truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
+                    <span class="truncate flex-1">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
+                    <svg v-if="pendingNavPath === sub.href" class="w-3.5 h-3.5 animate-spin text-[#7045F5] dark:text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
                   </Link>
                 </div>
               </div>
@@ -1831,7 +1829,11 @@ const onIconError = (e: Event) => {
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
                     <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-purple-400' : 'bg-slate-400 dark:bg-slate-600', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
-                    <span class="truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
+                    <span class="truncate flex-1">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
+                    <svg v-if="pendingNavPath === sub.href" class="w-3.5 h-3.5 animate-spin text-[#7045F5] dark:text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
                   </Link>
                 </div>
               </div>
