@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\CourseMaterial;
 use App\Models\CourseVideo;
 use App\Models\Enrollment;
@@ -11,6 +12,7 @@ use App\Models\LessonResource;
 use App\Models\StudentContentState;
 use App\Models\User;
 use App\Services\CourseProgressService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -211,7 +213,99 @@ class StudentContentApiController extends Controller
             return redirect()->away($externalUrl);
         }
 
-        abort(404, 'រកមិនឃើញឯកសារនៅលើម៉ាស៊ីនមេទេ។');
+        // On-the-fly real PDF generated from Database course & lesson content when seeded/ephemeral disk file is absent
+        return $this->generateDatabasePdfResponse($resolved, $inline);
+    }
+
+    private function generateDatabasePdfResponse(array $resolved, bool $inline): Response
+    {
+        $course = Course::with([
+            'teacher:id,name,name_kh',
+            'major:id,name,name_kh',
+            'modules' => fn ($q) => $q->orderBy('order'),
+            'modules.lessons' => fn ($q) => $q->orderBy('order')->orderBy('id'),
+            'lessons' => fn ($q) => $q->orderBy('order')->orderBy('id'),
+        ])->find($resolved['course_id']);
+
+        $lesson = !empty($resolved['lesson_id']) ? Lesson::find($resolved['lesson_id']) : null;
+        $title = (string) ($resolved['title'] ?: ($course?->title ?: 'Course Study Material'));
+        $courseTitle = $course?->title ?: 'SPILMS Course';
+        $courseCode = $course?->code ?: '';
+        $teacherName = $course?->teacher?->name ?: 'Instructor';
+        $description = trim((string) ($lesson?->summary ?: $course?->description ?: 'Official course syllabus, outline, and study guide from Saint Paul Institute E-LMS.'));
+
+        $lessonTitles = [];
+        if ($course) {
+            foreach ($course->lessons as $l) {
+                $lessonTitles[$l->id] = $l->title;
+            }
+            foreach ($course->modules as $m) {
+                foreach ($m->lessons as $l) {
+                    $lessonTitles[$l->id] = $l->title;
+                }
+            }
+        }
+
+        $safeFileName = preg_replace('/[^A-Za-z0-9_\-]/', '_', pathinfo((string) ($resolved['file_name'] ?: $title), PATHINFO_FILENAME));
+        $pdfFilename = ($safeFileName ?: 'study_material') . '.pdf';
+
+        $esc = fn (string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+        $lessonsHtml = '';
+        $idx = 1;
+        foreach ($lessonTitles as $lt) {
+            $lessonsHtml .= '<li><strong>Unit ' . $idx++ . ':</strong> ' . $esc($lt) . '</li>';
+        }
+        if ($lessonsHtml === '') {
+            $lessonsHtml = '<li>Course overview and core study materials</li>';
+        }
+
+        $lessonNotesHtml = '';
+        if ($lesson && !empty($lesson->content)) {
+            $plain = trim(strip_tags((string) $lesson->content));
+            if ($plain !== '') {
+                $lessonNotesHtml = '<div class="section"><h2>Lesson Notes</h2><p>' . nl2br($esc(mb_substr($plain, 0, 2000))) . '</p></div>';
+            }
+        }
+
+        $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+            . 'body{font-family:DejaVu Sans,sans-serif;color:#1e293b;margin:36px;font-size:12px;line-height:1.6;}'
+            . '.header{border-bottom:3px solid #7045F5;padding-bottom:14px;margin-bottom:20px;}'
+            . '.brand{font-size:10px;font-weight:bold;color:#7045F5;letter-spacing:1.2px;text-transform:uppercase;}'
+            . 'h1{font-size:20px;margin:6px 0 4px;color:#0f172a;}'
+            . '.meta{font-size:11px;color:#475569;}'
+            . '.section{margin-top:18px;}'
+            . 'h2{font-size:13px;color:#4c1d95;border-left:3px solid #7045F5;padding-left:8px;margin-bottom:8px;}'
+            . 'ul{margin:6px 0;padding-left:18px;}'
+            . 'li{margin-bottom:5px;}'
+            . '.footer{margin-top:32px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:10px;color:#64748b;}'
+            . '</style></head><body>'
+            . '<div class="header">'
+            . '<div class="brand">SPILMS · Saint Paul Institute E-Learning</div>'
+            . '<h1>' . $esc($title) . '</h1>'
+            . '<div class="meta">Course: ' . $esc($courseTitle) . ($courseCode ? ' (' . $esc($courseCode) . ')' : '') . ' &nbsp;|&nbsp; Instructor: ' . $esc($teacherName) . '</div>'
+            . '</div>'
+            . '<div class="section"><h2>Overview</h2><p>' . nl2br($esc($description)) . '</p></div>'
+            . '<div class="section"><h2>Course Syllabus &amp; Lessons</h2><ul>' . $lessonsHtml . '</ul></div>'
+            . $lessonNotesHtml
+            . '<div class="footer">Generated from SPILMS official course database · https://spilms.tech</div>'
+            . '</body></html>';
+
+        try {
+            $pdfBytes = Pdf::loadHTML($html)->setPaper('a4')->output();
+            $disposition = $inline ? 'inline' : 'attachment';
+
+            return response($pdfBytes, 200, [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "{$disposition}; filename=\"{$pdfFilename}\"",
+                'Cache-Control'       => 'private, max-age=300',
+            ]);
+        } catch (\Throwable $e) {
+            $fallbackText = "SPILMS Study Material\nTitle: {$title}\nCourse: {$courseTitle}\nInstructor: {$teacherName}\n\n{$description}\n";
+            return response($fallbackText, 200, [
+                'Content-Type'        => 'text/plain; charset=UTF-8',
+                'Content-Disposition' => ($inline ? 'inline' : 'attachment') . '; filename="' . ($safeFileName ?: 'study_material') . '.txt"',
+            ]);
+        }
     }
 
     /**
@@ -559,6 +653,7 @@ class StudentContentApiController extends Controller
             }
             return [
                 'course_id'    => (int) $mat->course_id,
+                'lesson_id'    => $mat->lesson_id ? (int) $mat->lesson_id : null,
                 'material_id'  => (int) $mat->id,
                 'title'        => $mat->title,
                 'file_name'    => $mat->file_name,
@@ -575,6 +670,7 @@ class StudentContentApiController extends Controller
             }
             return [
                 'course_id'    => $cid,
+                'lesson_id'    => (int) $res->lesson_id,
                 'title'        => $res->title,
                 'file_name'    => $res->original_name,
                 'storage_path' => $res->disk_path,
@@ -590,6 +686,7 @@ class StudentContentApiController extends Controller
             }
             return [
                 'course_id'    => $cid,
+                'lesson_id'    => (int) $les->id,
                 'title'        => $les->kh_title ?: $les->title,
                 'file_name'    => $les->file_path ? basename($les->file_path) : ($les->title ?: 'document'),
                 'storage_path' => $les->file_path,
