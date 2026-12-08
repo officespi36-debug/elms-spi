@@ -777,9 +777,20 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/goals/{goal}', [Student\DashboardController::class, 'toggleGoal'])->name('goals.toggle');
         Route::delete('/goals/{goal}', [Student\DashboardController::class, 'destroyGoal'])->name('goals.destroy');
     });
+
+    // Student Content Documents API (Session + Role protected)
+    Route::middleware(['role:student'])->prefix('api/student/content')->name('api.student.content.')->group(function () {
+        Route::get('/', [Student\StudentContentApiController::class, 'index'])->name('index');
+        Route::post('/{contentKey}/view', [Student\StudentContentApiController::class, 'markViewed'])->middleware('throttle:60,1')->name('view');
+        Route::post('/{contentKey}/bookmark', [Student\StudentContentApiController::class, 'toggleBookmark'])->middleware('throttle:60,1')->name('bookmark');
+        Route::get('/{contentKey}/download', [Student\StudentContentApiController::class, 'download'])->name('download');
+    });
 });
 
 // Direct Telegram Bot Webhook routes (supporting endpoints without /api prefix)
 Route::match(['get', 'post'], '/telegram/webhook', [\App\Http\Controllers\Auth\TelegramAuthController::class, 'handleWebhook']);
 Route::match(['get', 'post'], '/telegram-webhook', [\App\Http\Controllers\Auth\TelegramAuthController::class, 'handleWebhook']);
 Route::match(['get', 'post'], '/webhook/telegram', [\App\Http\Controllers\Auth\TelegramAuthController::class, 'handleWebhook']);
+
+
+

@@ -265,12 +265,24 @@ class LearningController extends Controller
 
     public function content(Request $request)
     {
-        $tab = $request->query('tab', 'videos');
-        $payload = $this->buildEnrolledContentPayload($request->user());
+        $contentApi = app(StudentContentApiController::class);
+        $initialPayload = $contentApi->buildPayload(
+            $request->user(),
+            (string) $request->query('course', ''),
+            (string) $request->query('type', 'all'),
+            (string) $request->query('q', ''),
+            (string) $request->query('sort', 'newest')
+        );
 
-        return Inertia::render('Student/LearningContent/Index', array_merge($payload, [
-            'activeTab' => $tab,
-        ]));
+        return Inertia::render('Student/LearningContent/Index', [
+            'initialPayload' => $initialPayload,
+            'initialFilters' => [
+                'course' => (string) $request->query('course', ''),
+                'type'   => (string) $request->query('type', 'all'),
+                'q'      => (string) $request->query('q', ''),
+                'sort'   => (string) $request->query('sort', 'newest'),
+            ],
+        ]);
     }
 
     public function videos(Request $request)
