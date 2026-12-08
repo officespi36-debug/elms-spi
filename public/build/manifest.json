@@ -25,8 +25,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_AchievementsBadges-8ZSbWTH2.js": {
-    "file": "assets/AchievementsBadges-8ZSbWTH2.js",
+  "_AchievementsBadges-Ddg-EctR.js": {
+    "file": "assets/AchievementsBadges-Ddg-EctR.js",
     "name": "AchievementsBadges",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -34,7 +34,7 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/AchievementsBadges-Do-6DldG.css"
@@ -53,15 +53,15 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_AdminLayout-CrwzQU7y.js": {
-    "file": "assets/AdminLayout-CrwzQU7y.js",
+  "_AdminLayout-ClQNeGVx.js": {
+    "file": "assets/AdminLayout-ClQNeGVx.js",
     "name": "AdminLayout",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
-      "_ProfileAccountDropdown-DxXxQll0.js"
+      "_GlobalToast-DWLOOpBW.js",
+      "_ProfileAccountDropdown-BAfKAlfH.js"
     ],
     "css": [
       "assets/AdminLayout-DsYq_V_I.css"
@@ -71,14 +71,14 @@
     "file": "assets/AdminLayout-DsYq_V_I.css",
     "src": "_AdminLayout-DsYq_V_I.css"
   },
-  "_AiAlerts-DwX5kCTE.js": {
-    "file": "assets/AiAlerts-DwX5kCTE.js",
+  "_AiAlerts-CJwbJg7z.js": {
+    "file": "assets/AiAlerts-CJwbJg7z.js",
     "name": "AiAlerts",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_AiConfiguration-sh2gA2Bv.js": {
@@ -142,25 +142,25 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Announcements-WeezpCCC.js": {
-    "file": "assets/Announcements-WeezpCCC.js",
+  "_Announcements-CJjNPBTL.js": {
+    "file": "assets/Announcements-CJjNPBTL.js",
     "name": "Announcements",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_AskQuestion-CiZmP65T.js": {
-    "file": "assets/AskQuestion-CiZmP65T.js",
+  "_AskQuestion-D8w74494.js": {
+    "file": "assets/AskQuestion-D8w74494.js",
     "name": "AskQuestion",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_AssetTypeBadge-7EU2eTKz.js": {
@@ -171,14 +171,14 @@
       "_vendor-ui-BSlL5PLM.js"
     ]
   },
-  "_AssignmentDue-B10y7V1x.js": {
-    "file": "assets/AssignmentDue-B10y7V1x.js",
+  "_AssignmentDue-BTFN0fDY.js": {
+    "file": "assets/AssignmentDue-BTFN0fDY.js",
     "name": "AssignmentDue",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_AssignmentTab-D-0nt_ME.js": {
@@ -199,12 +199,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Assignments-DvsFcOQv.css": {
-    "file": "assets/Assignments-DvsFcOQv.css",
-    "src": "_Assignments-DvsFcOQv.css"
-  },
-  "_Assignments-DzbCFvqV.js": {
-    "file": "assets/Assignments-DzbCFvqV.js",
+  "_Assignments-Dh3XgYPS.js": {
+    "file": "assets/Assignments-Dh3XgYPS.js",
     "name": "Assignments",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -212,11 +208,15 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Assignments-DvsFcOQv.css"
     ]
+  },
+  "_Assignments-DvsFcOQv.css": {
+    "file": "assets/Assignments-DvsFcOQv.css",
+    "src": "_Assignments-DvsFcOQv.css"
   },
   "_AtRiskStudents-BuZi4vCt.js": {
     "file": "assets/AtRiskStudents-BuZi4vCt.js",
@@ -243,8 +243,8 @@
       "_vendor-ui-BSlL5PLM.js"
     ]
   },
-  "_AuthModuleHeader-CiI3s6yH.js": {
-    "file": "assets/AuthModuleHeader-CiI3s6yH.js",
+  "_AuthModuleHeader-D6Jj1mgu.js": {
+    "file": "assets/AuthModuleHeader-D6Jj1mgu.js",
     "name": "AuthModuleHeader",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
@@ -274,13 +274,13 @@
       "_vendor-ui-BSlL5PLM.js"
     ]
   },
-  "_BrowseCatalog-BpWZWVeM.js": {
-    "file": "assets/BrowseCatalog-BpWZWVeM.js",
+  "_BrowseCatalog-DKLohntw.js": {
+    "file": "assets/BrowseCatalog-DKLohntw.js",
     "name": "BrowseCatalog",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
-      "_Index-DtxiaYOe.js"
+      "_Index-BFwBnTyb.js"
     ]
   },
   "_CodingAssessmentTab-wsSdCIQJ.js": {
@@ -292,15 +292,15 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_CompletedCourses-DBxNBrvB.js": {
-    "file": "assets/CompletedCourses-DBxNBrvB.js",
+  "_CompletedCourses-BxjOhrku.js": {
+    "file": "assets/CompletedCourses-BxjOhrku.js",
     "name": "CompletedCourses",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_Completion-DIr5f-by.js": {
@@ -340,28 +340,28 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_CourseDiscussions-CrK8ThGq.js": {
-    "file": "assets/CourseDiscussions-CrK8ThGq.js",
+  "_CourseDiscussions-IsBroQpg.js": {
+    "file": "assets/CourseDiscussions-IsBroQpg.js",
     "name": "CourseDiscussions",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_CourseFaq-ClPxzxdT.js": {
-    "file": "assets/CourseFaq-ClPxzxdT.js",
+  "_CourseFaq-_Gx_oVbr.js": {
+    "file": "assets/CourseFaq-_Gx_oVbr.js",
     "name": "CourseFaq",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_CourseModuleHeader-Blbksg-P.js": {
-    "file": "assets/CourseModuleHeader-Blbksg-P.js",
+  "_CourseModuleHeader-CP8vfJDV.js": {
+    "file": "assets/CourseModuleHeader-CP8vfJDV.js",
     "name": "CourseModuleHeader",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
@@ -396,8 +396,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_CurrentCourse-DT0p_x7H.js": {
-    "file": "assets/CurrentCourse-DT0p_x7H.js",
+  "_CurrentCourse-CuO1PxKQ.js": {
+    "file": "assets/CurrentCourse-CuO1PxKQ.js",
     "name": "CurrentCourse",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -406,7 +406,7 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/CurrentCourse-DasumEmZ.css"
@@ -443,12 +443,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_DownloadShare-CTg7xyO0.css": {
-    "file": "assets/DownloadShare-CTg7xyO0.css",
-    "src": "_DownloadShare-CTg7xyO0.css"
-  },
-  "_DownloadShare-FB-dt81K.js": {
-    "file": "assets/DownloadShare-FB-dt81K.js",
+  "_DownloadShare-BtiL3xng.js": {
+    "file": "assets/DownloadShare-BtiL3xng.js",
     "name": "DownloadShare",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -456,11 +452,15 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/DownloadShare-CTg7xyO0.css"
     ]
+  },
+  "_DownloadShare-CTg7xyO0.css": {
+    "file": "assets/DownloadShare-CTg7xyO0.css",
+    "src": "_DownloadShare-CTg7xyO0.css"
   },
   "_EmailSmtp-CLMXbPqz.js": {
     "file": "assets/EmailSmtp-CLMXbPqz.js",
@@ -471,8 +471,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_EnrolledCourses-b4W7n807.js": {
-    "file": "assets/EnrolledCourses-b4W7n807.js",
+  "_EnrolledCourses-BZuxW9Aw.js": {
+    "file": "assets/EnrolledCourses-BZuxW9Aw.js",
     "name": "EnrolledCourses",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -480,7 +480,7 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/EnrolledCourses-eoEpxLPV.css"
@@ -525,8 +525,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_GlobalToast-DM79dio_.js": {
-    "file": "assets/GlobalToast-DM79dio_.js",
+  "_GlobalToast-DWLOOpBW.js": {
+    "file": "assets/GlobalToast-DWLOOpBW.js",
     "name": "GlobalToast",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
@@ -546,29 +546,33 @@
     "file": "assets/History-BTEgFMJu.css",
     "src": "_History-BTEgFMJu.css"
   },
-  "_History-CBw4mtmj.js": {
-    "file": "assets/History-CBw4mtmj.js",
+  "_History-CxQjV8cg.js": {
+    "file": "assets/History-CxQjV8cg.js",
     "name": "History",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/History-BTEgFMJu.css"
     ]
   },
-  "_Index-3hpSsvvM.js": {
-    "file": "assets/Index-3hpSsvvM.js",
+  "_Index-6IWuvprn.css": {
+    "file": "assets/Index-6IWuvprn.css",
+    "src": "_Index-6IWuvprn.css"
+  },
+  "_Index-BDR4boqB.js": {
+    "file": "assets/Index-BDR4boqB.js",
     "name": "Index",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AbaTransactions-DCULyyrJ.js",
       "_CoursePricing-C3fmF5gv.js",
       "_PaymentDashboard-Cvy-bpnD.js",
@@ -590,29 +594,8 @@
       "assets/Index-BjvKp5N-.css"
     ]
   },
-  "_Index-6IWuvprn.css": {
-    "file": "assets/Index-6IWuvprn.css",
-    "src": "_Index-6IWuvprn.css"
-  },
-  "_Index-BjvKp5N-.css": {
-    "file": "assets/Index-BjvKp5N-.css",
-    "src": "_Index-BjvKp5N-.css"
-  },
-  "_Index-DVB_9QIp.js": {
-    "file": "assets/Index-DVB_9QIp.js",
-    "name": "Index",
-    "imports": [
-      "_rolldown-runtime-b3L32Ng1.js",
-      "_vendor-ui-BSlL5PLM.js",
-      "_EnrolledCourses-b4W7n807.js",
-      "_CurrentCourse-DT0p_x7H.js",
-      "_CompletedCourses-DBxNBrvB.js",
-      "_BrowseCatalog-BpWZWVeM.js",
-      "_Wishlist-BjSOAzfB.js"
-    ]
-  },
-  "_Index-DtxiaYOe.js": {
-    "file": "assets/Index-DtxiaYOe.js",
+  "_Index-BFwBnTyb.js": {
+    "file": "assets/Index-BFwBnTyb.js",
     "name": "Index",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -620,20 +603,24 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Index-6IWuvprn.css"
     ]
   },
-  "_Index-tTmK9m9w.js": {
-    "file": "assets/Index-tTmK9m9w.js",
+  "_Index-BjvKp5N-.css": {
+    "file": "assets/Index-BjvKp5N-.css",
+    "src": "_Index-BjvKp5N-.css"
+  },
+  "_Index-CFpJMFLR.js": {
+    "file": "assets/Index-CFpJMFLR.js",
     "name": "Index",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_ContentLibrary-BgEvI0ob.js",
       "_ModulesChapters-B6kQGc37.js",
       "_OfflineContent-CY4eUvTD.js"
@@ -648,6 +635,19 @@
       "resources/js/Pages/Admin/ContentDeliveryModule/ModuleChapterModal.vue",
       "resources/js/Pages/Admin/ContentDeliveryModule/OfflinePackageModal.vue",
       "resources/js/Pages/Admin/ContentDeliveryModule/LessonPreviewEditorModal.vue"
+    ]
+  },
+  "_Index-CaAY7bRF.js": {
+    "file": "assets/Index-CaAY7bRF.js",
+    "name": "Index",
+    "imports": [
+      "_rolldown-runtime-b3L32Ng1.js",
+      "_vendor-ui-BSlL5PLM.js",
+      "_EnrolledCourses-BZuxW9Aw.js",
+      "_CurrentCourse-CuO1PxKQ.js",
+      "_CompletedCourses-BxjOhrku.js",
+      "_BrowseCatalog-DKLohntw.js",
+      "_Wishlist-CwF8BbNr.js"
     ]
   },
   "_InterventionModal-Djvu24N9.js": {
@@ -694,9 +694,9 @@
       "_vendor-ui-BSlL5PLM.js"
     ]
   },
-  "_LearningTime-C6rztFq5.css": {
-    "file": "assets/LearningTime-C6rztFq5.css",
-    "src": "_LearningTime-C6rztFq5.css"
+  "_LearningTime-CFA05Jcm.css": {
+    "file": "assets/LearningTime-CFA05Jcm.css",
+    "src": "_LearningTime-CFA05Jcm.css"
   },
   "_LearningTime-D6HNkoNu.js": {
     "file": "assets/LearningTime-D6HNkoNu.js",
@@ -707,8 +707,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_LearningTime-jQhf0tmQ.js": {
-    "file": "assets/LearningTime-jQhf0tmQ.js",
+  "_LearningTime-MP6onM20.js": {
+    "file": "assets/LearningTime-MP6onM20.js",
     "name": "LearningTime",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -716,10 +716,10 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
-      "assets/LearningTime-C6rztFq5.css"
+      "assets/LearningTime-CFA05Jcm.css"
     ]
   },
   "_LiveClassLobbyModal-BivfQM2i.js": {
@@ -731,13 +731,13 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_LiveClassSchedule-Czu9SCxg.js": {
-    "file": "assets/LiveClassSchedule-Czu9SCxg.js",
+  "_LiveClassSchedule-BXARwfCD.js": {
+    "file": "assets/LiveClassSchedule-BXARwfCD.js",
     "name": "LiveClassSchedule",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_ModuleCompletion-CdGyQhRV.js": {
@@ -787,8 +787,8 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_MyCertificates-Btmvf6Hk.js": {
-    "file": "assets/MyCertificates-Btmvf6Hk.js",
+  "_MyCertificates-DVxo9ClY.js": {
+    "file": "assets/MyCertificates-DVxo9ClY.js",
     "name": "MyCertificates",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -796,7 +796,7 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/MyCertificates-Du10oL3q.css"
@@ -806,34 +806,34 @@
     "file": "assets/MyCertificates-Du10oL3q.css",
     "src": "_MyCertificates-Du10oL3q.css"
   },
-  "_MyPayments-IbxsfLFs.js": {
-    "file": "assets/MyPayments-IbxsfLFs.js",
+  "_MyPayments-CY-6usj6.js": {
+    "file": "assets/MyPayments-CY-6usj6.js",
     "name": "MyPayments",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_MyQuestions-KJVy79Hk.js": {
-    "file": "assets/MyQuestions-KJVy79Hk.js",
+  "_MyQuestions-oBPWcS1J.js": {
+    "file": "assets/MyQuestions-oBPWcS1J.js",
     "name": "MyQuestions",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_NextModule-D8_Cz-ld.js": {
-    "file": "assets/NextModule-D8_Cz-ld.js",
+  "_NextModule-Da07Bdgj.js": {
+    "file": "assets/NextModule-Da07Bdgj.js",
     "name": "NextModule",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_Notes-DjzWb_I4.js": {
@@ -845,14 +845,14 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_NotesDownloads-t4nMXu-R.js": {
-    "file": "assets/NotesDownloads-t4nMXu-R.js",
+  "_NotesDownloads-CEW5Qn3j.js": {
+    "file": "assets/NotesDownloads-CEW5Qn3j.js",
     "name": "NotesDownloads",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_OfflineContent-CY4eUvTD.js": {
@@ -873,25 +873,25 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Overview-DXAPn92z.js": {
-    "file": "assets/Overview-DXAPn92z.js",
+  "_Overview-DuSl2Kuu.js": {
+    "file": "assets/Overview-DuSl2Kuu.js",
     "name": "Overview",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_PaymentAlerts-BEjdp5xd.js": {
-    "file": "assets/PaymentAlerts-BEjdp5xd.js",
+  "_PaymentAlerts-_3XNo8Px.js": {
+    "file": "assets/PaymentAlerts-_3XNo8Px.js",
     "name": "PaymentAlerts",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_PaymentDashboard-Cvy-bpnD.js": {
@@ -903,6 +903,16 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
+  "_PaymentHistory-1ap6tfbB.js": {
+    "file": "assets/PaymentHistory-1ap6tfbB.js",
+    "name": "PaymentHistory",
+    "imports": [
+      "_rolldown-runtime-b3L32Ng1.js",
+      "_vendor-ui-BSlL5PLM.js",
+      "_vendor-vue-B1qm-FMd.js",
+      "_StudentLayout-D8BCDZIj.js"
+    ]
+  },
   "_PaymentHistory-CB0irxoK.js": {
     "file": "assets/PaymentHistory-CB0irxoK.js",
     "name": "PaymentHistory",
@@ -910,16 +920,6 @@
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js"
-    ]
-  },
-  "_PaymentHistory-NKFB9LhZ.js": {
-    "file": "assets/PaymentHistory-NKFB9LhZ.js",
-    "name": "PaymentHistory",
-    "imports": [
-      "_rolldown-runtime-b3L32Ng1.js",
-      "_vendor-ui-BSlL5PLM.js",
-      "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
     ]
   },
   "_Pdfs-BgwkshlV.js": {
@@ -931,41 +931,31 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Pdfs-BxoP2g1F.js": {
-    "file": "assets/Pdfs-BxoP2g1F.js",
+  "_Pdfs-DK1Gpikw.css": {
+    "file": "assets/Pdfs-DK1Gpikw.css",
+    "src": "_Pdfs-DK1Gpikw.css"
+  },
+  "_Pdfs-v4bI0e_-.js": {
+    "file": "assets/Pdfs-v4bI0e_-.js",
     "name": "Pdfs",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Pdfs-DK1Gpikw.css"
     ]
   },
-  "_Pdfs-DK1Gpikw.css": {
-    "file": "assets/Pdfs-DK1Gpikw.css",
-    "src": "_Pdfs-DK1Gpikw.css"
-  },
-  "_PendingPayments-BKV7d-GE.js": {
-    "file": "assets/PendingPayments-BKV7d-GE.js",
+  "_PendingPayments-GRIRSJ54.js": {
+    "file": "assets/PendingPayments-GRIRSJ54.js",
     "name": "PendingPayments",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
-    ]
-  },
-  "_PostTest-BwUIaFTG.js": {
-    "file": "assets/PostTest-BwUIaFTG.js",
-    "name": "PostTest",
-    "imports": [
-      "_rolldown-runtime-b3L32Ng1.js",
-      "_vendor-ui-BSlL5PLM.js",
-      "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_PostTest-CHHp07NU.js": {
@@ -977,15 +967,25 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Practice-BnCKUcGl.js": {
-    "file": "assets/Practice-BnCKUcGl.js",
+  "_PostTest-xj8DEj0A.js": {
+    "file": "assets/PostTest-xj8DEj0A.js",
+    "name": "PostTest",
+    "imports": [
+      "_rolldown-runtime-b3L32Ng1.js",
+      "_vendor-ui-BSlL5PLM.js",
+      "_vendor-vue-B1qm-FMd.js",
+      "_StudentLayout-D8BCDZIj.js"
+    ]
+  },
+  "_Practice-ARKD2bnM.js": {
+    "file": "assets/Practice-ARKD2bnM.js",
     "name": "Practice",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Practice-DBZF9SsR.css"
@@ -1022,28 +1022,24 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_PreTest-Bo6AHla4.js": {
-    "file": "assets/PreTest-Bo6AHla4.js",
+  "_PreTest-C-sFLNml.js": {
+    "file": "assets/PreTest-C-sFLNml.js",
     "name": "PreTest",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_ProfileAccountDropdown-CZxf-r6V.css": {
-    "file": "assets/ProfileAccountDropdown-CZxf-r6V.css",
-    "src": "_ProfileAccountDropdown-CZxf-r6V.css"
-  },
-  "_ProfileAccountDropdown-DxXxQll0.js": {
-    "file": "assets/ProfileAccountDropdown-DxXxQll0.js",
+  "_ProfileAccountDropdown-BAfKAlfH.js": {
+    "file": "assets/ProfileAccountDropdown-BAfKAlfH.js",
     "name": "ProfileAccountDropdown",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js"
     ],
     "dynamicImports": [
@@ -1052,6 +1048,10 @@
     "css": [
       "assets/ProfileAccountDropdown-CZxf-r6V.css"
     ]
+  },
+  "_ProfileAccountDropdown-CZxf-r6V.css": {
+    "file": "assets/ProfileAccountDropdown-CZxf-r6V.css",
+    "src": "_ProfileAccountDropdown-CZxf-r6V.css"
   },
   "_Progress-DBL_CNjt.js": {
     "file": "assets/Progress-DBL_CNjt.js",
@@ -1158,13 +1158,13 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_ReceiptsInvoices-RR5rYeCv.js": {
-    "file": "assets/ReceiptsInvoices-RR5rYeCv.js",
+  "_ReceiptsInvoices-B4-NBGWJ.js": {
+    "file": "assets/ReceiptsInvoices-B4-NBGWJ.js",
     "name": "ReceiptsInvoices",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_RecommendationLogs-Yq_1gLso.js": {
@@ -1176,15 +1176,15 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_RecommendedLesson-XfpTfIFl.js": {
-    "file": "assets/RecommendedLesson-XfpTfIFl.js",
+  "_RecommendedLesson-D-mmXbaC.js": {
+    "file": "assets/RecommendedLesson-D-mmXbaC.js",
     "name": "RecommendedLesson",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_RedisQueue-6fFXjdd3.js": {
@@ -1244,14 +1244,14 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_ReviewLesson-BSyylJa4.js": {
-    "file": "assets/ReviewLesson-BSyylJa4.js",
+  "_ReviewLesson-DWgVVSD5.js": {
+    "file": "assets/ReviewLesson-DWgVVSD5.js",
     "name": "ReviewLesson",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_S3Storage-aADclObG.js": {
@@ -1281,23 +1281,23 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Scores-BxQAhRsK.js": {
-    "file": "assets/Scores-BxQAhRsK.js",
+  "_Scores-CI9qZ8Ap.css": {
+    "file": "assets/Scores-CI9qZ8Ap.css",
+    "src": "_Scores-CI9qZ8Ap.css"
+  },
+  "_Scores-CQ-7apAi.js": {
+    "file": "assets/Scores-CQ-7apAi.js",
     "name": "Scores",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Scores-CI9qZ8Ap.css"
     ]
-  },
-  "_Scores-CI9qZ8Ap.css": {
-    "file": "assets/Scores-CI9qZ8Ap.css",
-    "src": "_Scores-CI9qZ8Ap.css"
   },
   "_Slides-Ccl9oGUF.js": {
     "file": "assets/Slides-Ccl9oGUF.js",
@@ -1312,14 +1312,14 @@
     "file": "assets/Slides-We_HNujv.css",
     "src": "_Slides-We_HNujv.css"
   },
-  "_Slides-fWw5NvXQ.js": {
-    "file": "assets/Slides-fWw5NvXQ.js",
+  "_Slides-WnGf8SbF.js": {
+    "file": "assets/Slides-WnGf8SbF.js",
     "name": "Slides",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Slides-We_HNujv.css"
@@ -1363,16 +1363,16 @@
     "file": "assets/StudentLayout-CO-ByKyq.css",
     "src": "_StudentLayout-CO-ByKyq.css"
   },
-  "_StudentLayout-Ji-D85MO.js": {
-    "file": "assets/StudentLayout-Ji-D85MO.js",
+  "_StudentLayout-D8BCDZIj.js": {
+    "file": "assets/StudentLayout-D8BCDZIj.js",
     "name": "StudentLayout",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_ProfileAccountDropdown-DxXxQll0.js"
+      "_ProfileAccountDropdown-BAfKAlfH.js"
     ],
     "css": [
       "assets/StudentLayout-CO-ByKyq.css"
@@ -1430,14 +1430,14 @@
       "_vendor-ui-BSlL5PLM.js"
     ]
   },
-  "_SupportTicket-DSvQRPDm.js": {
-    "file": "assets/SupportTicket-DSvQRPDm.js",
+  "_SupportTicket-BjdxbK3_.js": {
+    "file": "assets/SupportTicket-BjdxbK3_.js",
     "name": "SupportTicket",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_SystemLogs-gjcGr3hY.js": {
@@ -1467,30 +1467,30 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_TeacherFeedback-D1JdAF92.js": {
-    "file": "assets/TeacherFeedback-D1JdAF92.js",
+  "_TeacherFeedback-Ddl42zRQ.js": {
+    "file": "assets/TeacherFeedback-Ddl42zRQ.js",
     "name": "TeacherFeedback",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "_TeacherLayout-AnDPNZzu.css": {
     "file": "assets/TeacherLayout-AnDPNZzu.css",
     "src": "_TeacherLayout-AnDPNZzu.css"
   },
-  "_TeacherLayout-Yos6BhY-.js": {
-    "file": "assets/TeacherLayout-Yos6BhY-.js",
+  "_TeacherLayout-K0gHXvyF.js": {
+    "file": "assets/TeacherLayout-K0gHXvyF.js",
     "name": "TeacherLayout",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_ProfileAccountDropdown-DxXxQll0.js"
+      "_ProfileAccountDropdown-BAfKAlfH.js"
     ],
     "css": [
       "assets/TeacherLayout-AnDPNZzu.css"
@@ -1513,27 +1513,27 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_UpcomingQuiz-BpABI2tL.js": {
-    "file": "assets/UpcomingQuiz-BpABI2tL.js",
+  "_UpcomingQuiz-C9YEZ3b0.js": {
+    "file": "assets/UpcomingQuiz-C9YEZ3b0.js",
     "name": "UpcomingQuiz",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_UrlResources-BJ2TPLPk.js": {
-    "file": "assets/UrlResources-BJ2TPLPk.js",
+  "_UrlResources-BU-qSamA.js": {
+    "file": "assets/UrlResources-BU-qSamA.js",
     "name": "UrlResources",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_UserModuleHeader-li_JLXW5.js": {
-    "file": "assets/UserModuleHeader-li_JLXW5.js",
+  "_UserModuleHeader-B3_SH_hp.js": {
+    "file": "assets/UserModuleHeader-B3_SH_hp.js",
     "name": "UserModuleHeader",
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
@@ -1541,14 +1541,14 @@
       "resources/js/app.ts"
     ]
   },
-  "_VerifyCertificate--4ySRy-p.js": {
-    "file": "assets/VerifyCertificate--4ySRy-p.js",
+  "_VerifyCertificate-C4BidaEn.js": {
+    "file": "assets/VerifyCertificate-C4BidaEn.js",
     "name": "VerifyCertificate",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/VerifyCertificate-CUUCW3S7.css"
@@ -1576,29 +1576,29 @@
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
-  "_Videos-CJiTZfnK.js": {
-    "file": "assets/Videos-CJiTZfnK.js",
+  "_Videos-D3l-Hl2P.js": {
+    "file": "assets/Videos-D3l-Hl2P.js",
     "name": "Videos",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_WeakTopics-DC1u1dkW.js": {
-    "file": "assets/WeakTopics-DC1u1dkW.js",
+  "_WeakTopics-3eCzd3Vw.js": {
+    "file": "assets/WeakTopics-3eCzd3Vw.js",
     "name": "WeakTopics",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
-  "_WeeklyProgress-CTK0B4zM.js": {
-    "file": "assets/WeeklyProgress-CTK0B4zM.js",
+  "_WeeklyProgress-BgpEyr8k.js": {
+    "file": "assets/WeeklyProgress-BgpEyr8k.js",
     "name": "WeeklyProgress",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
@@ -1606,7 +1606,7 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/WeeklyProgress-CcidB3nB.css"
@@ -1632,15 +1632,15 @@
       "_vendor-ui-BSlL5PLM.js"
     ]
   },
-  "_Wishlist-BjSOAzfB.js": {
-    "file": "assets/Wishlist-BjSOAzfB.js",
+  "_Wishlist-CwF8BbNr.js": {
+    "file": "assets/Wishlist-CwF8BbNr.js",
     "name": "Wishlist",
     "imports": [
       "_rolldown-runtime-b3L32Ng1.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "__plugin-vue_export-helper-K9rsuiWd.js": {
@@ -1839,7 +1839,7 @@
     "src": "node_modules/primeicons/fonts/primeicons.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-dVACYdmH.css",
+    "file": "assets/app-BTwIq5_H.css",
     "name": "app",
     "names": [
       "app.css"
@@ -1848,118 +1848,118 @@
     "isEntry": true
   },
   "resources/js/Pages/Admin/AI/Rules.vue": {
-    "file": "assets/Rules--dA3nhpW.js",
+    "file": "assets/Rules-BT-M2wNv.js",
     "name": "Rules",
     "src": "resources/js/Pages/Admin/AI/Rules.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Academic/DepartmentIndex.vue": {
-    "file": "assets/DepartmentIndex-B36cXAN4.js",
+    "file": "assets/DepartmentIndex-CBnFu5uh.js",
     "name": "DepartmentIndex",
     "src": "resources/js/Pages/Admin/Academic/DepartmentIndex.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Academic/FacultyIndex.vue": {
-    "file": "assets/FacultyIndex-nVJUiWKh.js",
+    "file": "assets/FacultyIndex-DmV6KJCk.js",
     "name": "FacultyIndex",
     "src": "resources/js/Pages/Admin/Academic/FacultyIndex.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Academic/MajorIndex.vue": {
-    "file": "assets/MajorIndex-BXQVCeeh.js",
+    "file": "assets/MajorIndex-SePZY_B4.js",
     "name": "MajorIndex",
     "src": "resources/js/Pages/Admin/Academic/MajorIndex.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/AcademicStructureModule/AcademicYears.vue": {
-    "file": "assets/AcademicYears-wDoCkkxv.js",
+    "file": "assets/AcademicYears-BpsoyNDN.js",
     "name": "AcademicYears",
     "src": "resources/js/Pages/Admin/AcademicStructureModule/AcademicYears.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicModuleHeader-wNRWqq-n.js"
     ]
   },
   "resources/js/Pages/Admin/AcademicStructureModule/Departments.vue": {
-    "file": "assets/Departments-BGvgFZfV.js",
+    "file": "assets/Departments-Dikz1kDG.js",
     "name": "Departments",
     "src": "resources/js/Pages/Admin/AcademicStructureModule/Departments.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicModuleHeader-wNRWqq-n.js"
     ]
   },
   "resources/js/Pages/Admin/AcademicStructureModule/Faculties.vue": {
-    "file": "assets/Faculties-D3Q_NBcr.js",
+    "file": "assets/Faculties-BM_ZllIn.js",
     "name": "Faculties",
     "src": "resources/js/Pages/Admin/AcademicStructureModule/Faculties.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicModuleHeader-wNRWqq-n.js"
     ]
   },
   "resources/js/Pages/Admin/AcademicStructureModule/Majors.vue": {
-    "file": "assets/Majors-CIRr465o.js",
+    "file": "assets/Majors-C5b2mAI6.js",
     "name": "Majors",
     "src": "resources/js/Pages/Admin/AcademicStructureModule/Majors.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicModuleHeader-wNRWqq-n.js"
     ]
   },
   "resources/js/Pages/Admin/AcademicStructureModule/Semesters.vue": {
-    "file": "assets/Semesters-BVHQd_Ox.js",
+    "file": "assets/Semesters-joQWEIiK.js",
     "name": "Semesters",
     "src": "resources/js/Pages/Admin/AcademicStructureModule/Semesters.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicModuleHeader-wNRWqq-n.js"
     ]
   },
   "resources/js/Pages/Admin/AiRecommendationModule/Index.vue": {
-    "file": "assets/Index-tHGmg6KZ.js",
+    "file": "assets/Index-DLUSJNVy.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/AiRecommendationModule/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AiConfiguration-sh2gA2Bv.js",
       "_AiRules-DkDrAgBl.js",
       "_AtRiskStudents-BuZi4vCt.js",
@@ -2069,7 +2069,7 @@
     ]
   },
   "resources/js/Pages/Admin/AiRules/Index.vue": {
-    "file": "assets/Index-Curybigk.js",
+    "file": "assets/Index-PRfvaGRy.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/AiRules/Index.vue",
     "isDynamicEntry": true,
@@ -2078,7 +2078,7 @@
       "_vendor-DtS-JzhD.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/AnalyticsModule/ExportReports.vue": {
@@ -2092,13 +2092,13 @@
     ]
   },
   "resources/js/Pages/Admin/AnalyticsModule/Index.vue": {
-    "file": "assets/Index-DuS40SCu.js",
+    "file": "assets/Index-BY2ud3Lv.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/AnalyticsModule/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_CourseAnalytics-BhywhnpT.js",
       "_StudentAnalytics-ZRHDZKHf.js",
       "_TeacherAnalytics-CL4wwD3w.js",
@@ -2127,7 +2127,7 @@
     ]
   },
   "resources/js/Pages/Admin/AuthLogs/Index.vue": {
-    "file": "assets/Index-BjoVo8n3.js",
+    "file": "assets/Index-B1S3JcsI.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/AuthLogs/Index.vue",
     "isDynamicEntry": true,
@@ -2136,11 +2136,11 @@
       "_vendor-DtS-JzhD.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/ActiveSessions.vue": {
-    "file": "assets/ActiveSessions-CwB2yMJe.js",
+    "file": "assets/ActiveSessions-CwnXLq0c.js",
     "name": "ActiveSessions",
     "src": "resources/js/Pages/Admin/AuthenticationModule/ActiveSessions.vue",
     "isDynamicEntry": true,
@@ -2150,12 +2150,12 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/CyberSecurity.vue": {
-    "file": "assets/CyberSecurity-rnsr3dKx.js",
+    "file": "assets/CyberSecurity-BL8TBvY1.js",
     "name": "CyberSecurity",
     "src": "resources/js/Pages/Admin/AuthenticationModule/CyberSecurity.vue",
     "isDynamicEntry": true,
@@ -2163,12 +2163,12 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/FailedLoginAttempts.vue": {
-    "file": "assets/FailedLoginAttempts-D5he9kxD.js",
+    "file": "assets/FailedLoginAttempts-Cg_2Hu7S.js",
     "name": "FailedLoginAttempts",
     "src": "resources/js/Pages/Admin/AuthenticationModule/FailedLoginAttempts.vue",
     "isDynamicEntry": true,
@@ -2178,12 +2178,12 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/Index.vue": {
-    "file": "assets/Index-DEBAOuJW.js",
+    "file": "assets/Index-AFajF8kU.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/AuthenticationModule/Index.vue",
     "isDynamicEntry": true,
@@ -2191,15 +2191,15 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ],
     "dynamicImports": [
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/LoginHistory.vue": {
-    "file": "assets/LoginHistory-iprX06RS.js",
+    "file": "assets/LoginHistory-BaiQBv4i.js",
     "name": "LoginHistory",
     "src": "resources/js/Pages/Admin/AuthenticationModule/LoginHistory.vue",
     "isDynamicEntry": true,
@@ -2209,12 +2209,12 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/RolesPermissions.vue": {
-    "file": "assets/RolesPermissions-Bq6G3Pjt.js",
+    "file": "assets/RolesPermissions-BMjWSu3U.js",
     "name": "RolesPermissions",
     "src": "resources/js/Pages/Admin/AuthenticationModule/RolesPermissions.vue",
     "isDynamicEntry": true,
@@ -2222,12 +2222,12 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ]
   },
   "resources/js/Pages/Admin/AuthenticationModule/SecurityPolicies.vue": {
-    "file": "assets/SecurityPolicies-BIf7OLCb.js",
+    "file": "assets/SecurityPolicies-BFpowSEc.js",
     "name": "SecurityPolicies",
     "src": "resources/js/Pages/Admin/AuthenticationModule/SecurityPolicies.vue",
     "isDynamicEntry": true,
@@ -2235,45 +2235,45 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_AuthModuleHeader-CiI3s6yH.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_AuthModuleHeader-D6Jj1mgu.js"
     ]
   },
   "resources/js/Pages/Admin/Calendar/Index.vue": {
-    "file": "assets/Index-CfEr5cy5.js",
+    "file": "assets/Index-BF5eFugM.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Calendar/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/CertificateModule/CertificateVerification.vue": {
-    "file": "assets/CertificateVerification-BvFU-VK8.js",
+    "file": "assets/CertificateVerification-CvzjDlES.js",
     "name": "CertificateVerification",
     "src": "resources/js/Pages/Admin/CertificateModule/CertificateVerification.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/CertificateModule/IssueCertificate.vue": {
-    "file": "assets/IssueCertificate-B-wRnYEv.js",
+    "file": "assets/IssueCertificate-BDCnY3Kx.js",
     "name": "IssueCertificate",
     "src": "resources/js/Pages/Admin/CertificateModule/IssueCertificate.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/CertificateModule/IssuedCertificates.vue": {
-    "file": "assets/IssuedCertificates-DqA1Z9bz.js",
+    "file": "assets/IssuedCertificates-C6bDWQCm.js",
     "name": "IssuedCertificates",
     "src": "resources/js/Pages/Admin/CertificateModule/IssuedCertificates.vue",
     "isDynamicEntry": true,
@@ -2282,33 +2282,33 @@
       "_vendor-DtS-JzhD.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/CertificateModule/RevokedCertificates.vue": {
-    "file": "assets/RevokedCertificates-DFf5dCAi.js",
+    "file": "assets/RevokedCertificates-2zNio17C.js",
     "name": "RevokedCertificates",
     "src": "resources/js/Pages/Admin/CertificateModule/RevokedCertificates.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/CertificateModule/Templates.vue": {
-    "file": "assets/Templates-Cg_fSC6Z.js",
+    "file": "assets/Templates-Cj9qB0FT.js",
     "name": "Templates",
     "src": "resources/js/Pages/Admin/CertificateModule/Templates.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Certificates/Index.vue": {
-    "file": "assets/Index-Cg82vLZE.js",
+    "file": "assets/Index-DE5kYRBP.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Certificates/Index.vue",
     "isDynamicEntry": true,
@@ -2317,17 +2317,17 @@
       "_vendor-DtS-JzhD.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Content/Index.vue": {
-    "file": "assets/Index-CsVRwJKp.js",
+    "file": "assets/Index-F6d9cFLn.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Content/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_Index-tTmK9m9w.js"
+      "_Index-CFpJMFLR.js"
     ]
   },
   "resources/js/Pages/Admin/ContentDeliveryModule/LessonPreviewEditorModal.vue": {
@@ -2467,19 +2467,19 @@
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/AllCourses.vue": {
-    "file": "assets/AllCourses-C6iGb4Dr.js",
+    "file": "assets/AllCourses-ohikNqaS.js",
     "name": "AllCourses",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/AllCourses.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/CourseApproval.vue": {
-    "file": "assets/CourseApproval-C16S8HzQ.js",
+    "file": "assets/CourseApproval-DGuO3MEv.js",
     "name": "CourseApproval",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/CourseApproval.vue",
     "isDynamicEntry": true,
@@ -2487,95 +2487,95 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/FreeCourses.vue": {
-    "file": "assets/FreeCourses-DtmFz8WJ.js",
+    "file": "assets/FreeCourses-D8F92daU.js",
     "name": "FreeCourses",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/FreeCourses.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/PaidCourses.vue": {
-    "file": "assets/PaidCourses-uZbT2gwk.js",
+    "file": "assets/PaidCourses-BpUFVMWF.js",
     "name": "PaidCourses",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/PaidCourses.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/SelfStudyCourses.vue": {
-    "file": "assets/SelfStudyCourses-DtQU9t7o.js",
+    "file": "assets/SelfStudyCourses-CQtmwt9C.js",
     "name": "SelfStudyCourses",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/SelfStudyCourses.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/Subjects.vue": {
-    "file": "assets/Subjects-DxrxrQNM.js",
+    "file": "assets/Subjects-CrpAW2DV.js",
     "name": "Subjects",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/Subjects.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicModuleHeader-wNRWqq-n.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/TeacherAssignments.vue": {
-    "file": "assets/TeacherAssignments-xy-lRReX.js",
+    "file": "assets/TeacherAssignments-CMJ9tC7A.js",
     "name": "TeacherAssignments",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/TeacherAssignments.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/CourseSubjectModule/TeacherLedCourses.vue": {
-    "file": "assets/TeacherLedCourses-D2L7Dqz3.js",
+    "file": "assets/TeacherLedCourses-C8P-IdGp.js",
     "name": "TeacherLedCourses",
     "src": "resources/js/Pages/Admin/CourseSubjectModule/TeacherLedCourses.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/Courses/Index.vue": {
-    "file": "assets/Index-CFkIErdC.js",
+    "file": "assets/Index-DtzsBr4-.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Courses/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Dashboard.vue": {
-    "file": "assets/Dashboard-aqMHqQXc.js",
+    "file": "assets/Dashboard-Ct6_1Uik.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/Admin/Dashboard.vue",
     "isDynamicEntry": true,
@@ -2583,184 +2583,184 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ],
     "dynamicImports": [
       "_vendor-vue-B1qm-FMd.js"
     ]
   },
   "resources/js/Pages/Admin/DiscussionModule/Discussions.vue": {
-    "file": "assets/Discussions-nQ1dI12Y.js",
+    "file": "assets/Discussions-DLdwJbJP.js",
     "name": "Discussions",
     "src": "resources/js/Pages/Admin/DiscussionModule/Discussions.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/DiscussionModule/ReportedContent.vue": {
-    "file": "assets/ReportedContent-BQzNc4RI.js",
+    "file": "assets/ReportedContent-kR__J4Km.js",
     "name": "ReportedContent",
     "src": "resources/js/Pages/Admin/DiscussionModule/ReportedContent.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/DiscussionModule/StudentQuestions.vue": {
-    "file": "assets/StudentQuestions-jcaFB2rU.js",
+    "file": "assets/StudentQuestions-Di8vi8Zo.js",
     "name": "StudentQuestions",
     "src": "resources/js/Pages/Admin/DiscussionModule/StudentQuestions.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/DiscussionModule/SupportTickets.vue": {
-    "file": "assets/SupportTickets-C2VtzDpP.js",
+    "file": "assets/SupportTickets-CKCHpCtG.js",
     "name": "SupportTickets",
     "src": "resources/js/Pages/Admin/DiscussionModule/SupportTickets.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/EnrollmentModule/BulkEnrollment.vue": {
-    "file": "assets/BulkEnrollment-CvjOklqz.js",
+    "file": "assets/BulkEnrollment-CNEI5dHC.js",
     "name": "BulkEnrollment",
     "src": "resources/js/Pages/Admin/EnrollmentModule/BulkEnrollment.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_EnrollmentModuleHeader-Czk-DtIZ.js"
     ]
   },
   "resources/js/Pages/Admin/EnrollmentModule/CourseEnrollments.vue": {
-    "file": "assets/CourseEnrollments-DNPq-AAo.js",
+    "file": "assets/CourseEnrollments-Dpf9Y-5g.js",
     "name": "CourseEnrollments",
     "src": "resources/js/Pages/Admin/EnrollmentModule/CourseEnrollments.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_CourseModuleHeader-Blbksg-P.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_CourseModuleHeader-CP8vfJDV.js"
     ]
   },
   "resources/js/Pages/Admin/EnrollmentModule/EnrollmentHistory.vue": {
-    "file": "assets/EnrollmentHistory-CHTNi2Pu.js",
+    "file": "assets/EnrollmentHistory-CCn2569-.js",
     "name": "EnrollmentHistory",
     "src": "resources/js/Pages/Admin/EnrollmentModule/EnrollmentHistory.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_EnrollmentModuleHeader-Czk-DtIZ.js"
     ]
   },
   "resources/js/Pages/Admin/EnrollmentModule/MajorEnrollments.vue": {
-    "file": "assets/MajorEnrollments-S0ZlqBrw.js",
+    "file": "assets/MajorEnrollments-BPN9M4ue.js",
     "name": "MajorEnrollments",
     "src": "resources/js/Pages/Admin/EnrollmentModule/MajorEnrollments.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_EnrollmentModuleHeader-Czk-DtIZ.js"
     ]
   },
   "resources/js/Pages/Admin/EnrollmentModule/SingleEnrollment.vue": {
-    "file": "assets/SingleEnrollment-B9p1ecz9.js",
+    "file": "assets/SingleEnrollment-LoRucnzW.js",
     "name": "SingleEnrollment",
     "src": "resources/js/Pages/Admin/EnrollmentModule/SingleEnrollment.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_EnrollmentModuleHeader-Czk-DtIZ.js"
     ]
   },
   "resources/js/Pages/Admin/NotificationModule/Announcements.vue": {
-    "file": "assets/Announcements-DSFnCy1V.js",
+    "file": "assets/Announcements-BGBSqHRr.js",
     "name": "Announcements",
     "src": "resources/js/Pages/Admin/NotificationModule/Announcements.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/NotificationModule/EmailNotifications.vue": {
-    "file": "assets/EmailNotifications-C8QCJAPn.js",
+    "file": "assets/EmailNotifications-Cchxtgs5.js",
     "name": "EmailNotifications",
     "src": "resources/js/Pages/Admin/NotificationModule/EmailNotifications.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/NotificationModule/NotificationHistory.vue": {
-    "file": "assets/NotificationHistory-D8sCEBpk.js",
+    "file": "assets/NotificationHistory-CGCqrAIT.js",
     "name": "NotificationHistory",
     "src": "resources/js/Pages/Admin/NotificationModule/NotificationHistory.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/NotificationModule/Notifications.vue": {
-    "file": "assets/Notifications-CCk12ilT.js",
+    "file": "assets/Notifications-BEJc10ml.js",
     "name": "Notifications",
     "src": "resources/js/Pages/Admin/NotificationModule/Notifications.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/NotificationModule/PushNotifications.vue": {
-    "file": "assets/PushNotifications-BE-joh-C.js",
+    "file": "assets/PushNotifications-BiMs6SHn.js",
     "name": "PushNotifications",
     "src": "resources/js/Pages/Admin/NotificationModule/PushNotifications.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/NotificationModule/ScheduledNotifications.vue": {
-    "file": "assets/ScheduledNotifications-BoINUHdk.js",
+    "file": "assets/ScheduledNotifications-Drbxpgie.js",
     "name": "ScheduledNotifications",
     "src": "resources/js/Pages/Admin/NotificationModule/ScheduledNotifications.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Notifications/Index.vue": {
-    "file": "assets/Index-DXzuerDW.js",
+    "file": "assets/Index-CyZkjOkG.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Notifications/Index.vue",
     "isDynamicEntry": true,
@@ -2769,7 +2769,7 @@
       "_vendor-DtS-JzhD.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/PaymentABAModule/DiscountCodeModal.vue": {
@@ -2976,17 +2976,17 @@
     ]
   },
   "resources/js/Pages/Admin/Payments/Index.vue": {
-    "file": "assets/Index-oWRQO0VK.js",
+    "file": "assets/Index-B63ah5cX.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Payments/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_Index-3hpSsvvM.js"
+      "_Index-BDR4boqB.js"
     ]
   },
   "resources/js/Pages/Admin/Progress/Index.vue": {
-    "file": "assets/Index-DQlv_B9Y.js",
+    "file": "assets/Index-DYtrVjeA.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Progress/Index.vue",
     "isDynamicEntry": true,
@@ -2995,18 +2995,18 @@
       "_vendor-DtS-JzhD.js",
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/ProgressTrackingModule/Index.vue": {
-    "file": "assets/Index-CH9vH46T.js",
+    "file": "assets/Index-N6GZ4A0e.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/ProgressTrackingModule/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AtRiskStudents-Dz9IVMLK.js",
       "_CourseCompletion-wy_gqALt.js",
       "_StudentProgress-u_vux6CF.js",
@@ -3017,14 +3017,14 @@
     ]
   },
   "resources/js/Pages/Admin/Quizzes/Index.vue": {
-    "file": "assets/Index-gkJMl9uy.js",
+    "file": "assets/Index-BzjhDxqV.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Quizzes/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AllQuizzes-DUfo31-y.js",
       "_Assignments-BHO_1o56.js",
       "_QuestionBank-pf2xLzLx.js",
@@ -3091,14 +3091,14 @@
     ]
   },
   "resources/js/Pages/Admin/Reports/Index.vue": {
-    "file": "assets/Index-D8OOV-K9.js",
+    "file": "assets/Index-DMVS_W3z.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Reports/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Admin/Settings/AbaPayment.vue": {
@@ -3112,14 +3112,14 @@
     ]
   },
   "resources/js/Pages/Admin/Settings/Index.vue": {
-    "file": "assets/Index-BOh1KqL4.js",
+    "file": "assets/Index-B9bYBRIK.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Settings/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
+      "_AdminLayout-ClQNeGVx.js",
       "_AcademicSettings-AQG6IbPw.js",
       "_BackupRestore-Crcnv3JV.js",
       "_EmailSmtp-CLMXbPqz.js",
@@ -3143,43 +3143,43 @@
     ]
   },
   "resources/js/Pages/Admin/UserManagementModule/Administrators.vue": {
-    "file": "assets/Administrators-DmRE4Kpn.js",
+    "file": "assets/Administrators-Bw6kKock.js",
     "name": "Administrators",
     "src": "resources/js/Pages/Admin/UserManagementModule/Administrators.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_UserModuleHeader-li_JLXW5.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_UserModuleHeader-B3_SH_hp.js"
     ]
   },
   "resources/js/Pages/Admin/UserManagementModule/AllUsers.vue": {
-    "file": "assets/AllUsers-W9-vndBr.js",
+    "file": "assets/AllUsers-Bja6qCae.js",
     "name": "AllUsers",
     "src": "resources/js/Pages/Admin/UserManagementModule/AllUsers.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_UserModuleHeader-li_JLXW5.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_UserModuleHeader-B3_SH_hp.js"
     ]
   },
   "resources/js/Pages/Admin/UserManagementModule/ImportExport.vue": {
-    "file": "assets/ImportExport-CGajvfBX.js",
+    "file": "assets/ImportExport-Cy6l_rBC.js",
     "name": "ImportExport",
     "src": "resources/js/Pages/Admin/UserManagementModule/ImportExport.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_UserModuleHeader-li_JLXW5.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_UserModuleHeader-B3_SH_hp.js"
     ]
   },
   "resources/js/Pages/Admin/UserManagementModule/Students.vue": {
-    "file": "assets/Students-CQow3wHn.js",
+    "file": "assets/Students-BsV-MjvR.js",
     "name": "Students",
     "src": "resources/js/Pages/Admin/UserManagementModule/Students.vue",
     "isDynamicEntry": true,
@@ -3187,47 +3187,47 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_AdminLayout-CrwzQU7y.js",
-      "_UserModuleHeader-li_JLXW5.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_UserModuleHeader-B3_SH_hp.js"
     ]
   },
   "resources/js/Pages/Admin/UserManagementModule/SuspendedUsers.vue": {
-    "file": "assets/SuspendedUsers-wItrRvsm.js",
+    "file": "assets/SuspendedUsers-B6T9gABZ.js",
     "name": "SuspendedUsers",
     "src": "resources/js/Pages/Admin/UserManagementModule/SuspendedUsers.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_UserModuleHeader-li_JLXW5.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_UserModuleHeader-B3_SH_hp.js"
     ]
   },
   "resources/js/Pages/Admin/UserManagementModule/Teachers.vue": {
-    "file": "assets/Teachers-DPAuiM9O.js",
+    "file": "assets/Teachers-BSs7d8XW.js",
     "name": "Teachers",
     "src": "resources/js/Pages/Admin/UserManagementModule/Teachers.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js",
-      "_UserModuleHeader-li_JLXW5.js"
+      "_AdminLayout-ClQNeGVx.js",
+      "_UserModuleHeader-B3_SH_hp.js"
     ]
   },
   "resources/js/Pages/Admin/Users/Index.vue": {
-    "file": "assets/Index-BjkEuKVW.js",
+    "file": "assets/Index-3nd0wIeZ.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Users/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_AdminLayout-CrwzQU7y.js"
+      "_AdminLayout-ClQNeGVx.js"
     ]
   },
   "resources/js/Pages/Auth/ForgotPassword.vue": {
-    "file": "assets/ForgotPassword-C71t1SOQ.js",
+    "file": "assets/ForgotPassword-BXLFifwS.js",
     "name": "ForgotPassword",
     "src": "resources/js/Pages/Auth/ForgotPassword.vue",
     "isDynamicEntry": true,
@@ -3243,7 +3243,7 @@
     ]
   },
   "resources/js/Pages/Auth/Login.vue": {
-    "file": "assets/Login-yTTWpG7j.js",
+    "file": "assets/Login-8QWhXQ5C.js",
     "name": "Login",
     "src": "resources/js/Pages/Auth/Login.vue",
     "isDynamicEntry": true,
@@ -3253,7 +3253,7 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
       "_AuthAnimatedBackground-BgHvPD7O.js",
       "_AuthProcessLoader-DBau7vlK.js"
@@ -3263,7 +3263,7 @@
     ]
   },
   "resources/js/Pages/Auth/Register.vue": {
-    "file": "assets/Register-B-LFDmYQ.js",
+    "file": "assets/Register-BaYbUHLd.js",
     "name": "Register",
     "src": "resources/js/Pages/Auth/Register.vue",
     "isDynamicEntry": true,
@@ -3271,7 +3271,7 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
       "_AuthAnimatedBackground-BgHvPD7O.js",
       "_AuthProcessLoader-DBau7vlK.js"
@@ -3291,7 +3291,7 @@
     ]
   },
   "resources/js/Pages/Privacy.vue": {
-    "file": "assets/Privacy-nHIvcsJN.js",
+    "file": "assets/Privacy-DTHByMkH.js",
     "name": "Privacy",
     "src": "resources/js/Pages/Privacy.vue",
     "isDynamicEntry": true,
@@ -3303,20 +3303,20 @@
     ]
   },
   "resources/js/Pages/Student/AiLearningPath/Index.vue": {
-    "file": "assets/Index-DjyAE1Jd.js",
+    "file": "assets/Index-CAKqpCgz.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/AiLearningPath/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_RecommendedLesson-XfpTfIFl.js",
-      "_ReviewLesson-BSyylJa4.js",
-      "_WeakTopics-DC1u1dkW.js",
-      "_NextModule-D8_Cz-ld.js"
+      "_RecommendedLesson-D-mmXbaC.js",
+      "_ReviewLesson-DWgVVSD5.js",
+      "_WeakTopics-3eCzd3Vw.js",
+      "_NextModule-Da07Bdgj.js"
     ]
   },
   "resources/js/Pages/Student/AiLearningPath/NextCourse.vue": {
-    "file": "assets/NextCourse-eHG2qMNJ.js",
+    "file": "assets/NextCourse-BJ7LPlla.js",
     "name": "NextCourse",
     "src": "resources/js/Pages/Student/AiLearningPath/NextCourse.vue",
     "isDynamicEntry": true,
@@ -3324,33 +3324,33 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/AiTutor/ChatSupport.vue": {
-    "file": "assets/ChatSupport-DLS6cap4.js",
+    "file": "assets/ChatSupport-BONOfNGp.js",
     "name": "ChatSupport",
     "src": "resources/js/Pages/Student/AiTutor/ChatSupport.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/AiTutor/EnglishTutor.vue": {
-    "file": "assets/EnglishTutor-DTNPk7o4.js",
+    "file": "assets/EnglishTutor-StBZzY8P.js",
     "name": "EnglishTutor",
     "src": "resources/js/Pages/Student/AiTutor/EnglishTutor.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/AiTutor/Index.vue": {
-    "file": "assets/Index-CqwpS-u4.js",
+    "file": "assets/Index-DmPFH3LX.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/AiTutor/Index.vue",
     "isDynamicEntry": true,
@@ -3359,25 +3359,25 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Index-BEoDrf0m.css"
     ]
   },
   "resources/js/Pages/Student/AiTutor/InstantFeedback.vue": {
-    "file": "assets/InstantFeedback-tfZAad4z.js",
+    "file": "assets/InstantFeedback-Mo0b5cS7.js",
     "name": "InstantFeedback",
     "src": "resources/js/Pages/Student/AiTutor/InstantFeedback.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Browse/Show.vue": {
-    "file": "assets/Show-DCwsur2y.js",
+    "file": "assets/Show-KonUbZbx.js",
     "name": "Show",
     "src": "resources/js/Pages/Student/Browse/Show.vue",
     "isDynamicEntry": true,
@@ -3385,56 +3385,56 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Calendar/AcademicEvents.vue": {
-    "file": "assets/AcademicEvents-CdfefRi-.js",
+    "file": "assets/AcademicEvents-DN2p8gfg.js",
     "name": "AcademicEvents",
     "src": "resources/js/Pages/Student/Calendar/AcademicEvents.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Calendar/Index.vue": {
-    "file": "assets/Index-q8nOfBhu.js",
+    "file": "assets/Index-BDNJFfdk.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Calendar/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_AssignmentDue-B10y7V1x.js",
-      "_LiveClassSchedule-Czu9SCxg.js",
-      "_UpcomingQuiz-BpABI2tL.js"
+      "_AssignmentDue-BTFN0fDY.js",
+      "_LiveClassSchedule-BXARwfCD.js",
+      "_UpcomingQuiz-C9YEZ3b0.js"
     ]
   },
   "resources/js/Pages/Student/Certificates/Index.vue": {
-    "file": "assets/Index-CgDF_xdE.js",
+    "file": "assets/Index-C1hzrGPT.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Certificates/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_DownloadShare-FB-dt81K.js",
-      "_MyCertificates-Btmvf6Hk.js",
-      "_VerifyCertificate--4ySRy-p.js"
+      "_DownloadShare-BtiL3xng.js",
+      "_MyCertificates-DVxo9ClY.js",
+      "_VerifyCertificate-C4BidaEn.js"
     ]
   },
   "resources/js/Pages/Student/Courses/Index.vue": {
-    "file": "assets/Index-DwHCwkKA.js",
+    "file": "assets/Index-C4ekfW78.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Courses/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_Index-DVB_9QIp.js"
+      "_Index-CaAY7bRF.js"
     ]
   },
   "resources/js/Pages/Student/Courses/Overview.vue": {
-    "file": "assets/Overview-D_K7A1KK.js",
+    "file": "assets/Overview-BHZtBFBN.js",
     "name": "Overview",
     "src": "resources/js/Pages/Student/Courses/Overview.vue",
     "isDynamicEntry": true,
@@ -3443,14 +3443,14 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Overview-CalmDMVU.css"
     ]
   },
   "resources/js/Pages/Student/Dashboard.vue": {
-    "file": "assets/Dashboard-Fz-PAtvT.js",
+    "file": "assets/Dashboard-XnClV4b7.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/Student/Dashboard.vue",
     "isDynamicEntry": true,
@@ -3459,28 +3459,28 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Dashboard-B5zHJtaw.css"
     ]
   },
   "resources/js/Pages/Student/Discussions/Index.vue": {
-    "file": "assets/Index-CS-ZYoKK.js",
+    "file": "assets/Index-B8GF-1ip.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Discussions/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_AskQuestion-CiZmP65T.js",
-      "_CourseDiscussions-CrK8ThGq.js",
-      "_CourseFaq-ClPxzxdT.js",
-      "_MyQuestions-KJVy79Hk.js",
-      "_SupportTicket-DSvQRPDm.js"
+      "_AskQuestion-D8w74494.js",
+      "_CourseDiscussions-IsBroQpg.js",
+      "_CourseFaq-_Gx_oVbr.js",
+      "_MyQuestions-oBPWcS1J.js",
+      "_SupportTicket-BjdxbK3_.js"
     ]
   },
   "resources/js/Pages/Student/Learning/Show.vue": {
-    "file": "assets/Show-HKpvUWQv.js",
+    "file": "assets/Show-CPP_WMKC.js",
     "name": "Show",
     "src": "resources/js/Pages/Student/Learning/Show.vue",
     "isDynamicEntry": true,
@@ -3488,7 +3488,7 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js"
     ],
     "css": [
@@ -3496,21 +3496,21 @@
     ]
   },
   "resources/js/Pages/Student/LearningContent/Index.vue": {
-    "file": "assets/Index-CHA3BK_o2.js",
+    "file": "assets/Index-D7BGmBer2.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/LearningContent/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_Videos-CJiTZfnK.js",
-      "_Pdfs-BxoP2g1F.js",
-      "_Slides-fWw5NvXQ.js",
-      "_NotesDownloads-t4nMXu-R.js",
-      "_UrlResources-BJ2TPLPk.js"
+      "_Videos-D3l-Hl2P.js",
+      "_Pdfs-v4bI0e_-.js",
+      "_Slides-WnGf8SbF.js",
+      "_NotesDownloads-CEW5Qn3j.js",
+      "_UrlResources-BU-qSamA.js"
     ]
   },
   "resources/js/Pages/Student/MyCourses/CurrentCourseEmpty.vue": {
-    "file": "assets/CurrentCourseEmpty-c6snRfn0.js",
+    "file": "assets/CurrentCourseEmpty-CCGA2B9Y.js",
     "name": "CurrentCourseEmpty",
     "src": "resources/js/Pages/Student/MyCourses/CurrentCourseEmpty.vue",
     "isDynamicEntry": true,
@@ -3519,84 +3519,84 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/CurrentCourseEmpty-D7adjEeE.css"
     ]
   },
   "resources/js/Pages/Student/Notifications/Index.vue": {
-    "file": "assets/Index-DmOW3H-j.js",
+    "file": "assets/Index-CI8FR3ag.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Notifications/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_AiAlerts-DwX5kCTE.js",
-      "_Announcements-WeezpCCC.js",
-      "_TeacherFeedback-D1JdAF92.js",
-      "_PaymentAlerts-BEjdp5xd.js"
+      "_AiAlerts-CJwbJg7z.js",
+      "_Announcements-CJjNPBTL.js",
+      "_TeacherFeedback-Ddl42zRQ.js",
+      "_PaymentAlerts-_3XNo8Px.js"
     ]
   },
   "resources/js/Pages/Student/Payments/Index.vue": {
-    "file": "assets/Index-CB87yf242.js",
+    "file": "assets/Index-Dx3ICICk2.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Payments/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_MyPayments-IbxsfLFs.js",
-      "_PendingPayments-BKV7d-GE.js",
-      "_PaymentHistory-NKFB9LhZ.js",
-      "_ReceiptsInvoices-RR5rYeCv.js"
+      "_MyPayments-CY-6usj6.js",
+      "_PendingPayments-GRIRSJ54.js",
+      "_PaymentHistory-1ap6tfbB.js",
+      "_ReceiptsInvoices-B4-NBGWJ.js"
     ]
   },
   "resources/js/Pages/Student/Payments/PaymentSettings.vue": {
-    "file": "assets/PaymentSettings-DnN39qYq.js",
+    "file": "assets/PaymentSettings-BBIthHbz.js",
     "name": "PaymentSettings",
     "src": "resources/js/Pages/Student/Payments/PaymentSettings.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Payments/Upload.vue": {
-    "file": "assets/Upload-uHYYYBKG.js",
+    "file": "assets/Upload-hKr-l8Si.js",
     "name": "Upload",
     "src": "resources/js/Pages/Student/Payments/Upload.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/PracticeLab/AgronomyLab.vue": {
-    "file": "assets/AgronomyLab-CM1j7qka.js",
+    "file": "assets/AgronomyLab-DTDSLTKu.js",
     "name": "AgronomyLab",
     "src": "resources/js/Pages/Student/PracticeLab/AgronomyLab.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/PracticeLab/EnglishLab.vue": {
-    "file": "assets/EnglishLab-CIK8BJn6.js",
+    "file": "assets/EnglishLab-qTEADqtO.js",
     "name": "EnglishLab",
     "src": "resources/js/Pages/Student/PracticeLab/EnglishLab.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/PracticeLab/Index.vue": {
-    "file": "assets/Index-D6AMsZb-.js",
+    "file": "assets/Index-HSECgxqm.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/PracticeLab/Index.vue",
     "isDynamicEntry": true,
@@ -3605,47 +3605,47 @@
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Index-D5uFIDOM.css"
     ]
   },
   "resources/js/Pages/Student/PracticeLab/ItLab.vue": {
-    "file": "assets/ItLab-DrKMIS2T.js",
+    "file": "assets/ItLab-BtYYxAK8.js",
     "name": "ItLab",
     "src": "resources/js/Pages/Student/PracticeLab/ItLab.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/PracticeLab/SocialWorkLab.vue": {
-    "file": "assets/SocialWorkLab-CJeO_6jY.js",
+    "file": "assets/SocialWorkLab-Dgo70T0f.js",
     "name": "SocialWorkLab",
     "src": "resources/js/Pages/Student/PracticeLab/SocialWorkLab.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/PracticeLab/TourismLab.vue": {
-    "file": "assets/TourismLab-CIAfe4Vw.js",
+    "file": "assets/TourismLab-DSbqbVhm.js",
     "name": "TourismLab",
     "src": "resources/js/Pages/Student/PracticeLab/TourismLab.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Profile/Index.vue": {
-    "file": "assets/Index-CE2l5c1d.js",
+    "file": "assets/Index-BBAjfkb4.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Profile/Index.vue",
     "isDynamicEntry": true,
@@ -3655,9 +3655,9 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_GlobalToast-DM79dio_.js",
+      "_GlobalToast-DWLOOpBW.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ],
     "css": [
       "assets/Index-MPZcbJpc.css"
@@ -3674,57 +3674,57 @@
     ]
   },
   "resources/js/Pages/Student/Progress/Index.vue": {
-    "file": "assets/Index-C_21VndB.js",
+    "file": "assets/Index-BvjbSK7f.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Progress/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/ProgressTracking/Index.vue": {
-    "file": "assets/Index-BQ31qctK.js",
+    "file": "assets/Index-CjAaGD-u.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/ProgressTracking/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_AchievementsBadges-8ZSbWTH2.js",
-      "_Overview-DXAPn92z.js",
-      "_LearningTime-jQhf0tmQ.js",
-      "_WeeklyProgress-CTK0B4zM.js"
+      "_AchievementsBadges-Ddg-EctR.js",
+      "_Overview-DuSl2Kuu.js",
+      "_LearningTime-MP6onM20.js",
+      "_WeeklyProgress-BgpEyr8k.js"
     ]
   },
   "resources/js/Pages/Student/Quizzes/Index.vue": {
-    "file": "assets/Index-D33d1pBS.js",
+    "file": "assets/Index-ByO_JpeK.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Quizzes/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_Assignments-DzbCFvqV.js",
-      "_History-CBw4mtmj.js",
-      "_PreTest-Bo6AHla4.js",
-      "_Practice-BnCKUcGl.js",
-      "_PostTest-BwUIaFTG.js",
-      "_Scores-BxQAhRsK.js"
+      "_Assignments-Dh3XgYPS.js",
+      "_History-CxQjV8cg.js",
+      "_PreTest-C-sFLNml.js",
+      "_Practice-ARKD2bnM.js",
+      "_PostTest-xj8DEj0A.js",
+      "_Scores-CQ-7apAi.js"
     ]
   },
   "resources/js/Pages/Student/Quizzes/Show.vue": {
-    "file": "assets/Show-HDGxv8J8.js",
+    "file": "assets/Show-Col66nwN.js",
     "name": "Show",
     "src": "resources/js/Pages/Student/Quizzes/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Simulations/Index.vue": {
-    "file": "assets/Index-8kbQ_sZP.js",
+    "file": "assets/Index-l8BATa_j.js",
     "name": "Index",
     "src": "resources/js/Pages/Student/Simulations/Index.vue",
     "isDynamicEntry": true,
@@ -3732,11 +3732,11 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Simulations/Play.vue": {
-    "file": "assets/Play-oh3PUyzr.js",
+    "file": "assets/Play-C6zJsDyX.js",
     "name": "Play",
     "src": "resources/js/Pages/Student/Simulations/Play.vue",
     "isDynamicEntry": true,
@@ -3744,11 +3744,11 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Student/Simulations/Summary.vue": {
-    "file": "assets/Summary-DmjvLiJH.js",
+    "file": "assets/Summary-D-VrnVhV.js",
     "name": "Summary",
     "src": "resources/js/Pages/Student/Simulations/Summary.vue",
     "isDynamicEntry": true,
@@ -3756,11 +3756,11 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_StudentLayout-Ji-D85MO.js"
+      "_StudentLayout-D8BCDZIj.js"
     ]
   },
   "resources/js/Pages/Teacher/Calendar/Index.vue": {
-    "file": "assets/Index-CA3h8Fh9.js",
+    "file": "assets/Index-C9-YOiL0.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Calendar/Index.vue",
     "isDynamicEntry": true,
@@ -3770,7 +3770,7 @@
       "_DeadlineFormModal-CuKYtEL4.js",
       "_DeadlinesDashboard-h93fEXdy.js",
       "_OverdueHandlingModal-Bo5EptrL.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_ScheduleDashboard-LIV17jP6.js",
       "_ScheduleFormModal-DauykJAW.js",
       "_LiveClassLobbyModal-BivfQM2i.js",
@@ -3778,14 +3778,14 @@
     ]
   },
   "resources/js/Pages/Teacher/Content/Index.vue": {
-    "file": "assets/Index-DdilMtku.js",
+    "file": "assets/Index-DBGU-eN0.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Content/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_AiContent-D5pjVgh9.js",
       "_Videos-Bt8TNKUH.js",
       "_Pdfs-BgwkshlV.js",
@@ -3796,18 +3796,18 @@
     ]
   },
   "resources/js/Pages/Teacher/Courses/Builder.vue": {
-    "file": "assets/Builder-CILU__c4.js",
+    "file": "assets/Builder-hN829F8u.js",
     "name": "Builder",
     "src": "resources/js/Pages/Teacher/Courses/Builder.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Courses/Create.vue": {
-    "file": "assets/Create-D8zB2L9f.js",
+    "file": "assets/Create-B96B2dmx.js",
     "name": "Create",
     "src": "resources/js/Pages/Teacher/Courses/Create.vue",
     "isDynamicEntry": true,
@@ -3815,14 +3815,14 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ],
     "css": [
       "assets/Create-DiitVKlg.css"
     ]
   },
   "resources/js/Pages/Teacher/Courses/Index.vue": {
-    "file": "assets/Index-C3M3c0J3.js",
+    "file": "assets/Index-Dh7jm8mS.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Courses/Index.vue",
     "isDynamicEntry": true,
@@ -3830,25 +3830,25 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ],
     "css": [
       "assets/Index-xkIH_Jeb.css"
     ]
   },
   "resources/js/Pages/Teacher/Courses/Modules/Index.vue": {
-    "file": "assets/Index-CSkDecW2.js",
+    "file": "assets/Index-cfGMGWbe.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Courses/Modules/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Courses/Workspace.vue": {
-    "file": "assets/Workspace-BFbtOl5i.js",
+    "file": "assets/Workspace--0eFYOC1.js",
     "name": "Workspace",
     "src": "resources/js/Pages/Teacher/Courses/Workspace.vue",
     "isDynamicEntry": true,
@@ -3856,14 +3856,14 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "__plugin-vue_export-helper-K9rsuiWd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ],
     "css": [
       "assets/Workspace-D4ubb_dI.css"
     ]
   },
   "resources/js/Pages/Teacher/Dashboard.vue": {
-    "file": "assets/Dashboard-lwFgN0KM.js",
+    "file": "assets/Dashboard-tvmZYhCW.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/Teacher/Dashboard.vue",
     "isDynamicEntry": true,
@@ -3871,17 +3871,17 @@
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
       "resources/js/app.ts",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Discussions/Index.vue": {
-    "file": "assets/Index-Cbt7rtgO.js",
+    "file": "assets/Index-1uZbLyNf.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Discussions/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_AnnouncementMetricsModal-BEH0T-Rn.js",
       "_AnnouncementPreviewModal-DcNlo383.js",
       "_Announcements-BYImk8T_.js",
@@ -3893,47 +3893,47 @@
     ]
   },
   "resources/js/Pages/Teacher/Earnings/Index.vue": {
-    "file": "assets/Index-BX72h40u.js",
+    "file": "assets/Index-X1NcZZvj.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Earnings/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Notifications/Index.vue": {
-    "file": "assets/Index-XPmZrp-m.js",
+    "file": "assets/Index-etJYoWGb.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Notifications/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Profile/Index.vue": {
-    "file": "assets/Index-C1G0cbn12.js",
+    "file": "assets/Index-EVwEQIIb2.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Profile/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Progress/Index.vue": {
-    "file": "assets/Index-D6iYQN5Y.js",
+    "file": "assets/Index-C-V2nizy.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Progress/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_ExportReportModal-DPyMuHjH.js",
       "_ModuleCompletion-Du2YixqQ.js",
       "_LearningTime-D6HNkoNu.js",
@@ -3943,13 +3943,13 @@
     ]
   },
   "resources/js/Pages/Teacher/Quizzes/Index.vue": {
-    "file": "assets/Index-wWAB-oWh.js",
+    "file": "assets/Index-Byqej0BB.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Quizzes/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_AssignmentTab-D-0nt_ME.js",
       "_CodingAssessmentTab-wsSdCIQJ.js",
       "_QuestionBank-DhnR5y-0.js",
@@ -3961,25 +3961,25 @@
     ]
   },
   "resources/js/Pages/Teacher/Quizzes/Show.vue": {
-    "file": "assets/Show-DvBtdQ4G.js",
+    "file": "assets/Show-CEI6GXi9.js",
     "name": "Show",
     "src": "resources/js/Pages/Teacher/Quizzes/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js"
+      "_TeacherLayout-K0gHXvyF.js"
     ]
   },
   "resources/js/Pages/Teacher/Reports/Index.vue": {
-    "file": "assets/Index-C86FbhJD.js",
+    "file": "assets/Index-BwYo7PtB.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Reports/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_CourseReport-B1fxGMsX.js",
       "_StudentReport-DpK12P4G.js",
       "_QuizReport-Bi5sH824.js",
@@ -3988,14 +3988,14 @@
     ]
   },
   "resources/js/Pages/Teacher/Students/Index.vue": {
-    "file": "assets/Index-D9odMUIy.js",
+    "file": "assets/Index-B8O6llMm.js",
     "name": "Index",
     "src": "resources/js/Pages/Teacher/Students/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-ui-BSlL5PLM.js",
       "_vendor-vue-B1qm-FMd.js",
-      "_TeacherLayout-Yos6BhY-.js",
+      "_TeacherLayout-K0gHXvyF.js",
       "_Completion-DIr5f-by.js",
       "_StudentList-DaOMlxcS.js",
       "_Progress-DBL_CNjt.js",
@@ -4003,7 +4003,7 @@
     ]
   },
   "resources/js/Pages/Terms.vue": {
-    "file": "assets/Terms-DNUp5tHU.js",
+    "file": "assets/Terms-CvP3eHes.js",
     "name": "Terms",
     "src": "resources/js/Pages/Terms.vue",
     "isDynamicEntry": true,
@@ -4015,7 +4015,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-CoBNkjwu.js",
+    "file": "assets/app-BizuBFNR.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -4081,7 +4081,7 @@
       "_AddUrlLinkModal-bw7bELUp.js",
       "_AssetTypeBadge-7EU2eTKz.js",
       "_ContentLibrary-BgEvI0ob.js",
-      "_Index-tTmK9m9w.js",
+      "_Index-CFpJMFLR.js",
       "_LearningReminderModal-B_jsaqjk.js",
       "resources/js/Pages/Admin/ContentDeliveryModule/LessonPreviewEditorModal.vue",
       "resources/js/Pages/Admin/ContentDeliveryModule/LinkViewerModal.vue",
@@ -4129,7 +4129,7 @@
       "_AbaTransactions-DCULyyrJ.js",
       "_CoursePricing-C3fmF5gv.js",
       "resources/js/Pages/Admin/PaymentABAModule/DiscountCodeModal.vue",
-      "_Index-3hpSsvvM.js",
+      "_Index-BDR4boqB.js",
       "resources/js/Pages/Admin/PaymentABAModule/InvoiceModal.vue",
       "_PaymentDashboard-Cvy-bpnD.js",
       "_PaymentHistory-CB0irxoK.js",
@@ -4204,59 +4204,59 @@
       "resources/js/Pages/Privacy.vue",
       "resources/js/Pages/Student/AiLearningPath/Index.vue",
       "resources/js/Pages/Student/AiLearningPath/NextCourse.vue",
-      "_NextModule-D8_Cz-ld.js",
-      "_RecommendedLesson-XfpTfIFl.js",
-      "_ReviewLesson-BSyylJa4.js",
-      "_WeakTopics-DC1u1dkW.js",
+      "_NextModule-Da07Bdgj.js",
+      "_RecommendedLesson-D-mmXbaC.js",
+      "_ReviewLesson-DWgVVSD5.js",
+      "_WeakTopics-3eCzd3Vw.js",
       "resources/js/Pages/Student/AiTutor/ChatSupport.vue",
       "resources/js/Pages/Student/AiTutor/EnglishTutor.vue",
       "resources/js/Pages/Student/AiTutor/Index.vue",
       "resources/js/Pages/Student/AiTutor/InstantFeedback.vue",
-      "_Index-DtxiaYOe.js",
+      "_Index-BFwBnTyb.js",
       "resources/js/Pages/Student/Browse/Show.vue",
       "resources/js/Pages/Student/Calendar/AcademicEvents.vue",
-      "_AssignmentDue-B10y7V1x.js",
+      "_AssignmentDue-BTFN0fDY.js",
       "resources/js/Pages/Student/Calendar/Index.vue",
-      "_LiveClassSchedule-Czu9SCxg.js",
-      "_UpcomingQuiz-BpABI2tL.js",
-      "_DownloadShare-FB-dt81K.js",
+      "_LiveClassSchedule-BXARwfCD.js",
+      "_UpcomingQuiz-C9YEZ3b0.js",
+      "_DownloadShare-BtiL3xng.js",
       "resources/js/Pages/Student/Certificates/Index.vue",
-      "_MyCertificates-Btmvf6Hk.js",
-      "_VerifyCertificate--4ySRy-p.js",
+      "_MyCertificates-DVxo9ClY.js",
+      "_VerifyCertificate-C4BidaEn.js",
       "resources/js/Pages/Student/Courses/Index.vue",
       "resources/js/Pages/Student/Courses/Overview.vue",
       "resources/js/Pages/Student/Dashboard.vue",
-      "_AskQuestion-CiZmP65T.js",
-      "_CourseDiscussions-CrK8ThGq.js",
-      "_CourseFaq-ClPxzxdT.js",
+      "_AskQuestion-D8w74494.js",
+      "_CourseDiscussions-IsBroQpg.js",
+      "_CourseFaq-_Gx_oVbr.js",
       "resources/js/Pages/Student/Discussions/Index.vue",
-      "_MyQuestions-KJVy79Hk.js",
-      "_SupportTicket-DSvQRPDm.js",
+      "_MyQuestions-oBPWcS1J.js",
+      "_SupportTicket-BjdxbK3_.js",
       "resources/js/Pages/Student/Learning/Show.vue",
       "resources/js/Pages/Student/LearningContent/Index.vue",
-      "_NotesDownloads-t4nMXu-R.js",
-      "_Pdfs-BxoP2g1F.js",
-      "_Slides-fWw5NvXQ.js",
-      "_UrlResources-BJ2TPLPk.js",
-      "_Videos-CJiTZfnK.js",
-      "_BrowseCatalog-BpWZWVeM.js",
-      "_CompletedCourses-DBxNBrvB.js",
-      "_CurrentCourse-DT0p_x7H.js",
+      "_NotesDownloads-CEW5Qn3j.js",
+      "_Pdfs-v4bI0e_-.js",
+      "_Slides-WnGf8SbF.js",
+      "_UrlResources-BU-qSamA.js",
+      "_Videos-D3l-Hl2P.js",
+      "_BrowseCatalog-DKLohntw.js",
+      "_CompletedCourses-BxjOhrku.js",
+      "_CurrentCourse-CuO1PxKQ.js",
       "resources/js/Pages/Student/MyCourses/CurrentCourseEmpty.vue",
-      "_EnrolledCourses-b4W7n807.js",
-      "_Index-DVB_9QIp.js",
-      "_Wishlist-BjSOAzfB.js",
-      "_AiAlerts-DwX5kCTE.js",
-      "_Announcements-WeezpCCC.js",
+      "_EnrolledCourses-BZuxW9Aw.js",
+      "_Index-CaAY7bRF.js",
+      "_Wishlist-CwF8BbNr.js",
+      "_AiAlerts-CJwbJg7z.js",
+      "_Announcements-CJjNPBTL.js",
       "resources/js/Pages/Student/Notifications/Index.vue",
-      "_PaymentAlerts-BEjdp5xd.js",
-      "_TeacherFeedback-D1JdAF92.js",
+      "_PaymentAlerts-_3XNo8Px.js",
+      "_TeacherFeedback-Ddl42zRQ.js",
       "resources/js/Pages/Student/Payments/Index.vue",
-      "_MyPayments-IbxsfLFs.js",
-      "_PaymentHistory-NKFB9LhZ.js",
+      "_MyPayments-CY-6usj6.js",
+      "_PaymentHistory-1ap6tfbB.js",
       "resources/js/Pages/Student/Payments/PaymentSettings.vue",
-      "_PendingPayments-BKV7d-GE.js",
-      "_ReceiptsInvoices-RR5rYeCv.js",
+      "_PendingPayments-GRIRSJ54.js",
+      "_ReceiptsInvoices-B4-NBGWJ.js",
       "resources/js/Pages/Student/Payments/Upload.vue",
       "resources/js/Pages/Student/PracticeLab/AgronomyLab.vue",
       "resources/js/Pages/Student/PracticeLab/EnglishLab.vue",
@@ -4267,18 +4267,18 @@
       "resources/js/Pages/Student/Profile/Index.vue",
       "resources/js/Pages/Student/Profile/VerifyIdCard.vue",
       "resources/js/Pages/Student/Progress/Index.vue",
-      "_AchievementsBadges-8ZSbWTH2.js",
+      "_AchievementsBadges-Ddg-EctR.js",
       "resources/js/Pages/Student/ProgressTracking/Index.vue",
-      "_LearningTime-jQhf0tmQ.js",
-      "_Overview-DXAPn92z.js",
-      "_WeeklyProgress-CTK0B4zM.js",
-      "_Assignments-DzbCFvqV.js",
-      "_History-CBw4mtmj.js",
+      "_LearningTime-MP6onM20.js",
+      "_Overview-DuSl2Kuu.js",
+      "_WeeklyProgress-BgpEyr8k.js",
+      "_Assignments-Dh3XgYPS.js",
+      "_History-CxQjV8cg.js",
       "resources/js/Pages/Student/Quizzes/Index.vue",
-      "_PostTest-BwUIaFTG.js",
-      "_Practice-BnCKUcGl.js",
-      "_PreTest-Bo6AHla4.js",
-      "_Scores-BxQAhRsK.js",
+      "_PostTest-xj8DEj0A.js",
+      "_Practice-ARKD2bnM.js",
+      "_PreTest-C-sFLNml.js",
+      "_Scores-CQ-7apAi.js",
       "resources/js/Pages/Student/Quizzes/Show.vue",
       "resources/js/Pages/Student/Simulations/Index.vue",
       "resources/js/Pages/Student/Simulations/Play.vue",
@@ -4349,7 +4349,7 @@
       "_vendor-vue-B1qm-FMd.js"
     ],
     "css": [
-      "assets/app-dVACYdmH.css"
+      "assets/app-BTwIq5_H.css"
     ]
   }
 }
