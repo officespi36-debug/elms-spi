@@ -1464,10 +1464,10 @@ const onIconError = (e: Event) => {
             class="w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] aspect-square rounded-full object-cover shrink-0"
           />
           <div class="transition-opacity duration-200 min-w-0">
-            <h1 class="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#0b57d0] via-indigo-600 to-purple-600 tracking-tight whitespace-nowrap">
+            <h1 class="text-sm font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-[#0b57d0] via-indigo-600 to-purple-600 dark:from-sky-400 dark:via-indigo-300 dark:to-purple-400 tracking-tight whitespace-nowrap">
               {{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}
             </h1>
-            <p class="text-[10px] text-[#747775] dark:text-slate-400 font-medium tracking-wide uppercase whitespace-nowrap">{{ currentLang === 'km' ? 'ផ្ទាំងសិស្ស' : 'Student Panel' }}</p>
+            <p class="text-[10px] text-[#747775] dark:text-slate-300 font-medium tracking-wide uppercase whitespace-nowrap">{{ currentLang === 'km' ? 'ផ្ទាំងសិស្ស' : 'Student Panel' }}</p>
           </div>
         </Link>
 
@@ -1477,7 +1477,7 @@ const onIconError = (e: Event) => {
           @click="toggleSidebarCollapse"
           type="button"
           :title="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse Sidebar'"
-          class="p-2 rounded-2xl border border-[#dfe3e7] dark:border-[#28292a] bg-[#f0f4f9] dark:bg-[#1e1f20] text-[#747775] hover:text-[#1f1f1f] dark:hover:text-white shrink-0 cursor-pointer transition-colors focus:outline-none shadow-2xs"
+          class="p-2 rounded-2xl border border-[#dfe3e7] dark:border-[#34373a] bg-[#f0f4f9] dark:bg-[#1e1f20] text-[#475569] dark:text-slate-300 hover:text-[#1f1f1f] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#282a2c] shrink-0 cursor-pointer transition-colors focus:outline-none shadow-2xs"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
@@ -1758,14 +1758,14 @@ const onIconError = (e: Event) => {
             <!-- Flyout Popover for Collapsed Sidebar Mode (Has Children) -->
             <div
               v-if="isSidebarCollapsed && item.children && item.children.length > 0"
-              class="absolute left-full top-0 ml-3.5 w-64 opacity-0 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:pointer-events-auto transition-all duration-200 ease-out translate-x-1 group-hover/flyout:translate-x-0 z-50"
+              class="absolute left-full top-0 ml-3.5 w-64 opacity-0 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:pointer-events-auto transition-all duration-200 ease-out translate-x-1 group-hover/flyout:translate-x-0 z-50 before:content-[''] before:absolute before:-left-4 before:inset-y-0 before:w-4"
             >
-              <div class="relative bg-white/95 dark:bg-[#1e1f20]/95 backdrop-blur-xl border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 shadow-2xl ring-1 ring-slate-800/80">
-                <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-white dark:bg-[#1e1f20] border-l border-b border-[#dfe3e7] dark:border-[#2d2f31] rotate-45 z-10 pointer-events-none"></div>
+              <div class="relative bg-white/98 dark:bg-[#1e1f20]/98 backdrop-blur-xl border border-[#dfe3e7] dark:border-[#34373a] rounded-2xl p-3 shadow-2xl ring-1 ring-slate-200/80 dark:ring-white/10">
+                <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-white dark:bg-[#1e1f20] border-l border-b border-[#dfe3e7] dark:border-[#34373a] rotate-45 z-10 pointer-events-none"></div>
 
                 <div class="relative z-20 flex items-center justify-between px-2 py-1.5 mb-2 border-b border-[#dfe3e7] dark:border-[#28292a] pb-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-xs font-bold text-[#1f1f1f] dark:text-[#e3e3e3] truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
+                    <span class="text-xs font-bold text-[#1f1f1f] dark:text-white truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
                   </div>
                 </div>
 
@@ -1775,24 +1775,24 @@ const onIconError = (e: Event) => {
                     :key="sub.href"
                     :href="sub.href"
                     :prefetch="sub.href === '/student/my-courses/current' ? false : 'hover'"
-                    :cache-for="sub.href === '/student/my-courses/current' ? false : '5m'"
+                    :cache-for="sub.href === '/student/my-courses/current' ? false : '3m'"
                     @pointerenter="prefetchRoute(sub.href)"
                     @click="pendingNavPath = sub.href"
                     :class="[
                       isSubActive(sub.href)
-                        ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30'
-                        : 'text-[#444746] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-[#e3e3e3] dark:hover:bg-[#282a2c] border border-transparent',
+                        ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/25 dark:text-purple-200 dark:border-purple-500/40'
+                        : 'text-[#444746] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-300 dark:hover:text-white dark:hover:bg-[#282a2c] border border-transparent',
                       'flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-all duration-150 truncate group/sub'
                     ]"
                   >
                     <!-- Submenu Icons in Popover -->
-                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-300 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-300 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current' || sub.href.includes('/lessons/')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-300 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
                     </svg>
                     <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -2065,7 +2065,7 @@ const onIconError = (e: Event) => {
     <!-- STICKY TOP NAVBAR (Dynamically padded to account for fixed sidebar) -->
     <header
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72', 'sticky top-0 z-40 bg-white/95 dark:bg-[#131314]/95 backdrop-blur-xl border-b border-[#dfe3e7] dark:border-[#28292a] transition-all duration-250 ease-in-out shadow-2xs']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72', 'sticky top-0 z-40 bg-white/95 dark:bg-[#131314]/95 backdrop-blur-xl border-b border-[#dfe3e7] dark:border-[#28292a] transition-all duration-250 ease-in-out shadow-xs dark:shadow-[0_4px_20px_rgba(0,0,0,0.45)]']"
     >
       <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 xl:px-10 max-w-[1600px] mx-auto gap-4">
         

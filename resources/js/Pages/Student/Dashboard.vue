@@ -1065,7 +1065,7 @@ const aiRecommendationsList = computed(() => {
                       </span>
                     </div>
                   </div>
-                  <span class="text-[11px] font-semibold text-slate-500 shrink-0">
+                  <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
                     {{ continueCourseData.timeLeft || '15:00' }}
                   </span>
                 </div>
@@ -1074,7 +1074,7 @@ const aiRecommendationsList = computed(() => {
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between text-xs font-semibold">
                     <span class="text-slate-700 dark:text-slate-300">{{ currentLang === 'km' ? 'វឌ្ឍនភាពសិក្សា' : 'Course Progress' }}</span>
-                    <span class="text-[#7045F5] font-black tabular-nums">{{ continueCourseData.progress }}%</span>
+                    <span class="text-[#7045F5] dark:text-purple-400 font-black tabular-nums">{{ continueCourseData.progress }}%</span>
                   </div>
                   <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                     <div
