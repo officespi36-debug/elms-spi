@@ -1859,14 +1859,15 @@ onUnmounted(() => {
           <form @submit.prevent="handleCheckIdentifier" class="w-full space-y-2.5">
 
             <!-- Email / ID Input -->
-            <div class="w-full">
+            <div class="w-full relative flex items-center">
+              <i class="pi pi-envelope text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 pointer-events-none" aria-hidden="true"></i>
               <input
                 v-model="form.email"
                 type="text"
                 required
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
-                class="w-full h-11 px-3.5 bg-white dark:bg-[#121214] border border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 focus:border-zinc-600 dark:focus:border-zinc-500 focus:ring-1 focus:ring-zinc-600 dark:focus:ring-zinc-500 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none transition-all duration-150 shadow-2xs"
+                class="w-full h-11 pl-10 pr-4 rounded-full bg-[#f0f2f5] dark:bg-[#222428] border border-zinc-200/90 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:bg-white dark:focus:bg-[#18191c] focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
                 @keydown.enter.prevent="handleCheckIdentifier"
               />
             </div>
@@ -1901,7 +1902,7 @@ onUnmounted(() => {
               type="submit"
               :disabled="!canContinue || isCheckingUser"
               :class="[
-                'w-full h-11 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center transition-all duration-150 select-none shadow-sm',
+                'w-full h-11 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 canContinue && !isCheckingUser
                   ? 'bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99]'
                   : 'bg-slate-200 dark:bg-[#18181b] text-slate-400 dark:text-zinc-600 border border-slate-300 dark:border-zinc-800 cursor-not-allowed opacity-70'
@@ -1921,7 +1922,7 @@ onUnmounted(() => {
           <form @submit.prevent="submit" class="w-full space-y-3">
 
             <!-- Email & Role Display Pill with Edit Button -->
-            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-[#121214] shadow-2xs">
+            <div class="flex items-center justify-between px-4 py-2.5 rounded-full border border-zinc-200/90 dark:border-zinc-700/80 bg-[#f0f2f5] dark:bg-[#222428] shadow-2xs">
               <div class="flex items-center gap-2 min-w-0">
                 <i class="pi pi-user text-xs text-zinc-400 shrink-0"></i>
                 <span class="text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-200 truncate">{{ form.email }}</span>
@@ -1952,7 +1953,8 @@ onUnmounted(() => {
             </div>
 
             <!-- Password Input with Eye Toggle -->
-            <div class="w-full relative">
+            <div class="w-full relative flex items-center">
+              <i class="pi pi-lock text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 pointer-events-none" aria-hidden="true"></i>
               <input
                 v-model="form.password"
                 :type="showPassword ? 'text' : 'password'"
@@ -1960,12 +1962,12 @@ onUnmounted(() => {
                 autofocus
                 autocomplete="current-password"
                 :placeholder="t('login_input_password_placeholder', 'ពាក្យសម្ងាត់')"
-                class="w-full h-11 pl-3.5 pr-10 bg-white dark:bg-[#121214] border border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 focus:border-zinc-600 dark:focus:border-zinc-500 focus:ring-1 focus:ring-zinc-600 dark:focus:ring-zinc-500 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none transition-all duration-150 shadow-2xs"
+                class="w-full h-11 pl-10 pr-11 rounded-full bg-[#f0f2f5] dark:bg-[#222428] border border-zinc-200/90 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:bg-white dark:focus:bg-[#18191c] focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
               />
               <button
                 type="button"
                 @click="showPassword = !showPassword"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 p-1 cursor-pointer"
+                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 p-1 cursor-pointer"
               >
                 <i :class="['pi text-xs', showPassword ? 'pi-eye-slash text-zinc-700 dark:text-zinc-300' : 'pi-eye']"></i>
               </button>
@@ -1988,7 +1990,7 @@ onUnmounted(() => {
             <button
               type="submit"
               :disabled="isSubmitting || form.processing || !form.password"
-              class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
+              class="w-full h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
             >
               <i v-if="isSubmitting || form.processing" class="pi pi-spin pi-spinner text-sm mr-2"></i>
               <span>{{ currentLang === 'km' ? 'ចូលប្រព័ន្ធ' : 'Sign in' }}</span>
