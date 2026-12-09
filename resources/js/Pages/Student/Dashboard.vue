@@ -4,6 +4,7 @@ import { Link, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import WelcomeBanner from '@/Components/Student/WelcomeBanner.vue'
+import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { i18n } from '@/Services/i18n'
 import {
   Play,
@@ -1959,23 +1960,13 @@ const aiRecommendationsList = computed(() => {
                 </div>
 
                 <!-- Input Form -->
-                <form @submit.prevent="sendUserCustomAi" class="relative flex items-center">
-                  <input
-                    v-model="aiPromptInput"
-                    type="text"
-                    :placeholder="currentLang === 'km' ? 'សួរសំណួរទៅកាន់ AI Tutor...' : 'Ask AI Tutor a question...'"
-                    class="w-full pl-3.5 pr-10 py-2 rounded-full bg-slate-50 dark:bg-[#131314] border border-slate-200 dark:border-[#2d2f31] text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#7045F5]"
-                  />
-                  <button
-                    type="submit"
-                    :disabled="!aiPromptInput.trim() || isAiTyping"
-                    class="absolute right-1 p-1.5 rounded-full bg-[#7045F5] text-white disabled:opacity-40 hover:bg-[#5b32e6] transition cursor-pointer"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </button>
-                </form>
+                <MessengerPillInput
+                  v-model="aiPromptInput"
+                  :placeholder="currentLang === 'km' ? 'Aa  សួរសំណួរទៅកាន់ AI Tutor...' : 'Aa  Ask AI Tutor a question...'"
+                  :loading="isAiTyping"
+                  :send-label="currentLang === 'km' ? 'ផ្ញើ' : 'Send'"
+                  @submit="sendUserCustomAi"
+                />
               </div>
             </div>
           </div>

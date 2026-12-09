@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { i18n } from '@/Services/i18n'
+import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 
 const currentLang = computed(() => i18n.locale.value)
 
@@ -325,26 +326,15 @@ const sendMessage = async () => {
           </div>
         </div>
 
-        <!-- Input Box with Bright Vibrant Gradient Send Button -->
-        <div class="p-3 bg-white dark:bg-slate-950 border-t border-slate-200/90 dark:border-slate-800 flex items-center gap-2 shrink-0">
-          <input
+        <!-- Input Box with Messenger Pill & Emoji Picker -->
+        <div class="p-3 bg-white dark:bg-slate-950 border-t border-slate-200/90 dark:border-slate-800 shrink-0">
+          <MessengerPillInput
             v-model="messageInput"
-            @keyup.enter="sendMessage"
-            type="text"
-            :placeholder="currentLang === 'km' ? 'សួរសំណួរមេរៀនគ្រប់មុខវិជ្ជា...' : 'Ask any study question across all majors...'"
-            class="flex-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 font-medium focus:outline-none focus:border-purple-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-purple-500/20 transition-all"
+            :placeholder="currentLang === 'km' ? 'Aa  សួរសំណួរមេរៀនគ្រប់មុខវិជ្ជា...' : 'Aa  Ask any study question across all majors...'"
+            :loading="isSending"
+            :send-label="currentLang === 'km' ? 'ផ្ញើ' : 'Send'"
+            @submit="sendMessage"
           />
-          <button
-            @click="sendMessage"
-            :disabled="isSending || !messageInput.trim()"
-            class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-pink-500 hover:from-purple-500 hover:via-indigo-500 hover:to-pink-400 text-white font-bold text-xs shadow-md shadow-purple-500/30 hover:shadow-lg hover:shadow-purple-500/40 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all shrink-0 cursor-pointer flex items-center gap-1"
-          >
-            <span>{{ currentLang === 'km' ? 'ផ្ញើ' : 'Send' }}</span>
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14"></path>
-              <path d="m12 5 7 7-7 7"></path>
-            </svg>
-          </button>
         </div>
       </div>
     </div>

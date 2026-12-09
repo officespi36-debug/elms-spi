@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 
 interface ThreadMessage {
   id: number
@@ -268,21 +269,15 @@ const createTopic = () => {
           </div>
 
           <!-- Reply Input Box -->
-          <div class="flex items-center gap-2 pt-2 border-t border-slate-800">
-            <input
+          <div class="pt-2 border-t border-slate-800">
+            <MessengerPillInput
               v-model="replyText"
-              type="text"
-              placeholder="Type your reply..."
+              placeholder="Aa  សរសេរចម្លើយរបស់អ្នក..."
               :disabled="activeThreadModal.is_locked"
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white disabled:opacity-60"
+              :loading="posting"
+              send-label="ឆ្លើយតប"
+              @submit="sendReply"
             />
-            <button
-              @click="sendReply"
-              :disabled="posting || activeThreadModal.is_locked"
-              class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-60 text-white font-bold text-xs shadow-md"
-            >
-              {{ posting ? 'Sending…' : 'Reply' }}
-            </button>
           </div>
           <p v-if="activeThreadModal.is_locked" class="text-[11px] text-amber-400">🔒 This thread is locked. New replies are disabled.</p>
         </div>

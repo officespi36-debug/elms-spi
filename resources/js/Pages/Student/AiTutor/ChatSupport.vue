@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 
 const messageInput = ref('')
 const isSending = ref(false)
@@ -200,21 +201,14 @@ const sendQuick = (text: string) => {
         </div>
 
         <!-- Message Input Box -->
-        <div class="p-4 bg-slate-900/90 border-t border-slate-700/80 flex items-center gap-3">
-          <input
+        <div class="p-4 bg-slate-900/90 border-t border-slate-700/80">
+          <MessengerPillInput
             v-model="messageInput"
-            @keyup.enter="sendMessage"
-            type="text"
-            placeholder="Ask anything about your courses, code debugging, exercises..."
-            class="flex-1 bg-slate-800 border border-slate-700 rounded-2xl px-4 py-3 text-xs md:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-colors"
+            placeholder="Aa  សួរសំណួរអំពីវគ្គសិក្សា ឬលំហាត់..."
+            :loading="isSending"
+            send-label="ផ្ញើ"
+            @submit="sendMessage"
           />
-          <button
-            @click="sendMessage"
-            class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg transition-all flex items-center gap-2 shrink-0"
-          >
-            <span>Send</span>
-            <span>➤</span>
-          </button>
         </div>
       </div>
 

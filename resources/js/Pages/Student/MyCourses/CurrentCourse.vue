@@ -8,6 +8,7 @@ import LessonTabs from '@/Components/LessonPlayer/LessonTabs.vue'
 import CourseContentSidebar from '@/Components/LessonPlayer/CourseContentSidebar.vue'
 import StickyActionBar from '@/Components/LessonPlayer/StickyActionBar.vue'
 import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
+import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { useLanguage } from '@/Services/i18n'
 import {
   ArrowRight,
@@ -3590,24 +3591,16 @@ onUnmounted(() => {
 
                 <!-- Inline Reply Form -->
                 <div v-if="replyingToId === comm.id" class="pl-12 pt-2">
-                  <div class="flex items-start gap-2 bg-slate-50/80 dark:bg-[#151618] p-2.5 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/40">
-                    <textarea
+                  <div class="bg-slate-50/80 dark:bg-[#151618] p-2 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/40">
+                    <MessengerPillInput
                       v-model="replyText"
-                      rows="2"
-                      :placeholder="isKm ? 'សរសេរចម្លើយ ឬមតិយោបល់របស់អ្នក...' : 'Write a clear reply or solution...'"
-                      class="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 font-['Kantumruy_Pro',sans-serif] resize-none"
-                      @keydown.ctrl.enter="postComment(comm.id)"
-                      @keydown.meta.enter="postComment(comm.id)"
-                    ></textarea>
-                    <button
-                      type="button"
-                      @click="postComment(comm.id)"
-                      :disabled="isPostingComment || replyText.trim().length < 2"
-                      class="px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs disabled:opacity-40 cursor-pointer shadow-xs shrink-0 self-end inline-flex items-center gap-1.5"
-                    >
-                      <Send class="w-3 h-3" />
-                      <span>{{ isKm ? 'ឆ្លើយតប' : 'Reply' }}</span>
-                    </button>
+                      :placeholder="isKm ? 'Aa  សរសេរចម្លើយ ឬមតិយោបល់របស់អ្នក...' : 'Aa  Write a clear reply or solution...'"
+                      :disabled="isPostingComment"
+                      :loading="isPostingComment"
+                      :min-length="2"
+                      :send-label="isKm ? 'ឆ្លើយតប' : 'Reply'"
+                      @submit="postComment(comm.id)"
+                    />
                   </div>
                 </div>
 
