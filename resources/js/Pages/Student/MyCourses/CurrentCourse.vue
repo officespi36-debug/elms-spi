@@ -1320,7 +1320,7 @@ const isLoadingMoreComments = ref(false)
 const newCommentText = ref('')
 const newCommentVideoSeconds = ref<number | null>(null)
 const isPostingComment = ref(false)
-const commentTextareaRef = ref<HTMLTextAreaElement | null>(null)
+const commentTextareaRef = ref<InstanceType<typeof MessengerPillInput> | null>(null)
 
 const replyText = ref('')
 const replyingToId = ref<number | null>(null)
@@ -1345,7 +1345,8 @@ const isSubmittingReport = ref(false)
 // ─── Discussion: Helper Actions ───
 const focusComposer = () => {
   commentTextareaRef.value?.focus()
-  commentTextareaRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const el = (commentTextareaRef.value as any)?.$el as HTMLElement | undefined
+  el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
 }
 
 const seekToTimestamp = (seconds: number) => {
@@ -3286,29 +3287,29 @@ onUnmounted(() => {
             <!-- Question Composer Card -->
             <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl space-y-3 transition-all">
               <div class="flex items-center justify-between">
-                <label for="new-comment-input" class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <MessageSquare class="w-4 h-4 text-indigo-500" />
                   <span>{{ isKm ? 'សួរសំណួរ ឬចូលរួមពិភាក្សា' : 'Ask a Question or Join Discussion' }}</span>
-                </label>
+                </span>
                 <span class="text-[10px] text-slate-400 tabular-nums">
                   {{ newCommentText.length }}/1000
                 </span>
               </div>
 
               <div class="space-y-2.5">
-                <textarea
-                  id="new-comment-input"
+                <MessengerPillInput
                   ref="commentTextareaRef"
                   v-model="newCommentText"
-                  maxlength="1000"
-                  rows="3"
                   :placeholder="isKm
-                    ? 'សរសេរសំណួរអំពីមេរៀននេះ... (គន្លឹះ៖ វាយឧទាហរណ៍ 07:40 ដើម្បីភ្ជាប់ទៅនាទីវីដេអូ)'
-                    : 'Ask a question about this lesson... (Tip: type e.g. 07:40 to link directly to a video moment)'"
-                  class="w-full px-4 py-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 font-['Kantumruy_Pro',sans-serif] resize-y min-h-[75px] transition-all"
-                  @keydown.ctrl.enter="postComment(null)"
-                  @keydown.meta.enter="postComment(null)"
-                ></textarea>
+                    ? 'Aa  សរសេរសំណួរអំពីមេរៀននេះ... (ឧ. 07:40)'
+                    : 'Aa  Ask a question about this lesson... (e.g. 07:40)'"
+                  :loading="isPostingComment"
+                  :disabled="isPostingComment"
+                  :min-length="2"
+                  :maxlength="1000"
+                  :send-label="isKm ? 'ផ្ញើសំណួរ' : 'Post Question'"
+                  @submit="postComment(null)"
+                />
 
                 <!-- Composer Action Bar -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -3328,25 +3329,6 @@ onUnmounted(() => {
                       <Lightbulb class="w-3 h-3 text-amber-400" />
                       {{ isKm ? 'ចុចលើនាទីដើម្បីលោតទៅកាន់វីដេអូផ្ទាល់' : 'Click timestamp to jump video directly' }}
                     </span>
-                  </div>
-
-                  <!-- Post Button & Keyboard hint -->
-                  <div class="flex items-center gap-2.5">
-                    <span class="hidden sm:inline text-[10px] text-slate-400">
-                      {{ isKm ? 'Ctrl + Enter ដើម្បីផ្ញើ' : 'Ctrl + Enter to send' }}
-                    </span>
-                    <button
-                      @click="postComment(null)"
-                      :disabled="isPostingComment || newCommentText.trim().length < 2"
-                      class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-all shadow-[0_3px_10px_rgba(99,102,241,0.28)] cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <svg v-if="isPostingComment" class="animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                      </svg>
-                      <Send v-else class="w-3.5 h-3.5" />
-                      <span>{{ isPostingComment ? (isKm ? 'កំពុងផ្ញើ...' : 'Posting...') : (isKm ? 'ផ្ញើសំណួរ' : 'Post Question') }}</span>
-                    </button>
                   </div>
                 </div>
               </div>

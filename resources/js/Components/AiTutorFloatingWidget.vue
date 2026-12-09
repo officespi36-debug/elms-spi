@@ -122,6 +122,10 @@ const sendMessage = async () => {
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest'
     }
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null
+    if (csrfMeta?.content) {
+      headers['X-CSRF-TOKEN'] = csrfMeta.content
+    }
     const xsrf = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
     if (xsrf && xsrf[1]) {
       headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1])

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { ref, computed } from 'vue'
+import { Link, usePage } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
+
+const page = usePage()
+const studentName = computed(() => (page.props.auth as any)?.user?.name || 'និស្សិត')
 
 const messageInput = ref('')
 const isSending = ref(false)
@@ -11,21 +14,9 @@ const chatMessages = ref([
   {
     id: 1,
     sender: 'ai',
-    text: 'សួស្តី Chan Dara! ខ្ញុំជា AI Learning Assistant របស់ Saint Paul Institute។ តើអ្នកមានចម្ងល់អ្វីទាក់ទងនឹងមេរៀន C Programming, Data Structures, ឬមុខវិជ្ជាដទៃទៀតទេ? ខ្ញុំអាចឆ្លើយជាភាសាខ្មែរ ឬអង់គ្លេសបាន 24/7!',
-    time: '10:00 AM'
+    text: `សួស្តី ${studentName.value}! ខ្ញុំជា AI Learning Assistant របស់ Saint Paul Institute។ តើអ្នកមានចម្ងល់អ្វីទាក់ទងនឹងមេរៀន C Programming, Data Structures, ឬមុខវិជ្ជាដទៃទៀតទេ? ខ្ញុំអាចឆ្លើយជាភាសាខ្មែរ ឬអង់គ្លេសបាន 24/7!`,
+    time: 'ឥឡូវនេះ'
   },
-  {
-    id: 2,
-    sender: 'user',
-    text: 'តើ Pointer និង Variable ធម្មតាក្នុងភាសា C ខុសគ្នាយ៉ាងដូចម្តេច? ហើយពេលណាដែលត្រូវប្រើ Pointer?',
-    time: '10:02 AM'
-  },
-  {
-    id: 3,
-    sender: 'ai',
-    text: 'សំណួរល្អណាស់! 💡\n\n1. **Variable ធម្មតា** (ឧ. `int x = 10;`): រក្សាទុក "តម្លៃទិន្នន័យផ្ទាល់" (Value) ក្នុង RAM Memory Address ណាមួយ។\n2. **Pointer Variable** (ឧ. `int *ptr = &x;`): រក្សាទុក "អាសយដ្ឋានមេម៉ូរី" (Memory Address) របស់ Variable ផ្សេងទៀត។\n\n📌 **ពេលណាត្រូវប្រើ Pointer?**\n- **Pass by Reference**: នៅពេលចង់ឱ្យ Function អាចផ្លាស់ប្តូរតម្លៃ Variable ដើមបាន។\n- **Dynamic Memory Allocation**: ប្រើជាមួយ `malloc()`, `calloc()` សម្រាប់បង្កើតទំហំ Array ឬ Data Structure តាមតម្រូវការជាក់ស្តែង។\n- **Linked Lists & Trees**: សម្រាប់ភ្ជាប់ Nodes ទៅវិញទៅមក។',
-    time: '10:03 AM'
-  }
 ])
 
 const quickSuggestions = [
@@ -48,30 +39,45 @@ const sendMessage = async () => {
   isSending.value = true
 
   try {
-    const res = await fetch('/api/ai/chat', {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    }
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null
+    if (csrfMeta?.content) {
+      headers['X-CSRF-TOKEN'] = csrfMeta.content
+    }
+    const xsrf = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
+    if (xsrf && xsrf[1]) {
+      headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1])
+    }
+
+    const res = await fetch('/student/api/ai-tutor/chat', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
+      credentials: 'same-origin',
+      headers,
       body: JSON.stringify({
         message: text,
-        history: chatMessages.value.slice(-6)
-      })
+        history: chatMessages.value.slice(-6),
+      }),
     })
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data?.reply) {
+      throw new Error(data?.message || `HTTP ${res.status}`)
+    }
     chatMessages.value.push({
       id: Date.now() + 1,
       sender: 'ai',
-      text: data.reply || '🤖 បានទទួលសំណួររបស់អ្នក! សូមពិនិត្យមើលខ្លឹមសារមេរៀន និងអនុវត្តលំហាត់ជាក់ស្តែងបន្ថែម។',
-      time: data.time || 'Just now'
+      text: data.reply,
+      time: data.time || 'ឥឡូវនេះ',
     })
   } catch (e) {
     chatMessages.value.push({
       id: Date.now() + 1,
       sender: 'ai',
-      text: '🤖 ខ្ញុំជា AI Tutor នៅ Saint Paul Institute។ សំណួររបស់អ្នកបានកត់ត្រាជោគជ័យ! សូមសាកល្បងសាកសួរម្ដងទៀត ឬចូលទៅកាន់ Practice Lab ដើម្បីអនុវត្តជាក់ស្ដែង។',
-      time: 'Just now'
+      text: 'សេវា AI មិនអាចឆ្លើយតបបានទេនៅពេលនេះ សូមព្យាយាមម្តងទៀត។',
+      time: 'ឥឡូវនេះ',
     })
   } finally {
     isSending.value = false
