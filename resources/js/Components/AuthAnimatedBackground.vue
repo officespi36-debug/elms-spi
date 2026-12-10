@@ -36,6 +36,9 @@ interface MatrixDot {
   row: number
   baseX: number
   baseY: number
+  distCenter: number
+  wavePhase: number
+  centerFactor: number
   isStar: boolean
   twinklePhase: number
   twinkleSpeed: number
@@ -43,6 +46,9 @@ interface MatrixDot {
 }
 
 let dots: MatrixDot[] = []
+let canvasContext: CanvasRenderingContext2D | null = null
+let lastRenderTime = 0
+const frameInterval = 1000 / 30
 
 // Dark Mode State
 let isDark = true
@@ -102,12 +108,16 @@ const buildGrid = () => {
   const rows = Math.ceil(height / spacing) + 1
   const offsetX = (width % spacing) / 2
   const offsetY = (height % spacing) / 2
+  const centerX = width / 2
+  const centerY = height / 2
+  const centerRadius = Math.min(width, height) * 0.38
 
   for (let r = 0; r < rows; r++) {
     const y = r * spacing + offsetY
     for (let c = 0; c < cols; c++) {
       const x = c * spacing + offsetX
       const normX = x / (width || 1)
+      const distCenter = Math.hypot(x - centerX, y - centerY)
 
       // 8% of nodes are distinct bright twinkling constellation stars
       const isStar = Math.random() < 0.08
@@ -125,6 +135,9 @@ const buildGrid = () => {
         row: r,
         baseX: x,
         baseY: y,
+        distCenter,
+        wavePhase: c * 0.14 + r * 0.09,
+        centerFactor: Math.min(1.0, Math.pow(distCenter / centerRadius, 1.6)),
         isStar,
         twinklePhase: Math.random() * Math.PI * 2,
         twinkleSpeed: 0.6 + Math.random() * 1.4,
@@ -153,7 +166,10 @@ const render = (time: number) => {
   if (!isAnimating || !canvasRef.value) return
   animationFrameId = requestAnimationFrame(render)
 
-  const ctx = canvasRef.value.getContext('2d', { alpha: true })
+  if (time - lastRenderTime < frameInterval) return
+  lastRenderTime = time
+
+  const ctx = canvasContext
   if (!ctx) return
 
   ctx.save()
@@ -219,18 +235,16 @@ const render = (time: number) => {
     const dot = dots[i]
 
     // Traveling Wave 1 (Diagonal sweeping pulse across the matrix)
-    const wave1 = Math.sin(dot.col * 0.14 + dot.row * 0.09 - t * 1.6)
+    const wave1 = Math.sin(dot.wavePhase - t * 1.6)
     
     // Traveling Wave 2 (Radial organic breathing pulse)
-    const distCenter = Math.hypot(dot.baseX - centerX, dot.baseY - centerY)
-    const wave2 = Math.sin(distCenter * 0.01 - t * 2.0)
+    const wave2 = Math.sin(dot.distCenter * 0.01 - t * 2.0)
 
     // Combined Wave Factor (0.0 to 1.0)
     const waveFactor = (wave1 * 0.55 + wave2 * 0.45 + 1) * 0.5
 
     // Center Form Falloff (Manus signature spotlight: dots in the immediate center fade gently so form text is 100% crisp)
-    const centerFactor = Math.min(1.0, Math.pow(distCenter / (Math.min(width, height) * 0.38), 1.6))
-    const centerFade = isDark ? 0.45 + centerFactor * 0.55 : 0.6 + centerFactor * 0.4
+    const centerFade = isDark ? 0.45 + dot.centerFactor * 0.55 : 0.6 + dot.centerFactor * 0.4
 
     // Base Alpha Calculation
     let alpha = (isDark ? 0.08 + Math.pow(waveFactor, 2.0) * 0.32 : 0.06 + Math.pow(waveFactor, 1.8) * 0.22) * centerFade
@@ -245,23 +259,25 @@ const render = (time: number) => {
 
     let currentX = dot.baseX
     let currentY = dot.baseY
+    let mouseDistSq = Infinity
 
     // Cursor Proximity Flare & Illumination
     if (mouse.active) {
       const dx = dot.baseX - mouse.x
       const dy = dot.baseY - mouse.y
       const distSq = dx * dx + dy * dy
+      mouseDistSq = distSq
 
       if (distSq < mouseRadiusSq && distSq > 0) {
-        const dist = Math.sqrt(distSq)
-        const factor = Math.pow(1 - dist / mouseRadius, 2)
+        const mouseDist = Math.sqrt(distSq)
+        const factor = Math.pow(1 - mouseDist / mouseRadius, 2)
         
         alpha += factor * (isDark ? 0.75 : 0.5)
         radius += factor * 1.4
 
         const push = factor * 3.2
-        currentX += (dx / dist) * push
-        currentY += (dy / dist) * push
+        currentX += (dx / mouseDist) * push
+        currentY += (dy / mouseDist) * push
       }
     }
 
@@ -269,7 +285,7 @@ const render = (time: number) => {
     for (const sw of shockwaves) {
       const swDx = dot.baseX - sw.x
       const swDy = dot.baseY - sw.y
-      const swDist = Math.hypot(swDx, swDy)
+      const swDist = Math.sqrt(swDx * swDx + swDy * swDy)
       const waveDiff = Math.abs(swDist - sw.radius)
 
       if (waveDiff < 40) {
@@ -287,7 +303,7 @@ const render = (time: number) => {
 
     // Color Rendering
     if (isDark) {
-      if (alpha > 0.5 && mouse.active && Math.hypot(dot.baseX - mouse.x, dot.baseY - mouse.y) < 70) {
+      if (alpha > 0.5 && mouseDistSq < 70 * 70) {
         // Pure Diamond White Core under Cursor
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
       } else if (dot.colorType === 'emerald') {
@@ -360,6 +376,7 @@ const handleVisibilityChange = () => {
 onMounted(() => {
   updateTheme()
   resize()
+  canvasContext = canvasRef.value?.getContext('2d', { alpha: true }) || null
 
   themeObserver = new MutationObserver(() => {
     updateTheme()
@@ -379,6 +396,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopAnimation()
+  canvasContext = null
   if (themeObserver) {
     themeObserver.disconnect()
     themeObserver = null
