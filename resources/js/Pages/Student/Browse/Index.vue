@@ -14,6 +14,7 @@ interface CatalogInstructor {
 interface CatalogCourse {
   id: number
   slug: string
+  code?: string | null
   title: string
   titleKh?: string | null
   description?: string | null

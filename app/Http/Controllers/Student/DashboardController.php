@@ -50,7 +50,7 @@ class DashboardController extends Controller
         }
 
         try {
-            $payload = Cache::remember($cacheKey, 60, function () use ($user) {
+            $payload = Cache::remember($cacheKey, 300, function () use ($user) {
                 $progressService = app(CourseProgressService::class);
                 $analyticsService = app(DashboardAnalyticsService::class);
 

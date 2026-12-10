@@ -402,6 +402,7 @@ class BrowseController extends Controller
             return [
                 'id'               => $c->id,
                 'slug'             => $c->code ?: ('course-' . $c->id),
+                'code'             => $c->code ?: null,
                 'title'            => $c->title,
                 'titleKh'          => $c->title_kh ?: $c->title,
                 'description'      => $c->description ? trim((string) $c->description) : null,
