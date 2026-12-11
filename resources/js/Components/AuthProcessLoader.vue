@@ -61,43 +61,26 @@ const detectedProvider = computed<ProviderKey>(() => {
   if (text.includes('telegram') || text.includes('តេឡេក្រាម')) return 'telegram'
   if (text.includes('phone') || text.includes('ទូរស័ព្ទ')) return 'phone'
   if (text.includes('email') || text.includes('អុីមែល') || text.includes('អ៊ីមែល')) return 'email'
-  // Registration / password flows are email-based — never default to Telegram.
   return props.mode === 'register' ? 'email' : 'telegram'
 })
 
-const PROVIDER_COLOR: Record<ProviderKey, { ring: string; ring2: string; ringDark?: string; ring2Dark?: string; glow: string }> = {
-  google: { ring: '#4285F4', ring2: '#34A853', ringDark: '#6ea8ff', ring2Dark: '#3fce6b', glow: 'rgba(66,133,244,0.16)' },
-  github: { ring: '#374151', ring2: '#6b7280', ringDark: '#e5e7eb', ring2Dark: '#9ca3af', glow: 'rgba(107,114,128,0.18)' },
-  email: { ring: '#7045F5', ring2: '#9b7bff', ringDark: '#a78bff', ring2Dark: '#c4b5fd', glow: 'rgba(112,69,245,0.16)' },
-  phone: { ring: '#0891b2', ring2: '#22d3ee', ringDark: '#22d3ee', ring2Dark: '#67e8f9', glow: 'rgba(8,145,178,0.16)' },
-  telegram: { ring: '#229ed9', ring2: '#2aabee', ringDark: '#4fc0f5', ring2Dark: '#81d4fa', glow: 'rgba(34,158,217,0.16)' },
+const PROVIDER_COLOR: Record<ProviderKey, string> = {
+  google: '#4285F4',
+  github: '#374151',
+  email: '#7045F5',
+  phone: '#0891b2',
+  telegram: '#229ed9',
 }
 
 const providerColor = computed(() => PROVIDER_COLOR[detectedProvider.value])
 
-const rootVars = computed(() => {
-  const c = providerColor.value
-  return {
-    '--apl-ring': c.ring,
-    '--apl-ring2': c.ring2,
-    '--apl-ring-d': c.ringDark ?? c.ring,
-    '--apl-ring2-d': c.ring2Dark ?? c.ring2,
-    '--apl-glow': c.glow,
-  } as Record<string, string>
-})
+const rootVars = computed(() => ({
+  '--apl-color': providerColor.value,
+}))
 
 const clampedProgress = computed(() => Math.min(100, Math.max(0, progress.value)))
 
 const strokeDashoffset = computed(() => CIRCUMFERENCE * (1 - clampedProgress.value / 100))
-
-// Glowing tip that sits exactly at the end of the progress arc.
-const tipPos = computed(() => {
-  const angle = ((clampedProgress.value / 100) * 360 - 90) * (Math.PI / 180)
-  return {
-    x: CX + RADIUS * Math.cos(angle),
-    y: CY + RADIUS * Math.sin(angle),
-  }
-})
 
 const steps = computed(() => {
   const km = props.lang === 'km'
@@ -157,7 +140,6 @@ const startPhases = () => {
   phaseTimers.push(setTimeout(() => { targetProgress.value = 28 }, 400))
   phaseTimers.push(setTimeout(() => { targetProgress.value = 65 }, 1600))
   phaseTimers.push(setTimeout(() => { targetProgress.value = 96 }, 3000))
-  // Never look frozen: if no success arrives, creep to 98% with motion.
   phaseTimers.push(setTimeout(() => { if (!isVisualSuccess.value && !hasFailed.value) targetProgress.value = 98 }, 5200))
 }
 
@@ -275,12 +257,6 @@ const displaySubtitle = computed(() => {
     :class="{ 'apl-success': isVisualSuccess, 'apl-error': hasFailed }"
     :style="rootVars"
   >
-    <!-- Ambient radial glow behind the card -->
-    <div
-      class="apl-glow absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[460px] h-[460px] max-w-none rounded-full pointer-events-none"
-      aria-hidden="true"
-    ></div>
-
     <main
       class="apl-card relative z-10 w-full rounded-[28px] border border-zinc-200/80 dark:border-white/[0.09] bg-white/95 dark:bg-[#141519]/95 backdrop-blur-2xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.14),0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.75)] px-6 pt-6 pb-6 sm:px-7 flex flex-col items-center text-center overflow-hidden"
       role="status"
@@ -289,10 +265,6 @@ const displaySubtitle = computed(() => {
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <!-- Provider-tinted top accent line & subtle top sheen -->
-      <div class="apl-accent-line absolute inset-x-12 top-0 h-[3px] rounded-b-full" aria-hidden="true"></div>
-      <div class="apl-top-sheen absolute inset-x-0 top-0 h-24 pointer-events-none" aria-hidden="true"></div>
-
       <!-- ── Progress ring ─────────────────────────────── -->
       <div class="relative z-10 w-[158px] h-[158px] mb-5 flex items-center justify-center">
         <div v-if="isVisualSuccess" class="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ripple-out pointer-events-none" aria-hidden="true"></div>
@@ -303,10 +275,6 @@ const displaySubtitle = computed(() => {
               <stop offset="0%" class="apl-stop-a" />
               <stop offset="100%" class="apl-stop-b" />
             </linearGradient>
-            <filter id="aplGlow" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="3.2" result="blur" />
-              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
           </defs>
           <circle cx="72" cy="72" :r="RADIUS" fill="none" class="stroke-zinc-200/80 dark:stroke-white/[0.07]" stroke-width="6.5" />
           <circle
@@ -315,48 +283,37 @@ const displaySubtitle = computed(() => {
             stroke-width="6.5" stroke-linecap="round"
             :stroke-dasharray="CIRCUMFERENCE" :stroke-dashoffset="strokeDashoffset"
             class="apl-ring-progress transition-all duration-500 ease-out"
-            style="filter: drop-shadow(0 0 6px var(--apl-cur))"
           />
-          <g v-if="!isVisualSuccess && !hasFailed" class="transition-all duration-300 ease-out">
-            <circle :cx="tipPos.x" :cy="tipPos.y" r="8" class="apl-tip-halo" filter="url(#aplGlow)" />
-            <circle :cx="tipPos.x" :cy="tipPos.y" r="4.5" class="apl-tip-core" />
-            <circle :cx="tipPos.x" :cy="tipPos.y" r="1.8" fill="#ffffff" />
-          </g>
         </svg>
 
-        <!-- Success spark burst -->
-        <div v-if="isVisualSuccess" class="absolute inset-0 pointer-events-none z-20" aria-hidden="true">
-          <span
-            v-for="(s, idx) in [1, 2, 3, 4, 5, 6, 7, 8]"
-            :key="idx"
-            class="spark-particle"
-            :style="{ '--tx': `${Math.cos((idx / 8) * Math.PI * 2) * 78}px`, '--ty': `${Math.sin((idx / 8) * Math.PI * 2) * 78}px`, '--sc': ['#10b981', '#34d399', '#22d3ee', '#fbbf24'][idx % 4], '--d': `${idx * 0.06}s` }"
-          ></span>
+        <!-- Success checkmark overlay -->
+        <div v-if="isVisualSuccess" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10" aria-hidden="true">
+          <svg class="w-18 h-18 text-emerald-500 drop-shadow-[0_4px_12px_rgba(16,185,129,0.4)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M12 24.5L20.5 33L36 16" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="checkmark-path" />
+          </svg>
         </div>
 
-        <!-- Center disc - clean, just percentage and status text -->
+        <!-- Error cross overlay -->
+        <div v-else-if="hasFailed" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10" aria-hidden="true">
+          <svg class="w-16 h-16 text-red-500 drop-shadow-[0_4px_12px_rgba(239,68,68,0.4)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M14 14L34 34M34 14L14 34" stroke="currentColor" stroke-width="4" stroke-linecap="round" class="error-cross-path" />
+          </svg>
+        </div>
+
+        <!-- Center disc - clean, just percentage -->
         <div
           class="relative z-10 w-[108px] h-[108px] rounded-full flex items-center justify-center border transition-all duration-500"
           :class="isVisualSuccess
-            ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-blue-500 border-emerald-300/70 shadow-[0_12px_36px_rgba(16,185,129,0.42)] scale-105'
+            ? 'bg-emerald-50 border-emerald-200/80 shadow-[0_12px_36px_rgba(16,185,129,0.25)] dark:bg-emerald-500/10 dark:border-emerald-500/30 scale-105'
             : hasFailed
-              ? 'bg-red-50 dark:bg-red-500/[0.08] border-red-200 dark:border-red-500/40 shadow-[0_12px_32px_rgba(239,68,68,0.22)]'
+              ? 'bg-red-50 dark:bg-red-500/[0.08] border-red-200 dark:border-red-500/40 shadow-[0_12px_32px_rgba(239,68,68,0.15)]'
               : 'bg-gradient-to-b from-white to-zinc-50/90 dark:from-[#191b22] dark:to-[#111217] border-zinc-200/80 dark:border-white/[0.08] shadow-[0_10px_28px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]'"
         >
-          <svg v-if="isVisualSuccess" class="w-12 h-12 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.25)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M12 24.5L20.5 33L36 16" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="checkmark-path" />
-          </svg>
-          <svg v-else-if="hasFailed" class="w-11 h-11 text-red-500 dark:text-red-400" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M14 14L34 34M34 14L14 34" stroke="currentColor" stroke-width="4" stroke-linecap="round" class="error-cross-path" />
-          </svg>
-          <div v-else class="flex flex-col items-center justify-center leading-none">
+          <div v-if="!isVisualSuccess && !hasFailed" class="flex flex-col items-center justify-center leading-none">
             <div class="flex items-baseline tabular-nums">
               <span class="apl-percent text-[33px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
               <span class="apl-percent text-xs font-bold ml-0.5 opacity-75">%</span>
             </div>
-            <span class="mt-1 text-[11px] font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
-              {{ props.lang === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់' : 'Verifying' }}
-            </span>
           </div>
         </div>
       </div>
@@ -364,13 +321,10 @@ const displaySubtitle = computed(() => {
       <!-- ── Headings ──────────────────────────────────── -->
       <div class="w-full flex flex-col items-center mb-5">
         <h3
-          class="text-[17px] font-bold leading-[1.65] tracking-tight flex items-center justify-center gap-1 transition-colors duration-300"
+          class="text-[17px] font-bold leading-[1.65] tracking-tight transition-colors duration-300"
           :class="hasFailed ? 'text-red-600 dark:text-red-400' : isVisualSuccess ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-white'"
         >
-          <span>{{ cleanTitle }}</span>
-          <span v-if="!isVisualSuccess && !hasFailed" class="apl-dots inline-flex items-end gap-[3px] pb-[7px]" aria-hidden="true">
-            <span class="apl-dot"></span><span class="apl-dot" style="animation-delay: 0.18s"></span><span class="apl-dot" style="animation-delay: 0.36s"></span>
-          </span>
+          {{ cleanTitle }}
         </h3>
         <p
           class="mt-0.5 text-[12.5px] leading-[1.75] font-medium text-balance px-1 transition-colors duration-300 max-w-[360px]"
@@ -387,7 +341,7 @@ const displaySubtitle = computed(() => {
           :key="idx"
           class="flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-all duration-300"
           :class="st.status === 'running'
-            ? 'bg-white dark:bg-white/[0.06] shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-none ring-1 ring-zinc-200/80 dark:ring-white/10'
+            ? 'bg-white dark:bg-white/[0.05] ring-1 ring-zinc-200/80 dark:ring-white/10'
             : ''"
         >
           <div class="relative shrink-0 w-7 flex justify-center self-stretch">
@@ -466,30 +420,18 @@ const displaySubtitle = computed(() => {
 </template>
 
 <style>
-/* Provider colour tokens — light values by default, dark values under .dark */
+/* Provider colour token */
 .apl-root {
-  --apl-cur: var(--apl-ring);
-  --apl-cur2: var(--apl-ring2);
-}
-.dark .apl-root {
-  --apl-cur: var(--apl-ring-d);
-  --apl-cur2: var(--apl-ring2-d);
+  --apl-cur: var(--apl-color);
+  --apl-cur2: var(--apl-color);
 }
 .apl-success {
   --apl-cur: #10b981;
-  --apl-cur2: #0ea5e9;
-  --apl-glow: rgba(16, 185, 129, 0.2);
+  --apl-cur2: #10b981;
 }
 .apl-error {
   --apl-cur: #ef4444;
-  --apl-cur2: #f97316;
-  --apl-glow: rgba(239, 68, 68, 0.16);
-}
-
-.apl-glow {
-  background: radial-gradient(closest-side, var(--apl-glow), transparent 72%);
-  animation: apl-breathe 4.5s ease-in-out infinite;
-  transition: background 0.6s ease;
+  --apl-cur2: #ef4444;
 }
 
 .apl-card {
@@ -497,30 +439,8 @@ const displaySubtitle = computed(() => {
 }
 .apl-error .apl-card { animation: apl-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both, apl-shake 0.5s ease-in-out 0.1s; }
 
-.apl-accent-line {
-  background: linear-gradient(90deg, transparent, var(--apl-cur), var(--apl-cur2), transparent);
-  opacity: 0.9;
-  transition: background 0.5s ease;
-}
-.apl-top-sheen {
-  background: radial-gradient(60% 100% at 50% 0%, var(--apl-glow), transparent 100%);
-  opacity: 0.65;
-  transition: background 0.5s ease;
-}
-.apl-live-dot {
-  background: var(--apl-cur);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--apl-cur) 22%, transparent);
-  animation: apl-pulse 1.8s ease-in-out infinite;
-}
-@keyframes apl-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.18); opacity: 0.72; }
-}
-
 .apl-stop-a { stop-color: var(--apl-cur); transition: stop-color 0.5s ease; }
 .apl-stop-b { stop-color: var(--apl-cur2); transition: stop-color 0.5s ease; }
-.apl-tip-halo { fill: var(--apl-cur); opacity: 0.35; transition: fill 0.5s ease; }
-.apl-tip-core { fill: var(--apl-cur); transition: fill 0.5s ease; }
 
 .apl-percent { color: var(--apl-cur); transition: color 0.5s ease; }
 .apl-running-label { color: var(--apl-cur); transition: color 0.5s ease; }
@@ -531,41 +451,19 @@ const displaySubtitle = computed(() => {
 }
 .apl-spinner { border-top-color: var(--apl-cur) !important; }
 
-.apl-dot {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--apl-cur);
-  animation: apl-dot-bounce 1.2s ease-in-out infinite;
+.apl-ring-progress {
+  filter: none;
 }
 
 @keyframes apl-enter {
   from { opacity: 0; transform: translateY(14px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes apl-breathe {
-  0%, 100% { transform: translate(-50%, -50%) scale(0.94); opacity: 0.7; }
-  50% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
-}
-@keyframes apl-dot-bounce {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-  30% { transform: translateY(-4px); opacity: 1; }
-}
 @keyframes apl-shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-6px); }
   40%, 80% { transform: translateX(6px); }
 }
-
-@keyframes shimmer-sweep {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(240%); }
-}
-.animate-shimmer-sweep { animation: shimmer-sweep 2.2s infinite linear; }
-
-@keyframes ripple-out {
-  0% { transform: scale(0.92); opacity: 0.9; }
-  100% { transform: scale(1.35); opacity: 0; }
-}
-.animate-ripple-out { animation: ripple-out 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 @keyframes draw-checkmark { to { stroke-dashoffset: 0; } }
 .checkmark-path {
@@ -584,27 +482,19 @@ const displaySubtitle = computed(() => {
   animation: draw-cross 0.5s ease-out forwards;
 }
 
-@keyframes burst-particle {
-  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-  100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0); opacity: 0; }
+@keyframes ripple-out {
+  0% { transform: scale(0.92); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
-.spark-particle {
-  position: absolute;
-  top: 50%; left: 50%;
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background-color: var(--sc);
-  box-shadow: 0 0 8px var(--sc);
-  animation: burst-particle 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d) forwards;
-}
+.animate-ripple-out { animation: ripple-out 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 @keyframes spin-fast { to { transform: rotate(360deg); } }
 .animate-spin-fast { animation: spin-fast 0.7s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .apl-glow, .apl-dot, .animate-shimmer-sweep,
-  .animate-ripple-out, .spark-particle, .animate-spin-fast,
+  .animate-ripple-out, .animate-spin-fast,
   .checkmark-path, .error-cross-path { animation: none !important; }
   .apl-card { animation: none !important; }
+  .apl-error .apl-card { animation: apl-shake 0.5s ease-in-out 0.1s; }
 }
 </style>
