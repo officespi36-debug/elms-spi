@@ -293,16 +293,6 @@ const displaySubtitle = computed(() => {
       <div class="apl-accent-line absolute inset-x-12 top-0 h-[3px] rounded-b-full" aria-hidden="true"></div>
       <div class="apl-top-sheen absolute inset-x-0 top-0 h-24 pointer-events-none" aria-hidden="true"></div>
 
-      <!-- ── Top Channel Pill ──────────────────────────── -->
-      <div class="relative z-10 mb-5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100/90 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
-        <span
-          class="w-2 h-2 rounded-full shrink-0"
-          :class="hasFailed ? 'bg-red-500' : isVisualSuccess ? 'bg-emerald-500' : 'apl-live-dot'"
-          aria-hidden="true"
-        ></span>
-        <span>{{ providerLabel }}</span>
-      </div>
-
       <!-- ── Progress ring ─────────────────────────────── -->
       <div class="relative z-10 w-[158px] h-[158px] mb-5 flex items-center justify-center">
         <div v-if="isVisualSuccess" class="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ripple-out pointer-events-none" aria-hidden="true"></div>
@@ -344,7 +334,7 @@ const displaySubtitle = computed(() => {
           ></span>
         </div>
 
-        <!-- Center disc -->
+        <!-- Center disc - clean, just percentage and status text -->
         <div
           class="relative z-10 w-[108px] h-[108px] rounded-full flex items-center justify-center border transition-all duration-500"
           :class="isVisualSuccess
@@ -364,36 +354,9 @@ const displaySubtitle = computed(() => {
               <span class="apl-percent text-[33px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
               <span class="apl-percent text-xs font-bold ml-0.5 opacity-75">%</span>
             </div>
-            <span class="mt-1 text-[9.5px] font-semibold tracking-wide text-zinc-400 dark:text-zinc-500">
-              {{ props.lang === 'km' ? 'កំពុងភ្ជាប់' : 'SYNCING' }}
+            <span class="mt-1 text-[11px] font-medium tracking-wide text-zinc-500 dark:text-zinc-400">
+              {{ props.lang === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់' : 'Verifying' }}
             </span>
-          </div>
-
-          <!-- Provider badge overlapping the disc -->
-          <div
-            v-if="!isVisualSuccess && !hasFailed"
-            class="apl-badge absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-white dark:bg-[#1e2028] border-2 border-zinc-100 dark:border-[#141519] ring-1 ring-zinc-200/80 dark:ring-white/15 shadow-[0_6px_16px_rgba(15,23,42,0.16)] flex items-center justify-center"
-            aria-hidden="true"
-          >
-            <svg v-if="detectedProvider === 'google'" class="w-[18px] h-[18px]" viewBox="0 0 24 24">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-            </svg>
-            <svg v-else-if="detectedProvider === 'github'" class="w-[18px] h-[18px] fill-zinc-700 dark:fill-white" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-            </svg>
-            <svg v-else-if="detectedProvider === 'email'" class="w-[18px] h-[18px] text-[#7045F5] dark:text-[#a78bff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="20" height="16" x="2" y="4" rx="2" />
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-            </svg>
-            <svg v-else-if="detectedProvider === 'phone'" class="w-[17px] h-[17px] text-cyan-600 dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
-            <svg v-else class="w-[18px] h-[18px] fill-[#229ed9]" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.49-.15-.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-            </svg>
           </div>
         </div>
       </div>
@@ -410,24 +373,11 @@ const displaySubtitle = computed(() => {
           </span>
         </h3>
         <p
-          class="mt-0.5 text-[12.5px] leading-[1.75] font-medium text-balance px-1 transition-colors duration-300"
+          class="mt-0.5 text-[12.5px] leading-[1.75] font-medium text-balance px-1 transition-colors duration-300 max-w-[360px]"
           :class="hasFailed ? 'text-red-500 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'"
         >
           {{ displaySubtitle }}
         </p>
-      </div>
-
-      <!-- ── Slim progress bar ─────────────────────────── -->
-      <div v-if="!hasFailed" class="w-full h-2 rounded-full bg-zinc-100 dark:bg-white/[0.07] shadow-inner overflow-hidden mb-5" role="progressbar" :aria-valuenow="Math.round(clampedProgress)" aria-valuemin="0" aria-valuemax="100">
-        <div
-          class="apl-bar h-full rounded-full relative overflow-hidden transition-all duration-500 ease-out"
-          :style="{ width: `${Math.round(clampedProgress)}%` }"
-        >
-          <div class="absolute inset-0 animate-shimmer-sweep pointer-events-none" aria-hidden="true"></div>
-        </div>
-      </div>
-      <div v-else class="w-full h-2 rounded-full bg-red-100 dark:bg-red-500/15 overflow-hidden mb-5" aria-hidden="true">
-        <div class="h-full w-full bg-red-400/70 dark:bg-red-500/60"></div>
       </div>
 
       <!-- ── Steps pipeline ────────────────────────────── -->
@@ -452,7 +402,7 @@ const displaySubtitle = computed(() => {
               :class="st.status === 'done'
                 ? 'bg-emerald-500 text-white shadow-[0_4px_12px_rgba(16,185,129,0.38)]'
                 : st.status === 'running'
-                  ? 'bg-white dark:bg-[#1c1e24] border border-zinc-200 dark:border-white/15 shadow-xs'
+                  ? 'bg-white dark:bg-[#1c1e24] border-2 border-current shadow-xs'
                   : 'bg-white dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.08]'"
             >
               <svg v-if="st.status === 'done'" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -581,17 +531,6 @@ const displaySubtitle = computed(() => {
 }
 .apl-spinner { border-top-color: var(--apl-cur) !important; }
 
-.apl-bar {
-  background: linear-gradient(90deg, var(--apl-cur), var(--apl-cur2));
-  box-shadow: 0 0 12px var(--apl-glow);
-  transition: background 0.5s ease;
-}
-.apl-bar > div {
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-}
-
-.apl-badge { animation: apl-badge-float 4s ease-in-out infinite; }
-
 .apl-dot {
   width: 5px; height: 5px; border-radius: 50%;
   background: var(--apl-cur);
@@ -605,10 +544,6 @@ const displaySubtitle = computed(() => {
 @keyframes apl-breathe {
   0%, 100% { transform: translate(-50%, -50%) scale(0.94); opacity: 0.7; }
   50% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
-}
-@keyframes apl-badge-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
 }
 @keyframes apl-dot-bounce {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
@@ -667,7 +602,7 @@ const displaySubtitle = computed(() => {
 .animate-spin-fast { animation: spin-fast 0.7s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .apl-glow, .apl-badge, .apl-dot, .animate-shimmer-sweep,
+  .apl-glow, .apl-dot, .animate-shimmer-sweep,
   .animate-ripple-out, .spark-particle, .animate-spin-fast,
   .checkmark-path, .error-cross-path { animation: none !important; }
   .apl-card { animation: none !important; }
