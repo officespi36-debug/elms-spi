@@ -1,13 +1,17 @@
 services:
+  # Existing Docker service on Render: elms-spi (Free plan)
+  # This render.yaml documents the required env vars for the existing service.
+  # The actual service uses Docker (Dockerfile in repo root) and auto-deploys on push to main.
+  # Keep this file in sync with Render Dashboard env vars.
+  #
+  # To create a new native-PHP service instead, change `env: docker` to `env: php`
+  # and update buildCommand/startCommand accordingly.
+
   - type: web
-    name: elms
-    env: php
-    plan: free  # Change to standard for always-on availability
-    buildCommand: |
-      composer install --no-dev --optimize-autoloader --ignore-platform-reqs
-      npm install
-      npm run build
-    startCommand: php-fpm -D && exec nginx -g "daemon off;"
+    name: elms-spi
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
     envVars:
       # Core Laravel Configuration
       - key: APP_NAME
@@ -19,7 +23,7 @@ services:
       - key: APP_KEY
         fromSecret: "APP_KEY"
       - key: APP_URL
-        value: "https://elms.YOUR_RENDER_URL.com"
+        value: "https://spilms.tech"
 
       # Database (PostgreSQL recommended)
       - key: DB_CONNECTION
@@ -49,14 +53,14 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         fromSecret: "GOOGLE_CLIENT_SECRET"
       - key: GOOGLE_REDIRECT_URI
-        value: "https://elms.YOUR_RENDER_URL.com/auth/google/callback"
+        value: "https://spilms.tech/auth/google/callback"
 
       - key: GITHUB_CLIENT_ID
         fromSecret: "GITHUB_CLIENT_ID"
       - key: GITHUB_CLIENT_SECRET
         fromSecret: "GITHUB_CLIENT_SECRET"
       - key: GITHUB_REDIRECT_URI
-        value: "https://elms.YOUR_RENDER_URL.com/auth/github/callback"
+        value: "https://spilms.tech/auth/github/callback"
 
       - key: CLERK_PUBLISHABLE_KEY
         fromSecret: "CLERK_PUBLISHABLE_KEY"
@@ -69,7 +73,7 @@ services:
       - key: TELEGRAM_ADMIN_CHAT_ID
         fromSecret: "TELEGRAM_ADMIN_CHAT_ID"
       - key: TELEGRAM_WEBHOOK_URL
-        value: "https://elms.YOUR_RENDER_URL.com/api/telegram/webhook"
+        value: "https://spilms.tech/api/telegram/webhook"
 
       # Turnstile CAPTCHA
       - key: VITE_TURNSTILE_SITE_KEY
@@ -109,9 +113,9 @@ services:
   # Cron job for scheduled tasks (optional)
   - type: worker
     name: elms-worker
-    env: php
+    env: docker
     plan: free
-    buildCommand: "composer install --no-dev --optimize-autoloader --ignore-platform-reqs"
+    dockerfilePath: ./Dockerfile
     startCommand: "php artisan schedule:run"
     envVars:
       - key: APP_ENV
@@ -130,5 +134,5 @@ services:
     name: elms-redis
     plan: free
     ipAllowList:
-      - source: "elms"
+      - source: "elms-spi"
       - source: "0.0.0.0/0"
