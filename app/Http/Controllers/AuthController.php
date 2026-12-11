@@ -28,9 +28,10 @@ class AuthController extends Controller
         ]);
 
         $loginInput = trim($request->email);
+        $loginLower = mb_strtolower($loginInput, 'UTF-8');
 
-        $user = User::where(function ($query) use ($loginInput) {
-            $query->where('email', $loginInput)
+        $user = User::where(function ($query) use ($loginInput, $loginLower) {
+            $query->whereRaw('LOWER(email) = ?', [$loginLower])
                 ->orWhere('student_code', $loginInput)
                 ->orWhere('phone', $loginInput);
 

@@ -11,6 +11,7 @@ const logoUrl = '/images/logo.png'
 
 const props = defineProps<{
   status?: string
+  turnstileSiteKey?: string
 }>()
 
 const page = usePage()
@@ -35,8 +36,20 @@ const matchedUser = ref<{
 
 // Cloudflare Turnstile CAPTCHA State
 const turnstileWidget = ref<HTMLElement | null>(null)
+const turnstileToken = ref('')
 let widgetId: string | number | null = null
+let turnstileRetryTimer: ReturnType<typeof setTimeout> | null = null
+let isTurnstileRendering = false
 const isTurnstileLoading = ref(true)
+
+const turnstileSiteKey = computed(() => {
+  return (
+    props.turnstileSiteKey ||
+    (page.props as any)?.turnstileSiteKey ||
+    import.meta.env.VITE_TURNSTILE_SITE_KEY ||
+    '0x4AAAAAAEXbfl90rlcdniVI'
+  )
+})
 
 const isLocalHost = computed(() => {
   if (typeof window === 'undefined') return false
@@ -44,39 +57,87 @@ const isLocalHost = computed(() => {
   return host === 'localhost' || host === '127.0.0.1' || host.endsWith('.test') || host.endsWith('.local')
 })
 
+const setTurnstileToken = (token: string) => {
+  turnstileToken.value = token
+  form.turnstile_token = token
+  if (token) {
+    form.clearErrors('turnstile_token')
+  }
+}
+
+const clearTurnstileRetry = () => {
+  if (turnstileRetryTimer) {
+    clearTimeout(turnstileRetryTimer)
+    turnstileRetryTimer = null
+  }
+}
+
+const syncTurnstileResponse = () => {
+  if (typeof window === 'undefined' || isLocalHost.value) return
+  if (turnstileToken.value) return
+  if ((window as any).turnstile && widgetId !== null) {
+    try {
+      const existing = (window as any).turnstile.getResponse(widgetId)
+      if (existing) {
+        setTurnstileToken(existing)
+        isTurnstileLoading.value = false
+      }
+    } catch (_) {}
+  }
+}
+
 const initTurnstile = () => {
   if (typeof window === 'undefined') return
+  clearTurnstileRetry()
 
   if (isLocalHost.value) {
-    form.turnstile_token = '1x_local_verified_token'
-    form.clearErrors('turnstile_token')
+    setTurnstileToken('1x_local_verified_token')
     isTurnstileLoading.value = false
     return
   }
 
-  const renderWidget = () => {
-    if (typeof window === 'undefined' || !(window as any).turnstile || !turnstileWidget.value) return
+  // Only render when Step 1 password identifier view is actually mounted
+  if (step.value !== 'identifier' || authMode.value !== 'password') return
+
+  const renderWidget = (attempt = 0) => {
+    if (typeof window === 'undefined') return
+    if (step.value !== 'identifier' || authMode.value !== 'password') return
+
+    const ts = (window as any).turnstile
+    if (!ts || !turnstileWidget.value) {
+      if (attempt < 40) {
+        turnstileRetryTimer = setTimeout(() => renderWidget(attempt + 1), 150)
+      } else {
+        isTurnstileLoading.value = false
+      }
+      return
+    }
+
+    if (isTurnstileRendering) return
+    isTurnstileRendering = true
 
     try {
       if (widgetId !== null) {
         try {
-          (window as any).turnstile.remove(widgetId)
+          ts.remove(widgetId)
         } catch (_) {}
         widgetId = null
       }
 
       turnstileWidget.value.innerHTML = ''
-      widgetId = (window as any).turnstile.render(turnstileWidget.value, {
-        sitekey: '0x4AAAAAAEXbfl90rlcdniVI',
+      setTurnstileToken('')
+      isTurnstileLoading.value = true
+
+      widgetId = ts.render(turnstileWidget.value, {
+        sitekey: turnstileSiteKey.value,
         theme: isDark.value ? 'dark' : 'light',
         size: 'flexible',
         callback: (token: string) => {
-          form.turnstile_token = token
-          form.clearErrors('turnstile_token')
+          setTurnstileToken(token)
           isTurnstileLoading.value = false
         },
         'expired-callback': () => {
-          form.turnstile_token = ''
+          setTurnstileToken('')
           if (typeof window !== 'undefined' && (window as any).turnstile && widgetId !== null) {
             try {
               (window as any).turnstile.reset(widgetId)
@@ -85,7 +146,7 @@ const initTurnstile = () => {
         },
         'error-callback': (code: any) => {
           console.warn('Turnstile Error Code:', code)
-          form.turnstile_token = ''
+          setTurnstileToken('')
           isTurnstileLoading.value = false
         },
       })
@@ -93,15 +154,18 @@ const initTurnstile = () => {
     } catch (e) {
       console.warn('Turnstile init exception:', e)
       isTurnstileLoading.value = false
+    } finally {
+      isTurnstileRendering = false
     }
   }
 
   ;(window as any).onloadTurnstileCallback = () => {
-    setTimeout(renderWidget, 50)
+    clearTurnstileRetry()
+    renderWidget(0)
   }
 
-  if (typeof window !== 'undefined' && (window as any).turnstile) {
-    setTimeout(renderWidget, 50)
+  if ((window as any).turnstile) {
+    renderWidget(0)
   } else {
     const scriptId = 'cf-turnstile-script'
     if (!document.getElementById(scriptId)) {
@@ -110,13 +174,10 @@ const initTurnstile = () => {
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback&render=explicit'
       script.async = true
       script.defer = true
-      script.onload = () => {
-        setTimeout(renderWidget, 100)
-      }
       document.head.appendChild(script)
-    } else {
-      setTimeout(renderWidget, 150)
     }
+    // Poll gently until window.turnstile is ready (handles cached/already-injected script tags)
+    turnstileRetryTimer = setTimeout(() => renderWidget(0), 150)
   }
 }
 
@@ -126,17 +187,18 @@ const resetTurnstile = () => {
       (window as any).turnstile.reset(widgetId)
     } catch (_) {}
   }
-  form.turnstile_token = ''
+  setTurnstileToken('')
 }
 
 const removeTurnstile = () => {
+  clearTurnstileRetry()
   if (typeof window !== 'undefined' && (window as any).turnstile && widgetId !== null) {
     try {
       (window as any).turnstile.remove(widgetId)
     } catch (_) {}
     widgetId = null
   }
-  form.turnstile_token = ''
+  setTurnstileToken('')
 }
 
 const showPassword = ref(false)
@@ -224,7 +286,7 @@ const isValidIdentifier = computed(() => {
 })
 
 const isTurnstileVerified = computed(() => {
-  return !!form.turnstile_token
+  return !!(turnstileToken.value || form.turnstile_token)
 })
 
 const canContinue = computed(() => {
@@ -235,6 +297,7 @@ const isCheckingUser = ref(false)
 
 // Handle Complete Auth Decision Check when clicking Continue on Step 1
 const handleCheckIdentifier = async () => {
+  syncTurnstileResponse()
   if (!canContinue.value || isCheckingUser.value) return
   isCheckingUser.value = true
   oauthNotice.value = null
@@ -244,6 +307,7 @@ const handleCheckIdentifier = async () => {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     const response = await fetch('/api/auth/check-identifier', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -630,6 +694,7 @@ const sendEmailOtp = async () => {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     const response = await fetch('/auth/email-otp/send', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -680,6 +745,7 @@ const verifyEmailOtp = async () => {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     const response = await fetch('/auth/email-otp/verify', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -753,6 +819,7 @@ const sendPhoneOtp = async () => {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     const response = await fetch('/auth/phone-otp/send', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -820,6 +887,7 @@ const verifyPhoneOtp = async () => {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     const response = await fetch('/auth/phone-otp/verify', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -889,8 +957,8 @@ onUnmounted(() => {
   if (phoneOtpCountdownTimer) clearInterval(phoneOtpCountdownTimer)
 })
 
-watch(step, (newStep) => {
-  if (newStep === 'identifier') {
+watch([step, authMode], ([newStep, newMode]) => {
+  if (newStep === 'identifier' && newMode === 'password') {
     nextTick(() => {
       initTurnstile()
     })
@@ -1346,10 +1414,19 @@ const handleTelegramPostMessage = (event: MessageEvent) => {
 
 const redirectToTelegramOAuth = () => {
   if (typeof window === 'undefined') return
+  const url = getTelegramOAuthUrl()
+  if (!url) {
+    oauthNotice.value = {
+      type: 'error',
+      message: currentLang.value === 'km'
+        ? 'ការកំណត់ Telegram Bot មិនទាន់ពេញលេញទេ។ សូមប្រើលេខកូដ Telegram OTP ជំនួសវិញ។'
+        : 'Telegram OAuth is not configured yet. Please use Telegram OTP instead.'
+    }
+    return
+  }
   isTelegramLoading.value = true
   stopPopupTracking()
 
-  const url = getTelegramOAuthUrl()
   const width = 550
   const height = 650
   const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2)
@@ -1385,6 +1462,7 @@ const handleTelegramAuthSuccess = async (tgUser: any) => {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     const response = await fetch('/auth/telegram', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -1501,15 +1579,32 @@ onMounted(() => {
           showSuccessModal.value = false
         }, 4500)
       }
+
+      // Surface server-side OAuth or login validation errors (e.g. from Google/GitHub callbacks)
+      const serverErrors = (page.props as any)?.errors || {}
+      const flashError = (page.props as any)?.flash?.error
+      const oauthErr = serverErrors.email || serverErrors.oauth || flashError
+      if (oauthErr && typeof oauthErr === 'string') {
+        oauthNotice.value = {
+          type: 'error',
+          message: oauthErr,
+        }
+      }
     } catch (e) {}
 
     window.addEventListener('message', handleTelegramPostMessage)
     window.addEventListener('focus', checkPopupClosed)
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', (event: PageTransitionEvent) => {
       stopPopupTracking()
       isAuthenticating.value = false
       isGoogleLoading.value = false
+      isGitHubLoading.value = false
       isTelegramLoading.value = false
+      if (event.persisted && step.value === 'identifier' && authMode.value === 'password') {
+        nextTick(() => {
+          initTurnstile()
+        })
+      }
     })
 
     // Check for Telegram OAuth URL fragment (#tgAuthResult=...)
@@ -1868,6 +1963,7 @@ onUnmounted(() => {
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
                 class="w-full h-11 pl-10 pr-4 rounded-full bg-[#f0f2f5] dark:bg-[#222428] border border-zinc-200/90 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:bg-white dark:focus:bg-[#18191c] focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                @input="syncTurnstileResponse"
                 @keydown.enter.prevent="handleCheckIdentifier"
               />
             </div>
