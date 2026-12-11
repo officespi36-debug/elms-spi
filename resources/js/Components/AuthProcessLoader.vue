@@ -234,6 +234,22 @@ onUnmounted(() => {
   if (rafId) cancelAnimationFrame(rafId)
 })
 
+const providerLabel = computed(() => {
+  const km = props.lang === 'km'
+  switch (detectedProvider.value) {
+    case 'google':
+      return km ? 'គណនី Google OAuth' : 'Google OAuth'
+    case 'github':
+      return km ? 'គណនី GitHub OAuth' : 'GitHub OAuth'
+    case 'email':
+      return km ? 'អ៊ីមែល SPI E-LMS' : 'SPI Email Auth'
+    case 'phone':
+      return km ? 'លេខទូរស័ព្ទ OTP' : 'Phone OTP'
+    default:
+      return km ? 'គណនី Telegram' : 'Telegram Auth'
+  }
+})
+
 const cleanTitle = computed(() => {
   const t = (isVisualSuccess.value
     ? props.lang === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Access Granted!'
@@ -255,29 +271,40 @@ const displaySubtitle = computed(() => {
 
 <template>
   <div
-    class="apl-root relative w-full max-w-[400px] mx-auto select-none"
+    class="apl-root relative w-full max-w-[424px] mx-auto px-3 sm:px-0 select-none"
     :class="{ 'apl-success': isVisualSuccess, 'apl-error': hasFailed }"
     :style="rootVars"
   >
-    <!-- Ambient glow behind the card -->
+    <!-- Ambient radial glow behind the card -->
     <div
-      class="apl-glow absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] max-w-none rounded-full pointer-events-none"
+      class="apl-glow absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[460px] h-[460px] max-w-none rounded-full pointer-events-none"
       aria-hidden="true"
     ></div>
 
     <main
-      class="apl-card relative z-10 w-full rounded-[28px] border border-zinc-200/90 dark:border-white/[0.08] bg-white/90 dark:bg-[#16171b]/90 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)] px-6 pt-7 pb-6 sm:px-7 flex flex-col items-center text-center overflow-hidden"
+      class="apl-card relative z-10 w-full rounded-[28px] border border-zinc-200/80 dark:border-white/[0.09] bg-white/95 dark:bg-[#141519]/95 backdrop-blur-2xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.14),0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.75)] px-6 pt-6 pb-6 sm:px-7 flex flex-col items-center text-center overflow-hidden"
       role="status"
       aria-live="polite"
       :aria-valuenow="Math.round(clampedProgress)"
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <!-- Provider-tinted accent line on top of the card -->
-      <div class="apl-accent-line absolute inset-x-10 top-0 h-[3px] rounded-b-full" aria-hidden="true"></div>
+      <!-- Provider-tinted top accent line & subtle top sheen -->
+      <div class="apl-accent-line absolute inset-x-12 top-0 h-[3px] rounded-b-full" aria-hidden="true"></div>
+      <div class="apl-top-sheen absolute inset-x-0 top-0 h-24 pointer-events-none" aria-hidden="true"></div>
+
+      <!-- ── Top Channel Pill ──────────────────────────── -->
+      <div class="relative z-10 mb-5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100/90 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+        <span
+          class="w-2 h-2 rounded-full shrink-0"
+          :class="hasFailed ? 'bg-red-500' : isVisualSuccess ? 'bg-emerald-500' : 'apl-live-dot'"
+          aria-hidden="true"
+        ></span>
+        <span>{{ providerLabel }}</span>
+      </div>
 
       <!-- ── Progress ring ─────────────────────────────── -->
-      <div class="relative w-[156px] h-[156px] mb-5 flex items-center justify-center">
+      <div class="relative z-10 w-[158px] h-[158px] mb-5 flex items-center justify-center">
         <div v-if="isVisualSuccess" class="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ripple-out pointer-events-none" aria-hidden="true"></div>
 
         <svg class="absolute inset-0 w-full h-full -rotate-90 overflow-visible" viewBox="0 0 144 144" aria-hidden="true">
@@ -291,11 +318,11 @@ const displaySubtitle = computed(() => {
               <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
             </filter>
           </defs>
-          <circle cx="72" cy="72" :r="RADIUS" fill="none" class="stroke-zinc-200/90 dark:stroke-white/[0.08]" stroke-width="7" />
+          <circle cx="72" cy="72" :r="RADIUS" fill="none" class="stroke-zinc-200/80 dark:stroke-white/[0.07]" stroke-width="6.5" />
           <circle
             cx="72" cy="72" :r="RADIUS" fill="none"
             stroke="url(#aplGrad)"
-            stroke-width="7" stroke-linecap="round"
+            stroke-width="6.5" stroke-linecap="round"
             :stroke-dasharray="CIRCUMFERENCE" :stroke-dashoffset="strokeDashoffset"
             class="apl-ring-progress transition-all duration-500 ease-out"
             style="filter: drop-shadow(0 0 6px var(--apl-cur))"
@@ -319,12 +346,12 @@ const displaySubtitle = computed(() => {
 
         <!-- Center disc -->
         <div
-          class="relative z-10 w-[104px] h-[104px] rounded-full flex items-center justify-center border shadow-inner transition-all duration-500"
+          class="relative z-10 w-[108px] h-[108px] rounded-full flex items-center justify-center border transition-all duration-500"
           :class="isVisualSuccess
-            ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-blue-500 border-emerald-300/70 shadow-[0_12px_36px_rgba(16,185,129,0.45)] scale-105'
+            ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-blue-500 border-emerald-300/70 shadow-[0_12px_36px_rgba(16,185,129,0.42)] scale-105'
             : hasFailed
-              ? 'bg-red-50 dark:bg-red-500/[0.08] border-red-200 dark:border-red-500/40 shadow-[0_12px_32px_rgba(239,68,68,0.25)]'
-              : 'bg-white dark:bg-[#101116] border-zinc-200/80 dark:border-white/[0.08] shadow-[0_10px_30px_rgba(15,23,42,0.08)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.5)]'"
+              ? 'bg-red-50 dark:bg-red-500/[0.08] border-red-200 dark:border-red-500/40 shadow-[0_12px_32px_rgba(239,68,68,0.22)]'
+              : 'bg-gradient-to-b from-white to-zinc-50/90 dark:from-[#191b22] dark:to-[#111217] border-zinc-200/80 dark:border-white/[0.08] shadow-[0_10px_28px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]'"
         >
           <svg v-if="isVisualSuccess" class="w-12 h-12 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.25)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <path d="M12 24.5L20.5 33L36 16" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="checkmark-path" />
@@ -334,18 +361,18 @@ const displaySubtitle = computed(() => {
           </svg>
           <div v-else class="flex flex-col items-center justify-center leading-none">
             <div class="flex items-baseline tabular-nums">
-              <span class="apl-percent text-[34px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
-              <span class="apl-percent text-sm font-bold ml-0.5 opacity-70">%</span>
+              <span class="apl-percent text-[33px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
+              <span class="apl-percent text-xs font-bold ml-0.5 opacity-75">%</span>
             </div>
-            <span class="mt-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
-              {{ props.lang === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់' : 'Verifying' }}
+            <span class="mt-1 text-[9.5px] font-semibold tracking-wide text-zinc-400 dark:text-zinc-500">
+              {{ props.lang === 'km' ? 'កំពុងភ្ជាប់' : 'SYNCING' }}
             </span>
           </div>
 
           <!-- Provider badge overlapping the disc -->
           <div
             v-if="!isVisualSuccess && !hasFailed"
-            class="apl-badge absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-white dark:bg-[#1c1e24] border border-zinc-200 dark:border-white/10 shadow-[0_6px_16px_rgba(15,23,42,0.16)] flex items-center justify-center"
+            class="apl-badge absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-white dark:bg-[#1e2028] border-2 border-zinc-100 dark:border-[#141519] ring-1 ring-zinc-200/80 dark:ring-white/15 shadow-[0_6px_16px_rgba(15,23,42,0.16)] flex items-center justify-center"
             aria-hidden="true"
           >
             <svg v-if="detectedProvider === 'google'" class="w-[18px] h-[18px]" viewBox="0 0 24 24">
@@ -404,22 +431,29 @@ const displaySubtitle = computed(() => {
       </div>
 
       <!-- ── Steps pipeline ────────────────────────────── -->
-      <div class="w-full rounded-2xl border border-zinc-200/80 dark:border-white/[0.07] bg-zinc-50/80 dark:bg-white/[0.03] px-3.5 py-2 mb-5 text-left">
-        <div v-for="(st, idx) in stepStatus" :key="idx" class="flex items-center gap-3 py-2">
+      <div class="w-full rounded-2xl border border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/75 dark:bg-white/[0.025] p-2 mb-5 text-left space-y-1">
+        <div
+          v-for="(st, idx) in stepStatus"
+          :key="idx"
+          class="flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-all duration-300"
+          :class="st.status === 'running'
+            ? 'bg-white dark:bg-white/[0.06] shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-none ring-1 ring-zinc-200/80 dark:ring-white/10'
+            : ''"
+        >
           <div class="relative shrink-0 w-7 flex justify-center self-stretch">
             <span
               v-if="idx < stepStatus.length - 1"
-              class="absolute top-[26px] left-1/2 -translate-x-1/2 bottom-[-14px] w-[2px] rounded-full transition-colors duration-500"
-              :class="st.status === 'done' ? 'bg-emerald-400/70 dark:bg-emerald-500/50' : 'bg-zinc-200 dark:bg-white/10'"
+              class="absolute top-[28px] left-1/2 -translate-x-1/2 bottom-[-20px] w-[2px] rounded-full transition-colors duration-500"
+              :class="st.status === 'done' ? 'bg-emerald-400/75 dark:bg-emerald-500/50' : 'bg-zinc-200/90 dark:bg-white/10'"
               aria-hidden="true"
             ></span>
             <span
               class="relative z-10 w-[26px] h-[26px] rounded-full flex items-center justify-center transition-all duration-300 shrink-0"
               :class="st.status === 'done'
-                ? 'bg-emerald-500 text-white shadow-[0_4px_12px_rgba(16,185,129,0.4)]'
+                ? 'bg-emerald-500 text-white shadow-[0_4px_12px_rgba(16,185,129,0.38)]'
                 : st.status === 'running'
-                  ? 'bg-white dark:bg-[#1c1e24] border border-zinc-200 dark:border-white/10 shadow-sm'
-                  : 'bg-white dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08]'"
+                  ? 'bg-white dark:bg-[#1c1e24] border border-zinc-200 dark:border-white/15 shadow-xs'
+                  : 'bg-white dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.08]'"
             >
               <svg v-if="st.status === 'done'" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
@@ -429,7 +463,7 @@ const displaySubtitle = computed(() => {
             </span>
           </div>
           <span
-            class="flex-1 min-w-0 text-[12.5px] leading-[1.6] truncate transition-colors duration-300"
+            class="flex-1 min-w-0 text-[12.5px] leading-[1.65] truncate transition-colors duration-300"
             :class="st.status === 'done'
               ? 'text-zinc-800 dark:text-zinc-100 font-semibold'
               : st.status === 'running'
@@ -440,13 +474,13 @@ const displaySubtitle = computed(() => {
           </span>
           <span
             v-if="st.status === 'done'"
-            class="text-[10px] leading-none px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 font-bold shrink-0"
+            class="text-[10px] leading-none px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25 font-bold shrink-0"
           >
             {{ props.lang === 'km' ? 'រួចរាល់' : 'Done' }}
           </span>
           <span
             v-else-if="st.status === 'running'"
-            class="text-[10px] leading-none px-2 py-1 rounded-full font-bold shrink-0 apl-running-pill"
+            class="text-[10px] leading-none px-2.5 py-1 rounded-full font-bold shrink-0 apl-running-pill"
           >
             {{ props.lang === 'km' ? 'កំពុងដំណើរការ' : 'Processing' }}
           </span>
@@ -515,8 +549,22 @@ const displaySubtitle = computed(() => {
 
 .apl-accent-line {
   background: linear-gradient(90deg, transparent, var(--apl-cur), var(--apl-cur2), transparent);
-  opacity: 0.85;
+  opacity: 0.9;
   transition: background 0.5s ease;
+}
+.apl-top-sheen {
+  background: radial-gradient(60% 100% at 50% 0%, var(--apl-glow), transparent 100%);
+  opacity: 0.65;
+  transition: background 0.5s ease;
+}
+.apl-live-dot {
+  background: var(--apl-cur);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--apl-cur) 22%, transparent);
+  animation: apl-pulse 1.8s ease-in-out infinite;
+}
+@keyframes apl-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.18); opacity: 0.72; }
 }
 
 .apl-stop-a { stop-color: var(--apl-cur); transition: stop-color 0.5s ease; }
