@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useForm, Link, router, usePage } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
-import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import TelegramLoginModal from '../../Components/TelegramLoginModal.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
@@ -1690,19 +1689,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full bg-[#f8fafc] dark:bg-[#000000] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
-
-    <!-- Manus AI Signature Interactive Matrix Dots Background -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      <AuthAnimatedBackground />
-    </div>
-
-    <!-- Ambient Luminous Aurora Glow for Ultra-Sleek Light Mode -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0 transition-opacity duration-700 dark:opacity-0 opacity-100">
-      <div class="absolute -top-[15%] -left-[10%] w-[55vw] h-[55vw] rounded-full bg-gradient-to-br from-sky-200/50 via-indigo-100/40 to-transparent blur-3xl"></div>
-      <div class="absolute top-[5%] -right-[15%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-bl from-amber-100/50 via-orange-50/40 to-transparent blur-3xl"></div>
-      <div class="absolute -bottom-[20%] left-[20%] w-[60vw] h-[60vw] rounded-full bg-gradient-to-t from-blue-100/40 via-purple-50/20 to-transparent blur-3xl"></div>
-    </div>
+  <div class="min-h-screen w-full bg-[var(--b1)] dark:bg-[var(--b0)] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
 
     <!-- Top Navigation: Left Branding & Right Language/Theme Switchers -->
     <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">
@@ -1711,7 +1698,7 @@ onUnmounted(() => {
         <div class="border-beam-logo-sm p-[1.5px] rounded-full flex items-center justify-center shrink-0">
           <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain block transition-transform duration-200 group-hover:scale-105" />
         </div>
-        <span class="font-extrabold tracking-tight text-lg font-sans bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-white dark:to-zinc-200 bg-clip-text text-transparent">E LMS</span>
+        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E LMS</span>
       </div>
 
       <!-- Right Controls: Language & Theme Switchers -->

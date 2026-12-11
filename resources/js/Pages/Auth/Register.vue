@@ -2,7 +2,6 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useForm, Link } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
-import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 
@@ -397,13 +396,13 @@ const submit = () => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full bg-[#f8fafc] dark:bg-[#000000] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
-    
+  <div class="min-h-screen w-full bg-[var(--b1)] dark:bg-[var(--b0)] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
+
     <!-- Top Header with Branding (Left) and Language/Theme Switchers (Right) -->
     <header class="w-full flex items-center justify-between px-6 sm:px-8 py-5 z-20">
       <Link href="/" class="flex items-center gap-2.5 text-zinc-900 dark:text-white cursor-pointer select-none group">
         <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain shadow-xs transition-transform duration-200 group-hover:scale-105" />
-        <span class="font-extrabold text-base tracking-tight font-sans bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-white dark:to-zinc-200 bg-clip-text text-transparent">E LMS</span>
+        <span class="font-extrabold text-base tracking-tight font-sans text-zinc-900 dark:text-white">E LMS</span>
       </Link>
 
       <div class="flex items-center gap-3">
@@ -474,11 +473,6 @@ const submit = () => {
       </div>
     </header>
 
-    <!-- Manus AI Style Interactive Dot-Matrix Canvas Background -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0 select-none">
-      <AuthAnimatedBackground />
-    </div>
-
     <!-- Centered Clean Form Stage (Manus Minimalist Style) -->
     <main class="w-full max-w-[460px] mx-auto px-4 py-4 z-10 my-auto flex flex-col items-center">
       
@@ -494,7 +488,7 @@ const submit = () => {
             class="relative w-[72px] h-[72px] rounded-full drop-shadow-lg object-contain transition-transform duration-300 group-hover:scale-105"
           />
         </div>
-        <h1 class="text-2xl sm:text-[26px] font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-white dark:via-zinc-100 dark:to-zinc-300 bg-clip-text text-transparent">
+        <h1 class="text-2xl sm:text-[26px] font-black tracking-tight text-zinc-900 dark:text-white">
           {{ t('register_title', 'បង្កើតគណនីថ្មី') }}
         </h1>
         <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-1">

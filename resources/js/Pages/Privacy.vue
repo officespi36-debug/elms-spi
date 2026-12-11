@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../Services/i18n'
-import AuthAnimatedBackground from '../Components/AuthAnimatedBackground.vue'
 
 const logoUrl = '/images/logo.png'
 const isDark = ref(true)
@@ -75,19 +74,14 @@ onUnmounted(() => {
     <meta name="robots" content="index, follow" />
   </Head>
 
-  <div class="min-h-screen w-full bg-[#f8fafc] dark:bg-[#000000] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
-    
-    <!-- Manus AI Style Interactive Dot-Matrix Canvas Background -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0 select-none">
-      <AuthAnimatedBackground />
-    </div>
+  <div class="min-h-screen w-full bg-[var(--b1)] dark:bg-[var(--b0)] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
 
     <!-- Top Navigation: Left Branding & Right Controls -->
     <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8 border-b border-slate-200/60 dark:border-zinc-800/60 backdrop-blur-md bg-white/70 dark:bg-black/50">
       <!-- Logo Mark -->
       <div class="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 group" @click="router.visit('/')">
         <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain shadow-xs transition-transform duration-200 group-hover:scale-105" />
-        <span class="font-extrabold tracking-tight text-lg font-sans bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-white dark:to-zinc-200 bg-clip-text text-transparent">E LMS</span>
+        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E LMS</span>
       </div>
 
       <!-- Right Controls: Language & Theme Switchers & Back Link -->

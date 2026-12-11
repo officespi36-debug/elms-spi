@@ -31,7 +31,7 @@ interface SimpleDot {
 let dots: SimpleDot[] = []
 let canvasContext: CanvasRenderingContext2D | null = null
 
-const spacing = 24 // Slightly larger spacing for cleaner look
+const spacing = 32 // Larger spacing for cleaner look
 
 const buildGrid = () => {
   dots = []
@@ -45,10 +45,10 @@ const buildGrid = () => {
     for (let c = 0; c < cols; c++) {
       const x = c * spacing + offsetX
 
-      // Single consistent color per theme, very low alpha
+      // Extremely subtle dots - nearly invisible, just a texture hint
       const isDarkMode = isDark
-      const alpha = isDarkMode ? 0.04 : 0.035
-      const radius = isDarkMode ? 0.6 : 0.5
+      const alpha = isDarkMode ? 0.02 : 0.015
+      const radius = isDarkMode ? 0.3 : 0.2
 
       dots.push({ x, y, radius, alpha })
     }
