@@ -4,53 +4,65 @@ import { ref, onMounted, onUnmounted } from 'vue'
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
-let animationFrameId: number | null = null
-let isAnimating = false
+let rafId: number | null = null
 let width = 0
 let height = 0
 let dpr = 1
+let ctx: CanvasRenderingContext2D | null = null
+let lastTime = 0
 
-// Dark Mode State
 let isDark = true
 let themeObserver: MutationObserver | null = null
 
-const updateTheme = () => {
-  if (typeof document !== 'undefined') {
-    isDark = document.documentElement.classList.contains('dark')
-  }
-}
+const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false }
 
-// Simple static grid dots - no animation, no colors, no interaction
-interface SimpleDot {
+type Zone = 'teal' | 'amber' | 'violet' | 'white'
+interface Dot {
   x: number
   y: number
-  radius: number
-  alpha: number
+  phase: number
+  speed: number
+  star: boolean
+  zone: Zone
+  jitter: number
 }
+let dots: Dot[] = []
 
-let dots: SimpleDot[] = []
-let canvasContext: CanvasRenderingContext2D | null = null
+const SPACING = 22
+const FRAME_MS = 1000 / 30
 
-const spacing = 32 // Larger spacing for cleaner look
+const updateTheme = () => {
+  isDark = document.documentElement.classList.contains('dark')
+}
 
 const buildGrid = () => {
   dots = []
-  const cols = Math.ceil(width / spacing) + 1
-  const rows = Math.ceil(height / spacing) + 1
-  const offsetX = (width % spacing) / 2
-  const offsetY = (height % spacing) / 2
-
+  const cols = Math.ceil(width / SPACING) + 1
+  const rows = Math.ceil(height / SPACING) + 1
+  const ox = (width % SPACING) / 2
+  const oy = (height % SPACING) / 2
   for (let r = 0; r < rows; r++) {
-    const y = r * spacing + offsetY
     for (let c = 0; c < cols; c++) {
-      const x = c * spacing + offsetX
-
-      // Extremely subtle dots - nearly invisible, just a texture hint
-      const isDarkMode = isDark
-      const alpha = isDarkMode ? 0.02 : 0.015
-      const radius = isDarkMode ? 0.3 : 0.2
-
-      dots.push({ x, y, radius, alpha })
+      const x = c * SPACING + ox
+      const y = r * SPACING + oy
+      const nx = width ? x / width : 0.5
+      const ny = height ? y / height : 0.5
+      // top-centre bright white zone, teal left, amber right — as in reference
+      const dTopCentre = Math.hypot((nx - 0.5) * 1.6, ny)
+      let zone: Zone = 'white'
+      if (dTopCentre < 0.42) zone = 'white'
+      else if (nx < 0.38) zone = 'teal'
+      else if (nx > 0.62) zone = 'amber'
+      else zone = 'violet'
+      const star = Math.random() < 0.07
+      dots.push({
+        x, y,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.4 + Math.random() * 0.9,
+        star,
+        zone,
+        jitter: 0.75 + Math.random() * 0.5,
+      })
     }
   }
 }
@@ -60,92 +72,132 @@ const resize = () => {
   width = containerRef.value.clientWidth || window.innerWidth
   height = containerRef.value.clientHeight || window.innerHeight
   dpr = Math.min(window.devicePixelRatio || 1, 2)
-
-  canvasRef.value.width = width * dpr
-  canvasRef.value.height = height * dpr
+  canvasRef.value.width = Math.floor(width * dpr)
+  canvasRef.value.height = Math.floor(height * dpr)
   canvasRef.value.style.width = `${width}px`
   canvasRef.value.style.height = `${height}px`
-
   buildGrid()
 }
 
-// Single render - no animation loop needed for static background
-const render = () => {
-  if (!canvasRef.value) return
+const zoneColor = (zone: Zone): [number, number, number] => {
+  if (!isDark) {
+    switch (zone) {
+      case 'teal': return [13, 148, 136]
+      case 'amber': return [217, 119, 6]
+      case 'violet': return [112, 69, 245]
+      default: return [100, 116, 139]
+    }
+  }
+  switch (zone) {
+    case 'teal': return [45, 212, 191]
+    case 'amber': return [251, 191, 36]
+    case 'violet': return [167, 139, 250]
+    default: return [255, 255, 255]
+  }
+}
 
-  const ctx = canvasContext
-  if (!ctx) return
+const draw = (now: number) => {
+  if (!ctx || !width || !height) return
+  const t = now / 1000
+
+  // ease mouse toward target
+  mouse.x += (mouse.tx - mouse.x) * 0.12
+  mouse.y += (mouse.ty - mouse.y) * 0.12
 
   ctx.save()
-  ctx.scale(dpr, dpr)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
 
-  // Draw simple dots
-  for (const dot of dots) {
-    ctx.beginPath()
-    ctx.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2)
+  for (const d of dots) {
+    const nx = d.x / width
+    const ny = d.y / height
+    // centre-top glow factor (brightest white cluster in reference)
+    const dTopCentre = Math.hypot((nx - 0.5) * 1.7, ny - 0.08)
+    const centreGlow = Math.max(0, 1 - dTopCentre / 0.55)
 
-    if (isDark) {
-      ctx.fillStyle = `rgba(255, 255, 255, ${dot.alpha})`
-    } else {
-      ctx.fillStyle = `rgba(100, 116, 139, ${dot.alpha})` // slate-500
+    const twinkle = d.star ? (0.55 + 0.45 * Math.sin(t * d.speed * 2.2 + d.phase)) : (0.82 + 0.18 * Math.sin(t * d.speed + d.phase))
+    const wave = 0.9 + 0.1 * Math.sin((d.x + d.y) * 0.012 - t * 0.7 + d.phase * 0.3)
+
+    // mouse proximity flare
+    let flare = 0
+    if (mouse.active) {
+      const md = Math.hypot(d.x - mouse.x, d.y - mouse.y)
+      flare = Math.max(0, 1 - md / 170)
+      flare *= flare
     }
+
+    const baseAlpha = isDark ? 0.16 : 0.13
+    let alpha = baseAlpha * (0.55 + 0.45 * twinkle) * wave
+    alpha += centreGlow * (isDark ? 0.5 : 0.22) * twinkle
+    alpha += flare * 0.55
+
+    let radius = (d.star ? 1.5 : 1.05) * d.jitter
+    radius *= 0.85 + centreGlow * 0.7 + flare * 0.9
+
+    const [r, g, b] = zoneColor(d.zone)
+    ctx.beginPath()
+    ctx.arc(d.x, d.y, radius, 0, Math.PI * 2)
+    ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.95, alpha).toFixed(3)})`
     ctx.fill()
   }
-
   ctx.restore()
 }
 
-const startAnimation = () => {
-  if (isAnimating) return
-  isAnimating = true
-  render() // Render once, no loop
+const loop = (now: number) => {
+  rafId = requestAnimationFrame(loop)
+  if (now - lastTime < FRAME_MS) return
+  lastTime = now
+  draw(now)
 }
 
-const stopAnimation = () => {
-  if (animationFrameId !== null) {
-    cancelAnimationFrame(animationFrameId)
-    animationFrameId = null
-  }
-  isAnimating = false
+const onMove = (e: MouseEvent) => {
+  if (!containerRef.value) return
+  const rect = containerRef.value.getBoundingClientRect()
+  mouse.tx = e.clientX - rect.left
+  mouse.ty = e.clientY - rect.top
+  mouse.active = true
 }
-
-const handleVisibilityChange = () => {
-  // No-op for static background
+const onLeave = () => { mouse.active = false; mouse.tx = -9999; mouse.ty = -9999 }
+const onVis = () => {
+  if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = null }
+  else if (!rafId) { lastTime = 0; rafId = requestAnimationFrame(loop) }
 }
 
 onMounted(() => {
   updateTheme()
+  ctx = canvasRef.value?.getContext('2d', { alpha: true }) || null
   resize()
-  canvasContext = canvasRef.value?.getContext('2d', { alpha: true }) || null
-
-  themeObserver = new MutationObserver(() => {
-    updateTheme()
-    buildGrid()
-    render()
-  })
+  themeObserver = new MutationObserver(() => { updateTheme(); buildGrid() })
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-
   window.addEventListener('resize', resize, { passive: true })
-  document.addEventListener('visibilitychange', handleVisibilityChange)
-
-  startAnimation()
+  window.addEventListener('mousemove', onMove, { passive: true })
+  document.addEventListener('mouseleave', onLeave)
+  document.addEventListener('visibilitychange', onVis)
+  rafId = requestAnimationFrame(loop)
 })
 
 onUnmounted(() => {
-  stopAnimation()
-  canvasContext = null
-  if (themeObserver) {
-    themeObserver.disconnect()
-    themeObserver = null
-  }
+  if (rafId) cancelAnimationFrame(rafId)
+  rafId = null
+  ctx = null
+  themeObserver?.disconnect()
   window.removeEventListener('resize', resize)
-  document.removeEventListener('visibilitychange', handleVisibilityChange)
+  window.removeEventListener('mousemove', onMove)
+  document.removeEventListener('mouseleave', onLeave)
+  document.removeEventListener('visibilitychange', onVis)
 })
 </script>
 
 <template>
-  <div ref="containerRef" class="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none bg-transparent">
-    <canvas ref="canvasRef" class="w-full h-full block"></canvas>
+  <div
+    ref="containerRef"
+    class="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none"
+    aria-hidden="true"
+  >
+    <!-- soft ambient tint zones matching the dot colours (very subtle) -->
+    <div class="absolute -top-[20%] left-[38%] w-[26vw] h-[26vw] rounded-full blur-3xl opacity-25 dark:opacity-20 bg-white dark:bg-white/60 pointer-events-none" />
+    <div class="absolute top-[10%] -left-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-20 dark:opacity-15 bg-teal-300 dark:bg-teal-500 pointer-events-none" />
+    <div class="absolute top-[18%] -right-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-20 dark:opacity-15 bg-amber-200 dark:bg-amber-500 pointer-events-none" />
+    <canvas ref="canvasRef" class="w-full h-full block relative" />
   </div>
 </template>

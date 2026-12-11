@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useForm, usePage, Link, router } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
+import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 
 const props = defineProps<{
   status?: string
@@ -367,6 +368,9 @@ const onResetPassword = () => {
 
 <template>
   <div class="min-h-screen w-full bg-[var(--b1)] dark:bg-[var(--b0)] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      <AuthAnimatedBackground />
+    </div>
 
     <!-- Top Navigation: Left Branding & Right Language/Theme Switchers -->
     <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">

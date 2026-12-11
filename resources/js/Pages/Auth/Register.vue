@@ -4,6 +4,7 @@ import { useForm, Link } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
+import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 
 const logoUrl = '/images/logo.png'
 
@@ -397,6 +398,9 @@ const submit = () => {
 
 <template>
   <div class="min-h-screen w-full bg-[var(--b1)] dark:bg-[var(--b0)] text-zinc-900 dark:text-[#ededed] flex flex-col justify-between relative font-sans overflow-x-hidden select-none transition-colors duration-300">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      <AuthAnimatedBackground />
+    </div>
 
     <!-- Top Header with Branding (Left) and Language/Theme Switchers (Right) -->
     <header class="w-full flex items-center justify-between px-6 sm:px-8 py-5 z-20">
