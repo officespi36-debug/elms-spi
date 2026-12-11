@@ -131,6 +131,8 @@ const startPhases = () => {
   phaseTimers.push(setTimeout(() => { targetProgress.value = 28 }, 400))
   phaseTimers.push(setTimeout(() => { targetProgress.value = 65 }, 1600))
   phaseTimers.push(setTimeout(() => { targetProgress.value = 96 }, 3000))
+  // Never look frozen: if no success arrives, creep to 98% with motion.
+  phaseTimers.push(setTimeout(() => { if (!isVisualSuccess.value && !hasFailed.value) targetProgress.value = 98 }, 5200))
 }
 
 const triggerVisualSuccess = () => {
