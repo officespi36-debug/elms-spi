@@ -1953,7 +1953,7 @@ onUnmounted(() => {
                 required
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
-                class="w-full h-11 pl-10 pr-4 rounded-full bg-[#f0f2f5] dark:bg-[#222428] border border-zinc-200/90 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:bg-white dark:focus:bg-[#18191c] focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                class="w-full h-11 pl-10 pr-4 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
                 @input="syncTurnstileResponse"
                 @keydown.enter.prevent="handleCheckIdentifier"
               />
@@ -1964,7 +1964,7 @@ onUnmounted(() => {
               <!-- Local Environment: Render sleek Verified Cloudflare box with zero errors -->
               <div
                 v-if="isLocalHost"
-                class="w-full h-[62px] px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-[#fbfbfc] dark:bg-[#121214] flex items-center justify-between shadow-2xs select-none"
+                class="w-full h-[62px] px-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-between shadow-2xs select-none"
               >
                 <div class="flex items-center gap-2.5">
                   <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -1991,8 +1991,8 @@ onUnmounted(() => {
               :class="[
                 'w-full h-11 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 canContinue && !isCheckingUser
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99]'
-                  : 'bg-slate-200 dark:bg-[#18181b] text-slate-400 dark:text-zinc-600 border border-slate-300 dark:border-zinc-800 cursor-not-allowed opacity-70'
+                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer shadow-md shadow-[#7045F5]/30 active:scale-[0.99]'
+                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-300 dark:border-zinc-700 cursor-not-allowed'
               ]"
             >
               <i v-if="isCheckingUser" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2009,7 +2009,7 @@ onUnmounted(() => {
           <form @submit.prevent="submit" class="w-full space-y-3">
 
             <!-- Email & Role Display Pill with Edit Button -->
-            <div class="flex items-center justify-between px-4 py-2.5 rounded-full border border-zinc-200/90 dark:border-zinc-700/80 bg-[#f0f2f5] dark:bg-[#222428] shadow-2xs">
+            <div class="flex items-center justify-between px-4 py-2.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-2xs">
               <div class="flex items-center gap-2 min-w-0">
                 <i class="pi pi-user text-xs text-zinc-400 shrink-0"></i>
                 <span class="text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-200 truncate">{{ form.email }}</span>
@@ -2049,7 +2049,7 @@ onUnmounted(() => {
                 autofocus
                 autocomplete="current-password"
                 :placeholder="t('login_input_password_placeholder', 'ពាក្យសម្ងាត់')"
-                class="w-full h-11 pl-10 pr-11 rounded-full bg-[#f0f2f5] dark:bg-[#222428] border border-zinc-200/90 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:bg-white dark:focus:bg-[#18191c] focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                class="w-full h-11 pl-10 pr-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
               />
               <button
                 type="button"
@@ -2726,13 +2726,13 @@ onUnmounted(() => {
         </div>
 
         <!-- Footer Terms & Policy Legal Statement -->
-        <p class="text-[11px] text-slate-500 dark:text-zinc-500 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-2 select-text sm:whitespace-nowrap">
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-2 select-text sm:whitespace-nowrap">
           {{ currentLang === 'km' ? 'តាមរយៈការបន្ត អ្នកយល់ព្រមតាម ' : 'By continuing, you agree to our ' }}
-          <Link href="/terms" class="text-slate-700 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-zinc-200 underline underline-offset-2 transition-colors">
+          <Link href="/terms" class="text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-zinc-100 underline underline-offset-2 transition-colors">
             {{ currentLang === 'km' ? 'លក្ខខណ្ឌប្រើប្រាស់' : 'Terms of Service' }}
           </Link>
           {{ currentLang === 'km' ? ' និងបានអាន ' : ' and have read our ' }}
-          <Link href="/privacy" class="text-slate-700 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-zinc-200 underline underline-offset-2 transition-colors">
+          <Link href="/privacy" class="text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-zinc-100 underline underline-offset-2 transition-colors">
             {{ currentLang === 'km' ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy' }}</Link>{{ currentLang === 'km' ? '។' : '.' }}
         </p>
 
@@ -2917,18 +2917,19 @@ html.dark .border-beam-track::before,
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    transparent 260deg,
-    rgba(37, 99, 235, 0.2) 280deg,
-    rgba(37, 99, 235, 0.8) 310deg,
-    #2563eb 335deg,
-    #38bdf8 352deg,
-    #ffffff 357deg,
+    transparent 300deg,
+    rgba(37, 99, 235, 0.03) 315deg,
+    rgba(37, 99, 235, 0.1) 330deg,
+    #2563eb 345deg,
+    #38bdf8 355deg,
+    #ffffff 358deg,
     transparent 360deg
   ) !important;
-  animation: border-beam-spin 5.6s linear infinite !important;
-  -webkit-animation: border-beam-spin 5.6s linear infinite !important;
+  animation: border-beam-spin 8s linear infinite !important;
+  -webkit-animation: border-beam-spin 8s linear infinite !important;
   will-change: transform;
   z-index: 3;
+  opacity: 0.6;
 }
 
 html.dark .border-beam-spinner,
@@ -2936,14 +2937,15 @@ html.dark .border-beam-spinner,
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    transparent 260deg,
-    rgba(249, 115, 22, 0.2) 280deg,
-    rgba(249, 115, 22, 0.8) 310deg,
-    #f97316 335deg,
-    #fed7aa 352deg,
-    #ffffff 357deg,
+    transparent 300deg,
+    rgba(249, 115, 22, 0.03) 315deg,
+    rgba(249, 115, 22, 0.1) 330deg,
+    #f97316 345deg,
+    #fed7aa 355deg,
+    #ffffff 358deg,
     transparent 360deg
   ) !important;
+  opacity: 0.6;
 }
 
 .border-beam-inner {

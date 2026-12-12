@@ -90,7 +90,7 @@ const zoneColor = (zone: Zone): [number, number, number] => {
   }
   switch (zone) {
     case 'teal': return [45, 212, 191]
-    case 'amber': return [251, 191, 36]
+    case 'amber': return [255, 184, 50] // brighter, less muddy amber
     case 'violet': return [167, 139, 250]
     default: return [255, 255, 255]
   }
@@ -108,12 +108,21 @@ const draw = (now: number) => {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
 
+  // radial calm zone: center-bottom where the form sits (~0.5, 0.65)
+  const calmCx = 0.5
+  const calmCy = 0.65
+  const calmRadius = 0.45 // covers form area
+
   for (const d of dots) {
     const nx = d.x / width
     const ny = d.y / height
     // centre-top glow factor (brightest white cluster in reference)
     const dTopCentre = Math.hypot((nx - 0.5) * 1.7, ny - 0.08)
     const centreGlow = Math.max(0, 1 - dTopCentre / 0.55)
+
+    // calm factor: fade dots near form center
+    const dCalm = Math.hypot((nx - calmCx) * 1.3, (ny - calmCy) * 1.1)
+    const calmFactor = Math.min(1, dCalm / calmRadius) // 0 at center, 1 at edge
 
     const twinkle = d.star ? (0.55 + 0.45 * Math.sin(t * d.speed * 2.2 + d.phase)) : (0.82 + 0.18 * Math.sin(t * d.speed + d.phase))
     const wave = 0.9 + 0.1 * Math.sin((d.x + d.y) * 0.012 - t * 0.7 + d.phase * 0.3)
@@ -131,8 +140,12 @@ const draw = (now: number) => {
     alpha += centreGlow * (isDark ? 0.5 : 0.22) * twinkle
     alpha += flare * 0.55
 
+    // apply calm factor to alpha and radius
+    alpha *= 0.25 + 0.75 * calmFactor
+
     let radius = (d.star ? 1.5 : 1.05) * d.jitter
     radius *= 0.85 + centreGlow * 0.7 + flare * 0.9
+    radius *= 0.4 + 0.6 * calmFactor // smaller dots near form
 
     const [r, g, b] = zoneColor(d.zone)
     ctx.beginPath()
@@ -195,9 +208,9 @@ onUnmounted(() => {
     aria-hidden="true"
   >
     <!-- soft ambient tint zones matching the dot colours (very subtle) -->
-    <div class="absolute -top-[20%] left-[38%] w-[26vw] h-[26vw] rounded-full blur-3xl opacity-25 dark:opacity-20 bg-white dark:bg-white/60 pointer-events-none" />
-    <div class="absolute top-[10%] -left-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-20 dark:opacity-15 bg-teal-300 dark:bg-teal-500 pointer-events-none" />
-    <div class="absolute top-[18%] -right-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-20 dark:opacity-15 bg-amber-200 dark:bg-amber-500 pointer-events-none" />
+    <div class="absolute -top-[20%] left-[38%] w-[26vw] h-[26vw] rounded-full blur-3xl opacity-20 dark:opacity-15 bg-white dark:bg-white/40 pointer-events-none" />
+    <div class="absolute top-[10%] -left-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-15 dark:opacity-10 bg-teal-300 dark:bg-teal-500/60 pointer-events-none" />
+    <div class="absolute top-[18%] -right-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-15 dark:opacity-10 bg-amber-200 dark:bg-amber-500/60 pointer-events-none" />
     <canvas ref="canvasRef" class="w-full h-full block relative" />
   </div>
 </template>
