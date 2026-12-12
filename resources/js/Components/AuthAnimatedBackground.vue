@@ -47,7 +47,6 @@ const buildGrid = () => {
       const y = r * SPACING + oy
       const nx = width ? x / width : 0.5
       const ny = height ? y / height : 0.5
-      // top-centre bright white zone, teal left, amber right — as in reference
       const dTopCentre = Math.hypot((nx - 0.5) * 1.6, ny)
       let zone: Zone = 'white'
       if (dTopCentre < 0.42) zone = 'white'
@@ -90,7 +89,7 @@ const zoneColor = (zone: Zone): [number, number, number] => {
   }
   switch (zone) {
     case 'teal': return [45, 212, 191]
-    case 'amber': return [255, 184, 50] // brighter, less muddy amber
+    case 'amber': return [255, 184, 50]
     case 'violet': return [167, 139, 250]
     default: return [255, 255, 255]
   }
@@ -108,21 +107,28 @@ const draw = (now: number) => {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
 
-  // radial calm zone: center-bottom where the form sits (~0.5, 0.65)
+  // soft calm-zone glow where the form sits (centre-bottom), theme-aware
   const calmCx = 0.5
   const calmCy = 0.65
-  const calmRadius = 0.45 // covers form area
+  const g = ctx.createRadialGradient(
+    calmCx * width, calmCy * height, width * 0.05,
+    calmCx * width, calmCy * height, width * 0.42
+  )
+  g.addColorStop(0, isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.04)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, width, height)
 
   for (const d of dots) {
     const nx = d.x / width
     const ny = d.y / height
-    // centre-top glow factor (brightest white cluster in reference)
+    // centre-top glow factor (brightest white cluster)
     const dTopCentre = Math.hypot((nx - 0.5) * 1.7, ny - 0.08)
     const centreGlow = Math.max(0, 1 - dTopCentre / 0.55)
 
     // calm factor: fade dots near form center
     const dCalm = Math.hypot((nx - calmCx) * 1.3, (ny - calmCy) * 1.1)
-    const calmFactor = Math.min(1, dCalm / calmRadius) // 0 at center, 1 at edge
+    const calmFactor = Math.min(1, dCalm / 0.45) // 0 at center, 1 at edge
 
     const twinkle = d.star ? (0.55 + 0.45 * Math.sin(t * d.speed * 2.2 + d.phase)) : (0.82 + 0.18 * Math.sin(t * d.speed + d.phase))
     const wave = 0.9 + 0.1 * Math.sin((d.x + d.y) * 0.012 - t * 0.7 + d.phase * 0.3)
@@ -207,10 +213,62 @@ onUnmounted(() => {
     class="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none"
     aria-hidden="true"
   >
-    <!-- soft ambient tint zones matching the dot colours (very subtle) -->
-    <div class="absolute -top-[20%] left-[38%] w-[26vw] h-[26vw] rounded-full blur-3xl opacity-20 dark:opacity-15 bg-white dark:bg-white/40 pointer-events-none" />
-    <div class="absolute top-[10%] -left-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-15 dark:opacity-10 bg-teal-300 dark:bg-teal-500/60 pointer-events-none" />
-    <div class="absolute top-[18%] -right-[12%] w-[42vw] h-[42vw] rounded-full blur-3xl opacity-15 dark:opacity-10 bg-amber-200 dark:bg-amber-500/60 pointer-events-none" />
+    <div class="bg-base absolute inset-0 pointer-events-none" />
+    <div class="orb orb-teal pointer-events-none" />
+    <div class="orb orb-violet pointer-events-none" />
+    <div class="orb orb-amber pointer-events-none" />
     <canvas ref="canvasRef" class="w-full h-full block relative" />
   </div>
 </template>
+
+<style scoped>
+.bg-base {
+  background-color: #f8fafc;
+  background-image: radial-gradient(circle at 20% 15%%, rgba(13,148,136,0.14), transparent 45%), radial-gradient(circle at 80% 10%, rgba(112,69,245,0.14), transparent 45%), radial-gradient(circle at 50% 90%, rgba(217,119,6,0.10), transparent 45%), linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+}
+.dark .bg-base {
+  background-color: #0b0f14;
+  background-image: radial-gradient(circle at 20% 15%, rgba(45,212,191,0.18), transparent 45%), radial-gradient(circle at 80% 10%, rgba(167,139,250,0.22), transparent 45%), radial-gradient(circle at 50% 90%, rgba(245,158,11,0.14), transparent 45%), linear-gradient(180deg, #0b0f14 0%, #10141b 100%);
+}
+.orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.5;
+  will-change: transform;
+  pointer-events: none;
+}
+.orb-teal {
+  width: 34vw; height: 34vw;
+  left: -8vw; top: 8vh;
+  background: radial-gradient(circle, rgba(13,148,136,0.35), transparent 70%);
+  animation: orbFloatA 26s ease-in-out infinite alternate;
+}
+.orb-violet {
+  width: 40vw; height: 40vw;
+  right: -12vw; top: 18vh;
+  background: radial-gradient(circle, rgba(112,69,245,0.35), transparent 70%);
+  animation: orbFloatB 32s ease-in-out infinite alternate;
+}
+.orb-amber {
+  width: 36vw; height: 36vw;
+  left: 28vw; bottom: -14vw;
+  background: radial-gradient(circle, rgba(217,119,6,0.28), transparent 70%);
+  animation: orbFloatC 24s ease-in-out infinite alternate;
+}
+.dark .orb {
+  opacity: 0.7;
+}
+@keyframes orbFloatA {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to { transform: translate3d(6vw, -4vh, 0) scale(1.12); }
+}
+@keyframes orbFloatB {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to { transform: translate3d(-6vw, 5vh, 0) scale(1.08); }
+}
+@keyframes orbFloatC {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to { transform: translate3d(4vw, -6vh, 0) scale(1.15); }
+}
+</style>
