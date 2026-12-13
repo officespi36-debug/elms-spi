@@ -1,0 +1,1 @@
+import{F as e,p as a}from"./vendor-ui-BSlL5PLM.js";import{t as r}from"./_plugin-vue_export-helper-K9rsuiWd.js";var t={},_={class:"auth-background","aria-hidden":"true"};function d(o,c){return e(),a("div",_)}var i=r(t,[["render",d],["__scopeId","data-v-6a28b9d2"]]);export{i as t};
