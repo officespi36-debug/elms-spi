@@ -397,15 +397,15 @@ const displaySubtitle = computed(() => {
       </p>
 
       <!-- ── Verification Card (Login.vue Border-Beam Aesthetic) ── -->
-      <div class="apl-panel-wrap relative w-full rounded-2xl p-[1px] mb-4 shadow-lg shadow-zinc-900/5 dark:shadow-black/40">
+      <div class="apl-panel-wrap relative w-full rounded-[28px] p-[1.5px] mb-5 shadow-[0_20px_50px_-14px_rgba(15,23,42,0.14)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)]">
         <!-- Outer subtle animated beam on card border -->
         <div class="apl-panel-beam-track" aria-hidden="true">
           <div class="apl-panel-beam-spinner"></div>
         </div>
 
-        <div class="relative z-10 w-full rounded-[15px] bg-white/95 dark:bg-[#18181b]/95 backdrop-blur-xl p-4 text-left">
+        <div class="relative z-10 w-full rounded-[26.5px] bg-white/95 dark:bg-[#16171b]/95 backdrop-blur-2xl p-4 sm:p-5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
           <!-- Card Header: Provider & Live Progress -->
-          <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center justify-between gap-2 px-1 mb-3">
             <div class="flex items-center gap-2 min-w-0">
               <span class="relative flex h-2 w-2 shrink-0">
                 <span
@@ -414,7 +414,7 @@ const displaySubtitle = computed(() => {
                 ></span>
                 <span class="apl-dot-solid relative inline-flex rounded-full h-2 w-2"></span>
               </span>
-              <span class="text-[11px] font-bold tracking-wide text-zinc-700 dark:text-zinc-200 truncate">
+              <span class="text-[11.5px] font-bold tracking-wide text-zinc-800 dark:text-zinc-100 truncate">
                 {{ providerLabel }}
               </span>
             </div>
@@ -423,14 +423,14 @@ const displaySubtitle = computed(() => {
               <span class="text-[10.5px] font-bold text-zinc-400 dark:text-zinc-500 tabular-nums">
                 {{ stepSectionLabel }} {{ stepCounterLabel }}
               </span>
-              <span class="apl-percent-pill px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums">
+              <span class="apl-percent-pill px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums">
                 {{ Math.round(clampedProgress) }}%
               </span>
             </div>
           </div>
 
           <!-- Linear Shimmer Progress Bar -->
-          <div class="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800/90 overflow-hidden mb-3.5">
+          <div class="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800/90 overflow-hidden mb-4">
             <div
               class="apl-bar-fill h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden"
               :style="{ width: `${clampedProgress}%` }"
@@ -440,16 +440,16 @@ const displaySubtitle = computed(() => {
           </div>
 
           <!-- Steps Stack (Matching Login.vue button rows) -->
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             <div
               v-for="(st, idx) in stepStatus"
               :key="idx"
-              class="relative rounded-xl transition-all duration-300"
+              class="relative rounded-[18px] transition-all duration-300"
               :class="st.status === 'running'
                 ? 'apl-step-beam-row'
                 : st.status === 'done'
-                  ? 'bg-zinc-50/90 dark:bg-[#1f1f23]/80 border border-zinc-200/80 dark:border-zinc-800/90'
-                  : 'bg-zinc-50/40 dark:bg-white/[0.02] border border-zinc-200/50 dark:border-zinc-800/50'"
+                  ? 'bg-zinc-50/90 dark:bg-[#1e2026]/85 border border-zinc-200/80 dark:border-white/[0.07]'
+                  : 'bg-zinc-50/40 dark:bg-white/[0.02] border border-zinc-200/50 dark:border-white/[0.045]'"
             >
               <!-- Running Step Animated Border Beam -->
               <div v-if="st.status === 'running'" class="apl-row-beam-track" aria-hidden="true">
@@ -457,7 +457,7 @@ const displaySubtitle = computed(() => {
                 <div class="apl-row-beam-inner"></div>
               </div>
 
-              <div class="relative z-10 flex items-center justify-between gap-2.5 px-3 py-2.5">
+              <div class="relative z-10 flex items-center justify-between gap-2.5 px-3.5 py-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <!-- Step Status Icon -->
                   <span
@@ -641,7 +641,7 @@ const displaySubtitle = computed(() => {
 .apl-panel-beam-track {
   position: absolute;
   inset: 0;
-  border-radius: 1rem;
+  border-radius: 28px;
   overflow: hidden;
   pointer-events: none;
   z-index: 1;
@@ -650,28 +650,28 @@ const displaySubtitle = computed(() => {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 1rem;
-  border: 1px solid #e4e4e7;
+  border-radius: 28px;
+  border: 1.5px solid #e4e4e7;
   z-index: 2;
 }
 html.dark .apl-panel-beam-track::before,
 .dark .apl-panel-beam-track::before {
-  border-color: #27272a;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 .apl-panel-beam-spinner {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 560px;
-  height: 560px;
+  width: 580px;
+  height: 580px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    transparent 285deg,
-    color-mix(in srgb, var(--apl-cur) 12%, transparent) 308deg,
-    var(--apl-cur) 340deg,
+    transparent 280deg,
+    color-mix(in srgb, var(--apl-cur) 16%, transparent) 305deg,
+    var(--apl-cur) 338deg,
     var(--apl-cur2) 354deg,
     #ffffff 358deg,
     transparent 360deg
@@ -679,7 +679,7 @@ html.dark .apl-panel-beam-track::before,
   animation: apl-beam-spin 7.5s linear infinite;
   will-change: transform;
   z-index: 3;
-  opacity: 0.72;
+  opacity: 0.8;
 }
 
 /* Active Step Row Border Beam (matches Login.vue .border-beam-btn) */
@@ -689,7 +689,7 @@ html.dark .apl-panel-beam-track::before,
 .apl-row-beam-track {
   position: absolute;
   inset: 0;
-  border-radius: 0.75rem;
+  border-radius: 18px;
   overflow: hidden;
   pointer-events: none;
   z-index: 1;
@@ -698,27 +698,27 @@ html.dark .apl-panel-beam-track::before,
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 0.75rem;
+  border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--apl-cur) 28%, #e4e4e7);
   z-index: 2;
 }
 html.dark .apl-row-beam-track::before,
 .dark .apl-row-beam-track::before {
-  border-color: color-mix(in srgb, var(--apl-cur) 25%, #27272a);
+  border-color: color-mix(in srgb, var(--apl-cur) 28%, rgba(255, 255, 255, 0.08));
 }
 .apl-row-beam-spinner {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 440px;
-  height: 440px;
+  width: 460px;
+  height: 460px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
     transparent 300deg,
-    color-mix(in srgb, var(--apl-cur) 15%, transparent) 322deg,
+    color-mix(in srgb, var(--apl-cur) 16%, transparent) 322deg,
     var(--apl-cur) 345deg,
     var(--apl-cur2) 355deg,
     #ffffff 358deg,
@@ -727,18 +727,18 @@ html.dark .apl-row-beam-track::before,
   animation: apl-beam-spin 5.5s linear infinite;
   will-change: transform;
   z-index: 3;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .apl-row-beam-inner {
   position: absolute;
   inset: 1px;
-  border-radius: calc(0.75rem - 1px);
+  border-radius: 17px;
   background: #ffffff;
   z-index: 4;
 }
 html.dark .apl-row-beam-inner,
 .dark .apl-row-beam-inner {
-  background: #202024;
+  background: #1f2128;
 }
 
 @keyframes apl-beam-spin {
