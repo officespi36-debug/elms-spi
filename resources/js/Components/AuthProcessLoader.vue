@@ -263,18 +263,16 @@ const displaySubtitle = computed(() => {
     :style="rootVars"
   >
     <main
-      class="apl-card relative z-10 w-full rounded-[28px] border border-zinc-200/80 dark:border-white/[0.1] bg-white/95 dark:bg-[#17191f]/95 backdrop-blur-2xl shadow-[0_24px_64px_-20px_rgba(15,23,42,0.18),0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.8)] px-5 pt-6 pb-6 sm:px-7 flex flex-col items-center text-center overflow-hidden"
+      class="apl-card relative z-10 w-full px-2 py-3 flex flex-col items-center text-center"
       role="status"
       aria-live="polite"
       :aria-valuenow="Math.round(clampedProgress)"
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <div class="apl-card-accent absolute inset-x-12 top-0 h-px pointer-events-none" aria-hidden="true"></div>
-
       <!-- ── Progress ring ─────────────────────────────── -->
-      <div class="relative z-10 w-[156px] h-[156px] mb-4 flex items-center justify-center">
-        <div class="absolute inset-2 rounded-full bg-sky-500/[0.035] blur-xl pointer-events-none" aria-hidden="true"></div>
+      <div class="relative z-10 w-[172px] h-[172px] mb-1 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full bg-sky-500/[0.045] blur-2xl pointer-events-none" aria-hidden="true"></div>
         <div v-if="isVisualSuccess" class="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ripple-out pointer-events-none" aria-hidden="true"></div>
 
         <svg class="absolute inset-0 w-full h-full -rotate-90 overflow-visible" viewBox="0 0 144 144" aria-hidden="true">
@@ -294,48 +292,37 @@ const displaySubtitle = computed(() => {
           />
         </svg>
 
-        <!-- Success checkmark overlay -->
-        <div v-if="isVisualSuccess" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10" aria-hidden="true">
-          <svg class="w-18 h-18 text-emerald-500 drop-shadow-[0_4px_12px_rgba(16,185,129,0.4)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M12 24.5L20.5 33L36 16" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="checkmark-path" />
-          </svg>
-        </div>
-
         <!-- Error cross overlay -->
-        <div v-else-if="hasFailed" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10" aria-hidden="true">
+        <div v-if="hasFailed && !isVisualSuccess" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10" aria-hidden="true">
           <svg class="w-16 h-16 text-red-500 drop-shadow-[0_4px_12px_rgba(239,68,68,0.4)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <path d="M14 14L34 34M34 14L14 34" stroke="currentColor" stroke-width="4" stroke-linecap="round" class="error-cross-path" />
           </svg>
         </div>
 
-        <!-- Center disc - clean, just percentage -->
-        <div
-          class="relative z-10 w-[108px] h-[108px] rounded-full flex items-center justify-center border transition-all duration-500"
-          :class="isVisualSuccess
-            ? 'bg-emerald-50 border-emerald-200/80 shadow-[0_12px_36px_rgba(16,185,129,0.25)] dark:bg-emerald-500/10 dark:border-emerald-500/30 scale-105'
-            : hasFailed
-              ? 'bg-red-50 dark:bg-red-500/[0.08] border-red-200 dark:border-red-500/40 shadow-[0_12px_32px_rgba(239,68,68,0.15)]'
-              : 'bg-gradient-to-b from-white to-zinc-50/90 dark:from-[#191b22] dark:to-[#111217] border-zinc-200/80 dark:border-white/[0.08] shadow-[0_10px_28px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]'"
-        >
-          <div v-if="!hasFailed" class="flex flex-col items-center justify-center gap-1 leading-none">
-            <img
-              :src="props.logoUrl"
-              alt="E-LMS"
-              class="apl-center-logo w-[43px] h-[43px] rounded-full object-contain"
-              draggable="false"
-            />
-            <div class="flex items-baseline tabular-nums">
-              <span class="apl-percent text-[17px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
-              <span class="apl-percent text-[10px] font-bold ml-0.5 opacity-75">%</span>
-            </div>
-          </div>
+        <img
+          v-if="!hasFailed"
+          :src="props.logoUrl"
+          alt="E-LMS"
+          class="apl-center-logo relative z-10 w-[118px] h-[118px] rounded-full object-cover"
+          draggable="false"
+        />
+        <div v-if="isVisualSuccess" class="apl-success-badge absolute z-20 right-[25px] bottom-[25px] w-7 h-7 rounded-full flex items-center justify-center bg-emerald-500 text-white border-[3px] border-white dark:border-[#17191f] shadow-lg shadow-emerald-500/25" aria-label="Verified">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+          </svg>
         </div>
+      </div>
+
+      <div v-if="!hasFailed" class="apl-progress-chip inline-flex items-center gap-1.5 px-3 py-1.5 mb-4 rounded-full text-[11px] font-extrabold tabular-nums">
+        <span class="w-1.5 h-1.5 rounded-full bg-current opacity-80" aria-hidden="true"></span>
+        <span>{{ Math.round(clampedProgress) }}%</span>
+        <span class="font-semibold opacity-70">{{ isVisualSuccess ? (props.lang === 'km' ? 'រួចរាល់' : 'complete') : (props.lang === 'km' ? 'កំពុងបន្ត' : 'in progress') }}</span>
       </div>
 
       <!-- ── Headings ──────────────────────────────────── -->
       <div class="w-full flex flex-col items-center mb-4">
         <h3
-          class="text-[19px] font-bold leading-[1.5] tracking-tight transition-colors duration-300"
+          class="text-[21px] font-extrabold leading-[1.5] tracking-tight transition-colors duration-300"
           :class="hasFailed
             ? 'text-red-600 dark:text-red-400'
             : isVisualSuccess
@@ -353,16 +340,16 @@ const displaySubtitle = computed(() => {
       </div>
 
       <!-- ── Steps pipeline ────────────────────────────── -->
-      <div class="w-full rounded-[20px] border border-zinc-200/80 dark:border-white/[0.09] bg-zinc-50/70 dark:bg-white/[0.025] p-2.5 mb-4 text-left">
-        <div class="flex items-center justify-between px-2 pb-2.5 pt-0.5">
-          <span class="text-[11px] font-bold tracking-[0.08em] text-zinc-400 dark:text-zinc-500">{{ stepSectionLabel }}</span>
-          <span class="text-[10px] font-bold tabular-nums text-zinc-500 dark:text-zinc-400">{{ stepCounterLabel }}</span>
+      <div class="w-full max-w-[390px] mb-5 text-left">
+        <div class="flex items-center justify-between px-1 pb-2 border-b border-zinc-300/60 dark:border-white/[0.08]">
+          <span class="text-[11px] font-bold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">{{ stepSectionLabel }}</span>
+          <span class="apl-step-counter text-[11px] font-extrabold tabular-nums">{{ stepCounterLabel }}</span>
         </div>
-        <div class="space-y-1">
+        <div class="relative mt-2 space-y-1">
           <div
             v-for="(st, idx) in stepStatus"
             :key="idx"
-            class="apl-step-row flex min-h-[50px] items-center gap-3 px-2.5 py-2 rounded-[15px] transition-all duration-300"
+            class="apl-step-row flex min-h-[54px] items-center gap-3 px-2 py-2 rounded-xl transition-all duration-300"
             :class="st.status === 'running' ? 'apl-step-current' : ''"
           >
             <div class="relative shrink-0 w-7 flex justify-center self-stretch">
@@ -414,10 +401,10 @@ const displaySubtitle = computed(() => {
 
       <!-- ── Secure gateway pill ───────────────────────── -->
       <div
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[11px] font-semibold border transition-all duration-500"
+        class="inline-flex items-center gap-2 text-[11px] font-semibold transition-all duration-500"
         :class="isVisualSuccess
-          ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300'
-          : 'bg-zinc-50 dark:bg-white/[0.04] border-zinc-200/90 dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400'"
+          ? 'text-emerald-700 dark:text-emerald-300'
+          : 'text-zinc-500 dark:text-zinc-400'"
       >
         <svg class="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
@@ -454,15 +441,19 @@ const displaySubtitle = computed(() => {
 
 .apl-percent { color: var(--apl-cur); transition: color 0.5s ease; }
 .apl-running-label { color: var(--apl-cur); transition: color 0.5s ease; }
-.apl-card-accent {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--apl-cur) 42%, transparent), transparent);
+.apl-progress-chip {
+  color: var(--apl-cur);
+  background: color-mix(in srgb, var(--apl-cur) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--apl-cur) 18%, transparent);
 }
 .apl-center-logo {
-  box-shadow: 0 3px 12px color-mix(in srgb, #38bdf8 18%, transparent);
+  box-shadow: 0 8px 26px color-mix(in srgb, #38bdf8 18%, transparent);
+}
+.apl-step-counter {
+  color: var(--apl-cur);
 }
 .apl-step-current {
-  background: color-mix(in srgb, var(--apl-cur) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--apl-cur) 16%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--apl-cur) 8%, transparent), transparent 78%);
 }
 .apl-spinner { border-top-color: var(--apl-cur) !important; }
 
