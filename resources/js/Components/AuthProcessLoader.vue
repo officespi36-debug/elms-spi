@@ -136,7 +136,6 @@ const completedSteps = computed(() => stepStatus.value.filter((step) => step.sta
 const stepSectionLabel = computed(() => props.lang === 'km' ? 'ដំណាក់កាលផ្ទៀងផ្ទាត់' : 'VERIFICATION STEPS')
 const stepCounterLabel = computed(() => `${completedSteps.value}/${steps.value.length}`)
 const secureConnectionLabel = computed(() => props.lang === 'km' ? 'ការតភ្ជាប់មានសុវត្ថិភាព' : 'Secure connection')
-const statusKicker = computed(() => props.lang === 'km' ? 'ការផ្ទៀងផ្ទាត់សុវត្ថិភាព' : 'SECURE AUTHENTICATION')
 
 const startPhases = () => {
   progress.value = 6
@@ -264,15 +263,18 @@ const displaySubtitle = computed(() => {
     :style="rootVars"
   >
     <main
-      class="apl-card relative z-10 w-full rounded-[26px] border border-zinc-200/80 dark:border-white/[0.1] bg-white/95 dark:bg-[#181a20]/95 backdrop-blur-2xl shadow-[0_24px_64px_-20px_rgba(15,23,42,0.18),0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.8)] px-5 pt-5 pb-5 sm:px-6 flex flex-col items-center text-center overflow-hidden"
+      class="apl-card relative z-10 w-full rounded-[28px] border border-zinc-200/80 dark:border-white/[0.1] bg-white/95 dark:bg-[#17191f]/95 backdrop-blur-2xl shadow-[0_24px_64px_-20px_rgba(15,23,42,0.18),0_2px_10px_rgba(15,23,42,0.04)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.8)] px-5 pt-6 pb-6 sm:px-7 flex flex-col items-center text-center overflow-hidden"
       role="status"
       aria-live="polite"
       :aria-valuenow="Math.round(clampedProgress)"
       aria-valuemin="0"
       aria-valuemax="100"
     >
+      <div class="apl-card-accent absolute inset-x-12 top-0 h-px pointer-events-none" aria-hidden="true"></div>
+
       <!-- ── Progress ring ─────────────────────────────── -->
-      <div class="relative z-10 w-[148px] h-[148px] mb-4 flex items-center justify-center">
+      <div class="relative z-10 w-[156px] h-[156px] mb-4 flex items-center justify-center">
+        <div class="absolute inset-2 rounded-full bg-sky-500/[0.035] blur-xl pointer-events-none" aria-hidden="true"></div>
         <div v-if="isVisualSuccess" class="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ripple-out pointer-events-none" aria-hidden="true"></div>
 
         <svg class="absolute inset-0 w-full h-full -rotate-90 overflow-visible" viewBox="0 0 144 144" aria-hidden="true">
@@ -308,17 +310,23 @@ const displaySubtitle = computed(() => {
 
         <!-- Center disc - clean, just percentage -->
         <div
-          class="relative z-10 w-[100px] h-[100px] rounded-full flex items-center justify-center border transition-all duration-500"
+          class="relative z-10 w-[108px] h-[108px] rounded-full flex items-center justify-center border transition-all duration-500"
           :class="isVisualSuccess
             ? 'bg-emerald-50 border-emerald-200/80 shadow-[0_12px_36px_rgba(16,185,129,0.25)] dark:bg-emerald-500/10 dark:border-emerald-500/30 scale-105'
             : hasFailed
               ? 'bg-red-50 dark:bg-red-500/[0.08] border-red-200 dark:border-red-500/40 shadow-[0_12px_32px_rgba(239,68,68,0.15)]'
               : 'bg-gradient-to-b from-white to-zinc-50/90 dark:from-[#191b22] dark:to-[#111217] border-zinc-200/80 dark:border-white/[0.08] shadow-[0_10px_28px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]'"
         >
-          <div v-if="!isVisualSuccess && !hasFailed" class="flex flex-col items-center justify-center leading-none">
+          <div v-if="!hasFailed" class="flex flex-col items-center justify-center gap-1 leading-none">
+            <img
+              :src="props.logoUrl"
+              alt="E-LMS"
+              class="apl-center-logo w-[43px] h-[43px] rounded-full object-contain"
+              draggable="false"
+            />
             <div class="flex items-baseline tabular-nums">
-              <span class="apl-percent text-[32px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
-              <span class="apl-percent text-xs font-bold ml-0.5 opacity-75">%</span>
+              <span class="apl-percent text-[17px] font-extrabold tracking-tight">{{ Math.round(clampedProgress) }}</span>
+              <span class="apl-percent text-[10px] font-bold ml-0.5 opacity-75">%</span>
             </div>
           </div>
         </div>
@@ -326,18 +334,18 @@ const displaySubtitle = computed(() => {
 
       <!-- ── Headings ──────────────────────────────────── -->
       <div class="w-full flex flex-col items-center mb-4">
-        <div class="mb-1.5 inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
-          <span class="w-1.5 h-1.5 rounded-full bg-[var(--apl-cur)] opacity-80" aria-hidden="true"></span>
-          <span>{{ statusKicker }}</span>
-        </div>
         <h3
-          class="text-[17px] font-bold leading-[1.55] tracking-tight transition-colors duration-300"
-          :class="hasFailed ? 'text-red-600 dark:text-red-400' : isVisualSuccess ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-white'"
+          class="text-[19px] font-bold leading-[1.5] tracking-tight transition-colors duration-300"
+          :class="hasFailed
+            ? 'text-red-600 dark:text-red-400'
+            : isVisualSuccess
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'bg-gradient-to-r from-blue-700 via-indigo-600 to-sky-500 dark:from-white dark:via-blue-100 dark:to-sky-200 bg-clip-text text-transparent'"
         >
           {{ cleanTitle }}
         </h3>
         <p
-          class="mt-1 text-[12px] leading-[1.7] font-medium text-balance px-1 transition-colors duration-300 max-w-[360px]"
+          class="mt-1 text-[13px] leading-[1.7] font-medium text-balance px-1 transition-colors duration-300 max-w-[360px]"
           :class="hasFailed ? 'text-red-500 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'"
         >
           {{ displaySubtitle }}
@@ -346,8 +354,8 @@ const displaySubtitle = computed(() => {
 
       <!-- ── Steps pipeline ────────────────────────────── -->
       <div class="w-full rounded-[20px] border border-zinc-200/80 dark:border-white/[0.09] bg-zinc-50/70 dark:bg-white/[0.025] p-2.5 mb-4 text-left">
-        <div class="flex items-center justify-between px-2 pb-2 pt-0.5">
-          <span class="text-[10px] font-bold tracking-[0.1em] text-zinc-400 dark:text-zinc-500">{{ stepSectionLabel }}</span>
+        <div class="flex items-center justify-between px-2 pb-2.5 pt-0.5">
+          <span class="text-[11px] font-bold tracking-[0.08em] text-zinc-400 dark:text-zinc-500">{{ stepSectionLabel }}</span>
           <span class="text-[10px] font-bold tabular-nums text-zinc-500 dark:text-zinc-400">{{ stepCounterLabel }}</span>
         </div>
         <div class="space-y-1">
@@ -406,7 +414,7 @@ const displaySubtitle = computed(() => {
 
       <!-- ── Secure gateway pill ───────────────────────── -->
       <div
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[10px] font-semibold border transition-all duration-500"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[11px] font-semibold border transition-all duration-500"
         :class="isVisualSuccess
           ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300'
           : 'bg-zinc-50 dark:bg-white/[0.04] border-zinc-200/90 dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400'"
@@ -446,6 +454,12 @@ const displaySubtitle = computed(() => {
 
 .apl-percent { color: var(--apl-cur); transition: color 0.5s ease; }
 .apl-running-label { color: var(--apl-cur); transition: color 0.5s ease; }
+.apl-card-accent {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--apl-cur) 42%, transparent), transparent);
+}
+.apl-center-logo {
+  box-shadow: 0 3px 12px color-mix(in srgb, #38bdf8 18%, transparent);
+}
 .apl-step-current {
   background: color-mix(in srgb, var(--apl-cur) 7%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--apl-cur) 16%, transparent);
