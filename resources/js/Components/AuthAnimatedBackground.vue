@@ -90,9 +90,9 @@ const zoneColor = (zone: Zone): [number, number, number] => {
   }
   switch (zone) {
     case 'teal': return [80, 180, 150]
-    case 'amber': return [180, 100, 30]
-    case 'violet': return [130, 90, 180]
-    default: return [240, 240, 240]
+    case 'amber': return [160, 100, 45]
+    case 'violet': return [130, 95, 175]
+    default: return [235, 235, 235]
   }
 }
 
@@ -142,10 +142,10 @@ const draw = (now: number) => {
       flare *= flare
     }
 
-    const baseAlpha = isDark ? 0.14 : 0.11
+    const baseAlpha = isDark ? 0.10 : 0.11
     let alpha = baseAlpha * (0.55 + 0.45 * twinkle) * wave
-    alpha += centreGlow * (isDark ? 0.5 : 0.22) * twinkle
-    alpha += flare * 0.55
+    alpha += centreGlow * (isDark ? 0.35 : 0.22) * twinkle
+    alpha += flare * 0.45
 
     // apply calm factor to alpha and radius
     alpha *= 0.2 + 0.8 * calmFactor
@@ -228,8 +228,8 @@ onUnmounted(() => {
   background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.12), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.12), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.08), transparent 45%), linear-gradient(180deg, #f5f7fa 0%, #e8eaf5 100%);
 }
 .dark .bg-base {
-  background-color: #0d1117;
-  background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.18), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.18), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.14), transparent 45%), linear-gradient(180deg, #0d1117 0%, #070a0d 100%);
+  background-color: #121418;
+  background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.12), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.14), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.10), transparent 45%), linear-gradient(180deg, #121418 0%, #0d1117 100%);
 }
 .orb {
   position: absolute;

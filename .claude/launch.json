@@ -4,8 +4,13 @@
     {
       "name": "laravel-dev",
       "runtimeExecutable": "php",
-      "runtimeArgs": ["-S", "127.0.0.1:8000", "public"],
+      "runtimeArgs": ["-S", "127.0.0.1:8000", "-t", "public"],
       "port": 8000
+    },
+    {
+      "name": "laravel-artisan",
+      "url": "http://127.0.0.1:8001",
+      "port": 8001
     }
   ]
 }
