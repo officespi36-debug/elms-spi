@@ -28,7 +28,7 @@ interface Dot {
 }
 let dots: Dot[] = []
 
-const SPACING = 22
+const SPACING = 24
 const FRAME_MS = 1000 / 30
 
 const updateTheme = () => {
@@ -55,7 +55,8 @@ const buildGrid = () => {
       else zone = 'violet'
       const star = Math.random() < 0.07
       dots.push({
-        x, y,
+        x,
+        y,
         phase: Math.random() * Math.PI * 2,
         speed: 0.4 + Math.random() * 0.9,
         star,
@@ -81,17 +82,17 @@ const resize = () => {
 const zoneColor = (zone: Zone): [number, number, number] => {
   if (!isDark) {
     switch (zone) {
-      case 'teal': return [13, 148, 136]
-      case 'amber': return [217, 119, 6]
-      case 'violet': return [112, 69, 245]
-      default: return [100, 116, 139]
+      case 'teal': return [80, 180, 150]
+      case 'amber': return [200, 130, 60]
+      case 'violet': return [150, 100, 200]
+      default: return [220, 220, 220]
     }
   }
   switch (zone) {
-    case 'teal': return [45, 212, 191]
-    case 'amber': return [255, 184, 50]
-    case 'violet': return [167, 139, 250]
-    default: return [255, 255, 255]
+    case 'teal': return [80, 180, 150]
+    case 'amber': return [180, 100, 30]
+    case 'violet': return [130, 90, 180]
+    default: return [240, 240, 240]
   }
 }
 
@@ -109,12 +110,12 @@ const draw = (now: number) => {
 
   // soft calm-zone glow where the form sits (centre-bottom), theme-aware
   const calmCx = 0.5
-  const calmCy = 0.65
+  const calmCy = 0.6
   const g = ctx.createRadialGradient(
     calmCx * width, calmCy * height, width * 0.05,
     calmCx * width, calmCy * height, width * 0.42
   )
-  g.addColorStop(0, isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.04)')
+  g.addColorStop(0, isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.03)')
   g.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, width, height)
@@ -141,22 +142,22 @@ const draw = (now: number) => {
       flare *= flare
     }
 
-    const baseAlpha = isDark ? 0.16 : 0.13
+    const baseAlpha = isDark ? 0.14 : 0.11
     let alpha = baseAlpha * (0.55 + 0.45 * twinkle) * wave
     alpha += centreGlow * (isDark ? 0.5 : 0.22) * twinkle
     alpha += flare * 0.55
 
     // apply calm factor to alpha and radius
-    alpha *= 0.25 + 0.75 * calmFactor
+    alpha *= 0.2 + 0.8 * calmFactor
 
     let radius = (d.star ? 1.5 : 1.05) * d.jitter
-    radius *= 0.85 + centreGlow * 0.7 + flare * 0.9
-    radius *= 0.4 + 0.6 * calmFactor // smaller dots near form
+    radius *= 0.8 + centreGlow * 0.6 + flare * 0.8
+    radius *= 0.35 + 0.65 * calmFactor // smaller dots near form
 
     const [r, g, b] = zoneColor(d.zone)
     ctx.beginPath()
     ctx.arc(d.x, d.y, radius, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.95, alpha).toFixed(3)})`
+    ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.9, alpha).toFixed(2)})`
     ctx.fill()
   }
   ctx.restore()
@@ -223,12 +224,12 @@ onUnmounted(() => {
 
 <style scoped>
 .bg-base {
-  background-color: #f8fafc;
-  background-image: radial-gradient(circle at 20% 15%%, rgba(13,148,136,0.14), transparent 45%), radial-gradient(circle at 80% 10%, rgba(112,69,245,0.14), transparent 45%), radial-gradient(circle at 50% 90%, rgba(217,119,6,0.10), transparent 45%), linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  background-color: #f5f7fa;
+  background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.12), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.12), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.08), transparent 45%), linear-gradient(180deg, #f5f7fa 0%, #e8eaf5 100%);
 }
 .dark .bg-base {
-  background-color: #0b0f14;
-  background-image: radial-gradient(circle at 20% 15%, rgba(45,212,191,0.18), transparent 45%), radial-gradient(circle at 80% 10%, rgba(167,139,250,0.22), transparent 45%), radial-gradient(circle at 50% 90%, rgba(245,158,11,0.14), transparent 45%), linear-gradient(180deg, #0b0f14 0%, #10141b 100%);
+  background-color: #0d1117;
+  background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.18), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.18), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.14), transparent 45%), linear-gradient(180deg, #0d1117 0%, #070a0d 100%);
 }
 .orb {
   position: absolute;
@@ -239,36 +240,36 @@ onUnmounted(() => {
   pointer-events: none;
 }
 .orb-teal {
-  width: 34vw; height: 34vw;
-  left: -8vw; top: 8vh;
-  background: radial-gradient(circle, rgba(13,148,136,0.35), transparent 70%);
-  animation: orbFloatA 26s ease-in-out infinite alternate;
+  width: 28vw; height: 28vw;
+  left: -6vw; top: 6vh;
+  background: radial-gradient(circle, rgba(80, 180, 150, 0.35), transparent 70%);
+  animation: orbFloatA 30s ease-in-out infinite alternate;
 }
 .orb-violet {
-  width: 40vw; height: 40vw;
-  right: -12vw; top: 18vh;
-  background: radial-gradient(circle, rgba(112,69,245,0.35), transparent 70%);
-  animation: orbFloatB 32s ease-in-out infinite alternate;
+  width: 32vw; height: 32vw;
+  right: -8vw; top: 12vh;
+  background: radial-gradient(circle, rgba(150, 100, 200, 0.35), transparent 70%);
+  animation: orbFloatB 34s ease-in-out infinite alternate;
 }
 .orb-amber {
-  width: 36vw; height: 36vw;
-  left: 28vw; bottom: -14vw;
-  background: radial-gradient(circle, rgba(217,119,6,0.28), transparent 70%);
-  animation: orbFloatC 24s ease-in-out infinite alternate;
+  width: 30vw; height: 30vw;
+  left: 22vw; bottom: -10vw;
+  background: radial-gradient(circle, rgba(200, 130, 60, 0.35), transparent 70%);
+  animation: orbFloatC 28s ease-in-out infinite alternate;
 }
 .dark .orb {
-  opacity: 0.7;
+  opacity: 0.6;
 }
 @keyframes orbFloatA {
   from { transform: translate3d(0,0,0) scale(1); }
-  to { transform: translate3d(6vw, -4vh, 0) scale(1.12); }
+  to { transform: translate3d(5vw, -3vh, 0) scale(1.08); }
 }
 @keyframes orbFloatB {
   from { transform: translate3d(0,0,0) scale(1); }
-  to { transform: translate3d(-6vw, 5vh, 0) scale(1.08); }
+  to { transform: translate3d(-5vw, 4vh, 0) scale(1.06); }
 }
 @keyframes orbFloatC {
   from { transform: translate3d(0,0,0) scale(1); }
-  to { transform: translate3d(4vw, -6vh, 0) scale(1.15); }
+  to { transform: translate3d(4vw, -5vh, 0) scale(1.12); }
 }
 </style>
