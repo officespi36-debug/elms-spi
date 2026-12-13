@@ -28,7 +28,7 @@ interface Dot {
 }
 let dots: Dot[] = []
 
-const SPACING = 24
+const SPACING = 30
 const FRAME_MS = 1000 / 30
 
 const updateTheme = () => {
@@ -53,7 +53,7 @@ const buildGrid = () => {
       else if (nx < 0.38) zone = 'teal'
       else if (nx > 0.62) zone = 'amber'
       else zone = 'violet'
-      const star = Math.random() < 0.07
+      const star = Math.random() < 0.035
       dots.push({
         x,
         y,
@@ -115,7 +115,7 @@ const draw = (now: number) => {
     calmCx * width, calmCy * height, width * 0.05,
     calmCx * width, calmCy * height, width * 0.42
   )
-  g.addColorStop(0, isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.03)')
+  g.addColorStop(0, isDark ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.025)')
   g.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, width, height)
@@ -138,14 +138,14 @@ const draw = (now: number) => {
     let flare = 0
     if (mouse.active) {
       const md = Math.hypot(d.x - mouse.x, d.y - mouse.y)
-      flare = Math.max(0, 1 - md / 170)
+      flare = Math.max(0, 1 - md / 190)
       flare *= flare
     }
 
-    const baseAlpha = isDark ? 0.10 : 0.11
+    const baseAlpha = isDark ? 0.055 : 0.065
     let alpha = baseAlpha * (0.55 + 0.45 * twinkle) * wave
-    alpha += centreGlow * (isDark ? 0.35 : 0.22) * twinkle
-    alpha += flare * 0.45
+    alpha += centreGlow * (isDark ? 0.16 : 0.12) * twinkle
+    alpha += flare * 0.16
 
     // apply calm factor to alpha and radius
     alpha *= 0.2 + 0.8 * calmFactor
@@ -225,40 +225,40 @@ onUnmounted(() => {
 <style scoped>
 .bg-base {
   background-color: #f5f7fa;
-  background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.12), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.12), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.08), transparent 45%), linear-gradient(180deg, #f5f7fa 0%, #e8eaf5 100%);
+  background-image: radial-gradient(circle at 18% 18%, rgba(80, 180, 150, 0.07), transparent 48%), radial-gradient(circle at 82% 15%, rgba(150, 100, 200, 0.07), transparent 48%), radial-gradient(circle at 50% 92%, rgba(200, 130, 60, 0.035), transparent 48%), linear-gradient(180deg, #f5f7fa 0%, #edf0f6 100%);
 }
 .dark .bg-base {
-  background-color: #121418;
-  background-image: radial-gradient(circle at 20% 15%, rgba(80, 180, 150, 0.12), transparent 45%), radial-gradient(circle at 80% 10%, rgba(150, 100, 200, 0.14), transparent 45%), radial-gradient(circle at 50% 90%, rgba(200, 130, 60, 0.10), transparent 45%), linear-gradient(180deg, #121418 0%, #0d1117 100%);
+  background-color: #12151a;
+  background-image: radial-gradient(circle at 18% 18%, rgba(55, 130, 115, 0.09), transparent 48%), radial-gradient(circle at 82% 15%, rgba(112, 78, 145, 0.10), transparent 48%), radial-gradient(circle at 50% 92%, rgba(158, 105, 58, 0.045), transparent 48%), linear-gradient(180deg, #14171c 0%, #101318 100%);
 }
 .orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(60px);
-  opacity: 0.5;
+  filter: blur(76px);
+  opacity: 0.3;
   will-change: transform;
   pointer-events: none;
 }
 .orb-teal {
   width: 28vw; height: 28vw;
   left: -6vw; top: 6vh;
-  background: radial-gradient(circle, rgba(80, 180, 150, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(80, 180, 150, 0.2), transparent 70%);
   animation: orbFloatA 30s ease-in-out infinite alternate;
 }
 .orb-violet {
   width: 32vw; height: 32vw;
   right: -8vw; top: 12vh;
-  background: radial-gradient(circle, rgba(150, 100, 200, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(150, 100, 200, 0.19), transparent 70%);
   animation: orbFloatB 34s ease-in-out infinite alternate;
 }
 .orb-amber {
   width: 30vw; height: 30vw;
   left: 22vw; bottom: -10vw;
-  background: radial-gradient(circle, rgba(200, 130, 60, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(200, 130, 60, 0.12), transparent 70%);
   animation: orbFloatC 28s ease-in-out infinite alternate;
 }
 .dark .orb {
-  opacity: 0.6;
+  opacity: 0.34;
 }
 @keyframes orbFloatA {
   from { transform: translate3d(0,0,0) scale(1); }
