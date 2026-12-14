@@ -822,10 +822,10 @@ const onResetPassword = () => {
 
         <!-- Footer Navigation Links -->
         <div class="pt-2 flex items-center justify-between text-xs">
-          <Link href="/login" class="text-slate-600 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-white font-medium inline-flex items-center transition-colors">
+          <Link href="/login" class="text-slate-800 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-white font-semibold inline-flex items-center transition-colors drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             <span>{{ currentLang === 'km' ? 'ត្រឡប់ទៅទំព័រចូល' : 'Back to Sign In' }}</span>
           </Link>
-          <Link href="/register" class="text-blue-600 dark:text-white font-semibold hover:underline">
+          <Link href="/register" class="text-blue-700 dark:text-white font-bold hover:underline drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             {{ currentLang === 'km' ? 'បង្កើតគណនី' : 'Register Account' }}
           </Link>
         </div>
@@ -833,13 +833,13 @@ const onResetPassword = () => {
       </div>
 
       <!-- Footer Terms & Policy Legal Statement -->
-      <p class="text-[11px] text-slate-500 dark:text-zinc-500 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-2 select-text sm:whitespace-nowrap">
+      <p class="text-[11px] font-medium text-zinc-800 dark:text-zinc-200 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-4 py-1.5 rounded-full bg-white/82 dark:bg-zinc-950/72 backdrop-blur-md border border-white/70 dark:border-white/12 shadow-sm select-text sm:whitespace-nowrap">
         {{ currentLang === 'km' ? 'តាមរយៈការបន្ត អ្នកយល់ព្រមតាម ' : 'By continuing, you agree to our ' }}
-        <Link href="/terms" class="text-slate-700 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-zinc-200 underline underline-offset-2 transition-colors">
+        <Link href="/terms" class="text-zinc-950 dark:text-white font-bold hover:text-blue-600 dark:hover:text-sky-300 underline underline-offset-2 transition-colors">
           {{ currentLang === 'km' ? 'លក្ខខណ្ឌប្រើប្រាស់' : 'Terms of Service' }}
         </Link>
         {{ currentLang === 'km' ? ' និងបានអាន ' : ' and have read our ' }}
-        <Link href="/privacy" class="text-slate-700 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-zinc-200 underline underline-offset-2 transition-colors">
+        <Link href="/privacy" class="text-zinc-950 dark:text-white font-bold hover:text-blue-600 dark:hover:text-sky-300 underline underline-offset-2 transition-colors">
           {{ currentLang === 'km' ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy' }}</Link>{{ currentLang === 'km' ? '។' : '.' }}
       </p>
 
