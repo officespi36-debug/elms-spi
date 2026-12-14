@@ -15,69 +15,34 @@ let reducedMotion = false
 let isDark = true
 let themeObserver: MutationObserver | null = null
 
-const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false }
+const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: false }
 
-interface Dot {
-  x: number
-  y: number
-  phase: number
+interface ArcPulse {
+  ringIndex: number
+  angle: number
   speed: number
-  isRing: boolean
-  isBright: boolean
-  sizeScale: number
-  amberMix: number
+  span: number
+  alpha: number
+  isCyan: boolean
 }
 
-let dots: Dot[] = []
+let pulses: ArcPulse[] = []
 
-const SPACING = 26
-const FRAME_MS = 1000 / 30
-
-const smoothstep = (edge0: number, edge1: number, x: number) => {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
-
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const FRAME_MS = 1000 / 36
+const RING_COUNT = 18
 
 const updateTheme = () => {
   isDark = document.documentElement.classList.contains('dark')
 }
 
-const buildGrid = () => {
-  dots = []
-  const cols = Math.ceil(width / SPACING) + 1
-  const rows = Math.ceil(height / SPACING) + 1
-  const ox = (width % SPACING) / 2
-  const oy = (height % SPACING) / 2
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = c * SPACING + ox
-      const y = r * SPACING + oy
-      const nx = width ? x / width : 0.5
-      const ny = height ? y / height : 0.5
-
-      // Smooth transition from crisp silver-white (left/top) to warm amber-gold (right/bottom-right)
-      const warmCoord = nx * 0.88 + ny * 0.22
-      const amberMix = smoothstep(0.45, 0.82, warmCoord)
-
-      const rand = Math.random()
-      const isRing = rand < 0.085 && amberMix < 0.55
-      const isBright = !isRing && rand < 0.26
-
-      dots.push({
-        x,
-        y,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.35 + Math.random() * 0.75,
-        isRing,
-        isBright,
-        sizeScale: 0.85 + Math.random() * 0.45,
-        amberMix,
-      })
-    }
-  }
+const initPulses = () => {
+  pulses = [
+    { ringIndex: 3, angle: -Math.PI * 0.65, speed: 0.16, span: 0.34, alpha: 0.72, isCyan: true },
+    { ringIndex: 6, angle: -Math.PI * 0.25, speed: -0.13, span: 0.28, alpha: 0.65, isCyan: false },
+    { ringIndex: 9, angle: -Math.PI * 0.8, speed: 0.11, span: 0.32, alpha: 0.68, isCyan: true },
+    { ringIndex: 12, angle: -Math.PI * 0.4, speed: -0.1, span: 0.26, alpha: 0.58, isCyan: false },
+    { ringIndex: 15, angle: -Math.PI * 0.55, speed: 0.09, span: 0.24, alpha: 0.52, isCyan: true },
+  ]
 }
 
 const resize = () => {
@@ -89,92 +54,133 @@ const resize = () => {
   canvasRef.value.height = Math.floor(height * dpr)
   canvasRef.value.style.width = `${width}px`
   canvasRef.value.style.height = `${height}px`
-  buildGrid()
-  if (reducedMotion) draw(performance.now())
+  if (reducedMotion) draw(performance.now(), 0)
 }
 
-const draw = (now: number) => {
+const draw = (now: number, dt: number) => {
   if (!ctx || !width || !height) return
   const t = now / 1000
 
-  mouse.x += (mouse.tx - mouse.x) * 0.12
-  mouse.y += (mouse.ty - mouse.y) * 0.12
+  // Smooth subtle mouse parallax
+  mouse.x += (mouse.tx - mouse.x) * 0.06
+  mouse.y += (mouse.ty - mouse.y) * 0.06
 
   ctx.save()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
 
-  const calmCx = 0.5
-  const calmCy = 0.58
+  const parallaxX = (mouse.x - 0.5) * 18
+  const parallaxY = (mouse.y - 0.5) * 14
 
-  // Silver-white & warm amber-gold endpoints per theme
-  const coolRgb: [number, number, number] = isDark ? [232, 232, 236] : [88, 92, 102]
-  const warmRgb: [number, number, number] = isDark ? [204, 146, 68] : [182, 122, 44]
+  // Primary concentric orbital arc system (matching reference: sweeping curved teal-cyan rings)
+  const minDim = Math.min(width, height)
+  const maxDim = Math.max(width, height)
 
-  for (const d of dots) {
-    const nx = d.x / width
-    const ny = d.y / height
+  // Origin positioned low-center-left so sweeping concentric arcs gracefully frame the whole screen
+  const cx = width * 0.26 + parallaxX
+  const cy = height * 1.06 + parallaxY
 
-    // Subtle lift on upper-left / top-center cluster (matching reference)
-    const dUpper = Math.hypot((nx - 0.38) * 1.25, (ny - 0.22) * 1.1)
-    const upperGlow = Math.max(0, 1 - dUpper / 0.65)
+  const baseRadius = Math.max(210, minDim * 0.34)
+  const step = Math.max(28, maxDim * 0.046)
 
-    // Keep the form area slightly calmer so UI stays razor-sharp
-    const dCalm = Math.hypot((nx - calmCx) * 1.35, (ny - calmCy) * 1.15)
-    const calmFactor = Math.min(1, dCalm / 0.42)
+  // 1. Soft teal-cyan atmospheric glow near the inner arc origin
+  const glow = ctx.createRadialGradient(cx, cy - baseRadius * 0.55, 20, cx, cy - baseRadius * 0.35, maxDim * 0.65)
+  if (isDark) {
+    glow.addColorStop(0, 'rgba(14, 165, 233, 0.13)')
+    glow.addColorStop(0.35, 'rgba(20, 184, 166, 0.07)')
+    glow.addColorStop(0.7, 'rgba(6, 182, 212, 0.02)')
+    glow.addColorStop(1, 'rgba(6, 182, 212, 0)')
+  } else {
+    glow.addColorStop(0, 'rgba(14, 165, 233, 0.10)')
+    glow.addColorStop(0.4, 'rgba(20, 184, 166, 0.05)')
+    glow.addColorStop(1, 'rgba(14, 165, 233, 0)')
+  }
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, width, height)
 
-    // Gentle organic breathing twinkle
-    const twinkle = d.isBright || d.isRing
-      ? 0.58 + 0.42 * Math.sin(t * d.speed * 1.35 + d.phase)
-      : 0.78 + 0.22 * Math.sin(t * d.speed * 0.8 + d.phase)
+  // 2. Draw crisp concentric curved teal-cyan arcs
+  for (let i = 0; i < RING_COUNT; i++) {
+    const ratio = i / (RING_COUNT - 1)
+    const breathe = reducedMotion ? 0 : Math.sin(t * 0.55 - i * 0.32) * 3.5
+    const r = baseRadius + i * step + breathe
 
-    const wave = 0.9 + 0.1 * Math.sin((d.x * 0.009 + d.y * 0.006) - t * 0.6)
+    // Fade gently at innermost & outermost rings, crispest in the middle band
+    const bandWeight = Math.sin(ratio * Math.PI * 0.92 + 0.08)
+    const waveLum = reducedMotion ? 1 : 0.86 + 0.14 * Math.sin(t * 0.8 - i * 0.45)
 
-    // Subtle mouse proximity brightening
-    let flare = 0
-    if (mouse.active) {
-      const md = Math.hypot(d.x - mouse.x, d.y - mouse.y)
-      if (md < 170) {
-        flare = 1 - md / 170
-        flare *= flare
-      }
+    // Create a subtle horizontal-diagonal gradient along each arc so it glows brightest on the sweep and fades smoothly at edges
+    const arcGrad = ctx.createLinearGradient(
+      cx - r * 0.7,
+      cy - r * 0.9,
+      cx + r * 0.95,
+      cy - r * 0.05
+    )
+
+    const baseAlpha = (isDark ? 0.34 : 0.24) * (0.35 + 0.65 * bandWeight) * waveLum
+    const peakAlpha = Math.min(0.56, baseAlpha * 1.38)
+    const edgeAlpha = baseAlpha * 0.22
+
+    if (isDark) {
+      arcGrad.addColorStop(0, `rgba(20, 184, 166, ${edgeAlpha.toFixed(3)})`)
+      arcGrad.addColorStop(0.32, `rgba(34, 211, 238, ${peakAlpha.toFixed(3)})`)
+      arcGrad.addColorStop(0.65, `rgba(20, 184, 166, ${baseAlpha.toFixed(3)})`)
+      arcGrad.addColorStop(1, `rgba(14, 165, 233, ${edgeAlpha.toFixed(3)})`)
+    } else {
+      arcGrad.addColorStop(0, `rgba(14, 165, 233, ${edgeAlpha.toFixed(3)})`)
+      arcGrad.addColorStop(0.35, `rgba(2, 132, 199, ${peakAlpha.toFixed(3)})`)
+      arcGrad.addColorStop(0.7, `rgba(13, 148, 136, ${baseAlpha.toFixed(3)})`)
+      arcGrad.addColorStop(1, `rgba(14, 165, 233, ${edgeAlpha.toFixed(3)})`)
     }
 
-    const r = Math.round(lerp(coolRgb[0], warmRgb[0], d.amberMix))
-    const g = Math.round(lerp(coolRgb[1], warmRgb[1], d.amberMix))
-    const b = Math.round(lerp(coolRgb[2], warmRgb[2], d.amberMix))
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, -Math.PI * 1.05, Math.PI * 0.12)
+    ctx.strokeStyle = arcGrad
+    ctx.lineWidth = i % 3 === 0 ? 1.25 : 0.95
+    ctx.stroke()
+  }
 
-    if (d.isRing) {
-      let alpha = (isDark ? 0.22 : 0.20) * twinkle * wave
-      alpha += upperGlow * (isDark ? 0.16 : 0.10) * twinkle
-      alpha += flare * (isDark ? 0.30 : 0.22)
-      alpha *= 0.32 + 0.68 * calmFactor
+  // 3. Delicate luminous pulses gliding smoothly along selected concentric arcs
+  if (!reducedMotion) {
+    for (const p of pulses) {
+      p.angle += p.speed * dt
+      if (p.angle > 0.15) p.angle = -Math.PI * 0.98
+      if (p.angle < -Math.PI * 1.02) p.angle = 0.1
 
-      const radius = (1.85 + upperGlow * 0.35 + flare * 0.55) * (0.75 + 0.25 * calmFactor)
+      const breathe = Math.sin(t * 0.55 - p.ringIndex * 0.32) * 3.5
+      const r = baseRadius + p.ringIndex * step + breathe
+      const dir = p.speed >= 0 ? 1 : -1
+
+      const headAngle = p.angle
+      const tailAngle = p.angle - dir * p.span
+
+      const hx = cx + Math.cos(headAngle) * r
+      const hy = cy + Math.sin(headAngle) * r
+      const tx = cx + Math.cos(tailAngle) * r
+      const ty = cy + Math.sin(tailAngle) * r
+
+      const pulseGrad = ctx.createLinearGradient(tx, ty, hx, hy)
+      const rgb = p.isCyan
+        ? (isDark ? '56, 189, 248' : '2, 132, 199')
+        : (isDark ? '45, 212, 191' : '13, 148, 136')
+      const a = isDark ? p.alpha : p.alpha * 0.7
+
+      pulseGrad.addColorStop(0, `rgba(${rgb}, 0)`)
+      pulseGrad.addColorStop(0.72, `rgba(${rgb}, ${(a * 0.55).toFixed(3)})`)
+      pulseGrad.addColorStop(1, isDark ? `rgba(224, 247, 255, ${a.toFixed(3)})` : `rgba(${rgb}, ${a.toFixed(3)})`)
+
       ctx.beginPath()
-      ctx.arc(d.x, d.y, radius, 0, Math.PI * 2)
-      ctx.lineWidth = 0.95
-      ctx.strokeStyle = `rgba(${r},${g},${b},${Math.min(0.75, alpha).toFixed(3)})`
+      ctx.arc(cx, cy, r, Math.min(tailAngle, headAngle), Math.max(tailAngle, headAngle))
+      ctx.strokeStyle = pulseGrad
+      ctx.lineWidth = 1.65
+      ctx.lineCap = 'round'
       ctx.stroke()
-    } else {
-      const baseAlpha = d.isBright
-        ? (isDark ? 0.28 : 0.24)
-        : (isDark ? 0.13 : 0.12)
 
-      // Warm right-side dots stay delicate and refined like the reference
-      const warmDamp = lerp(1, 0.78, d.amberMix)
-      let alpha = baseAlpha * warmDamp * twinkle * wave
-      alpha += upperGlow * (isDark ? 0.22 : 0.14) * twinkle
-      alpha += flare * (isDark ? 0.38 : 0.26)
-      alpha *= 0.3 + 0.7 * calmFactor
-
-      let radius = (d.isBright ? 1.5 : 0.92) * d.sizeScale * lerp(1, 0.85, d.amberMix)
-      radius *= 0.85 + upperGlow * 0.32 + flare * 0.65
-      radius *= 0.65 + 0.35 * calmFactor
-
+      // Soft glowing bead at leading tip
       ctx.beginPath()
-      ctx.arc(d.x, d.y, radius, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.88, alpha).toFixed(3)})`
+      ctx.arc(hx, hy, 2.0, 0, Math.PI * 2)
+      ctx.fillStyle = isDark
+        ? `rgba(224, 247, 255, ${(a * 0.9).toFixed(3)})`
+        : `rgba(${rgb}, ${a.toFixed(3)})`
       ctx.fill()
     }
   }
@@ -184,23 +190,26 @@ const draw = (now: number) => {
 
 const loop = (now: number) => {
   rafId = requestAnimationFrame(loop)
-  if (now - lastTime < FRAME_MS) return
+  const delta = now - lastTime
+  if (delta < FRAME_MS) return
+  const dt = Math.min(0.08, delta / 1000)
   lastTime = now
-  draw(now)
+  draw(now, dt)
 }
 
 const onMove = (e: MouseEvent) => {
   if (!containerRef.value) return
   const rect = containerRef.value.getBoundingClientRect()
-  mouse.tx = e.clientX - rect.left
-  mouse.ty = e.clientY - rect.top
+  if (!rect.width || !rect.height) return
+  mouse.tx = (e.clientX - rect.left) / rect.width
+  mouse.ty = (e.clientY - rect.top) / rect.height
   mouse.active = true
 }
 
 const onLeave = () => {
   mouse.active = false
-  mouse.tx = -9999
-  mouse.ty = -9999
+  mouse.tx = 0.5
+  mouse.ty = 0.5
 }
 
 const onVis = () => {
@@ -209,20 +218,20 @@ const onVis = () => {
     if (rafId) cancelAnimationFrame(rafId)
     rafId = null
   } else if (!rafId) {
-    lastTime = 0
+    lastTime = performance.now()
     rafId = requestAnimationFrame(loop)
   }
 }
 
 onMounted(() => {
   updateTheme()
+  initPulses()
   reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   ctx = canvasRef.value?.getContext('2d', { alpha: true }) || null
   resize()
   themeObserver = new MutationObserver(() => {
     updateTheme()
-    buildGrid()
-    if (reducedMotion) draw(performance.now())
+    if (reducedMotion) draw(performance.now(), 0)
   })
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   window.addEventListener('resize', resize, { passive: true })
@@ -230,6 +239,7 @@ onMounted(() => {
   document.addEventListener('mouseleave', onLeave)
   document.addEventListener('visibilitychange', onVis)
   if (!reducedMotion) {
+    lastTime = performance.now()
     rafId = requestAnimationFrame(loop)
   }
 })
@@ -252,58 +262,39 @@ onUnmounted(() => {
     class="aab-root absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none"
     aria-hidden="true"
   >
-    <!-- Matte obsidian-charcoal (dark) / clean alabaster (light) base with subtle warm-right sheen -->
+    <!-- Deep obsidian-teal base (dark) / crisp ice-slate base (light) -->
     <div class="aab-base absolute inset-0 pointer-events-none" />
-    <div class="aab-warm-glow pointer-events-none" />
+
+    <!-- Concentric curved teal-cyan orbital arcs canvas -->
     <canvas ref="canvasRef" class="w-full h-full block relative z-[1]" />
+
+    <!-- Soft radial vignette to keep center Login / Loader crisp -->
+    <div class="aab-vignette absolute inset-0 pointer-events-none z-[2]" />
   </div>
 </template>
 
 <style scoped>
 .aab-base {
-  background-color: #f6f6f7;
+  background-color: #f4f8fb;
   background-image:
-    radial-gradient(ellipse 65% 55% at 24% 22%, rgba(255, 255, 255, 0.9), transparent 65%),
-    radial-gradient(ellipse 55% 60% at 86% 72%, rgba(204, 146, 68, 0.08), transparent 62%),
-    linear-gradient(180deg, #f8f8f9 0%, #f0f1f3 100%);
+    radial-gradient(ellipse 70% 60% at 24% 85%, rgba(14, 165, 233, 0.11), transparent 62%),
+    radial-gradient(ellipse 65% 55% at 78% 16%, rgba(20, 184, 166, 0.08), transparent 60%),
+    linear-gradient(180deg, #f7fafd 0%, #edf3f9 100%);
 }
 
 :global(.dark) .aab-base {
-  background-color: #111112;
+  background-color: #0b0e13;
   background-image:
-    radial-gradient(ellipse 60% 55% at 20% 24%, rgba(255, 255, 255, 0.042), transparent 62%),
-    radial-gradient(ellipse 55% 60% at 88% 74%, rgba(196, 134, 56, 0.075), transparent 62%),
-    linear-gradient(180deg, #131315 0%, #101011 55%, #0e0e0f 100%);
+    radial-gradient(ellipse 65% 58% at 22% 84%, rgba(14, 165, 233, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 52% at 72% 18%, rgba(20, 184, 166, 0.09), transparent 58%),
+    linear-gradient(180deg, #0d1218 0%, #0a0d12 58%, #080b0f 100%);
 }
 
-.aab-warm-glow {
-  position: absolute;
-  right: -10vw;
-  bottom: -12vh;
-  width: 46vw;
-  height: 46vw;
-  min-width: 320px;
-  min-height: 320px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(204, 146, 68, 0.09), transparent 68%);
-  filter: blur(88px);
-  opacity: 0.7;
-  animation: aabBreath 16s ease-in-out infinite alternate;
+.aab-vignette {
+  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 52%, rgba(15, 23, 42, 0.06) 100%);
 }
 
-:global(.dark) .aab-warm-glow {
-  background: radial-gradient(circle, rgba(196, 134, 56, 0.11), transparent 68%);
-  opacity: 0.8;
-}
-
-@keyframes aabBreath {
-  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.65; }
-  to { transform: translate3d(-3vw, -3vh, 0) scale(1.08); opacity: 0.9; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aab-warm-glow {
-    animation: none !important;
-  }
+:global(.dark) .aab-vignette {
+  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 46%, rgba(5, 8, 12, 0.62) 100%);
 }
 </style>
