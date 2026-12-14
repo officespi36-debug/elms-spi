@@ -3,8 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const campusDayUrl = '/images/spi-campus-live.jpg?v=3'
-const campusNightUrl = '/images/spi-campus-night.jpg?v=1'
+const campusUrl = '/images/spi-campus-live.jpg?v=3'
 
 let rafId: number | null = null
 let clockTimer: ReturnType<typeof setInterval> | null = null
@@ -357,24 +356,17 @@ onUnmounted(() => {
     <!-- Time-aware atmospheric sky base -->
     <div class="aab-base absolute inset-0 pointer-events-none" />
 
-    <!-- Representative Campus Backdrop (Dynamic Day/Night Cross-Fade) -->
+    <!-- Representative Campus Backdrop (Same Campus — Sunny Day in Light Mode, Blue-Hour Twilight in Dark Mode) -->
     <div class="aab-campus-wrap absolute inset-0 pointer-events-none overflow-hidden">
       <img
-        :src="campusDayUrl"
+        :src="campusUrl"
         alt=""
-        class="aab-campus-img aab-campus-day absolute inset-0 w-full h-full object-cover object-bottom"
+        class="aab-campus-img absolute inset-0 w-full h-full object-cover object-bottom"
         loading="eager"
         decoding="async"
         draggable="false"
       />
-      <img
-        :src="campusNightUrl"
-        alt=""
-        class="aab-campus-img aab-campus-night absolute inset-0 w-full h-full object-cover object-bottom"
-        loading="eager"
-        decoding="async"
-        draggable="false"
-      />
+      <div class="aab-campus-twilight absolute inset-0" />
       <div class="aab-campus-veil absolute inset-0" />
     </div>
 
@@ -452,33 +444,41 @@ onUnmounted(() => {
     linear-gradient(180deg, #0f1824 0%, #0b111a 58%, #080d14 100%);
 }
 
-/* ── Campus Photo Backdrop Layer (100% Native Razor-Sharp Day & Night) ── */
+/* ── Campus Photo Backdrop Layer (Exact Same Campus in Light & Dark Mode) ── */
 .aab-campus-wrap {
   z-index: 1;
 }
 
 .aab-campus-img {
+  opacity: 1;
   image-rendering: -webkit-optimize-contrast;
+  transition: filter 0.55s ease;
+}
+
+/* Dark Mode: Rich blue-hour night grading on the exact same campus photo (1:1 sharp, no blur/scale) */
+.aab-dark .aab-campus-img {
+  filter: brightness(0.56) contrast(1.14) saturate(0.92);
+}
+
+/* Blue-hour sapphire-teal multiply glaze in Dark Mode so the sky & campus feel authentically night */
+.aab-campus-twilight {
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 26, 48, 0.88) 0%,
+    rgba(14, 38, 62, 0.72) 45%,
+    rgba(9, 20, 36, 0.62) 100%
+  );
+  mix-blend-mode: multiply;
   transition: opacity 0.55s ease;
 }
 
-/* Light Mode: Bright sunlit campus with walking students (1:1 sharp) */
-.aab-campus-day {
-  opacity: 1;
-}
-.aab-campus-night {
-  opacity: 0;
-}
-
-/* Dark Mode: Crisp twilight/night campus with warm glowing windows (1:1 sharp, zero murky overlay) */
-.aab-dark .aab-campus-day {
-  opacity: 0;
-}
-.aab-dark .aab-campus-night {
+.aab-dark .aab-campus-twilight {
   opacity: 1;
 }
 
-/* Light Mode: subtle center halo for text legibility. Dark Mode: crystal-clear night sky, no extra darkness */
+/* Light Mode: subtle center halo. Dark Mode: soft cyan-navy depth behind center form */
 .aab-campus-veil {
   background:
     radial-gradient(ellipse 26% 52% at 50% 48%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.16) 55%, rgba(255, 255, 255, 0) 100%);
@@ -487,7 +487,7 @@ onUnmounted(() => {
 
 .aab-dark .aab-campus-veil {
   background:
-    radial-gradient(ellipse 52% 48% at 50% 34%, rgba(14, 165, 233, 0.08) 0%, transparent 72%);
+    radial-gradient(ellipse 34% 58% at 50% 48%, rgba(7, 13, 24, 0.58) 0%, rgba(7, 13, 24, 0.24) 60%, rgba(7, 13, 24, 0.08) 100%);
 }
 
 .aab-vignette {
