@@ -386,7 +386,7 @@ const resetToDefault = () => {
                 <div>
                   <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ i18n.t('policies_refresh_token_lifetime', 'Refresh Token Lifetime') }}</label>
                   <select v-model.number="form.refresh_token_expiry_days" class="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus:border-indigo-500">
-                    <option :value="1">1 {{ i18n.t('policies_days_count', 'day') }}</option>
+                    <option :value="1">1 {{ i18n.t('policies_day_count_one', 'day') }}</option>
                     <option :value="7">7 {{ i18n.t('policies_days_count', 'days') }} ({{ i18n.t('policies_recommended_tag', 'Recommended') }})</option>
                     <option :value="30">30 {{ i18n.t('policies_days_count', 'days') }}</option>
                   </select>
@@ -424,7 +424,7 @@ const resetToDefault = () => {
                 <div>
                   <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ i18n.t('policies_max_sessions', 'Max Concurrent Sessions per User') }}</label>
                   <select v-model.number="form.max_concurrent_sessions" class="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus:border-indigo-500">
-                    <option :value="1">1 {{ i18n.t('policies_sessions_count', 'Session') }} ({{ i18n.t('policies_single_device_tag', 'Strict Single-Device') }})</option>
+                    <option :value="1">1 {{ i18n.t('policies_session_count_one', 'Session') }} ({{ i18n.t('policies_single_device_tag', 'Strict Single-Device') }})</option>
                     <option :value="3">3 {{ i18n.t('policies_sessions_count', 'Sessions') }} ({{ i18n.t('policies_recommended_tag', 'Recommended') }})</option>
                     <option :value="5">5 {{ i18n.t('policies_sessions_count', 'Sessions') }}</option>
                   </select>

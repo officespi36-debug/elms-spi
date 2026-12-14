@@ -282,7 +282,7 @@ const formatTrapDesc = (desc: string) => {
                 :title="i18n.t('cyber_test_call', 'តេស្ត Voice Call')"
               >
                 <span>📞</span>
-                <span>{{ isCalling ? i18n.t('cyber_calling_wait', '⏳ កំពុង Call...') : i18n.t('cyber_test_call', 'Voice Call') }}</span>
+                <span>{{ isCalling ? i18n.t('cyber_calling_wait', '⏳ កំពុង Call...') : i18n.t('cyber_call_btn', 'Voice Call') }}</span>
               </button>
               <div class="w-px bg-slate-200 dark:bg-slate-700 my-1"></div>
               <button
@@ -292,7 +292,7 @@ const formatTrapDesc = (desc: string) => {
                 :title="i18n.t('cyber_test_sms', 'តេស្ត SMS')"
               >
                 <span>💬</span>
-                <span>{{ isSendingSms ? i18n.t('cyber_sending_sms_wait', '⏳ កំពុងផ្ញើ...') : i18n.t('cyber_test_sms', 'SMS') }}</span>
+                <span>{{ isSendingSms ? i18n.t('cyber_sending_sms_wait', '⏳ កំពុងផ្ញើ...') : i18n.t('cyber_sms_btn', 'SMS') }}</span>
               </button>
             </div>
 
