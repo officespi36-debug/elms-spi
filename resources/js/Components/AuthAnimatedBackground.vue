@@ -455,20 +455,20 @@ onUnmounted(() => {
   transition: filter 0.55s ease;
 }
 
-/* Dark Mode: Rich blue-hour night grading on the exact same campus photo (1:1 sharp, no blur/scale) */
+/* Dark Mode: Crisp, luminous twilight grading — buildings & students clearly visible */
 .aab-dark .aab-campus-img {
-  filter: brightness(0.56) contrast(1.14) saturate(0.92);
+  filter: brightness(0.82) contrast(1.08) saturate(1.02);
 }
 
-/* Blue-hour sapphire-teal multiply glaze in Dark Mode so the sky & campus feel authentically night */
+/* Soft blue-hour sapphire-teal multiply glaze in Dark Mode (never crushes shadows) */
 .aab-campus-twilight {
   opacity: 0;
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(10, 26, 48, 0.88) 0%,
-    rgba(14, 38, 62, 0.72) 45%,
-    rgba(9, 20, 36, 0.62) 100%
+    rgba(14, 38, 68, 0.50) 0%,
+    rgba(16, 44, 72, 0.32) 48%,
+    rgba(10, 24, 44, 0.20) 100%
   );
   mix-blend-mode: multiply;
   transition: opacity 0.55s ease;
@@ -478,7 +478,7 @@ onUnmounted(() => {
   opacity: 1;
 }
 
-/* Light Mode: subtle center halo. Dark Mode: soft cyan-navy depth behind center form */
+/* Light Mode: subtle center halo. Dark Mode: soft center contrast only, edges 100% clear */
 .aab-campus-veil {
   background:
     radial-gradient(ellipse 26% 52% at 50% 48%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.16) 55%, rgba(255, 255, 255, 0) 100%);
@@ -487,7 +487,7 @@ onUnmounted(() => {
 
 .aab-dark .aab-campus-veil {
   background:
-    radial-gradient(ellipse 34% 58% at 50% 48%, rgba(7, 13, 24, 0.58) 0%, rgba(7, 13, 24, 0.24) 60%, rgba(7, 13, 24, 0.08) 100%);
+    radial-gradient(ellipse 30% 56% at 50% 48%, rgba(7, 13, 24, 0.48) 0%, rgba(7, 13, 24, 0.18) 58%, rgba(7, 13, 24, 0) 100%);
 }
 
 .aab-vignette {
