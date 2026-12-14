@@ -1949,11 +1949,11 @@ onUnmounted(() => {
               <i class="pi pi-envelope text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 pointer-events-none" aria-hidden="true"></i>
               <input
                 v-model="form.email"
-                type="text"
+                type="email"
                 required
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
-                class="w-full h-11 pl-10 pr-4 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                class="w-full h-11 pl-10 pr-4 rounded-full bg-[#f0f2f5] dark:bg-[#2a2c2f] border border-zinc-200/80 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
                 @input="syncTurnstileResponse"
                 @keydown.enter.prevent="handleCheckIdentifier"
               />
@@ -2143,12 +2143,7 @@ onUnmounted(() => {
               </label>
 
               <div class="relative w-full group">
-                <div class="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-blue-600 dark:text-sky-400">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="20" height="16" x="2" y="4" rx="2"/>
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                  </svg>
-                </div>
+                <i class="pi pi-envelope text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-purple-500 dark:group-focus-within:text-purple-400" aria-hidden="true"></i>
                 <input
                   ref="otpEmailInputRef"
                   v-model="otpEmail"
@@ -2160,7 +2155,7 @@ onUnmounted(() => {
                   autocapitalize="none"
                   spellcheck="false"
                   placeholder="name@gmail.com"
-                  class="w-full h-11 pl-10 pr-9 bg-white dark:bg-[#121214] border border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs transition-all font-medium"
+                  class="w-full h-11 pl-10 pr-10 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
                   @focus="isEmailInputFocused = true"
                   @blur="onEmailBlur"
                   @keydown="onEmailKeydown"
@@ -2169,7 +2164,7 @@ onUnmounted(() => {
                   v-if="otpEmail"
                   type="button"
                   @click="otpEmail = ''; otpEmailInputRef?.focus()"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center justify-center text-[10px] cursor-pointer transition-colors"
+                  class="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 text-zinc-500 dark:text-zinc-300 hover:text-zinc-800 dark:hover:text-white flex items-center justify-center text-[10px] cursor-pointer transition-colors"
                   title="Clear"
                 >
                   <i class="pi pi-times"></i>
