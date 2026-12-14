@@ -1702,7 +1702,7 @@ onUnmounted(() => {
         <div class="border-beam-logo-sm p-[1.5px] rounded-full flex items-center justify-center shrink-0">
           <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain block transition-transform duration-200 group-hover:scale-105" />
         </div>
-        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E LMS</span>
+        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">E LMS</span>
       </div>
 
       <!-- Right Controls: Language & Theme Switchers -->
@@ -1752,10 +1752,10 @@ onUnmounted(() => {
         </div>
 
         <!-- Heading & Subtitle -->
-        <h1 class="text-2xl sm:text-[26px] font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-white dark:via-zinc-100 dark:to-zinc-300 bg-clip-text text-transparent text-center transition-colors">
+        <h1 class="text-2xl sm:text-[26px] font-black tracking-tight bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 dark:from-white dark:via-zinc-100 dark:to-sky-100 bg-clip-text text-transparent text-center drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)] dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors">
           {{ pageTitle }}
         </h1>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 text-center mt-1.5 mb-6 transition-colors">
+        <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-white/95 drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] text-center mt-1.5 mb-6 transition-colors">
           {{ pageSubtitle }}
         </p>
 
@@ -1935,10 +1935,10 @@ onUnmounted(() => {
           </div>
 
           <!-- Subtle "Or" Divider -->
-          <div class="w-full flex items-center my-4 text-zinc-400 dark:text-zinc-700">
-            <div class="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
-            <span class="px-3 text-xs text-zinc-400 dark:text-zinc-500 font-medium tracking-wide">{{ t('login_or', 'ឬ') }}</span>
-            <div class="flex-grow border-t border-zinc-200 dark:border-zinc-800"></div>
+          <div class="w-full flex items-center my-4">
+            <div class="flex-grow border-t border-white/70 dark:border-white/20 shadow-2xs"></div>
+            <span class="mx-3 px-3 py-0.5 rounded-full bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-zinc-200/80 dark:border-white/15 text-[11px] text-zinc-700 dark:text-zinc-200 font-semibold tracking-wide shadow-xs">{{ t('login_or', 'ឬ') }}</span>
+            <div class="flex-grow border-t border-white/70 dark:border-white/20 shadow-2xs"></div>
           </div>
 
           <!-- Single Identifier Form (Email / ID) -->
@@ -2722,13 +2722,13 @@ onUnmounted(() => {
         </div>
 
         <!-- Footer Terms & Policy Legal Statement -->
-        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-2 select-text sm:whitespace-nowrap">
+        <p class="text-[11px] font-medium text-zinc-800 dark:text-zinc-200 leading-normal text-center mt-5 px-4 py-1.5 rounded-full bg-white/82 dark:bg-zinc-950/72 backdrop-blur-md border border-white/70 dark:border-white/12 shadow-sm select-text sm:whitespace-nowrap">
           {{ currentLang === 'km' ? 'តាមរយៈការបន្ត អ្នកយល់ព្រមតាម ' : 'By continuing, you agree to our ' }}
-          <Link href="/terms" class="text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-zinc-100 underline underline-offset-2 transition-colors">
+          <Link href="/terms" class="text-zinc-950 dark:text-white font-bold hover:text-purple-600 dark:hover:text-purple-300 underline underline-offset-2 transition-colors">
             {{ currentLang === 'km' ? 'លក្ខខណ្ឌប្រើប្រាស់' : 'Terms of Service' }}
           </Link>
           {{ currentLang === 'km' ? ' និងបានអាន ' : ' and have read our ' }}
-          <Link href="/privacy" class="text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-zinc-100 underline underline-offset-2 transition-colors">
+          <Link href="/privacy" class="text-zinc-950 dark:text-white font-bold hover:text-purple-600 dark:hover:text-purple-300 underline underline-offset-2 transition-colors">
             {{ currentLang === 'km' ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy' }}</Link>{{ currentLang === 'km' ? '។' : '.' }}
         </p>
 

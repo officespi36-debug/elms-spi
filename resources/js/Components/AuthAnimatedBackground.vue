@@ -372,30 +372,6 @@ onUnmounted(() => {
       <div class="aab-campus-veil absolute inset-0" />
     </div>
 
-    <!-- Subtle Floating E-Learning & AI Theme Badges on Left/Right Flanks -->
-    <div class="aab-edu-badges hidden lg:block absolute inset-0 pointer-events-none z-[2]">
-      <!-- Left flank: Smart E-Learning Book Node -->
-      <div class="aab-edu-node aab-node-1">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-        </svg>
-      </div>
-      <!-- Left-upper flank: Graduation Cap Node -->
-      <div class="aab-edu-node aab-node-2">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-          <path d="M6 12v5c3 3 9 3 12 0v-5" />
-        </svg>
-      </div>
-      <!-- Right flank: AI Spark Node -->
-      <div class="aab-edu-node aab-node-3">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
-        </svg>
-      </div>
-    </div>
-
     <!-- Concentric curved orbital arcs + twinkling night stars canvas -->
     <canvas ref="canvasRef" class="w-full h-full block relative z-[2]" />
 
@@ -574,39 +550,6 @@ onUnmounted(() => {
 .aab-dark.aab-phase-morning .aab-campus-veil {
   background:
     radial-gradient(ellipse 30% 62% at 50% 50%, rgba(11, 18, 30, 0.72) 0%, rgba(11, 18, 30, 0.36) 56%, rgba(11, 18, 30, 0) 100%);
-}
-
-/* Subtle E-Learning Floating Glass Nodes */
-.aab-edu-node {
-  position: absolute;
-  width: 38px;
-  height: 38px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  color: #0284c7;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.16);
-  animation: aabNodeFloat 7s ease-in-out infinite alternate;
-}
-
-.aab-dark .aab-edu-node {
-  background: rgba(12, 22, 36, 0.56);
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  color: #38bdf8;
-  box-shadow: 0 0 22px rgba(34, 211, 238, 0.22);
-}
-
-.aab-node-1 { left: 10%; top: 34%; animation-delay: 0s; }
-.aab-node-2 { left: 22%; top: 18%; animation-delay: -2.4s; }
-.aab-node-3 { right: 12%; top: 24%; animation-delay: -4.2s; }
-
-@keyframes aabNodeFloat {
-  from { transform: translateY(0px); }
-  to { transform: translateY(-9px); }
 }
 
 .aab-vignette {
