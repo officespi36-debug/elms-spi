@@ -1961,10 +1961,10 @@ onUnmounted(() => {
 
             <!-- Turnstile CAPTCHA Box -->
             <div class="w-full my-2">
-              <!-- Local Environment: Render sleek Verified Cloudflare pill with zero errors -->
+              <!-- Local Environment: Render sleek Verified Cloudflare box with zero errors -->
               <div
                 v-if="isLocalHost"
-                class="w-full h-[62px] px-5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-between shadow-2xs select-none"
+                class="w-full h-[62px] px-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-between shadow-2xs select-none"
               >
                 <div class="flex items-center gap-2.5">
                   <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -1980,13 +1980,8 @@ onUnmounted(() => {
                 </div>
               </div>
 
-              <!-- Production Environment: Live Cloudflare Turnstile Challenge in Pill Shell -->
-              <div
-                v-else
-                class="w-full h-[63px] px-3 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-[#fafafa] dark:bg-[#222222] shadow-2xs flex items-center"
-              >
-                <div ref="turnstileWidget" class="w-full block min-h-[65px] turnstile-wrapper"></div>
-              </div>
+              <!-- Production Environment: Live Cloudflare Turnstile Challenge -->
+              <div v-else ref="turnstileWidget" class="w-full block min-h-[65px] turnstile-wrapper"></div>
             </div>
 
             <!-- Dynamic Continue Button (Disabled with not-allowed cursor if not ready) -->
@@ -2848,10 +2843,6 @@ onUnmounted(() => {
   max-width: 100% !important;
   display: block !important;
   margin: 0 auto !important;
-}
-
-.turnstile-wrapper iframe {
-  clip-path: inset(1.5px 1.5px 1.5px 1.5px);
 }
 </style>
 
