@@ -94,7 +94,7 @@ onMounted(() => {
   document.addEventListener('click', handleClickOutside)
   if (props.status || (page.props as any).status || (page.props as any).flash?.status) {
     showSuccessModal.value = true
-    successTitle.value = t('forgot_modal_success_title', 'ផ្ញើកូដជោគជ័យ!')
+    successTitle.value = t('ផ្ញើកូដជោគជ័យ!', 'Code Sent Successfully!')
     successMessage.value = props.status || (page.props as any).status || (page.props as any).flash?.status
     setTimeout(() => {
       showSuccessModal.value = false
@@ -287,7 +287,7 @@ const onRequestCode = (overrideChannel?: 'telegram' | 'email') => {
       if (flash.channel) {
         selectedChannel.value = flash.channel
       }
-      successTitle.value = t('forgot_modal_success_title', 'ផ្ញើកូដជោគជ័យ!')
+      successTitle.value = t('ផ្ញើកូដជោគជ័យ!', 'Code Sent Successfully!')
       successMessage.value = flash.status || flash.message || props.status || (
         selectedChannel.value === 'email'
           ? (currentLang.value === 'km' ? 'កូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ ត្រូវបានផ្ញើទៅកាន់ Email របស់អ្នករួចរាល់ហើយ!' : 'A 6-digit OTP code has been sent to your email!')
@@ -306,8 +306,8 @@ const onRequestCode = (overrideChannel?: 'telegram' | 'email') => {
     },
     onError: (errors) => {
       showErrorModal.value = true
-      errorTitle.value = t('forgot_modal_error_title', 'ព័ត៌មានមិនត្រឹមត្រូវ')
-      errorMessage.value = errors.email || errors.code || errors.password || t('forgot_modal_error_msg', 'សូមពិនិត្យមើលអ៊ីមែល ឬលេខទូរស័ព្ទរបស់អ្នកឡើងវិញ!')
+      errorTitle.value = t('ព័ត៌មានមិនត្រឹមត្រូវ', 'Invalid Information')
+      errorMessage.value = errors.email || errors.code || errors.password || t('សូមពិនិត្យមើលអ៊ីមែល ឬលេខទូរស័ព្ទរបស់អ្នកឡើងវិញ!', 'Please double-check your email or phone number!')
       setTimeout(() => {
         showErrorModal.value = false
       }, 4500)
@@ -318,7 +318,7 @@ const onRequestCode = (overrideChannel?: 'telegram' | 'email') => {
 const onVerifyOtp = () => {
   const code = resetForm.code || codeDigits.value.join('')
   if (code.length !== 6) {
-    otpError.value = t('forgot_otp_invalid', 'សូមបញ្ចូលលេខកូដ OTP ឱ្យគ្រប់ ៦ ខ្ទង់')
+    otpError.value = t('សូមបញ្ចូលលេខកូដ OTP ឱ្យគ្រប់ ៦ ខ្ទង់', 'Please enter all 6 digits of the OTP code')
     return
   }
 
@@ -334,7 +334,7 @@ const onVerifyOtp = () => {
       isVerifyingOtp.value = false
       isOtpVerified.value = true
       showSuccessModal.value = true
-      successTitle.value = t('forgot_modal_success_title', 'ផ្ទៀងផ្ទាត់ជោគជ័យ!')
+      successTitle.value = t('ផ្ទៀងផ្ទាត់ជោគជ័យ!', 'Verified Successfully!')
       successMessage.value = t('forgot_otp_verified_success', 'លេខកូដ OTP ត្រូវបានផ្ទៀងផ្ទាត់ជោគជ័យ!')
       setTimeout(() => {
         showSuccessModal.value = false
@@ -343,7 +343,7 @@ const onVerifyOtp = () => {
     onError: (errors) => {
       isVerifyingOtp.value = false
       isOtpVerified.value = false
-      otpError.value = errors.code || errors.email || t('forgot_modal_error_msg', 'កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ! សូមពិនិត្យកូដ 6 ខ្ទង់ម្តងទៀត។')
+      otpError.value = errors.code || errors.email || t('កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ! សូមពិនិត្យកូដ 6 ខ្ទង់ម្តងទៀត។', 'Invalid verification code! Please check the 6-digit code again.')
     },
   })
 }
@@ -356,8 +356,8 @@ const onResetPassword = () => {
     onFinish: () => resetForm.reset('password', 'password_confirmation'),
     onError: (errors) => {
       showErrorModal.value = true
-      errorTitle.value = t('forgot_modal_error_title', 'ព័ត៌មានមិនត្រឹមត្រូវ')
-      errorMessage.value = errors.code || errors.email || errors.password || t('forgot_modal_error_msg', 'កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ! សូមពិនិត្យកូដ 6 ខ្ទង់ម្តងទៀត។')
+      errorTitle.value = t('ព័ត៌មានមិនត្រឹមត្រូវ', 'Invalid Information')
+      errorMessage.value = errors.code || errors.email || errors.password || t('កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ! សូមពិនិត្យកូដ 6 ខ្ទង់ម្តងទៀត។', 'Invalid verification code! Please check the 6-digit code again.')
       setTimeout(() => {
         showErrorModal.value = false
       }, 4500)
@@ -462,7 +462,7 @@ const onResetPassword = () => {
           />
         </div>
         <h1 class="text-2xl sm:text-[26px] font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-white dark:via-zinc-100 dark:to-zinc-300 bg-clip-text text-transparent text-center transition-colors">
-          {{ t('forgot_title', 'ភ្លេចពាក្យសម្ងាត់') }}
+          {{ t('ភ្លេចពាក្យសម្ងាត់', 'Forgot Password') }}
         </h1>
         <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 text-center mt-1.5 mb-6 transition-colors">
           {{ step === 1 ? (currentLang === 'km' ? 'បញ្ចូលគណនីរបស់អ្នកដើម្បីទទួលលេខកូដ OTP' : 'Enter your account to receive OTP code') : !isOtpVerified ? (selectedChannel === 'email' ? (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់កូដ OTP ពី Email' : 'Verify OTP code from Email') : (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់កូដ OTP ពី Telegram' : 'Verify OTP code from Telegram')) : (currentLang === 'km' ? 'កំណត់ពាក្យសម្ងាត់ថ្មីសម្រាប់គណនីរបស់អ្នក' : 'Set a new password for your account') }}

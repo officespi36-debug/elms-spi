@@ -426,10 +426,10 @@ onUnmounted(() => {
 
 /* ── Focus halo behind the form ─────────────────────────────────── */
 .aab-focus {
-  background: radial-gradient(ellipse 30% 56% at 50% 52%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.42) 48%, rgba(255, 255, 255, 0) 100%);
+  background: radial-gradient(ellipse 36% 64% at 50% 54%, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.64) 42%, rgba(255, 255, 255, 0.28) 72%, rgba(255, 255, 255, 0) 100%);
 }
 .aab-dark .aab-focus {
-  background: radial-gradient(ellipse 30% 56% at 50% 52%, rgba(8, 9, 26, 0.72) 0%, rgba(8, 9, 26, 0.38) 50%, rgba(8, 9, 26, 0) 100%);
+  background: radial-gradient(ellipse 36% 64% at 50% 54%, rgba(8, 9, 26, 0.8) 0%, rgba(8, 9, 26, 0.6) 42%, rgba(8, 9, 26, 0.26) 72%, rgba(8, 9, 26, 0) 100%);
 }
 @media (max-width: 640px) {
   .aab-focus {

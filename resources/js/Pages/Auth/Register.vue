@@ -553,7 +553,7 @@ const submit = () => {
         <!-- Validation Errors Alert -->
         <div v-if="Object.keys(form.errors).length > 0" class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5 text-rose-600 dark:text-rose-300 text-xs space-y-1 animate-shake">
           <div class="font-bold flex items-center gap-1.5 text-rose-500 text-[11px]">
-            <i class="pi pi-exclamation-circle text-xs"></i> {{ t('register_fix_errors', 'សូមពិនិត្យមើលព័ត៌មានឡើងវិញ៖') }}
+            <i class="pi pi-exclamation-circle text-xs"></i> {{ t('សូមពិនិត្យមើលព័ត៌មានឡើងវិញ៖', 'Please review the following:') }}
           </div>
           <ul class="list-disc list-inside space-y-0.5 text-slate-700 dark:text-zinc-300 font-medium text-[11px]">
             <li v-for="(err, key) in form.errors" :key="key">{{ err }}</li>
