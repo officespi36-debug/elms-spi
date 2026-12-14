@@ -189,9 +189,9 @@ const draw = (now: number, dt: number) => {
       cy - r * 0.05
     )
 
-    const baseAlpha = (isDark ? 0.40 : 0.26) * (0.38 + 0.62 * bandWeight) * waveLum
-    const peakAlpha = Math.min(0.64, baseAlpha * 1.4)
-    const edgeAlpha = baseAlpha * 0.24
+    const baseAlpha = (isDark ? 0.16 : 0.12) * (0.35 + 0.65 * bandWeight) * waveLum
+    const peakAlpha = Math.min(0.28, baseAlpha * 1.45)
+    const edgeAlpha = baseAlpha * 0.2
 
     if (isDark) {
       if (phase === 'evening') {
@@ -482,71 +482,85 @@ onUnmounted(() => {
   opacity: 0.55;
 }
 
-/* ── Campus Photo Backdrop Layer (Brighter & Time-Adaptive) ───── */
+/* ── Campus Photo Backdrop Layer (Vibrant Real Campus + Students) ── */
 .aab-campus-wrap {
   z-index: 1;
 }
 
 .aab-campus-img {
-  opacity: 0.32;
-  filter: saturate(0.85) brightness(1.75) contrast(1.02);
+  opacity: 0.94;
+  filter: saturate(1.06) brightness(1.02) contrast(1.02);
   transform-origin: center bottom;
-  animation: aabCampusBreath 30s ease-in-out infinite alternate;
+  animation: aabCampusBreath 34s ease-in-out infinite alternate;
   transition: opacity 0.8s ease, filter 0.8s ease;
 }
 
+.aab-phase-morning .aab-campus-img {
+  filter: saturate(1.08) brightness(1.04) contrast(1.02) sepia(0.06);
+}
+
+.aab-phase-evening .aab-campus-img {
+  filter: saturate(1.14) brightness(0.95) contrast(1.06) sepia(0.16);
+}
+
+.aab-phase-night .aab-campus-img {
+  opacity: 0.88;
+  filter: saturate(0.92) brightness(0.86) contrast(1.06);
+}
+
+/* Dark Mode: Cinematic twilight campus so students & buildings stay clearly visible */
 .aab-dark .aab-campus-img {
-  opacity: 0.74;
-  filter: saturate(1.1) brightness(1.42) contrast(1.1);
+  opacity: 0.78;
+  filter: saturate(0.92) brightness(0.62) contrast(1.08);
 }
 
 .aab-dark.aab-phase-morning .aab-campus-img {
-  opacity: 0.78;
-  filter: saturate(1.18) brightness(1.52) contrast(1.08);
+  opacity: 0.82;
+  filter: saturate(0.98) brightness(0.70) contrast(1.06);
 }
 
 .aab-dark.aab-phase-day .aab-campus-img {
-  opacity: 0.80;
-  filter: saturate(1.15) brightness(1.60) contrast(1.08);
+  opacity: 0.84;
+  filter: saturate(1.0) brightness(0.74) contrast(1.06);
 }
 
 .aab-dark.aab-phase-evening .aab-campus-img {
-  opacity: 0.76;
-  filter: saturate(1.25) brightness(1.40) contrast(1.12) sepia(0.12);
+  opacity: 0.80;
+  filter: saturate(1.12) brightness(0.60) contrast(1.10) sepia(0.14);
 }
 
 .aab-dark.aab-phase-night .aab-campus-img {
   opacity: 0.72;
-  filter: saturate(1.05) brightness(1.34) contrast(1.12);
+  filter: saturate(0.85) brightness(0.50) contrast(1.12);
 }
 
-/* Balanced veil: keeps center Login crisp while campus shines clearly */
+/* Focused center radial veil: keeps Login form ultra-readable while left/right students & campus shine vividly */
 .aab-campus-veil {
   background:
-    radial-gradient(ellipse 46% 52% at 50% 48%, rgba(244, 248, 252, 0.62) 0%, rgba(244, 248, 252, 0.14) 72%, transparent 100%),
-    linear-gradient(180deg, rgba(248, 251, 255, 0.72) 0%, rgba(242, 247, 252, 0.28) 52%, rgba(234, 243, 251, 0.14) 100%);
+    radial-gradient(ellipse 34% 62% at 50% 50%, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.56) 52%, rgba(255, 255, 255, 0.08) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 40%, rgba(15, 23, 42, 0.08) 100%);
   transition: background 0.8s ease;
 }
 
 .aab-dark .aab-campus-veil {
   background:
-    radial-gradient(ellipse 44% 50% at 50% 48%, rgba(11, 17, 27, 0.44) 0%, rgba(11, 17, 27, 0.10) 72%, transparent 100%),
-    linear-gradient(180deg, rgba(11, 17, 27, 0.42) 0%, rgba(11, 17, 27, 0.14) 48%, rgba(8, 13, 20, 0.20) 100%);
+    radial-gradient(ellipse 34% 64% at 50% 50%, rgba(9, 13, 21, 0.78) 0%, rgba(9, 13, 21, 0.48) 56%, rgba(9, 13, 21, 0.14) 100%),
+    linear-gradient(180deg, rgba(8, 13, 22, 0.52) 0%, rgba(8, 13, 22, 0.18) 45%, rgba(6, 10, 16, 0.32) 100%);
 }
 
 .aab-dark.aab-phase-day .aab-campus-veil,
 .aab-dark.aab-phase-morning .aab-campus-veil {
   background:
-    radial-gradient(ellipse 44% 50% at 50% 48%, rgba(14, 24, 38, 0.38) 0%, rgba(14, 24, 38, 0.08) 72%, transparent 100%),
-    linear-gradient(180deg, rgba(16, 30, 46, 0.32) 0%, rgba(14, 26, 40, 0.10) 48%, rgba(10, 18, 29, 0.16) 100%);
+    radial-gradient(ellipse 34% 64% at 50% 50%, rgba(11, 18, 30, 0.74) 0%, rgba(11, 18, 30, 0.42) 56%, rgba(11, 18, 30, 0.10) 100%),
+    linear-gradient(180deg, rgba(12, 22, 36, 0.40) 0%, rgba(12, 22, 36, 0.12) 45%, rgba(8, 14, 24, 0.24) 100%);
 }
 
 .aab-vignette {
-  background: radial-gradient(ellipse 86% 82% at 50% 50%, transparent 56%, rgba(15, 23, 42, 0.05) 100%);
+  background: radial-gradient(ellipse 90% 86% at 50% 50%, transparent 62%, rgba(15, 23, 42, 0.10) 100%);
 }
 
 .aab-dark .aab-vignette {
-  background: radial-gradient(ellipse 86% 82% at 50% 50%, transparent 52%, rgba(5, 9, 15, 0.44) 100%);
+  background: radial-gradient(ellipse 90% 86% at 50% 50%, transparent 56%, rgba(4, 8, 14, 0.48) 100%);
 }
 
 @keyframes aabCampusBreath {
