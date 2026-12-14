@@ -503,30 +503,27 @@ onUnmounted(() => {
   filter: saturate(0.94) brightness(0.62) contrast(1.10);
 }
 
-/* Tight center halo ONLY behind Login form — edges stay 100% HD crystal clear */
+/* Clean uniform film tint — no murky oval blotch; Login glass card provides crisp contrast */
 .aab-campus-veil {
-  background:
-    radial-gradient(ellipse 28% 58% at 50% 50%, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.45) 55%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(15, 23, 42, 0.08) 100%);
   transition: background 0.6s ease;
 }
 
 .aab-dark .aab-campus-veil {
-  background:
-    radial-gradient(ellipse 29% 62% at 50% 50%, rgba(8, 12, 20, 0.80) 0%, rgba(8, 12, 20, 0.46) 56%, rgba(8, 12, 20, 0.04) 100%);
+  background: linear-gradient(180deg, rgba(8, 12, 20, 0.34) 0%, rgba(8, 12, 20, 0.16) 50%, rgba(6, 10, 18, 0.38) 100%);
 }
 
 .aab-dark.aab-phase-day .aab-campus-veil,
 .aab-dark.aab-phase-morning .aab-campus-veil {
-  background:
-    radial-gradient(ellipse 29% 62% at 50% 50%, rgba(10, 16, 28, 0.76) 0%, rgba(10, 16, 28, 0.40) 56%, rgba(10, 16, 28, 0.02) 100%);
+  background: linear-gradient(180deg, rgba(10, 16, 28, 0.26) 0%, rgba(10, 16, 28, 0.12) 50%, rgba(8, 13, 22, 0.30) 100%);
 }
 
 .aab-vignette {
-  background: radial-gradient(ellipse 96% 92% at 50% 50%, transparent 72%, rgba(15, 23, 42, 0.08) 100%);
+  background: radial-gradient(ellipse 98% 94% at 50% 50%, transparent 74%, rgba(15, 23, 42, 0.10) 100%);
 }
 
 .aab-dark .aab-vignette {
-  background: radial-gradient(ellipse 96% 92% at 50% 50%, transparent 68%, rgba(4, 7, 13, 0.34) 100%);
+  background: radial-gradient(ellipse 98% 94% at 50% 50%, transparent 70%, rgba(4, 7, 13, 0.36) 100%);
 }
 
 @keyframes aabCampusBreath {

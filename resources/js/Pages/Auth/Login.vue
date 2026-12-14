@@ -1698,11 +1698,11 @@ onUnmounted(() => {
     <!-- Top Navigation: Left Branding & Right Language/Theme Switchers -->
     <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">
       <!-- Logo Mark -->
-      <div class="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 group" @click="router.visit('/')">
+      <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/85 dark:bg-[#121214]/75 backdrop-blur-md border border-white/70 dark:border-white/[0.12] shadow-sm cursor-pointer transition-all hover:bg-white dark:hover:bg-[#18181c] group" @click="router.visit('/')">
         <div class="border-beam-logo-sm p-[1.5px] rounded-full flex items-center justify-center shrink-0">
-          <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain block transition-transform duration-200 group-hover:scale-105" />
+          <img :src="logoUrl" alt="E-LMS" class="w-6 h-6 rounded-full object-contain block transition-transform duration-200 group-hover:scale-105" />
         </div>
-        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E LMS</span>
+        <span class="font-extrabold tracking-tight text-base font-sans text-zinc-900 dark:text-white pr-0.5">E LMS</span>
       </div>
 
       <!-- Right Controls: Language & Theme Switchers -->
@@ -1739,7 +1739,7 @@ onUnmounted(() => {
     <main class="w-full flex-grow flex flex-col items-center justify-center px-4 py-6 relative z-10">
 
       <!-- Normal Form View (When not in full loading overlay) -->
-      <div v-if="!isAuthenticating" class="w-full max-w-[390px] flex flex-col items-center">
+      <div v-if="!isAuthenticating" class="w-full max-w-[428px] flex flex-col items-center rounded-[28px] px-6 py-7 sm:px-7 bg-white/84 dark:bg-[#11131a]/80 backdrop-blur-2xl border border-white/75 dark:border-white/[0.12] shadow-[0_24px_70px_-14px_rgba(15,23,42,0.28)] dark:shadow-[0_28px_80px_-14px_rgba(0,0,0,0.72)] transition-colors duration-300">
 
         <!-- Center E-LMS Logo -->
         <div class="mb-3.5 relative group">
@@ -2722,13 +2722,13 @@ onUnmounted(() => {
         </div>
 
         <!-- Footer Terms & Policy Legal Statement -->
-        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-2 select-text sm:whitespace-nowrap">
+        <p class="text-[11px] text-zinc-600 dark:text-zinc-300/90 leading-relaxed text-center mt-5 w-full px-1 select-text">
           {{ currentLang === 'km' ? 'តាមរយៈការបន្ត អ្នកយល់ព្រមតាម ' : 'By continuing, you agree to our ' }}
-          <Link href="/terms" class="text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-zinc-100 underline underline-offset-2 transition-colors">
+          <Link href="/terms" class="text-zinc-900 dark:text-white font-semibold hover:text-purple-600 dark:hover:text-purple-300 underline underline-offset-2 transition-colors">
             {{ currentLang === 'km' ? 'លក្ខខណ្ឌប្រើប្រាស់' : 'Terms of Service' }}
           </Link>
           {{ currentLang === 'km' ? ' និងបានអាន ' : ' and have read our ' }}
-          <Link href="/privacy" class="text-zinc-700 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-zinc-100 underline underline-offset-2 transition-colors">
+          <Link href="/privacy" class="text-zinc-900 dark:text-white font-semibold hover:text-purple-600 dark:hover:text-purple-300 underline underline-offset-2 transition-colors">
             {{ currentLang === 'km' ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy' }}</Link>{{ currentLang === 'km' ? '។' : '.' }}
         </p>
 
