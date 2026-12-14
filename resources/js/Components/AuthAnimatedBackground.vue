@@ -1,86 +1,81 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 
+/**
+ * Auth backdrop — real SPI campus photo with cinematic grading.
+ *  Light Mode: sunny tropical day (warm sun glow, soft god-rays, drifting light motes).
+ *  Dark Mode : same campus at dusk (indigo/brand-purple sky, twinkling stars,
+ *              occasional shooting star, warm fireflies over the gardens).
+ * A soft focus halo keeps the centered Login / Register form crisp in both themes.
+ */
+
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const photoRef = ref<HTMLImageElement | null>(null)
 const campusUrl = '/images/spi-campus-live.jpg?v=3'
 
+const isDarkMode = ref(false)
+const photoLoaded = ref(false)
+
+let isDark = false
 let rafId: number | null = null
-let clockTimer: ReturnType<typeof setInterval> | null = null
 let width = 0
 let height = 0
 let dpr = 1
 let ctx: CanvasRenderingContext2D | null = null
 let lastTime = 0
 let reducedMotion = false
-
-type TimePhase = 'morning' | 'day' | 'evening' | 'night'
-
-let isDark = true
-const isDarkMode = ref(true)
-const timePhase = ref<TimePhase>('day')
 let themeObserver: MutationObserver | null = null
 
-const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: false }
+const FRAME_MS = 1000 / 30
+const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 }
 
-interface ArcPulse {
-  ringIndex: number
-  angle: number
-  speed: number
-  span: number
-  alpha: number
-  isCyan: boolean
-}
+interface Star { x: number; y: number; r: number; phase: number; speed: number; base: number }
+interface Firefly { x: number; y: number; r: number; phase: number; blink: number; ampX: number; ampY: number; freq: number }
+interface Mote { x: number; y: number; r: number; vx: number; vy: number; phase: number; alpha: number }
+interface Meteor { x: number; y: number; vx: number; vy: number; life: number; ttl: number }
 
-interface SkyStar {
-  x: number
-  y: number
-  r: number
-  phase: number
-  speed: number
-}
+let stars: Star[] = []
+let fireflies: Firefly[] = []
+let motes: Mote[] = []
+let meteor: Meteor | null = null
+let nextMeteorAt = 0
 
-let pulses: ArcPulse[] = []
-let skyStars: SkyStar[] = []
-
-const FRAME_MS = 1000 / 36
-const RING_COUNT = 22
-
-const detectTimePhase = (): TimePhase => {
-  const hour = new Date().getHours()
-  if (hour >= 5 && hour < 11) return 'morning'
-  if (hour >= 11 && hour < 17) return 'day'
-  if (hour >= 17 && hour < 19) return 'evening'
-  return 'night'
-}
-
-const updateTimePhase = () => {
-  timePhase.value = detectTimePhase()
-}
+const rand = (min: number, max: number) => min + Math.random() * (max - min)
 
 const updateTheme = () => {
   isDark = document.documentElement.classList.contains('dark')
   isDarkMode.value = isDark
 }
 
-const initPulses = () => {
-  pulses = [
-    { ringIndex: 3, angle: -Math.PI * 0.65, speed: 0.16, span: 0.34, alpha: 0.78, isCyan: true },
-    { ringIndex: 6, angle: -Math.PI * 0.25, speed: -0.13, span: 0.28, alpha: 0.70, isCyan: false },
-    { ringIndex: 9, angle: -Math.PI * 0.8, speed: 0.11, span: 0.32, alpha: 0.74, isCyan: true },
-    { ringIndex: 12, angle: -Math.PI * 0.4, speed: -0.1, span: 0.26, alpha: 0.64, isCyan: false },
-    { ringIndex: 15, angle: -Math.PI * 0.55, speed: 0.09, span: 0.24, alpha: 0.58, isCyan: true },
-  ]
-}
-
-const buildSkyStars = () => {
-  const count = width < 640 ? 22 : 42
-  skyStars = Array.from({ length: count }, () => ({
+const buildParticles = () => {
+  const compact = width < 640
+  stars = Array.from({ length: compact ? 30 : 64 }, () => ({
     x: Math.random() * width,
-    y: Math.random() * height * 0.52,
-    r: 0.7 + Math.random() * 1.15,
+    y: Math.pow(Math.random(), 1.4) * height * 0.36,
+    r: rand(0.45, 1.25),
     phase: Math.random() * Math.PI * 2,
-    speed: 0.6 + Math.random() * 1.4,
+    speed: rand(0.5, 1.8),
+    base: rand(0.45, 0.95),
+  }))
+  fireflies = Array.from({ length: compact ? 8 : 16 }, () => ({
+    x: Math.random() * width,
+    y: rand(height * 0.6, height * 0.96),
+    r: rand(1.1, 2.1),
+    phase: Math.random() * Math.PI * 2,
+    blink: rand(0.35, 0.9),
+    ampX: rand(18, 46),
+    ampY: rand(8, 22),
+    freq: rand(0.08, 0.2),
+  }))
+  motes = Array.from({ length: compact ? 10 : 22 }, () => ({
+    x: rand(width * 0.3, width),
+    y: Math.random() * height * 0.85,
+    r: rand(1, 2.6),
+    vx: rand(-6, 4),
+    vy: rand(-9, -3),
+    phase: Math.random() * Math.PI * 2,
+    alpha: rand(0.22, 0.55),
   }))
 }
 
@@ -93,184 +88,113 @@ const resize = () => {
   canvasRef.value.height = Math.floor(height * dpr)
   canvasRef.value.style.width = `${width}px`
   canvasRef.value.style.height = `${height}px`
-  buildSkyStars()
+  buildParticles()
   if (reducedMotion) draw(performance.now(), 0)
+}
+
+const glowDot = (c: CanvasRenderingContext2D, x: number, y: number, radius: number, rgb: string, alpha: number) => {
+  const g = c.createRadialGradient(x, y, 0, x, y, radius)
+  g.addColorStop(0, `rgba(${rgb}, ${alpha.toFixed(3)})`)
+  g.addColorStop(0.3, `rgba(${rgb}, ${(alpha * 0.38).toFixed(3)})`)
+  g.addColorStop(1, `rgba(${rgb}, 0)`)
+  c.fillStyle = g
+  c.beginPath()
+  c.arc(x, y, radius, 0, Math.PI * 2)
+  c.fill()
+}
+
+const drawNight = (c: CanvasRenderingContext2D, t: number, dt: number, px: number, py: number) => {
+  // Twinkling stars in the upper sky
+  for (const s of stars) {
+    const tw = reducedMotion ? 0.85 : 0.55 + 0.45 * Math.sin(t * s.speed + s.phase)
+    const fade = 1 - s.y / (height * 0.42)
+    const a = s.base * tw * fade
+    if (a <= 0.03) continue
+    c.beginPath()
+    c.arc(s.x + px * 0.3, s.y + py * 0.3, s.r, 0, Math.PI * 2)
+    c.fillStyle = `rgba(236, 240, 255, ${a.toFixed(3)})`
+    c.fill()
+  }
+
+  // Occasional shooting star
+  if (!reducedMotion) {
+    if (!meteor && t > nextMeteorAt) {
+      const speed = rand(520, 760)
+      const angle = rand(Math.PI * 0.82, Math.PI * 0.9)
+      meteor = {
+        x: rand(width * 0.45, width * 0.95),
+        y: rand(height * 0.02, height * 0.16),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0,
+        ttl: rand(0.7, 1.1),
+      }
+    }
+    if (meteor) {
+      meteor.life += dt
+      meteor.x += meteor.vx * dt
+      meteor.y += meteor.vy * dt
+      const p = meteor.life / meteor.ttl
+      const a = Math.sin(Math.min(1, p) * Math.PI) * 0.85
+      const len = 120
+      const norm = Math.hypot(meteor.vx, meteor.vy) || 1
+      const tx = meteor.x - (meteor.vx / norm) * len
+      const ty = meteor.y - (meteor.vy / norm) * len
+      const g = c.createLinearGradient(meteor.x, meteor.y, tx, ty)
+      g.addColorStop(0, `rgba(255, 255, 255, ${a.toFixed(3)})`)
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)')
+      c.strokeStyle = g
+      c.lineWidth = 1.3
+      c.lineCap = 'round'
+      c.beginPath()
+      c.moveTo(meteor.x, meteor.y)
+      c.lineTo(tx, ty)
+      c.stroke()
+      if (p >= 1) {
+        meteor = null
+        nextMeteorAt = t + rand(6, 13)
+      }
+    }
+  }
+
+  // Warm fireflies drifting over the campus gardens
+  for (const f of fireflies) {
+    const fx = f.x + (reducedMotion ? 0 : Math.sin(t * f.freq * 2 + f.phase) * f.ampX) + px
+    const fy = f.y + (reducedMotion ? 0 : Math.cos(t * f.freq * 3 + f.phase) * f.ampY) + py
+    const pulse = reducedMotion ? 0.8 : Math.max(0, Math.sin(t * f.blink + f.phase)) * 0.75 + 0.18
+    glowDot(c, fx, fy, f.r * 7, '255, 214, 120', pulse)
+  }
+}
+
+const drawDay = (c: CanvasRenderingContext2D, t: number, dt: number, px: number, py: number) => {
+  // Sunlit dust motes floating gently upward
+  for (const m of motes) {
+    if (!reducedMotion) {
+      m.x += (m.vx + Math.sin(t * 0.6 + m.phase) * 4) * dt
+      m.y += m.vy * dt
+      if (m.y < -12) { m.y = height * 0.88; m.x = rand(width * 0.3, width) }
+      if (m.x < -12) m.x = width + 10
+      if (m.x > width + 12) m.x = -10
+    }
+    const flicker = reducedMotion ? 1 : 0.7 + 0.3 * Math.sin(t * 1.3 + m.phase)
+    glowDot(c, m.x + px * 0.6, m.y + py * 0.6, m.r * 3.2, '255, 250, 232', m.alpha * flicker)
+  }
 }
 
 const draw = (now: number, dt: number) => {
   if (!ctx || !width || !height) return
   const t = now / 1000
-  const phase = timePhase.value
 
-  mouse.x += (mouse.tx - mouse.x) * 0.06
-  mouse.y += (mouse.ty - mouse.y) * 0.06
+  mouse.x += (mouse.tx - mouse.x) * 0.05
+  mouse.y += (mouse.ty - mouse.y) * 0.05
+  const px = (mouse.x - 0.5) * 14
+  const py = (mouse.y - 0.5) * 10
 
   ctx.save()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
-
-  const parallaxX = (mouse.x - 0.5) * 18
-  const parallaxY = (mouse.y - 0.5) * 14
-
-  const minDim = Math.min(width, height)
-  const maxDim = Math.max(width, height)
-
-  const cx = width * 0.26 + parallaxX
-  const cy = height * 1.06 + parallaxY
-
-  const baseRadius = Math.max(190, minDim * 0.3)
-  const step = Math.max(24, maxDim * 0.038)
-
-  // 1. Subtle twinkling stars in upper sky during night & evening (in Dark Mode)
-  if (isDark && (phase === 'night' || phase === 'evening')) {
-    const starStrength = phase === 'night' ? 0.52 : 0.28
-    for (const s of skyStars) {
-      const tw = reducedMotion ? 0.8 : 0.45 + 0.55 * Math.sin(t * s.speed + s.phase)
-      const alpha = starStrength * tw * (1 - s.y / (height * 0.62))
-      if (alpha <= 0.02) continue
-      ctx.beginPath()
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(224, 242, 254, ${alpha.toFixed(3)})`
-      ctx.fill()
-    }
-  }
-
-  // 2. Time-aware atmospheric horizon glow near arc origin
-  const glow = ctx.createRadialGradient(cx, cy - baseRadius * 0.55, 20, cx, cy - baseRadius * 0.35, maxDim * 0.68)
-  if (isDark) {
-    if (phase === 'morning') {
-      glow.addColorStop(0, 'rgba(56, 189, 248, 0.20)')
-      glow.addColorStop(0.35, 'rgba(251, 191, 36, 0.09)')
-      glow.addColorStop(0.7, 'rgba(20, 184, 166, 0.04)')
-      glow.addColorStop(1, 'rgba(14, 165, 233, 0)')
-    } else if (phase === 'day') {
-      glow.addColorStop(0, 'rgba(56, 189, 248, 0.22)')
-      glow.addColorStop(0.38, 'rgba(20, 184, 166, 0.11)')
-      glow.addColorStop(0.72, 'rgba(14, 165, 233, 0.04)')
-      glow.addColorStop(1, 'rgba(14, 165, 233, 0)')
-    } else if (phase === 'evening') {
-      glow.addColorStop(0, 'rgba(249, 115, 22, 0.16)')
-      glow.addColorStop(0.38, 'rgba(56, 189, 248, 0.10)')
-      glow.addColorStop(0.72, 'rgba(139, 92, 246, 0.04)')
-      glow.addColorStop(1, 'rgba(14, 165, 233, 0)')
-    } else {
-      glow.addColorStop(0, 'rgba(34, 211, 238, 0.17)')
-      glow.addColorStop(0.35, 'rgba(20, 184, 166, 0.09)')
-      glow.addColorStop(0.7, 'rgba(14, 165, 233, 0.03)')
-      glow.addColorStop(1, 'rgba(6, 182, 212, 0)')
-    }
-  } else {
-    if (phase === 'morning' || phase === 'evening') {
-      glow.addColorStop(0, 'rgba(245, 158, 11, 0.12)')
-      glow.addColorStop(0.42, 'rgba(14, 165, 233, 0.08)')
-      glow.addColorStop(1, 'rgba(14, 165, 233, 0)')
-    } else {
-      glow.addColorStop(0, 'rgba(14, 165, 233, 0.14)')
-      glow.addColorStop(0.42, 'rgba(20, 184, 166, 0.07)')
-      glow.addColorStop(1, 'rgba(14, 165, 233, 0)')
-    }
-  }
-  ctx.fillStyle = glow
-  ctx.fillRect(0, 0, width, height)
-
-  // 3. Draw crisp concentric curved orbital arcs (brighter & time-tinted)
-  for (let i = 0; i < RING_COUNT; i++) {
-    const ratio = i / (RING_COUNT - 1)
-    const breathe = reducedMotion ? 0 : Math.sin(t * 0.55 - i * 0.32) * 3.5
-    const r = baseRadius + i * step + breathe
-
-    const bandWeight = Math.sin(ratio * Math.PI * 0.92 + 0.08)
-    const waveLum = reducedMotion ? 1 : 0.86 + 0.14 * Math.sin(t * 0.8 - i * 0.45)
-
-    const arcGrad = ctx.createLinearGradient(
-      cx - r * 0.7,
-      cy - r * 0.9,
-      cx + r * 0.95,
-      cy - r * 0.05
-    )
-
-    const baseAlpha = (isDark ? 0.30 : 0.22) * (0.4 + 0.6 * bandWeight) * waveLum
-    const peakAlpha = Math.min(0.52, baseAlpha * 1.45)
-    const edgeAlpha = baseAlpha * 0.22
-
-    if (isDark) {
-      if (phase === 'evening') {
-        arcGrad.addColorStop(0, `rgba(251, 146, 60, ${edgeAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(0.32, `rgba(56, 189, 248, ${peakAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(0.65, `rgba(251, 191, 36, ${(baseAlpha * 0.9).toFixed(3)})`)
-        arcGrad.addColorStop(1, `rgba(20, 184, 166, ${edgeAlpha.toFixed(3)})`)
-      } else if (phase === 'morning') {
-        arcGrad.addColorStop(0, `rgba(56, 189, 248, ${edgeAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(0.32, `rgba(103, 232, 249, ${peakAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(0.66, `rgba(253, 224, 71, ${(baseAlpha * 0.75).toFixed(3)})`)
-        arcGrad.addColorStop(1, `rgba(45, 212, 191, ${edgeAlpha.toFixed(3)})`)
-      } else {
-        arcGrad.addColorStop(0, `rgba(20, 184, 166, ${edgeAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(0.32, `rgba(56, 189, 248, ${peakAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(0.65, `rgba(45, 212, 191, ${baseAlpha.toFixed(3)})`)
-        arcGrad.addColorStop(1, `rgba(14, 165, 233, ${edgeAlpha.toFixed(3)})`)
-      }
-    } else {
-      arcGrad.addColorStop(0, `rgba(14, 165, 233, ${edgeAlpha.toFixed(3)})`)
-      arcGrad.addColorStop(0.35, `rgba(2, 132, 199, ${peakAlpha.toFixed(3)})`)
-      arcGrad.addColorStop(0.7, `rgba(13, 148, 136, ${baseAlpha.toFixed(3)})`)
-      arcGrad.addColorStop(1, `rgba(14, 165, 233, ${edgeAlpha.toFixed(3)})`)
-    }
-
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, -Math.PI * 1.05, Math.PI * 0.12)
-    ctx.strokeStyle = arcGrad
-    ctx.lineWidth = i % 3 === 0 ? 1.25 : 0.95
-    ctx.stroke()
-  }
-
-  // 4. Delicate luminous pulses gliding smoothly along selected concentric arcs
-  if (!reducedMotion) {
-    for (const p of pulses) {
-      p.angle += p.speed * dt
-      if (p.angle > 0.15) p.angle = -Math.PI * 0.98
-      if (p.angle < -Math.PI * 1.02) p.angle = 0.1
-
-      const breathe = Math.sin(t * 0.55 - p.ringIndex * 0.32) * 3.5
-      const r = baseRadius + p.ringIndex * step + breathe
-      const dir = p.speed >= 0 ? 1 : -1
-
-      const headAngle = p.angle
-      const tailAngle = p.angle - dir * p.span
-
-      const hx = cx + Math.cos(headAngle) * r
-      const hy = cy + Math.sin(headAngle) * r
-      const tx = cx + Math.cos(tailAngle) * r
-      const ty = cy + Math.sin(tailAngle) * r
-
-      const pulseGrad = ctx.createLinearGradient(tx, ty, hx, hy)
-      const rgb = phase === 'evening' && !p.isCyan
-        ? '251, 191, 36'
-        : p.isCyan
-          ? (isDark ? '103, 232, 249' : '2, 132, 199')
-          : (isDark ? '45, 212, 191' : '13, 148, 136')
-      const a = isDark ? p.alpha : p.alpha * 0.72
-
-      pulseGrad.addColorStop(0, `rgba(${rgb}, 0)`)
-      pulseGrad.addColorStop(0.72, `rgba(${rgb}, ${(a * 0.58).toFixed(3)})`)
-      pulseGrad.addColorStop(1, isDark ? `rgba(240, 249, 255, ${a.toFixed(3)})` : `rgba(${rgb}, ${a.toFixed(3)})`)
-
-      ctx.beginPath()
-      ctx.arc(cx, cy, r, Math.min(tailAngle, headAngle), Math.max(tailAngle, headAngle))
-      ctx.strokeStyle = pulseGrad
-      ctx.lineWidth = 1.7
-      ctx.lineCap = 'round'
-      ctx.stroke()
-
-      ctx.beginPath()
-      ctx.arc(hx, hy, 2.1, 0, Math.PI * 2)
-      ctx.fillStyle = isDark
-        ? `rgba(240, 249, 255, ${(a * 0.92).toFixed(3)})`
-        : `rgba(${rgb}, ${a.toFixed(3)})`
-      ctx.fill()
-    }
-  }
-
+  if (isDark) drawNight(ctx, t, dt, px, py)
+  else drawDay(ctx, t, dt, px, py)
   ctx.restore()
 }
 
@@ -289,11 +213,9 @@ const onMove = (e: MouseEvent) => {
   if (!rect.width || !rect.height) return
   mouse.tx = (e.clientX - rect.left) / rect.width
   mouse.ty = (e.clientY - rect.top) / rect.height
-  mouse.active = true
 }
 
 const onLeave = () => {
-  mouse.active = false
   mouse.tx = 0.5
   mouse.ty = 0.5
 }
@@ -309,23 +231,31 @@ const onVis = () => {
   }
 }
 
+const onPhotoLoad = () => {
+  photoLoaded.value = true
+}
+
 onMounted(() => {
   updateTheme()
-  updateTimePhase()
-  initPulses()
+  // Cached photo may have finished loading before hydration attached @load
+  if (photoRef.value?.complete && photoRef.value.naturalWidth > 0) photoLoaded.value = true
+
   reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   ctx = canvasRef.value?.getContext('2d', { alpha: true }) || null
+  nextMeteorAt = performance.now() / 1000 + rand(2.5, 5)
   resize()
+
   themeObserver = new MutationObserver(() => {
     updateTheme()
     if (reducedMotion) draw(performance.now(), 0)
   })
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  clockTimer = setInterval(updateTimePhase, 60_000)
+
   window.addEventListener('resize', resize, { passive: true })
   window.addEventListener('mousemove', onMove, { passive: true })
   document.addEventListener('mouseleave', onLeave)
   document.addEventListener('visibilitychange', onVis)
+
   if (!reducedMotion) {
     lastTime = performance.now()
     rafId = requestAnimationFrame(loop)
@@ -335,8 +265,6 @@ onMounted(() => {
 onUnmounted(() => {
   if (rafId) cancelAnimationFrame(rafId)
   rafId = null
-  if (clockTimer) clearInterval(clockTimer)
-  clockTimer = null
   ctx = null
   themeObserver?.disconnect()
   window.removeEventListener('resize', resize)
@@ -350,163 +278,193 @@ onUnmounted(() => {
   <div
     ref="containerRef"
     class="aab-root absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none"
-    :class="[{ 'aab-dark': isDarkMode }, `aab-phase-${timePhase}`]"
+    :class="{ 'aab-dark': isDarkMode }"
     aria-hidden="true"
   >
-    <!-- Time-aware atmospheric sky base -->
-    <div class="aab-base absolute inset-0 pointer-events-none" />
+    <!-- Sky fallback while the photo streams in -->
+    <div class="aab-base aab-layer" />
 
-    <!-- Representative Campus Backdrop (Same Campus — Sunny Day in Light Mode, Blue-Hour Twilight in Dark Mode) -->
-    <div class="aab-campus-wrap absolute inset-0 pointer-events-none overflow-hidden">
-      <img
-        :src="campusUrl"
-        alt=""
-        class="aab-campus-img absolute inset-0 w-full h-full object-cover object-bottom"
-        loading="eager"
-        decoding="async"
-        draggable="false"
-      />
-      <div class="aab-campus-twilight absolute inset-0" />
-      <div class="aab-campus-veil absolute inset-0" />
-    </div>
+    <!-- Real SPI campus photo (same shot in both themes, graded per theme) -->
+    <img
+      ref="photoRef"
+      :src="campusUrl"
+      alt=""
+      class="aab-photo"
+      :class="{ 'is-loaded': photoLoaded }"
+      loading="eager"
+      decoding="async"
+      draggable="false"
+      @load="onPhotoLoad"
+    />
 
-    <!-- Concentric curved orbital arcs + twinkling night stars canvas -->
-    <canvas ref="canvasRef" class="w-full h-full block relative z-[2]" />
+    <!-- Cinematic colour grade: airy daylight / indigo dusk -->
+    <div class="aab-grade aab-layer" />
 
-    <!-- Soft radial vignette to keep center Login / Loader crisp -->
-    <div class="aab-vignette absolute inset-0 pointer-events-none z-[3]" />
+    <!-- Sun glow (light) · brand-purple aurora + warm lamp glow (dark) -->
+    <div class="aab-glow aab-layer" />
+
+    <!-- Soft god-rays through the trees (light only) -->
+    <div class="aab-rays aab-layer" />
+
+    <!-- Light motes (day) · stars, shooting star & fireflies (dusk) -->
+    <canvas ref="canvasRef" class="aab-canvas" />
+
+    <!-- Focus halo keeps the centered form crisp -->
+    <div class="aab-focus aab-layer" />
+
+    <!-- Header & footer readability fades -->
+    <div class="aab-edges aab-layer" />
   </div>
 </template>
 
 <style scoped>
-/* ── Light Mode Base (Day / Morning / Evening / Night) ─────────── */
-.aab-base {
-  background-color: #f2f7fc;
-  background-image:
-    radial-gradient(ellipse 75% 58% at 24% 84%, rgba(14, 165, 233, 0.16), transparent 62%),
-    radial-gradient(ellipse 68% 55% at 78% 14%, rgba(56, 189, 248, 0.14), transparent 60%),
-    linear-gradient(180deg, #f8fbff 0%, #eaf3fb 100%);
-  transition: background-color 0.8s ease, background-image 0.8s ease;
-}
-
-.aab-phase-morning .aab-base {
-  background-image:
-    radial-gradient(ellipse 70% 55% at 78% 18%, rgba(251, 191, 36, 0.18), transparent 60%),
-    radial-gradient(ellipse 72% 58% at 22% 84%, rgba(14, 165, 233, 0.14), transparent 62%),
-    linear-gradient(180deg, #fffdf7 0%, #eef6fd 55%, #e6f0fa 100%);
-}
-
-.aab-phase-evening .aab-base {
-  background-image:
-    radial-gradient(ellipse 75% 55% at 76% 24%, rgba(249, 115, 22, 0.16), transparent 60%),
-    radial-gradient(ellipse 70% 58% at 20% 82%, rgba(99, 102, 241, 0.12), transparent 62%),
-    linear-gradient(180deg, #fdf8f4 0%, #f1eef8 58%, #e9edf7 100%);
-}
-
-/* ── Dark Mode Base (Brighter, luminous & time-adaptive) ───────── */
-.aab-dark .aab-base {
-  background-color: #0e1622;
-  background-image:
-    radial-gradient(ellipse 72% 62% at 20% 82%, rgba(56, 189, 248, 0.24), transparent 58%),
-    radial-gradient(ellipse 64% 55% at 78% 16%, rgba(45, 212, 191, 0.18), transparent 58%),
-    linear-gradient(180deg, #121e2e 0%, #0e1622 55%, #0a1019 100%);
-}
-
-.aab-dark.aab-phase-morning .aab-base {
-  background-color: #111b2a;
-  background-image:
-    radial-gradient(ellipse 68% 54% at 80% 22%, rgba(251, 191, 36, 0.22), transparent 58%),
-    radial-gradient(ellipse 72% 60% at 22% 82%, rgba(56, 189, 248, 0.24), transparent 60%),
-    linear-gradient(180deg, #162436 0%, #101a28 55%, #0c1420 100%);
-}
-
-.aab-dark.aab-phase-day .aab-base {
-  background-color: #101c2c;
-  background-image:
-    radial-gradient(ellipse 75% 60% at 72% 16%, rgba(56, 189, 248, 0.28), transparent 60%),
-    radial-gradient(ellipse 70% 60% at 22% 84%, rgba(20, 184, 166, 0.22), transparent 60%),
-    linear-gradient(180deg, #16283c 0%, #101d2d 55%, #0c1623 100%);
-}
-
-.aab-dark.aab-phase-evening .aab-base {
-  background-color: #131624;
-  background-image:
-    radial-gradient(ellipse 70% 54% at 80% 28%, rgba(249, 115, 22, 0.24), transparent 58%),
-    radial-gradient(ellipse 68% 58% at 22% 80%, rgba(139, 92, 246, 0.18), transparent 60%),
-    linear-gradient(180deg, #1a1b2e 0%, #131523 55%, #0c0f18 100%);
-}
-
-.aab-dark.aab-phase-night .aab-base {
-  background-color: #0b111b;
-  background-image:
-    radial-gradient(ellipse 70% 60% at 20% 84%, rgba(34, 211, 238, 0.20), transparent 58%),
-    radial-gradient(ellipse 62% 52% at 76% 16%, rgba(20, 184, 166, 0.15), transparent 58%),
-    linear-gradient(180deg, #0f1824 0%, #0b111a 58%, #080d14 100%);
-}
-
-/* ── Campus Photo Backdrop Layer (Exact Same Campus in Light & Dark Mode) ── */
-.aab-campus-wrap {
-  z-index: 1;
-}
-
-.aab-campus-img {
-  opacity: 1;
-  image-rendering: -webkit-optimize-contrast;
-  transition: filter 0.55s ease;
-}
-
-/* Dark Mode: Crisp, luminous twilight grading — buildings & students clearly visible */
-.aab-dark .aab-campus-img {
-  filter: brightness(0.82) contrast(1.08) saturate(1.02);
-}
-
-/* Soft blue-hour sapphire-teal multiply glaze in Dark Mode (never crushes shadows) */
-.aab-campus-twilight {
-  opacity: 0;
+.aab-layer {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  transition: opacity 0.6s ease, background 0.6s ease;
+}
+
+/* ── Sky fallback ───────────────────────────────────────────────── */
+.aab-base {
+  background: linear-gradient(180deg, #dbeafe 0%, #eef5fb 55%, #e6efe4 100%);
+}
+.aab-dark .aab-base {
+  background: linear-gradient(180deg, #0a0f24 0%, #121a33 55%, #0b1120 100%);
+}
+
+/* ── Campus photo ───────────────────────────────────────────────── */
+.aab-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  filter: saturate(1.1) contrast(1.04) brightness(1.02);
+  opacity: 0;
+  transition: opacity 0.9s ease, filter 0.6s ease;
+  user-select: none;
+}
+.aab-photo.is-loaded {
+  opacity: 1;
+}
+.aab-dark .aab-photo {
+  filter: brightness(0.7) saturate(1.15) contrast(1.1);
+}
+
+/* Portrait screens: frame the students & glass building on the right */
+@media (max-aspect-ratio: 1/1) {
+  .aab-photo {
+    object-position: 76% 60%;
+  }
+}
+
+/* ── Colour grade ───────────────────────────────────────────────── */
+.aab-grade {
+  background: linear-gradient(180deg, rgba(186, 222, 255, 0.28) 0%, rgba(186, 222, 255, 0) 32%);
+}
+.aab-dark .aab-grade {
   background: linear-gradient(
     180deg,
-    rgba(14, 38, 68, 0.50) 0%,
-    rgba(16, 44, 72, 0.32) 48%,
-    rgba(10, 24, 44, 0.20) 100%
+    rgba(8, 10, 34, 0.88) 0%,
+    rgba(24, 20, 70, 0.58) 24%,
+    rgba(22, 24, 58, 0.24) 50%,
+    rgba(10, 12, 28, 0.26) 76%,
+    rgba(5, 7, 16, 0.72) 100%
   );
-  mix-blend-mode: multiply;
-  transition: opacity 0.55s ease;
 }
 
-.aab-dark .aab-campus-twilight {
-  opacity: 1;
+/* ── Glow: sun (light) / aurora + lamps (dark) ──────────────────── */
+.aab-glow {
+  background: radial-gradient(circle at 88% 2%, rgba(255, 246, 220, 0.85) 0%, rgba(255, 236, 190, 0.4) 16%, rgba(255, 236, 190, 0) 44%);
+  mix-blend-mode: screen;
+  animation: aabBreathe 10s ease-in-out infinite alternate;
 }
-
-/* Light Mode: subtle center halo. Dark Mode: soft center contrast only, edges 100% clear */
-.aab-campus-veil {
+.aab-dark .aab-glow {
   background:
-    radial-gradient(ellipse 26% 52% at 50% 48%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.16) 55%, rgba(255, 255, 255, 0) 100%);
-  transition: background 0.55s ease;
+    radial-gradient(ellipse 55% 42% at 16% 6%, rgba(112, 69, 245, 0.42), rgba(112, 69, 245, 0) 70%),
+    radial-gradient(ellipse 48% 36% at 84% 10%, rgba(56, 189, 248, 0.22), rgba(56, 189, 248, 0) 70%),
+    radial-gradient(ellipse 44% 16% at 52% 72%, rgba(255, 178, 96, 0.18), rgba(255, 178, 96, 0) 72%);
+  animation-duration: 14s;
 }
 
-.aab-dark .aab-campus-veil {
+/* ── God-rays (light only) ──────────────────────────────────────── */
+.aab-rays {
+  background: conic-gradient(
+    from 0deg at 92% -8%,
+    rgba(255, 247, 222, 0) 0deg 194deg,
+    rgba(255, 247, 222, 0.3) 198deg,
+    rgba(255, 247, 222, 0) 203deg 208deg,
+    rgba(255, 247, 222, 0.22) 212deg,
+    rgba(255, 247, 222, 0) 219deg 223deg,
+    rgba(255, 247, 222, 0.26) 228deg,
+    rgba(255, 247, 222, 0) 233deg 239deg,
+    rgba(255, 247, 222, 0.18) 244deg,
+    rgba(255, 247, 222, 0) 252deg 360deg
+  );
+  -webkit-mask-image: radial-gradient(ellipse 75% 85% at 92% 0%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 85% at 92% 0%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 78%);
+  mix-blend-mode: screen;
+  transform-origin: 92% -8%;
+  animation: aabRaySway 16s ease-in-out infinite alternate;
+}
+.aab-dark .aab-rays {
+  opacity: 0;
+  animation: none;
+}
+
+/* ── Particles canvas ───────────────────────────────────────────── */
+.aab-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ── Focus halo behind the form ─────────────────────────────────── */
+.aab-focus {
+  background: radial-gradient(ellipse 30% 56% at 50% 52%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.42) 48%, rgba(255, 255, 255, 0) 100%);
+}
+.aab-dark .aab-focus {
+  background: radial-gradient(ellipse 30% 56% at 50% 52%, rgba(8, 9, 26, 0.72) 0%, rgba(8, 9, 26, 0.38) 50%, rgba(8, 9, 26, 0) 100%);
+}
+@media (max-width: 640px) {
+  .aab-focus {
+    background: radial-gradient(ellipse 95% 62% at 50% 52%, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0) 100%);
+  }
+  .aab-dark .aab-focus {
+    background: radial-gradient(ellipse 95% 62% at 50% 52%, rgba(8, 9, 26, 0.6) 0%, rgba(8, 9, 26, 0.32) 55%, rgba(8, 9, 26, 0) 100%);
+  }
+}
+
+/* ── Header / footer readability ────────────────────────────────── */
+.aab-edges {
   background:
-    radial-gradient(ellipse 30% 56% at 50% 48%, rgba(7, 13, 24, 0.48) 0%, rgba(7, 13, 24, 0.18) 58%, rgba(7, 13, 24, 0) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 12%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 10%);
+}
+.aab-dark .aab-edges {
+  background:
+    linear-gradient(180deg, rgba(5, 6, 18, 0.5) 0%, rgba(5, 6, 18, 0) 12%),
+    linear-gradient(0deg, rgba(5, 6, 18, 0.6) 0%, rgba(5, 6, 18, 0) 12%);
 }
 
-.aab-vignette {
-  display: none;
+@keyframes aabBreathe {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
 }
 
-@keyframes aabCampusBreath {
-  from { transform: scale(1.01); }
-  to { transform: scale(1.05); }
-}
-
-@keyframes aabCelestial {
-  from { transform: translate3d(0, 0, 0) scale(0.96); }
-  to { transform: translate3d(-3vw, 2vh, 0) scale(1.08); }
+@keyframes aabRaySway {
+  from { opacity: 0.7; transform: rotate(-1.4deg); }
+  to { opacity: 1; transform: rotate(1.4deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aab-campus-img,
-  .aab-celestial-glow {
+  .aab-glow,
+  .aab-rays {
     animation: none !important;
   }
 }
