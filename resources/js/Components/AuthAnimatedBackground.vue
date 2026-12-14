@@ -3,7 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const campusBgUrl = '/images/spi-campus-bg.jpg'
+const campusBgUrl = '/images/spi-campus-live.jpg?v=3'
 
 let rafId: number | null = null
 let clockTimer: ReturnType<typeof setInterval> | null = null
@@ -189,9 +189,9 @@ const draw = (now: number, dt: number) => {
       cy - r * 0.05
     )
 
-    const baseAlpha = (isDark ? 0.16 : 0.12) * (0.35 + 0.65 * bandWeight) * waveLum
-    const peakAlpha = Math.min(0.28, baseAlpha * 1.45)
-    const edgeAlpha = baseAlpha * 0.2
+    const baseAlpha = (isDark ? 0.30 : 0.22) * (0.4 + 0.6 * bandWeight) * waveLum
+    const peakAlpha = Math.min(0.52, baseAlpha * 1.45)
+    const edgeAlpha = baseAlpha * 0.22
 
     if (isDark) {
       if (phase === 'evening') {
@@ -372,6 +372,30 @@ onUnmounted(() => {
       <div class="aab-campus-veil absolute inset-0" />
     </div>
 
+    <!-- Subtle Floating E-Learning & AI Theme Badges on Left/Right Flanks -->
+    <div class="aab-edu-badges hidden lg:block absolute inset-0 pointer-events-none z-[2]">
+      <!-- Left flank: Smart E-Learning Book Node -->
+      <div class="aab-edu-node aab-node-1">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </svg>
+      </div>
+      <!-- Left-upper flank: Graduation Cap Node -->
+      <div class="aab-edu-node aab-node-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+          <path d="M6 12v5c3 3 9 3 12 0v-5" />
+        </svg>
+      </div>
+      <!-- Right flank: AI Spark Node -->
+      <div class="aab-edu-node aab-node-3">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+        </svg>
+      </div>
+    </div>
+
     <!-- Concentric curved orbital arcs + twinkling night stars canvas -->
     <canvas ref="canvasRef" class="w-full h-full block relative z-[2]" />
 
@@ -482,85 +506,115 @@ onUnmounted(() => {
   opacity: 0.55;
 }
 
-/* ── Campus Photo Backdrop Layer (Vibrant Real Campus + Students) ── */
+/* ── Campus Photo Backdrop Layer (Bright, Clear Real Campus + Students) ── */
 .aab-campus-wrap {
   z-index: 1;
 }
 
 .aab-campus-img {
-  opacity: 0.94;
-  filter: saturate(1.06) brightness(1.02) contrast(1.02);
+  opacity: 0.96;
+  filter: saturate(1.08) brightness(1.04) contrast(1.04);
   transform-origin: center bottom;
   animation: aabCampusBreath 34s ease-in-out infinite alternate;
-  transition: opacity 0.8s ease, filter 0.8s ease;
+  transition: opacity 0.6s ease, filter 0.6s ease;
 }
 
 .aab-phase-morning .aab-campus-img {
-  filter: saturate(1.08) brightness(1.04) contrast(1.02) sepia(0.06);
+  filter: saturate(1.10) brightness(1.06) contrast(1.04) sepia(0.05);
 }
 
 .aab-phase-evening .aab-campus-img {
-  filter: saturate(1.14) brightness(0.95) contrast(1.06) sepia(0.16);
+  filter: saturate(1.16) brightness(0.96) contrast(1.06) sepia(0.14);
 }
 
 .aab-phase-night .aab-campus-img {
-  opacity: 0.88;
-  filter: saturate(0.92) brightness(0.86) contrast(1.06);
+  opacity: 0.92;
+  filter: saturate(0.96) brightness(0.90) contrast(1.06);
 }
 
-/* Dark Mode: Cinematic twilight campus so students & buildings stay clearly visible */
+/* Dark Mode: Brighter, crystal-clear campus — never murky */
 .aab-dark .aab-campus-img {
-  opacity: 0.78;
-  filter: saturate(0.92) brightness(0.62) contrast(1.08);
+  opacity: 0.88;
+  filter: saturate(1.05) brightness(0.80) contrast(1.08);
 }
 
 .aab-dark.aab-phase-morning .aab-campus-img {
-  opacity: 0.82;
-  filter: saturate(0.98) brightness(0.70) contrast(1.06);
+  opacity: 0.90;
+  filter: saturate(1.08) brightness(0.86) contrast(1.06);
 }
 
 .aab-dark.aab-phase-day .aab-campus-img {
-  opacity: 0.84;
-  filter: saturate(1.0) brightness(0.74) contrast(1.06);
+  opacity: 0.92;
+  filter: saturate(1.08) brightness(0.88) contrast(1.06);
 }
 
 .aab-dark.aab-phase-evening .aab-campus-img {
-  opacity: 0.80;
-  filter: saturate(1.12) brightness(0.60) contrast(1.10) sepia(0.14);
+  opacity: 0.88;
+  filter: saturate(1.15) brightness(0.76) contrast(1.10) sepia(0.12);
 }
 
 .aab-dark.aab-phase-night .aab-campus-img {
-  opacity: 0.72;
-  filter: saturate(0.85) brightness(0.50) contrast(1.12);
+  opacity: 0.82;
+  filter: saturate(0.96) brightness(0.68) contrast(1.10);
 }
 
-/* Focused center radial veil: keeps Login form ultra-readable while left/right students & campus shine vividly */
+/* Soft center-only feathering so frameless Login text stays readable while campus stays crisp */
 .aab-campus-veil {
   background:
-    radial-gradient(ellipse 34% 62% at 50% 50%, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.56) 52%, rgba(255, 255, 255, 0.08) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 40%, rgba(15, 23, 42, 0.08) 100%);
-  transition: background 0.8s ease;
+    radial-gradient(ellipse 30% 60% at 50% 50%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.42) 55%, rgba(255, 255, 255, 0) 100%);
+  transition: background 0.6s ease;
 }
 
 .aab-dark .aab-campus-veil {
   background:
-    radial-gradient(ellipse 34% 64% at 50% 50%, rgba(9, 13, 21, 0.78) 0%, rgba(9, 13, 21, 0.48) 56%, rgba(9, 13, 21, 0.14) 100%),
-    linear-gradient(180deg, rgba(8, 13, 22, 0.52) 0%, rgba(8, 13, 22, 0.18) 45%, rgba(6, 10, 16, 0.32) 100%);
+    radial-gradient(ellipse 30% 62% at 50% 50%, rgba(9, 14, 24, 0.76) 0%, rgba(9, 14, 24, 0.40) 56%, rgba(9, 14, 24, 0.02) 100%);
 }
 
 .aab-dark.aab-phase-day .aab-campus-veil,
 .aab-dark.aab-phase-morning .aab-campus-veil {
   background:
-    radial-gradient(ellipse 34% 64% at 50% 50%, rgba(11, 18, 30, 0.74) 0%, rgba(11, 18, 30, 0.42) 56%, rgba(11, 18, 30, 0.10) 100%),
-    linear-gradient(180deg, rgba(12, 22, 36, 0.40) 0%, rgba(12, 22, 36, 0.12) 45%, rgba(8, 14, 24, 0.24) 100%);
+    radial-gradient(ellipse 30% 62% at 50% 50%, rgba(11, 18, 30, 0.72) 0%, rgba(11, 18, 30, 0.36) 56%, rgba(11, 18, 30, 0) 100%);
+}
+
+/* Subtle E-Learning Floating Glass Nodes */
+.aab-edu-node {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  color: #0284c7;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.16);
+  animation: aabNodeFloat 7s ease-in-out infinite alternate;
+}
+
+.aab-dark .aab-edu-node {
+  background: rgba(12, 22, 36, 0.56);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  color: #38bdf8;
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.22);
+}
+
+.aab-node-1 { left: 10%; top: 34%; animation-delay: 0s; }
+.aab-node-2 { left: 22%; top: 18%; animation-delay: -2.4s; }
+.aab-node-3 { right: 12%; top: 24%; animation-delay: -4.2s; }
+
+@keyframes aabNodeFloat {
+  from { transform: translateY(0px); }
+  to { transform: translateY(-9px); }
 }
 
 .aab-vignette {
-  background: radial-gradient(ellipse 90% 86% at 50% 50%, transparent 62%, rgba(15, 23, 42, 0.10) 100%);
+  background: radial-gradient(ellipse 96% 92% at 50% 50%, transparent 72%, rgba(15, 23, 42, 0.08) 100%);
 }
 
 .aab-dark .aab-vignette {
-  background: radial-gradient(ellipse 90% 86% at 50% 50%, transparent 56%, rgba(4, 8, 14, 0.48) 100%);
+  background: radial-gradient(ellipse 96% 92% at 50% 50%, transparent 68%, rgba(4, 8, 14, 0.34) 100%);
 }
 
 @keyframes aabCampusBreath {
