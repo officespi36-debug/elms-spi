@@ -2444,23 +2444,21 @@ onUnmounted(() => {
                 {{ currentLang === 'km' ? 'Telegram Chat ID របស់អ្នក' : 'Your Telegram Chat ID' }}
               </label>
 
-              <div class="relative w-full">
-                <div class="absolute left-3 top-1/2 -translate-y-1/2 text-sky-500 pointer-events-none">
-                  <i class="pi pi-telegram text-base"></i>
-                </div>
+              <div class="relative w-full group">
+                <i class="pi pi-telegram text-sm text-zinc-400 dark:text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-sky-500 dark:group-focus-within:text-sky-400" aria-hidden="true"></i>
                 <input
                   v-model="otpPhone"
                   type="text"
                   required
                   :placeholder="currentLang === 'km' ? 'បញ្ចូល Telegram Chat ID ឬលេខទូរស័ព្ទ (ឧ. 123456789)' : 'Enter Chat ID or Phone (e.g. 123456789)'"
-                  class="w-full h-11 pl-10 pr-9 bg-white dark:bg-[#121214] border border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs font-mono transition-all font-medium"
+                  class="w-full h-11 pl-10 pr-10 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
                   @keydown.enter.prevent="sendPhoneOtp()"
                 />
                 <button
                   v-if="otpPhone"
                   type="button"
                   @click="otpPhone = ''"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center justify-center text-[10px] cursor-pointer transition-colors z-10"
+                  class="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 text-zinc-500 dark:text-zinc-300 hover:text-zinc-800 dark:hover:text-white flex items-center justify-center text-[10px] cursor-pointer transition-colors z-10"
                   title="Clear"
                 >
                   <i class="pi pi-times"></i>
@@ -2468,8 +2466,11 @@ onUnmounted(() => {
               </div>
 
               <!-- Quick Helper Links -->
-              <div class="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 pt-0.5 px-0.5">
-                <span>💡 {{ currentLang === 'km' ? 'ស្វែងរក Chat ID របស់អ្នក៖' : 'Find your Chat ID:' }}</span>
+              <div class="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 pt-0.5 px-1">
+                <span class="inline-flex items-center gap-1.5">
+                  <i class="pi pi-info-circle text-sky-500 text-xs" aria-hidden="true"></i>
+                  <span>{{ currentLang === 'km' ? 'ស្វែងរក Chat ID របស់អ្នក៖' : 'Find your Chat ID:' }}</span>
+                </span>
                 <div class="flex items-center gap-2">
                   <a
                     href="https://t.me/userinfobot"
@@ -2489,15 +2490,15 @@ onUnmounted(() => {
               href="https://t.me/elms_verification_bot"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center justify-between p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-200/80 dark:border-sky-800/70 text-xs transition-all cursor-pointer group shadow-2xs"
+              class="flex items-center justify-between h-11 px-3 rounded-full bg-sky-50/90 dark:bg-sky-950/40 hover:bg-sky-100/90 dark:hover:bg-sky-900/50 border border-sky-200/90 dark:border-sky-800/70 backdrop-blur-md text-xs transition-all duration-150 cursor-pointer group shadow-2xs"
             >
-              <div class="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-semibold min-w-0">
-                <div class="w-6 h-6 rounded-lg bg-sky-500 group-hover:bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs transition-colors">
+              <div class="flex items-center gap-2.5 text-sky-700 dark:text-sky-300 font-semibold min-w-0">
+                <div class="w-6 h-6 rounded-full bg-sky-500 group-hover:bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs transition-colors">
                   <i class="pi pi-telegram text-xs"></i>
                 </div>
                 <span class="truncate">{{ currentLang === 'km' ? 'បើក Bot ក្នុង Telegram (@elms_verification_bot)' : 'Open Telegram Bot' }}</span>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white shrink-0 shadow-2xs flex items-center gap-1 group-hover:bg-sky-600 transition-colors">
+              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500 text-white shrink-0 shadow-2xs flex items-center gap-1 group-hover:bg-sky-600 transition-colors">
                 <span>{{ currentLang === 'km' ? 'ចុច Start' : 'Start Bot' }}</span>
                 <i class="pi pi-external-link text-[8px]"></i>
               </span>
