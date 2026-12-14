@@ -3,7 +3,8 @@ import { ref, onMounted, onUnmounted } from 'vue'
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const campusBgUrl = '/images/spi-campus-live.jpg?v=3'
+const campusDayUrl = '/images/spi-campus-live.jpg?v=3'
+const campusNightUrl = '/images/spi-campus-night.jpg?v=1'
 
 let rafId: number | null = null
 let clockTimer: ReturnType<typeof setInterval> | null = null
@@ -356,12 +357,20 @@ onUnmounted(() => {
     <!-- Time-aware atmospheric sky base -->
     <div class="aab-base absolute inset-0 pointer-events-none" />
 
-    <!-- Representative Campus Silhouette Layer (Saint Paul Institute) -->
+    <!-- Representative Campus Backdrop (Dynamic Day/Night Cross-Fade) -->
     <div class="aab-campus-wrap absolute inset-0 pointer-events-none overflow-hidden">
       <img
-        :src="campusBgUrl"
+        :src="campusDayUrl"
         alt=""
-        class="aab-campus-img w-full h-full object-cover object-bottom"
+        class="aab-campus-img aab-campus-day absolute inset-0 w-full h-full object-cover object-bottom"
+        loading="eager"
+        decoding="async"
+        draggable="false"
+      />
+      <img
+        :src="campusNightUrl"
+        alt=""
+        class="aab-campus-img aab-campus-night absolute inset-0 w-full h-full object-cover object-bottom"
         loading="eager"
         decoding="async"
         draggable="false"
@@ -443,38 +452,42 @@ onUnmounted(() => {
     linear-gradient(180deg, #0f1824 0%, #0b111a 58%, #080d14 100%);
 }
 
-/* ── Campus Photo Backdrop Layer (100% Native Razor-Sharp Clarity) ── */
+/* ── Campus Photo Backdrop Layer (100% Native Razor-Sharp Day & Night) ── */
 .aab-campus-wrap {
   z-index: 1;
 }
 
 .aab-campus-img {
-  opacity: 1;
-  filter: none;
   image-rendering: -webkit-optimize-contrast;
+  transition: opacity 0.55s ease;
 }
 
-/* Clean lightweight tint only — zero blur, zero scale resampling, 100% sharp edges */
+/* Light Mode: Bright sunlit campus with walking students (1:1 sharp) */
+.aab-campus-day {
+  opacity: 1;
+}
+.aab-campus-night {
+  opacity: 0;
+}
+
+/* Dark Mode: Crisp twilight/night campus with warm glowing windows (1:1 sharp, zero murky overlay) */
+.aab-dark .aab-campus-day {
+  opacity: 0;
+}
+.aab-dark .aab-campus-night {
+  opacity: 1;
+}
+
+/* Light Mode: subtle center halo for text legibility. Dark Mode: crystal-clear night sky, no extra darkness */
 .aab-campus-veil {
   background:
     radial-gradient(ellipse 26% 52% at 50% 48%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.16) 55%, rgba(255, 255, 255, 0) 100%);
-  transition: background 0.5s ease;
+  transition: background 0.55s ease;
 }
 
 .aab-dark .aab-campus-veil {
   background:
-    radial-gradient(ellipse 28% 58% at 50% 50%, rgba(8, 13, 22, 0.68) 0%, rgba(8, 13, 22, 0.34) 56%, rgba(8, 13, 22, 0.18) 100%);
-}
-
-.aab-dark.aab-phase-day .aab-campus-veil,
-.aab-dark.aab-phase-morning .aab-campus-veil {
-  background:
-    radial-gradient(ellipse 28% 58% at 50% 50%, rgba(10, 16, 26, 0.64) 0%, rgba(10, 16, 26, 0.30) 56%, rgba(10, 16, 26, 0.12) 100%);
-}
-
-.aab-dark.aab-phase-night .aab-campus-veil {
-  background:
-    radial-gradient(ellipse 28% 58% at 50% 50%, rgba(7, 11, 20, 0.74) 0%, rgba(7, 11, 20, 0.42) 56%, rgba(7, 11, 20, 0.30) 100%);
+    radial-gradient(ellipse 52% 48% at 50% 34%, rgba(14, 165, 233, 0.08) 0%, transparent 72%);
 }
 
 .aab-vignette {
