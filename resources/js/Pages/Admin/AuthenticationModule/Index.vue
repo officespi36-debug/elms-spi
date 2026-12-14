@@ -18,6 +18,19 @@ const props = defineProps<{
     failed_attempts_today: number
     banned_ips_count: number
     security_score: number
+    locked_accounts?: number
+    rules_enforced?: number
+    total_rules?: number
+    password_pct?: number
+    admin_2fa?: boolean
+    token_expiry_mins?: number
+    revoke_on_logout?: boolean
+  }
+  analytics?: {
+    trends?: Record<'daily' | 'weekly' | 'monthly', { labels: string[]; success: number[]; blocked: number[] }>
+    vectors?: { brute: number; unknown: number; password: number; locked: number }
+    vector_total?: number
+    decoy_hits?: number
   }
   recentFailedLogs?: Array<{
     id: number
@@ -29,6 +42,7 @@ const props = defineProps<{
     status?: string
     location?: string
     created_at?: string
+    ip_failed_count?: number
   }>
   lockedAccounts?: Array<{
     id: number
@@ -41,37 +55,45 @@ const props = defineProps<{
   }>
 }>()
 
+// Every value comes from AuthLogController::index(); missing values show as 0.
 const stats = computed(() => ({
-  total_roles: props.overview?.total_roles ?? 3,
-  total_permissions: props.overview?.total_permissions ?? 15,
-  active_sessions_now: props.overview?.active_sessions_now ?? 6,
-  login_history_today: props.overview?.login_history_today ?? 225,
-  failed_attempts_today: props.overview?.failed_attempts_today ?? 65,
+  total_roles: props.overview?.total_roles ?? 0,
+  total_permissions: props.overview?.total_permissions ?? 0,
+  active_sessions_now: props.overview?.active_sessions_now ?? 0,
+  login_history_today: props.overview?.login_history_today ?? 0,
+  failed_attempts_today: props.overview?.failed_attempts_today ?? 0,
   banned_ips_count: props.overview?.banned_ips_count ?? 0,
-  security_score: props.overview?.security_score ?? 88
+  security_score: props.overview?.security_score ?? 0,
+  locked_accounts: props.overview?.locked_accounts ?? props.summaryStats?.locked_accounts_count ?? 0,
+  rules_enforced: props.overview?.rules_enforced ?? 0,
+  total_rules: props.overview?.total_rules ?? 0,
+  password_pct: props.overview?.password_pct ?? 0,
+  admin_2fa: props.overview?.admin_2fa ?? false,
+  token_expiry_mins: props.overview?.token_expiry_mins ?? 0,
+  revoke_on_logout: props.overview?.revoke_on_logout ?? false,
+  decoy_hits: props.analytics?.decoy_hits ?? 0,
 }))
 
-// Fallback sample incidents if none from backend
-const sampleIncidents = [
-  { id: 1, email: 'admin@spilms.tech', ip_address: '185.220.101.45', device: 'Linux Tor Exit', location: 'Frankfurt, DE', reason: 'Brute-force (5 failed)', time: '04:20 PM' },
-  { id: 2, email: 'teacher@gmail.com', ip_address: '36.37.147.74', device: 'Unknown Client', location: 'Phnom Penh, KH', reason: 'Failed Auth Attempt', time: '04:20 PM' },
-  { id: 3, email: 'sokha_spi', ip_address: '127.0.0.1', device: 'Desktop / Chrome', location: 'Localhost', reason: 'Failed Auth Attempt', time: '05:27 PM' },
-  { id: 4, email: 'kosalsensok065@gmail.com', ip_address: '127.0.0.1', device: 'Desktop / Chrome', location: 'Localhost', reason: 'Failed Auth Attempt', time: '08:06 AM' },
-  { id: 5, email: 'guest_scan@domain.com', ip_address: '45.154.255.89', device: 'Python-requests/2.28', location: 'Amsterdam, NL', reason: 'Decoy /login scan', time: '09:14 AM' }
-]
+const postureLabel = computed(() => {
+  const s = stats.value.security_score
+  if (s >= 85) return i18n.t('ល្អបំផុត', 'Optimal')
+  if (s >= 60) return i18n.t('មធ្យម', 'Fair')
+  return i18n.t('ខ្សោយ', 'Weak')
+})
+
+// Alerts shown in "Critical Alerts": only the ones that currently apply.
+const alertCount = computed(() => (stats.value.locked_accounts > 0 ? 1 : 0) + (stats.value.decoy_hits > 0 ? 1 : 0))
 
 const rawIncidents = computed(() =>
-  (props.recentFailedLogs && props.recentFailedLogs.length > 0)
-    ? props.recentFailedLogs.map(log => ({
-        id: log.id,
-        email: log.email || 'unknown@user',
-        ip_address: log.ip_address || '127.0.0.1',
-        device: log.device || log.browser || 'Unknown Client',
-        location: log.location || 'Unknown Geo',
-        reason: 'Failed Auth Attempt',
-        time: log.created_at ? new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '04:20 PM'
-      }))
-    : sampleIncidents
+  (props.recentFailedLogs ?? []).map(log => ({
+    id: log.id,
+    email: log.email || 'unknown',
+    ip_address: log.ip_address || '',
+    device: log.device || log.browser || 'Unknown Client',
+    location: log.location || 'Unknown Geo',
+    reason: (log.ip_failed_count ?? 0) >= 5 ? `Brute-force (${log.ip_failed_count} failed)` : 'Failed Auth Attempt',
+    time: log.created_at ? new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'
+  }))
 )
 
 // Filter & Search Controls
@@ -91,6 +113,7 @@ function isInternalIp(ip: string): boolean {
   return clean === '127.0.0.1' || clean === '::1' || clean === 'localhost' || clean === '0.0.0.0'
 }
 
+// Location comes from the log row only; no guessing a city from the IP prefix.
 function getIpGeo(ip: string, loc?: string): { flag: string; label: string } {
   if (isInternalIp(ip)) return { flag: '🌐', label: 'Localhost (Loopback)' }
   if (loc && loc !== 'Unknown Geo' && loc !== 'Unknown') {
@@ -100,19 +123,7 @@ function getIpGeo(ip: string, loc?: string): { flag: string; label: string } {
     if (loc.includes('US') || loc.toLowerCase().includes('united states')) return { flag: '🇺🇸', label: loc }
     return { flag: '📍', label: loc }
   }
-  if (ip.startsWith('36.') || ip.startsWith('119.') || ip.startsWith('118.') || ip.startsWith('203.')) {
-    return { flag: '🇰🇭', label: 'Phnom Penh, KH' }
-  }
-  if (ip.startsWith('185.') || ip.startsWith('194.')) {
-    return { flag: '🇩🇪', label: 'Frankfurt, DE' }
-  }
-  if (ip.startsWith('45.')) {
-    return { flag: '🇳🇱', label: 'Amsterdam, NL' }
-  }
-  if (ip.startsWith('104.') || ip.startsWith('192.') || ip.startsWith('172.')) {
-    return { flag: '🇺🇸', label: 'Ashburn, US' }
-  }
-  return { flag: '🌐', label: 'International IP' }
+  return { flag: '🌐', label: i18n.t('ទីតាំងមិនស្គាល់', 'Unknown location') }
 }
 
 const filteredIncidents = computed(() => {
@@ -148,53 +159,29 @@ const selectAll = computed({
   }
 })
 
-// ── ROW 2: Authentication & Threat Trends Dual Area Chart ──
-const currentChartCategories = computed(() => {
-  if (chartTimeframe.value === 'daily') {
-    return ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00']
-  }
-  if (chartTimeframe.value === 'weekly') {
-    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-  }
-  return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul']
-})
+// ── ROW 2: Authentication & Threat Trends Dual Area Chart (from auth_logs) ──
+// daily = today in 4-hour blocks, weekly = last 7 days, monthly = last 6 months.
+// "Blocked" = failed + locked-account attempts the login guard rejected.
+const currentTrend = computed(() =>
+  props.analytics?.trends?.[chartTimeframe.value] ?? { labels: [], success: [], blocked: [] }
+)
 
-const authChartSeries = computed(() => {
-  if (chartTimeframe.value === 'daily') {
-    return [
-      {
-        name: i18n.t('ការចូលប្រព័ន្ធជោគជ័យ (Successful Logins)', 'Successful Logins'),
-        data: [120, 85, 340, 520, 480, 260, 110]
-      },
-      {
-        name: i18n.t('ការទប់ស្កាត់ការគំរាមកំហែង (Mitigated Threats)', 'Mitigated Threats'),
-        data: [15, 28, 12, 45, 65, 30, 18]
-      }
-    ]
+const currentChartCategories = computed(() => currentTrend.value.labels)
+
+const hasTrendData = computed(() =>
+  [...currentTrend.value.success, ...currentTrend.value.blocked].some(v => v > 0)
+)
+
+const authChartSeries = computed(() => [
+  {
+    name: i18n.t('ការចូលប្រព័ន្ធជោគជ័យ (Successful Logins)', 'Successful Logins'),
+    data: currentTrend.value.success
+  },
+  {
+    name: i18n.t('ការទប់ស្កាត់ការគំរាមកំហែង (Mitigated Threats)', 'Mitigated Threats'),
+    data: currentTrend.value.blocked
   }
-  if (chartTimeframe.value === 'weekly') {
-    return [
-      {
-        name: i18n.t('ការចូលប្រព័ន្ធជោគជ័យ (Successful Logins)', 'Successful Logins'),
-        data: [1150, 1340, 1580, 1720, 1640, 890, 780]
-      },
-      {
-        name: i18n.t('ការទប់ស្កាត់ការគំរាមកំហែង (Mitigated Threats)', 'Mitigated Threats'),
-        data: [110, 145, 95, 180, 220, 85, 65]
-      }
-    ]
-  }
-  return [
-    {
-      name: i18n.t('ការចូលប្រព័ន្ធជោគជ័យ (Successful Logins)', 'Successful Logins'),
-      data: [3200, 4500, 5200, 6800, 7200, 8600, 9400]
-    },
-    {
-      name: i18n.t('ការទប់ស្កាត់ការគំរាមកំហែង (Mitigated Threats)', 'Mitigated Threats'),
-      data: [450, 620, 580, 790, 650, 820, 740]
-    }
-  ]
-})
+])
 
 const authChartOptions = computed<any>(() => ({
   chart: {
@@ -241,16 +228,22 @@ const authChartOptions = computed<any>(() => ({
   tooltip: { theme: isDark.value ? 'dark' : 'light' }
 }))
 
-// ── ROW 2: Threat Vectors & Origin Distribution Donut Chart ──
-const threatVectors = [
-  { id: 1, name: 'Brute-force (5+)', display_name: 'Brute-force (5+)', code: 'BRUTE', count: 35, pct: 35, color: '#f59e0b' },
-  { id: 2, name: 'Credential Stuffing', display_name: 'Credential Stuffing', code: 'STUFF', count: 25, pct: 25, color: '#2563eb' },
-  { id: 3, name: 'Honeypot Decoy Traps', display_name: 'Honeypot Decoy Traps', code: 'DECOY', count: 20, pct: 20, color: '#10b981' },
-  { id: 4, name: 'Suspicious Geo IP', display_name: 'Suspicious Geo IP', code: 'GEO', count: 12, pct: 12, color: '#8b5cf6' },
-  { id: 5, name: 'Token Replay / Expired', display_name: 'Token Replay / Expired', code: 'REPLAY', count: 8, pct: 8, color: '#ef4444' },
-]
+// ── ROW 2: Threat Vectors Donut (failed/locked attempts, last 30 days) ──
+const threatVectors = computed(() => {
+  const v = props.analytics?.vectors ?? { brute: 0, unknown: 0, password: 0, locked: 0 }
+  const total = props.analytics?.vector_total ?? (v.brute + v.unknown + v.password + v.locked)
+  const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0)
+  return [
+    { id: 1, display_name: i18n.t('Brute-force (5+/IP)', 'Brute-force (5+/IP)'), count: v.brute, pct: pct(v.brute), color: '#f59e0b' },
+    { id: 2, display_name: i18n.t('គណនីមិនស្គាល់', 'Unknown account'), count: v.unknown, pct: pct(v.unknown), color: '#2563eb' },
+    { id: 3, display_name: i18n.t('ពាក្យសម្ងាត់ខុស', 'Wrong password'), count: v.password, pct: pct(v.password), color: '#8b5cf6' },
+    { id: 4, display_name: i18n.t('គណនីជាប់សោ', 'Locked account'), count: v.locked, pct: pct(v.locked), color: '#ef4444' },
+  ]
+})
 
-const threatDonutSeries = computed(() => threatVectors.map(v => v.pct))
+const vectorTotal = computed(() => threatVectors.value.reduce((sum, v) => sum + v.count, 0))
+
+const threatDonutSeries = computed(() => threatVectors.value.map(v => v.count))
 
 const threatDonutOptions = computed<any>(() => ({
   chart: {
@@ -258,8 +251,8 @@ const threatDonutOptions = computed<any>(() => ({
     background: 'transparent',
     animations: { enabled: true, dynamicAnimation: { enabled: false } },
   },
-  labels: threatVectors.map(v => v.display_name),
-  colors: threatVectors.map(v => v.color),
+  labels: threatVectors.value.map(v => v.display_name),
+  colors: threatVectors.value.map(v => v.color),
   legend: { show: false },
   stroke: { colors: [isDark.value ? '#0f172a' : '#ffffff'], width: 3 },
   dataLabels: { enabled: false },
@@ -377,7 +370,13 @@ function handleConfirmUnlockAll() {
             </div>
 
             <!-- ApexCharts Area -->
-            <div class="h-64 w-full">
+            <div class="h-64 w-full relative">
+              <div
+                v-if="!hasTrendData"
+                class="absolute inset-0 z-10 flex items-center justify-center text-xs font-medium text-slate-400 dark:text-slate-500 pointer-events-none"
+              >
+                {{ i18n.t('មិនទាន់មានការចូលប្រព័ន្ធក្នុងរយៈពេលនេះទេ', 'No sign-in activity in this period yet') }}
+              </div>
               <VueApexCharts
                 :key="'auth-chart-' + chartTimeframe"
                 type="area"
@@ -396,12 +395,18 @@ function handleConfirmUnlockAll() {
               <h3 class="font-bold text-sm text-slate-900 dark:text-white">
                 {{ i18n.t('ការបែងចែកប្រភពគំរាមកំហែង និងវ៉ិចទ័រ', 'Threat Vectors & Attack Origins') }}
               </h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">{{ i18n.t('ការប៉ុនប៉ងបរាជ័យ ៣០ ថ្ងៃចុងក្រោយ', 'Failed attempts, last 30 days') }} · {{ vectorTotal.toLocaleString() }}</p>
             </div>
 
             <div class="flex items-center justify-between gap-3 mt-2">
               <!-- Center Donut Chart with Shield Icon -->
               <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                <div
+                  v-if="vectorTotal === 0"
+                  class="w-[118px] h-[118px] rounded-full border-[14px] border-slate-100 dark:border-slate-800"
+                ></div>
                 <VueApexCharts
+                  v-else
                   type="donut"
                   width="145"
                   height="145"
@@ -419,25 +424,23 @@ function handleConfirmUnlockAll() {
               <!-- Vertical Right Legend -->
               <div class="space-y-1.5 flex-1 min-w-0 text-xs">
                 <div
-                  v-for="(item, idx) in threatVectors"
+                  v-for="item in threatVectors"
                   :key="item.id"
                   class="flex items-center justify-between p-1 -mx-1 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition-colors group"
                 >
                   <div class="flex items-center gap-2 min-w-0">
                     <span
                       class="w-2.5 h-2.5 rounded-full shrink-0"
-                      :class="[
-                        idx === 0 ? 'bg-amber-500' :
-                        idx === 1 ? 'bg-blue-600' :
-                        idx === 2 ? 'bg-emerald-500' :
-                        idx === 3 ? 'bg-purple-500' : 'bg-rose-500'
-                      ]"
+                      :style="{ backgroundColor: item.color }"
                     ></span>
                     <div class="min-w-0">
-                      <p class="font-bold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 leading-tight whitespace-nowrap text-xs">
+                      <p
+                        class="font-bold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 leading-tight truncate text-xs"
+                        :title="item.display_name"
+                      >
                         {{ item.display_name }}
                       </p>
-                      <p class="text-[10px] text-slate-400 font-medium leading-none mt-0.5">{{ item.count }} incidents</p>
+                      <p class="text-[10px] text-slate-400 font-medium leading-none mt-0.5">{{ item.count.toLocaleString() }} {{ i18n.t('ករណី', 'incidents') }}</p>
                     </div>
                   </div>
                   <span class="font-black text-slate-900 dark:text-white shrink-0 ml-2 text-xs">{{ item.pct }}%</span>
@@ -468,8 +471,8 @@ function handleConfirmUnlockAll() {
                   <span class="font-bold text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Password Policy</span>
                 </div>
                 <div class="text-right">
-                  <span class="font-bold text-slate-900 dark:text-white">Enforced</span>
-                  <span class="ml-2 text-slate-400 font-semibold">100%</span>
+                  <span class="font-bold text-slate-900 dark:text-white">{{ stats.password_pct === 100 ? i18n.t('អនុវត្តពេញលេញ', 'Enforced') : i18n.t('អនុវត្តមួយផ្នែក', 'Partial') }}</span>
+                  <span class="ml-2 text-slate-400 font-semibold">{{ stats.password_pct }}%</span>
                 </div>
               </Link>
 
@@ -482,11 +485,10 @@ function handleConfirmUnlockAll() {
                       <polyline points="12 6 12 12 16 14" />
                     </svg>
                   </div>
-                  <span class="font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400">15m JWT Expiry</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400">{{ stats.token_expiry_mins }}m JWT Expiry</span>
                 </div>
                 <div class="text-right">
-                  <span class="font-bold text-slate-900 dark:text-white">Active</span>
-                  <span class="ml-2 text-slate-400 font-semibold">100%</span>
+                  <span class="font-bold text-slate-900 dark:text-white">{{ stats.revoke_on_logout ? i18n.t('ដក Token ពេល Logout', 'Revoked on logout') : i18n.t('មិនដក Token', 'Not revoked') }}</span>
                 </div>
               </Link>
 
@@ -504,8 +506,7 @@ function handleConfirmUnlockAll() {
                   <span class="font-bold text-slate-800 dark:text-slate-200 group-hover:text-amber-600 dark:group-hover:text-amber-400">Admin 2FA</span>
                 </div>
                 <div class="text-right">
-                  <span class="font-bold text-slate-900 dark:text-white">Audit Req</span>
-                  <span class="ml-2 text-slate-400 font-semibold">88%</span>
+                  <span class="font-bold" :class="stats.admin_2fa ? 'text-slate-900 dark:text-white' : 'text-amber-600 dark:text-amber-400'">{{ stats.admin_2fa ? i18n.t('តម្រូវ', 'Required') : i18n.t('មិនតម្រូវ', 'Not required') }}</span>
                 </div>
               </Link>
 
@@ -522,7 +523,7 @@ function handleConfirmUnlockAll() {
                 </div>
                 <div class="text-right">
                   <span class="font-bold text-slate-900 dark:text-white">Armed</span>
-                  <span class="ml-2 text-slate-400 font-semibold">100%</span>
+                  <span class="ml-2 text-slate-400 font-semibold">{{ stats.decoy_hits.toLocaleString() }} {{ i18n.t('ដង', 'hits') }}</span>
                 </div>
               </Link>
             </div>
@@ -531,7 +532,10 @@ function handleConfirmUnlockAll() {
           <!-- Total Posture bottom border -->
           <Link href="/admin/auth/policies" class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs mt-3 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer group">
             <span class="font-bold text-slate-700 dark:text-slate-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">{{ i18n.t('ពិន្ទុសវនកម្មសុវត្ថិភាពសរុប', 'Overall Posture Score') }}</span>
-            <span class="font-black text-emerald-600 dark:text-emerald-400 text-sm">88% Optimal</span>
+            <span
+              class="font-black text-sm"
+              :class="stats.security_score >= 85 ? 'text-emerald-600 dark:text-emerald-400' : stats.security_score >= 60 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'"
+            >{{ stats.security_score }}% {{ postureLabel }}</span>
           </Link>
         </div>
 
@@ -682,7 +686,7 @@ function handleConfirmUnlockAll() {
                     <p class="text-[10px] text-slate-400">Superadmin, Instructors, Students</p>
                   </div>
                 </div>
-                <span class="font-bold text-slate-900 dark:text-white">{{ stats.total_roles || 3 }} Roles</span>
+                <span class="font-bold text-slate-900 dark:text-white">{{ stats.total_roles }} Roles</span>
               </Link>
 
               <!-- Item 2: Security Policies -->
@@ -698,7 +702,7 @@ function handleConfirmUnlockAll() {
                     <p class="text-[10px] text-slate-400">Password, JWT, Rate Limit, Pinning</p>
                   </div>
                 </div>
-                <span class="font-bold text-slate-900 dark:text-white">6 Active</span>
+                <span class="font-bold text-slate-900 dark:text-white">{{ stats.rules_enforced }}/{{ stats.total_rules }} {{ i18n.t('សកម្ម', 'Active') }}</span>
               </Link>
 
               <!-- Item 3: Blacklisted IPs -->
@@ -715,7 +719,7 @@ function handleConfirmUnlockAll() {
                     <p class="text-[10px] text-slate-400">Active automated threat IP drop</p>
                   </div>
                 </div>
-                <span class="font-bold text-slate-900 dark:text-white">Active Guard</span>
+                <span class="font-bold text-slate-900 dark:text-white">{{ stats.banned_ips_count.toLocaleString() }} IPs</span>
               </Link>
 
               <!-- Item 4: Decoy Endpoints -->
@@ -728,7 +732,7 @@ function handleConfirmUnlockAll() {
                   </div>
                   <div>
                     <h4 class="font-bold text-slate-800 dark:text-slate-100 group-hover:text-purple-600 dark:group-hover:text-purple-400">Decoy Honeypots</h4>
-                    <p class="text-[10px] text-slate-400">/admin/login.php, /.env sensors</p>
+                    <p class="text-[10px] text-slate-400">/admin-login-portal, /security/honeypot</p>
                   </div>
                 </div>
                 <span class="font-bold text-slate-900 dark:text-white">3 Traps</span>
@@ -754,20 +758,32 @@ function handleConfirmUnlockAll() {
                   {{ i18n.t('ការជូនដំណឹងបន្ទាន់', 'Critical Alerts') }}
                 </h3>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
-                4 Items
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                :class="alertCount > 0 ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'"
+              >
+                {{ alertCount }} Items
               </span>
             </div>
 
             <div class="space-y-3 mt-2">
-              <!-- Alert Card 1: 14 Locked Accounts -->
-              <div class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/70 dark:border-rose-900/40 flex items-center justify-between gap-3">
+              <!-- All clear -->
+              <div
+                v-if="alertCount === 0"
+                class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/40 text-xs"
+              >
+                <h4 class="font-bold text-slate-900 dark:text-white leading-tight">{{ i18n.t('គ្មានការជូនដំណឹងបន្ទាន់', 'No critical alerts') }}</h4>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ i18n.t('គ្មានគណនីជាប់សោ ឬការចូល Honeypot', 'No locked accounts or honeypot hits') }}</p>
+              </div>
+
+              <!-- Alert Card 1: Locked Accounts -->
+              <div v-if="stats.locked_accounts > 0" class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/70 dark:border-rose-900/40 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <h4 class="font-bold text-xs text-slate-900 dark:text-white leading-tight">
-                    14 Locked Accounts
+                    {{ stats.locked_accounts.toLocaleString() }} Locked Accounts
                   </h4>
                   <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Exceeded password threshold
+                    {{ i18n.t('ជាប់សោ ឬត្រូវបានព្យួរ', 'Locked or suspended') }}
                   </p>
                 </div>
                 <button
@@ -779,11 +795,11 @@ function handleConfirmUnlockAll() {
                 </button>
               </div>
 
-              <!-- Alert Card 2: 3 Decoy Scans -->
-              <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-900/40 flex items-center justify-between gap-3">
+              <!-- Alert Card 2: Decoy trap hits (forensics log) -->
+              <div v-if="stats.decoy_hits > 0" class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-900/40 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <h4 class="font-bold text-xs text-slate-900 dark:text-white leading-tight">
-                    3 Decoy Trap Hits
+                    {{ stats.decoy_hits.toLocaleString() }} Decoy Trap Hits
                   </h4>
                   <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Automated intruder scans isolated

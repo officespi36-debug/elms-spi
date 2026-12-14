@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { recordQuestionView, toggleHelpful } from '@/Services/discussionApi'
 
 interface FaqItem {
   id: number
@@ -12,6 +13,7 @@ interface FaqItem {
   chapter?: string | null
   answered_by?: string | null
   helpful_votes: number
+  is_helpful?: boolean
   views: number
   asked_by?: string | null
   updated_at?: string | null
@@ -32,7 +34,10 @@ const props = defineProps<{
 const searchQuery = ref(props.filters?.search ?? '')
 const courseFilter = ref(props.filters?.course ?? 'all')
 const openIds = ref<Record<number, boolean>>({})
-const helpfulMap = ref<Record<number, boolean>>({})
+const voting = ref<Record<number, boolean>>({})
+const voteError = ref('')
+// Questions already reported as viewed while this page is open.
+const viewed = new Set<number>()
 
 const faqList = computed<FaqItem[]>(() => props.faqs ?? [])
 
@@ -58,26 +63,41 @@ const applyFilters = () => {
   )
 }
 
+const patchFaq = (id: number, patch: Partial<FaqItem>) => {
+  router.replaceProp('faqs', (old: unknown) =>
+    ((old as FaqItem[] | undefined) ?? []).map((f) => (f.id === id ? { ...f, ...patch } : f)),
+  )
+}
+
 const toggleFaq = (faq: FaqItem) => {
   openIds.value[faq.id] = !openIds.value[faq.id]
+
+  // Opening an answer counts as one view per student (stored in the database).
+  if (openIds.value[faq.id] && !viewed.has(faq.id)) {
+    viewed.add(faq.id)
+    recordQuestionView(faq.id)
+      .then((res) => {
+        if (res.views !== faq.views) patchFaq(faq.id, { views: res.views })
+      })
+      .catch(() => viewed.delete(faq.id))
+  }
 }
 
 const isOpen = (faq: FaqItem) => !!openIds.value[faq.id]
 
-const markHelpful = (faq: FaqItem) => {
-  router.post(
-    `/student/discussions/questions/${faq.id}/helpful`,
-    {},
-    {
-      preserveScroll: true,
-      preserveState: true,
-      onSuccess: () => {
-        const nowVoted = !helpfulMap.value[faq.id]
-        helpfulMap.value[faq.id] = nowVoted
-        faq.helpful_votes += nowVoted ? 1 : -1
-      },
-    },
-  )
+const markHelpful = async (faq: FaqItem) => {
+  if (voting.value[faq.id]) return
+  voting.value[faq.id] = true
+  voteError.value = ''
+  try {
+    const res = await toggleHelpful(faq.id)
+    patchFaq(faq.id, { is_helpful: res.helpful, helpful_votes: res.helpful_votes })
+  } catch {
+    voteError.value = 'Could not save your vote. Please try again.'
+    setTimeout(() => { voteError.value = '' }, 4000)
+  } finally {
+    voting.value[faq.id] = false
+  }
 }
 </script>
 
@@ -140,6 +160,10 @@ const markHelpful = (faq: FaqItem) => {
         </div>
       </div>
 
+      <p v-if="voteError" role="alert" class="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold">
+        {{ voteError }}
+      </p>
+
       <!-- Empty state -->
       <div v-if="filteredFaqs.length === 0" class="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-10 shadow-xl text-center space-y-3">
         <p class="text-3xl">📚</p>
@@ -179,9 +203,12 @@ const markHelpful = (faq: FaqItem) => {
               <div class="flex items-center gap-2">
                 <button
                   @click="markHelpful(faq)"
-                  :class="[helpfulMap[faq.id] ? 'bg-emerald-600 text-white' : 'bg-emerald-600/20 text-emerald-300', 'px-3 py-1.5 rounded-xl font-bold border border-emerald-500/30']"
+                  :disabled="voting[faq.id]"
+                  :aria-pressed="!!faq.is_helpful"
+                  :title="faq.is_helpful ? 'You marked this answer helpful. Click to undo.' : 'Mark this answer helpful'"
+                  :class="[faq.is_helpful ? 'bg-emerald-600 text-white' : 'bg-emerald-600/20 text-emerald-300', voting[faq.id] ? 'opacity-60 cursor-wait' : '', 'px-3 py-1.5 rounded-xl font-bold border border-emerald-500/30 transition-colors']"
                 >
-                  👍 Helpful ({{ faq.helpful_votes }})
+                  {{ faq.is_helpful ? '✓' : '👍' }} Helpful ({{ faq.helpful_votes }})
                 </button>
                 <a
                   v-if="faq.code"

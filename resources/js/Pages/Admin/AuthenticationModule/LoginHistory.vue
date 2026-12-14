@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   blockedIps?: string[]
   suspiciousList?: Array<any>
   summaryStats?: any
+  historyCounts?: { total: number; success: number; failed_today: number }
   initialFilter?: string
 }>(), {
   logs: () => [],
@@ -57,28 +58,30 @@ onMounted(() => {
   }
 })
 
-const totalLoginsCount = computed(() => {
-  return props.logs?.length || 225
-})
+// Cards: real totals from the database (historyCounts).
+// Filter chips: counts inside the loaded list (latest 150 entries), so a
+// chip's number matches the rows it shows.
+const loadedCount = (status?: string) =>
+  (props.logs ?? []).filter(l => !status || l.status === status).length
 
-const statsSuccessful = computed(() => {
-  if (props.logs && props.logs.length > 0) {
-    return props.logs.filter(l => l.status === 'success').length
+const totalLoginsCount = computed(() => props.historyCounts?.total ?? loadedCount())
+const statsSuccessful = computed(() => props.historyCounts?.success ?? loadedCount('success'))
+const statsFailed = computed(() => props.historyCounts?.failed_today ?? props.summaryStats?.failed_logins_today ?? 0)
+const statsLocked = computed(() => props.lockedUsers?.length ?? props.summaryStats?.locked_accounts_count ?? 0)
+
+const chipAll = computed(() => loadedCount())
+const chipSuccess = computed(() => loadedCount('success'))
+const chipFailed = computed(() => loadedCount('failed'))
+
+// Why an account is in the locked list (no invented attempt counts).
+const lockReason = (user: { login_attempts?: number; locked_until?: string | null; status?: string }) => {
+  if (user.locked_until && dayjs(user.locked_until).isAfter(dayjs())) {
+    return `Locked until ${dayjs(user.locked_until).format('MMM D, h:mm A')}`
   }
-  return 160
-})
-
-const statsFailed = computed(() => {
-  if (props.logs && props.logs.length > 0) {
-    const fromLogs = props.logs.filter(l => l.status === 'failed').length
-    return Math.max(fromLogs, props.summaryStats?.failed_logins_today || 65)
-  }
-  return props.summaryStats?.failed_logins_today || 65
-})
-
-const statsLocked = computed(() => {
-  return props.lockedUsers?.length || props.summaryStats?.locked_accounts_count || 14
-})
+  if ((user.login_attempts ?? 0) > 0) return `${user.login_attempts} Failed`
+  if (user.status === 'suspended') return 'Suspended'
+  return 'Locked'
+}
 
 const filteredLogs = computed(() => {
   return (props.logs || []).filter(log => {
@@ -258,7 +261,7 @@ const clearLogs = () => {
           </div>
         </div>
 
-        <!-- Card 3: Failed Attempts (Consistent: 65) -->
+        <!-- Card 3: Failed Attempts Today -->
         <div
           @click="statusFilter = 'failed'"
           class="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-[#1E2638] rounded-2xl p-4.5 shadow-xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] hover:border-rose-500/40 transition-all flex items-center justify-between cursor-pointer group"
@@ -276,7 +279,7 @@ const clearLogs = () => {
           </div>
         </div>
 
-        <!-- Card 4: Locked Accounts (Consistent: 14) -->
+        <!-- Card 4: Locked Accounts -->
         <div
           @click="statusFilter = 'failed'"
           class="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-[#1E2638] rounded-2xl p-4.5 shadow-xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] hover:border-amber-500/40 transition-all flex items-center justify-between cursor-pointer group"
@@ -312,7 +315,7 @@ const clearLogs = () => {
           >
             <span>📋 All Logins</span>
             <span class="text-[10px] font-mono px-1.5 py-0.2 bg-slate-200 dark:bg-slate-700 rounded-md font-bold">
-              {{ totalLoginsCount }}
+              {{ chipAll }}
             </span>
           </button>
 
@@ -332,7 +335,7 @@ const clearLogs = () => {
               class="text-[10px] font-mono px-1.5 py-0.2 rounded-md font-bold"
               :class="statusFilter === 'success' ? 'bg-white/20 text-white' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'"
             >
-              {{ statsSuccessful }}
+              {{ chipSuccess }}
             </span>
           </button>
 
@@ -352,7 +355,7 @@ const clearLogs = () => {
               class="text-[10px] font-mono px-1.5 py-0.2 rounded-md font-bold"
               :class="statusFilter === 'failed' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'"
             >
-              {{ statsFailed }}
+              {{ chipFailed }}
             </span>
           </button>
         </div>
@@ -423,7 +426,7 @@ const clearLogs = () => {
           </button>
         </div>
 
-        <!-- Locked Accounts Grid (14 Accounts) -->
+        <!-- Locked Accounts Grid -->
         <div v-if="props.lockedUsers && props.lockedUsers.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <div
             v-for="user in props.lockedUsers"
@@ -443,7 +446,7 @@ const clearLogs = () => {
                 </p>
                 <div class="flex items-center gap-1.5 mt-0.5">
                   <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold">
-                    {{ user.login_attempts || 5 }} Failed
+                    {{ lockReason(user) }}
                   </span>
                   <span class="text-[10px] font-semibold text-slate-400 uppercase">
                     {{ user.role }}

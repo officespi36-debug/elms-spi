@@ -1,34 +1,63 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 
+interface AuthSummaryStats {
+  total_roles?: number
+  active_roles?: number
+  active_sessions_count?: number
+  active_session_users?: number
+  failed_logins_today?: number
+  failed_logins_yesterday?: number
+  failed_logins_total?: number
+  locked_accounts_count?: number
+  threat_level?: string
+  posture_score?: number
+  rules_enforced?: number
+  total_rules?: number
+  token_expiry_mins?: number
+}
+
 const props = defineProps<{
   activeTab: 'overview' | 'roles' | 'sessions' | 'history' | 'failed' | 'policies' | 'cyber-security' | 'audit'
-  summaryStats?: {
-    total_roles: number
-    active_sessions_count: number
-    failed_logins_today: number
-    locked_accounts_count: number
-    threat_level: string
-    posture_score?: number
-    rules_enforced?: number
-    total_rules?: number
-  }
+  summaryStats?: AuthSummaryStats
 }>()
 
 const isReviewModalOpen = ref(false)
 
-const stats = props.summaryStats || {
-  total_roles: 3,
-  active_sessions_count: 6,
-  failed_logins_today: 65,
-  locked_accounts_count: 14,
-  threat_level: 'Critical',
-  posture_score: 88,
-  rules_enforced: 10,
-  total_rules: 12
-}
+// Real counts from AuthLogController::getSummaryStats(). A missing value shows
+// as 0: never a made-up number. Computed, so the header refreshes after
+// actions such as "Unlock all".
+const stats = computed(() => {
+  const s = props.summaryStats ?? {}
+  return {
+    total_roles: s.total_roles ?? 0,
+    active_roles: s.active_roles ?? s.total_roles ?? 0,
+    active_sessions_count: s.active_sessions_count ?? 0,
+    active_session_users: s.active_session_users ?? 0,
+    failed_logins_today: s.failed_logins_today ?? 0,
+    failed_logins_yesterday: s.failed_logins_yesterday ?? 0,
+    failed_logins_total: s.failed_logins_total ?? s.failed_logins_today ?? 0,
+    locked_accounts_count: s.locked_accounts_count ?? 0,
+    threat_level: s.threat_level || 'Low',
+    posture_score: s.posture_score ?? 0,
+    rules_enforced: s.rules_enforced ?? 0,
+    total_rules: s.total_rules ?? 0,
+    token_expiry_mins: s.token_expiry_mins ?? 0,
+  }
+})
+
+const fmt = (n: number) => Number(n || 0).toLocaleString()
+const fill = (text: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce((out, [k, v]) => out.split(`{${k}}`).join(String(v)), text)
+
+const failedTrend = computed(() => {
+  const diff = stats.value.failed_logins_today - stats.value.failed_logins_yesterday
+  if (diff === 0) return i18n.t('ដូចម្សិលមិញ', 'Same as yesterday')
+  const sign = diff > 0 ? `▲ +${fmt(diff)}` : `▼ ${fmt(diff)}`
+  return `${sign} ${i18n.t('ធៀបនឹងម្សិលមិញ', 'vs yesterday')}`
+})
 
 const getThreatBadgeClass = (level: string) => {
   switch (level?.toLowerCase()) {
@@ -44,8 +73,8 @@ const getThreatBadgeClass = (level: string) => {
 }
 
 const getThreatExplanation = (level: string) => {
-  const failed = stats.failed_logins_today || 0
-  const locked = stats.locked_accounts_count || 0
+  const failed = stats.value.failed_logins_today
+  const locked = stats.value.locked_accounts_count
 
   switch (level?.toLowerCase()) {
     case 'critical':
@@ -105,7 +134,7 @@ const handleUnlockAll = () => {
             type="button"
             @click="isReviewModalOpen = true"
             class="px-3.5 py-1.5 rounded-md text-xs font-medium border flex items-center gap-2.5 transition-all cursor-pointer shadow-xs"
-            :class="(stats.failed_logins_today || 0) > 0 || (stats.locked_accounts_count || 0) > 0
+            :class="stats.failed_logins_today > 0 || stats.locked_accounts_count > 0
               ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FCA5A5] hover:bg-red-100 dark:bg-[rgba(239,68,68,0.12)] dark:text-[#EF4444] dark:border-[rgba(239,68,68,0.25)] dark:hover:bg-[rgba(239,68,68,0.2)]'
               : 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0] hover:bg-emerald-100 dark:bg-[rgba(16,185,129,0.12)] dark:text-[#10B981] dark:border-[rgba(16,185,129,0.25)] dark:hover:bg-[rgba(16,185,129,0.2)]'"
             :title="i18n.t('auth_click_to_review', 'Click to review security incidents & locked accounts')"
@@ -113,17 +142,17 @@ const handleUnlockAll = () => {
             <span class="relative flex h-2 w-2">
               <span
                 class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                :class="(stats.failed_logins_today || 0) > 0 ? 'bg-[#DC2626] dark:bg-[#EF4444]' : 'bg-[#059669] dark:bg-[#10B981]'"
+                :class="stats.failed_logins_today > 0 || stats.locked_accounts_count > 0 ? 'bg-[#DC2626] dark:bg-[#EF4444]' : 'bg-[#059669] dark:bg-[#10B981]'"
               ></span>
               <span
                 class="relative inline-flex rounded-full h-2 w-2"
-                :class="(stats.failed_logins_today || 0) > 0 ? 'bg-[#DC2626] dark:bg-[#EF4444]' : 'bg-[#059669] dark:bg-[#10B981]'"
+                :class="stats.failed_logins_today > 0 || stats.locked_accounts_count > 0 ? 'bg-[#DC2626] dark:bg-[#EF4444]' : 'bg-[#059669] dark:bg-[#10B981]'"
               ></span>
             </span>
-            <span class="font-semibold uppercase tracking-wider font-mono">{{ stats.threat_level || 'CRITICAL' }}</span>
+            <span class="font-semibold uppercase tracking-wider font-mono">{{ stats.threat_level }}</span>
             <span class="text-slate-300 dark:text-[#1E293B]">|</span>
             <span class="text-[11px] text-slate-600 dark:text-[#94A3B8]">
-              {{ (stats.failed_logins_today || 0) > 0 ? i18n.t('auth_review_required', 'Review Required') : 'Normal Guard' }}
+              {{ stats.failed_logins_today > 0 || stats.locked_accounts_count > 0 ? i18n.t('auth_review_required', 'Review Required') : i18n.t('ធម្មតា', 'Normal Guard') }}
             </span>
           </button>
         </div>
@@ -150,10 +179,10 @@ const handleUnlockAll = () => {
             </div>
           </div>
           <h4 class="text-2xl font-black tracking-tight text-white mt-1">
-            {{ Number(stats.total_roles || 3).toLocaleString() }}
+            {{ fmt(stats.total_roles) }}
           </h4>
           <p class="text-[11px] text-white/95 font-medium mt-0.5 flex items-center gap-1">
-            <span>▲ 100% RBAC Active</span>
+            <span>{{ fill(i18n.t('{a}/{b} តួនាទីសកម្ម', '{a}/{b} roles active'), { a: stats.active_roles, b: stats.total_roles }) }}</span>
           </p>
         </div>
         <div class="mt-2 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
@@ -183,10 +212,10 @@ const handleUnlockAll = () => {
             </div>
           </div>
           <h4 class="text-2xl font-black tracking-tight text-white mt-1">
-            {{ Number(stats.active_sessions_count || 6).toLocaleString() }}
+            {{ fmt(stats.active_sessions_count) }}
           </h4>
           <p class="text-[11px] text-white/95 font-medium mt-0.5 flex items-center gap-1">
-            <span>▲ 97.2% Session Health</span>
+            <span>{{ fill(i18n.t('អ្នកប្រើប្រាស់ {n} នាក់', '{n} signed-in users'), { n: fmt(stats.active_session_users) }) }}</span>
           </p>
         </div>
         <div class="mt-2 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
@@ -217,10 +246,10 @@ const handleUnlockAll = () => {
             </div>
           </div>
           <h4 class="text-2xl font-black tracking-tight text-white mt-1">
-            {{ Number(stats.failed_logins_today || 65).toLocaleString() }}
+            {{ fmt(stats.failed_logins_today) }}
           </h4>
           <p class="text-[11px] text-white/95 font-medium mt-0.5 flex items-center gap-1">
-            <span>▲ +12% Bot Probing</span>
+            <span>{{ failedTrend }}</span>
           </p>
         </div>
         <div class="mt-2 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
@@ -247,10 +276,10 @@ const handleUnlockAll = () => {
             </div>
           </div>
           <h4 class="text-2xl font-black tracking-tight text-white mt-1">
-            {{ Number(stats.active_sessions_count || 6).toLocaleString() }}
+            {{ fmt(stats.active_sessions_count) }}
           </h4>
           <p class="text-[11px] text-white/95 font-medium mt-0.5 flex items-center gap-1">
-            <span>▲ 15-min Idle Expiry</span>
+            <span>{{ fill(i18n.t('Token ផុតកំណត់ក្នុង {n} នាទី', '{n}-min token expiry'), { n: stats.token_expiry_mins }) }}</span>
           </p>
         </div>
         <div class="mt-2 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
@@ -282,10 +311,10 @@ const handleUnlockAll = () => {
             </div>
           </div>
           <h4 class="text-2xl font-black tracking-tight text-white mt-1">
-            {{ stats.posture_score || 88 }}%
+            {{ stats.posture_score }}%
           </h4>
           <p class="text-[11px] text-white/95 font-medium mt-0.5 flex items-center gap-1">
-            <span>▲ {{ stats.rules_enforced || 10 }}/{{ stats.total_rules || 12 }} Rules Enforced</span>
+            <span>{{ fill(i18n.t('{a}/{b} ច្បាប់កំពុងអនុវត្ត', '{a}/{b} rules enforced'), { a: stats.rules_enforced, b: stats.total_rules }) }}</span>
           </p>
         </div>
         <div class="mt-2 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
@@ -316,10 +345,10 @@ const handleUnlockAll = () => {
             </div>
           </div>
           <h4 class="text-2xl font-black tracking-tight text-white mt-1">
-            {{ Number(stats.locked_accounts_count || 14).toLocaleString() }}
+            {{ fmt(stats.locked_accounts_count) }}
           </h4>
           <p class="text-[11px] text-white/95 font-medium mt-0.5 flex items-center gap-1">
-            <span>▼ 14 Needs Review</span>
+            <span>{{ stats.locked_accounts_count > 0 ? fill(i18n.t('{n} ត្រូវពិនិត្យ', '{n} need review'), { n: fmt(stats.locked_accounts_count) }) : i18n.t('គ្មានគណនីជាប់សោ', 'No locked accounts') }}</span>
           </p>
         </div>
         <div class="mt-2 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
@@ -362,7 +391,7 @@ const handleUnlockAll = () => {
         <img :src="'/images/nav/sub/sessions.svg'" alt="Sessions" class="w-3.5 h-3.5 object-contain" :class="activeTab === 'sessions' ? 'opacity-100' : 'opacity-60'" />
         <span>{{ i18n.t('auth_tab_sessions', 'Active Sessions') }}</span>
         <span class="text-xs text-slate-500 dark:text-slate-400 font-medium ml-0.5">
-          {{ stats.active_sessions_count || 6 }}
+          {{ fmt(stats.active_sessions_count) }}
         </span>
       </Link>
 
@@ -469,16 +498,16 @@ const handleUnlockAll = () => {
             <div class="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/40">
               <span class="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase">Failed Logins</span>
               <div class="text-2xl font-black text-rose-600 dark:text-rose-400 font-mono mt-0.5">
-                {{ Number(stats.failed_logins_today || 65).toLocaleString() }}
+                {{ fmt(stats.failed_logins_today) }}
               </div>
-              <span class="text-[10px] text-slate-500 dark:text-slate-400">Suspicious bot attempts</span>
+              <span class="text-[10px] text-slate-500 dark:text-slate-400">{{ i18n.t('ថ្ងៃនេះ', 'Today') }}</span>
             </div>
             <div class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40">
               <span class="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase">Locked Accounts</span>
               <div class="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono mt-0.5">
-                {{ Number(stats.locked_accounts_count || 14).toLocaleString() }}
+                {{ fmt(stats.locked_accounts_count) }}
               </div>
-              <span class="text-[10px] text-slate-500 dark:text-slate-400">Exceeded password threshold</span>
+              <span class="text-[10px] text-slate-500 dark:text-slate-400">{{ i18n.t('ជាប់សោ ឬត្រូវបានព្យួរ', 'Locked or suspended') }}</span>
             </div>
             <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/40 col-span-2 sm:col-span-1">
               <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase">Action Needed</span>
@@ -510,7 +539,7 @@ const handleUnlockAll = () => {
                     {{ i18n.t('open_failed_logins', 'Open Failed Logins in Login History') }}
                   </h5>
                   <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Filter and inspect all 65 failed login attempts with IP traces and user agents.
+                    {{ fill(i18n.t('ត្រង និងពិនិត្យការ Login បរាជ័យទាំង {n} ដង ជាមួយ IP និង User Agent។', 'Filter and inspect all {n} failed login attempts with IP traces and user agents.'), { n: fmt(stats.failed_logins_total) }) }}
                   </p>
                 </div>
               </Link>
@@ -519,14 +548,15 @@ const handleUnlockAll = () => {
               <button
                 @click="handleUnlockAll"
                 type="button"
-                class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 transition-all flex items-start gap-3 text-left group cursor-pointer"
+                :disabled="stats.locked_accounts_count === 0"
+                class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 transition-all flex items-start gap-3 text-left group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform">
                   🔓
                 </div>
                 <div>
                   <h5 class="text-xs font-bold text-amber-900 dark:text-amber-200 group-hover:text-amber-700 transition-colors">
-                    {{ i18n.t('unlock_all_accounts', 'Unlock All 14 Locked Accounts') }}
+                    {{ fill(i18n.t('unlock_all_accounts', 'Unlock All {n} Locked Accounts'), { n: fmt(stats.locked_accounts_count) }) }}
                   </h5>
                   <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
                     Instantly clear login attempt penalties and restore user access.

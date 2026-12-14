@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import AuthModuleHeader from '@/Components/Admin/AuthModuleHeader.vue'
@@ -12,6 +12,9 @@ const props = withDefaults(defineProps<{
   securityPolicies: () => ({}),
   summaryStats: () => ({})
 })
+
+// Computed on the server from the saved policy rules (AuthLogController::postureSummary).
+const postureScore = computed<number>(() => Number(props.summaryStats?.posture_score ?? 0))
 
 const activeSubTab = ref<'password' | 'jwt' | 'session' | 'lockout' | 'security'>('password')
 const newWhitelistIp = ref('')
@@ -189,14 +192,21 @@ const resetToDefault = () => {
           <div>
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">{{ i18n.t('policies_score_label', 'Security Health') }}:</span>
-              <span class="px-2.5 py-0.5 text-xs font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/20 dark:border-emerald-500/30 rounded-full">
-                {{ props.summaryStats?.security_score || 88 }}/100 {{ i18n.t('policies_score_status_good', 'GOOD') }}
+              <span
+                class="px-2.5 py-0.5 text-xs font-mono font-bold rounded-full border"
+                :class="postureScore >= 85
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-500/20 dark:border-emerald-500/30'
+                  : postureScore >= 60
+                    ? 'bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border-amber-500/20 dark:border-amber-500/30'
+                    : 'bg-rose-500/10 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border-rose-500/20 dark:border-rose-500/30'"
+              >
+                {{ postureScore }}/100 {{ postureScore >= 85 ? i18n.t('policies_score_status_good', 'GOOD') : postureScore >= 60 ? i18n.t('មធ្យម', 'FAIR') : i18n.t('ខ្សោយ', 'WEAK') }}
               </span>
             </div>
             <div class="w-48 bg-slate-100 dark:bg-slate-950 h-2 rounded-full overflow-hidden mt-1.5 border border-slate-200 dark:border-slate-800">
               <div
                 class="bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 h-full rounded-full transition-all duration-500"
-                :style="{ width: (props.summaryStats?.security_score || 88) + '%' }"
+                :style="{ width: postureScore + '%' }"
               ></div>
             </div>
           </div>

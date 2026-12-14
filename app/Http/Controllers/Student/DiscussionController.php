@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\StudentQuestion;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\DiscussionEngagementService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,10 @@ use Inertia\Inertia;
 
 class DiscussionController extends Controller
 {
+    public function __construct(private DiscussionEngagementService $engagement)
+    {
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -95,7 +100,9 @@ class DiscussionController extends Controller
             });
         }
 
-        $questions = $query->get()->map(fn (StudentQuestion $q) => $this->formatQuestion($q))->values()->all();
+        $rows = $query->get();
+        $voted = $this->engagement->votedQuestionIds((int) $user->id, $rows->pluck('id')->all());
+        $questions = $rows->map(fn (StudentQuestion $q) => $this->formatQuestion($q, $voted))->values()->all();
 
         return [
             'questions' => $questions,
@@ -162,7 +169,9 @@ class DiscussionController extends Controller
             default => $query->orderByDesc('is_pinned')->orderByDesc('last_activity_at')->orderByDesc('id'),
         };
 
-        $threads = $query->limit(60)->get()->map(fn (DiscussionThread $t) => $this->formatThread($t))->values()->all();
+        $rows = $query->limit(60)->get();
+        $liked = $this->engagement->likedThreadIds((int) $user->id, $rows->pluck('id')->all());
+        $threads = $rows->map(fn (DiscussionThread $t) => $this->formatThread($t, $liked))->values()->all();
 
         return [
             'threads'   => $threads,
@@ -214,7 +223,10 @@ class DiscussionController extends Controller
             ->orderByDesc('views_count')
             ->limit(80);
 
-        $items = $query->get()->map(fn (StudentQuestion $q) => [
+        $rows = $query->get();
+        $voted = $this->engagement->votedQuestionIds((int) $user->id, $rows->pluck('id')->all());
+
+        $items = $rows->map(fn (StudentQuestion $q) => [
             'id'            => (int) $q->id,
             'code'          => $q->question_code,
             'question'      => $q->question_text,
@@ -223,6 +235,7 @@ class DiscussionController extends Controller
             'chapter'       => $q->chapter_name,
             'answered_by'   => $q->answered_by,
             'helpful_votes' => (int) $q->helpful_votes,
+            'is_helpful'    => isset($voted[(int) $q->id]),
             'views'         => (int) $q->views_count,
             'asked_by'      => $q->student_name,
             'updated_at'    => optional($q->updated_at)->toIso8601String(),
@@ -449,13 +462,23 @@ class DiscussionController extends Controller
 
     /**
      * POST /student/discussions/threads/{thread}/like
+     * Toggle the student's like: one per student, stored in discussion_thread_likes.
      */
     public function likeThread(Request $request, DiscussionThread $thread)
     {
-        $thread->increment('likes_count');
+        $user = $request->user();
+        abort_unless($this->canSeeThread($user, $thread), 403, 'You cannot access this discussion.');
+
+        if ($this->engagement->ready(DiscussionEngagementService::LIKES_TABLE)) {
+            $result = $this->engagement->toggleThreadLike((int) $thread->id, (int) $user->id);
+        } else {
+            // Table not migrated yet: keep the old counter-only behaviour.
+            DB::table('discussion_threads')->where('id', $thread->id)->increment('likes_count');
+            $result = ['liked' => true, 'likes_count' => (int) $thread->likes_count + 1];
+        }
 
         if ($request->wantsJson() && !$request->header('X-Inertia')) {
-            return response()->json(['success' => true, 'likes_count' => $thread->likes_count]);
+            return response()->json(['success' => true] + $result);
         }
 
         return back();
@@ -463,32 +486,78 @@ class DiscussionController extends Controller
 
     /**
      * POST /student/discussions/questions/{question}/helpful
-     * Toggle a helpful vote once per student (session-backed).
+     * Toggle the student's Helpful vote: one per student, stored in student_question_votes.
      */
     public function voteHelpful(Request $request, StudentQuestion $question)
     {
-        $voted = $request->session()->get('helpful_questions', []);
+        $user = $request->user();
+        abort_unless($this->canSeeQuestion($user, $question), 403, 'You cannot access this question.');
+
+        $sessionVotes = $request->session()->get('helpful_questions', []);
         $key = (string) $question->id;
 
-        if (isset($voted[$key])) {
-            unset($voted[$key]);
-            $question->decrement('helpful_votes');
+        if ($this->engagement->ready(DiscussionEngagementService::VOTES_TABLE)) {
+            // A vote cast under the old session-only system is already in
+            // helpful_votes: move it into the table instead of counting it twice.
+            $legacy = isset($sessionVotes[$key]);
+            if ($legacy) {
+                unset($sessionVotes[$key]);
+                $request->session()->put('helpful_questions', $sessionVotes);
+            }
+            $result = $this->engagement->toggleHelpful((int) $question->id, (int) $user->id, $legacy);
         } else {
-            $voted[$key] = true;
-            $question->increment('helpful_votes');
+            // Table not migrated yet: fall back to the session.
+            if (isset($sessionVotes[$key])) {
+                unset($sessionVotes[$key]);
+                DB::table('student_questions')->where('id', $question->id)->where('helpful_votes', '>', 0)->decrement('helpful_votes');
+            } else {
+                $sessionVotes[$key] = true;
+                DB::table('student_questions')->where('id', $question->id)->increment('helpful_votes');
+            }
+            $request->session()->put('helpful_questions', $sessionVotes);
+            $result = [
+                'helpful'       => isset($sessionVotes[$key]),
+                'helpful_votes' => (int) DB::table('student_questions')->where('id', $question->id)->value('helpful_votes'),
+            ];
         }
 
-        $request->session()->put('helpful_questions', $voted);
-
         if ($request->wantsJson() && !$request->header('X-Inertia')) {
-            return response()->json([
-                'success'       => true,
-                'helpful'       => isset($voted[$key]),
-                'helpful_votes' => $question->helpful_votes,
-            ]);
+            return response()->json(['success' => true] + $result);
         }
 
         return back();
+    }
+
+    /**
+     * POST /student/discussions/questions/{question}/view
+     * Count the student as a viewer once. Askers viewing their own question are not counted.
+     */
+    public function viewQuestion(Request $request, StudentQuestion $question)
+    {
+        $user = $request->user();
+        abort_unless($this->canSeeQuestion($user, $question), 403, 'You cannot access this question.');
+
+        if ($this->ownsQuestion($user, $question)) {
+            return response()->json(['success' => true, 'counted' => false, 'views' => (int) $question->views_count]);
+        }
+
+        return response()->json(['success' => true] + $this->engagement->recordView('question', (int) $question->id, (int) $user->id));
+    }
+
+    /**
+     * POST /student/discussions/threads/{thread}/view
+     * Count the student as a viewer once. Authors viewing their own thread are not counted.
+     */
+    public function viewThread(Request $request, DiscussionThread $thread)
+    {
+        $user = $request->user();
+        abort_unless($this->canSeeThread($user, $thread), 403, 'You cannot access this discussion.');
+
+        if ((int) $thread->user_id === (int) $user->id) {
+            return response()->json(['success' => true, 'counted' => false, 'views' => (int) $thread->views_count]);
+        }
+
+        return response()->json(['success' => true] + $this->engagement->recordView('thread', (int) $thread->id, (int) $user->id));
     }
 
     /**
@@ -604,7 +673,14 @@ class DiscussionController extends Controller
         $openTickets = SupportTicket::where('student_id', $user->id)
             ->whereIn('status', ['new', 'open', 'waiting'])
             ->count();
-        $threads = DiscussionThread::count();
+        // Only threads this student can open (general + enrolled courses), matching the feed.
+        $courseIds = $this->enrolledCourseIds($user);
+        $threads = DiscussionThread::where(function ($q) use ($courseIds) {
+            $q->whereNull('course_id');
+            if (!empty($courseIds)) {
+                $q->orWhereIn('course_id', $courseIds);
+            }
+        })->count();
 
         return [
             'my_questions' => $myQuestions,
@@ -614,7 +690,40 @@ class DiscussionController extends Controller
         ];
     }
 
-    protected function formatQuestion(StudentQuestion $q): array
+    /** The student asked this question (legacy rows are matched by name, as in My Questions). */
+    protected function ownsQuestion(User $user, StudentQuestion $q): bool
+    {
+        if ($q->student_id !== null) {
+            return (int) $q->student_id === (int) $user->id;
+        }
+
+        $names = array_values(array_filter([trim((string) $user->name), trim((string) $user->name_kh)]));
+
+        return in_array(trim((string) $q->student_name), $names, true);
+    }
+
+    /** Own questions, plus anything listed on the public FAQ page (same rule as faqData). */
+    protected function canSeeQuestion(User $user, StudentQuestion $q): bool
+    {
+        if ($this->ownsQuestion($user, $q)) {
+            return true;
+        }
+
+        return (bool) $q->is_faq
+            || ($q->status === 'answered' && trim((string) $q->final_answer) !== '');
+    }
+
+    /** General threads and threads of courses the student is enrolled in (same rule as the feed). */
+    protected function canSeeThread(User $user, DiscussionThread $t): bool
+    {
+        return $t->course_id === null
+            || in_array((int) $t->course_id, $this->enrolledCourseIds($user), true);
+    }
+
+    /**
+     * @param  array<int, true>  $voted  ids of questions this student marked helpful
+     */
+    protected function formatQuestion(StudentQuestion $q, array $voted = []): array
     {
         $lines = preg_split("/\r\n|\n|\r/", (string) $q->question_text, 2);
         $title = trim((string) ($lines[0] ?? ''));
@@ -638,6 +747,7 @@ class DiscussionController extends Controller
             'answer'        => $isAnswered ? $q->final_answer : null,
             'answered_by'   => $q->answered_by,
             'helpful_votes' => (int) $q->helpful_votes,
+            'is_helpful'    => isset($voted[(int) $q->id]),
             'views'         => (int) $q->views_count,
             'asked_at'      => optional($q->created_at)->toIso8601String(),
             'asked_label'   => $this->relativeTime($q->created_at),
@@ -648,7 +758,10 @@ class DiscussionController extends Controller
         ];
     }
 
-    protected function formatThread(DiscussionThread $t): array
+    /**
+     * @param  array<int, true>  $liked  ids of threads this student liked
+     */
+    protected function formatThread(DiscussionThread $t, array $liked = []): array
     {
         $messages = $t->comments
             ->map(fn (DiscussionComment $c) => [
@@ -676,6 +789,7 @@ class DiscussionController extends Controller
             'author_role'  => $t->author_role,
             'replies_count' => (int) $t->replies_count,
             'likes_count'  => (int) $t->likes_count,
+            'liked'        => isset($liked[(int) $t->id]),
             'views_count'  => (int) $t->views_count,
             'is_solved'    => (bool) ($t->is_solved || $t->status === 'solved'),
             'is_locked'    => (bool) $t->is_locked,

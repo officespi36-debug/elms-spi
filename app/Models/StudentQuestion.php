@@ -37,18 +37,26 @@ class StudentQuestion extends Model
         'is_faq' => 'boolean',
     ];
 
+    // The defaults are closures so they read the question's own row. An array
+    // default is built on the blank model Laravel uses for eager loading, so
+    // course_name was always null there and every general question showed a
+    // made-up course title.
     public function course()
     {
-        return $this->belongsTo(Course::class, 'course_id')->withDefault([
-            'title' => $this->course_name ?? 'C Programming Basics'
-        ]);
+        return $this->belongsTo(Course::class, 'course_id')->withDefault(
+            function (Course $course, self $question) {
+                $course->title = $question->course_name ?: 'General';
+            }
+        );
     }
 
     public function student()
     {
-        return $this->belongsTo(User::class, 'student_id')->withDefault([
-            'name' => $this->student_name ?? 'Student'
-        ]);
+        return $this->belongsTo(User::class, 'student_id')->withDefault(
+            function (User $user, self $question) {
+                $user->name = $question->student_name ?: 'Student';
+            }
+        );
     }
 
     public function lesson()

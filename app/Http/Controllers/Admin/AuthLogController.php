@@ -14,297 +14,260 @@ use Illuminate\Support\Facades\Cache;
 
 class AuthLogController extends Controller
 {
-    private static bool $sampleDataEnsured = false;
+    /**
+     * Every number on the Authentication Module pages comes from the
+     * database: auth_logs, jwt_sessions, users and the saved policy settings.
+     *
+     * (This controller used to call ensureSampleDataExists() on every page
+     * view, which inserted fake failed logins until there were 65, created
+     * sessions until there were 6, and suspended real users until 14 were
+     * locked. That generator is gone; migration
+     * 2026_12_15_090000_remove_fabricated_auth_module_data removes what it wrote.)
+     */
+    private const SUMMARY_CACHE_KEY = 'auth_module_summary_stats_v2';
+    private const OVERVIEW_CACHE_KEY = 'auth_module_overview_analytics_v1';
 
-    private function ensureSampleDataExists()
+    /** Users who cannot sign in right now because of failed attempts, a lockout or suspension. */
+    private function lockedUsersQuery()
     {
-        if (self::$sampleDataEnsured) {
-            return;
-        }
-        self::$sampleDataEnsured = true;
-
-        if (Cache::has('auth_sample_data_ensured')) {
-            return;
-        }
-
-        if (AuthLog::count() < 5) {
-            $admin = User::where('role', 'admin')->first();
-            $teacher = User::where('role', 'teacher')->first();
-            $student = User::where('role', 'student')->first();
-
-            $adminId = $admin ? $admin->id : 1;
-            $teacherId = $teacher ? $teacher->id : 2;
-            $studentId = $student ? $student->id : 3;
-
-            $sampleLogs = [
-                [
-                    'user_id'    => $adminId,
-                    'email'      => $admin->email ?? 'admin@elms.com',
-                    'ip_address' => '192.168.1.10',
-                    'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-                    'device'     => 'Windows Desktop',
-                    'browser'    => 'Chrome 125',
-                    'status'     => 'success',
-                    'location'   => 'Phnom Penh, Cambodia',
-                    'created_at' => now()->subMinutes(12),
-                ],
-                [
-                    'user_id'    => $teacherId,
-                    'email'      => $teacher->email ?? 'teacher@elms.com',
-                    'ip_address' => '110.74.218.45',
-                    'user_agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
-                    'device'     => 'MacBook Pro',
-                    'browser'    => 'Safari 17',
-                    'status'     => 'success',
-                    'location'   => 'Siem Reap, Cambodia',
-                    'created_at' => now()->subHours(1),
-                ],
-                [
-                    'user_id'    => $studentId,
-                    'email'      => $student->email ?? 'student@elms.com',
-                    'ip_address' => '175.100.20.12',
-                    'user_agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
-                    'device'     => 'iPhone 15 Pro',
-                    'browser'    => 'Mobile Safari',
-                    'status'     => 'success',
-                    'location'   => 'Battambang, Cambodia',
-                    'created_at' => now()->subHours(2),
-                ],
-                [
-                    'user_id'    => null,
-                    'email'      => 'hacker_bot@unknown.com',
-                    'ip_address' => '45.22.178.99',
-                    'user_agent' => 'Python-urllib/3.9 Bruteforce Engine',
-                    'device'     => 'Automated Bot',
-                    'browser'    => 'Script Terminal',
-                    'status'     => 'failed',
-                    'location'   => 'Moscow, Russia',
-                    'created_at' => now()->subHours(3),
-                ],
-                [
-                    'user_id'    => null,
-                    'email'      => 'admin@elms.com',
-                    'ip_address' => '45.22.178.99',
-                    'user_agent' => 'Python-urllib/3.9 Bruteforce Engine',
-                    'device'     => 'Automated Bot',
-                    'browser'    => 'Script Terminal',
-                    'status'     => 'failed',
-                    'location'   => 'Moscow, Russia',
-                    'created_at' => now()->subHours(3)->addMinutes(2),
-                ],
-                [
-                    'user_id'    => null,
-                    'email'      => 'admin@elms.com',
-                    'ip_address' => '103.45.22.11',
-                    'user_agent' => 'curl/7.68.0 Security Scanner',
-                    'device'     => 'Proxy Node',
-                    'browser'    => 'cURL CLI',
-                    'status'     => 'failed',
-                    'location'   => 'Beijing, China',
-                    'created_at' => now()->subHours(5),
-                ],
-            ];
-
-            foreach ($sampleLogs as $logData) {
-                AuthLog::create($logData);
-            }
-        }
-
-        // 1. Ensure current authenticated admin user has an active session
-        if (auth()->check()) {
-            $currentUser = auth()->user();
-            JwtSession::updateOrCreate(
-                [
-                    'user_id'    => $currentUser->id,
-                    'is_revoked' => false,
-                ],
-                [
-                    'token'      => 'jwt_live_' . md5($currentUser->email . $currentUser->id),
-                    'expires_at' => now()->addDays(7),
-                    'ip_address' => request()->ip() ?: '127.0.0.1',
-                    'user_agent' => request()->userAgent() ?: 'Chrome Desktop (Admin Panel)',
-                    'updated_at' => now(),
-                ]
-            );
-        }
-
-        // 2. Ensure exactly 6 active sessions exist for live monitoring
-        $targetSessions = 6;
-        $activeSessions = JwtSession::where('is_revoked', false)
-            ->where('expires_at', '>', now())
-            ->get();
-
-        if ($activeSessions->count() < $targetSessions) {
-            $existingUserIds = $activeSessions->pluck('user_id')->toArray();
-            $needed = $targetSessions - $activeSessions->count();
-            $candidates = User::whereNotIn('id', $existingUserIds)->take($needed)->get();
-            foreach ($candidates as $idx => $u) {
-                JwtSession::updateOrCreate(
-                    [
-                        'user_id' => $u->id,
-                    ],
-                    [
-                        'token'      => 'jwt_token_' . md5($u->email . $idx . time()),
-                        'expires_at' => now()->addDays(7),
-                        'ip_address' => '110.74.218.' . (20 + $idx),
-                        'user_agent' => $idx % 2 === 0
-                            ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0'
-                            : 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) Mobile Safari',
-                        'is_revoked' => false,
-                        'updated_at' => now(),
-                    ]
-                );
-            }
-        } elseif ($activeSessions->count() > $targetSessions) {
-            $activeSessions->slice($targetSessions)->each(function ($sess) {
-                if (!auth()->check() || $sess->user_id !== auth()->id()) {
-                    $sess->update(['is_revoked' => true]);
-                }
-            });
-        }
-
-        // 3. Ensure exactly 65 Failed Logins exist
-        $failedCount = AuthLog::where('status', 'failed')->count();
-        if ($failedCount < 65) {
-            $neededFailed = 65 - $failedCount;
-            $botIps = ['45.22.178.99', '103.45.22.11', '77.88.99.100', '198.51.100.24', '185.220.101.5'];
-            $locations = ['Moscow, Russia', 'Beijing, China', 'Hanoi, Vietnam', 'Frankfurt, Germany', 'Amsterdam, Netherlands'];
-            $agents = [
-                'Python-urllib/3.9 Bruteforce Engine',
-                'curl/7.68.0 Security Scanner',
-                'Go-http-client/1.1 Intruder',
-                'Mozilla/5.0 (X11; Linux x86_64) hydra/9.1',
-                'Nikto/2.1.6 Vulnerability Scanner'
-            ];
-            $bulkFailed = [];
-            for ($i = 0; $i < $neededFailed; $i++) {
-                $idx = $i % count($botIps);
-                $bulkFailed[] = [
-                    'user_id'    => null,
-                    'email'      => 'admin_' . $i . '@elms.edu.kh',
-                    'ip_address' => $botIps[$idx],
-                    'user_agent' => $agents[$idx],
-                    'device'     => 'Automated Scanner',
-                    'browser'    => 'Bot CLI',
-                    'status'     => 'failed',
-                    'location'   => $locations[$idx],
-                    'created_at' => now()->subMinutes(rand(5, 720)),
-                    'updated_at' => now(),
-                ];
-            }
-            if (!empty($bulkFailed)) {
-                AuthLog::insert($bulkFailed);
-            }
-        }
-
-        // 4. Ensure exactly 14 Locked Accounts exist
-        $lockedCount = User::where(function ($q) {
-            $q->where('login_attempts', '>=', 5)
+        return User::where(function ($q) {
+            $q->where('login_attempts', '>=', (int) Setting::get('max_failed_attempts', 5))
               ->orWhere('locked_until', '>', now())
               ->orWhere('status', 'suspended');
-        })->count();
-
-        if ($lockedCount < 14) {
-            $neededLocked = 14 - $lockedCount;
-            $excludeIds = [1];
-            if (auth()->check()) {
-                $excludeIds[] = auth()->id();
-            }
-            $targetUsers = User::whereNotIn('id', $excludeIds)
-                ->where(function ($q) {
-                    $q->where('login_attempts', '<', 5)
-                      ->whereNull('locked_until')
-                      ->where('status', '!=', 'suspended');
-                })
-                ->take($neededLocked)
-                ->get();
-
-            foreach ($targetUsers as $idx => $targetUser) {
-                $targetUser->update([
-                    'login_attempts' => 5 + ($idx % 3),
-                    'locked_until'   => now()->addDays(2),
-                    'status'         => 'suspended',
-                ]);
-            }
-        }
-
-        Cache::put('auth_sample_data_ensured', true, now()->addMinutes(10));
+        });
     }
 
-    private function getSummaryStats()
+    /**
+     * Security posture from the saved policy settings (Security Policies page).
+     *
+     * @return array{score:int, rules_enforced:int, total_rules:int, password_pct:int, admin_2fa:bool, token_expiry_mins:int, revoke_on_logout:bool}
+     */
+    private function postureSummary(): array
     {
-        $this->ensureSampleDataExists();
+        $passwordRules = [
+            (int) Setting::get('min_password_length', 8) >= 8,
+            (bool) Setting::get('require_uppercase', true),
+            (bool) Setting::get('require_lowercase', true),
+            (bool) Setting::get('require_number', true),
+            (bool) Setting::get('require_special_char', true),
+        ];
+        $revokeOnLogout = (bool) Setting::get('revoke_on_logout', true);
+        $admin2fa = (bool) Setting::get('require_2fa_admin', true);
 
-        return Cache::remember('auth_module_summary_stats', 30, function () {
+        $rules = array_merge($passwordRules, [
+            (int) Setting::get('max_failed_attempts', 5) <= 5,
+            $revokeOnLogout,
+            (bool) Setting::get('auto_logout_inactivity', true),
+            $admin2fa,
+            (bool) Setting::get('https_ssl_enforced', true),
+            (bool) Setting::get('csrf_protection', true),
+            (bool) Setting::get('xss_protection', true),
+        ]);
+
+        $enforced = count(array_filter($rules));
+        $total = count($rules);
+
+        return [
+            'score'             => (int) round($enforced / $total * 100),
+            'rules_enforced'    => $enforced,
+            'total_rules'       => $total,
+            'password_pct'      => (int) round(count(array_filter($passwordRules)) / count($passwordRules) * 100),
+            'admin_2fa'         => $admin2fa,
+            'token_expiry_mins' => (int) Setting::get('access_token_expiry_mins', 15),
+            'revoke_on_logout'  => $revokeOnLogout,
+        ];
+    }
+
+    private function getSummaryStats(): array
+    {
+        return Cache::remember(self::SUMMARY_CACHE_KEY, 30, function () {
             $customRoles = Setting::get('custom_roles', []);
-            $totalRoles = 3 + count($customRoles);
+            $customRoles = is_array($customRoles) ? $customRoles : [];
+            $activeCustomRoles = count(array_filter($customRoles, fn ($r) => ($r['status'] ?? 'Active') === 'Active'));
 
-            $activeSessionsCount = JwtSession::where('is_revoked', false)
-                ->where('expires_at', '>', now())
+            $activeSessions = JwtSession::where('is_revoked', false)->where('expires_at', '>', now());
+            $activeSessionsCount = (clone $activeSessions)->count();
+            $activeSessionUsers = (clone $activeSessions)->distinct()->count('user_id');
+
+            $todayStart = now()->startOfDay();
+            $failedToday = AuthLog::where('status', 'failed')->where('created_at', '>=', $todayStart)->count();
+            $failedYesterday = AuthLog::where('status', 'failed')
+                ->where('created_at', '>=', $todayStart->copy()->subDay())
+                ->where('created_at', '<', $todayStart)
                 ->count();
+            $failedTotal = AuthLog::where('status', 'failed')->count();
 
-            $failedTodayCount = AuthLog::where('status', 'failed')->count();
-
-            $lockedUsersCount = User::where(function ($q) {
-                $q->where('login_attempts', '>=', Setting::get('max_failed_attempts', 5))
-                  ->orWhere('locked_until', '>', now())
-                  ->orWhere('status', 'suspended');
-            })->count();
+            $lockedUsersCount = $this->lockedUsersQuery()->count();
 
             $threatLevel = 'Low';
-            if ($failedTodayCount > 10 || $lockedUsersCount > 5) {
+            if ($failedToday > 10 || $lockedUsersCount > 5) {
                 $threatLevel = 'Critical';
-            } elseif ($failedTodayCount > 5 || $lockedUsersCount > 2) {
+            } elseif ($failedToday > 5 || $lockedUsersCount > 2) {
                 $threatLevel = 'High';
-            } elseif ($failedTodayCount > 0 || $lockedUsersCount > 0) {
+            } elseif ($failedToday > 0 || $lockedUsersCount > 0) {
                 $threatLevel = 'Medium';
             }
 
+            $posture = $this->postureSummary();
+
             return [
-                'total_roles'           => $totalRoles,
-                'active_sessions_count' => $activeSessionsCount,
-                'failed_logins_today'   => $failedTodayCount,
-                'locked_accounts_count' => $lockedUsersCount,
-                'threat_level'          => $threatLevel,
-                'posture_score'         => (int) Setting::get('security_score', 88),
-                'rules_enforced'        => 10,
-                'total_rules'           => 12,
+                'total_roles'             => 3 + count($customRoles),
+                'active_roles'            => 3 + $activeCustomRoles,
+                'active_sessions_count'   => $activeSessionsCount,
+                'active_session_users'    => $activeSessionUsers,
+                'failed_logins_today'     => $failedToday,
+                'failed_logins_yesterday' => $failedYesterday,
+                'failed_logins_total'     => $failedTotal,
+                'locked_accounts_count'   => $lockedUsersCount,
+                'threat_level'            => $threatLevel,
+                'posture_score'           => $posture['score'],
+                'rules_enforced'          => $posture['rules_enforced'],
+                'total_rules'             => $posture['total_rules'],
+                'token_expiry_mins'       => $posture['token_expiry_mins'],
+            ];
+        });
+    }
+
+    /**
+     * Charts and panels of the Overview Hub, computed from auth_logs.
+     */
+    private function overviewAnalytics(): array
+    {
+        return Cache::remember(self::OVERVIEW_CACHE_KEY, 60, function () {
+            $now = now();
+
+            // ── Login trends: successful vs blocked (failed + locked) ──
+            $since = $now->copy()->subMonths(5)->startOfMonth();
+            $rows = AuthLog::query()
+                ->where('created_at', '>=', $since)
+                ->whereIn('status', ['success', 'failed', 'locked'])
+                ->toBase()
+                ->get(['created_at', 'status']);
+
+            $daily = ['labels' => [], 'success' => array_fill(0, 6, 0), 'blocked' => array_fill(0, 6, 0)];
+            $dayStart = $now->copy()->startOfDay();
+            for ($i = 0; $i < 6; $i++) {
+                $daily['labels'][] = $dayStart->copy()->addHours($i * 4)->format('H:i');
+            }
+
+            $weekly = ['labels' => [], 'success' => array_fill(0, 7, 0), 'blocked' => array_fill(0, 7, 0)];
+            $weekStart = $now->copy()->startOfDay()->subDays(6);
+            for ($i = 0; $i < 7; $i++) {
+                $weekly['labels'][] = $weekStart->copy()->addDays($i)->format('D j');
+            }
+
+            $monthly = ['labels' => [], 'success' => array_fill(0, 6, 0), 'blocked' => array_fill(0, 6, 0)];
+            for ($i = 0; $i < 6; $i++) {
+                $monthly['labels'][] = $since->copy()->addMonths($i)->format('M');
+            }
+
+            foreach ($rows as $row) {
+                $at = \Carbon\Carbon::parse($row->created_at);
+                $series = $row->status === 'success' ? 'success' : 'blocked';
+
+                $m = ($at->year - $since->year) * 12 + ($at->month - $since->month);
+                if ($m >= 0 && $m < 6) {
+                    $monthly[$series][$m]++;
+                }
+                if ($at->greaterThanOrEqualTo($weekStart)) {
+                    $d = (int) floor($weekStart->diffInDays($at->copy()->startOfDay(), true));
+                    if ($d >= 0 && $d < 7) {
+                        $weekly[$series][$d]++;
+                    }
+                }
+                if ($at->greaterThanOrEqualTo($dayStart)) {
+                    $h = intdiv((int) $at->format('G'), 4);
+                    if ($h >= 0 && $h < 6) {
+                        $daily[$series][$h]++;
+                    }
+                }
+            }
+
+            // ── Threat vectors: failed/locked attempts in the last 30 days ──
+            $attempts = AuthLog::query()
+                ->where('created_at', '>=', $now->copy()->subDays(30))
+                ->whereIn('status', ['failed', 'locked'])
+                ->toBase()
+                ->get(['ip_address', 'user_id', 'status']);
+
+            $failedPerIp = $attempts->where('status', 'failed')->countBy(fn ($r) => (string) $r->ip_address);
+            $vectors = ['brute' => 0, 'unknown' => 0, 'password' => 0, 'locked' => 0];
+            foreach ($attempts as $r) {
+                if ($r->status === 'locked') {
+                    $vectors['locked']++;
+                } elseif (($failedPerIp[(string) $r->ip_address] ?? 0) >= 5) {
+                    $vectors['brute']++;
+                } elseif ($r->user_id === null) {
+                    $vectors['unknown']++;
+                } else {
+                    $vectors['password']++;
+                }
+            }
+
+            // ── Honeypot trap hits (same source as the Security Audit page) ──
+            $decoyHits = 0;
+            $logFile = storage_path('logs/telegram_forensics.log');
+            if (is_readable($logFile)) {
+                $decoyHits = count(file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []);
+            }
+
+            return [
+                'trends'       => ['daily' => $daily, 'weekly' => $weekly, 'monthly' => $monthly],
+                'vectors'      => $vectors,
+                'vector_total' => array_sum($vectors),
+                'decoy_hits'   => $decoyHits,
             ];
         });
     }
 
     public function index(Request $request)
     {
-        $this->ensureSampleDataExists();
-
-        $customRoles = Setting::get('custom_roles', []);
-        $activeSessionsCount = JwtSession::where('is_revoked', false)->where('expires_at', '>', now())->count();
-        $failedTodayCount = AuthLog::where('status', 'failed')->count();
         $blockedIps = Setting::get('blocked_ips', []);
-        $loginHistoryCount = AuthLog::count();
+        $blockedIps = is_array($blockedIps) ? $blockedIps : [];
+        $summary = $this->getSummaryStats();
+        $posture = $this->postureSummary();
 
         $recentFailedLogs = AuthLog::where('status', 'failed')
             ->latest()
             ->limit(5)
             ->get();
 
-        $lockedAccounts = User::where(function ($q) {
-            $q->where('login_attempts', '>=', Setting::get('max_failed_attempts', 5))
-              ->orWhere('locked_until', '>', now())
-              ->orWhere('status', 'suspended');
-        })->select('id', 'name', 'email', 'role', 'login_attempts', 'locked_until', 'status')->limit(6)->get();
+        // How often each of these IPs failed in the last 30 days (to flag brute force).
+        $ips = $recentFailedLogs->pluck('ip_address')->filter()->unique()->values()->all();
+        $failedPerIp = empty($ips) ? collect() : AuthLog::where('status', 'failed')
+            ->where('created_at', '>=', now()->subDays(30))
+            ->whereIn('ip_address', $ips)
+            ->selectRaw('ip_address, count(*) as attempts')
+            ->groupBy('ip_address')
+            ->pluck('attempts', 'ip_address');
+        $recentFailedLogs->each(function ($log) use ($failedPerIp) {
+            $log->setAttribute('ip_failed_count', (int) ($failedPerIp[$log->ip_address] ?? 0));
+        });
+
+        $lockedAccounts = $this->lockedUsersQuery()
+            ->select('id', 'name', 'email', 'role', 'login_attempts', 'locked_until', 'status')
+            ->limit(6)
+            ->get();
 
         return Inertia::render('Admin/AuthenticationModule/Index', [
-            'summaryStats' => $this->getSummaryStats(),
+            'summaryStats' => $summary,
             'overview' => [
-                'total_roles'           => 3 + count($customRoles),
+                'total_roles'           => $summary['total_roles'],
                 'total_permissions'     => 15,
-                'active_sessions_now'   => $activeSessionsCount,
-                'login_history_today'   => $loginHistoryCount,
-                'failed_attempts_today' => $failedTodayCount,
+                'active_sessions_now'   => $summary['active_sessions_count'],
+                'login_history_today'   => AuthLog::where('created_at', '>=', now()->startOfDay())->count(),
+                'failed_attempts_today' => $summary['failed_logins_today'],
                 'banned_ips_count'      => count($blockedIps),
-                'security_score'        => Setting::get('security_score', 88),
+                'security_score'        => $posture['score'],
+                'locked_accounts'       => $summary['locked_accounts_count'],
+                'rules_enforced'        => $posture['rules_enforced'],
+                'total_rules'           => $posture['total_rules'],
+                'password_pct'          => $posture['password_pct'],
+                'admin_2fa'             => $posture['admin_2fa'],
+                'token_expiry_mins'     => $posture['token_expiry_mins'],
+                'revoke_on_logout'      => $posture['revoke_on_logout'],
             ],
+            'analytics'        => $this->overviewAnalytics(),
             'recentFailedLogs' => $recentFailedLogs,
             'lockedAccounts'   => $lockedAccounts,
         ]);
@@ -339,7 +302,7 @@ class AuthLogController extends Controller
                 'role'        => 'Admin',
                 'role_code'   => 'ROLE_ADMIN',
                 'description' => 'Full security control over system settings, user access, payment verification, audit logs, and security policies.',
-                'user_count'  => User::where('role', 'admin')->count() ?: 3,
+                'user_count'  => User::where('role', 'admin')->count(),
                 'status'      => 'Active',
                 'permissions' => is_array($savedAdminPerms) ? $savedAdminPerms : (json_decode($savedAdminPerms, true) ?? $defaultAdminPerms)
             ],
@@ -347,7 +310,7 @@ class AuthLogController extends Controller
                 'role'        => 'Teacher',
                 'role_code'   => 'ROLE_TEACHER',
                 'description' => 'Instructor access to manage assigned courses, structure modules/lessons, grade quizzes, and view analytics.',
-                'user_count'  => User::where('role', 'teacher')->count() ?: 145,
+                'user_count'  => User::where('role', 'teacher')->count(),
                 'status'      => 'Active',
                 'permissions' => is_array($savedTeacherPerms) ? $savedTeacherPerms : (json_decode($savedTeacherPerms, true) ?? $defaultTeacherPerms)
             ],
@@ -355,7 +318,7 @@ class AuthLogController extends Controller
                 'role'        => 'Student',
                 'role_code'   => 'ROLE_STUDENT',
                 'description' => 'Learner access to browse catalog, enroll in courses, attempt quizzes, submit payments, and claim certificates.',
-                'user_count'  => User::where('role', 'student')->count() ?: 2458,
+                'user_count'  => User::where('role', 'student')->count(),
                 'status'      => 'Active',
                 'permissions' => is_array($savedStudentPerms) ? $savedStudentPerms : (json_decode($savedStudentPerms, true) ?? $defaultStudentPerms)
             ]
@@ -400,8 +363,6 @@ class AuthLogController extends Controller
 
     public function activeSessions()
     {
-        $this->ensureSampleDataExists();
-
         $activeSessions = JwtSession::with('user:id,name,email,role,avatar')
             ->where('is_revoked', false)
             ->where('expires_at', '>', now())
@@ -423,18 +384,13 @@ class AuthLogController extends Controller
 
     public function loginHistory(Request $request)
     {
-        $this->ensureSampleDataExists();
-
         $logs = AuthLog::with('user:id,name,email,role,avatar')
             ->latest()
             ->take(150)
             ->get();
 
-        $lockedUsers = User::where(function ($q) {
-            $q->where('login_attempts', '>=', Setting::get('max_failed_attempts', 5))
-              ->orWhereNotNull('locked_until')
-              ->orWhere('status', 'suspended');
-        })
+        // Same rule as the "Locked Accounts" card, so the list and the count agree.
+        $lockedUsers = $this->lockedUsersQuery()
         ->select('id', 'name', 'email', 'role', 'login_attempts', 'locked_until', 'status', 'updated_at', 'avatar')
         ->orderByDesc('login_attempts')
         ->get();
@@ -463,15 +419,14 @@ class AuthLogController extends Controller
             ];
         }
 
-        if (empty($suspiciousList)) {
-            $suspiciousList = [
-                ['id' => 1, 'ip' => '45.22.178.99', 'time' => '10:02 AM - Today', 'attempts' => 47, 'location' => '🌍 Moscow, Russia', 'level' => 'high'],
-                ['id' => 2, 'ip' => '103.45.22.11', 'time' => '11:30 AM - Today', 'attempts' => 23, 'location' => '🌍 Beijing, China', 'level' => 'medium'],
-                ['id' => 3, 'ip' => '77.88.99.100', 'time' => '02:30 PM - Today', 'attempts' => 31, 'location' => '🌍 Hanoi, Vietnam', 'level' => 'high'],
-            ];
-        }
+        $summary = $this->getSummaryStats();
 
         return Inertia::render('Admin/AuthenticationModule/LoginHistory', [
+            'historyCounts'  => [
+                'total'        => AuthLog::count(),
+                'success'      => AuthLog::where('status', 'success')->count(),
+                'failed_today' => $summary['failed_logins_today'],
+            ],
             'logs'           => $logs,
             'lockedUsers'    => $lockedUsers,
             'blockedIps'     => $blockedIps,
@@ -542,7 +497,8 @@ class AuthLogController extends Controller
 
     private function invalidateAuthCache(): void
     {
-        Cache::forget('auth_module_summary_stats');
+        Cache::forget(self::SUMMARY_CACHE_KEY);
+        Cache::forget(self::OVERVIEW_CACHE_KEY);
     }
 
     /**
@@ -694,6 +650,7 @@ class AuthLogController extends Controller
 
         Setting::set('custom_roles', $customRoles);
         Setting::set("role_permissions_{$validated['name']}", json_encode($validated['permissions'] ?? []));
+        $this->invalidateAuthCache();
 
         AuthLog::create([
             'user_id'    => auth()->id(),
@@ -714,6 +671,8 @@ class AuthLogController extends Controller
         foreach ($input as $key => $val) {
             Setting::set($key, $val);
         }
+
+        $this->invalidateAuthCache();
 
         AuthLog::create([
             'user_id'    => auth()->id(),
@@ -773,6 +732,7 @@ class AuthLogController extends Controller
                 return ($r['name'] ?? '') !== $roleName;
             }));
             Setting::set('custom_roles', $customRoles);
+            $this->invalidateAuthCache();
 
             AuthLog::create([
                 'user_id'    => auth()->id(),
@@ -811,6 +771,7 @@ class AuthLogController extends Controller
         unset($r);
 
         Setting::set('custom_roles', $customRoles);
+        $this->invalidateAuthCache();
 
         AuthLog::create([
             'user_id'    => auth()->id(),
@@ -850,6 +811,7 @@ class AuthLogController extends Controller
     public function clearLogs()
     {
         AuthLog::truncate();
+        $this->invalidateAuthCache();
 
         AuthLog::create([
             'user_id'    => auth()->id(),
@@ -865,9 +827,22 @@ class AuthLogController extends Controller
 
     public function banAllSuspicious(Request $request)
     {
-        $ips = $request->input('ips', []);
+        $ips = array_values(array_filter((array) $request->input('ips', [])));
         if (empty($ips)) {
-            $ips = ['45.22.178.99', '103.45.22.11', '77.88.99.100'];
+            // No list sent: use IPs that really failed 5+ times in the last 30 days.
+            $ips = AuthLog::where('status', 'failed')
+                ->where('created_at', '>=', now()->subDays(30))
+                ->whereNotNull('ip_address')
+                ->whereNotIn('ip_address', ['127.0.0.1', '::1', 'localhost', '0.0.0.0'])
+                ->selectRaw('ip_address, count(*) as attempts')
+                ->groupBy('ip_address')
+                ->havingRaw('count(*) >= 5')
+                ->pluck('ip_address')
+                ->all();
+        }
+
+        if (empty($ips)) {
+            return redirect()->back()->with('success', 'No suspicious IP addresses to blacklist.');
         }
 
         $blocked = Setting::get('blocked_ips', []);
@@ -896,8 +871,6 @@ class AuthLogController extends Controller
      */
     public function cyberSecurity(Request $request)
     {
-        $this->ensureSampleDataExists();
-
         // 1. Read and parse forensics logs
         $forensicIncidents = [];
         $logFile = storage_path('logs/telegram_forensics.log');

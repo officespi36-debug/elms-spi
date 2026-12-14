@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { toggleHelpful } from '@/Services/discussionApi'
 
 interface QuestionItem {
   id: number
@@ -16,6 +17,7 @@ interface QuestionItem {
   answer?: string | null
   answered_by?: string | null
   helpful_votes: number
+  is_helpful?: boolean
   views: number
   asked_label?: string | null
   answered_label?: string | null
@@ -37,7 +39,8 @@ const props = defineProps<{
 const selectedThread = ref<QuestionItem | null>(null)
 const searchQuery = ref(props.filters?.search ?? '')
 const statusFilter = ref(props.filters?.status ?? 'all')
-const helpfulMap = ref<Record<number, boolean>>({})
+const voting = ref<Record<number, boolean>>({})
+const voteError = ref('')
 
 const questions = computed<QuestionItem[]>(() => props.questions ?? [])
 const summary = computed(() => props.summary ?? { total: questions.value.length, answered: 0, pending: 0 })
@@ -60,18 +63,27 @@ const openThread = (item: QuestionItem) => {
   selectedThread.value = item
 }
 
-const markHelpful = (item: QuestionItem) => {
-  router.post(
-    `/student/discussions/questions/${item.id}/helpful`,
-    {},
-    {
-      preserveScroll: true,
-      preserveState: true,
-      onSuccess: () => {
-        helpfulMap.value[item.id] = !helpfulMap.value[item.id]
-      },
-    },
-  )
+// The vote is stored per student in the database; the server returns the new
+// state and count, which replace the page props (so Back/Forward stay right).
+const markHelpful = async (item: QuestionItem) => {
+  if (voting.value[item.id]) return
+  voting.value[item.id] = true
+  voteError.value = ''
+  try {
+    const res = await toggleHelpful(item.id)
+    const patch = { is_helpful: res.helpful, helpful_votes: res.helpful_votes }
+    router.replaceProp('questions', (old: unknown) =>
+      ((old as QuestionItem[] | undefined) ?? []).map((q) => (q.id === item.id ? { ...q, ...patch } : q)),
+    )
+    if (selectedThread.value?.id === item.id) {
+      selectedThread.value = { ...selectedThread.value, ...patch }
+    }
+  } catch {
+    voteError.value = 'Could not save your vote. Please try again.'
+    setTimeout(() => { voteError.value = '' }, 4000)
+  } finally {
+    voting.value[item.id] = false
+  }
 }
 
 const statusBadge = (item: QuestionItem) => {
@@ -137,6 +149,10 @@ const statusBadge = (item: QuestionItem) => {
         </div>
       </div>
 
+      <p v-if="voteError" role="alert" class="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold">
+        {{ voteError }}
+      </p>
+
       <!-- Empty state -->
       <div v-if="questions.length === 0" class="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-10 shadow-xl text-center space-y-3">
         <p class="text-3xl">💬</p>
@@ -183,9 +199,12 @@ const statusBadge = (item: QuestionItem) => {
               <button
                 v-if="q.is_answered"
                 @click="markHelpful(q)"
-                :class="[helpfulMap[q.id] ? 'text-amber-400 border-amber-500/50' : 'text-emerald-400 border-slate-700', 'px-3.5 py-2 rounded-xl bg-slate-900 border font-bold text-xs']"
+                :disabled="voting[q.id]"
+                :aria-pressed="!!q.is_helpful"
+                :title="q.is_helpful ? 'You marked this answer helpful. Click to undo.' : 'Mark this answer helpful'"
+                :class="[q.is_helpful ? 'bg-amber-500/15 text-amber-300 border-amber-500/60' : 'bg-slate-900 text-emerald-400 border-slate-700', voting[q.id] ? 'opacity-60 cursor-wait' : '', 'px-3.5 py-2 rounded-xl border font-bold text-xs transition-colors']"
               >
-                👍 Helpful
+                {{ q.is_helpful ? '✓ Helpful' : '👍 Helpful' }}
               </button>
               <a v-else href="/student/discussions/ask" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-bold text-xs">
                 📎 Add More Info

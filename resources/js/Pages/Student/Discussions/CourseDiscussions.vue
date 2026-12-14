@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
+import { recordThreadView, toggleThreadLike } from '@/Services/discussionApi'
 
 interface ThreadMessage {
   id: number
@@ -25,6 +26,7 @@ interface ThreadItem {
   author_role?: string | null
   replies_count: number
   likes_count: number
+  liked?: boolean
   views_count: number
   is_solved: boolean
   is_locked: boolean
@@ -76,9 +78,30 @@ const applyFilters = () => {
   )
 }
 
+const liking = ref<Record<number, boolean>>({})
+const likeError = ref('')
+// Threads already reported as viewed while this page is open.
+const viewed = new Set<number>()
+
+const patchThread = (id: number, patch: Partial<ThreadItem>) => {
+  router.replaceProp('threads', (old: unknown) =>
+    ((old as ThreadItem[] | undefined) ?? []).map((t) => (t.id === id ? { ...t, ...patch } : t)),
+  )
+}
+
 const openThread = (topic: ThreadItem) => {
   activeThreadModal.value = topic
   replyText.value = ''
+
+  // Opening a thread counts as one view per student (stored in the database).
+  if (!viewed.has(topic.id)) {
+    viewed.add(topic.id)
+    recordThreadView(topic.id)
+      .then((res) => {
+        if (res.views !== topic.views_count) patchThread(topic.id, { views_count: res.views })
+      })
+      .catch(() => viewed.delete(topic.id))
+  }
 }
 
 const sendReply = () => {
@@ -109,12 +132,20 @@ const sendReply = () => {
   )
 }
 
-const likeThread = (topic: ThreadItem) => {
-  router.post(`/student/discussions/threads/${topic.id}/like`, {}, {
-    preserveScroll: true,
-    preserveState: true,
-    onSuccess: () => { topic.likes_count++ },
-  })
+// One like per student, stored in the database; clicking again removes it.
+const likeThread = async (topic: ThreadItem) => {
+  if (liking.value[topic.id]) return
+  liking.value[topic.id] = true
+  likeError.value = ''
+  try {
+    const res = await toggleThreadLike(topic.id)
+    patchThread(topic.id, { liked: res.liked, likes_count: res.likes_count })
+  } catch {
+    likeError.value = 'Could not save your like. Please try again.'
+    setTimeout(() => { likeError.value = '' }, 4000)
+  } finally {
+    liking.value[topic.id] = false
+  }
 }
 
 const createTopic = () => {
@@ -194,6 +225,10 @@ const createTopic = () => {
         />
       </div>
 
+      <p v-if="likeError" role="alert" class="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold">
+        {{ likeError }}
+      </p>
+
       <!-- Empty state -->
       <div v-if="threads.length === 0" class="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-10 shadow-xl text-center space-y-3">
         <p class="text-3xl">🗣️</p>
@@ -234,8 +269,14 @@ const createTopic = () => {
               <button @click="openThread(topic)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-md">
                 👁 Open Thread
               </button>
-              <button @click="likeThread(topic)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-indigo-300 font-bold">
-                👍 Like
+              <button
+                @click="likeThread(topic)"
+                :disabled="liking[topic.id]"
+                :aria-pressed="!!topic.liked"
+                :title="topic.liked ? 'You liked this topic. Click to undo.' : 'Like this topic'"
+                :class="[topic.liked ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900 border-slate-700 text-indigo-300', liking[topic.id] ? 'opacity-60 cursor-wait' : '', 'px-3 py-2 rounded-xl border font-bold transition-colors']"
+              >
+                {{ topic.liked ? '✓ Liked' : '👍 Like' }}
               </button>
             </div>
           </div>
