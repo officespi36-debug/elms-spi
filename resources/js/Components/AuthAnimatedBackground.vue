@@ -13,6 +13,7 @@ let lastTime = 0
 let reducedMotion = false
 
 let isDark = true
+const isDarkMode = ref(true)
 let themeObserver: MutationObserver | null = null
 
 const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: false }
@@ -29,10 +30,11 @@ interface ArcPulse {
 let pulses: ArcPulse[] = []
 
 const FRAME_MS = 1000 / 36
-const RING_COUNT = 18
+const RING_COUNT = 22
 
 const updateTheme = () => {
   isDark = document.documentElement.classList.contains('dark')
+  isDarkMode.value = isDark
 }
 
 const initPulses = () => {
@@ -80,8 +82,8 @@ const draw = (now: number, dt: number) => {
   const cx = width * 0.26 + parallaxX
   const cy = height * 1.06 + parallaxY
 
-  const baseRadius = Math.max(210, minDim * 0.34)
-  const step = Math.max(28, maxDim * 0.046)
+  const baseRadius = Math.max(190, minDim * 0.3)
+  const step = Math.max(24, maxDim * 0.038)
 
   // 1. Soft teal-cyan atmospheric glow near the inner arc origin
   const glow = ctx.createRadialGradient(cx, cy - baseRadius * 0.55, 20, cx, cy - baseRadius * 0.35, maxDim * 0.65)
@@ -260,6 +262,7 @@ onUnmounted(() => {
   <div
     ref="containerRef"
     class="aab-root absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden select-none"
+    :class="{ 'aab-dark': isDarkMode }"
     aria-hidden="true"
   >
     <!-- Deep obsidian-teal base (dark) / crisp ice-slate base (light) -->
@@ -280,21 +283,22 @@ onUnmounted(() => {
     radial-gradient(ellipse 70% 60% at 24% 85%, rgba(14, 165, 233, 0.11), transparent 62%),
     radial-gradient(ellipse 65% 55% at 78% 16%, rgba(20, 184, 166, 0.08), transparent 60%),
     linear-gradient(180deg, #f7fafd 0%, #edf3f9 100%);
+  transition: background-color 0.3s ease;
 }
 
-:global(.dark) .aab-base {
-  background-color: #0b0e13;
+.aab-dark .aab-base {
+  background-color: #090c11;
   background-image:
-    radial-gradient(ellipse 65% 58% at 22% 84%, rgba(14, 165, 233, 0.12), transparent 60%),
-    radial-gradient(ellipse 60% 52% at 72% 18%, rgba(20, 184, 166, 0.09), transparent 58%),
-    linear-gradient(180deg, #0d1218 0%, #0a0d12 58%, #080b0f 100%);
+    radial-gradient(ellipse 68% 60% at 20% 84%, rgba(14, 165, 233, 0.14), transparent 58%),
+    radial-gradient(ellipse 60% 52% at 74% 18%, rgba(20, 184, 166, 0.10), transparent 58%),
+    linear-gradient(180deg, #0b1016 0%, #090c11 58%, #07090d 100%);
 }
 
 .aab-vignette {
   background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 52%, rgba(15, 23, 42, 0.06) 100%);
 }
 
-:global(.dark) .aab-vignette {
-  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 46%, rgba(5, 8, 12, 0.62) 100%);
+.aab-dark .aab-vignette {
+  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 45%, rgba(4, 7, 11, 0.68) 100%);
 }
 </style>
