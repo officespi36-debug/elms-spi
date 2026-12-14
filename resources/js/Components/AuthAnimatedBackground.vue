@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 
 const containerRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const campusBgUrl = '/images/spi-campus-bg.jpg'
 
 let rafId: number | null = null
 let width = 0
@@ -268,11 +269,24 @@ onUnmounted(() => {
     <!-- Deep obsidian-teal base (dark) / crisp ice-slate base (light) -->
     <div class="aab-base absolute inset-0 pointer-events-none" />
 
+    <!-- Representative Campus Silhouette Layer (Saint Paul Institute) -->
+    <div class="aab-campus-wrap absolute inset-0 pointer-events-none overflow-hidden">
+      <img
+        :src="campusBgUrl"
+        alt=""
+        class="aab-campus-img w-full h-full object-cover object-bottom"
+        loading="eager"
+        decoding="async"
+        draggable="false"
+      />
+      <div class="aab-campus-veil absolute inset-0" />
+    </div>
+
     <!-- Concentric curved teal-cyan orbital arcs canvas -->
-    <canvas ref="canvasRef" class="w-full h-full block relative z-[1]" />
+    <canvas ref="canvasRef" class="w-full h-full block relative z-[2]" />
 
     <!-- Soft radial vignette to keep center Login / Loader crisp -->
-    <div class="aab-vignette absolute inset-0 pointer-events-none z-[2]" />
+    <div class="aab-vignette absolute inset-0 pointer-events-none z-[3]" />
   </div>
 </template>
 
@@ -294,11 +308,52 @@ onUnmounted(() => {
     linear-gradient(180deg, #0b1016 0%, #090c11 58%, #07090d 100%);
 }
 
+/* Campus Photo Backdrop Layer */
+.aab-campus-wrap {
+  z-index: 1;
+}
+
+.aab-campus-img {
+  opacity: 0.16;
+  filter: saturate(0.55) brightness(1.35) contrast(0.95);
+  transform-origin: center bottom;
+  animation: aabCampusBreath 30s ease-in-out infinite alternate;
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.aab-dark .aab-campus-img {
+  opacity: 0.48;
+  filter: saturate(0.92) brightness(0.96) contrast(1.06);
+}
+
+.aab-campus-veil {
+  background:
+    radial-gradient(ellipse 56% 58% at 50% 48%, rgba(244, 248, 251, 0.72) 0%, rgba(244, 248, 251, 0.18) 70%, transparent 100%),
+    linear-gradient(180deg, rgba(247, 250, 253, 0.88) 0%, rgba(244, 248, 251, 0.48) 52%, rgba(237, 243, 249, 0.25) 100%);
+}
+
+.aab-dark .aab-campus-veil {
+  background:
+    radial-gradient(ellipse 52% 54% at 50% 48%, rgba(9, 12, 17, 0.56) 0%, rgba(9, 12, 17, 0.16) 72%, transparent 100%),
+    linear-gradient(180deg, rgba(9, 12, 17, 0.68) 0%, rgba(9, 12, 17, 0.26) 48%, rgba(7, 10, 14, 0.34) 100%);
+}
+
 .aab-vignette {
   background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 52%, rgba(15, 23, 42, 0.06) 100%);
 }
 
 .aab-dark .aab-vignette {
-  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 45%, rgba(4, 7, 11, 0.68) 100%);
+  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 45%, rgba(4, 7, 11, 0.62) 100%);
+}
+
+@keyframes aabCampusBreath {
+  from { transform: scale(1.01); }
+  to { transform: scale(1.055); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aab-campus-img {
+    animation: none !important;
+  }
 }
 </style>
