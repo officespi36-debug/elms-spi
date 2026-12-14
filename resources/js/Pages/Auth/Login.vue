@@ -2225,10 +2225,10 @@ onUnmounted(() => {
               @click="sendEmailOtp"
               :disabled="isOtpSending || !otpEmail || !otpEmail.includes('@')"
               :class="[
-                'w-full h-11 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none cursor-pointer',
+                'w-full h-11 rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 otpEmail && otpEmail.includes('@') && !isOtpSending
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 active:scale-[0.99]'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
+                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer shadow-md shadow-[#7045F5]/30 active:scale-[0.99]'
+                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-300 dark:border-zinc-700 cursor-not-allowed'
               ]"
             >
               <i v-if="isOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2508,10 +2508,10 @@ onUnmounted(() => {
               @click="sendPhoneOtp()"
               :disabled="isPhoneOtpSending || !otpPhone"
               :class="[
-                'w-full h-11 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none cursor-pointer',
+                'w-full h-11 rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 otpPhone && !isPhoneOtpSending
-                  ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/25 active:scale-[0.99] border border-sky-500/30'
-                  : 'bg-zinc-200 dark:bg-zinc-800/80 text-zinc-400 dark:text-zinc-500 border border-zinc-300/40 dark:border-zinc-700/40 cursor-not-allowed opacity-65'
+                  ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/25 active:scale-[0.99] border border-sky-500/30 cursor-pointer'
+                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-300 dark:border-zinc-700 cursor-not-allowed'
               ]"
             >
               <i v-if="isPhoneOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
