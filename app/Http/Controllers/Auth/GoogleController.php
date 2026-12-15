@@ -44,10 +44,11 @@ class GoogleController extends Controller
         ];
         $state = base64_encode(json_encode($stateData));
 
+        // No explicit save(): the session middleware saves it before the redirect is sent.
+        // Saving here as well cost an extra database write on every Google login.
         if ($request->hasSession()) {
             $request->session()->put('google_code_verifier', $codeVerifier);
             $request->session()->put('google_oauth_state', $state);
-            $request->session()->save();
         }
 
         $queryData = [
@@ -253,13 +254,8 @@ class GoogleController extends Controller
                 }
             } catch (\Throwable $sessEx) {}
 
+            // The session middleware saves the session before the redirect is sent.
             Auth::login($user, true);
-
-            try {
-                if ($request->hasSession()) {
-                    $request->session()->save();
-                }
-            } catch (\Throwable $sessEx) {}
 
             // Detect Client Environment
             $ip = $request->ip() ?: '127.0.0.1';
@@ -267,109 +263,12 @@ class GoogleController extends Controller
             $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
             $browser = $this->getBrowserName($userAgent);
 
-            // Record AuthLog safely
-            try {
-                AuthLog::create([
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'ip_address' => $ip,
-                    'user_agent' => $userAgent,
-                    'device' => $device,
-                    'browser' => $browser,
-                    'status' => 'success',
-                ]);
-            } catch (\Throwable $logEx) {
-                try {
-                    Log::warning('AuthLog create failed for Google Login: ' . $logEx->getMessage());
-                } catch (\Throwable $e) {}
-            }
-
-            // Real-time Telegram Alert & Email Dispatch safely
-            try {
-                $groupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
-
-                $safeName = htmlspecialchars($user->name ?: 'Google User', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeEmail = htmlspecialchars($user->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-                $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-                $telegramService->sendMessage(
-                    "<b>🔴 [GOOGLE LOGIN ALERT]</b>\n" .
-                    "━━━━━━━━━━━━━━━━━━━━━\n" .
-                    "👤 <b>User:</b> {$safeName}\n" .
-                    "📧 <b>Email:</b> {$safeEmail}\n" .
-                    "🎓 <b>Role:</b> {$safeRole}\n" .
-                    "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
-                    "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
-                    "⏰ <b>Time:</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A') . "\n" .
-                    "🛡️ <b>Method:</b> Google Single Sign-On (OAuth 2.0)",
-                    'HTML',
-                    $groupChatId
-                );
-
-                // Direct User Private Telegram Notification (if account is linked to Telegram)
-                $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
-                if (!empty($userChatId) && (string)$userChatId !== (string)$groupChatId) {
-                    $alertData = $telegramService->formatLoginAlertMessage(
-                        $user->name_kh ?: $user->name,
-                        now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        "{$device} ({$browser})",
-                        $ip,
-                        'Google SSO (OAuth 2.0)'
-                    );
-
-                    $telegramService->sendDirectMessage(
-                        $userChatId,
-                        $alertData['text'],
-                        'HTML',
-                        $alertData['reply_markup']
-                    );
-                }
-            } catch (\Throwable $tgEx) {
-                try {
-                    Log::warning('Google login Telegram alert notice: ' . $tgEx->getMessage());
-                } catch (\Throwable $e) {}
-            }
-
-            // Security Email alert safely
-            try {
-                if (!empty($user->email)) {
-                    $loginDetails = [
-                        'ip' => $ip,
-                        'device' => $device,
-                        'browser' => $browser,
-                        'time' => now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        'location' => 'Cambodia',
-                    ];
-                    (new AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
-                }
-            } catch (\Throwable $mailEx) {
-                try {
-                    Log::warning('Google login security alert email notice: ' . $mailEx->getMessage());
-                } catch (\Throwable $e) {}
-            }
-
-            // Generate JWT Token safely if configured
-            try {
-                if (config('jwt.secret')) {
-                    $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
-                    $payload = \Tymon\JWTAuth\Facades\JWTAuth::setToken($token)->getPayload();
-
-                    \App\Models\JwtSession::create([
-                        'user_id' => $user->id,
-                        'token' => $token,
-                        'expires_at' => \Carbon\Carbon::createFromTimestamp($payload->get('exp')),
-                        'ip_address' => $ip,
-                        'user_agent' => $userAgent,
-                    ]);
-                }
-            } catch (\Throwable $jwtEx) {
-                try {
-                    Log::warning('JWT token creation in Google Login: ' . $jwtEx->getMessage());
-                } catch (\Throwable $e) {}
-            }
+            // The login log, Telegram alerts, security e-mail and JWT session record do not change
+            // the login itself, so they run after the redirect has been sent to the browser
+            // (PHP-FPM hands the response over first, then runs terminating callbacks). Before,
+            // the student waited for all of them: two Telegram messages (up to 8 s each), the
+            // Resend e-mail and extra database writes.
+            app()->terminating(fn () => $this->recordGoogleLogin($user, $ip, $userAgent, $device, $browser, $telegramService));
 
             if ($user->role === 'admin') {
                 return redirect()->route('admin.dashboard');
@@ -384,6 +283,117 @@ class GoogleController extends Controller
                 Log::error('Google Callback Error: ' . $e->getMessage());
             } catch (\Throwable $ignore) {}
             return redirect()->route('login')->withErrors(['email' => 'Google Login Exception: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Login log, admin/user Telegram alerts, security e-mail and JWT session for a Google login.
+     * Runs after the response is sent (see handleGoogleCallback). Every step is fail-safe.
+     */
+    private function recordGoogleLogin(User $user, string $ip, string $userAgent, string $device, string $browser, TelegramService $telegramService): void
+    {
+        // Record AuthLog safely
+        try {
+            AuthLog::create([
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+                'device' => $device,
+                'browser' => $browser,
+                'status' => 'success',
+            ]);
+        } catch (\Throwable $logEx) {
+            try {
+                Log::warning('AuthLog create failed for Google Login: ' . $logEx->getMessage());
+            } catch (\Throwable $e) {}
+        }
+
+        // Real-time Telegram Alert & Email Dispatch safely
+        try {
+            $groupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
+
+            $safeName = htmlspecialchars($user->name ?: 'Google User', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeEmail = htmlspecialchars($user->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+            $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+            $telegramService->sendMessage(
+                "<b>🔴 [GOOGLE LOGIN ALERT]</b>\n" .
+                "━━━━━━━━━━━━━━━━━━━━━\n" .
+                "👤 <b>User:</b> {$safeName}\n" .
+                "📧 <b>Email:</b> {$safeEmail}\n" .
+                "🎓 <b>Role:</b> {$safeRole}\n" .
+                "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
+                "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
+                "⏰ <b>Time:</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A') . "\n" .
+                "🛡️ <b>Method:</b> Google Single Sign-On (OAuth 2.0)",
+                'HTML',
+                $groupChatId
+            );
+
+            // Direct User Private Telegram Notification (if account is linked to Telegram)
+            $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
+            if (!empty($userChatId) && (string)$userChatId !== (string)$groupChatId) {
+                $alertData = $telegramService->formatLoginAlertMessage(
+                    $user->name_kh ?: $user->name,
+                    now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                    "{$device} ({$browser})",
+                    $ip,
+                    'Google SSO (OAuth 2.0)'
+                );
+
+                $telegramService->sendDirectMessage(
+                    $userChatId,
+                    $alertData['text'],
+                    'HTML',
+                    $alertData['reply_markup']
+                );
+            }
+        } catch (\Throwable $tgEx) {
+            try {
+                Log::warning('Google login Telegram alert notice: ' . $tgEx->getMessage());
+            } catch (\Throwable $e) {}
+        }
+
+        // Security Email alert safely
+        try {
+            if (!empty($user->email)) {
+                $loginDetails = [
+                    'ip' => $ip,
+                    'device' => $device,
+                    'browser' => $browser,
+                    'time' => now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                    'location' => 'Cambodia',
+                ];
+                (new AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
+            }
+        } catch (\Throwable $mailEx) {
+            try {
+                Log::warning('Google login security alert email notice: ' . $mailEx->getMessage());
+            } catch (\Throwable $e) {}
+        }
+
+        // Generate JWT Token safely if configured
+        try {
+            if (config('jwt.secret')) {
+                $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
+                $payload = \Tymon\JWTAuth\Facades\JWTAuth::setToken($token)->getPayload();
+
+                \App\Models\JwtSession::create([
+                    'user_id' => $user->id,
+                    'token' => $token,
+                    'expires_at' => \Carbon\Carbon::createFromTimestamp($payload->get('exp')),
+                    'ip_address' => $ip,
+                    'user_agent' => $userAgent,
+                ]);
+            }
+        } catch (\Throwable $jwtEx) {
+            try {
+                Log::warning('JWT token creation in Google Login: ' . $jwtEx->getMessage());
+            } catch (\Throwable $e) {}
         }
     }
 

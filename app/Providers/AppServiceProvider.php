@@ -12,7 +12,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Persistent MySQL connections: send the session SET once per physical connection
+        // instead of on every request (see App\Database\PersistentMySqlConnector).
+        $this->app->bind('db.connector.mysql', \App\Database\PersistentMySqlConnector::class);
     }
 
     /**

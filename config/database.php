@@ -66,6 +66,11 @@ return [
                 // TCP + TLS + login handshake to a remote database on every page costs several
                 // network round-trips. Set DB_PERSISTENT=false to turn this off.
                 PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),
+                // Send each query in one round-trip instead of two (prepare, then execute).
+                // PDO still escapes every bound value. Raw SQL must not use "LIMIT ?" with this
+                // (the query builder writes limits as plain numbers). DB_EMULATE_PREPARES=false
+                // turns it off.
+                PDO::ATTR_EMULATE_PREPARES => (bool) env('DB_EMULATE_PREPARES', true),
             ]) : [],
         ],
 
