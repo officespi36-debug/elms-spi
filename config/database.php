@@ -58,8 +58,14 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // The DSN already selects the database, so skip Laravel's extra "use `db`" round-trip.
+            'use_db_after_connecting' => false,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Keep each PHP-FPM worker's connection open between requests. Opening a new
+                // TCP + TLS + login handshake to a remote database on every page costs several
+                // network round-trips. Set DB_PERSISTENT=false to turn this off.
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true),
             ]) : [],
         ],
 
@@ -78,8 +84,10 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            'use_db_after_connecting' => false,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true), // see mysql above
             ]) : [],
         ],
 
@@ -96,6 +104,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => array_filter([
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', true), // see mysql above
+            ]),
         ],
 
         'sqlsrv' => [
