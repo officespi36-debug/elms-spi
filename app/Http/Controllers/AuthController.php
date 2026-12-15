@@ -512,28 +512,8 @@ class AuthController extends Controller
                 $telegramService = app(TelegramService::class);
                 $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
 
-                $safeName = htmlspecialchars($user->name ?: 'Student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeEmail = htmlspecialchars($user->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-                $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeTime = now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A');
-
                 // 1. Group Alert
-                $telegramService->sendMessage(
-                    "<b>✉️ [EMAIL OTP LOGIN ALERT]</b>\n" .
-                    "━━━━━━━━━━━━━━━━━━━━━\n" .
-                    "👤 <b>User:</b> {$safeName}\n" .
-                    "📧 <b>Email:</b> {$safeEmail}\n" .
-                    "🎓 <b>Role:</b> {$safeRole}\n" .
-                    "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
-                    "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
-                    "⏰ <b>Time:</b> {$safeTime}\n" .
-                    "🛡️ <b>Method:</b> 6-Digit Email OTP Verification",
-                    'HTML',
-                    $adminGroupChatId
-                );
+                $telegramService->sendAdminLoginAlert('✉️', 'EMAIL OTP', $user, [['📧', 'Email', $user->email]], $ip, "{$device} ({$browser})", '6-Digit Email OTP Verification', $adminGroupChatId);
 
                 // 2. Direct User Personal Telegram Notification (if account is linked)
                 $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
@@ -541,8 +521,8 @@ class AuthController extends Controller
                     $alertData = $telegramService->formatLoginAlertMessage(
                         $user->name_kh ?: $user->name,
                         now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        "{$safeDevice} ({$safeBrowser})",
-                        $safeIp,
+                        "{$device} ({$browser})",
+                        (string) $ip,
                         'Email OTP Verification'
                     );
 
@@ -1147,28 +1127,8 @@ class AuthController extends Controller
                 $telegramService = app(TelegramService::class);
                 $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
 
-                $safeName = htmlspecialchars($user->name ?: 'Student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safePhone = htmlspecialchars((string)$phoneDisplay, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-                $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeTime = now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A');
-
                 // 1. Group Alert
-                $telegramService->sendMessage(
-                    "<b>📞 [PHONE SMS OTP ALERT]</b>\n" .
-                    "━━━━━━━━━━━━━━━━━━━━━\n" .
-                    "👤 <b>User:</b> {$safeName}\n" .
-                    "📞 <b>Phone:</b> <code>{$safePhone}</code>\n" .
-                    "🎓 <b>Role:</b> {$safeRole}\n" .
-                    "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
-                    "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
-                    "⏰ <b>Time:</b> {$safeTime}\n" .
-                    "🛡️ <b>Method:</b> PlasGate 6-Digit SMS Verification",
-                    'HTML',
-                    $adminGroupChatId
-                );
+                $telegramService->sendAdminLoginAlert('📞', 'PHONE SMS OTP', $user, [['📞', 'Phone', (string) $phoneDisplay]], $ip, "{$device} ({$browser})", 'PlasGate 6-Digit SMS Verification', $adminGroupChatId);
 
                 // 2. Direct User Personal Telegram Notification (if account is linked)
                 $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
@@ -1176,8 +1136,8 @@ class AuthController extends Controller
                     $alertData = $telegramService->formatLoginAlertMessage(
                         $user->name_kh ?: $user->name,
                         now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        "{$safeDevice} ({$safeBrowser})",
-                        $safeIp,
+                        "{$device} ({$browser})",
+                        (string) $ip,
                         $isChatId ? 'Telegram OTP Verification' : 'Phone SMS OTP Verification'
                     );
 

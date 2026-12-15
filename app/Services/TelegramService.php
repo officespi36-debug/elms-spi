@@ -228,73 +228,165 @@ class TelegramService
         return false;
     }
 
+    public const SITE = 'https://spilms.tech';
+
+    public const DIVIDER = '━━━━━━━━━━━━━━━━━━';
+
+    /** Escape a value for Telegram HTML parse mode. */
+    public static function e(mixed $value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
     /**
-     * Format clean modern OTP Message for Telegram (HTML parse mode)
+     * One detail line inside a card: "🕒 ម៉ោង៖ <b>value</b>".
+     * $valueHtml must already be escaped; it is made bold unless it carries its own tags.
+     */
+    public static function line(string $icon, string $label, string $valueHtml, string $separator = '៖'): string
+    {
+        $value = str_contains($valueHtml, '<') ? $valueHtml : "<b>{$valueHtml}</b>";
+
+        return "{$icon} {$label}{$separator} {$value}";
+    }
+
+    /**
+     * Card-style message: bold title (and optional subtitle), a divider, an optional intro,
+     * the details in a quote block, then an optional footer. All parts must already be escaped.
+     */
+    public static function card(string $title, array $lines = [], ?string $intro = null, ?string $footer = null, ?string $subtitle = null): string
+    {
+        $text = "<b>{$title}</b>";
+        if ($subtitle) {
+            $text .= "\n<b>{$subtitle}</b>";
+        }
+        $text .= "\n" . self::DIVIDER;
+        if ($intro) {
+            $text .= "\n{$intro}";
+        }
+        if ($lines) {
+            $text .= "\n\n<blockquote>" . implode("\n", $lines) . "</blockquote>";
+        }
+        if ($footer) {
+            $text .= "\n\n{$footer}";
+        }
+
+        return $text;
+    }
+
+    /**
+     * Keyboard button with a colour: 'primary' (blue), 'success' (green) or 'danger' (red).
+     * $action is the button's action, e.g. ['url' => ...], ['callback_data' => ...], ['web_app' => [...]].
+     */
+    public static function button(string $text, array $action = [], ?string $style = null): array
+    {
+        $button = ['text' => $text] + $action;
+        if ($style) {
+            $button['style'] = $style;
+        }
+
+        return $button;
+    }
+
+    /** Blue "open the site" button. */
+    public static function openSiteButton(string $text = '🚀 បើក SPI E-LMS', string $path = ''): array
+    {
+        return self::button($text, ['url' => self::SITE . $path], 'primary');
+    }
+
+    /** Dashboard path for a user's role. */
+    public static function dashboardPath(?string $role): string
+    {
+        return match ($role) {
+            'admin' => '/admin/dashboard',
+            'teacher' => '/teacher/dashboard',
+            default => '/student/dashboard',
+        };
+    }
+
+    /**
+     * Format the OTP message for Telegram (HTML parse mode)
      */
     public function formatOtpMessage(string $name, string $otp, int $validMinutes = 5): array
     {
-        $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
-        $safeOtp = htmlspecialchars($otp, ENT_QUOTES, 'UTF-8');
-
-        $text = "🔐 <b>លេខកូដផ្ទៀងផ្ទាត់ OTP</b>\n\n" .
-                "សួស្តី <b>{$safeName}</b> 👋\n" .
-                "នេះជាលេខកូដសម្រាប់ចូលប្រើ <b>SPI E-LMS</b>៖\n\n" .
-                "<code>{$safeOtp}</code>\n\n" .
-                "⏳ មានសុពលភាព <b>{$validMinutes} នាទី</b> · ចុចលើលេខដើម្បី Copy\n\n" .
-                "<blockquote>⚠️ សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃ។</blockquote>";
-
-        $replyMarkup = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '🚀 បើកគេហទំព័រ', 'url' => 'https://spilms.tech']
-                ]
-            ]
-        ];
+        $text = self::card(
+            '🔐 លេខកូដផ្ទៀងផ្ទាត់ OTP',
+            [
+                self::line('🔑', 'លេខកូដ', '<code>' . self::e($otp) . '</code>'),
+                self::line('⏳', 'សុពលភាព', "{$validMinutes} នាទី") . ' · <i>ចុចលើលេខដើម្បី Copy</i>',
+            ],
+            'សួស្តី <b>' . self::e($name) . "</b> 👋\nនេះជាលេខកូដសម្រាប់ចូលប្រើ <b>SPI E-LMS</b>",
+            '⚠️ <i>សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃ</i>'
+        );
 
         return [
             'text' => $text,
-            'reply_markup' => $replyMarkup,
+            'reply_markup' => ['inline_keyboard' => [[self::openSiteButton()]]],
         ];
     }
 
     /**
-     * Format clean modern Security Login Alert Message for Telegram (HTML parse mode)
+     * Format the "your account just logged in" alert sent to the account owner (HTML parse mode)
      */
     public function formatLoginAlertMessage(string $name, string $time, string $device, string $ip, string $method): array
     {
-        $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
-        $safeTime = htmlspecialchars($time, ENT_QUOTES, 'UTF-8');
-        $safeDevice = htmlspecialchars($device, ENT_QUOTES, 'UTF-8');
-        $safeIp = htmlspecialchars($ip, ENT_QUOTES, 'UTF-8');
-        $safeMethod = htmlspecialchars($method, ENT_QUOTES, 'UTF-8');
-
-        $text = "🛡 <b>ការជូនដំណឹងសុវត្ថិភាព</b>\n\n" .
-                "សួស្តី <b>{$safeName}</b> 👋\n" .
-                "គណនីរបស់អ្នកទើបតែបាន Login ចូលប្រើ <b>SPI E-LMS</b>\n\n" .
-                "<blockquote>" .
-                "🕒 ម៉ោង៖ {$safeTime}\n" .
-                "💻 ឧបករណ៍៖ {$safeDevice}\n" .
-                "🌐 IP៖ <code>{$safeIp}</code>\n" .
-                "🔑 វិធីសាស្ត្រ៖ {$safeMethod}" .
-                "</blockquote>\n\n" .
-                "⚠️ <i>ប្រសិនបើមិនមែនជាអ្នកទេ សូមទាក់ទងអ្នកគ្រប់គ្រងភ្លាម។</i>";
-
-        $replyMarkup = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '✅ ជាខ្ញុំ', 'callback_data' => 'login_is_me'],
-                    ['text' => '🚫 មិនមែនខ្ញុំ', 'callback_data' => 'login_not_me']
-                ],
-                [
-                    ['text' => '🚀 បើកគេហទំព័រ', 'url' => 'https://spilms.tech']
-                ]
-            ]
-        ];
+        $text = self::card(
+            '🛡 ការជូនដំណឹងសុវត្ថិភាព',
+            [
+                self::line('🕒', 'ម៉ោង', self::e($time)),
+                self::line('💻', 'ឧបករណ៍', self::e($device)),
+                self::line('🌐', 'IP', '<code>' . self::e($ip) . '</code>'),
+                self::line('🔑', 'វិធីសាស្ត្រ', self::e($method)),
+            ],
+            'សួស្តី <b>' . self::e($name) . "</b> 👋\nគណនីរបស់អ្នកទើបតែបាន Login ចូលប្រើ <b>SPI E-LMS</b>",
+            '⚠️ <i>ប្រសិនបើមិនមែនជាអ្នកទេ សូមចុច «មិនមែនខ្ញុំ» ភ្លាម។</i>'
+        );
 
         return [
             'text' => $text,
-            'reply_markup' => $replyMarkup,
+            'reply_markup' => [
+                'inline_keyboard' => [
+                    [
+                        self::button('✅ ជាខ្ញុំ', ['callback_data' => 'login_is_me'], 'success'),
+                        self::button('🚫 មិនមែនខ្ញុំ', ['callback_data' => 'login_not_me'], 'danger'),
+                    ],
+                    [self::openSiteButton()],
+                ],
+            ],
         ];
+    }
+
+    /**
+     * Format a login alert for the admin group. Values are raw; they are escaped here.
+     * $extra holds rows placed after the user name, as [icon, label, value] (e.g. e-mail, phone).
+     */
+    public function formatAdminLoginAlert(string $icon, string $provider, User $user, array $extra, ?string $ip, string $device, string $method): array
+    {
+        $lines = [self::line('👤', 'User', self::e($user->name ?: 'User'), ':')];
+        foreach ($extra as [$rowIcon, $label, $value]) {
+            $lines[] = self::line($rowIcon, $label, self::e($value ?: 'N/A'), ':');
+        }
+        $lines[] = self::line('🎓', 'Role', self::e(strtoupper($user->role ?: 'user')), ':');
+        $lines[] = self::line('🌐', 'IP', '<code>' . self::e($ip ?: 'N/A') . '</code>', ':');
+        $lines[] = self::line('📱', 'Device', self::e($device), ':');
+        $lines[] = self::line('⏰', 'Time', self::e(now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A')), ':');
+
+        return [
+            'text' => self::card("{$icon} {$provider} LOGIN · ចូលប្រើជោគជ័យ", $lines, null, '🛡 <i>' . self::e($method) . '</i>'),
+            'reply_markup' => [
+                'inline_keyboard' => [[
+                    self::button('🛡 Auth Logs', ['url' => self::SITE . '/admin/auth-logs'], 'primary'),
+                    self::button('🌐 spilms.tech', ['url' => self::SITE], 'success'),
+                ]],
+            ],
+        ];
+    }
+
+    /** Send an admin login alert (see formatAdminLoginAlert) to the admin group. */
+    public function sendAdminLoginAlert(string $icon, string $provider, User $user, array $extra, ?string $ip, string $device, string $method, string|int|null $chatId = null): bool
+    {
+        $alert = $this->formatAdminLoginAlert($icon, $provider, $user, $extra, $ip, $device, $method);
+
+        return $this->sendMessage($alert['text'], 'HTML', $chatId, $alert['reply_markup']);
     }
 
     /**
@@ -380,12 +472,15 @@ class TelegramService
      */
     public function expireOtpMessage(string|int $chatId, int $messageId): bool
     {
-        $expiredText = "⌛ <b>លេខកូដនេះផុតកំណត់ហើយ</b>\n\n" .
-                       "<blockquote>លេខកូដផ្ទៀងផ្ទាត់ OTP នេះត្រូវបានប្រើប្រាស់រួចរាល់ ឬបានផុតកំណត់សុពលភាព។</blockquote>\n\n" .
-                       "<i>ប្រសិនបើអ្នកនៅតែត្រូវការចូលប្រើប្រាស់ សូមស្នើសុំលេខកូដថ្មីនៅលើគេហទំព័រ spilms.tech</i>";
+        $expiredText = self::card(
+            '⌛ លេខកូដនេះផុតកំណត់ហើយ',
+            ['🔒 លេខកូដ OTP នេះត្រូវបានប្រើរួច ឬផុតកំណត់សុពលភាព'],
+            null,
+            '💡 <i>ត្រូវការលេខកូដថ្មី? សូមស្នើសុំម្តងទៀតនៅលើ spilms.tech</i>'
+        );
 
         return $this->editMessageText($chatId, $messageId, $expiredText, 'HTML', [
-            'inline_keyboard' => []
+            'inline_keyboard' => [[self::openSiteButton('🔄 ស្នើលេខកូដថ្មី', '/login')]],
         ]);
     }
 
@@ -400,21 +495,18 @@ class TelegramService
             return false;
         }
 
-        $text = "🔐 <b>SPI AI-ELMS — Password Reset OTP</b>\n" .
-                "━━━━━━━━━━━━━━━━━━━━━\n\n" .
-                "សួស្តី <b>{$user->name}</b>!\n\n" .
-                "លេខកូដផ្ទៀងផ្ទាត់ (OTP) សម្រាប់ផ្លាស់ប្តូរពាក្យសម្ងាត់របស់អ្នកគឺ៖\n\n" .
-                "👉 <code>{$otpCode}</code> 👈\n\n" .
-                "⏳ <i>លេខកូដនេះមានសុពលភាពរយៈពេល ៥ នាទី។</i>\n" .
-                "⚠️ <i>សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃជាដាច់ខាត។</i>\n\n" .
-                "🏛️ <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>";
+        $text = self::card(
+            '🔐 លេខកូដប្តូរពាក្យសម្ងាត់',
+            [
+                self::line('🔑', 'លេខកូដ', '<code>' . self::e($otpCode) . '</code>'),
+                self::line('⏳', 'សុពលភាព', '5 នាទី') . ' · <i>ចុចលើលេខដើម្បី Copy</i>',
+            ],
+            'សួស្តី <b>' . self::e($user->name_kh ?: $user->name) . "</b> 👋\nនេះជាលេខកូដសម្រាប់ប្តូរពាក្យសម្ងាត់ <b>SPI E-LMS</b>",
+            "⚠️ <i>សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃជាដាច់ខាត</i>\n🏛 <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>"
+        );
 
         $keyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '🌐 បើកទំព័រ Reset Password', 'url' => 'https://spilms.tech/forgot-password']
-                ]
-            ]
+            'inline_keyboard' => [[self::openSiteButton('🔑 បើកទំព័រប្តូរពាក្យសម្ងាត់', '/forgot-password')]],
         ];
 
         return $this->sendDirectMessage($targetChatId, $text, 'HTML', $keyboard);
@@ -423,7 +515,7 @@ class TelegramService
     /**
      * Send a general text/HTML message to Telegram channel/group with multi-tier auto-failover
      */
-    public function sendMessage(string $text, string $parseMode = 'HTML', string|int|null $chatId = null): bool
+    public function sendMessage(string $text, string $parseMode = 'HTML', string|int|null $chatId = null, ?array $replyMarkup = null): bool
     {
         $target = $chatId 
             ?: (config('services.telegram.admin_chat_id') 
@@ -442,7 +534,11 @@ class TelegramService
             'disable_web_page_preview' => true,
         ];
 
-        $url = "https://api.telegram.org/bot{$token}/sendMessage";
+        if (!empty($replyMarkup)) {
+            $payload['reply_markup'] = $replyMarkup;
+        }
+
+        $url ="https://api.telegram.org/bot{$token}/sendMessage";
         $jsonPayload = json_encode($payload);
 
         // 1. Primary Attempt: Standard HTTPS via IPv4 with JSON payload (fastest and most reliable)
@@ -890,16 +986,24 @@ class TelegramService
             $title = $announcement->title_kh ?: $announcement->title_en;
             $body = strip_tags($announcement->body_kh ?: $announcement->body_en);
             $snippet = mb_strlen($body) > 200 ? mb_substr($body, 0, 200) . '...' : $body;
-            $priorityBadge = $announcement->priority === 'urgent' ? '🔴 [បន្ទាន់ / URGENT]' : '📢 [ដំណឹងផ្លូវការ]';
+            $urgent = $announcement->priority === 'urgent';
 
-            $msg = "<b>{$priorityBadge} សេចក្តីជូនដំណឹង — SPI E-LMS</b>\n";
-            $msg .= "━━━━━━━━━━━━━━━━━━━━━\n\n";
-            $msg .= "📌 <b>ចំណងជើង៖</b> <b>{$title}</b>\n\n";
-            $msg .= "📝 <b>ខ្លឹមសារសង្ខេប៖</b>\n{$snippet}\n\n";
-            $msg .= "🏛️ <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>\n";
-            $msg .= "⏰ <i>កាលបរិច្ឆេទ៖ " . now()->format('d-M-Y H:i') . "</i>";
+            $msg = self::card(
+                $urgent ? '🔴 សេចក្តីជូនដំណឹងបន្ទាន់!' : '📢 សេចក្តីជូនដំណឹងថ្មី!',
+                ['📝 ' . self::e(trim($snippet))],
+                null,
+                '🗓 <i>' . now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A') . "</i>\n🏛 <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>",
+                '📌 ' . self::e($title)
+            );
 
-            return (bool) $this->sendMessage($msg, 'HTML', $this->chatId);
+            $keyboard = [
+                'inline_keyboard' => [[
+                    self::openSiteButton('📖 អានលម្អិត', '/student/notifications/announcements'),
+                    self::button('🚀 បើក SPI E-LMS', ['url' => self::SITE], 'success'),
+                ]],
+            ];
+
+            return (bool) $this->sendMessage($msg, 'HTML', $this->chatId, $keyboard);
         } catch (\Throwable $e) {
             return false;
         }
@@ -914,15 +1018,26 @@ class TelegramService
             $courseName = $deadline->course ? $deadline->course->title : 'General Course';
             $dueFormatted = $deadline->due_at ? $deadline->due_at->format('d-M-Y h:i A') : 'N/A';
 
-            $msg = "<b>⏰ ការរំលឹកកាលបរិច្ឆេទកិច្ចការ — SPI E-LMS</b>\n";
-            $msg .= "━━━━━━━━━━━━━━━━━━━━━\n\n";
-            $msg .= "📚 <b>មុខវិជ្ជា៖</b> {$courseName}\n";
-            $msg .= "📝 <b>កិច្ចការ/ប្រឡង៖</b> <b>{$deadline->title}</b>\n";
-            $msg .= "⏳ <b>ថ្ងៃផុតកំណត់៖</b> <code>{$dueFormatted}</code>\n\n";
-            $msg .= "⚠️ <i>សូមនិស្សិតទាំងអស់រួសរាន់បញ្ចប់ និងដាក់ស្នើឱ្យបានទាន់ពេលវេលា!</i>\n";
-            $msg .= "🏛️ <i>Saint Paul Institute</i>";
+            $msg = self::card(
+                '⏰ ការរំលឹកកិច្ចការ និងការប្រឡង',
+                [
+                    self::line('📚', 'មុខវិជ្ជា', self::e($courseName)),
+                    self::line('⏳', 'ផុតកំណត់', self::e($dueFormatted)),
+                    '⚡ <i>សូមបញ្ចប់ និងដាក់ស្នើឲ្យបានទាន់ពេលវេលា!</i>',
+                ],
+                null,
+                '🏛 <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>',
+                '📝 ' . self::e($deadline->title)
+            );
 
-            return (bool) $this->sendMessage($msg, 'HTML', $this->chatId);
+            $keyboard = [
+                'inline_keyboard' => [[
+                    self::openSiteButton('🗓 មើលប្រតិទិន', '/student/calendar'),
+                    self::button('📝 ធ្វើកិច្ចការ', ['url' => self::SITE . '/student/quizzes/assignments'], 'success'),
+                ]],
+            ];
+
+            return (bool) $this->sendMessage($msg, 'HTML', $this->chatId, $keyboard);
         } catch (\Throwable $e) {
             return false;
         }

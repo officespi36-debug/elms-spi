@@ -258,27 +258,7 @@ class AuthenticatedSessionController extends Controller
             $tg = app(TelegramService::class);
             $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
 
-            $safeName = htmlspecialchars($user->name ?: 'User', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeAccount = htmlspecialchars($user->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeRole = strtoupper(htmlspecialchars($user->role ?: 'user', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-            $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeTime = now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A');
-
-            $tg->sendMessage(
-                "<b>🔑 [PASSWORD LOGIN ALERT]</b>\n" .
-                "━━━━━━━━━━━━━━━━━━━━━\n" .
-                "👤 <b>User:</b> {$safeName}\n" .
-                "📧 <b>Account:</b> {$safeAccount}\n" .
-                "🎓 <b>Role:</b> {$safeRole}\n" .
-                "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
-                "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
-                "⏰ <b>Time:</b> {$safeTime}\n" .
-                "🛡️ <b>Method:</b> Direct Password Authentication",
-                'HTML',
-                $adminGroupChatId
-            );
+            $tg->sendAdminLoginAlert('🔑', 'PASSWORD', $user, [['📧', 'Account', $user->email]], $ip, "{$device} ({$browser})", 'Password Authentication', $adminGroupChatId);
 
             // Direct User Private Telegram Notification (if account is linked)
             $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
@@ -286,8 +266,8 @@ class AuthenticatedSessionController extends Controller
                 $alertData = $tg->formatLoginAlertMessage(
                     $user->name_kh ?: $user->name,
                     now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                    "{$safeDevice} ({$safeBrowser})",
-                    $safeIp,
+                    "{$device} ({$browser})",
+                    (string) $ip,
                     'Password Authentication'
                 );
 

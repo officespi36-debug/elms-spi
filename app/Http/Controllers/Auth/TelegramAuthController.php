@@ -522,47 +522,21 @@ class TelegramAuthController extends Controller
             $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
 
             $cleanUsername = ltrim($telegramUsername ?? '', '@');
-            $tgUsernameStr = $cleanUsername ? "@{$cleanUsername}" : "@tg_{$telegramId}";
-
-            $safeName = htmlspecialchars($user->name ?: 'Telegram User', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeTgUser = htmlspecialchars($tgUsernameStr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeTgId = htmlspecialchars((string)$telegramId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-            $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $safeTime = now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A');
+            $tgUsernameStr = ($cleanUsername ? "@{$cleanUsername}" : "@tg_{$telegramId}") . " · {$telegramId}";
 
             // 1. Group Notification
-            $tg->sendMessage(
-                "<b>🔵 [TELEGRAM LOGIN ALERT]</b>\n" .
-                "━━━━━━━━━━━━━━━━━━━━━\n" .
-                "👤 <b>User:</b> {$safeName}\n" .
-                "✈️ <b>Telegram:</b> {$safeTgUser} (<code>{$safeTgId}</code>)\n" .
-                "🎓 <b>Role:</b> {$safeRole}\n" .
-                "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
-                "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
-                "⏰ <b>Time:</b> {$safeTime}\n" .
-                "🛡️ <b>Method:</b> Telegram OAuth Widget Login",
-                'HTML',
-                $adminGroupChatId
-            );
+            $tg->sendAdminLoginAlert('🔵', 'TELEGRAM', $user, [['✈️', 'Telegram', $tgUsernameStr]], $ip, "{$device} ({$browser})", 'Telegram Login Widget', $adminGroupChatId);
 
             // 2. Direct User Personal Alert
             if (!empty($telegramId) && (string)$telegramId !== (string)$adminGroupChatId) {
-                $tg->sendDirectMessage(
-                    $telegramId,
-                    "🛡️ <b>ការជូនដំណឹងសុវត្ថិភាព៖ ការចូលប្រើប្រាស់គណនី</b>\n" .
-                    "━━━━━━━━━━━━━━━━━━━━━\n\n" .
-                    "សួស្តី <b>" . ($user->name_kh ?: $safeName) . "</b> 👋\n" .
-                    "គណនីរបស់អ្នកទើបតែបាន Login ចូលប្រើប្រាស់លើ SPI E-LMS ដោយជោគជ័យតាមរយៈ Telegram ៖\n\n" .
-                    "⏰ <b>ម៉ោង៖</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A') . "\n" .
-                    "📱 <b>ឧបករណ៍៖</b> {$safeDevice} ({$safeBrowser})\n" .
-                    "🌐 <b>IP Address៖</b> <code>{$safeIp}</code>\n" .
-                    "🛡️ <b>វិធីសាស្ត្រ៖</b> Telegram OAuth Widget Login\n\n" .
-                    "⚠️ <i>ប្រសិនបើមិនមែនជាអ្នកទេ សូមទាក់ទងមកកាន់រដ្ឋបាលជាបន្ទាន់!</i>",
-                    'HTML'
+                $alert = $tg->formatLoginAlertMessage(
+                    $user->name_kh ?: ($user->name ?: 'Telegram User'),
+                    now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                    "{$device} ({$browser})",
+                    (string) $ip,
+                    'Telegram Login'
                 );
+                $tg->sendDirectMessage($telegramId, $alert['text'], 'HTML', $alert['reply_markup']);
             }
         } catch (\Throwable $e) {
             Log::warning('Telegram login notify failed: ' . $e->getMessage());
@@ -761,24 +735,17 @@ class TelegramAuthController extends Controller
                     ]);
                 }
                 if (isset($callbackQuery['message']['message_id'])) {
-                    $originalText = $callbackQuery['message']['text'] ?? '';
-                    $confirmedMarkup = [
-                        'inline_keyboard' => [
-                            [
-                                ['text' => '✅ បានបញ្ជាក់ថាជាខ្ញុំ', 'callback_data' => 'already_confirmed']
+                    // Swap only the buttons, so the message keeps its formatting.
+                    Http::withoutVerifying()->timeout(8)->post("https://api.telegram.org/bot{$botToken}/editMessageReplyMarkup", [
+                        'chat_id' => $chatId,
+                        'message_id' => $callbackQuery['message']['message_id'],
+                        'reply_markup' => [
+                            'inline_keyboard' => [
+                                [TelegramService::button('✅ បានបញ្ជាក់ថាជាខ្ញុំ', ['callback_data' => 'already_confirmed'], 'success')],
+                                [TelegramService::openSiteButton()],
                             ],
-                            [
-                                ['text' => '🚀 បើកគេហទំព័រ', 'url' => 'https://spilms.tech']
-                            ]
-                        ]
-                    ];
-                    app(TelegramService::class)->editMessageText(
-                        $chatId,
-                        $callbackQuery['message']['message_id'],
-                        $originalText . "\n\n<i>✅ បានផ្ទៀងផ្ទាត់ដោយម្ចាស់គណនី</i>",
-                        'HTML',
-                        $confirmedMarkup
-                    );
+                        ],
+                    ]);
                 }
             } elseif ($cbData === 'login_not_me') {
                 if ($cbId) {
@@ -1351,17 +1318,18 @@ class TelegramAuthController extends Controller
                 $otpMsg = $otpData['text'];
                 $inlineKeyboard = $otpData['reply_markup'];
             } else {
-                $otpMsg = "👋 <b>សួស្តី {$greetingName}</b>\n\n" .
-                          "📱 គណនី Telegram របស់អ្នកត្រូវបានភ្ជាប់ជាមួយលេខទូរស័ព្ទ <code>{$phoneDisplay}</code> រួចរាល់ហើយ!\n\n" .
-                          "⚠️ <b>ពុំទាន់មានលេខកូដ OTP សកម្មនៅឡើយទេ ឬកូដមុនបានផុតកំណត់។</b>\n\n" .
-                          "👉 សូមត្រឡប់ទៅគេហទំព័រ <a href='https://spilms.tech'>spilms.tech</a> រួចចុច <b>«ផ្ញើលេខកូដ OTP»</b> ប្រព័ន្ធនឹងបញ្ជូនកូដមកទីនេះភ្លាមៗ!";
+                $otpMsg = TelegramService::card(
+                    '🔑 មិនទាន់មានលេខកូដ OTP',
+                    [
+                        TelegramService::line('📱', 'លេខទូរស័ព្ទ', '<code>' . TelegramService::e($phoneDisplay) . '</code>'),
+                        '⚠️ <i>មិនមានលេខកូដសកម្ម ឬកូដមុនបានផុតកំណត់</i>',
+                    ],
+                    'សួស្តី <b>' . TelegramService::e($greetingName) . '</b> 👋',
+                    '👉 សូមចុច <b>«ផ្ញើលេខកូដ OTP»</b> នៅលើ spilms.tech ប្រព័ន្ធនឹងផ្ញើកូដមកទីនេះភ្លាមៗ!'
+                );
 
                 $inlineKeyboard = [
-                    'inline_keyboard' => [
-                        [
-                            ['text' => '🚀 ត្រឡប់ទៅកាន់ spilms.tech', 'url' => 'https://spilms.tech']
-                        ]
-                    ]
+                    'inline_keyboard' => [[TelegramService::openSiteButton('🚀 ត្រឡប់ទៅ spilms.tech', '/login')]],
                 ];
             }
 
@@ -1413,7 +1381,6 @@ class TelegramAuthController extends Controller
             }
             $linkedUser->update($updateFields);
 
-            $otpSection = "";
             $phoneDigits = preg_replace('/[^0-9]/', '', $linkedUser->phone ?? '');
             $foundCode = null;
             if (!empty($phoneDigits)) {
@@ -1430,13 +1397,6 @@ class TelegramAuthController extends Controller
                 } catch (\Throwable $e) {}
             }
 
-            if ($foundCode) {
-                $otpSection = "\n\n━━━━━━━━━━━━━━━━━━━━━\n" .
-                              "🔐 <b>លេខកូដផ្ទៀងផ្ទាត់ (OTP) របស់អ្នក៖</b>\n\n" .
-                              "👉 <code>{$foundCode}</code> 👈\n\n" .
-                              "⏳ <i>លេខកូដនេះមានសុពលភាពរយៈពេល ៥ នាទី។</i>\n" .
-                              "━━━━━━━━━━━━━━━━━━━━━\n";
-            }
 
             if (!empty($phoneDigits)) {
                 try {
@@ -1449,31 +1409,39 @@ class TelegramAuthController extends Controller
                 } catch (\Throwable $e) {}
             }
 
-            $userName = $linkedUser->name_kh ?: $linkedUser->name;
-            $userPhone = $linkedUser->phone ?? 'N/A';
-            $welcomeText = "👋 <b>សួស្តី {$userName}</b>\n" .
-                           "✅ <b>គណនី Telegram របស់អ្នកត្រូវបានភ្ជាប់ជាមួយ SPI AI-ELMS រួចរាល់!</b>\n\n" .
-                           "🆔 <b>Telegram Chat ID របស់អ្នក៖</b> <code>{$chatId}</code>\n" .
-                           "<i>(👉 ចុចលើលេខ Chat ID ដើម្បីចម្លង/Copy)</i>\n\n" .
-                           "📱 <b>លេខទូរស័ព្ទ៖</b> <code>{$userPhone}</code>\n\n" .
-                           "💡 ដើម្បីទទួលលេខកូដ OTP ៦ ខ្ទង់ សូមចុច <b>«🔑 ទទួលលេខកូដ OTP»</b> ខាងក្រោម ឬស្នើសុំនៅលើគេហទំព័រ spilms.tech។";
+            $lines = [
+                TelegramService::line('👤', 'គណនី', TelegramService::e($linkedUser->name ?: 'N/A')),
+                TelegramService::line('🆔', 'Chat ID', '<code>' . TelegramService::e($chatId) . '</code>'),
+                TelegramService::line('📱', 'ទូរស័ព្ទ', '<code>' . TelegramService::e($linkedUser->phone ?? 'N/A') . '</code>'),
+            ];
+            if ($foundCode) {
+                $lines[] = TelegramService::line('🔐', 'លេខកូដ OTP', '<code>' . TelegramService::e($foundCode) . '</code>') . ' · <i>5 នាទី</i>';
+            }
+
+            $welcomeText = TelegramService::card(
+                '✅ ភ្ជាប់គណនីរួចរាល់!',
+                $lines,
+                'សួស្តី <b>' . TelegramService::e($linkedUser->name_kh ?: $linkedUser->name) . "</b> 👋\nTelegram របស់អ្នកបានភ្ជាប់ជាមួយ <b>SPI E-LMS</b> ហើយ",
+                '💡 ចុច <b>«🔑 ទទួលលេខកូដ OTP»</b> ខាងក្រោម ដើម្បីទទួលលេខកូដ ៦ ខ្ទង់'
+            );
         } else {
-            $welcomeText = "👋 <b>សូមស្វាគមន៍ {$senderName} មកកាន់ SPI AI-ELMS!</b>\n\n" .
-                           "🆔 <b>Telegram Chat ID របស់អ្នកគឺ៖</b> <code>{$chatId}</code>\n" .
-                           "<i>(👉 ចុចលើលេខ Chat ID ខាងលើដើម្បីចម្លង/Copy យកទៅ Login)</i>\n\n" .
-                           "💡 <b>ដើម្បីភ្ជាប់គណនី ឬទទួលលេខកូដ OTP ៦ ខ្ទង់៖</b>\n" .
-                           "👉 សូមចុចប៊ូតុង <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ប្រព័ន្ធនឹងស្គាល់គណនីរបស់អ្នកភ្លាមៗ!";
+            $welcomeText = TelegramService::card(
+                '👋 សូមស្វាគមន៍មកកាន់ SPI E-LMS!',
+                [TelegramService::line('🆔', 'Chat ID', '<code>' . TelegramService::e($chatId) . '</code>') . ' · <i>ចុចដើម្បី Copy</i>'],
+                'សួស្តី <b>' . TelegramService::e($senderName) . '</b> 👋',
+                '💡 ដើម្បីភ្ជាប់គណនី ឬទទួលលេខកូដ OTP សូមចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម'
+            );
         }
 
         $replyMarkup = [
             'keyboard' => [
                 [
-                    ['text' => '🔑 ទទួលលេខកូដ OTP'],
-                    ['text' => '📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', 'request_contact' => true]
+                    TelegramService::button('🔑 ទទួលលេខកូដ OTP', [], 'primary'),
+                    TelegramService::button('📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', ['request_contact' => true], 'success'),
                 ],
                 [
-                    ['text' => '🚀 បើក E-LMS (WebApp)', 'web_app' => ['url' => 'https://spilms.tech']],
-                    ['text' => '👤 គណនីខ្ញុំ']
+                    TelegramService::button('🚀 បើក E-LMS (WebApp)', ['web_app' => ['url' => TelegramService::SITE]], 'primary'),
+                    ['text' => '👤 គណនីខ្ញុំ'],
                 ]
             ],
             'resize_keyboard' => true,
@@ -1546,27 +1514,42 @@ class TelegramAuthController extends Controller
         ];
         $this->saveQrSession($qrToken, $qrSession, 15);
 
-        $replyText = "✅ <b>ការផ្ទៀងផ្ទាត់ Login តាម Telegram បានជោគជ័យ!</b>\n\n" .
-                     "សួស្តី <b>{$user->name}</b> 👋\n" .
-                     "គណនីរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ចូលប្រើប្រាស់ <b>spilms.tech</b> រួចរាល់ហើយ។\n\n" .
-                     "👉 <i>សូមក្រឡេកមើលទៅកាន់អេក្រង់កុំព្យូទ័ររបស់អ្នកដើម្បីបន្តការសិក្សា!</i>";
-
-        $inlineKeyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '🚀 បើក E-LMS Dashboard', 'web_app' => ['url' => 'https://spilms.tech/student/dashboard']]
-                ]
-            ]
-        ];
+        $reply = $this->qrLoginSuccessMessage($user);
 
         Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
             'chat_id' => $chatId,
-            'text' => $replyText,
+            'text' => $reply['text'],
             'parse_mode' => 'HTML',
-            'reply_markup' => json_encode($inlineKeyboard)
+            'reply_markup' => json_encode($reply['reply_markup'])
         ]);
 
         return true;
+    }
+
+    /**
+     * "QR login succeeded" message sent to the phone after a QR login is approved.
+     */
+    private function qrLoginSuccessMessage(User $user): array
+    {
+        $text = TelegramService::card(
+            '✅ Login តាម Telegram ជោគជ័យ!',
+            [
+                TelegramService::line('👤', 'គណនី', TelegramService::e($user->name ?: 'User')),
+                TelegramService::line('🎓', 'តួនាទី', TelegramService::e(strtoupper($user->role ?: 'student'))),
+                TelegramService::line('⏰', 'ម៉ោង', now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A')),
+            ],
+            'សួស្តី <b>' . TelegramService::e($user->name_kh ?: $user->name) . "</b> 👋\nកុំព្យូទ័ររបស់អ្នកបានចូល <b>spilms.tech</b> រួចរាល់ហើយ",
+            '👉 <i>សូមមើលទៅអេក្រង់កុំព្យូទ័រ ដើម្បីបន្តការសិក្សា!</i>'
+        );
+
+        return [
+            'text' => $text,
+            'reply_markup' => [
+                'inline_keyboard' => [[
+                    TelegramService::button('🚀 បើក Dashboard', ['web_app' => ['url' => TelegramService::SITE . TelegramService::dashboardPath($user->role)]], 'success'),
+                ]],
+            ],
+        ];
     }
 
     /**
@@ -1792,17 +1775,15 @@ class TelegramAuthController extends Controller
 
         // Send Telegram confirmation notification (after the response, so the phone does not wait for it)
         if (!empty($botToken)) {
-            $replyText = "✅ <b>ការផ្ទៀងផ្ទាត់ Login តាម Telegram បានជោគជ័យ!</b>\n\n" .
-                         "សួស្តី <b>{$user->name}</b> 👋\n" .
-                         "គណនីរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ចូលប្រើប្រាស់ <b>spilms.tech</b> រួចរាល់ហើយ។\n\n" .
-                         "👉 <i>សូមក្រឡេកមើលទៅកាន់អេក្រង់កុំព្យូទ័ររបស់អ្នកដើម្បីបន្តការសិក្សា!</i>";
+            $reply = $this->qrLoginSuccessMessage($user);
 
-            $this->afterResponse(function () use ($botToken, $telegramId, $replyText) {
+            $this->afterResponse(function () use ($botToken, $telegramId, $reply) {
                 try {
                     Http::withoutVerifying()->timeout(10)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
                         'chat_id' => $telegramId,
-                        'text' => $replyText,
+                        'text' => $reply['text'],
                         'parse_mode' => 'HTML',
+                        'reply_markup' => $reply['reply_markup'],
                     ]);
                 } catch (\Throwable $e) {
                     Log::warning("Could not send Telegram confirmation msg: " . $e->getMessage());
