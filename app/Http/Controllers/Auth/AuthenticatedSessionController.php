@@ -124,8 +124,9 @@ class AuthenticatedSessionController extends Controller
                 'status' => 'failed',
             ]);
 
+            // Telegram warnings are sent after the error page has gone to the browser (see afterResponse).
             if ($attempts >= 5) {
-                try {
+                $this->afterResponse(fn () =>
                     $telegramService->sendMessage(
                         "🚨 <b>ACCOUNT LOCKED (30 MINS)</b>\n" .
                         "━━━━━━━━━━━━━━━━━━━━━\n" .
@@ -135,8 +136,8 @@ class AuthenticatedSessionController extends Controller
                         "📱 <b>Device:</b> {$device} ({$browser})\n" .
                         "⚠️ <b>Reason:</b> 5 consecutive failed password attempts\n" .
                         "⏰ <b>Time:</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i A')
-                    );
-                } catch (\Throwable $e) {}
+                    )
+                );
 
                 return back()->withErrors([
                     'email' => 'អ្នកបានបញ្ចូលពាក្យសម្ងាត់ខុស ៥ ដង! គណនីត្រូវសោរ ៣០ នាទី។',
@@ -144,7 +145,7 @@ class AuthenticatedSessionController extends Controller
             }
 
             if ($attempts >= 3) {
-                try {
+                $this->afterResponse(fn () =>
                     $telegramService->sendMessage(
                         "⚠️ <b>SUSPICIOUS LOGIN ATTEMPT</b>\n" .
                         "━━━━━━━━━━━━━━━━━━━━━\n" .
@@ -153,8 +154,8 @@ class AuthenticatedSessionController extends Controller
                         "📱 <b>Device:</b> {$device} ({$browser})\n" .
                         "🔢 <b>Failed Attempt:</b> {$attempts}/5\n" .
                         "⏰ <b>Time:</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i A')
-                    );
-                } catch (\Throwable $e) {}
+                    )
+                );
             }
 
             $remaining = 5 - $attempts;
@@ -195,6 +196,48 @@ class AuthenticatedSessionController extends Controller
             'locked_until' => null,
         ]);
 
+        // Login and regenerate session
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+        $request->session()->forget('url.intended');
+
+        // The login log, security e-mail, Telegram alerts and JWT session record do not change the
+        // login itself, so they run after the redirect has been sent to the browser (PHP-FPM hands
+        // the response over first, then runs terminating callbacks). Before, the user waited for all
+        // of them: the Resend e-mail, two Telegram messages (up to 8 s each) and extra DB writes.
+        $this->afterResponse(fn () => $this->recordPasswordLogin($user, $ip, $userAgent, $device, $browser));
+
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        } elseif ($user->role === 'teacher') {
+            return redirect()->route('teacher.dashboard');
+        } else {
+            return redirect()->route('student.dashboard');
+        }
+    }
+
+    /**
+     * Run $work after the response has been sent to the browser. Errors are logged, never shown.
+     */
+    private function afterResponse(callable $work): void
+    {
+        app()->terminating(function () use ($work) {
+            try {
+                $work();
+            } catch (\Throwable $e) {
+                try {
+                    Log::warning('Login after-response task failed: ' . $e->getMessage());
+                } catch (\Throwable $ignore) {}
+            }
+        });
+    }
+
+    /**
+     * Login log, security e-mail, admin/user Telegram alerts and JWT session for a password login.
+     * Runs after the response is sent (see store). Every step is fail-safe.
+     */
+    private function recordPasswordLogin(User $user, ?string $ip, string $userAgent, string $device, string $browser): void
+    {
         AuthLog::create([
             'user_id' => $user->id,
             'email' => $user->email,
@@ -216,7 +259,7 @@ class AuthenticatedSessionController extends Controller
                     'location' => 'Cambodia',
                 ];
 
-                (new AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
+                $this->sendSecurityAlertEmail($user, $loginDetails);
             }
         } catch (\Throwable $e) {
             Log::warning('Login security alert email failed: ' . $e->getMessage());
@@ -288,19 +331,6 @@ class AuthenticatedSessionController extends Controller
             }
         } catch (\Throwable $e) {
             Log::warning('JWT token creation exception: ' . $e->getMessage());
-        }
-
-        // Login and regenerate session
-        Auth::login($user, $request->boolean('remember'));
-        $request->session()->regenerate();
-        $request->session()->forget('url.intended');
-
-        if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        } elseif ($user->role === 'teacher') {
-            return redirect()->route('teacher.dashboard');
-        } else {
-            return redirect()->route('student.dashboard');
         }
     }
 
