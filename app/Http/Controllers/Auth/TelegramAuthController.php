@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\RunsAfterResponse;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\AuthLog;
@@ -23,6 +24,8 @@ use Illuminate\Support\Str;
 
 class TelegramAuthController extends Controller
 {
+    use RunsAfterResponse;
+
     /**
      * Persist QR session to both Cache and DB Setting (Survives server restarts)
      */
@@ -401,15 +404,58 @@ class TelegramAuthController extends Controller
             'locked_until' => null,
         ]);
 
-        AuthLog::create([
-            'user_id' => $user->id,
-            'email' => $user->email,
-            'ip_address' => $ip,
-            'user_agent' => $userAgent,
-            'device' => $device,
-            'browser' => $browser,
-            'status' => 'success',
-        ]);
+        // Auth log, Telegram alerts, security e-mail and JWT session run after the response has been sent.
+        $this->afterResponse(fn () => $this->recordTelegramLogin($user, $telegramId, $telegramUsername, $ip, $userAgent, $device, $browser));
+
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+        Auth::login($user, true);
+
+        $redirectUrl = match ($user->role) {
+            'admin' => '/admin/dashboard',
+            'teacher' => '/teacher/dashboard',
+            default => '/student/dashboard',
+        };
+
+        if ($request->wantsJson() || $request->ajax() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return response()->json([
+                'success' => true,
+                'message' => "ស្វាគមន៍ {$user->name}! Login ជោគជ័យ។",
+                'redirect' => $redirectUrl,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'avatar' => $user->avatar,
+                ],
+            ]);
+        }
+
+        return redirect()->to($redirectUrl);
+    }
+
+    /**
+     * Login log, admin/user Telegram alerts, security e-mail and JWT session for a Telegram login.
+     * Runs after the response has been sent (see RunsAfterResponse).
+     */
+    private function recordTelegramLogin(User $user, string $telegramId, ?string $telegramUsername, ?string $ip, string $userAgent, string $device, string $browser): void
+    {
+        $ip = $ip ?: '127.0.0.1';
+
+        try {
+            AuthLog::create([
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+                'device' => $device,
+                'browser' => $browser,
+                'status' => 'success',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('AuthLog create failed for Telegram Login: ' . $e->getMessage());
+        }
 
         // Security notification via Telegram
         try {
@@ -496,33 +542,6 @@ class TelegramAuthController extends Controller
         } catch (\Throwable $e) {
             Log::warning('JWT token creation exception: ' . $e->getMessage());
         }
-
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
-        }
-        Auth::login($user, true);
-
-        $redirectUrl = match ($user->role) {
-            'admin' => '/admin/dashboard',
-            'teacher' => '/teacher/dashboard',
-            default => '/student/dashboard',
-        };
-
-        if ($request->wantsJson() || $request->ajax() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
-            return response()->json([
-                'success' => true,
-                'message' => "ស្វាគមន៍ {$user->name}! Login ជោគជ័យ។",
-                'redirect' => $redirectUrl,
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'role' => $user->role,
-                    'avatar' => $user->avatar,
-                ],
-            ]);
-        }
-
-        return redirect()->to($redirectUrl);
     }
 
     /**
@@ -1836,22 +1855,24 @@ class TelegramAuthController extends Controller
         ];
         $this->saveQrSession($token, $session, 15);
 
-        // Send Telegram confirmation notification
+        // Send Telegram confirmation notification (after the response, so the phone does not wait for it)
         if (!empty($botToken)) {
-            try {
-                $replyText = "✅ <b>ការផ្ទៀងផ្ទាត់ Login តាម Telegram បានជោគជ័យ!</b>\n\n" .
-                             "សួស្តី <b>{$user->name}</b> 👋\n" .
-                             "គណនីរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ចូលប្រើប្រាស់ <b>spilms.tech</b> រួចរាល់ហើយ។\n\n" .
-                             "👉 <i>សូមក្រឡេកមើលទៅកាន់អេក្រង់កុំព្យូទ័ររបស់អ្នកដើម្បីបន្តការសិក្សា!</i>";
+            $replyText = "✅ <b>ការផ្ទៀងផ្ទាត់ Login តាម Telegram បានជោគជ័យ!</b>\n\n" .
+                         "សួស្តី <b>{$user->name}</b> 👋\n" .
+                         "គណនីរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ចូលប្រើប្រាស់ <b>spilms.tech</b> រួចរាល់ហើយ។\n\n" .
+                         "👉 <i>សូមក្រឡេកមើលទៅកាន់អេក្រង់កុំព្យូទ័ររបស់អ្នកដើម្បីបន្តការសិក្សា!</i>";
 
-                Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                    'chat_id' => $telegramId,
-                    'text' => $replyText,
-                    'parse_mode' => 'HTML',
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning("Could not send Telegram confirmation msg: " . $e->getMessage());
-            }
+            $this->afterResponse(function () use ($botToken, $telegramId, $replyText) {
+                try {
+                    Http::withoutVerifying()->timeout(10)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+                        'chat_id' => $telegramId,
+                        'text' => $replyText,
+                        'parse_mode' => 'HTML',
+                    ]);
+                } catch (\Throwable $e) {
+                    Log::warning("Could not send Telegram confirmation msg: " . $e->getMessage());
+                }
+            });
         }
 
         return response()->json([

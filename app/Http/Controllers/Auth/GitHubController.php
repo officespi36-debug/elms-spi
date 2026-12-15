@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\RunsAfterResponse;
 use App\Http\Controllers\Controller;
 use App\Models\AuthLog;
 use App\Models\User;
@@ -15,6 +16,8 @@ use Illuminate\Support\Str;
 
 class GitHubController extends Controller
 {
+    use RunsAfterResponse;
+
     /**
      * Redirect to GitHub OAuth Consent Screen.
      */
@@ -36,9 +39,9 @@ class GitHubController extends Controller
         ];
         $state = base64_encode(json_encode($stateData));
 
+        // The session middleware saves the session once when the response is sent.
         if ($request->hasSession()) {
             $request->session()->put('github_oauth_state', $state);
-            $request->session()->save();
         }
 
         $query = http_build_query([
@@ -236,9 +239,6 @@ class GitHubController extends Controller
                 $request->session()->regenerate();
             }
             Auth::login($user, true);
-            if ($request->hasSession()) {
-                $request->session()->save();
-            }
 
             // Detect Client Environment
             $ip = $request->ip() ?: '127.0.0.1';
@@ -246,68 +246,8 @@ class GitHubController extends Controller
             $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
             $browser = $this->getBrowserName($userAgent);
 
-            // Record AuthLog
-            try {
-                AuthLog::create([
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'ip_address' => $ip,
-                    'user_agent' => $userAgent,
-                    'device' => $device,
-                    'browser' => $browser,
-                    'status' => 'success',
-                ]);
-            } catch (\Throwable $logEx) {
-                Log::warning('AuthLog create failed for GitHub Login: ' . $logEx->getMessage());
-            }
-
-            // Real-time Telegram Alert
-            try {
-                $groupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
-
-                $safeName = htmlspecialchars($user->name ?: 'GitHub User', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeEmail = htmlspecialchars($user->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-                $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-                $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-                $telegramService->sendMessage(
-                    "<b>🐙 [GITHUB LOGIN ALERT]</b>\n" .
-                    "━━━━━━━━━━━━━━━━━━━━━\n" .
-                    "👤 <b>User:</b> {$safeName}\n" .
-                    "📧 <b>Email:</b> {$safeEmail}\n" .
-                    "🎓 <b>Role:</b> {$safeRole}\n" .
-                    "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
-                    "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
-                    "⏰ <b>Time:</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A') . "\n" .
-                    "🛡️ <b>Method:</b> GitHub Single Sign-On (OAuth 2.0)",
-                    'HTML',
-                    $groupChatId
-                );
-            } catch (\Throwable $tgEx) {
-                Log::warning('Telegram alert notice in GitHub Login: ' . $tgEx->getMessage());
-            }
-
-            // Generate JWT Token safely if configured
-            try {
-                if (config('jwt.secret')) {
-                    $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
-                    $payload = \Tymon\JWTAuth\Facades\JWTAuth::setToken($token)->getPayload();
-
-                    \App\Models\JwtSession::create([
-                        'user_id' => $user->id,
-                        'token' => $token,
-                        'expires_at' => \Carbon\Carbon::createFromTimestamp($payload->get('exp')),
-                        'ip_address' => $ip,
-                        'user_agent' => $userAgent,
-                    ]);
-                }
-            } catch (\Throwable $jwtEx) {
-                try {
-                    Log::warning('JWT token creation in GitHub Login: ' . $jwtEx->getMessage());
-                } catch (\Throwable $e) {}
-            }
+            // Auth log, Telegram alert and JWT session run after the redirect has been sent.
+            $this->afterResponse(fn () => $this->recordGitHubLogin($user, $ip, $userAgent, $device, $browser, $telegramService));
 
             if ($user->role === 'admin') {
                 return redirect()->route('admin.dashboard');
@@ -322,6 +262,76 @@ class GitHubController extends Controller
                 Log::error('GitHub Callback Error: ' . $e->getMessage());
             } catch (\Throwable $ignore) {}
             return redirect()->route('login')->withErrors(['email' => 'GitHub Login Exception: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Login log, admin Telegram alert and JWT session for a GitHub login.
+     * Runs after the response has been sent (see RunsAfterResponse).
+     */
+    private function recordGitHubLogin(User $user, string $ip, string $userAgent, string $device, string $browser, TelegramService $telegramService): void
+    {
+        // Record AuthLog
+        try {
+            AuthLog::create([
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'ip_address' => $ip,
+                'user_agent' => $userAgent,
+                'device' => $device,
+                'browser' => $browser,
+                'status' => 'success',
+            ]);
+        } catch (\Throwable $logEx) {
+            Log::warning('AuthLog create failed for GitHub Login: ' . $logEx->getMessage());
+        }
+
+        // Real-time Telegram Alert
+        try {
+            $groupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
+
+            $safeName = htmlspecialchars($user->name ?: 'GitHub User', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeEmail = htmlspecialchars($user->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeRole = strtoupper(htmlspecialchars($user->role ?: 'student', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+            $safeIp = htmlspecialchars($ip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeDevice = htmlspecialchars($device, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeBrowser = htmlspecialchars($browser, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+            $telegramService->sendMessage(
+                "<b>🐙 [GITHUB LOGIN ALERT]</b>\n" .
+                "━━━━━━━━━━━━━━━━━━━━━\n" .
+                "👤 <b>User:</b> {$safeName}\n" .
+                "📧 <b>Email:</b> {$safeEmail}\n" .
+                "🎓 <b>Role:</b> {$safeRole}\n" .
+                "🌐 <b>IP Address:</b> <code>{$safeIp}</code>\n" .
+                "📱 <b>Device:</b> {$safeDevice} ({$safeBrowser})\n" .
+                "⏰ <b>Time:</b> " . now()->setTimezone('Asia/Phnom_Penh')->format('Y-m-d h:i:s A') . "\n" .
+                "🛡️ <b>Method:</b> GitHub Single Sign-On (OAuth 2.0)",
+                'HTML',
+                $groupChatId
+            );
+        } catch (\Throwable $tgEx) {
+            Log::warning('Telegram alert notice in GitHub Login: ' . $tgEx->getMessage());
+        }
+
+        // Generate JWT Token safely if configured
+        try {
+            if (config('jwt.secret')) {
+                $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($user);
+                $payload = \Tymon\JWTAuth\Facades\JWTAuth::setToken($token)->getPayload();
+
+                \App\Models\JwtSession::create([
+                    'user_id' => $user->id,
+                    'token' => $token,
+                    'expires_at' => \Carbon\Carbon::createFromTimestamp($payload->get('exp')),
+                    'ip_address' => $ip,
+                    'user_agent' => $userAgent,
+                ]);
+            }
+        } catch (\Throwable $jwtEx) {
+            try {
+                Log::warning('JWT token creation in GitHub Login: ' . $jwtEx->getMessage());
+            } catch (\Throwable $e) {}
         }
     }
 

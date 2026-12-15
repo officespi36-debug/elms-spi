@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Auth\Concerns\RunsAfterResponse;
 use App\Http\Controllers\Controller;
 use App\Mail\LoginSecurityAlertMail;
 use App\Models\AuthLog;
@@ -18,6 +19,8 @@ use Inertia\Inertia;
 
 class AuthenticatedSessionController extends Controller
 {
+    use RunsAfterResponse;
+
     public function create()
     {
         return Inertia::render('Auth/Login', [
@@ -214,22 +217,6 @@ class AuthenticatedSessionController extends Controller
         } else {
             return redirect()->route('student.dashboard');
         }
-    }
-
-    /**
-     * Run $work after the response has been sent to the browser. Errors are logged, never shown.
-     */
-    private function afterResponse(callable $work): void
-    {
-        app()->terminating(function () use ($work) {
-            try {
-                $work();
-            } catch (\Throwable $e) {
-                try {
-                    Log::warning('Login after-response task failed: ' . $e->getMessage());
-                } catch (\Throwable $ignore) {}
-            }
-        });
     }
 
     /**

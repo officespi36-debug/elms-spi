@@ -22,6 +22,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Database sessions without the extra SELECT before INSERT and the DELETE of a
+        // never-stored id after login/logout (see App\Session\FastDatabaseSessionHandler).
+        \Illuminate\Support\Facades\Session::extend('database', fn ($app) => new \App\Session\FastDatabaseSessionHandler(
+            $app['db']->connection($app['config']->get('session.connection')),
+            $app['config']->get('session.table'),
+            $app['config']->get('session.lifetime'),
+            $app,
+        ));
+
         $isLocalHost = isset($_SERVER['HTTP_HOST']) && (
             str_starts_with($_SERVER['HTTP_HOST'], 'localhost') ||
             str_starts_with($_SERVER['HTTP_HOST'], '127.0.0.1')
