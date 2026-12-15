@@ -15,7 +15,10 @@ export default defineConfig({
     }),
     vue(),
     tailwindcss(),
-    ui({ ui: { colors: { primary: 'blue', neutral: 'slate' } } }),
+    // colorMode: false — the app's own theme (useTheme, localStorage "theme") owns the
+    // `dark` class. Nuxt UI's colour mode (VueUse useDark) followed the device setting
+    // instead, so it could fight the student's choice and restyled the whole page on load.
+    ui({ ui: { colors: { primary: 'blue', neutral: 'slate' } }, colorMode: false }),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',
@@ -48,30 +51,14 @@ export default defineConfig({
     reportCompressedSize: false,
     rollupOptions: {
       output: {
+        // Only the framework that every page needs goes into one shared, long-cached
+        // chunk. Every other library is left to the bundler, so a page downloads only
+        // what it imports. Grouping all node_modules into named chunks (as before)
+        // made every page load the chart library, the code editor and a 1.4 MB
+        // catch-all vendor chunk, which froze the student dashboard while loading.
         manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('vue') || id.includes('@inertiajs') || id.includes('pinia')) {
-              return 'vendor-vue'
-            }
-            if (id.includes('@nuxt/ui') || id.includes('primevue') || id.includes('@primevue') || id.includes('lucide-vue-next') || id.includes('primeicons')) {
-              return 'vendor-ui'
-            }
-            if (id.includes('@codemirror') || id.includes('codemirror') || id.includes('vue-codemirror')) {
-              return 'vendor-editor'
-            }
-            if (id.includes('apexcharts') || id.includes('vue3-apexcharts')) {
-              return 'vendor-charts'
-            }
-            if (id.includes('pdfjs-dist') || id.includes('plyr') || id.includes('hls.js')) {
-              return 'vendor-media'
-            }
-            if (id.includes('@tanstack') || id.includes('@vueuse')) {
-              return 'vendor-utils'
-            }
-            if (id.includes('@sentry')) {
-              return 'vendor-sentry'
-            }
-            return 'vendor'
+          if (/[\\/]node_modules[\\/](vue|@vue|@inertiajs|pinia)[\\/]/.test(id)) {
+            return 'vendor-vue'
           }
         },
       },

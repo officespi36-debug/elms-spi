@@ -1275,9 +1275,19 @@ const warmupPrimaryStudentRoutes = () => {
     '/student/content',
     '/student/dashboard',
   ]
-  priorityRoutes.forEach((href, idx) => {
-    setTimeout(() => prefetchRoute(href), 250 + idx * 200)
+  // Skip on data-saver / 2G connections, where 5 extra page loads cost more than they save.
+  const conn = (navigator as any).connection
+  if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '')) return
+
+  const run = () => priorityRoutes.forEach((href, idx) => {
+    setTimeout(() => prefetchRoute(href), idx * 300)
   })
+  // Wait until the current page has loaded and the browser is idle, so these
+  // background requests never compete with the page the student is opening.
+  const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number)
+  const start = () => (idle ? idle(run, { timeout: 5000 }) : setTimeout(run, 1500))
+  if (document.readyState === 'complete') start()
+  else window.addEventListener('load', start, { once: true })
 }
 
 const toggleModule = (key: string) => {

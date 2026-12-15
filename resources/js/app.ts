@@ -97,16 +97,23 @@ createInertiaApp({
     const sentryDsn = (import.meta as any).env?.VITE_SENTRY_DSN
 
     if (sentryDsn) {
-      import('@sentry/vue').then((Sentry) => {
-        Sentry.init({
-          app: vueApp,
-          dsn: sentryDsn,
-          integrations: [
-            Sentry.browserTracingIntegration(),
-          ],
-          tracesSampleRate: 0.2,
-        })
-      }).catch(() => { })
+      // Start error/performance monitoring once the page is idle, so its ~150 KB
+      // download and set-up do not compete with the first render.
+      const startSentry = () => {
+        import('@sentry/vue').then((Sentry) => {
+          Sentry.init({
+            app: vueApp,
+            dsn: sentryDsn,
+            integrations: [
+              Sentry.browserTracingIntegration(),
+            ],
+            tracesSampleRate: 0.2,
+          })
+        }).catch(() => { })
+      }
+      const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number)
+      if (idle) idle(startSentry, { timeout: 4000 })
+      else setTimeout(startSentry, 2000)
     }
 
     vueApp.config.errorHandler = (err, instance, info) => {

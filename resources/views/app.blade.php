@@ -266,8 +266,6 @@
     </script>
 
     @routes
-    <!-- Google Identity Services SDK -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
 
 

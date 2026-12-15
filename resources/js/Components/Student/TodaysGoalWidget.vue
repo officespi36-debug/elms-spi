@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 
 export interface GoalItem {
@@ -104,10 +104,10 @@ const syncFromProps = () => {
   goals.value = mapGoalPayload(props.initialGoals)
 }
 
-onMounted(() => {
-  syncFromProps()
-})
-
+// `goals` is already built from the props above, so there is no re-sync on mount:
+// replacing the list right after mounting re-rendered the <TransitionGroup>, which
+// measures every row (getBoundingClientRect) and forced a full-page style + layout
+// in the middle of loading the dashboard. Later prop changes are handled here.
 watch(
   () => props.initialGoals,
   () => {
