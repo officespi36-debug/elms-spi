@@ -76,6 +76,22 @@ class GitHubController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'GitHub authorization code missing.']);
         }
 
+        // The state must be the one this browser was given in redirectToGitHub() (used once,
+        // valid for 10 minutes). Without this check another site could log a visitor into the
+        // attacker's account, or replay a code.
+        $expectedState = $request->hasSession() ? $request->session()->pull('github_oauth_state') : null;
+        $givenState = $request->input('state');
+        $stateData = is_string($expectedState) ? json_decode((string) base64_decode($expectedState, true), true) : null;
+        if (!is_string($expectedState) || !is_string($givenState) || !hash_equals($expectedState, $givenState)
+            || !is_array($stateData) || (time() - (int) ($stateData['time'] ?? 0)) > 600) {
+            try {
+                Log::warning('GitHub OAuth state missing, wrong or expired.');
+            } catch (\Throwable $e) {}
+            return redirect()->route('login')->withErrors([
+                'email' => 'ការចូលដោយ GitHub ផុតកំណត់ ឬមិនត្រឹមត្រូវ។ សូមចុច «ចូលដោយ GitHub» ម្តងទៀត។',
+            ]);
+        }
+
         try {
             $clientId = config('services.github.client_id') ?: env('GITHUB_CLIENT_ID') ?: 'Ov23liDMj4TYTQFJpXpo';
             $clientSecret = config('services.github.client_secret') ?: env('GITHUB_CLIENT_SECRET') ?: '34d618e0c33ba012ca079038c5e79d55e7c4d6bf';

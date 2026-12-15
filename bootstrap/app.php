@@ -28,8 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
         $middleware->preventRequestForgery(except: [
+            // POST auth/telegram is protected by Telegram's signature. The QR routes under
+            // auth/telegram/* (qr-init, confirm-sheet/submit) need the CSRF token; their pages send it.
             'auth/telegram',
-            'auth/telegram/*',
             'api/auth/telegram',
             'api/auth/telegram/*',
             'api/telegram/*',

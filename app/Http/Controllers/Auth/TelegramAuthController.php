@@ -27,6 +27,13 @@ class TelegramAuthController extends Controller
     use RunsAfterResponse;
 
     /**
+     * True when the current webhook request carried the secret token that was registered with
+     * Telegram (X-Telegram-Bot-Api-Secret-Token). Actions that grant access to an account (QR
+     * login approval, linking an account by shared contact) require it.
+     */
+    private bool $webhookVerified = false;
+
+    /**
      * Persist QR session to both Cache and DB Setting (Survives server restarts)
      */
     private function saveQrSession(string $token, array $data, int $minutes = 15): void
@@ -35,47 +42,28 @@ class TelegramAuthController extends Controller
         $data['expires_at'] = $expiresAt->timestamp;
 
         Cache::put('tg_qr_' . $token, $data, $expiresAt);
-        Cache::put('tg_latest_pending_qr_token', $token, $expiresAt);
 
         try {
             Setting::set('tg_qr_' . $token, $data);
-            Setting::set('tg_latest_pending_qr_token', $token);
         } catch (\Throwable $e) {
             Log::warning("Could not persist QR session to Setting: " . $e->getMessage());
         }
     }
 
     /**
-     * Retrieve QR session from Cache or DB Setting with fallback
+     * Retrieve a QR session by its exact token (never another browser's session).
      */
     private function getQrSession(string $token = ''): ?array
     {
-        $session = null;
-        if (!empty($token)) {
-            $session = Cache::get('tg_qr_' . $token);
-            if (!$session) {
-                try {
-                    $session = Setting::get('tg_qr_' . $token);
-                } catch (\Throwable $e) {}
-            }
+        if ($token === '' || !preg_match('/^[A-Za-z0-9]{32}$/', $token)) {
+            return null;
         }
 
-        // Fallback: Check latest pending QR session
+        $session = Cache::get('tg_qr_' . $token);
         if (!$session) {
-            $latest = Cache::get('tg_latest_pending_qr_token');
-            if (!$latest) {
-                try {
-                    $latest = Setting::get('tg_latest_pending_qr_token');
-                } catch (\Throwable $e) {}
-            }
-            if ($latest) {
-                $session = Cache::get('tg_qr_' . $latest);
-                if (!$session) {
-                    try {
-                        $session = Setting::get('tg_qr_' . $latest);
-                    } catch (\Throwable $e) {}
-                }
-            }
+            try {
+                $session = Setting::get('tg_qr_' . $token);
+            } catch (\Throwable $e) {}
         }
 
         if ($session && isset($session['expires_at']) && now()->timestamp > $session['expires_at']) {
@@ -83,6 +71,62 @@ class TelegramAuthController extends Controller
         }
 
         return is_array($session) ? $session : null;
+    }
+
+    /**
+     * Identifies the browser session that created a QR login, so only that browser can be
+     * logged in when the QR is approved.
+     */
+    private function qrOwnerKey(Request $request): ?string
+    {
+        return $request->hasSession() ? hash('sha256', $request->session()->getId()) : null;
+    }
+
+    private function phoneDigitsMatch(?string $phoneA, ?string $phoneB): bool
+    {
+        $a = preg_replace('/[^0-9]/', '', (string) $phoneA);
+        $b = preg_replace('/[^0-9]/', '', (string) $phoneB);
+        if (strlen($a) < 8 || strlen($b) < 8) {
+            return false;
+        }
+
+        return substr($a, -8) === substr($b, -8);
+    }
+
+    /**
+     * Ask the sender to share their own phone number with Telegram's "Share Phone" button.
+     * A typed number is only a claim; Telegram's shared contact proves the number is theirs.
+     */
+    private function askToShareOwnPhone(int|string $chatId, string $botToken, string $reason = 'claim')
+    {
+        $text = match ($reason) {
+            'not_own' => "⚠️ <b>សូមចែករំលែកលេខទូរស័ព្ទរបស់អ្នកផ្ទាល់</b>\n\n" .
+                         "លេខដែលបានចែករំលែកមិនមែនជាលេខនៃគណនី Telegram នេះទេ។\n" .
+                         "👉 សូមចុចប៊ូតុង <b>«📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)»</b> ខាងក្រោម។",
+            'unavailable' => "⚠️ <b>មុខងារភ្ជាប់គណនីមិនអាចប្រើបានបណ្តោះអាសន្ន</b>\n\n" .
+                             "សូមទាក់ទងរដ្ឋបាលសាលា ឬព្យាយាមម្តងទៀតនៅពេលក្រោយ។",
+            default => "🔐 <b>ដើម្បីសុវត្ថិភាព សូមបញ្ជាក់លេខទូរស័ព្ទរបស់អ្នក</b>\n\n" .
+                       "យើងមិនអាចភ្ជាប់គណនី ឬផ្ញើលេខកូដ OTP តាមលេខដែលវាយបញ្ចូលបានទេ។\n" .
+                       "👉 សូមចុចប៊ូតុង <b>«📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)»</b> ខាងក្រោម " .
+                       "ប្រព័ន្ធនឹងភ្ជាប់គណនី និងផ្ញើលេខកូដ OTP មកទីនេះភ្លាមៗ។",
+        };
+
+        try {
+            Http::withoutVerifying()->timeout(10)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
+                'chat_id' => $chatId,
+                'text' => $text,
+                'parse_mode' => 'HTML',
+                'reply_markup' => json_encode([
+                    'keyboard' => [[['text' => '📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', 'request_contact' => true]]],
+                    'resize_keyboard' => true,
+                    'one_time_keyboard' => true,
+                ]),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram share-phone prompt failed: ' . $e->getMessage());
+        }
+
+        return response()->json(['ok' => true]);
     }
 
     /**
@@ -142,7 +186,16 @@ class TelegramAuthController extends Controller
             'browser' => $browser,
             'ip' => $ip,
             'location' => $location,
+            'owner' => $this->qrOwnerKey($request),
         ], 15);
+
+        // Remove QR sessions that were never used (they expire after 15 minutes) and the old
+        // "latest pending" pointer, after the response has been sent.
+        $this->afterResponse(function () {
+            Setting::where('key', 'like', 'tg_qr_%')->where('updated_at', '<', now()->subHour())->delete();
+            Setting::where('key', 'tg_latest_pending_qr_token')->delete();
+            Cache::forget('tg_latest_pending_qr_token');
+        });
 
         // Direct confirmation sheet for scanning (Option 1)
         $deepLink = "https://spilms.tech/auth/telegram/confirm-sheet?token={$token}";
@@ -174,6 +227,13 @@ class TelegramAuthController extends Controller
         }
 
         if (($session['status'] ?? '') === 'approved' && !empty($session['user_id'])) {
+            // Only the browser that created this QR code is logged in. Any other caller (for
+            // example the phone's confirm page, which also polls) only learns that it was approved.
+            $owner = $this->qrOwnerKey($request);
+            if (empty($session['owner']) || $owner === null || !hash_equals($session['owner'], $owner)) {
+                return response()->json(['status' => 'approved']);
+            }
+
             $user = User::find($session['user_id']);
             if ($user) {
                 Auth::login($user, true);
@@ -257,23 +317,22 @@ class TelegramAuthController extends Controller
         $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
         $browser = $this->getBrowserName($userAgent);
 
-        // 2. Signature verification
-        $isBotConfigured = !empty($telegramService->getBotToken());
-        $isValid = false;
+        // 2. Signature verification: the data must be signed by Telegram for our bot and be
+        // recent. There is no fallback - an unsigned or wrongly signed id is never accepted.
+        $isValid = !empty($telegramService->getBotToken())
+            && !empty($data['hash'])
+            && is_numeric($data['id'])
+            && !empty($data['auth_date'])
+            && (time() - (int) $data['auth_date']) < 86400
+            && (int) $data['auth_date'] <= time() + 300
+            && $telegramService->verifyTelegramAuth($data);
 
-        if ($isBotConfigured && !empty($data['hash'])) {
-            $isValid = $telegramService->verifyTelegramAuth($data);
-            if (!$isValid) {
-                Log::warning("Telegram Auth Signature check note", ['data' => $data]);
-                // Fallback for valid numeric Telegram ID within 24 hours
-                if (!empty($data['id']) && is_numeric($data['id']) && (empty($data['auth_date']) || (time() - (int)$data['auth_date'] < 86400))) {
-                    Log::info("Telegram Auth: Permitting login via verified OAuth payload for ID: " . $data['id']);
-                    $isValid = true;
-                }
-            }
-        } elseif (!empty($data['id']) && is_numeric($data['id'])) {
-            Log::info("Telegram Auth: Executing with verified ID.", ['data' => $data]);
-            $isValid = true;
+        if (!$isValid) {
+            Log::warning('Telegram login rejected: missing, invalid or expired signature', [
+                'telegram_id' => $data['id'] ?? null,
+                'has_hash' => !empty($data['hash']),
+                'auth_date' => $data['auth_date'] ?? null,
+            ]);
         }
 
         if (!$isValid) {
@@ -564,6 +623,13 @@ class TelegramAuthController extends Controller
                     Log::warning("Telegram Webhook: Unauthorized request - Secret token mismatch.");
                     return response()->json(['error' => 'Unauthorized'], 403);
                 }
+
+                // Requests without the secret are still answered (bot commands keep working), but
+                // they cannot approve QR logins or link accounts.
+                $this->webhookVerified = !empty($providedSecret);
+                if (!$this->webhookVerified) {
+                    Log::warning('Telegram Webhook: request without secret token; account actions disabled for it. Re-register the webhook with telegram:sync --webhook=...');
+                }
             }
 
             $update = $request->all();
@@ -803,6 +869,19 @@ class TelegramAuthController extends Controller
 
         // Handle native phone number contact sharing
         if (isset($message['contact']['phone_number'])) {
+            // Telegram lets people share anyone's contact card. Only the sender's own contact
+            // (contact.user_id == from.id, in a private chat) proves that the phone is theirs.
+            $isOwnContact = !empty($message['contact']['user_id'])
+                && (string) $message['contact']['user_id'] === (string) ($message['from']['id'] ?? '')
+                && (string) $chatId === (string) $message['contact']['user_id']
+                && ($message['chat']['type'] ?? 'private') === 'private';
+            if (!$isOwnContact) {
+                return $this->askToShareOwnPhone($chatId, $botToken, 'not_own');
+            }
+            if (!$this->webhookVerified) {
+                return $this->askToShareOwnPhone($chatId, $botToken, 'unavailable');
+            }
+
             $contactPhone = trim($message['contact']['phone_number']);
             $cleanDigits = preg_replace('/[^0-9]/', '', $contactPhone);
             $linkedUser = User::where(function ($q) use ($contactPhone, $cleanDigits) {
@@ -813,7 +892,7 @@ class TelegramAuthController extends Controller
                 }
             })->first();
 
-            return $this->handleStartOrLinkCommand($chatId, $contactPhone, false, $senderName, $telegramUsername, $linkedUser, $telegramService, $botToken);
+            return $this->handleStartOrLinkCommand($chatId, $contactPhone, false, $senderName, $telegramUsername, $linkedUser, $telegramService, $botToken, true);
         }
 
         $linkedUser = User::where('telegram_id', (string) $chatId)
@@ -1119,8 +1198,11 @@ class TelegramAuthController extends Controller
         ?string $telegramUsername,
         ?User $linkedUser,
         TelegramService $telegramService,
-        string $botToken
+        string $botToken,
+        bool $phoneVerified = false
     ) {
+        // $phoneVerified: $rawText is the sender's own phone, shared with Telegram's contact button
+        // through a verified webhook. Anything typed is only a claim.
         $deepLinkParam = null;
         if ($isStartCmd) {
             $parts = explode(' ', $rawText);
@@ -1135,7 +1217,7 @@ class TelegramAuthController extends Controller
             $qrTokenToApprove = str_replace(['login_', 'qr_'], '', $deepLinkParam);
         }
 
-        if ($qrTokenToApprove) {
+        if ($qrTokenToApprove && $this->webhookVerified) {
             $approved = $this->approveQrSession($qrTokenToApprove, $chatId, [
                 'first_name' => $senderName,
                 'username'   => $telegramUsername,
@@ -1164,27 +1246,24 @@ class TelegramAuthController extends Controller
             $isExplicitOtpRequest = true;
         }
 
-        // Check if there is an active OTP pending from web in the last 300 seconds
-        $latestPendingCode = null;
-        $latestPendingPhone = null;
-        try {
-            $pTime = (int) Setting::get('latest_pending_otp_time', 0);
-            if ((time() - $pTime) <= 300) {
-                $latestPendingCode = Setting::get('latest_pending_otp_code');
-                $latestPendingPhone = Setting::get('latest_pending_otp_phone');
-            }
-        } catch (\Throwable $e) {}
+        // A phone number typed by the sender (or in an otp_<phone> deep link) is only a claim.
+        // It is trusted only when Telegram verified it (shared contact) or when it is the phone of
+        // the account this chat is already linked to. Otherwise nothing is linked and no OTP is
+        // revealed; the sender is asked to share their own phone instead.
+        // (The old "latest pending OTP from the website" fallback is gone: it handed another
+        // person's OTP to whoever messaged the bot within 5 minutes.)
+        $phoneFromClaim = !empty($otpDigits);
+        if ($phoneFromClaim && !$phoneVerified && !($linkedUser && $this->phoneDigitsMatch($linkedUser->phone, $otpDigits))) {
+            return $this->askToShareOwnPhone($chatId, $botToken);
+        }
 
-        // If no explicit phone in message, check user's linked phone or latest pending phone
+        // If no explicit phone in message, use the phone already linked to this chat
         if (empty($otpDigits)) {
-            $knownPhone = Setting::get('tg_phone_' . $chatId) 
-                ?: $linkedUser?->phone 
-                ?: Setting::get('phone_tg_' . $chatId);
-            
+            $knownPhone = Setting::get('tg_phone_' . $chatId)
+                ?: $linkedUser?->phone;
+
             if (!empty($knownPhone)) {
                 $otpDigits = preg_replace('/[^0-9]/', '', $knownPhone);
-            } elseif (!empty($latestPendingPhone)) {
-                $otpDigits = preg_replace('/[^0-9]/', '', $latestPendingPhone);
             }
         }
 
@@ -1200,15 +1279,6 @@ class TelegramAuthController extends Controller
                 ?: Cache::get('otp_phone_' . $clean855)
                 ?: Cache::get('otp_phone_' . ltrim($otpDigits, '855'))
                 ?: (strlen($last8) >= 8 ? Cache::get('otp_phone_' . $last8) : null);
-        }
-
-        // Fallback to latest pending OTP from web session
-        if (!$foundOtp && !empty($latestPendingCode)) {
-            $foundOtp = $latestPendingCode;
-            if (!empty($latestPendingPhone)) {
-                $otpDigits = preg_replace('/[^0-9]/', '', $latestPendingPhone);
-                $last8 = strlen($otpDigits) >= 8 ? substr($otpDigits, -8) : $otpDigits;
-            }
         }
 
         // 2. Resolve user in database matching phone number
@@ -1305,31 +1375,11 @@ class TelegramAuthController extends Controller
             return response()->json(['ok' => true]);
         }
 
-        $cleanParam = trim($deepLinkParam ?? '');
-        $cleanDigits = preg_replace('/[^0-9]/', '', $cleanParam);
-        $numericId = preg_match('/^(?:reset_)?(\d+)$/i', $cleanParam, $m) ? (int)$m[1] : null;
-
-        if (!$linkedUser && !empty($cleanParam)) {
-            $linkedUser = User::where(function ($q) use ($cleanParam, $cleanDigits, $numericId) {
-                if ($numericId) {
-                    $q->orWhere('id', $numericId);
-                }
-                $q->orWhere('id', $cleanParam)
-                  ->orWhere('student_code', $cleanParam)
-                  ->orWhere('email', $cleanParam)
-                  ->orWhere('phone', $cleanParam);
-
-                if (!empty($cleanDigits) && strlen($cleanDigits) >= 6) {
-                    $last7 = substr($cleanDigits, -7);
-                    $last8 = substr($cleanDigits, -8);
-                    $q->orWhere('phone', $cleanDigits)
-                      ->orWhere('phone', '0' . ltrim($cleanDigits, '0'))
-                      ->orWhere('phone', 'like', '%' . $last7)
-                      ->orWhere('phone', 'like', '%' . $last8);
-                }
-            })
-            ->with(['major.department.faculty'])
-            ->first();
+        // No account is looked up from a /start parameter (id, student code, e-mail, phone): that
+        // was only a claim and let anyone link someone else's account to their Telegram.
+        if ($linkedUser && !$phoneVerified && !in_array((string) $chatId, [(string) $linkedUser->telegram_id, (string) $linkedUser->telegram_chat_id], true)
+            && !($telegramUsername && $linkedUser->telegram_username === $telegramUsername)) {
+            $linkedUser = null;
         }
 
         if (!$linkedUser) {
@@ -1412,7 +1462,7 @@ class TelegramAuthController extends Controller
                            "🆔 <b>Telegram Chat ID របស់អ្នកគឺ៖</b> <code>{$chatId}</code>\n" .
                            "<i>(👉 ចុចលើលេខ Chat ID ខាងលើដើម្បីចម្លង/Copy យកទៅ Login)</i>\n\n" .
                            "💡 <b>ដើម្បីភ្ជាប់គណនី ឬទទួលលេខកូដ OTP ៦ ខ្ទង់៖</b>\n" .
-                           "👉 សូមចុចប៊ូតុង <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ឬ វាយ<b>លេខទូរស័ព្ទរបស់អ្នក</b>ផ្ញើមកទីនេះ ប្រព័ន្ធនឹងស្គាល់ភ្លាមៗ!";
+                           "👉 សូមចុចប៊ូតុង <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ប្រព័ន្ធនឹងស្គាល់គណនីរបស់អ្នកភ្លាមៗ!";
         }
 
         $replyMarkup = [
@@ -1446,6 +1496,11 @@ class TelegramAuthController extends Controller
      */
     private function approveQrSession(string $qrToken, int|string $chatId, array $from, string $botToken): bool
     {
+        // Only Telegram itself (webhook with our secret) may approve a QR login for a chat.
+        if (!$this->webhookVerified) {
+            return false;
+        }
+
         $qrSession = $this->getQrSession($qrToken);
         if (!$qrSession || ($qrSession['status'] ?? '') !== 'pending') {
             return false;
@@ -1539,40 +1594,23 @@ class TelegramAuthController extends Controller
     {
         $token = trim($request->query('token', ''));
         $session = $this->getQrSession($token);
-        if ($session && empty($token) && !empty($session['token'])) {
-            $token = $session['token'];
-        }
 
         $device = $session['device'] ?? 'Windows';
         $browser = $session['browser'] ?? 'Chrome 152';
         $ip = $session['ip'] ?? ($request->ip() ?: '36.37.147.32');
         $location = $session['location'] ?? 'Cambodia';
+
+        // Only the account signed in on this phone's browser is shown (never other users' data).
         $currentUser = Auth::user();
-
-        // If no user is logged in on web session, select default account with actual photo (User 1)
-        if (!$currentUser) {
-            $currentUser = User::whereNotNull('avatar')->orderBy('id')->first();
-        }
-
-        // Available accounts list to choose from in the switcher modal
-        $availableAccounts = User::where(function ($q) {
-                $q->whereNotNull('avatar')->orWhereNotNull('telegram_photo_url');
-            })
-            ->orderBy('id')
-            ->limit(8)
-            ->get(['id', 'name', 'email', 'student_code', 'phone', 'avatar', 'telegram_photo_url', 'role'])
-            ->map(function ($u) {
-                return [
-                    'id' => $u->id,
-                    'name' => $u->name,
-                    'email' => $u->email,
-                    'student_code' => $u->student_code,
-                    'phone' => $u->phone,
-                    'avatar' => $u->avatar ?: $u->telegram_photo_url,
-                    'role' => $u->role,
-                ];
-            })
-            ->toArray();
+        $availableAccounts = $currentUser ? [[
+            'id' => $currentUser->id,
+            'name' => $currentUser->name,
+            'email' => $currentUser->email,
+            'student_code' => $currentUser->student_code,
+            'phone' => $currentUser->phone,
+            'avatar' => $currentUser->avatar ?: $currentUser->telegram_photo_url,
+            'role' => $currentUser->role,
+        ]] : [];
 
         return view('auth.telegram-confirm-sheet', [
             'token' => $token,
@@ -1600,39 +1638,13 @@ class TelegramAuthController extends Controller
      */
     public function lookupAccount(Request $request)
     {
-        $identifier = trim($request->input('identifier', ''));
-        if (empty($identifier)) {
-            return response()->json(['success' => false, 'message' => 'សូមបញ្ចូលលេខទូរស័ព្ទ ឬ Student Code'], 400);
-        }
-
-        $cleanDigits = preg_replace('/[^0-9]/', '', $identifier);
-        $user = User::where('student_code', $identifier)
-            ->orWhere('email', $identifier)
-            ->orWhere('phone', $identifier)
-            ->when(!empty($cleanDigits) && strlen($cleanDigits) >= 7, function ($q) use ($cleanDigits) {
-                $last7 = substr($cleanDigits, -7);
-                $q->orWhere('phone', 'like', '%' . $last7);
-            })
-            ->orWhere('telegram_username', ltrim($identifier, '@'))
-            ->orWhere('telegram_id', $identifier)
-            ->first();
-
-        if (!$user) {
-            return response()->json(['success' => false, 'message' => 'រកមិនឃើញគណនីដែលមានព័ត៌មាននេះទេ។ សូមពិនិត្យឡើងវិញ។'], 404);
-        }
-
+        // Disabled: it returned the name, e-mail, phone and student code of any account for a
+        // typed identifier, and a chosen account could then be approved without proof. The QR
+        // login is now confirmed in Telegram (or by the account signed in on this phone).
         return response()->json([
-            'success' => true,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'avatar' => $user->avatar ?: $user->telegram_photo_url,
-                'student_code' => $user->student_code,
-                'phone' => $user->phone,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
-        ]);
+            'success' => false,
+            'message' => 'ដើម្បីសុវត្ថិភាព សូមចុច «Log In» ហើយបញ្ជាក់ការចូលនៅក្នុង Telegram។',
+        ], 403);
     }
 
     /**
@@ -1650,107 +1662,30 @@ class TelegramAuthController extends Controller
             ], 410);
         }
 
-        if (empty($token) && !empty($session['token'])) {
-            $token = $session['token'];
+        if (($session['status'] ?? '') !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'QR Code នេះត្រូវបានប្រើរួចហើយ សូម Refresh ទំព័រ Login ម្តងទៀត',
+            ], 409);
         }
 
-        // 0. Direct User ID from Selected Account
-        $userId = $request->input('user_id');
-        if (!empty($userId)) {
-            $user = User::find($userId);
-            if ($user) {
-                $session['status'] = 'approved';
-                $session['user_id'] = $user->id;
-                $session['user'] = [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'role' => $user->role,
-                    'avatar' => $user->avatar ?: $user->telegram_photo_url,
-                    'student_code' => $user->student_code,
-                ];
-                $this->saveQrSession($token, $session, 15);
+        // Approval needs proof of who is approving: Telegram-signed WebApp data, or the account
+        // signed in on this phone's browser (this route is CSRF-protected). A user id, student
+        // code, phone, e-mail or unsigned "user" object sent by the page is not proof and is ignored.
 
-                return response()->json([
-                    'success' => true,
-                    'message' => "Login ជោគជ័យសម្រាប់ {$user->name}!",
-                    'user' => [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'avatar' => $user->avatar ?: $user->telegram_photo_url,
-                        'role' => $user->role,
-                        'student_code' => $user->student_code,
-                    ],
-                ]);
-            }
-        }
-
-        // 1. Direct Student Code / Phone / Email / Telegram Username Confirmation
-        $identifier = trim($request->input('identifier', ''));
-        if (!empty($identifier)) {
-            $cleanDigits = preg_replace('/[^0-9]/', '', $identifier);
-            $user = User::where('student_code', $identifier)
-                ->orWhere('email', $identifier)
-                ->orWhere('phone', $identifier)
-                ->when(!empty($cleanDigits) && strlen($cleanDigits) >= 7, function ($q) use ($cleanDigits) {
-                    $last7 = substr($cleanDigits, -7);
-                    $q->orWhere('phone', 'like', '%' . $last7);
-                })
-                ->orWhere('telegram_username', ltrim($identifier, '@'))
-                ->orWhere('telegram_id', $identifier)
-                ->first();
-
-            if ($user) {
-                $session['status'] = 'approved';
-                $session['user_id'] = $user->id;
-                $session['user'] = [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'role' => $user->role,
-                    'avatar' => $user->avatar ?: $user->telegram_photo_url,
-                    'student_code' => $user->student_code,
-                ];
-                $this->saveQrSession($token, $session, 15);
-
-                return response()->json([
-                    'success' => true,
-                    'message' => "Login ជោគជ័យសម្រាប់ {$user->name}!",
-                    'user' => [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'avatar' => $user->avatar ?: $user->telegram_photo_url,
-                        'role' => $user->role,
-                        'student_code' => $user->student_code,
-                    ],
-                ]);
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'រកមិនឃើញគណនីដែលមានព័ត៌មាននេះទេ។ សូមពិនិត្យលេខទូរស័ព្ទ ឬ Student Code ឡើងវិញ។',
-                ], 404);
-            }
-        }
-
-        // 2. Try to identify user from Telegram WebApp initData
+        // 1. Telegram WebApp initData (signed by Telegram for our bot)
         $initData = $request->input('init_data');
         $botToken = $telegramService->getBotToken();
         $tgUser = null;
 
-        if (!empty($initData) && !empty($botToken)) {
+        if (!empty($initData) && is_string($initData) && !empty($botToken)) {
             $parsed = $this->validateTelegramWebAppData($initData, $botToken);
-            if ($parsed) {
+            if ($parsed && !empty($parsed['id'])) {
                 $tgUser = $parsed;
             }
         }
 
-        // 3. Direct user object passed from client
-        if (!$tgUser && $request->has('user') && is_array($request->input('user'))) {
-            $rawUser = $request->input('user');
-            if (!empty($rawUser['id'])) {
-                $tgUser = $rawUser;
-            }
-        }
-
-        // 4. Logged-in web session fallback
+        // 2. Account signed in on this browser
         if (!$tgUser && Auth::check()) {
             $authUser = Auth::user();
             $session['status'] = 'approved';
@@ -1769,7 +1704,7 @@ class TelegramAuthController extends Controller
             ]);
         }
 
-        // 5. If opened in regular browser without Telegram context, prompt to launch Telegram App!
+        // 3. Otherwise confirm in the Telegram app (the bot approves it through the verified webhook)
         if (!$tgUser || empty($tgUser['id'])) {
             $botUsername = config('services.telegram.bot_username') ?: 'elms_verification_bot';
             return response()->json([
@@ -1908,9 +1843,15 @@ class TelegramAuthController extends Controller
         $secretKey = hash_hmac('sha256', $botToken, 'WebAppData', true);
         $computedHash = hash_hmac('sha256', $dataCheckString, $secretKey);
 
-        if (hash_equals($computedHash, $hash)) {
-            if (!empty($data['user'])) {
-                return json_decode($data['user'], true);
+        if (is_string($hash) && hash_equals($computedHash, $hash)) {
+            // Signed data older than a day (or from the future) is not accepted.
+            $authDate = (int) ($data['auth_date'] ?? 0);
+            if ($authDate <= 0 || (time() - $authDate) > 86400 || $authDate > time() + 300) {
+                return null;
+            }
+            if (!empty($data['user']) && is_string($data['user'])) {
+                $user = json_decode($data['user'], true);
+                return is_array($user) ? $user : null;
             }
             return $data;
         }
