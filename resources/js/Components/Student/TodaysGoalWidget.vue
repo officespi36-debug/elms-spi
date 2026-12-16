@@ -303,7 +303,7 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all"
+    class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
