@@ -35,6 +35,7 @@ import {
   Check,
   RotateCcw,
   TrendingUp,
+  TrendingDown,
   PlayCircle,
   BadgeCheck,
   Timer,
@@ -482,17 +483,37 @@ watch(() => props.stats, (newStats) => {
   }
 }, { deep: true })
 
-// Colorful KPI cards (two rows of four): background gradient and Lucide icon per card.
-const KPI_STYLES: Record<string, { bg: string; icon: any }> = {
-  enrolled: { bg: 'from-[#059669] to-[#047857]', icon: BookOpen },
-  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8]', icon: PlayCircle },
-  completed: { bg: 'from-[#0d9488] to-[#0f766e]', icon: BadgeCheck },
-  study_time: { bg: 'from-[#ea580c] to-[#c2410c]', icon: Timer },
-  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9]', icon: ClipboardCheck },
-  certificates: { bg: 'from-[#d97706] to-[#b45309]', icon: Award },
-  streak: { bg: 'from-[#0284c7] to-[#0369a1]', icon: Flame },
-  upcoming: { bg: 'from-[#e11d48] to-[#be123c]', icon: CalendarDays },
+// White KPI cards (two rows of four): colored icon tile, chart color and Lucide icon per card.
+const KPI_STYLES: Record<string, { tile: string; color: string; icon: any }> = {
+  enrolled: { tile: 'bg-emerald-600', color: '#059669', icon: BookOpen },
+  in_progress: { tile: 'bg-blue-600', color: '#2563eb', icon: PlayCircle },
+  completed: { tile: 'bg-teal-600', color: '#0d9488', icon: BadgeCheck },
+  study_time: { tile: 'bg-sky-600', color: '#0284c7', icon: Timer },
+  quiz: { tile: 'bg-violet-600', color: '#7c3aed', icon: ClipboardCheck },
+  certificates: { tile: 'bg-amber-500', color: '#d97706', icon: Award },
+  streak: { tile: 'bg-orange-500', color: '#ea580c', icon: Flame },
+  upcoming: { tile: 'bg-rose-600', color: '#e11d48', icon: CalendarDays },
 }
+
+// Smooth sparkline through the values, in a 100 x 32 box with the zero line at the bottom.
+const sparkPath = (values: number[]) => {
+  if (values.length < 2) return null
+  const max = Math.max(0, ...values)
+  const c = values.map((v, i) => [(i / (values.length - 1)) * 100, 29 - (max > 0 ? (Math.max(0, v) / max) * 25 : 0)])
+  let line = `M${c[0][0].toFixed(2)},${c[0][1].toFixed(2)}`
+  for (let i = 0; i < c.length - 1; i++) {
+    const p0 = c[i - 1] || c[i]
+    const p1 = c[i]
+    const p2 = c[i + 1]
+    const p3 = c[i + 2] || p2
+    const y1 = Math.min(30, Math.max(2, p1[1] + (p2[1] - p0[1]) / 6))
+    const y2 = Math.min(30, Math.max(2, p2[1] - (p3[1] - p1[1]) / 6))
+    line += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(2)},${y1.toFixed(2)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(2)},${y2.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`
+  }
+  return { line, area: `${line} L100,32 L0,32 Z` }
+}
+
+const isTrendDown = (badge?: string | null) => /^[-−]/.test(String(badge || ''))
 
 // "+4% vs last test" -> "+4%" so trend badges stay short.
 const shortTrend = (t?: string | null): string | null => {
@@ -850,6 +871,37 @@ const kpiCards = computed(() => {
   const urgent = upcoming.filter(e => e.status === 'urgent' || e.status === 'due_soon').length
   const certs = Number(s.certificatesCount) || 0
   const daily = props.studyTimeBreakdown?.dailyAverage
+  const series = studySeries.value.map(p => Number(p.seconds) || 0)
+  const courses = (props.dbCourses || []).slice(0, 12)
+  // Recent quiz scores, oldest first, for the quiz sparkline.
+  const quizScores = (props.recentActivities || [])
+    .filter(a => a.type === 'quiz' && a.score !== undefined && a.score !== null && a.score !== '')
+    .map(a => parseFloat(String(a.score)))
+    .filter(n => Number.isFinite(n))
+    .reverse()
+  const avgQuiz = Number(qp?.averageScoreNum)
+  const statusCount = (st: string) => upcoming.filter(e => (e.status || 'upcoming') === st).length
+
+  // Bottom chart per card, only from real data: spark (line), bars, bar (one share), days (last 7 days), split (by status).
+  const viz: Record<string, any> = {
+    enrolled: courses.length > 0 ? { type: 'bars', values: courses.map(c => Math.max(0, Math.min(100, Number(c.progress) || 0))) } : null,
+    in_progress: { type: 'bar', pct: statShare.value.in_progress },
+    completed: { type: 'bar', pct: statShare.value.completed },
+    study_time: series.length >= 2 ? { type: 'spark', ...sparkPath(series) } : null,
+    quiz: quizScores.length >= 3
+      ? { type: 'spark', ...sparkPath(quizScores) }
+      : (Number.isFinite(avgQuiz) && attempts > 0 ? { type: 'bar', pct: Math.max(0, Math.min(100, Math.round(avgQuiz))) } : null),
+    certificates: null,
+    streak: series.length > 0 ? { type: 'days', values: series.slice(-7).map(v => v > 0) } : null,
+    upcoming: upcoming.length > 0
+      ? { type: 'split', parts: [
+          { n: statusCount('urgent'), cls: 'bg-rose-500' },
+          { n: statusCount('due_soon'), cls: 'bg-amber-400' },
+          { n: upcoming.length - statusCount('urgent') - statusCount('due_soon'), cls: 'bg-sky-500' },
+        ].filter(p => p.n > 0) }
+      : null,
+  }
+
   return [
     { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value, badge: null, trend: false,
       sub: km ? 'សកម្មក្នុងឆមាសនេះ' : 'Active this term', href: base.enrolled.href },
@@ -872,7 +924,43 @@ const kpiCards = computed(() => {
     { key: 'upcoming', label: km ? 'កិច្ចការជិតដល់' : 'Upcoming', value: String(upcoming.length),
       badge: urgent ? (km ? `${urgent} បន្ទាន់` : `${urgent} urgent`) : null, trend: false,
       sub: km ? 'Quiz និងកិច្ចការខាងមុខ' : 'Quizzes & assignments', href: '/student/calendar' },
+  ].map(card => ({ ...card, viz: viz[card.key] }))
+})
+
+// Semicircle gauge cards under the KPI row; every value comes from the dashboard data.
+const gaugeCards = computed(() => {
+  const km = currentLang.value === 'km'
+  const courses = props.dbCourses || []
+  const lessonsTotal = courses.reduce((sum, c) => sum + (Number(c.lessons_total) || 0), 0)
+  const lessonsDone = courses.reduce((sum, c) => sum + Math.min(Number(c.lessons_done) || 0, Number(c.lessons_total) || 0), 0)
+  const qp = props.quizPerformance
+  const attempts = Number(qp?.attemptsCount) || 0
+  const correct = parseFloat(String(qp?.correctPct ?? ''))
+  const goals = goalsProgress.value
+  const series = studySeries.value.slice(-7)
+  const studiedDays = series.filter(p => (Number(p.seconds) || 0) > 0).length
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)))
+  const level = (pct: number, hasData: boolean) => {
+    if (!hasData) return { text: km ? 'គ្មានទិន្នន័យ' : 'No data', cls: 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400', color: '#94a3b8' }
+    if (pct >= 75) return { text: km ? 'ល្អ' : 'Good', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300', color: '#10b981' }
+    if (pct >= 40) return { text: km ? 'មធ្យម' : 'Fair', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300', color: '#f59e0b' }
+    return { text: km ? 'ទាប' : 'Low', cls: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300', color: '#e11d48' }
+  }
+  const items = [
+    { key: 'lessons', label: km ? 'មេរៀនបានបញ្ចប់' : 'Lessons Completed', has: lessonsTotal > 0,
+      pct: lessonsTotal > 0 ? clamp((lessonsDone / lessonsTotal) * 100) : 0,
+      sub: km ? `${lessonsDone} / ${lessonsTotal} មេរៀន` : `${lessonsDone} / ${lessonsTotal} lessons`, href: '/student/progress/overview' },
+    { key: 'correct', label: km ? 'ចម្លើយត្រឹមត្រូវ' : 'Correct Answers', has: attempts > 0 && Number.isFinite(correct),
+      pct: Number.isFinite(correct) ? clamp(correct) : 0,
+      sub: attempts > 0 ? (km ? `ពី Quiz ${attempts} ដង` : `From ${attempts} quiz attempts`) : (km ? 'មិនទាន់ធ្វើ Quiz' : 'No quizzes yet'), href: '/student/quizzes/scores' },
+    { key: 'goals', label: km ? 'គោលដៅថ្ងៃនេះ' : "Today's Goals", has: goals.total > 0,
+      pct: goals.total > 0 ? clamp((goals.done / goals.total) * 100) : 0,
+      sub: km ? `${goals.done} / ${goals.total} បានធ្វើរួច` : `${goals.done} / ${goals.total} done`, href: '/student/goals' },
+    { key: 'week', label: km ? 'ថ្ងៃរៀនក្នុងសប្តាហ៍' : 'Study Days This Week', has: series.length > 0,
+      pct: series.length > 0 ? clamp((studiedDays / 7) * 100) : 0,
+      sub: km ? `${studiedDays} / 7 ថ្ងៃ` : `${studiedDays} / 7 days`, href: '/student/progress/learning-time' },
   ]
+  return items.map(g => ({ ...g, level: level(g.pct, g.has) }))
 })
 
 // Study time split for the donut (r = 40 in a 100x100 viewBox).
@@ -964,10 +1052,10 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight colorful KPI cards -->
+      <!-- ROW 1: eight white KPI cards with icon tile, badge and a small chart -->
       <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[136px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 8" :key="n" class="h-[168px] rounded-xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
           <Link
@@ -976,32 +1064,114 @@ const quickActionsList = computed(() => {
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
             cache-for="30s"
-            :class="[
-              'group relative overflow-hidden min-h-[136px] flex flex-col rounded-2xl p-4 sm:p-5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_12px_24px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
-              KPI_STYLES[card.key].bg
-            ]"
+            class="group relative overflow-hidden min-h-[168px] flex flex-col rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-300 dark:hover:border-[#3a3c3f] hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.35)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
           >
-            <component :is="KPI_STYLES[card.key].icon" class="absolute -right-4 -bottom-5 w-24 h-24 text-white/10 pointer-events-none transition-transform duration-300 group-hover:scale-110" :stroke-width="1.5" aria-hidden="true" />
-
-            <div class="relative flex items-start justify-between gap-2">
-              <span class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-                <component :is="KPI_STYLES[card.key].icon" class="w-[18px] h-[18px]" aria-hidden="true" />
+            <div class="flex items-start justify-between gap-2">
+              <span class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-white shadow-sm" :class="KPI_STYLES[card.key].tile">
+                <component :is="KPI_STYLES[card.key].icon" class="w-5 h-5" aria-hidden="true" />
               </span>
-              <span v-if="card.badge" class="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-white/20 text-[11px] font-semibold whitespace-nowrap">
-                <TrendingUp v-if="card.trend" class="w-3 h-3 shrink-0" />
+              <span v-if="card.badge" class="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                <template v-if="card.trend">
+                  <TrendingDown v-if="isTrendDown(card.badge)" class="w-3 h-3 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <TrendingUp v-else class="w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                </template>
                 <span>{{ card.badge }}</span>
               </span>
             </div>
 
-            <p class="relative mt-3 text-[13px] font-medium text-white/90 truncate">{{ card.label }}</p>
-            <p class="relative mt-1 flex items-baseline gap-1 leading-none tabular-nums">
+            <p class="mt-3 text-[13px] font-medium text-slate-500 dark:text-slate-400 truncate">{{ card.label }}</p>
+            <p class="mt-1 flex items-baseline gap-1 leading-none tabular-nums text-slate-900 dark:text-white">
               <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
-                <span class="font-inter text-[24px] sm:text-[28px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-sm sm:text-base font-semibold text-white/80 mr-1">{{ part.u }}</span>
+                <span class="font-inter text-[24px] sm:text-[26px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-sm font-semibold text-slate-500 dark:text-slate-400 mr-1">{{ part.u }}</span>
               </template>
             </p>
-            <p class="relative mt-auto pt-2 text-xs text-white/80 truncate">{{ card.sub }}</p>
+            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">{{ card.sub }}</p>
+
+            <!-- line chart across the card bottom -->
+            <div v-if="card.viz?.type === 'spark'" class="-mx-3.5 sm:-mx-4 -mb-3.5 sm:-mb-4 mt-auto pt-2" aria-hidden="true">
+              <svg viewBox="0 0 100 32" preserveAspectRatio="none" class="block w-full h-11">
+                <defs>
+                  <linearGradient :id="`kpi-spark-${card.key}`" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" :stop-color="KPI_STYLES[card.key].color" stop-opacity="0.28" />
+                    <stop offset="100%" :stop-color="KPI_STYLES[card.key].color" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path :d="card.viz.area" :fill="`url(#kpi-spark-${card.key})`" />
+                <path :d="card.viz.line" fill="none" :stroke="KPI_STYLES[card.key].color" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+              </svg>
+            </div>
+
+            <!-- one bar per course, height = course progress -->
+            <div v-else-if="card.viz?.type === 'bars'" class="mt-auto pt-3 flex items-end gap-1 h-12" aria-hidden="true">
+              <span
+                v-for="(v, i) in card.viz.values"
+                :key="i"
+                class="flex-1 max-w-[18px] rounded-t-[3px] bg-slate-100 dark:bg-white/[0.06] relative overflow-hidden h-full"
+              >
+                <span class="absolute inset-x-0 bottom-0 rounded-t-[3px]" :style="{ height: `${Math.max(v, 4)}%`, backgroundColor: KPI_STYLES[card.key].color, opacity: v > 0 ? 1 : 0.35 }"></span>
+              </span>
+            </div>
+
+            <!-- share of enrolled courses -->
+            <div v-else-if="card.viz?.type === 'bar'" class="mt-auto pt-3" aria-hidden="true">
+              <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
+                <div class="h-full rounded-full transition-[width] duration-700" :style="{ width: `${card.viz.pct}%`, backgroundColor: KPI_STYLES[card.key].color }"></div>
+              </div>
+            </div>
+
+            <!-- last 7 days: filled when the student studied that day -->
+            <div v-else-if="card.viz?.type === 'days'" class="mt-auto pt-3 flex gap-1" aria-hidden="true">
+              <span
+                v-for="(on, i) in card.viz.values"
+                :key="i"
+                class="flex-1 h-1.5 rounded-full"
+                :class="on ? '' : 'bg-slate-100 dark:bg-white/[0.06]'"
+                :style="on ? { backgroundColor: KPI_STYLES[card.key].color } : undefined"
+              ></span>
+            </div>
+
+            <!-- upcoming items split by urgency -->
+            <div v-else-if="card.viz?.type === 'split'" class="mt-auto pt-3 flex gap-1" aria-hidden="true">
+              <span v-for="(p, i) in card.viz.parts" :key="i" class="h-1.5 rounded-full" :class="p.cls" :style="{ flexGrow: p.n }"></span>
+            </div>
           </Link>
         </template>
+      </section>
+
+      <!-- ROW 1b: four semicircle gauges -->
+      <section v-if="!(loading && loadingStep === 'skeleton')" :aria-label="currentLang === 'km' ? 'សូចនាករសិក្សា' : 'Learning indicators'" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <Link
+          v-for="g in gaugeCards"
+          :key="g.key"
+          :href="g.href"
+          :prefetch="canPrefetch(g.href)"
+          cache-for="30s"
+          class="group flex flex-col rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-slate-300 dark:hover:border-[#3a3c3f] hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.35)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-[13px] font-semibold text-slate-700 dark:text-slate-200 leading-snug line-clamp-2">{{ g.label }}</p>
+            <span class="shrink-0 inline-flex items-center h-6 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap" :class="g.level.cls">{{ g.level.text }}</span>
+          </div>
+          <div class="relative mt-auto pt-2 mx-auto w-full max-w-[170px]">
+            <svg viewBox="0 0 120 66" class="block w-full" role="img" :aria-label="`${g.label}: ${g.pct}%`">
+              <path d="M12 60 A48 48 0 0 1 108 60" fill="none" stroke-width="10" stroke-linecap="round" class="stroke-slate-100 dark:stroke-white/[0.07]" />
+              <path
+                v-if="g.pct > 0"
+                d="M12 60 A48 48 0 0 1 108 60"
+                fill="none"
+                stroke-width="10"
+                stroke-linecap="round"
+                pathLength="100"
+                :stroke-dasharray="`${g.pct} 100`"
+                :stroke="g.level.color"
+                class="transition-[stroke-dasharray] duration-700"
+              />
+            </svg>
+            <p class="absolute inset-x-0 bottom-0 text-center font-inter text-[22px] sm:text-2xl font-bold leading-none tabular-nums text-slate-900 dark:text-white">{{ g.pct }}%</p>
+          </div>
+          <p class="mt-2 text-center text-xs text-slate-500 dark:text-slate-400 truncate">{{ g.sub }}</p>
+          <p class="text-center text-[11px] text-slate-400 dark:text-slate-500">{{ currentLang === 'km' ? 'គោលដៅ 100%' : 'Target 100%' }}</p>
+        </Link>
       </section>
 
       <!-- ROW 2: continue learning + today's goals -->
