@@ -1412,7 +1412,7 @@ class TelegramAuthController extends Controller
             $lines = [
                 TelegramService::line('👤', 'គណនី', TelegramService::e($linkedUser->name ?: 'N/A')),
                 TelegramService::line('🆔', 'Chat ID', '<code>' . TelegramService::e($chatId) . '</code>'),
-                TelegramService::line('📱', 'ទូរស័ព្ទ', '<code>' . TelegramService::e($linkedUser->phone ?? 'N/A') . '</code>'),
+                TelegramService::line('🎓', 'តួនាទី', TelegramService::e(strtoupper($linkedUser->role ?: 'student'))),
             ];
             if ($foundCode) {
                 $lines[] = TelegramService::line('🔐', 'លេខកូដ OTP', '<code>' . TelegramService::e($foundCode) . '</code>') . ' · <i>5 នាទី</i>';
@@ -1433,22 +1433,44 @@ class TelegramAuthController extends Controller
             );
         }
 
-        $replyMarkup = [
-            'keyboard' => [
-                [
-                    TelegramService::button('🔑 ទទួលលេខកូដ OTP', [], 'primary'),
-                    TelegramService::button('📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', ['request_contact' => true], 'success'),
-                ],
-                [
-                    TelegramService::button('🚀 បើក E-LMS (WebApp)', ['web_app' => ['url' => TelegramService::SITE]], 'primary'),
-                    ['text' => '👤 គណនីខ្ញុំ'],
-                ]
-            ],
-            'resize_keyboard' => true,
-            'is_persistent' => true
-        ];
+        // A message carries either the bottom keyboard or buttons under it, never both. The bottom
+        // keyboard is persistent, so it is sent once per chat; after that a linked user's welcome
+        // gets the "start learning / dashboard" buttons under it instead.
+        $keyboardFlag = 'tg_kb_' . $chatId;
+        $keyboardSent = false;
+        try {
+            $keyboardSent = (bool) Setting::get($keyboardFlag);
+        } catch (\Throwable $e) {}
 
-        // Send single clean message with persistent keyboard
+        if ($linkedUser && $keyboardSent) {
+            $dashboard = TelegramService::button('📊 Dashboard', ['web_app' => ['url' => TelegramService::SITE . TelegramService::dashboardPath($linkedUser->role)]], 'primary');
+            $replyMarkup = [
+                'inline_keyboard' => [
+                    in_array($linkedUser->role, ['admin', 'teacher'], true)
+                        ? [$dashboard]
+                        : [TelegramService::button('🎓 ចូលរៀនឥឡូវ', ['web_app' => ['url' => TelegramService::SITE . '/student/my-courses']], 'success'), $dashboard],
+                ],
+            ];
+        } else {
+            $replyMarkup = [
+                'keyboard' => [
+                    [
+                        TelegramService::button('🔑 ទទួលលេខកូដ OTP', [], 'primary'),
+                        TelegramService::button('📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', ['request_contact' => true], 'success'),
+                    ],
+                    [
+                        TelegramService::button('🚀 បើក E-LMS (WebApp)', ['web_app' => ['url' => TelegramService::SITE]], 'primary'),
+                        ['text' => '👤 គណនីខ្ញុំ'],
+                    ]
+                ],
+                'resize_keyboard' => true,
+                'is_persistent' => true
+            ];
+            try {
+                Setting::set($keyboardFlag, '1');
+            } catch (\Throwable $e) {}
+        }
+
         Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
             'chat_id' => $chatId,
             'text' => $welcomeText,

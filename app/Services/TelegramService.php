@@ -732,20 +732,17 @@ class TelegramService
         try {
             // 1. Restore official Bot Name
             Http::withoutVerifying()->timeout(5)->post("https://api.telegram.org/bot{$this->botToken}/setMyName", [
-                'name' => 'SPI AI-ELMS Auth Bot',
+                'name' => 'SPI E-LMS Bot',
             ]);
 
-            // 2. Restore official Bot Description
-            $botDescription = "🏛️ វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)\n" .
-                "ប្រព័ន្ធគ្រប់គ្រងការសិក្សាឆ្លាតវៃ SPI AI-ELMS (spilms.tech)\n\n" .
-                "🤖 មុខងាររបស់ Bot៖\n" .
-                "• 🔐 ផ្ញើលេខកូដផ្ទៀងផ្ទាត់ OTP (Password Reset)\n" .
-                "• 🎓 ភ្ជាប់គណនីនិស្សិត និងសាស្ត្រាចារ្យ\n" .
-                "• 📚 ពិនិត្យមើលវគ្គសិក្សា (Courses)\n" .
-                "• ⏰ ជូនដំណឹងកាលបរិច្ឆេទកិច្ចការ & ប្រឡង (Deadlines)\n" .
-                "• 📢 ទទួលដំណឹងសេចក្តីប្រកាសផ្លូវការរបស់សាលា\n" .
-                "• 🚀 ដំណើរការ SPI LMS Web Mini App\n\n" .
-                "📍 ទំនាក់ទំនង៖ info@spilms.tech | https://spilms.tech";
+            // 2. Restore official Bot Description ("What can this bot do?"; plain text, max 512 characters)
+            $botDescription = "🎓 SPI E-LMS · វិទ្យាស្ថាន សន្តប៉ូល\n" .
+                "បូតផ្លូវការសម្រាប់ Login និងការជូនដំណឹង\n\n" .
+                "🔐 លេខកូដ OTP និង Login តាម QR\n" .
+                "🛡 ជូនដំណឹងសុវត្ថិភាពភ្លាមៗ\n" .
+                "📚 វគ្គសិក្សា កិច្ចការ និងការប្រឡង\n" .
+                "📢 សេចក្តីជូនដំណឹងពីសាលា\n\n" .
+                "🌐 spilms.tech · ✉️ info@spilms.tech";
 
             Http::withoutVerifying()->timeout(5)->post("https://api.telegram.org/bot{$this->botToken}/setMyDescription", [
                 'description' => $botDescription,
@@ -753,7 +750,7 @@ class TelegramService
 
             // 3. Restore official Bot Short Description
             Http::withoutVerifying()->timeout(5)->post("https://api.telegram.org/bot{$this->botToken}/setMyShortDescription", [
-                'short_description' => 'Bot ផ្លូវការរបស់វិទ្យាស្ថាន សន្តប៉ូល (SPI AI-ELMS) សម្រាប់ទទួល OTP, ដំណឹងសាលា និង Mini App។',
+                'short_description' => '🎓 បូតផ្លូវការរបស់ SPI E-LMS · លេខកូដ OTP, Login តាម QR និងការជូនដំណឹងពីសាលា · spilms.tech',
             ]);
 
             // 4. Set slash command list
