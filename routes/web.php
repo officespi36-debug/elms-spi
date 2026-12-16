@@ -72,6 +72,11 @@ Route::get('/robots.txt', function () {
 Route::get('/verify/id/{token}', [Student\ProfileController::class, 'verifyPublicIdCard'])
     ->middleware('throttle:30,1')
     ->name('id.verify');
+// Profile pictures are stored in the database (the server's disk is temporary).
+Route::get('/user/{user}/avatar', [\App\Http\Controllers\AvatarController::class, 'show'])
+    ->whereNumber('user')
+    ->name('user.avatar.show');
+
 Route::get('/verify/{code?}', [CertificateController::class, 'verify']);
 Route::get('/certificate/verify/{code?}', [CertificateController::class, 'verify'])->name('certificate.verify');
 Route::get('/verify-certificate/{code?}', [CertificateController::class, 'verify'])->name('verify-certificate.public');

@@ -7,6 +7,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { i18n } from '@/Services/i18n'
 import StudentIdCard from '@/Components/Student/IdCard/StudentIdCard.vue'
 import StudentIdCardVerification from '@/Components/Student/IdCard/StudentIdCardVerification.vue'
+import { resizeAvatarFile } from '@/composables/resizeAvatar'
 
 interface MissingFieldItem {
   key: string
@@ -340,10 +341,10 @@ const triggerAvatarPick = () => {
   avatarInputRef.value?.click()
 }
 
-const onAvatarSelected = (event: Event) => {
+const onAvatarSelected = async (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files && target.files[0]) {
-    const file = target.files[0]
+    const file = await resizeAvatarFile(target.files[0])
     if (file.size > 2 * 1024 * 1024) {
       alert(currentLang.value === 'km' ? 'ទំហំរូបភាពមិនត្រូវលើសពី 2MB ឡើយ' : 'Image size must not exceed 2MB')
       return

@@ -389,10 +389,21 @@ class UserController extends Controller
     public function updateAvatar(Request $request)
     {
         $request->validate([
-            'avatar' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
+            'avatar' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
         ]);
 
         $user = User::findOrFail(auth()->id());
+
+        // Keep the picture in the database: files on the server's disk are lost on every restart.
+        if ($request->hasFile('avatar') && \App\Services\AvatarStore::available()) {
+            $url = \App\Services\AvatarStore::save($user, $request->file('avatar'));
+            if ($url === null) {
+                return back()->withErrors(['avatar' => 'Please choose a JPG, PNG, WebP or GIF image.']);
+            }
+            $user->update(['avatar' => $url]);
+
+            return back()->with('success', 'Avatar updated successfully.');
+        }
 
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');

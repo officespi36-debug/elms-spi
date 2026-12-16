@@ -9,6 +9,7 @@ import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import OfficialVerifiedBadge from '@/Components/OfficialVerifiedBadge.vue'
 import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
+import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import AdminProfileModal from '@/Components/AdminProfileModal.vue'
 
 const { isDark, toggleTheme } = useTheme()
@@ -251,15 +252,14 @@ const triggerAvatarUpload = () => {
   avatarInput.value?.click()
 }
 
-const handleAvatarChange = (e: Event) => {
+const handleAvatarChange = async (e: Event) => {
   const target = e.target as HTMLInputElement
   if (!target.files || target.files.length === 0) return
 
-  const file = target.files[0]
+  isUploadingAvatar.value = true
+  const file = await resizeAvatarFile(target.files[0])
   const formData = new FormData()
   formData.append('avatar', file)
-
-  isUploadingAvatar.value = true
 
   router.post('/user/avatar', formData, {
     forceFormData: true,

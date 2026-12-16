@@ -111,7 +111,7 @@ class User extends Authenticatable implements AuthenticatableContract, JWTSubjec
         if (str_starts_with($av, 'http://') || str_starts_with($av, 'https://')) {
             return $av;
         }
-        if (str_starts_with($av, '/uploads/') || str_starts_with($av, 'uploads/')) {
+        if (str_starts_with($av, '/user/') || str_starts_with($av, '/uploads/') || str_starts_with($av, 'uploads/')) {
             return asset(ltrim($av, '/'));
         }
         return asset('storage/' . ltrim($av, '/'));

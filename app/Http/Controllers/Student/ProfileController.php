@@ -381,8 +381,14 @@ class ProfileController extends Controller
             'avatar'            => 'nullable|image|mimes:jpeg,png,webp|max:2048',
         ]);
 
-        // Secure Avatar Processing: max 2MB, jpg/png/webp, hash filename, delete old
-        if ($request->hasFile('avatar')) {
+        // Keep the picture in the database: files on the server's disk are lost on every restart.
+        if ($request->hasFile('avatar') && \App\Services\AvatarStore::available()) {
+            $url = \App\Services\AvatarStore::save($user, $request->file('avatar'));
+            if ($url !== null) {
+                $user->avatar = $url;
+            }
+        } elseif ($request->hasFile('avatar')) {
+            // Fallback before the user_avatars migration has run: max 2MB, jpg/png/webp, hashed name
             $file = $request->file('avatar');
             $ext = strtolower($file->getClientOriginalExtension());
             if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
