@@ -357,7 +357,7 @@ const handleOpenTask = (task: GoalItem) => {
           <button
             @click="openAddInput"
             type="button"
-            class="w-8 h-8 rounded-xl bg-[#7045F5] text-white hover:bg-[#5b32e6] shadow-[0_6px_14px_-6px_rgba(112,69,245,0.9)] flex items-center justify-center transition cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7045F5] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1f20]"
+            class="w-8 h-8 rounded-xl bg-[#7045F5] text-white hover:bg-[#5b32e6] flex items-center justify-center transition cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7045F5] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1f20]"
             :title="currentLang === 'km' ? 'បន្ថែមគោលដៅថ្មី' : 'Add new study goal'"
             :aria-expanded="isAddingGoal"
           >
@@ -395,7 +395,7 @@ const handleOpenTask = (task: GoalItem) => {
             @click="saveNewGoal"
             type="button"
             :disabled="!newGoalTitle.trim() || isSaving"
-            class="px-3 py-1 rounded-lg bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white text-xs font-semibold shadow-xs hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            class="px-3 py-1 rounded-lg bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-semibold shadow-xs hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
           >
             {{ isSaving ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុក' : 'Save') }}
           </button>
@@ -432,7 +432,7 @@ const handleOpenTask = (task: GoalItem) => {
         <div class="w-full h-2 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
           <div
             class="h-full rounded-full transition-all duration-500 ease-out"
-            :class="progressPercent === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]'"
+            :class="progressPercent === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
             :style="{ width: `${progressPercent}%` }"
           ></div>
         </div>
@@ -452,7 +452,7 @@ const handleOpenTask = (task: GoalItem) => {
           :class="
             item.isCompleted
               ? 'border-emerald-100 dark:border-emerald-500/15 bg-emerald-50/50 dark:bg-emerald-500/[0.06]'
-              : 'border-slate-100 dark:border-white/5 hover:border-[#7045F5]/30 bg-slate-50/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05] hover:shadow-[0_8px_20px_-14px_rgba(76,35,204,0.45)]'
+              : 'border-slate-100 dark:border-white/5 hover:border-[#7045F5]/30 bg-slate-50/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05]'
           "
         >
           <button
@@ -547,7 +547,7 @@ const handleOpenTask = (task: GoalItem) => {
         <button
           @click="openAddInput"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#7045F5] to-[#5b32e6] text-white text-xs font-bold shadow-xs hover:opacity-95 transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-xs hover:opacity-95 transition cursor-pointer"
         >
           <span>+ {{ currentLang === 'km' ? 'បន្ថែមគោលដៅថ្មី' : 'Add Custom Goal' }}</span>
         </button>

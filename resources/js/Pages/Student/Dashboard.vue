@@ -461,11 +461,11 @@ const STAT_TONES: Record<string, { tile: string; bar: string }> = {
   },
   in_progress: {
     tile: 'bg-blue-50 text-blue-600 ring-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/20',
-    bar: 'bg-gradient-to-r from-blue-500 to-sky-400',
+    bar: 'bg-blue-500',
   },
   completed: {
     tile: 'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
-    bar: 'bg-gradient-to-r from-emerald-500 to-teal-400',
+    bar: 'bg-emerald-500',
   },
   study_time: {
     tile: 'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
@@ -884,8 +884,6 @@ const achievementsList = computed(() => {
       unlocked: completedVal > 0,
       type: 'trophy',
       bgGradient: 'from-amber-400 to-orange-500',
-      glow: 'shadow-[0_10px_22px_-10px_rgba(245,158,11,0.8)]',
-      wash: 'from-amber-50 dark:from-amber-500/10',
       badgeBg: 'bg-amber-50/70 border-amber-200/60 dark:bg-amber-950/20 dark:border-amber-800/40',
       textColor: 'text-amber-600 dark:text-amber-400',
       href: '/student/my-courses/completed',
@@ -898,8 +896,6 @@ const achievementsList = computed(() => {
       unlocked: Boolean(achQuiz?.unlocked),
       type: 'star',
       bgGradient: 'from-violet-500 to-purple-600',
-      glow: 'shadow-[0_10px_22px_-10px_rgba(139,92,246,0.8)]',
-      wash: 'from-violet-50 dark:from-violet-500/10',
       badgeBg: 'bg-purple-50/70 border-purple-200/60 dark:bg-purple-950/20 dark:border-purple-800/40',
       textColor: 'text-purple-600 dark:text-purple-400',
       href: '/student/quizzes/scores',
@@ -912,9 +908,7 @@ const achievementsList = computed(() => {
       unlocked: Boolean(achStreak?.unlocked),
       type: 'book',
       bgGradient: 'from-orange-400 to-rose-500',
-      glow: 'shadow-[0_10px_22px_-10px_rgba(244,63,94,0.75)]',
-      wash: 'from-rose-50 dark:from-rose-500/10',
-      badgeBg: 'bg-blue-50/70 border-blue-200/60 dark:bg-blue-950/20 dark:border-blue-800/40',
+      badgeBg: 'bg-rose-50/70 border-rose-200/60 dark:bg-rose-950/20 dark:border-rose-800/40',
       textColor: 'text-rose-600 dark:text-rose-400',
       href: '/student/progress/achievements',
     },
@@ -926,8 +920,6 @@ const achievementsList = computed(() => {
       unlocked: Boolean(achTop?.unlocked) || certsVal > 0,
       type: 'medal',
       bgGradient: 'from-emerald-500 to-teal-600',
-      glow: 'shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]',
-      wash: 'from-emerald-50 dark:from-emerald-500/10',
       badgeBg: 'bg-emerald-50/70 border-emerald-200/60 dark:bg-emerald-950/20 dark:border-emerald-800/40',
       textColor: 'text-emerald-600 dark:text-emerald-400',
       href: '/student/certificates/my-certificates',
@@ -1019,20 +1011,18 @@ const aiRecommendationsList = computed(() => {
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar -my-1 py-1 pr-6 min-w-0 max-lg:[mask-image:linear-gradient(to_right,#000_82%,transparent)]">
               <Link
                 :href="continueCourseData?.href || '/student/my-courses/current'"
-                class="inline-flex items-center gap-2.5 h-11 pl-1.5 pr-5 rounded-xl bg-white text-[#4c23cc] hover:bg-violet-50 text-[13px] font-bold shadow-[0_10px_24px_-12px_rgba(20,0,80,0.75)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-[13px] font-semibold active:scale-[0.98] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
               >
-                <span class="w-8 h-8 rounded-lg bg-[#7045F5] text-white flex items-center justify-center shadow-[0_4px_10px_-4px_rgba(112,69,245,0.9)]">
-                  <Play class="w-3.5 h-3.5 fill-current ml-px" />
-                </span>
+                <Play class="w-3.5 h-3.5 fill-current shrink-0" />
                 <span>{{ currentLang === 'km' ? 'បន្តមេរៀន' : 'Resume Lesson' }}</span>
               </Link>
               <Link
                 v-for="qa in quickActions"
                 :key="qa.href"
                 :href="qa.href"
-                class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/30 text-white text-[13px] font-semibold backdrop-blur-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                class="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#232427] text-slate-700 dark:text-slate-200 text-[13px] font-semibold active:scale-[0.98] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
               >
-                <component :is="qa.icon" class="w-4 h-4 text-white/80 shrink-0" aria-hidden="true" />
+                <component :is="qa.icon" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
                 <span>{{ qa.label }}</span>
               </Link>
             </div>
@@ -1041,14 +1031,14 @@ const aiRecommendationsList = computed(() => {
               @click="refreshDashboard"
               :disabled="isRefreshing"
               type="button"
-              class="inline-flex items-center justify-center gap-1.5 h-11 w-11 sm:w-auto sm:px-4 rounded-xl border text-[13px] font-semibold backdrop-blur-sm active:scale-[0.97] transition-all cursor-pointer disabled:opacity-70 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              class="inline-flex items-center justify-center gap-1.5 h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
               :class="justSynced
-                ? 'bg-emerald-400/20 border-emerald-200/40 text-emerald-50'
-                : 'bg-white/10 hover:bg-white/20 border-white/15 hover:border-white/30 text-white'"
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                : 'bg-white dark:bg-[#1e1f20] border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#232427] text-slate-600 dark:text-slate-300'"
               :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
               :aria-label="currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh'"
             >
-              <Check v-if="justSynced && !isRefreshing" class="w-4 h-4 text-emerald-200" />
+              <Check v-if="justSynced && !isRefreshing" class="w-4 h-4" />
               <RefreshCw v-else class="w-4 h-4" :class="{ 'animate-spin': isRefreshing }" />
               <span class="hidden sm:inline">{{
                 isRefreshing
@@ -1064,7 +1054,7 @@ const aiRecommendationsList = computed(() => {
 
       <!-- SECTION B: LEARNING STATISTICS (one KPI panel, 2x2 on phones) -->
       <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'">
-        <div class="rounded-[20px] border border-slate-200/80 dark:border-[#2d2f31] bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-18px_rgba(15,23,42,0.16)]">
+        <div class="rounded-[20px] border border-slate-200/80 dark:border-[#2d2f31] bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div v-if="loading && loadingStep === 'skeleton'" class="grid grid-cols-2 lg:grid-cols-4 gap-px">
             <div v-for="n in 4" :key="n" class="bg-white dark:bg-[#1e1f20] p-5 space-y-3.5 animate-pulse min-h-[168px]">
               <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-white/10"></div>
@@ -1170,10 +1160,8 @@ const aiRecommendationsList = computed(() => {
 
             <div
               v-if="continueCourseData"
-              class="group relative overflow-hidden bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_44px_-24px_rgba(76,35,204,0.4)] dark:hover:shadow-[0_20px_44px_-26px_rgba(0,0,0,0.85)] transition-shadow duration-300 flex flex-col md:flex-row gap-4 sm:gap-6"
+              class="group relative overflow-hidden bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 dark:hover:border-[#3a3c3f] transition-colors duration-200 flex flex-col md:flex-row gap-4 sm:gap-6"
             >
-              <div class="pointer-events-none absolute -top-28 -right-28 w-72 h-72 rounded-full bg-[#7045F5]/[0.07] dark:bg-[#7045F5]/10 blur-2xl" aria-hidden="true"></div>
-
               <!-- Thumbnail -->
               <Link :href="continueCourseData.href" class="relative block w-full md:w-[300px] aspect-[16/10] md:aspect-auto md:min-h-[236px] rounded-2xl overflow-hidden shrink-0 bg-slate-900">
                 <img
@@ -1196,15 +1184,12 @@ const aiRecommendationsList = computed(() => {
                     <span>{{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }}</span>
                   </template>
                   <template v-else>
-                    <span class="relative flex h-2 w-2">
-                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#7045F5] opacity-50"></span>
-                      <span class="relative inline-flex rounded-full h-2 w-2 bg-[#7045F5]"></span>
-                    </span>
+                    <BookOpen class="w-3.5 h-3.5 text-[#7045F5] dark:text-purple-400 shrink-0" />
                     <span>{{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }}</span>
                   </template>
                 </span>
                 <span class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span class="w-14 h-14 rounded-full bg-white/95 text-[#7045F5] shadow-xl ring-8 ring-white/20 flex items-center justify-center opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+                  <span class="w-12 h-12 rounded-full bg-white/95 text-[#7045F5] shadow-md flex items-center justify-center opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
                     <Play class="w-5 h-5 fill-current ml-0.5" />
                   </span>
                 </span>
@@ -1238,9 +1223,9 @@ const aiRecommendationsList = computed(() => {
                 <!-- Next lesson -->
                 <Link
                   :href="continueCourseData.href"
-                  class="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-[#7045F5]/[0.08] to-[#7045F5]/[0.02] dark:from-[#7045F5]/[0.16] dark:to-[#7045F5]/[0.03] border border-[#7045F5]/15 dark:border-[#7045F5]/25 hover:border-[#7045F5]/40 transition-colors"
+                  class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 hover:border-[#7045F5]/40 transition-colors"
                 >
-                  <span class="w-10 h-10 rounded-xl bg-[#7045F5] text-white shadow-[0_8px_18px_-8px_rgba(112,69,245,0.9)] flex items-center justify-center shrink-0">
+                  <span class="w-10 h-10 rounded-xl bg-[#7045F5] text-white flex items-center justify-center shrink-0">
                     <Play class="w-4 h-4 fill-current ml-0.5" />
                   </span>
                   <div class="min-w-0 flex-1">
@@ -1251,7 +1236,7 @@ const aiRecommendationsList = computed(() => {
                       {{ currentLang === 'km' ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}
                     </div>
                   </div>
-                  <span class="hidden sm:inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 font-inter tabular-nums shrink-0">
+                  <span class="hidden sm:inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 font-inter tabular-nums shrink-0">
                     <Clock class="w-3.5 h-3.5 text-slate-400" />
                     {{ continueCourseData.timeLeft || '15:00' }}
                   </span>
@@ -1266,9 +1251,7 @@ const aiRecommendationsList = computed(() => {
                   <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                     <div
                       class="h-full rounded-full transition-all duration-1000 ease-out"
-                      :class="continueCourseData.progress === 100
-                        ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                        : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa] shadow-[0_0_12px_rgba(112,69,245,0.45)]'"
+                      :class="continueCourseData.progress === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
                       :style="{ width: continueCourseData.progress + '%' }"
                     ></div>
                   </div>
@@ -1282,7 +1265,7 @@ const aiRecommendationsList = computed(() => {
                   </span>
                   <Link
                     :href="continueCourseData.href"
-                    class="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-gradient-to-r from-[#7045F5] to-[#5b32e6] hover:from-[#6339ee] hover:to-[#4c23cc] text-white font-bold text-[13px] shadow-[0_10px_22px_-10px_rgba(112,69,245,0.9)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+                    class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white font-semibold text-[13px] active:scale-[0.97] transition-colors whitespace-nowrap shrink-0"
                   >
                     <Play class="w-3.5 h-3.5 fill-current" />
                     <span>{{ continueCourseData.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យវគ្គសិក្សា' : 'Review Course') : (currentLang === 'km' ? 'បន្តការសិក្សា' : 'Continue Learning') }}</span>
@@ -1302,7 +1285,7 @@ const aiRecommendationsList = computed(() => {
               <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {{ currentLang === 'km' ? 'ជ្រើសរើសវគ្គសិក្សាដំបូងរបស់អ្នក ហើយចាប់ផ្តើមរៀនថ្ងៃនេះ។' : 'Pick your first course and start learning today.' }}
               </p>
-              <Link href="/student/browse" class="mt-4 inline-flex items-center gap-1.5 h-10 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-[0_10px_22px_-10px_rgba(112,69,245,0.9)] transition-all">
+              <Link href="/student/browse" class="mt-4 inline-flex items-center gap-1.5 h-10 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold transition-colors">
                 <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
                 <ArrowRight class="w-3.5 h-3.5" />
               </Link>
@@ -1358,7 +1341,7 @@ const aiRecommendationsList = computed(() => {
               <article
                 v-for="course in filteredCourses.slice(0, 6)"
                 :key="course.id"
-                class="group flex flex-col bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] hover:border-[#7045F5]/30 dark:hover:border-[#7045F5]/40 rounded-[20px] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_18px_38px_-20px_rgba(76,35,204,0.38)] dark:hover:shadow-[0_18px_38px_-22px_rgba(0,0,0,0.85)] hover:-translate-y-1 transition-all duration-300"
+                class="group flex flex-col bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] hover:border-[#7045F5]/30 dark:hover:border-[#7045F5]/40 rounded-[20px] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_24px_-14px_rgba(15,23,42,0.22)] transition-all duration-200"
               >
                 <Link :href="course.continue_url || course.href" class="relative block m-2 mb-0 aspect-[16/9] rounded-[14px] bg-slate-900 overflow-hidden">
                   <img
@@ -1428,7 +1411,7 @@ const aiRecommendationsList = computed(() => {
                     <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                       <div
                         class="h-full rounded-full transition-all duration-700"
-                        :class="course.progress === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]'"
+                        :class="course.progress === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
                         :style="{ width: `${course.progress}%` }"
                       ></div>
                     </div>
@@ -1558,7 +1541,7 @@ const aiRecommendationsList = computed(() => {
                     <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                       <div
                         class="h-full rounded-full"
-                        :class="act.progress >= 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]'"
+                        :class="act.progress >= 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
                         :style="{ width: `${act.progress}%` }"
                       ></div>
                     </div>
@@ -1604,15 +1587,13 @@ const aiRecommendationsList = computed(() => {
                 v-for="ach in achievementsList"
                 :key="ach.id"
                 :href="ach.href"
-                class="group relative overflow-hidden rounded-[20px] p-4 sm:p-5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:-translate-y-1 hover:shadow-[0_16px_34px_-20px_rgba(15,23,42,0.3)] dark:hover:shadow-[0_16px_34px_-22px_rgba(0,0,0,0.85)] transition-all duration-300 flex flex-col gap-4"
+                class="group relative overflow-hidden rounded-[20px] p-4 sm:p-5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 dark:hover:border-[#3a3c3f] transition-colors duration-200 flex flex-col gap-4"
               >
-                <div v-if="ach.unlocked" :class="['absolute inset-x-0 top-0 h-24 bg-gradient-to-b to-transparent pointer-events-none', ach.wash]" aria-hidden="true"></div>
-
                 <div class="relative flex items-start justify-between">
                   <span
                     :class="[
-                      'w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3',
-                      ach.unlocked ? ['bg-gradient-to-br text-white', ach.bgGradient, ach.glow] : 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-slate-500'
+                      'w-11 h-11 rounded-xl border flex items-center justify-center',
+                      ach.unlocked ? [ach.badgeBg, ach.textColor] : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-white/5 dark:border-white/10 dark:text-slate-500'
                     ]"
                   >
                     <Trophy v-if="ach.type === 'trophy'" class="w-[22px] h-[22px]" />
@@ -1622,14 +1603,14 @@ const aiRecommendationsList = computed(() => {
                   </span>
                   <span
                     v-if="ach.unlocked"
-                    class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_4px_10px_-4px_rgba(16,185,129,0.9)]"
+                    class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center"
                     :title="currentLang === 'km' ? 'បានដោះសោ' : 'Unlocked'"
                   >
-                    <Check class="w-3.5 h-3.5 stroke-[3]" />
+                    <Check class="w-3 h-3 stroke-[3]" />
                   </span>
                   <span
                     v-else
-                    class="w-6 h-6 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-500 flex items-center justify-center"
+                    class="w-5 h-5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-500 flex items-center justify-center"
                     :title="currentLang === 'km' ? 'មិនទាន់ដោះសោ' : 'Locked'"
                   >
                     <Lock class="w-3 h-3" />
@@ -1677,7 +1658,7 @@ const aiRecommendationsList = computed(() => {
             <div class="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-stretch">
               <!-- Study time: 7-day bars + breakdown -->
               <div class="md:col-span-7 space-y-5 min-w-0">
-                <div v-if="studySeries.length > 0" class="rounded-2xl bg-gradient-to-b from-slate-50 to-white dark:from-white/[0.03] dark:to-transparent border border-slate-100 dark:border-white/5 p-4">
+                <div v-if="studySeries.length > 0" class="rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 p-4">
                   <div class="flex items-end justify-between gap-2">
                     <div>
                       <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -1719,12 +1700,12 @@ const aiRecommendationsList = computed(() => {
                       >
                         <div class="w-full flex-1 flex items-end justify-center pb-px">
                           <div
-                            class="w-full max-w-[30px] rounded-t-lg rounded-b-[3px] transition-all duration-300"
+                            class="w-full max-w-[28px] rounded-t-md rounded-b-sm transition-colors duration-200"
                             :class="[
                               pt.seconds > 0
                                 ? (hoveredDayIdx === idx || (hoveredDayIdx === null && idx === studySeries.length - 1)
-                                    ? 'bg-gradient-to-t from-[#5b32e6] to-[#9b7bff] shadow-[0_8px_18px_-8px_rgba(112,69,245,0.9)]'
-                                    : 'bg-gradient-to-t from-[#7045F5]/55 to-[#a78bfa]/55 dark:from-[#7045F5]/60 dark:to-[#a78bfa]/45')
+                                    ? 'bg-[#7045F5]'
+                                    : 'bg-[#7045F5]/25 dark:bg-[#7045F5]/35')
                                 : 'bg-slate-200/80 dark:bg-white/10'
                             ]"
                             :style="{ height: pt.seconds > 0 ? `${Math.max(10, Math.round((pt.seconds / maxSeriesSeconds) * 100))}%` : '4px' }"
@@ -1744,9 +1725,9 @@ const aiRecommendationsList = computed(() => {
                 <div class="space-y-3.5 text-xs">
                   <div
                     v-for="row in [
-                      { key: 'lessons', label: currentLang === 'km' ? 'មេរៀន' : 'Lessons', value: props.studyTimeBreakdown?.lessons, pct: props.studyTimeBreakdown?.lessonsPct, dot: 'bg-[#7045F5]', bar: 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]' },
-                      { key: 'quiz', label: currentLang === 'km' ? 'កម្រងសំណួរ' : 'Quizzes', value: props.studyTimeBreakdown?.quiz, pct: props.studyTimeBreakdown?.quizPct, dot: 'bg-emerald-500', bar: 'bg-gradient-to-r from-emerald-500 to-teal-400' },
-                      { key: 'practice', label: currentLang === 'km' ? 'អនុវត្ត' : 'Practice', value: props.studyTimeBreakdown?.practice, pct: props.studyTimeBreakdown?.practicePct, dot: 'bg-sky-500', bar: 'bg-gradient-to-r from-sky-500 to-blue-400' },
+                      { key: 'lessons', label: currentLang === 'km' ? 'មេរៀន' : 'Lessons', value: props.studyTimeBreakdown?.lessons, pct: props.studyTimeBreakdown?.lessonsPct, dot: 'bg-[#7045F5]', bar: 'bg-[#7045F5]' },
+                      { key: 'quiz', label: currentLang === 'km' ? 'កម្រងសំណួរ' : 'Quizzes', value: props.studyTimeBreakdown?.quiz, pct: props.studyTimeBreakdown?.quizPct, dot: 'bg-emerald-500', bar: 'bg-emerald-500' },
+                      { key: 'practice', label: currentLang === 'km' ? 'អនុវត្ត' : 'Practice', value: props.studyTimeBreakdown?.practice, pct: props.studyTimeBreakdown?.practicePct, dot: 'bg-sky-500', bar: 'bg-sky-500' },
                     ]"
                     :key="row.key"
                     class="space-y-1.5"
@@ -1786,12 +1767,6 @@ const aiRecommendationsList = computed(() => {
                 <div class="flex items-center justify-center py-1">
                   <div class="relative w-[132px] h-[132px]" role="img" :aria-label="currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Average score'">
                     <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="quizRingGrad" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stop-color="#a78bfa" />
-                          <stop offset="100%" stop-color="#7045F5" />
-                        </linearGradient>
-                      </defs>
                       <circle cx="50" cy="50" r="42" fill="none" stroke-width="9" class="stroke-slate-100 dark:stroke-white/10" />
                       <circle
                         v-if="quizAvgPct !== null && quizAvgPct > 0"
@@ -1799,7 +1774,7 @@ const aiRecommendationsList = computed(() => {
                         cy="50"
                         r="42"
                         fill="none"
-                        stroke="url(#quizRingGrad)"
+                        stroke="#7045F5"
                         stroke-width="9"
                         stroke-linecap="round"
                         :stroke-dasharray="QUIZ_RING_C"
@@ -1870,7 +1845,7 @@ const aiRecommendationsList = computed(() => {
                 v-for="item in upcomingEvents"
                 :key="item.id"
                 :href="item.href"
-                class="group flex items-start gap-3 p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 hover:bg-white dark:hover:bg-white/[0.05] hover:border-[#7045F5]/30 hover:shadow-[0_8px_20px_-14px_rgba(76,35,204,0.45)] transition-all"
+                class="group flex items-start gap-3 p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 hover:bg-white dark:hover:bg-white/[0.05] hover:border-slate-200 dark:hover:border-white/10 transition-colors"
               >
                 <span :class="['w-10 h-10 rounded-xl flex items-center justify-center shrink-0', itemTone(item.type).tile]">
                   <component :is="itemTone(item.type).icon" class="w-[18px] h-[18px]" aria-hidden="true" />
@@ -1922,11 +1897,9 @@ const aiRecommendationsList = computed(() => {
 
           <!-- SECTION F: AI RECOMMENDATIONS + AI TUTOR -->
           <section class="relative overflow-hidden bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
-            <div class="pointer-events-none absolute -top-24 -right-20 w-60 h-60 rounded-full bg-gradient-to-br from-[#7045F5]/15 to-fuchsia-400/10 dark:from-[#7045F5]/20 dark:to-fuchsia-500/10 blur-2xl" aria-hidden="true"></div>
-
             <div class="relative flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-gradient-to-br from-[#7045F5] to-fuchsia-500 text-white shadow-[0_8px_18px_-8px_rgba(112,69,245,0.9)]">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
                   <Sparkles class="w-[18px] h-[18px]" />
                 </span>
                 <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug truncate">
@@ -1934,10 +1907,7 @@ const aiRecommendationsList = computed(() => {
                 </h3>
               </div>
               <span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 shrink-0">
-                <span class="relative flex h-1.5 w-1.5">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70"></span>
-                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                </span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 <span>Online</span>
               </span>
             </div>
@@ -1949,7 +1919,7 @@ const aiRecommendationsList = computed(() => {
                 class="p-4 rounded-2xl border transition-all"
                 :class="[
                   rec.type === 'next_lesson'
-                    ? 'bg-gradient-to-br from-[#7045F5]/[0.07] to-transparent border-[#7045F5]/20 dark:from-[#7045F5]/[0.14] dark:border-[#7045F5]/30'
+                    ? 'bg-violet-50/60 border-violet-100 dark:bg-violet-500/[0.06] dark:border-violet-500/20'
                     : 'bg-slate-50/70 border-slate-100 dark:bg-white/[0.02] dark:border-white/5'
                 ]"
               >
@@ -1982,7 +1952,7 @@ const aiRecommendationsList = computed(() => {
                     class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold transition-all"
                     :class="[
                       rec.type === 'next_lesson'
-                        ? 'bg-[#7045F5] hover:bg-[#5b32e6] text-white shadow-[0_8px_18px_-10px_rgba(112,69,245,0.9)]'
+                        ? 'bg-[#7045F5] hover:bg-[#5b32e6] text-white'
                         : 'bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-slate-700 dark:text-slate-200 hover:border-[#7045F5] hover:text-[#7045F5] dark:hover:text-purple-300'
                     ]"
                   >
@@ -2000,7 +1970,7 @@ const aiRecommendationsList = computed(() => {
                   @click="toggleAiTutor"
                   type="button"
                   :aria-expanded="isAiChatExpanded"
-                  class="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#7045F5] via-[#6a3cf0] to-[#8b5cf6] hover:brightness-110 text-white font-bold text-[13px] shadow-[0_10px_22px_-10px_rgba(112,69,245,0.9)] flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                  class="flex-1 h-10 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white font-semibold text-[13px] flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
                 >
                   <Bot class="w-4 h-4 shrink-0" />
                   <span>{{ currentLang === 'km' ? 'សួរ SPI AI Tutor 24/7' : 'Ask SPI AI Tutor 24/7' }}</span>
@@ -2009,7 +1979,7 @@ const aiRecommendationsList = computed(() => {
                   href="/student/ai-tutor/chat"
                   :title="currentLang === 'km' ? 'បើកទំព័រ AI Tutor ពេញលេញ' : 'Open full AI Tutor'"
                   :aria-label="currentLang === 'km' ? 'បើកទំព័រ AI Tutor ពេញលេញ' : 'Open full AI Tutor'"
-                  class="w-11 h-11 inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-violet-50 dark:hover:bg-violet-500/10 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] transition-all shrink-0"
+                  class="w-10 h-10 inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-violet-50 dark:hover:bg-violet-500/10 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] transition-all shrink-0"
                 >
                   <ArrowUpRight class="w-4 h-4" />
                 </Link>
