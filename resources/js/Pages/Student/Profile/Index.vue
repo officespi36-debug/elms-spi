@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useForm, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import QRCode from 'qrcode'
@@ -7,7 +7,14 @@ import { useAppToast } from '@/composables/useAppToast'
 import { i18n } from '@/Services/i18n'
 import StudentIdCard from '@/Components/Student/IdCard/StudentIdCard.vue'
 import StudentIdCardVerification from '@/Components/Student/IdCard/StudentIdCardVerification.vue'
+import DashCard from '@/Components/Student/DashCard.vue'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
+import {
+  Activity, AlertTriangle, Award, BadgeCheck, BookOpen, Building2, CalendarDays, Camera, CheckCircle2,
+  ChevronRight, ClipboardCheck, CreditCard, Download, Eye, EyeOff, FileText, GraduationCap, History, Inbox,
+  KeyRound, ListChecks, Loader2, Lock, LogOut, Mail, Monitor, PenLine, Phone, Save, Send, ShieldCheck,
+  Smartphone, UserRound, Wallet, X,
+} from 'lucide-vue-next'
 
 interface MissingFieldItem {
   key: string
@@ -350,6 +357,8 @@ const onAvatarSelected = async (event: Event) => {
       return
     }
     personalForm.avatar = file
+    // The photo is saved with the personal form, so bring its Save button into view.
+    if (currentTab.value !== 'personal') selectTab('personal')
     const reader = new FileReader()
     reader.onload = (e) => {
       avatarPreview.value = e.target?.result as string
@@ -459,7 +468,8 @@ const submitLogoutOthers = () => {
 }
 
 // 7. History Tab Filters
-const selectedHistoryType = ref<'all' | 'lesson' | 'quiz' | 'assignment' | 'payment' | 'certificate'>('all')
+type HistoryType = 'all' | 'lesson' | 'quiz' | 'assignment' | 'payment' | 'certificate'
+const selectedHistoryType = ref<HistoryType>('all')
 
 const filteredHistoryLogs = computed(() => {
   const logs = props.activityLogs || []
@@ -467,321 +477,358 @@ const filteredHistoryLogs = computed(() => {
   return logs.filter((l) => l.type === selectedHistoryType.value)
 })
 
-const getLogTypeBadge = (type: string) => {
+const logTypeMeta = (type: string) => {
+  const km = currentLang.value === 'km'
   switch (type) {
     case 'lesson':
-      return { label: currentLang.value === 'km' ? 'មេរៀន' : 'Lesson', class: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' }
+      return { label: km ? 'មេរៀន' : 'Lesson', icon: BookOpen, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300' }
     case 'quiz':
-      return { label: currentLang.value === 'km' ? 'កម្រងសំណួរ' : 'Quiz', class: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' }
+      return { label: km ? 'កម្រងសំណួរ' : 'Quiz', icon: ClipboardCheck, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' }
     case 'assignment':
-      return { label: currentLang.value === 'km' ? 'កិច្ចការ' : 'Assignment', class: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' }
+      return { label: km ? 'កិច្ចការ' : 'Assignment', icon: FileText, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300' }
     case 'payment':
-      return { label: currentLang.value === 'km' ? 'ការបង់ប្រាក់' : 'Payment', class: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }
+      return { label: km ? 'ការបង់ប្រាក់' : 'Payment', icon: Wallet, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300' }
     case 'certificate':
-      return { label: currentLang.value === 'km' ? 'វិញ្ញាបនបត្រ' : 'Certificate', class: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20' }
+      return { label: km ? 'វិញ្ញាបនបត្រ' : 'Certificate', icon: Award, tone: 'bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-300' }
     default:
-      return { label: 'General', class: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20' }
+      return { label: km ? 'ទូទៅ' : 'General', icon: Activity, tone: 'bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300' }
   }
 }
+
+const historyFilters = computed(() => {
+  const km = currentLang.value === 'km'
+  const logs = props.activityLogs || []
+  const count = (t: HistoryType) => (t === 'all' ? logs.length : logs.filter((l) => l.type === t).length)
+  const opts: { key: HistoryType; label: string }[] = [
+    { key: 'all', label: km ? 'ទាំងអស់' : 'All' },
+    { key: 'lesson', label: km ? 'មេរៀន' : 'Lessons' },
+    { key: 'quiz', label: km ? 'កម្រងសំណួរ' : 'Quizzes' },
+    { key: 'assignment', label: km ? 'កិច្ចការ' : 'Assignments' },
+    { key: 'payment', label: km ? 'ការបង់ប្រាក់' : 'Payments' },
+    { key: 'certificate', label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates' },
+  ]
+  return opts.map((o) => ({ ...o, count: count(o.key) }))
+})
+
+// 8. Shared form styling (one look for every field on the page)
+const fieldBase = 'w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors'
+const inputClass = `${fieldBase} bg-white dark:bg-[#131314] border-slate-200 dark:border-[#2d2f31] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7045F5] focus:ring-2 focus:ring-[#7045F5]/15`
+const readonlyClass = `${fieldBase} bg-slate-50 dark:bg-[#131314] border-slate-200 dark:border-[#2d2f31] text-slate-500 dark:text-slate-400 cursor-default`
+const modalCancelClass = 'h-10 px-4 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[13px] font-semibold transition-colors cursor-pointer'
+const modalDangerClass = 'h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60'
+
+// 9. Header KPI cards and tab bar
+const missingFields = computed(() => props.profile?.missing_fields || [])
+const pendingRequestCount = computed(() => (props.changeRequests || []).filter((r) => r.status === 'pending').length)
+
+const idCardStatusLabel = computed(() => {
+  const km = currentLang.value === 'km'
+  switch (props.idCard?.status) {
+    case 'revoked': return km ? 'បានផ្អាក' : 'Revoked'
+    case 'pending': return km ? 'រង់ចាំ' : 'Pending'
+    case 'expired': return km ? 'ផុតកំណត់' : 'Expired'
+    default: return km ? 'សកម្ម' : 'Active'
+  }
+})
+
+const kpiCards = computed(() => {
+  const km = currentLang.value === 'km'
+  const completion = Math.max(0, Math.min(100, Number(props.profile?.completion_percent) || 0))
+  const missing = missingFields.value.length
+  const days = props.idCard?.days_remaining
+  const sessions = props.security?.active_sessions?.length || 0
+  const logs = props.activityLogs?.length || 0
+  const latestLog = props.activityLogs?.[0]?.time
+
+  return [
+    {
+      key: 'completion', tab: 'personal', icon: UserRound, bg: 'from-[#059669] to-[#047857]',
+      label: km ? 'ភាពពេញលេញនៃប្រវត្តិរូប' : 'Profile completion',
+      value: `${completion}%`,
+      badge: missing ? (km ? `ខ្វះ ${missing}` : `${missing} missing`) : (km ? 'ពេញលេញ' : 'Complete'),
+      sub: missing ? (km ? 'ចុចដើម្បីបំពេញព័ត៌មាន' : 'Tap to fill in the rest') : (km ? 'ព័ត៌មានគ្រប់គ្រាន់' : 'All details filled in'),
+      progress: completion,
+    },
+    {
+      key: 'id-card', tab: 'id-card', icon: CreditCard, bg: 'from-[#2563eb] to-[#1d4ed8]',
+      label: km ? 'កាតនិស្សិតឌីជីថល' : 'Digital student ID',
+      value: idCardStatusLabel.value,
+      badge: props.idCard?.is_official ? (km ? 'ផ្លូវការ' : 'Official') : null,
+      sub: typeof days === 'number' && days >= 0
+        ? (km ? `នៅសល់ ${days} ថ្ងៃ` : `${days} days remaining`)
+        : (km ? `ផុតកំណត់ ${props.idCard?.expires_at_kh || props.idCard?.expires_at || '—'}` : `Expires ${props.idCard?.expires_at || '—'}`),
+    },
+    {
+      key: 'sessions', tab: 'security', icon: ShieldCheck, bg: 'from-[#ea580c] to-[#c2410c]',
+      label: km ? 'ឧបករណ៍កំពុងចូលប្រើ' : 'Active sessions',
+      value: String(sessions),
+      badge: props.security?.login_history?.length ? (km ? `${props.security.login_history.length} ចូល` : `${props.security.login_history.length} logins`) : null,
+      sub: km ? 'ពិនិត្យសុវត្ថិភាពគណនី' : 'Review account security',
+    },
+    {
+      key: 'activity', tab: 'history', icon: Activity, bg: 'from-[#7c3aed] to-[#6d28d9]',
+      label: km ? 'សកម្មភាពសិក្សា' : 'Learning activity',
+      value: String(logs),
+      badge: km ? 'កំណត់ត្រា' : 'Records',
+      sub: latestLog ? (km ? `ចុងក្រោយ ${latestLog}` : `Latest ${latestLog}`) : (km ? 'មិនទាន់មានសកម្មភាព' : 'No activity yet'),
+    },
+  ]
+})
+
+const profileTabs = computed(() => {
+  const km = currentLang.value === 'km'
+  return [
+    { key: 'id-card', icon: CreditCard, label: km ? 'កាតនិស្សិតឌីជីថល' : 'Digital ID', count: 0 },
+    { key: 'personal', icon: UserRound, label: km ? 'ព័ត៌មានផ្ទាល់ខ្លួន' : 'Personal', count: missingFields.value.length },
+    { key: 'academic', icon: GraduationCap, label: km ? 'ព័ត៌មានការសិក្សា' : 'Academic', count: 0 },
+    { key: 'security', icon: KeyRound, label: km ? 'សុវត្ថិភាព' : 'Security', count: 0 },
+    { key: 'history', icon: History, label: km ? 'ប្រវត្តិនៃការរៀន' : 'History', count: 0 },
+  ]
+})
+
+// 10. Personal tab helpers
+type LockedField = 'name' | 'name_kh' | 'student_code' | 'major' | 'dob'
+
+const fieldLabel = (key: string) => {
+  const km = currentLang.value === 'km'
+  const labels: Record<string, [string, string]> = {
+    name: ['ឈ្មោះពេញ', 'Full name'],
+    name_kh: ['ឈ្មោះជាភាសាខ្មែរ', 'Khmer name'],
+    student_code: ['អត្តលេខនិស្សិត', 'Student ID'],
+    major: ['ជំនាញឯកទេស', 'Major'],
+    dob: ['ថ្ងៃខែឆ្នាំកំណើត', 'Date of birth'],
+  }
+  const pair = labels[key]
+  return pair ? (km ? pair[0] : pair[1]) : key
+}
+
+const lockedFields = computed(() => [
+  { key: 'name' as LockedField, label: fieldLabel('name'), value: props.profile?.name || '—', mono: false },
+  { key: 'student_code' as LockedField, label: fieldLabel('student_code'), value: props.profile?.student_id || '—', mono: true },
+  {
+    key: 'major' as LockedField,
+    label: fieldLabel('major'),
+    value: (currentLang.value === 'km' ? (props.academic?.major_kh || props.academic?.major) : props.academic?.major) || '—',
+    mono: false,
+  },
+])
+
+const requestStatusMeta = (status: string) => {
+  const km = currentLang.value === 'km'
+  if (status === 'approved') return { label: km ? 'បានអនុម័ត' : 'Approved', class: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' }
+  if (status === 'rejected') return { label: km ? 'បានបដិសេធ' : 'Rejected', class: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' }
+  return { label: km ? 'កំពុងរង់ចាំ' : 'Pending', class: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' }
+}
+
+const MISSING_FIELD_INPUTS: Record<string, string> = {
+  name_kh: 'pf-name-kh',
+  phone: 'pf-phone',
+  telegram_username: 'pf-telegram',
+  gender: 'pf-gender',
+  dob: 'pf-dob',
+  bio: 'pf-bio',
+}
+
+const focusMissingField = (mf: MissingFieldItem) => {
+  if (mf.key === 'avatar') return triggerAvatarPick()
+  if (mf.key === 'name') return openCorrectionModal('name')
+  selectTab(mf.tab || 'personal')
+  const id = MISSING_FIELD_INPUTS[mf.key]
+  if (!id) return
+  nextTick(() => {
+    const el = document.getElementById(id) as HTMLElement | null
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.focus({ preventScroll: true })
+  })
+}
+
+// 11. Academic tab rows
+const facultyRows = computed(() => {
+  const km = currentLang.value === 'km'
+  const a = props.academic
+  return [
+    { label: km ? 'មហាវិទ្យាល័យ' : 'Faculty', value: (km ? (a?.faculty_kh || a?.faculty) : a?.faculty) || '—' },
+    { label: km ? 'ដេប៉ាតឺម៉ង់' : 'Department', value: (km ? (a?.department_kh || a?.department) : a?.department) || '—' },
+    { label: km ? 'ស្ថាប័ន' : 'Institution', value: (km ? (props.idCard?.institution_kh || props.idCard?.institution) : props.idCard?.institution) || '—' },
+  ]
+})
+
+// Stored values look like "on_campus" or "Full-time"; show them as words.
+const STUDY_TYPE_KM: Record<string, string> = {
+  on_campus: 'សិក្សានៅសាលា',
+  online: 'សិក្សាតាមអនឡាញ',
+  hybrid: 'សិក្សាចម្រុះ',
+  full_time: 'ពេញម៉ោង',
+  part_time: 'ក្រៅម៉ោង',
+}
+const studyTypeLabel = computed(() => {
+  const raw = (props.academic?.study_type || '').trim()
+  if (!raw) return '—'
+  const key = raw.toLowerCase().replace(/[\s-]+/g, '_')
+  if (currentLang.value === 'km' && STUDY_TYPE_KM[key]) return STUDY_TYPE_KM[key]
+  const words = raw.replace(/_/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+})
+
+const programmeRows = computed(() => {
+  const km = currentLang.value === 'km'
+  const a = props.academic
+  const rows = [
+    { label: km ? 'កម្រិតសញ្ញាបត្រ' : 'Degree level', value: a?.degree_level || '—' },
+    { label: km ? 'ប្រភេទសិក្សា' : 'Study type', value: studyTypeLabel.value },
+  ]
+  if (a?.gpa) rows.push({ label: 'GPA', value: a.gpa })
+  if (a?.total_credits !== null && a?.total_credits !== undefined) {
+    rows.push({ label: km ? 'ក្រេឌីតសរុប' : 'Total credits', value: String(a.total_credits) })
+  }
+  return rows
+})
+
+const termRows = computed(() => {
+  const km = currentLang.value === 'km'
+  const a = props.academic
+  return [
+    { label: km ? 'ឆ្នាំចូលសិក្សា' : 'Intake year', value: (km ? (a?.intake_year_kh || a?.intake_year) : a?.intake_year) || '—', accent: false },
+    { label: km ? 'ស្ថានភាព' : 'Status', value: km ? 'កំពុងសិក្សាសកម្ម' : 'Enrolled & active', accent: true },
+  ]
+})
+
+// 12. Security tab helpers
+const passwordFields = computed(() => {
+  const km = currentLang.value === 'km'
+  return [
+    { key: 'current_password' as const, label: km ? 'ពាក្យសម្ងាត់បច្ចុប្បន្ន' : 'Current password', visible: showCurrentPassword },
+    { key: 'password' as const, label: km ? 'ពាក្យសម្ងាត់ថ្មី' : 'New password', visible: showNewPassword },
+    { key: 'password_confirmation' as const, label: km ? 'បញ្ជាក់ពាក្យសម្ងាត់ថ្មី' : 'Confirm new password', visible: showConfirmPassword },
+  ]
+})
+
+const deviceIcon = (sess: ActiveSessionItem) =>
+  /iphone|android|mobile|ipad|tablet/i.test(`${sess.device} ${sess.platform}`) ? Smartphone : Monitor
+
+const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status || '')
 </script>
 
 <template>
   <StudentLayout :title="currentLang === 'km' ? 'គណនី & ការកំណត់' : 'Student Account & Profile'">
-    <!-- Main container with safe padding-bottom: 96px preventing FAB from obstructing controls -->
-    <div class="space-y-6 max-w-6xl mx-auto notranslate" translate="no" style="padding-bottom: 96px;">
-      
-      <!-- HEADER CARD (Aesthetic of Image 3: Clean White Card, Rounded-3xl, Subtle Borders) -->
-      <div class="relative overflow-hidden bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl transition-all">
-        
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          
-          <div class="flex items-center gap-5">
-            <!-- Squircle Avatar with Camera Overlay -->
-            <div class="relative shrink-0 group">
-              <div class="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-[#f0f4f9] dark:bg-[#131314] border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 font-black flex items-center justify-center text-3xl shadow-sm">
-                <img
-                  v-if="avatarPreview"
-                  :src="avatarPreview"
-                  :alt="profile.name"
-                  class="w-full h-full object-cover"
-                />
-                <span v-else>
-                  {{ profile.name ? profile.name.charAt(0).toUpperCase() : 'S' }}
-                </span>
-              </div>
+    <div class="student-profile space-y-5 sm:space-y-6 notranslate font-khmer" translate="no" style="padding-bottom: 112px;">
 
-              <!-- Upload Photo Trigger Overlay -->
-              <button
-                type="button"
-                @click="triggerAvatarPick"
-                :title="currentLang === 'km' ? 'ប្តូររូបថត' : 'Change Photo'"
-                class="absolute inset-0 bg-slate-950/65 text-white opacity-0 group-hover:opacity-100 rounded-2xl flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-opacity cursor-pointer shadow-md"
-              >
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span>{{ currentLang === 'km' ? 'ប្តូររូប' : 'Upload' }}</span>
-              </button>
+      <!-- HEADER: photo, name, programme, institution -->
+      <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="relative shrink-0 group">
+            <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl overflow-hidden bg-violet-100 dark:bg-violet-500/15 text-[#7045F5] dark:text-violet-300 border-2 border-white dark:border-[#2d2f31] shadow-[0_1px_3px_rgba(15,23,42,0.12)] flex items-center justify-center text-2xl font-bold font-inter">
+              <img v-if="avatarPreview" :src="avatarPreview" :alt="profile.name" class="w-full h-full object-cover" />
+              <span v-else>{{ profile.name ? profile.name.charAt(0).toUpperCase() : 'S' }}</span>
             </div>
-
-            <!-- Identity Details -->
-            <div class="space-y-1.5 min-w-0">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                  {{ profile.name }}
-                </h1>
-                <span v-if="profile.name_kh" class="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                  ({{ profile.name_kh }})
-                </span>
-                
-                <!-- Status Chip -->
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold inline-flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>{{ currentLang === 'km' ? 'និស្សិតកំពុងសិក្សា' : 'Active Enrolled Student' }}</span>
-                </span>
-              </div>
-
-              <!-- Student Meta Info: Academic term shown once -->
-              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#f0f4f9] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] font-mono font-bold text-slate-800 dark:text-slate-200">
-                  {{ profile.student_id }}
-                </span>
-                <span>•</span>
-                <span class="text-indigo-600 dark:text-indigo-400 font-semibold">{{ currentLang === 'km' ? (academic.major_kh || academic.major) : academic.major }}</span>
-                <span>•</span>
-                <span>{{ currentLang === 'km' ? (academic.term_kh || academic.term) : academic.term }}</span>
-              </div>
-
-              <!-- Profile Completion Progress Bar with Missing Fields Link -->
-              <div class="pt-1.5 space-y-1">
-                <div class="flex items-center gap-3">
-                  <div class="w-36 bg-[#e1e3e1] dark:bg-[#282a2c] rounded-full h-2 overflow-hidden">
-                    <div
-                      class="bg-gradient-to-r from-[#6366f1] via-[#8b5cf6] to-[#06b6d4] h-2 rounded-full transition-all duration-900 ease-out"
-                      :style="{ width: `${profile.completion_percent}%` }"
-                    ></div>
-                  </div>
-                  <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                    {{ currentLang === 'km' ? 'ព័ត៌មានពេញលេញ' : 'Profile Complete' }}: {{ profile.completion_percent }}%
-                  </span>
-                </div>
-
-                <!-- Missing Fields Hint with Sleek Pill Buttons -->
-                <div v-if="profile.missing_fields && profile.missing_fields.length > 0" class="flex flex-wrap items-center gap-1.5 text-[11px] pt-1">
-                  <span class="text-rose-500 dark:text-rose-400 font-bold inline-flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <span>{{ currentLang === 'km' ? 'ខ្វះ:' : 'Missing:' }}</span>
-                  </span>
-                  <div class="inline-flex flex-wrap items-center gap-1">
-                    <button
-                      v-for="mf in profile.missing_fields"
-                      :key="mf.key"
-                      type="button"
-                      @click="selectTab(mf.tab)"
-                      class="px-2 py-0.5 rounded-md bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[10.5px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-2xs"
-                    >
-                      <span>{{ currentLang === 'km' ? mf.label_km : mf.label_en }}</span>
-                      <svg class="w-2.5 h-2.5 opacity-60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-            </div>
+            <button
+              type="button"
+              @click="triggerAvatarPick"
+              :title="currentLang === 'km' ? 'ប្តូររូបថត' : 'Change photo'"
+              :aria-label="currentLang === 'km' ? 'ប្តូររូបថត' : 'Change photo'"
+              class="absolute -right-1.5 -bottom-1.5 w-7 h-7 rounded-full bg-[#7045F5] hover:bg-[#5f36e0] text-white border-2 border-white dark:border-[#131314] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <Camera class="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <!-- Higher Education Institution Card on Right (Official Config Name) -->
-          <div class="bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-4 flex items-center gap-3.5 shrink-0 self-start md:self-auto shadow-2xs">
-            <div class="w-10 h-10 rounded-full overflow-hidden shadow-sm shrink-0 ring-1 ring-slate-200 dark:ring-slate-700">
-              <img :src="cardLogoUrl" alt="Logo" class="w-full h-full object-cover" />
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight truncate font-inter">{{ profile.name }}</h1>
+              <span v-if="profile.name_kh" class="text-sm font-semibold text-slate-500 dark:text-slate-400">({{ profile.name_kh }})</span>
+              <span class="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 text-[11px] font-semibold">
+                <BadgeCheck class="w-3.5 h-3.5" />
+                {{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'Active student' }}
+              </span>
             </div>
-            <div>
-              <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
-                {{ currentLang === 'km' ? 'គ្រឹះស្ថានឧត្តមសិក្សា' : 'Higher Education Institution' }}
-              </p>
-              <p class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                {{ currentLang === 'km' ? (idCard.institution_kh || idCard.institution) : idCard.institution }}
-              </p>
-              <p class="text-[10px] text-slate-400">
-                {{ currentLang === 'km' ? 'ប្រព័ន្ធគ្រប់គ្រងការសិក្សាផ្លូវការ' : 'Official Learning Management System' }}
-              </p>
-            </div>
+            <p class="mt-1 text-[13px] text-slate-500 dark:text-slate-400 truncate">
+              <span class="font-inter font-semibold text-slate-700 dark:text-slate-300">{{ profile.student_id }}</span>
+              <span class="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+              <span>{{ currentLang === 'km' ? (academic.major_kh || academic.major) : academic.major }}</span>
+            </p>
           </div>
-
         </div>
 
-      </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-2 h-10 pl-1.5 pr-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[13px] font-semibold text-slate-700 dark:text-slate-200 max-w-full">
+            <img :src="cardLogoUrl" alt="" class="w-7 h-7 rounded-lg object-cover shrink-0" />
+            <span class="truncate">{{ currentLang === 'km' ? (idCard.institution_kh || idCard.institution) : idCard.institution }}</span>
+          </span>
+          <span class="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[13px] font-semibold text-slate-700 dark:text-slate-200 max-w-full">
+            <CalendarDays class="w-4 h-4 text-slate-400 shrink-0" />
+            <span class="truncate">{{ currentLang === 'km' ? (academic.term_kh || academic.term) : academic.term }}</span>
+          </span>
+        </div>
+      </header>
 
-      <!-- TABS TRACK (Styled with User Reference Pill Capsule Design: Floating rounded-full pills, soothing to the eyes) -->
+      <!-- KPI CARDS -->
+      <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4" :aria-label="currentLang === 'km' ? 'សង្ខេបគណនី' : 'Account summary'">
+        <button
+          v-for="card in kpiCards"
+          :key="card.key"
+          type="button"
+          @click="selectTab(card.tab)"
+          :class="[
+            'group relative overflow-hidden min-h-[136px] flex flex-col text-left rounded-2xl p-4 sm:p-5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_12px_24px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+            card.bg
+          ]"
+        >
+          <component :is="card.icon" class="absolute -right-4 -bottom-5 w-24 h-24 text-white/10 pointer-events-none transition-transform duration-300 group-hover:scale-110" :stroke-width="1.5" aria-hidden="true" />
+
+          <div class="relative flex items-start justify-between gap-2">
+            <span class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+              <component :is="card.icon" class="w-[18px] h-[18px]" aria-hidden="true" />
+            </span>
+            <span v-if="card.badge" class="inline-block h-6 leading-6 px-2 rounded-full bg-white/20 text-[11px] font-semibold whitespace-nowrap max-w-[60%] truncate">{{ card.badge }}</span>
+          </div>
+
+          <p class="relative mt-3 text-[13px] font-medium text-white/90 truncate">{{ card.label }}</p>
+          <p class="relative mt-1 leading-none font-inter text-[24px] sm:text-[28px] font-bold tracking-tight tabular-nums truncate">{{ card.value }}</p>
+          <div v-if="card.progress !== undefined" class="relative mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden">
+            <div class="h-full rounded-full bg-white transition-all duration-700" :style="{ width: `${card.progress}%` }"></div>
+          </div>
+          <p class="relative mt-auto pt-2 text-xs text-white/80 truncate">{{ card.sub }}</p>
+        </button>
+      </section>
+
+      <!-- TABS -->
       <div
         role="tablist"
-        aria-label="Profile Sections"
-        class="flex items-center gap-2.5 overflow-x-auto max-w-full py-1.5 px-0.5 custom-scrollbar select-none"
+        :aria-label="currentLang === 'km' ? 'ផ្នែកប្រវត្តិរូប' : 'Profile sections'"
+        class="flex items-center gap-1 p-1.5 overflow-x-auto max-w-full bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] custom-scrollbar select-none"
       >
-        <!-- Tab 1: ID Card -->
         <button
+          v-for="(tab, index) in profileTabs"
+          :key="tab.key"
           type="button"
           role="tab"
-          :aria-selected="currentTab === 'id-card'"
-          :tabindex="currentTab === 'id-card' ? 0 : -1"
-          @click="selectTab('id-card')"
-          @keydown="onTabKeydown($event, 0)"
+          :aria-selected="currentTab === tab.key"
+          :tabindex="currentTab === tab.key ? 0 : -1"
+          @click="selectTab(tab.key)"
+          @keydown="onTabKeydown($event, index)"
           :class="[
-            currentTab === 'id-card'
-              ? 'bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/30 font-bold'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs hover:shadow-md hover:border-blue-400 dark:hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 font-semibold hover:-translate-y-0.5',
-            'px-5 py-2.5 rounded-full text-xs sm:text-[13px] transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-khmer'
+            currentTab === tab.key
+              ? 'bg-[#7045F5] text-white'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white',
+            'h-10 px-3.5 sm:px-4 rounded-xl text-[13px] font-semibold shrink-0 inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7045F5]'
           ]"
         >
-          <svg
-            class="w-4 h-4 shrink-0 transition-colors"
-            :class="currentTab === 'id-card' ? 'text-white' : 'text-blue-600 dark:text-[#16C8F5]'"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <rect x="2" y="5" width="20" height="14" rx="3" />
-            <line x1="2" y1="10" x2="22" y2="10" />
-          </svg>
-          <span>{{ currentLang === 'km' ? 'កាតនិស្សិតឌីជីថល' : 'Digital Student ID' }}</span>
+          <component :is="tab.icon" class="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span class="whitespace-nowrap">{{ tab.label }}</span>
           <span
-            v-if="idCard.is_official"
-            class="w-1.5 h-1.5 rounded-full shrink-0"
-            :class="currentTab === 'id-card' ? 'bg-cyan-300' : 'bg-emerald-500'"
-          ></span>
-        </button>
-
-        <!-- Tab 2: Personal -->
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="currentTab === 'personal'"
-          :tabindex="currentTab === 'personal' ? 0 : -1"
-          @click="selectTab('personal')"
-          @keydown="onTabKeydown($event, 1)"
-          :class="[
-            currentTab === 'personal'
-              ? 'bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/30 font-bold'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs hover:shadow-md hover:border-blue-400 dark:hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 font-semibold hover:-translate-y-0.5',
-            'px-5 py-2.5 rounded-full text-xs sm:text-[13px] transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-khmer'
-          ]"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 transition-colors"
-            :class="currentTab === 'personal' ? 'text-white' : 'text-amber-500 dark:text-amber-400'"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span>{{ currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួន' : 'Personal Information' }}</span>
-          <!-- Missing fields indicator red dot 🔴 like reference image -->
-          <span
-            v-if="profile.missing_fields && profile.missing_fields.length > 0"
-            class="w-2 h-2 rounded-full bg-rose-500 shrink-0 animate-pulse"
-            :title="currentLang === 'km' ? 'នៅខ្វះព័ត៌មានខ្លះ' : 'Incomplete fields'"
-          ></span>
-        </button>
-
-        <!-- Tab 3: Academic -->
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="currentTab === 'academic'"
-          :tabindex="currentTab === 'academic' ? 0 : -1"
-          @click="selectTab('academic')"
-          @keydown="onTabKeydown($event, 2)"
-          :class="[
-            currentTab === 'academic'
-              ? 'bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/30 font-bold'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs hover:shadow-md hover:border-blue-400 dark:hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 font-semibold hover:-translate-y-0.5',
-            'px-5 py-2.5 rounded-full text-xs sm:text-[13px] transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-khmer'
-          ]"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 transition-colors"
-            :class="currentTab === 'academic' ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-          </svg>
-          <span>{{ currentLang === 'km' ? 'ព័ត៌មានការសិក្សា' : 'Academic Information' }}</span>
-        </button>
-
-        <!-- Tab 4: Security -->
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="currentTab === 'security'"
-          :tabindex="currentTab === 'security' ? 0 : -1"
-          @click="selectTab('security')"
-          @keydown="onTabKeydown($event, 3)"
-          :class="[
-            currentTab === 'security'
-              ? 'bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/30 font-bold'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs hover:shadow-md hover:border-blue-400 dark:hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 font-semibold hover:-translate-y-0.5',
-            'px-5 py-2.5 rounded-full text-xs sm:text-[13px] transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-khmer'
-          ]"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 transition-colors"
-            :class="currentTab === 'security' ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0110 0v4" />
-          </svg>
-          <span>{{ currentLang === 'km' ? 'សុវត្ថិភាព & ពាក្យសម្ងាត់' : 'Security & Password' }}</span>
-        </button>
-
-        <!-- Tab 5: History -->
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="currentTab === 'history'"
-          :tabindex="currentTab === 'history' ? 0 : -1"
-          @click="selectTab('history')"
-          @keydown="onTabKeydown($event, 4)"
-          :class="[
-            currentTab === 'history'
-              ? 'bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/30 font-bold'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs hover:shadow-md hover:border-blue-400 dark:hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 font-semibold hover:-translate-y-0.5',
-            'px-5 py-2.5 rounded-full text-xs sm:text-[13px] transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-khmer'
-          ]"
-        >
-          <svg
-            class="w-4 h-4 shrink-0 transition-colors"
-            :class="currentTab === 'history' ? 'text-white' : 'text-sky-600 dark:text-sky-400'"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          <span>{{ currentLang === 'km' ? 'ប្រវត្តិនៃការរៀន' : 'Learning History & Logs' }}</span>
+            v-if="tab.count"
+            :class="[
+              currentTab === tab.key ? 'bg-white/25 text-white' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+              'min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center font-inter'
+            ]"
+          >{{ tab.count }}</span>
         </button>
       </div>
 
-      <!-- TAB 1: DIGITAL STUDENT ID CARD (Flippable Card + Verification Details) -->
-      <div v-show="currentTab === 'id-card'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-28">
-        
-        <!-- Left: Flippable CR80 Digital Card Container (~65% / lg:col-span-7) -->
-        <div class="lg:col-span-7 bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl flex flex-col items-center justify-between space-y-6">
+      <!-- TAB 1: DIGITAL STUDENT ID -->
+      <div v-show="currentTab === 'id-card'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <section class="lg:col-span-7 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col items-center">
           <StudentIdCard
             :profile="profile"
             :idCard="idCard"
@@ -793,10 +840,9 @@ const getLogTypeBadge = (type: string) => {
             :cardLogoUrl="cardLogoUrl"
             @toggleFlip="toggleCardFlip"
           />
-        </div>
+        </section>
 
-        <!-- Right: Validity Details & Actions (~35% / lg:col-span-5) -->
-        <div class="lg:col-span-5 bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-6">
+        <section class="lg:col-span-5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col">
           <StudentIdCardVerification
             :profile="profile"
             :idCard="idCard"
@@ -810,880 +856,614 @@ const getLogTypeBadge = (type: string) => {
             @openRegenerateModal="isRegenerateModalOpen = true"
             @reportLost="isReportLostModalOpen = true"
           />
-        </div>
-
+        </section>
       </div>
 
       <!-- TAB 2: PERSONAL INFORMATION -->
-      <div v-show="currentTab === 'personal'" class="space-y-6">
-        
-        <!-- Success Alert -->
-        <div
-          v-if="personalSuccess"
-          class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between gap-3 animate-in fade-in"
-        >
-          <div class="flex items-center gap-2.5">
-            <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{{ currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួនត្រូវបានកែប្រែដោយជោគជ័យ!' : 'Personal information updated successfully!' }}</span>
-          </div>
-          <button @click="personalSuccess = false" class="text-emerald-600 dark:text-emerald-400 font-bold text-xs">✕</button>
-        </div>
+      <div v-show="currentTab === 'personal'" class="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-5 items-start">
 
-        <!-- Section 1: Locked Official Identification -->
-        <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-5">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                <span>🔒 {{ currentLang === 'km' ? 'ព័ត៌មានអត្តសញ្ញាណផ្លូវការ (ជាប់សោរ)' : 'Official Locked Records' }}</span>
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {{ currentLang === 'km' ? 'ឈ្មោះ អត្តលេខនិស្សិត និងជំនាញត្រូវបានចាក់សោរដោយរដ្ឋបាល។ សូមចុច "ស្នើកែតម្រូវ" ប្រសិនបើមានកំហុសអក្ខរាវិរុទ្ធ។' : 'Full name, Student ID, and Program are verified by the registry. Click "Request Correction" to submit change requests.' }}
-              </p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4.5 text-xs">
-            
-            <!-- Full Name Card -->
-            <div class="p-4.5 bg-[#f8fafc] dark:bg-[#131314] rounded-2xl border border-[#dfe3e7] dark:border-[#2d2f31] space-y-1 relative hover:border-indigo-400 transition-colors group">
-              <div class="flex items-center justify-between">
-                <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">{{ currentLang === 'km' ? 'ឈ្មោះពេញ' : 'Full Name' }}</span>
-                <span class="text-slate-400 text-xs">🔒</span>
-              </div>
-              <p class="text-sm font-bold text-slate-900 dark:text-white pt-0.5">{{ profile.name }}</p>
-              <button
-                type="button"
-                @click="openCorrectionModal('name')"
-                class="mt-2 text-indigo-600 dark:text-indigo-400 hover:underline text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>{{ currentLang === 'km' ? 'ស្នើកែតម្រូវ' : 'Request Correction' }}</span>
-                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-
-            <!-- Student ID Card -->
-            <div class="p-4.5 bg-[#f8fafc] dark:bg-[#131314] rounded-2xl border border-[#dfe3e7] dark:border-[#2d2f31] space-y-1 relative hover:border-indigo-400 transition-colors group">
-              <div class="flex items-center justify-between">
-                <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">{{ currentLang === 'km' ? 'អត្តលេខផ្លូវការ' : 'Official Student ID' }}</span>
-                <span class="text-slate-400 text-xs">🔒</span>
-              </div>
-              <p class="text-sm font-mono font-bold text-slate-900 dark:text-white pt-0.5">{{ profile.student_id }}</p>
-              <button
-                type="button"
-                @click="openCorrectionModal('student_code')"
-                class="mt-2 text-indigo-600 dark:text-indigo-400 hover:underline text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>{{ currentLang === 'km' ? 'ស្នើកែតម្រូវ' : 'Request Correction' }}</span>
-                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-
-            <!-- Academic Major Card -->
-            <div class="p-4.5 bg-[#f8fafc] dark:bg-[#131314] rounded-2xl border border-[#dfe3e7] dark:border-[#2d2f31] space-y-1 relative hover:border-indigo-400 transition-colors group">
-              <div class="flex items-center justify-between">
-                <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">{{ currentLang === 'km' ? 'ជំនាញឯកទេស' : 'Major Specialization' }}</span>
-                <span class="text-slate-400 text-xs">🔒</span>
-              </div>
-              <p class="text-sm font-bold text-indigo-600 dark:text-indigo-400 pt-0.5">{{ currentLang === 'km' ? (academic.major_kh || academic.major) : academic.major }}</p>
-              <button
-                type="button"
-                @click="openCorrectionModal('major')"
-                class="mt-2 text-indigo-600 dark:text-indigo-400 hover:underline text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>{{ currentLang === 'km' ? 'ស្នើកែតម្រូវ' : 'Request Correction' }}</span>
-                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-
-          </div>
-
-          <!-- Pending Correction Requests -->
-          <div v-if="changeRequests && changeRequests.length > 0" class="pt-2 space-y-2">
-            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
-              {{ currentLang === 'km' ? 'សំណើកែតម្រូវដែលបានដាក់ស្នើ:' : 'Submitted Correction Requests:' }}
-            </p>
-            <div class="space-y-1.5">
-              <div
-                v-for="req in changeRequests"
-                :key="req.id"
-                class="p-3 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-xl flex items-center justify-between text-xs"
-              >
-                <div>
-                  <span class="font-bold text-slate-800 dark:text-slate-200 capitalize">{{ req.field_name }}</span>:
-                  <span class="text-slate-600 dark:text-slate-400 ml-1">"{{ req.new_value }}"</span>
-                  <span class="text-slate-400 text-[10px] ml-2">({{ req.created_at }})</span>
-                </div>
-                <span
-                  :class="[
-                    req.status === 'approved' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' : '',
-                    req.status === 'pending' ? 'bg-amber-500/10 text-amber-600 border-amber-500/20' : '',
-                    req.status === 'rejected' ? 'bg-rose-500/10 text-rose-600 border-rose-500/20' : '',
-                    'px-2.5 py-0.5 rounded-full text-[10px] font-bold border capitalize'
-                  ]"
-                >
-                  {{ req.status }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 2: Editable Personal Details Form -->
-        <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-6">
-          <div>
-            <h3 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-              {{ currentLang === 'km' ? 'ព័ត៌មានទំនាក់ទំនង & ជីវប្រវត្តិសង្ខេប' : 'Contact & Profile Details' }}
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {{ currentLang === 'km' ? 'លោកអ្នកអាចធ្វើបច្ចុប្បន្នភាពលេខទូរស័ព្ទ តេឡេក្រាម ភេទ និងជីវប្រវត្តិបានគ្រប់ពេលវេលា' : 'Update your contact information, phone, telegram, and bio at any time' }}
-            </p>
-          </div>
-
-          <!-- Hidden File Input for Avatar -->
-          <input
-            ref="avatarInputRef"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            class="hidden"
-            @change="onAvatarSelected"
-          />
-
-          <form @submit.prevent="savePersonalInfo" class="space-y-4 max-w-2xl">
-            
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Khmer Name -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {{ currentLang === 'km' ? 'ឈ្មោះជាភាសាខ្មែរ:' : 'Full Name in Khmer:' }}
-                </label>
-                <input
-                  v-model="personalForm.name_kh"
-                  type="text"
-                  class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all font-khmer"
-                  placeholder="ឧ. ម៉េងលី ឃុន"
-                />
-              </div>
-
-              <!-- Phone -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {{ currentLang === 'km' ? 'លេខទូរស័ព្ទ:' : 'Phone Number:' }}
-                </label>
-                <input
-                  v-model="personalForm.phone"
-                  type="text"
-                  class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
-                  placeholder="012 345 678"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Telegram Username -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {{ currentLang === 'km' ? 'គណនី Telegram (@Username):' : 'Telegram Username:' }}
-                </label>
-                <div class="relative">
-                  <span class="absolute left-3.5 top-3 text-slate-400 font-mono text-xs">@</span>
-                  <input
-                    v-model="personalForm.telegram_username"
-                    type="text"
-                    class="w-full pl-8 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
-                    placeholder="username"
-                  />
-                </div>
-              </div>
-
-              <!-- Gender -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {{ currentLang === 'km' ? 'ភេទ:' : 'Gender:' }}
-                </label>
-                <select
-                  v-model="personalForm.gender"
-                  class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer"
-                >
-                  <option value="male">{{ currentLang === 'km' ? 'ប្រុស (Male)' : 'Male' }}</option>
-                  <option value="female">{{ currentLang === 'km' ? 'ស្រី (Female)' : 'Female' }}</option>
-                  <option value="other">{{ currentLang === 'km' ? 'ផ្សេងៗ (Other)' : 'Other' }}</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Date of Birth -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {{ currentLang === 'km' ? 'ថ្ងៃខែឆ្នាំកំណើត:' : 'Date of Birth:' }}
-              </label>
-              <input
-                v-model="personalForm.dob"
-                type="date"
-                class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
-              />
-            </div>
-
-            <!-- Bio -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {{ currentLang === 'km' ? 'ជីវប្រវត្តិសង្ខេប / គោលដៅសិក្សា:' : 'Bio / About Me:' }}
-              </label>
-              <textarea
-                v-model="personalForm.bio"
-                rows="3"
-                class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
-                :placeholder="currentLang === 'km' ? 'សរសេរសេចក្តីពិពណ៌នាខ្លីៗអំពីខ្លួនអ្នក...' : 'Write a short description about yourself...'"
-              ></textarea>
-            </div>
-
-            <!-- Save Button -->
-            <div class="pt-2">
-              <button
-                type="submit"
-                :disabled="personalForm.processing"
-                class="px-7 py-3 rounded-2xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-md shadow-indigo-500/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <svg
-                  v-if="personalForm.processing"
-                  class="w-4 h-4 animate-spin text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span>{{ personalForm.processing ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុកការផ្លាស់ប្តូរ' : 'Save Changes') }}</span>
-              </button>
-            </div>
-
-          </form>
-        </div>
-
-      </div>
-
-      <!-- TAB 3: ACADEMIC INFORMATION (3 Cards Layout identical to Image 3) -->
-      <div v-show="currentTab === 'academic'" class="space-y-6">
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          
-          <!-- Card 1: Faculty & Department -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 hover:dark:border-purple-400/60 rounded-3xl p-5 sm:p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4 transition-all hover:-translate-y-1">
-            <div class="flex items-center justify-between min-h-[32px]">
-              <div class="flex items-center gap-1.5 text-[15px] font-bold text-slate-900 dark:text-slate-100">
-                <span>{{ currentLang === 'km' ? 'មហាវិទ្យាល័យ' : 'Faculty & Dept' }}</span>
-                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] font-bold">
-                {{ currentLang === 'km' ? 'ផ្លូវការ' : 'Official' }}
-              </span>
-            </div>
-
-            <div class="space-y-3 my-auto">
-              <div>
-                <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{{ currentLang === 'km' ? 'មហាវិទ្យាល័យ' : 'Faculty Name' }}</p>
-                <p class="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5">{{ currentLang === 'km' ? (academic.faculty_kh || academic.faculty) : academic.faculty }}</p>
-              </div>
-
-              <div>
-                <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{{ currentLang === 'km' ? 'ដេប៉ាតឺម៉ង់' : 'Department Name' }}</p>
-                <p class="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5">{{ currentLang === 'km' ? (academic.department_kh || academic.department) : academic.department }}</p>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>{{ currentLang === 'km' ? 'ស្ថាប័ន' : 'Institute' }}</span>
-              <span class="font-bold text-slate-800 dark:text-slate-200">{{ currentLang === 'km' ? (idCard.institution_kh || idCard.institution) : idCard.institution }}</span>
-            </div>
-          </div>
-
-          <!-- Card 2: Major Specialization -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 hover:dark:border-purple-400/60 rounded-3xl p-5 sm:p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4 transition-all hover:-translate-y-1">
-            <div class="flex items-center justify-between min-h-[32px]">
-              <div class="flex items-center gap-1.5 text-[15px] font-bold text-slate-900 dark:text-slate-100">
-                <span>{{ currentLang === 'km' ? 'ជំនាញឯកទេស' : 'Major Program' }}</span>
-                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white text-[11px] font-bold shadow-xs">
-                {{ academic.degree_level }}
-              </span>
-            </div>
-
-            <div class="space-y-2.5 my-auto">
-              <p class="text-base font-black text-indigo-600 dark:text-indigo-400 leading-snug">
-                {{ currentLang === 'km' ? (academic.major_kh || academic.major) : academic.major }}
-              </p>
-              <div class="flex items-center gap-2 text-xs">
-                <span class="px-2.5 py-1 rounded-xl bg-[#f0f4f9] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] text-slate-700 dark:text-slate-300 font-semibold">
-                  {{ academic.study_type }}
-                </span>
-                <span class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-semibold">
-                  {{ currentLang === 'km' ? 'កំពុងដំណើរការ' : 'Active Track' }}
-                </span>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>{{ currentLang === 'km' ? 'កម្រិតសញ្ញាបត្រ' : 'Degree Level' }}</span>
-              <span class="font-bold text-purple-600 dark:text-purple-400">{{ academic.degree_level }}</span>
-            </div>
-          </div>
-
-          <!-- Card 3: Semester & Academic Term (Shown only once) -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 hover:dark:border-purple-400/60 rounded-3xl p-5 sm:p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4 transition-all hover:-translate-y-1">
-            <div class="flex items-center justify-between min-h-[32px]">
-              <div class="flex items-center gap-1.5 text-[15px] font-bold text-slate-900 dark:text-slate-100">
-                <span>{{ currentLang === 'km' ? 'ឆមាស & ឆ្នាំសិក្សា' : 'Term & Academic Year' }}</span>
-                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-bold">
-                {{ currentLang === 'km' ? 'បច្ចុប្បន្ន' : 'Current' }}
-              </span>
-            </div>
-
-            <div class="space-y-2 my-auto">
-              <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{{ currentLang === 'km' ? 'ឆមាសបច្ចុប្បន្ន' : 'Active Semester' }}</p>
-              <p class="text-base font-black text-emerald-600 dark:text-emerald-400 leading-tight">
-                {{ currentLang === 'km' ? (academic.term_kh || academic.term) : academic.term }}
-              </p>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                {{ currentLang === 'km' ? 'ការចុះឈ្មោះសិក្សាត្រូវបានផ្ទៀងផ្ទាត់ដោយប្រព័ន្ធ E-LMS' : 'Enrollment officially verified by E-LMS' }}
-              </p>
-            </div>
-
-            <div class="pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>{{ currentLang === 'km' ? 'ស្ថានភាពសិក្សា' : 'Status' }}</span>
-              <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ currentLang === 'km' ? 'កំពុងសិក្សាសកម្ម' : 'Enrolled & Active' }}</span>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- TAB 4: SECURITY & PASSWORD (Password Update, Active Sessions, Login History) -->
-      <div v-show="currentTab === 'security'" class="space-y-6">
-        
-        <!-- Password Form -->
-        <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-6">
-          <div>
-            <h3 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-              {{ currentLang === 'km' ? 'ប្តូរពាក្យសម្ងាត់' : 'Change Password' }}
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {{ currentLang === 'km' ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៨ តួអក្សរ ដោយរួមបញ្ចូលទាំងអក្សរ និងលេខ' : 'Your password must be at least 8 characters long and include letters and numbers' }}
-            </p>
-          </div>
-
+        <div class="xl:col-span-2 space-y-4 sm:space-y-5 min-w-0">
+          <!-- Success alert -->
           <div
-            v-if="passwordSuccess"
-            class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold"
+            v-if="personalSuccess"
+            role="status"
+            class="px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-[13px] font-semibold flex items-center justify-between gap-3"
           >
-            ✓ {{ currentLang === 'km' ? 'ពាក្យសម្ងាត់ត្រូវបានប្តូរដោយជោគជ័យ!' : 'Password updated successfully!' }}
-          </div>
-
-          <form @submit.prevent="updatePassword" class="space-y-4 max-w-md">
-            
-            <!-- Current Password -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {{ currentLang === 'km' ? 'ពាក្យសម្ងាត់បច្ចុប្បន្ន:' : 'Current Password:' }}
-              </label>
-              <div class="relative">
-                <input
-                  v-model="passwordForm.current_password"
-                  :type="showCurrentPassword ? 'text' : 'password'"
-                  required
-                  class="w-full pr-10 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                />
-                <button
-                  type="button"
-                  @click="showCurrentPassword = !showCurrentPassword"
-                  class="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 text-xs cursor-pointer font-bold"
-                >
-                  {{ showCurrentPassword ? (currentLang === 'km' ? 'លាក់' : 'Hide') : (currentLang === 'km' ? 'បង្ហាញ' : 'Show') }}
-                </button>
-              </div>
-              <p v-if="passwordForm.errors.current_password" class="mt-1 text-[11px] text-rose-500 font-medium">
-                {{ passwordForm.errors.current_password }}
-              </p>
-            </div>
-
-            <!-- New Password -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {{ currentLang === 'km' ? 'ពាក្យសម្ងាត់ថ្មី:' : 'New Password:' }}
-              </label>
-              <div class="relative">
-                <input
-                  v-model="passwordForm.password"
-                  :type="showNewPassword ? 'text' : 'password'"
-                  required
-                  minlength="8"
-                  class="w-full pr-10 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                />
-                <button
-                  type="button"
-                  @click="showNewPassword = !showNewPassword"
-                  class="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 text-xs cursor-pointer font-bold"
-                >
-                  {{ showNewPassword ? (currentLang === 'km' ? 'លាក់' : 'Hide') : (currentLang === 'km' ? 'បង្ហាញ' : 'Show') }}
-                </button>
-              </div>
-
-              <!-- Strength Meter -->
-              <div v-if="passwordForm.password" class="mt-2 space-y-1">
-                <div class="w-full bg-[#e1e3e1] dark:bg-[#282a2c] rounded-full h-1.5 overflow-hidden">
-                  <div
-                    class="h-1.5 rounded-full transition-all duration-300"
-                    :class="passwordStrength.color"
-                    :style="{ width: `${passwordStrength.score}%` }"
-                  ></div>
-                </div>
-                <span class="text-[10px] font-bold text-slate-500">
-                  {{ currentLang === 'km' ? 'កម្រិតសុវត្ថិភាព' : 'Strength' }}: {{ passwordStrength.text }}
-                </span>
-              </div>
-              <p v-if="passwordForm.errors.password" class="mt-1 text-[11px] text-rose-500 font-medium">
-                {{ passwordForm.errors.password }}
-              </p>
-            </div>
-
-            <!-- Confirm Password -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {{ currentLang === 'km' ? 'បញ្ជាក់ពាក្យសម្ងាត់ថ្មី:' : 'Confirm New Password:' }}
-              </label>
-              <div class="relative">
-                <input
-                  v-model="passwordForm.password_confirmation"
-                  :type="showConfirmPassword ? 'text' : 'password'"
-                  required
-                  class="w-full pr-10 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-[#1e1f20] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                />
-                <button
-                  type="button"
-                  @click="showConfirmPassword = !showConfirmPassword"
-                  class="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 text-xs cursor-pointer font-bold"
-                >
-                  {{ showConfirmPassword ? (currentLang === 'km' ? 'លាក់' : 'Hide') : (currentLang === 'km' ? 'បង្ហាញ' : 'Show') }}
-                </button>
-              </div>
-              <p v-if="passwordForm.errors.password_confirmation" class="mt-1 text-[11px] text-rose-500 font-medium">
-                {{ passwordForm.errors.password_confirmation }}
-              </p>
-            </div>
-
-            <div class="pt-2">
-              <button
-                type="submit"
-                :disabled="passwordForm.processing"
-                class="px-7 py-3 rounded-2xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#4f46e5] hover:to-[#6d28d9] text-white font-bold text-xs shadow-md shadow-indigo-500/25 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <span>{{ passwordForm.processing ? (currentLang === 'km' ? 'កំពុងប្តូរ...' : 'Updating...') : (currentLang === 'km' ? 'ប្តូរពាក្យសម្ងាត់' : 'Update Password') }}</span>
-              </button>
-            </div>
-
-          </form>
-        </div>
-
-        <!-- Active Sessions Panel -->
-        <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-                {{ currentLang === 'km' ? 'ឧបករណ៍កំពុង Login ក្នុងគណនី (Active Sessions)' : 'Active Sessions' }}
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {{ currentLang === 'km' ? 'បញ្ជីឧបករណ៍ និងកម្មវិធីរុករកដែលកំពុងភ្ជាប់ជាមួយគណនីរបស់អ្នក' : 'Devices and browsers currently logged into your account' }}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              @click="isLogoutOthersModalOpen = true"
-              class="px-4 py-2 rounded-2xl bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 font-bold text-xs transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 self-start"
-            >
-              <span>{{ currentLang === 'km' ? 'ចាកចេញពីឧបករណ៍ផ្សេងទៀត' : 'Sign Out Other Devices' }}</span>
+            <span class="inline-flex items-center gap-2">
+              <CheckCircle2 class="w-5 h-5 shrink-0" />
+              {{ currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួនត្រូវបានកែប្រែដោយជោគជ័យ!' : 'Personal information updated successfully!' }}
+            </span>
+            <button type="button" @click="personalSuccess = false" class="w-7 h-7 rounded-md inline-flex items-center justify-center hover:bg-emerald-100 dark:hover:bg-emerald-500/15 cursor-pointer" :aria-label="currentLang === 'km' ? 'បិទ' : 'Dismiss'">
+              <X class="w-4 h-4" />
             </button>
           </div>
 
-          <div class="space-y-2.5">
-            <div
-              v-for="sess in security.active_sessions"
-              :key="sess.id"
-              class="p-4 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl flex items-center justify-between gap-4 text-xs"
-            >
-              <div class="flex items-center gap-3.5">
-                <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 text-lg">
-                  💻
+          <!-- Official locked records -->
+          <DashCard
+            :title="currentLang === 'km' ? 'ព័ត៌មានអត្តសញ្ញាណផ្លូវការ' : 'Official Records'"
+            :subtitle="currentLang === 'km' ? 'ចាក់សោរដោយការិយាល័យសិក្សា' : 'Locked by the registrar'"
+            :icon="Lock"
+            tone="bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300"
+            :badge="currentLang === 'km' ? 'បានផ្ទៀងផ្ទាត់' : 'Verified'"
+          >
+            <p class="text-[13px] text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
+              {{ currentLang === 'km' ? 'ឈ្មោះ អត្តលេខនិស្សិត និងជំនាញត្រូវបានចាក់សោរដោយរដ្ឋបាល។ សូមចុច "ស្នើកែតម្រូវ" ប្រសិនបើមានកំហុសអក្ខរាវិរុទ្ធ។' : 'Full name, Student ID and programme are verified by the registry. Use "Request correction" if something is wrong.' }}
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div
+                v-for="field in lockedFields"
+                :key="field.key"
+                class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131314] border border-slate-200/80 dark:border-[#2d2f31] flex flex-col min-w-0"
+              >
+                <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span class="truncate">{{ field.label }}</span>
+                  <Lock class="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                 </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <p class="font-bold text-slate-900 dark:text-white">{{ sess.platform }} — {{ sess.browser }}</p>
-                    <span
-                      v-if="sess.is_current"
-                      class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-                    >
-                      {{ currentLang === 'km' ? 'ឧបករណ៍នេះ' : 'This Device' }}
+                <p :class="['mt-1 text-sm font-bold text-slate-900 dark:text-white break-words', field.mono ? 'font-inter' : '']">{{ field.value }}</p>
+                <button
+                  type="button"
+                  @click="openCorrectionModal(field.key)"
+                  class="mt-auto pt-2.5 self-start text-[12px] font-semibold text-[#7045F5] dark:text-violet-300 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  {{ currentLang === 'km' ? 'ស្នើកែតម្រូវ' : 'Request correction' }}
+                  <ChevronRight class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </DashCard>
+
+          <!-- Editable contact details -->
+          <DashCard
+            :title="currentLang === 'km' ? 'ព័ត៌មានទំនាក់ទំនង & ជីវប្រវត្តិ' : 'Contact & Profile Details'"
+            :subtitle="currentLang === 'km' ? 'អាចកែប្រែបានគ្រប់ពេល' : 'You can update these at any time'"
+            :icon="UserRound"
+          >
+            <input
+              ref="avatarInputRef"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+              @change="onAvatarSelected"
+            />
+
+            <!-- Photo row -->
+            <div class="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-[#131314] border border-slate-200/80 dark:border-[#2d2f31]">
+              <div class="w-14 h-14 rounded-xl overflow-hidden bg-violet-100 dark:bg-violet-500/15 text-[#7045F5] dark:text-violet-300 flex items-center justify-center text-xl font-bold font-inter shrink-0">
+                <img v-if="avatarPreview" :src="avatarPreview" :alt="profile.name" class="w-full h-full object-cover" />
+                <span v-else>{{ profile.name ? profile.name.charAt(0).toUpperCase() : 'S' }}</span>
+              </div>
+              <div class="flex-1 min-w-[160px]">
+                <p class="text-[13px] font-bold text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'រូបថតប្រវត្តិរូប' : 'Profile photo' }}</p>
+                <p v-if="personalForm.avatar" class="text-xs font-semibold text-amber-600 dark:text-amber-300 mt-0.5">
+                  {{ currentLang === 'km' ? 'បានជ្រើសរូបថ្មី — ចុច "រក្សាទុក" ដើម្បីប្រើ' : 'New photo selected — press Save to apply' }}
+                </p>
+                <p v-else class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">JPG, PNG, WEBP · {{ currentLang === 'km' ? 'មិនលើស 2MB' : 'max 2 MB' }}</p>
+              </div>
+              <button
+                type="button"
+                @click="triggerAvatarPick"
+                class="h-9 px-3.5 rounded-lg bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Camera class="w-4 h-4" />
+                {{ currentLang === 'km' ? 'ប្តូររូប' : 'Change photo' }}
+              </button>
+            </div>
+            <p v-if="personalForm.errors.avatar" class="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{{ personalForm.errors.avatar }}</p>
+
+            <form @submit.prevent="savePersonalInfo" class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+              <div>
+                <label for="pf-name-kh" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'ឈ្មោះជាភាសាខ្មែរ' : 'Full name in Khmer' }}</label>
+                <input id="pf-name-kh" v-model="personalForm.name_kh" type="text" :class="inputClass" class="font-khmer" placeholder="ឧ. ម៉េងលី ឃុន" />
+                <p v-if="personalForm.errors.name_kh" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ personalForm.errors.name_kh }}</p>
+              </div>
+
+              <div>
+                <label for="pf-phone" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'លេខទូរស័ព្ទ' : 'Phone number' }}</label>
+                <div class="relative">
+                  <Phone class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <input id="pf-phone" v-model="personalForm.phone" type="text" inputmode="tel" :class="inputClass" class="pl-9" placeholder="012 345 678" />
+                </div>
+                <p v-if="personalForm.errors.phone" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ personalForm.errors.phone }}</p>
+              </div>
+
+              <div>
+                <label for="pf-telegram" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Telegram</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 pointer-events-none">@</span>
+                  <input id="pf-telegram" v-model="personalForm.telegram_username" type="text" :class="inputClass" class="pl-8" placeholder="username" />
+                </div>
+                <p v-if="personalForm.errors.telegram_username" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ personalForm.errors.telegram_username }}</p>
+              </div>
+
+              <div>
+                <label for="pf-gender" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'ភេទ' : 'Gender' }}</label>
+                <select id="pf-gender" v-model="personalForm.gender" :class="inputClass" class="cursor-pointer">
+                  <option value="male">{{ currentLang === 'km' ? 'ប្រុស' : 'Male' }}</option>
+                  <option value="female">{{ currentLang === 'km' ? 'ស្រី' : 'Female' }}</option>
+                  <option value="other">{{ currentLang === 'km' ? 'ផ្សេងៗ' : 'Other' }}</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="pf-dob" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'ថ្ងៃខែឆ្នាំកំណើត' : 'Date of birth' }}</label>
+                <input id="pf-dob" v-model="personalForm.dob" type="date" :class="inputClass" />
+                <p v-if="personalForm.errors.dob" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ personalForm.errors.dob }}</p>
+              </div>
+
+              <div>
+                <span class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'អ៊ីមែល' : 'Email' }}</span>
+                <div :class="readonlyClass" class="flex items-center gap-2">
+                  <Mail class="w-4 h-4 shrink-0" />
+                  <span class="truncate">{{ profile.email }}</span>
+                </div>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="pf-bio" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'ជីវប្រវត្តិសង្ខេប / គោលដៅសិក្សា' : 'Bio / About me' }}</label>
+                <textarea
+                  id="pf-bio"
+                  v-model="personalForm.bio"
+                  rows="3"
+                  :class="inputClass"
+                  class="resize-y"
+                  :placeholder="currentLang === 'km' ? 'សរសេរសេចក្តីពិពណ៌នាខ្លីៗអំពីខ្លួនអ្នក...' : 'Write a short description about yourself...'"
+                ></textarea>
+                <p v-if="personalForm.errors.bio" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ personalForm.errors.bio }}</p>
+              </div>
+
+              <div class="sm:col-span-2 flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-white/5">
+                <button
+                  type="submit"
+                  :disabled="personalForm.processing"
+                  class="mt-3 h-10 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5f36e0] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <Loader2 v-if="personalForm.processing" class="w-4 h-4 animate-spin" />
+                  <Save v-else class="w-4 h-4" />
+                  {{ personalForm.processing ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុកការផ្លាស់ប្តូរ' : 'Save changes') }}
+                </button>
+              </div>
+            </form>
+          </DashCard>
+        </div>
+
+        <!-- Right column -->
+        <div class="space-y-4 sm:space-y-5 min-w-0">
+          <DashCard
+            :title="currentLang === 'km' ? 'ភាពពេញលេញនៃប្រវត្តិរូប' : 'Profile Completion'"
+            :subtitle="currentLang === 'km' ? 'បំពេញព័ត៌មានដែលនៅខ្វះ' : 'Fill in what is still missing'"
+            :icon="ListChecks"
+            tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
+            :badge="`${profile.completion_percent}%`"
+          >
+            <div class="h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+              <div
+                :class="['h-full rounded-full transition-all duration-700', profile.completion_percent >= 100 ? 'bg-emerald-500' : 'bg-[#7045F5]']"
+                :style="{ width: `${Math.min(100, profile.completion_percent)}%` }"
+              ></div>
+            </div>
+            <ul v-if="missingFields.length" class="mt-4 space-y-1.5">
+              <li v-for="mf in missingFields" :key="mf.key">
+                <button
+                  type="button"
+                  @click="focusMissingField(mf)"
+                  class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
+                >
+                  <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                  <span class="flex-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200 truncate">{{ currentLang === 'km' ? mf.label_km : mf.label_en }}</span>
+                  <span class="text-[11px] font-semibold text-rose-600 dark:text-rose-300">{{ currentLang === 'km' ? 'នៅខ្វះ' : 'Missing' }}</span>
+                  <ChevronRight class="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              </li>
+            </ul>
+            <div v-else class="mt-4 flex items-center gap-3 px-3 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 class="w-5 h-5 shrink-0" />
+              <span class="text-[13px] font-semibold">{{ currentLang === 'km' ? 'ប្រវត្តិរូបរបស់អ្នកពេញលេញហើយ' : 'Your profile is complete' }}</span>
+            </div>
+          </DashCard>
+
+          <DashCard
+            :title="currentLang === 'km' ? 'សំណើកែតម្រូវ' : 'Correction Requests'"
+            :subtitle="currentLang === 'km' ? 'សំណើដែលបានផ្ញើទៅការិយាល័យសិក្សា' : 'Sent to the registrar'"
+            :icon="Send"
+            tone="bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300"
+            :badge="pendingRequestCount ? (currentLang === 'km' ? `${pendingRequestCount} កំពុងរង់ចាំ` : `${pendingRequestCount} pending`) : null"
+          >
+            <ul v-if="changeRequests && changeRequests.length" class="divide-y divide-slate-100 dark:divide-white/5 -my-2">
+              <li v-for="req in changeRequests" :key="req.id" class="py-3 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[13px] font-bold text-slate-800 dark:text-slate-200">{{ fieldLabel(req.field_name) }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">"{{ req.new_value }}"</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">{{ req.created_at }}</p>
+                </div>
+                <span :class="['shrink-0 inline-flex items-center h-6 px-2 rounded-md text-[11px] font-semibold', requestStatusMeta(req.status).class]">
+                  {{ requestStatusMeta(req.status).label }}
+                </span>
+              </li>
+            </ul>
+            <div v-else class="flex flex-col items-center justify-center text-center py-6">
+              <span class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center">
+                <Inbox class="w-5 h-5" />
+              </span>
+              <p class="mt-2.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'មិនទាន់មានសំណើ' : 'No requests yet' }}</p>
+              <p class="text-xs text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'សំណើកែតម្រូវនឹងបង្ហាញនៅទីនេះ' : 'Correction requests will appear here' }}</p>
+            </div>
+          </DashCard>
+        </div>
+      </div>
+
+      <!-- TAB 3: ACADEMIC INFORMATION -->
+      <div v-show="currentTab === 'academic'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+        <DashCard
+          :title="currentLang === 'km' ? 'មហាវិទ្យាល័យ & ដេប៉ាតឺម៉ង់' : 'Faculty & Department'"
+          :subtitle="currentLang === 'km' ? 'អង្គភាពសិក្សារបស់អ្នក' : 'Where you study'"
+          :icon="Building2"
+          :badge="currentLang === 'km' ? 'ផ្លូវការ' : 'Official'"
+        >
+          <dl class="-my-2.5">
+            <div v-for="row in facultyRows" :key="row.label" class="flex items-start justify-between gap-4 py-2.5 border-b border-slate-100 dark:border-white/5 last:border-0">
+              <dt class="text-[13px] text-slate-500 dark:text-slate-400 shrink-0">{{ row.label }}</dt>
+              <dd class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 text-right">{{ row.value }}</dd>
+            </div>
+          </dl>
+        </DashCard>
+
+        <DashCard
+          :title="currentLang === 'km' ? 'ជំនាញឯកទេស' : 'Major Programme'"
+          :subtitle="currentLang === 'km' ? 'កម្មវិធីសិក្សា' : 'Your study programme'"
+          :icon="GraduationCap"
+          tone="bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300"
+          :badge="studyTypeLabel"
+        >
+          <p class="text-base font-bold text-[#7045F5] dark:text-violet-300 leading-snug mb-2">
+            {{ currentLang === 'km' ? (academic.major_kh || academic.major) : academic.major }}
+          </p>
+          <dl class="-mb-2.5">
+            <div v-for="row in programmeRows" :key="row.label" class="flex items-start justify-between gap-4 py-2.5 border-b border-slate-100 dark:border-white/5 last:border-0">
+              <dt class="text-[13px] text-slate-500 dark:text-slate-400 shrink-0">{{ row.label }}</dt>
+              <dd class="text-[13px] font-semibold text-slate-800 dark:text-slate-100 text-right">{{ row.value }}</dd>
+            </div>
+          </dl>
+        </DashCard>
+
+        <DashCard
+          :title="currentLang === 'km' ? 'ឆមាស & ឆ្នាំសិក្សា' : 'Term & Academic Year'"
+          :subtitle="currentLang === 'km' ? 'វេនសិក្សាបច្ចុប្បន្ន' : 'Your current term'"
+          :icon="CalendarDays"
+          tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
+          :badge="currentLang === 'km' ? 'បច្ចុប្បន្ន' : 'Current'"
+        >
+          <p class="text-base font-bold text-emerald-600 dark:text-emerald-400 leading-snug mb-2">
+            {{ currentLang === 'km' ? (academic.term_kh || academic.term) : academic.term }}
+          </p>
+          <dl class="-mb-2.5">
+            <div v-for="row in termRows" :key="row.label" class="flex items-start justify-between gap-4 py-2.5 border-b border-slate-100 dark:border-white/5 last:border-0">
+              <dt class="text-[13px] text-slate-500 dark:text-slate-400 shrink-0">{{ row.label }}</dt>
+              <dd :class="['text-[13px] font-semibold text-right', row.accent ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100']">{{ row.value }}</dd>
+            </div>
+          </dl>
+        </DashCard>
+      </div>
+
+      <!-- TAB 4: SECURITY & PASSWORD -->
+      <div v-show="currentTab === 'security'" class="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5 items-start">
+        <DashCard
+          class="xl:col-span-2"
+          :title="currentLang === 'km' ? 'ប្តូរពាក្យសម្ងាត់' : 'Change Password'"
+          :subtitle="currentLang === 'km' ? 'យ៉ាងហោចណាស់ ៨ តួ មានអក្សរ និងលេខ' : 'At least 8 characters, letters and numbers'"
+          :icon="KeyRound"
+        >
+          <div
+            v-if="passwordSuccess"
+            role="status"
+            class="mb-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-[13px] font-semibold inline-flex items-center gap-2"
+          >
+            <CheckCircle2 class="w-4 h-4 shrink-0" />
+            {{ currentLang === 'km' ? 'ពាក្យសម្ងាត់ត្រូវបានប្តូរដោយជោគជ័យ!' : 'Password updated successfully!' }}
+          </div>
+
+          <form @submit.prevent="updatePassword" class="space-y-4">
+            <div v-for="pw in passwordFields" :key="pw.key">
+              <label :for="`pw-${pw.key}`" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ pw.label }}</label>
+              <div class="relative">
+                <input
+                  :id="`pw-${pw.key}`"
+                  v-model="passwordForm[pw.key]"
+                  :type="pw.visible.value ? 'text' : 'password'"
+                  required
+                  :minlength="pw.key === 'password' ? 8 : undefined"
+                  :autocomplete="pw.key === 'current_password' ? 'current-password' : 'new-password'"
+                  :class="inputClass"
+                  class="pr-10"
+                />
+                <button
+                  type="button"
+                  @click="pw.visible.value = !pw.visible.value"
+                  :aria-label="pw.visible.value ? (currentLang === 'km' ? 'លាក់' : 'Hide') : (currentLang === 'km' ? 'បង្ហាញ' : 'Show')"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+                >
+                  <EyeOff v-if="pw.visible.value" class="w-4 h-4" />
+                  <Eye v-else class="w-4 h-4" />
+                </button>
+              </div>
+
+              <div v-if="pw.key === 'password' && passwordForm.password" class="mt-2">
+                <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" :class="passwordStrength.color" :style="{ width: `${passwordStrength.score}%` }"></div>
+                </div>
+                <p class="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'កម្រិតសុវត្ថិភាព' : 'Strength' }}: {{ passwordStrength.text }}</p>
+              </div>
+              <p v-if="passwordForm.errors[pw.key]" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ passwordForm.errors[pw.key] }}</p>
+            </div>
+
+            <button
+              type="submit"
+              :disabled="passwordForm.processing"
+              class="w-full h-10 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5f36e0] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <Loader2 v-if="passwordForm.processing" class="w-4 h-4 animate-spin" />
+              <KeyRound v-else class="w-4 h-4" />
+              {{ passwordForm.processing ? (currentLang === 'km' ? 'កំពុងប្តូរ...' : 'Updating...') : (currentLang === 'km' ? 'ប្តូរពាក្យសម្ងាត់' : 'Update password') }}
+            </button>
+          </form>
+        </DashCard>
+
+        <div class="xl:col-span-3 space-y-4 sm:space-y-5 min-w-0">
+          <DashCard
+            :title="currentLang === 'km' ? 'ឧបករណ៍កំពុងចូលប្រើ' : 'Active Sessions'"
+            :subtitle="currentLang === 'km' ? 'ឧបករណ៍ និងកម្មវិធីរុករកដែលកំពុងភ្ជាប់' : 'Devices signed in to your account'"
+            :icon="Monitor"
+            tone="bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300"
+            :badge="String(security.active_sessions.length)"
+          >
+            <ul class="space-y-2">
+              <li
+                v-for="sess in security.active_sessions"
+                :key="sess.id"
+                class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/80 dark:border-[#2d2f31]"
+              >
+                <span class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                  <component :is="deviceIcon(sess)" class="w-[18px] h-[18px]" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p class="text-[13px] font-bold text-slate-900 dark:text-white truncate">{{ sess.platform }} · {{ sess.browser }}</p>
+                    <span v-if="sess.is_current" class="inline-flex items-center h-5 px-1.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 text-[11px] font-semibold">
+                      {{ currentLang === 'km' ? 'ឧបករណ៍នេះ' : 'This device' }}
                     </span>
                   </div>
-                  <p class="text-slate-400 text-[11px] font-mono mt-0.5">IP: {{ sess.ip_address }} • {{ sess.last_active }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5"><span class="font-inter">{{ sess.ip_address }}</span> · {{ sess.last_active }}</p>
                 </div>
-              </div>
+              </li>
+            </ul>
+            <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5 flex justify-end">
+              <button
+                type="button"
+                @click="isLogoutOthersModalOpen = true"
+                class="h-9 px-3.5 rounded-lg border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <LogOut class="w-4 h-4" />
+                {{ currentLang === 'km' ? 'ចាកចេញពីឧបករណ៍ផ្សេងទៀត' : 'Sign out other devices' }}
+              </button>
             </div>
-          </div>
+          </DashCard>
+
+          <DashCard
+            :title="currentLang === 'km' ? 'ប្រវត្តិនៃការចូលប្រើ' : 'Login History'"
+            :subtitle="currentLang === 'km' ? 'ការចូលប្រើថ្មីៗ' : 'Recent sign-ins'"
+            :icon="History"
+            tone="bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300"
+            :badge="security.login_history.length ? String(security.login_history.length) : null"
+          >
+            <ul v-if="security.login_history.length" class="divide-y divide-slate-100 dark:divide-white/5 -my-2">
+              <li v-for="h in security.login_history" :key="h.id" class="py-2.5 flex items-center gap-3">
+                <span :class="['w-2 h-2 rounded-full shrink-0', loginOk(h.status) ? 'bg-emerald-500' : 'bg-rose-500']" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-semibold text-slate-800 dark:text-slate-200 truncate">{{ h.device }} · {{ h.browser }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 font-inter truncate">{{ h.ip_address }}</p>
+                </div>
+                <span class="text-xs text-slate-400 shrink-0 text-right">{{ h.time }}</span>
+              </li>
+            </ul>
+            <p v-else class="text-[13px] text-slate-500 dark:text-slate-400 py-4 text-center">{{ currentLang === 'km' ? 'មិនទាន់មានប្រវត្តិ' : 'No sign-ins recorded yet' }}</p>
+          </DashCard>
         </div>
-
-        <!-- Login History -->
-        <div class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-4">
-          <h3 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-            {{ currentLang === 'km' ? 'ប្រវត្តិនៃការចូលប្រើប្រាស់ (Login History)' : 'Recent Login History' }}
-          </h3>
-
-          <div class="space-y-2">
-            <div
-              v-for="h in security.login_history"
-              :key="h.id"
-              class="p-3.5 bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl flex items-center justify-between text-xs"
-            >
-              <div>
-                <span class="font-bold text-slate-800 dark:text-slate-200">{{ h.device }} ({{ h.browser }})</span>
-                <span class="text-slate-400 font-mono text-[11px] ml-2">IP: {{ h.ip_address }}</span>
-              </div>
-              <span class="text-slate-400 text-[11px]">{{ h.time }}</span>
-            </div>
-          </div>
-        </div>
-
       </div>
 
-      <!-- TAB 5: LEARNING HISTORY & LOGS -->
-      <div v-show="currentTab === 'history'" class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-xl space-y-6">
-        
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#dfe3e7] dark:border-[#2d2f31] pb-5">
-          <div>
-            <h3 class="text-[15px] font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-              {{ currentLang === 'km' ? 'ប្រវត្តិនៃការរៀន & កំណត់ហេតុសកម្មភាព' : 'Learning Activity History & Logs' }}
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {{ currentLang === 'km' ? 'កំណត់ត្រាពិតប្រាកដអំពីការទស្សនាមេរៀន ការប្រឡង ការដាក់កិច្ចការ និងការទូទាត់' : 'Complete audit trail of all lesson completions, quiz attempts, assignments, and payments' }}
-            </p>
-          </div>
-
-          <!-- CSV Export Button with Image 3 styling -->
+      <!-- TAB 5: LEARNING HISTORY -->
+      <DashCard
+        v-show="currentTab === 'history'"
+        :title="currentLang === 'km' ? 'ប្រវត្តិនៃការរៀន' : 'Learning History'"
+        :subtitle="currentLang === 'km' ? 'មេរៀន ការប្រឡង កិច្ចការ និងការបង់ប្រាក់' : 'Lessons, quizzes, assignments and payments'"
+        :icon="Activity"
+        :badge="activityLogs && activityLogs.length ? String(activityLogs.length) : null"
+      >
+        <template #actions>
           <a
             href="/student/profile/history/export-csv"
-            class="px-4 py-2 rounded-2xl bg-[#f0f4f9] dark:bg-[#131314] hover:bg-slate-200 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-200 text-xs font-bold transition-all inline-flex items-center gap-1.5 self-start cursor-pointer border border-[#dfe3e7] dark:border-[#2d2f31]"
+            class="h-7 px-2.5 rounded-md border border-slate-200 dark:border-[#2d2f31] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
-            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>{{ currentLang === 'km' ? 'នាំចេញជា CSV' : 'Export CSV' }}</span>
+            <Download class="w-3.5 h-3.5" />
+            <span class="hidden sm:inline">{{ currentLang === 'km' ? 'នាំចេញ CSV' : 'Export CSV' }}</span>
           </a>
-        </div>
+        </template>
 
-        <!-- Filter Segmented Control Track with Pill Capsules -->
-        <div class="flex items-center gap-1.5 overflow-x-auto max-w-full py-1 custom-scrollbar select-none">
+        <div class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 custom-scrollbar select-none">
           <button
+            v-for="opt in historyFilters"
+            :key="opt.key"
             type="button"
-            v-for="typeOpt in ['all', 'lesson', 'quiz', 'assignment', 'payment', 'certificate']"
-            :key="typeOpt"
-            @click="selectedHistoryType = typeOpt as any"
+            @click="selectedHistoryType = opt.key"
             :class="[
-              selectedHistoryType === typeOpt
-                ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white shadow-xs font-bold ring-1 ring-blue-400/30'
-                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200/90 dark:border-slate-700/80 hover:border-blue-400 font-medium hover:text-blue-600 dark:hover:text-blue-400 shadow-2xs',
-              'px-4 py-1.5 rounded-full text-xs font-khmer capitalize transition-all cursor-pointer shrink-0'
+              selectedHistoryType === opt.key
+                ? 'bg-[#7045F5] text-white'
+                : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10',
+              'h-8 px-3 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer'
             ]"
           >
-            {{ typeOpt === 'all' ? (currentLang === 'km' ? 'ទាំងអស់' : 'All') : typeOpt === 'lesson' ? (currentLang === 'km' ? 'មេរៀន' : 'Lessons') : typeOpt === 'quiz' ? 'Quiz' : typeOpt === 'assignment' ? (currentLang === 'km' ? 'កិច្ចការ' : 'Assignments') : typeOpt === 'payment' ? (currentLang === 'km' ? 'ការបង់ប្រាក់' : 'Payments') : (currentLang === 'km' ? 'វិញ្ញាបនបត្រ' : 'Certificates') }}
+            {{ opt.label }}
+            <span class="font-inter opacity-75">{{ opt.count }}</span>
           </button>
         </div>
 
-        <!-- Logs List -->
-        <div v-if="filteredHistoryLogs.length > 0" class="space-y-3">
-          <div
-            v-for="log in filteredHistoryLogs"
-            :key="log.id"
-            class="p-4 bg-[#f8fafc] dark:bg-[#131314] hover:bg-slate-100/70 dark:hover:bg-[#232426] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition-colors"
-          >
-            <div class="flex items-center gap-3">
-              <span
-                class="px-2.5 py-1 rounded-xl text-[10px] font-bold border uppercase shrink-0"
-                :class="getLogTypeBadge(log.type).class"
-              >
-                {{ getLogTypeBadge(log.type).label }}
-              </span>
-              <div>
-                <p class="font-bold text-slate-900 dark:text-white">
-                  {{ currentLang === 'km' ? (log.action_kh || log.action) : log.action }}
-                </p>
-                <p class="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
-                  {{ currentLang === 'km' ? (log.detail_kh || log.detail) : log.detail }}
-                </p>
-              </div>
-            </div>
-            <span class="text-slate-400 font-mono text-[11px] shrink-0 sm:self-center">
-              {{ log.time }}
+        <ul v-if="filteredHistoryLogs.length" class="mt-3 divide-y divide-slate-100 dark:divide-white/5">
+          <li v-for="log in filteredHistoryLogs" :key="log.id" class="py-3 flex items-center gap-3">
+            <span :class="['w-9 h-9 rounded-lg flex items-center justify-center shrink-0', logTypeMeta(log.type).tone]">
+              <component :is="logTypeMeta(log.type).icon" class="w-[18px] h-[18px]" />
             </span>
-          </div>
-        </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13px] font-bold text-slate-900 dark:text-white truncate">{{ currentLang === 'km' ? (log.action_kh || log.action) : log.action }}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? (log.detail_kh || log.detail) : log.detail }}</p>
+            </div>
+            <div class="shrink-0 flex flex-col items-end gap-1">
+              <span :class="['inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-semibold', logTypeMeta(log.type).tone]">{{ logTypeMeta(log.type).label }}</span>
+              <span class="text-[11px] text-slate-400">{{ log.time }}</span>
+            </div>
+          </li>
+        </ul>
 
-        <!-- Empty State -->
-        <div v-else class="text-center py-12 space-y-2 rounded-2xl border border-dashed border-[#dfe3e7] dark:border-[#2d2f31] p-8">
-          <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
-            {{ currentLang === 'km' ? 'មិនមានសកម្មភាពសម្រាប់ប្រភេទដែលបានជ្រើសរើសឡើយ' : 'No activity records found for this filter' }}
-          </p>
-          <p class="text-xs text-slate-400">
-            {{ currentLang === 'km' ? 'កំណត់ត្រានឹងបង្ហាញនៅទីនេះនៅពេលអ្នកចាប់ផ្តើមរៀន និងប្រឡង' : 'Your activity history will appear here once you take lessons or quizzes' }}
-          </p>
+        <div v-else class="mt-3 flex flex-col items-center justify-center text-center py-10 rounded-xl border border-dashed border-slate-200 dark:border-[#2d2f31]">
+          <span class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center">
+            <Inbox class="w-5 h-5" />
+          </span>
+          <p class="mt-2.5 text-[13px] font-semibold text-slate-700 dark:text-slate-300">{{ currentLang === 'km' ? 'មិនមានសកម្មភាពសម្រាប់ប្រភេទនេះទេ' : 'No activity for this filter' }}</p>
+          <p class="text-xs text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'កំណត់ត្រានឹងបង្ហាញនៅពេលអ្នកចាប់ផ្តើមរៀន និងប្រឡង' : 'Records appear here once you take lessons or quizzes' }}</p>
         </div>
-
-      </div>
+      </DashCard>
 
     </div>
 
-    <!-- DIALOG MODAL: Regenerate QR Confirmation with Warning -->
-    <div
-      v-if="isRegenerateModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-      @click.self="isRegenerateModalOpen = false"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="regenerate-dialog-title"
-        class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 shadow-2xl space-y-4"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
+    <!-- MODAL: regenerate QR -->
+    <div v-if="isRegenerateModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isRegenerateModalOpen = false">
+      <div role="dialog" aria-modal="true" aria-labelledby="regenerate-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+        <div class="flex items-start gap-3">
+          <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+            <AlertTriangle class="w-5 h-5" />
+          </span>
           <div>
-            <h3 id="regenerate-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">
-              {{ currentLang === 'km' ? 'បញ្ជាក់ការបង្កើតកូដ QR ថ្មី' : 'Confirm QR Code Regeneration' }}
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {{ currentLang === 'km' ? 'សកម្មភាពនេះមិនអាចត្រឡប់ថយក្រោយបានឡើយ' : 'This action cannot be undone' }}
-            </p>
+            <h3 id="regenerate-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'បញ្ជាក់ការបង្កើតកូដ QR ថ្មី' : 'Confirm QR code regeneration' }}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'សកម្មភាពនេះមិនអាចត្រឡប់ថយក្រោយបានឡើយ' : 'This action cannot be undone' }}</p>
           </div>
         </div>
-
-        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-[#f8fafc] dark:bg-[#131314] p-3.5 rounded-2xl border border-[#dfe3e7] dark:border-[#2d2f31]">
+        <p class="mt-4 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#131314] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#2d2f31]">
           {{ currentLang === 'km' ? 'តើអ្នកពិតជាចង់បង្កើតកូដ QR ថ្មីមែនទេ? តំណភ្ជាប់ផ្ទៀងផ្ទាត់ និងកូដ QR ចាស់ទាំងអស់នឹងលែងដំណើរការជារៀងរហូត។' : 'Are you sure you want to regenerate your digital ID QR code? The previous QR code and public verification link will permanently stop working.' }}
         </p>
-
-        <div class="flex items-center justify-end gap-2.5 pt-2">
-          <button
-            type="button"
-            @click="isRegenerateModalOpen = false"
-            class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-          >
-            {{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}
-          </button>
-          <button
-            type="button"
-            :disabled="isRegeneratingToken"
-            @click="confirmRegenerateToken"
-            class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
-          >
-            <svg v-if="isRegeneratingToken" class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span>{{ isRegeneratingToken ? (currentLang === 'km' ? 'កំពុងបង្កើត...' : 'Regenerating...') : (currentLang === 'km' ? 'បង្កើត QR ថ្មី' : 'Regenerate QR') }}</span>
+        <div class="flex items-center justify-end gap-2 mt-5">
+          <button type="button" @click="isRegenerateModalOpen = false" :class="modalCancelClass">{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
+          <button type="button" :disabled="isRegeneratingToken" @click="confirmRegenerateToken" :class="modalDangerClass">
+            <Loader2 v-if="isRegeneratingToken" class="w-4 h-4 animate-spin" />
+            {{ isRegeneratingToken ? (currentLang === 'km' ? 'កំពុងបង្កើត...' : 'Regenerating...') : (currentLang === 'km' ? 'បង្កើត QR ថ្មី' : 'Regenerate QR') }}
           </button>
         </div>
-
       </div>
     </div>
 
-    <!-- DIALOG MODAL: Report Lost Card Confirmation -->
-    <div
-      v-if="isReportLostModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-      @click.self="isReportLostModalOpen = false"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="report-lost-dialog-title"
-        class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 shadow-2xl space-y-4"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
+    <!-- MODAL: report lost card -->
+    <div v-if="isReportLostModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isReportLostModalOpen = false">
+      <div role="dialog" aria-modal="true" aria-labelledby="report-lost-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+        <div class="flex items-start gap-3">
+          <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+            <AlertTriangle class="w-5 h-5" />
+          </span>
           <div>
-            <h3 id="report-lost-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">
-              {{ currentLang === 'km' ? 'បញ្ជាក់ការរាយការណ៍បាត់កាត' : 'Confirm Report Lost Card' }}
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {{ currentLang === 'km' ? 'កាតរបស់អ្នកនឹងត្រូវបានដកហូតភ្លាមៗ' : 'Your card will be revoked immediately' }}
-            </p>
+            <h3 id="report-lost-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'បញ្ជាក់ការរាយការណ៍បាត់កាត' : 'Confirm lost card report' }}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'កាតរបស់អ្នកនឹងត្រូវបានដកហូតភ្លាមៗ' : 'Your card will be revoked immediately' }}</p>
           </div>
         </div>
-
-        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-[#f8fafc] dark:bg-[#131314] p-3.5 rounded-2xl border border-[#dfe3e7] dark:border-[#2d2f31]">
+        <p class="mt-4 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#131314] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#2d2f31]">
           {{ currentLang === 'km' ? 'តើអ្នកពិតជាបានបាត់កាតសម្គាល់ខ្លួនមែនទេ? នៅពេលរាយការណ៍ កាតឌីជីថល និងកូដ QR ទាំងអស់នឹងត្រូវបានបិទដំណើរការ (Revoked) ភ្លាមៗ ហើយដំណឹងនឹងត្រូវបញ្ជូនទៅកាន់ការិយាល័យសិក្សា។' : 'Are you sure your ID card is lost? Once reported, this digital card and its QR code will be revoked immediately for security, and the registrar will be notified.' }}
         </p>
-
-        <div class="flex items-center justify-end gap-2.5 pt-2">
-          <button
-            type="button"
-            @click="isReportLostModalOpen = false"
-            class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
-          >
-            {{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}
-          </button>
-          <button
-            type="button"
-            :disabled="isReportingLost"
-            @click="confirmReportLostCard"
-            class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
-          >
-            <svg v-if="isReportingLost" class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span>{{ isReportingLost ? (currentLang === 'km' ? 'កំពុងរាយការណ៍...' : 'Reporting...') : (currentLang === 'km' ? 'រាយការណ៍បាត់កាត' : 'Revoke & Report') }}</span>
+        <div class="flex items-center justify-end gap-2 mt-5">
+          <button type="button" @click="isReportLostModalOpen = false" :class="modalCancelClass">{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
+          <button type="button" :disabled="isReportingLost" @click="confirmReportLostCard" :class="modalDangerClass">
+            <Loader2 v-if="isReportingLost" class="w-4 h-4 animate-spin" />
+            {{ isReportingLost ? (currentLang === 'km' ? 'កំពុងរាយការណ៍...' : 'Reporting...') : (currentLang === 'km' ? 'រាយការណ៍បាត់កាត' : 'Revoke & report') }}
           </button>
         </div>
-
       </div>
     </div>
 
-    <!-- MODAL: Request Correction for Locked Field -->
-    <div
-      v-if="isCorrectionModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-      @click.self="isCorrectionModalOpen = false"
-    >
-      <div class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 shadow-2xl space-y-4">
-        
-        <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">
-            {{ currentLang === 'km' ? 'ស្នើកែតម្រូវទិន្នន័យផ្លូវការ' : 'Request Official Record Correction' }}
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {{ currentLang === 'km' ? 'សំណើរបស់អ្នកនឹងត្រូវផ្ញើទៅកាន់ការិយាល័យសិក្សាដើម្បីត្រួតពិនិត្យ' : 'Your request will be submitted to the registrar for review' }}
-          </p>
+    <!-- MODAL: request correction for a locked field -->
+    <div v-if="isCorrectionModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isCorrectionModalOpen = false">
+      <div role="dialog" aria-modal="true" aria-labelledby="correction-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+        <div class="flex items-start gap-3">
+          <span class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-500/10 text-[#7045F5] dark:text-violet-300 flex items-center justify-center shrink-0">
+            <PenLine class="w-5 h-5" />
+          </span>
+          <div>
+            <h3 id="correction-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ស្នើកែតម្រូវទិន្នន័យផ្លូវការ' : 'Request a record correction' }}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'សំណើនឹងត្រូវផ្ញើទៅការិយាល័យសិក្សាដើម្បីត្រួតពិនិត្យ' : 'Your request goes to the registrar for review' }}</p>
+          </div>
         </div>
 
-        <form @submit.prevent="submitCorrectionRequest" class="space-y-3.5 text-xs">
+        <form @submit.prevent="submitCorrectionRequest" class="mt-5 space-y-4">
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              {{ currentLang === 'km' ? 'ព័ត៌មានដែលស្នើកែ:' : 'Target Field:' }}
-            </label>
-            <input
-              type="text"
-              readonly
-              :value="correctionField"
-              class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-slate-500 font-mono capitalize"
-            />
+            <span class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'ព័ត៌មានដែលស្នើកែ' : 'Field' }}</span>
+            <div :class="readonlyClass" class="flex items-center gap-2">
+              <Lock class="w-4 h-4 shrink-0 text-slate-400" />
+              {{ fieldLabel(correctionField) }}
+            </div>
           </div>
-
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              {{ currentLang === 'km' ? 'តម្លៃត្រឹមត្រូវថ្មី:' : 'New Correct Value:' }}
-            </label>
+            <label for="cr-new-value" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'តម្លៃត្រឹមត្រូវថ្មី' : 'Correct value' }}</label>
             <input
+              id="cr-new-value"
               v-model="correctionForm.new_value"
               type="text"
               required
-              class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              :class="inputClass"
               :placeholder="currentLang === 'km' ? 'បញ្ចូលតម្លៃត្រឹមត្រូវ...' : 'Enter the corrected value...'"
             />
+            <p v-if="correctionForm.errors.new_value" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ correctionForm.errors.new_value }}</p>
           </div>
-
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              {{ currentLang === 'km' ? 'មូលហេតុនៃការកែតម្រូវ:' : 'Reason for Correction:' }}
-            </label>
+            <label for="cr-reason" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'មូលហេតុនៃការកែតម្រូវ' : 'Reason' }}</label>
             <textarea
+              id="cr-reason"
               v-model="correctionForm.reason"
               rows="3"
               required
-              class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              :class="inputClass"
               :placeholder="currentLang === 'km' ? 'បញ្ជាក់មូលហេតុ (ឧ. ខុសអក្ខរាវិរុទ្ធលើសំបុត្រកំណើត...)' : 'Explain why this needs to be changed...'"
             ></textarea>
+            <p v-if="correctionForm.errors.reason" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ correctionForm.errors.reason }}</p>
           </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              @click="isCorrectionModalOpen = false"
-              class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
-            >
-              {{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}
-            </button>
-            <button
-              type="submit"
-              :disabled="correctionForm.processing"
-              class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-md cursor-pointer disabled:opacity-50"
-            >
-              {{ correctionForm.processing ? (currentLang === 'km' ? 'កំពុងផ្ញើ...' : 'Submitting...') : (currentLang === 'km' ? 'ដាក់ស្នើសំណើ' : 'Submit Request') }}
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" @click="isCorrectionModalOpen = false" :class="modalCancelClass">{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
+            <button type="submit" :disabled="correctionForm.processing" class="h-10 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5f36e0] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60">
+              <Loader2 v-if="correctionForm.processing" class="w-4 h-4 animate-spin" />
+              {{ correctionForm.processing ? (currentLang === 'km' ? 'កំពុងផ្ញើ...' : 'Submitting...') : (currentLang === 'km' ? 'ដាក់ស្នើសំណើ' : 'Submit request') }}
             </button>
           </div>
         </form>
-
       </div>
     </div>
 
-    <!-- MODAL: Logout Others Devices Confirmation -->
-    <div
-      v-if="isLogoutOthersModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-      @click.self="isLogoutOthersModalOpen = false"
-    >
-      <div class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-3xl p-6 shadow-2xl space-y-4">
-        
-        <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">
-            {{ currentLang === 'km' ? 'បញ្ជាក់ការចាកចេញពីឧបករណ៍ផ្សេងទៀត' : 'Confirm Sign Out Other Devices' }}
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {{ currentLang === 'km' ? 'សូមបញ្ចូលពាក្យសម្ងាត់របស់អ្នកដើម្បីបញ្ជាក់ និងចាកចេញពីគ្រប់ឧបករណ៍ទាំងអស់លើកលែងតែឧបករណ៍នេះ' : 'Please enter your password to sign out of all other sessions' }}
-          </p>
-        </div>
-
-        <form @submit.prevent="submitLogoutOthers" class="space-y-3.5 text-xs">
+    <!-- MODAL: sign out other devices -->
+    <div v-if="isLogoutOthersModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isLogoutOthersModalOpen = false">
+      <div role="dialog" aria-modal="true" aria-labelledby="logout-others-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+        <div class="flex items-start gap-3">
+          <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+            <LogOut class="w-5 h-5" />
+          </span>
           <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              {{ currentLang === 'km' ? 'ពាក្យសម្ងាត់:' : 'Current Password:' }}
-            </label>
-            <input
-              v-model="logoutOthersForm.password"
-              type="password"
-              required
-              class="w-full bg-[#f8fafc] dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-2xl p-3 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-            />
+            <h3 id="logout-others-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ចាកចេញពីឧបករណ៍ផ្សេងទៀត' : 'Sign out other devices' }}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'បញ្ចូលពាក្យសម្ងាត់ដើម្បីបញ្ជាក់ — ឧបករណ៍នេះនឹងនៅតែចូល' : 'Enter your password to confirm — this device stays signed in' }}</p>
           </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              @click="isLogoutOthersModalOpen = false"
-              class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
-            >
-              {{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}
-            </button>
-            <button
-              type="submit"
-              :disabled="logoutOthersForm.processing"
-              class="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-md cursor-pointer disabled:opacity-50"
-            >
-              {{ logoutOthersForm.processing ? (currentLang === 'km' ? 'កំពុងចាកចេញ...' : 'Signing out...') : (currentLang === 'km' ? 'ចាកចេញពីឧបករណ៍ផ្សេង' : 'Sign Out Others') }}
+        </div>
+        <form @submit.prevent="submitLogoutOthers" class="mt-5 space-y-4">
+          <div>
+            <label for="lo-password" class="block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ currentLang === 'km' ? 'ពាក្យសម្ងាត់' : 'Current password' }}</label>
+            <input id="lo-password" v-model="logoutOthersForm.password" type="password" required autocomplete="current-password" :class="inputClass" />
+            <p v-if="logoutOthersForm.errors.password" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ logoutOthersForm.errors.password }}</p>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" @click="isLogoutOthersModalOpen = false" :class="modalCancelClass">{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
+            <button type="submit" :disabled="logoutOthersForm.processing" :class="modalDangerClass">
+              <Loader2 v-if="logoutOthersForm.processing" class="w-4 h-4 animate-spin" />
+              {{ logoutOthersForm.processing ? (currentLang === 'km' ? 'កំពុងចាកចេញ...' : 'Signing out...') : (currentLang === 'km' ? 'ចាកចេញពីឧបករណ៍ផ្សេង' : 'Sign out others') }}
             </button>
           </div>
         </form>
-
       </div>
     </div>
 
@@ -1803,6 +1583,17 @@ const getLogTypeBadge = (type: string) => {
 
   </StudentLayout>
 </template>
+
+<style>
+/* Unscoped on purpose: scoped :global(.dark) drops the rest of the selector.
+   Form fields match the cards (app.css forces a slate background on every dark select). */
+.dark .student-profile select {
+  background-color: #131314 !important;
+}
+.dark .student-profile input[type="date"] {
+  color-scheme: dark;
+}
+</style>
 
 <style scoped>
 /* 3D Flip Card Scene & Transforms */
