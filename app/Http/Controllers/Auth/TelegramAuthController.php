@@ -641,24 +641,23 @@ class TelegramAuthController extends Controller
 
     private function getSupportContent(): array
     {
-        $text = "💬 <b>ផ្នែកជំនួយបច្ចេកទេស SPI AI-ELMS</b>\n" .
-                "🏛️ <b>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</b>\n" .
-                "━━━━━━━━━━━━━━━━━━━━━\n\n" .
-                "ប្រសិនបើអ្នកជួបប្រទះបញ្ហាក្នុងការ Login ឬត្រូវការជំនួយបច្ចេកទេស សូមទាក់ទងមកកាន់យើងខ្ញុំ៖\n\n" .
-                "📧 <b>Email ផ្លូវការ៖</b> <code>info@spilms.tech</code>\n" .
-                "🌐 <b>គេហទំព័រ៖</b> https://spilms.tech\n" .
-                "⏰ <b>ម៉ោងបម្រើការ៖</b> ច័ន្ទ - សៅរ៍ (៨:០០ ព្រឹក - ៥:០០ ល្ងាច)\n\n" .
-                "ក្រុមការងារបច្ចេកទេសរបស់យើងខ្ញុំរីករាយនឹងជួយដោះស្រាយជូនអ្នកជានិច្ច! ✨";
+        $text = TelegramService::card(
+            '💬 ជំនួយបច្ចេកទេស',
+            [
+                TelegramService::line('📧', 'Email', '<code>info@spilms.tech</code>'),
+                TelegramService::line('🌐', 'គេហទំព័រ', 'spilms.tech'),
+                TelegramService::line('⏰', 'ម៉ោងបម្រើការ', 'ច័ន្ទ - សៅរ៍ · ៨:០០ ព្រឹក - ៥:០០ ល្ងាច'),
+            ],
+            'ជួបបញ្ហា Login ឬត្រូវការជំនួយ? សូមទាក់ទងមកយើងខ្ញុំ៖',
+            '✨ <i>ក្រុមការងាររបស់យើងរីករាយជួយអ្នកជានិច្ច!</i>',
+            '🏛 វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)'
+        );
 
         $keyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '✉️ ផ្ញើ Email (info@spilms.tech)', 'url' => 'https://mail.google.com/mail/?view=cm&fs=1&to=info@spilms.tech']
-                ],
-                [
-                    ['text' => '🌐 ចូលទៅកាន់គេហទំព័រ spilms.tech', 'url' => 'https://spilms.tech']
-                ]
-            ]
+            'inline_keyboard' => [[
+                TelegramService::button('✉️ ផ្ញើ Email', ['url' => 'https://mail.google.com/mail/?view=cm&fs=1&to=info@spilms.tech'], 'primary'),
+                TelegramService::button('🌐 spilms.tech', ['url' => TelegramService::SITE], 'success'),
+            ]],
         ];
 
         return [$text, $keyboard];
@@ -894,26 +893,14 @@ class TelegramAuthController extends Controller
                     'telegram_chat_id' => null,
                 ]);
 
-            $unlinkText = "🔓 <b>គណនីរបស់អ្នកត្រូវបានផ្តាច់ចេញពី Telegram នេះជោគជ័យ!</b>\n\n" .
-                          "👉 ដើម្បីភ្ជាប់គណនីថ្មី សូមចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ឬ វាយ<b>លេខទូរស័ព្ទ</b>/<b>Email</b> របស់អ្នកផ្ញើមកកាន់ទីនេះ។";
+            $unlinkText = TelegramService::card(
+                '🔓 បានផ្តាច់គណនីរួចរាល់',
+                ['✅ Telegram នេះលែងភ្ជាប់ជាមួយគណនី SPI E-LMS ហើយ'],
+                null,
+                '👉 ដើម្បីភ្ជាប់ម្តងទៀត សូមចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម'
+            );
+            $this->sendBotReply($botToken, $chatId, $unlinkText, $this->mainKeyboard());
 
-            $replyMarkup = [
-                'keyboard' => [
-                    [
-                        ['text' => '📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', 'request_contact' => true],
-                        ['text' => '🚀 បើក E-LMS (Mini App)', 'web_app' => ['url' => 'https://spilms.tech']]
-                    ],
-                ],
-                'resize_keyboard' => true,
-                'is_persistent' => true
-            ];
-
-            Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => $unlinkText,
-                'parse_mode' => 'HTML',
-                'reply_markup' => json_encode($replyMarkup)
-            ]);
             return response()->json(['ok' => true]);
         }
 
@@ -930,36 +917,18 @@ class TelegramAuthController extends Controller
 
         if (str_starts_with($text, '/support') || str_starts_with($text, '/help') || str_contains($text, 'ជំនួយ') || $text === 'support' || $text === 'help') {
             [$supportText, $supportKeyboard] = $this->getSupportContent();
-            Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => $supportText,
-                'parse_mode' => 'HTML',
-                'reply_markup' => json_encode($supportKeyboard)
-            ]);
+            $this->sendBotReply($botToken, $chatId, $supportText, $supportKeyboard);
+
             return response()->json(['ok' => true]);
         }
 
         if (str_starts_with($text, '/dashboard')) {
-            $dashboardText = "📊 <b>ចូលទៅកាន់ប្រព័ន្ធគ្រប់គ្រងការសិក្សា Dashboard</b>\n\n" .
-                             "សូមចុចប៊ូតុងខាងក្រោមដើម្បីចូលទៅកាន់ Dashboard របស់អ្នក៖";
+            $dashboardText = TelegramService::card('📊 Dashboard', [], 'ចុចប៊ូតុងខាងក្រោម ដើម្បីបើក Dashboard របស់អ្នក');
+            $this->sendBotReply($botToken, $chatId, $dashboardText, ['inline_keyboard' => [[
+                TelegramService::button('📊 បើក Dashboard', ['web_app' => ['url' => TelegramService::SITE . TelegramService::dashboardPath($linkedUser?->role)]], 'primary'),
+                TelegramService::button('🔑 Login', ['url' => TelegramService::SITE . '/login'], 'success'),
+            ]]]);
 
-            $inlineKeyboard = [
-                'inline_keyboard' => [
-                    [
-                        ['text' => '🎓 បើក Student Dashboard', 'web_app' => ['url' => 'https://spilms.tech/student/dashboard']]
-                    ],
-                    [
-                        ['text' => '🚀 ចូលទៅ Login Page', 'url' => 'https://spilms.tech/login']
-                    ]
-                ]
-            ];
-
-            Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => $dashboardText,
-                'parse_mode' => 'HTML',
-                'reply_markup' => json_encode($inlineKeyboard)
-            ]);
             return response()->json(['ok' => true]);
         }
 
@@ -967,63 +936,111 @@ class TelegramAuthController extends Controller
         return $this->handleStartOrLinkCommand($chatId, $rawText, false, $senderName, $telegramUsername, $linkedUser, $telegramService, $botToken);
     }
 
-    private function handleCoursesCommand(int|string $chatId, ?User $linkedUser, string $botToken)
+    /**
+     * Send a bot reply. If Telegram cannot parse the HTML (a stray "<" or "&"), send it again as
+     * plain text, so the user always gets an answer.
+     */
+    private function sendBotReply(string $botToken, int|string $chatId, string $html, ?array $replyMarkup = null): void
     {
-        if ($linkedUser) {
-            if ($linkedUser->role === 'teacher') {
-                $courses = Course::where('teacher_id', $linkedUser->id)->latest()->take(5)->get();
-                if ($courses->isNotEmpty()) {
-                    $responseText = "📚 <b>មុខវិជ្ជាដែលលោកគ្រូ/អ្នកគ្រូបង្រៀន (My Teaching Courses)</b>\n" .
-                                   "━━━━━━━━━━━━━━━━━━━━━\n\n";
-                    foreach ($courses as $idx => $c) {
-                        $num = $idx + 1;
-                        $responseText .= "{$num}. 📖 <b>{$c->title}</b>\n" .
-                                         "   • កម្រិត៖ <code>" . ($c->level ?? 'General') . "</code>\n" .
-                                         "   • ស្ថានភាព៖ <b>" . strtoupper($c->status ?? 'ACTIVE') . "</b>\n\n";
-                    }
-                } else {
-                    $responseText = "📚 <b>មុខវិជ្ជាបង្រៀន៖</b> លោកគ្រូ/អ្នកគ្រូមិនទាន់មានមុខវិជ្ជាបង្រៀននៅក្នុងប្រព័ន្ធនៅឡើយទេ។";
-                }
-            } else {
-                $enrollments = Enrollment::where('student_id', $linkedUser->id)
-                    ->with('course')
-                    ->latest()
-                    ->take(5)
-                    ->get();
-                if ($enrollments->isNotEmpty()) {
-                    $responseText = "📚 <b>វគ្គសិក្សារបស់អ្នក (Enrolled Courses)</b>\n" .
-                                   "━━━━━━━━━━━━━━━━━━━━━\n\n";
-                    foreach ($enrollments as $idx => $e) {
-                        $c = $e->course;
-                        $num = $idx + 1;
-                        $courseTitle = $c ? $c->title : 'General Subject';
-                        $status = $e->status ?? 'active';
-                        $responseText .= "{$num}. 📖 <b>{$courseTitle}</b>\n" .
-                                         "   • ស្ថានភាព៖ <b>" . strtoupper($status) . "</b>\n\n";
-                    }
-                } else {
-                    $responseText = "📚 <b>វគ្គសិក្សារបស់អ្នក៖</b> អ្នកមិនទាន់បានចុះឈ្មោះចូលរៀនមុខវិជ្ជាណាមួយនៅឡើយទេ។";
-                }
-            }
-        } else {
-            $responseText = "⚠️ <b>គណនីរបស់អ្នកមិនទាន់បានភ្ជាប់ជាមួយ Telegram ឡើយ</b>\n\n" .
-                            "👉 សូមវាយ<b>លេខទូរស័ព្ទ</b> ឬ <b>Email</b> របស់អ្នកផ្ញើមកកាន់ Bot នេះដើម្បីភ្ជាប់គណនី។";
+        $url = "https://api.telegram.org/bot{$botToken}/sendMessage";
+        $payload = ['chat_id' => $chatId, 'text' => $html, 'parse_mode' => 'HTML', 'disable_web_page_preview' => true];
+        if ($replyMarkup) {
+            $payload['reply_markup'] = $replyMarkup;
         }
 
-        $inlineKeyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '🚀 បើក E-LMS រៀនឥឡូវនេះ', 'web_app' => ['url' => 'https://spilms.tech/student/dashboard']]
-                ]
-            ]
-        ];
+        try {
+            $response = Http::withoutVerifying()->timeout(10)->post($url, $payload);
+            if ($response->successful()) {
+                return;
+            }
+            if (str_contains($response->body(), "can't parse entities")) {
+                unset($payload['parse_mode']);
+                $payload['text'] = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                Http::withoutVerifying()->timeout(10)->post($url, $payload);
+                return;
+            }
+            Log::warning('Telegram bot reply failed: HTTP ' . $response->status() . ' ' . substr($response->body(), 0, 200));
+        } catch (\Throwable $e) {
+            Log::warning('Telegram bot reply failed: ' . $e->getMessage());
+        }
+    }
 
-        Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-            'chat_id' => $chatId,
-            'text' => $responseText,
-            'parse_mode' => 'HTML',
-            'reply_markup' => json_encode($inlineKeyboard)
-        ]);
+    /** The persistent bottom keyboard: get OTP, share phone, open the WebApp, my account. */
+    private function mainKeyboard(): array
+    {
+        return [
+            'keyboard' => [
+                [
+                    TelegramService::button('🔑 ទទួលលេខកូដ OTP', [], 'primary'),
+                    TelegramService::button('📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', ['request_contact' => true], 'success'),
+                ],
+                [
+                    TelegramService::button('🚀 បើក E-LMS (WebApp)', ['web_app' => ['url' => TelegramService::SITE]], 'primary'),
+                    ['text' => '👤 គណនីខ្ញុំ'],
+                ],
+            ],
+            'resize_keyboard' => true,
+            'is_persistent' => true,
+        ];
+    }
+
+    /** Profile page for a role (there is no plain /profile page). */
+    private function profilePath(?string $role): string
+    {
+        return match ($role) {
+            'teacher' => '/teacher/profile',
+            'admin' => '/admin/dashboard',
+            default => '/student/profile',
+        };
+    }
+
+    /** Reply for a chat that is not linked to any account yet. */
+    private function sendNotLinked(string $botToken, int|string $chatId): \Illuminate\Http\JsonResponse
+    {
+        $text = TelegramService::card(
+            '🔗 មិនទាន់ភ្ជាប់គណនី',
+            [TelegramService::line('🆔', 'Chat ID', '<code>' . TelegramService::e($chatId) . '</code>') . ' · <i>ចុចដើម្បី Copy</i>'],
+            'Telegram នេះមិនទាន់ភ្ជាប់ជាមួយគណនី <b>SPI E-LMS</b> នៅឡើយទេ',
+            "👉 ចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ដើម្បីភ្ជាប់គណនីភ្លាមៗ\n💡 ឬបញ្ចូល Chat ID ខាងលើ នៅទំព័រ Login លើ spilms.tech ដើម្បីទទួលលេខកូដ OTP"
+        );
+        $this->sendBotReply($botToken, $chatId, $text, $this->mainKeyboard());
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function handleCoursesCommand(int|string $chatId, ?User $linkedUser, string $botToken)
+    {
+        if (!$linkedUser) {
+            return $this->sendNotLinked($botToken, $chatId);
+        }
+
+        $dashboard = TelegramService::button('📊 Dashboard', ['web_app' => ['url' => TelegramService::SITE . TelegramService::dashboardPath($linkedUser->role)]], 'primary');
+
+        if ($linkedUser->role === 'teacher') {
+            $courses = Course::where('teacher_id', $linkedUser->id)->latest()->take(5)->get();
+            $lines = $courses->map(fn ($c) => '📖 <b>' . TelegramService::e($c->title) . '</b> · <code>' . TelegramService::e($c->level ?? 'General') . '</code> · <i>' . TelegramService::e(strtoupper($c->status ?? 'active')) . '</i>')->all();
+            $text = TelegramService::card(
+                '📚 មុខវិជ្ជាដែលខ្ញុំបង្រៀន',
+                $lines ?: ['ℹ️ មិនទាន់មានមុខវិជ្ជាបង្រៀននៅក្នុងប្រព័ន្ធនៅឡើយទេ'],
+                null,
+                $lines ? '💡 <i>ចុច Dashboard ដើម្បីគ្រប់គ្រងមុខវិជ្ជា</i>' : null
+            );
+            $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[$dashboard]]]);
+
+            return response()->json(['ok' => true]);
+        }
+
+        $enrollments = Enrollment::where('student_id', $linkedUser->id)->with('course')->latest()->take(5)->get();
+        $lines = $enrollments->map(fn ($e) => '📖 <b>' . TelegramService::e($e->course ? $e->course->title : 'General Subject') . '</b> · <i>' . TelegramService::e(strtoupper($e->status ?? 'active')) . '</i>')->all();
+
+        if ($lines) {
+            $text = TelegramService::card('📚 វគ្គសិក្សារបស់ខ្ញុំ', $lines, null, '💡 <i>ចុចប៊ូតុងខាងក្រោម ដើម្បីបន្តការសិក្សា</i>');
+            $buttons = [TelegramService::button('🎓 ចូលរៀនឥឡូវ', ['web_app' => ['url' => TelegramService::SITE . '/student/my-courses']], 'success'), $dashboard];
+        } else {
+            $text = TelegramService::card('📚 វគ្គសិក្សារបស់ខ្ញុំ', ['ℹ️ អ្នកមិនទាន់បានចុះឈ្មោះចូលរៀនមុខវិជ្ជាណាមួយនៅឡើយទេ'], null, '👉 ស្វែងរកវគ្គសិក្សាថ្មីនៅលើ <b>SPI E-LMS</b>');
+            $buttons = [TelegramService::button('🔎 ស្វែងរកវគ្គសិក្សា', ['web_app' => ['url' => TelegramService::SITE . '/student/browse']], 'success'), $dashboard];
+        }
+        $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [$buttons]]);
 
         return response()->json(['ok' => true]);
     }
@@ -1036,36 +1053,23 @@ class TelegramAuthController extends Controller
             ->take(5)
             ->get();
 
-        if ($upcomingDeadlines->isNotEmpty()) {
-            $responseText = "⏰ <b>កាលបរិច្ឆេទកិច្ចការ & ការប្រឡង (Upcoming Deadlines)</b>\n" .
-                             "━━━━━━━━━━━━━━━━━━━━━\n\n";
-            foreach ($upcomingDeadlines as $idx => $d) {
-                $num = $idx + 1;
-                $courseTitle = $d->course ? $d->course->title : 'General Course';
-                $dueStr = $d->due_at ? $d->due_at->format('d-M-Y h:i A') : 'N/A';
-                $responseText .= "{$num}. 📝 <b>{$d->title}</b>\n" .
-                                  "   • មុខវិជ្ជា៖ <i>{$courseTitle}</i>\n" .
-                                  "   • ផុតកំណត់៖ <code>{$dueStr}</code>\n\n";
+        $lines = [];
+        foreach ($upcomingDeadlines as $d) {
+            if ($lines) {
+                $lines[] = '';
             }
-            $responseText .= "⚠️ <i>សូមរួសរាន់បញ្ចប់កិច្ចការឱ្យបានទាន់ពេលវេលា!</i>";
-        } else {
-            $responseText = "✅ <b>អបអរសាទរ!</b>\n\nបច្ចុប្បន្នគ្មានកិច្ចការ ឬការប្រឡងដែលជិតផុតកំណត់បន្ទាន់ឡើយ។ ✨";
+            $lines[] = '📝 <b>' . TelegramService::e($d->title) . '</b>';
+            $lines[] = '📚 <i>' . TelegramService::e($d->course ? $d->course->title : 'General Course') . '</i> · ⏳ <b>' . TelegramService::e($d->due_at ? $d->due_at->format('d-M-Y h:i A') : 'N/A') . '</b>';
         }
 
-        $inlineKeyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '📋 មើលបញ្ជីកិច្ចការពេញលេញ', 'web_app' => ['url' => 'https://spilms.tech/student/dashboard']]
-                ]
-            ]
-        ];
+        $text = $lines
+            ? TelegramService::card('⏰ កិច្ចការ និងការប្រឡងខាងមុខ', $lines, null, '⚡ <i>សូមបញ្ចប់ និងដាក់ស្នើឲ្យបានទាន់ពេលវេលា!</i>')
+            : TelegramService::card('⏰ កិច្ចការ និងការប្រឡងខាងមុខ', ['✅ គ្មានកិច្ចការ ឬការប្រឡងដែលជិតផុតកំណត់ទេ'], null, '✨ <i>អបអរសាទរ! សូមបន្តការសិក្សាឲ្យល្អ</i>');
 
-        Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-            'chat_id' => $chatId,
-            'text' => $responseText,
-            'parse_mode' => 'HTML',
-            'reply_markup' => json_encode($inlineKeyboard)
-        ]);
+        $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
+            TelegramService::button('🗓 មើលប្រតិទិន', ['web_app' => ['url' => TelegramService::SITE . '/student/calendar']], 'primary'),
+            TelegramService::button('📝 ធ្វើកិច្ចការ', ['web_app' => ['url' => TelegramService::SITE . '/student/quizzes/assignments']], 'success'),
+        ]]]);
 
         return response()->json(['ok' => true]);
     }
@@ -1073,86 +1077,70 @@ class TelegramAuthController extends Controller
     private function handleAnnouncementsCommand(int|string $chatId, string $botToken)
     {
         $announcements = Announcement::latest()->take(3)->get();
-        if ($announcements->isNotEmpty()) {
-            $responseText = "📢 <b>សេចក្តីជូនដំណឹងចុងក្រោយ — SPI E-LMS</b>\n" .
-                           "━━━━━━━━━━━━━━━━━━━━━\n\n";
-            foreach ($announcements as $idx => $a) {
-                $num = $idx + 1;
-                $title = $a->title_kh ?: $a->title_en;
-                $body = strip_tags($a->body_kh ?: $a->body_en);
-                $snippet = mb_strlen($body) > 120 ? mb_substr($body, 0, 120) . '...' : $body;
-                $date = $a->created_at ? $a->created_at->format('d-M-Y') : 'Recent';
-                $responseText .= "📌 <b>{$num}. {$title}</b>\n" .
-                                "{$snippet}\n" .
-                                "⏰ <i>{$date}</i>\n\n";
+
+        $lines = [];
+        foreach ($announcements as $a) {
+            if ($lines) {
+                $lines[] = '';
             }
-        } else {
-            $responseText = "📢 <b>សេចក្តីជូនដំណឹង៖</b> មិនទាន់មានសេចក្តីជូនដំណឹងថ្មីនៅឡើយទេ។";
+            $body = trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($a->body_kh ?: $a->body_en))));
+            $lines[] = '📌 <b>' . TelegramService::e($a->title_kh ?: $a->title_en) . '</b>';
+            if ($body !== '') {
+                $lines[] = TelegramService::e(mb_strlen($body) > 120 ? mb_substr($body, 0, 120) . '…' : $body);
+            }
+            $lines[] = '🗓 <i>' . ($a->created_at ? $a->created_at->format('d-M-Y') : 'Recent') . '</i>';
         }
 
-        $inlineKeyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '🌐 អានដំណឹងលើ E-LMS', 'url' => 'https://spilms.tech']
-                ]
-            ]
-        ];
+        $text = TelegramService::card('📢 សេចក្តីជូនដំណឹងចុងក្រោយ', $lines ?: ['ℹ️ មិនទាន់មានសេចក្តីជូនដំណឹងថ្មីនៅឡើយទេ']);
 
-        Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-            'chat_id' => $chatId,
-            'text' => $responseText,
-            'parse_mode' => 'HTML',
-            'reply_markup' => json_encode($inlineKeyboard)
-        ]);
+        $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
+            TelegramService::button('📖 អានទាំងអស់', ['web_app' => ['url' => TelegramService::SITE . '/student/notifications/announcements']], 'primary'),
+            TelegramService::button('🚀 បើក SPI E-LMS', ['url' => TelegramService::SITE], 'success'),
+        ]]]);
 
         return response()->json(['ok' => true]);
     }
 
     private function handleProfileCommand(int|string $chatId, ?User $linkedUser, string $botToken)
     {
-        if ($linkedUser) {
-            $majorName = $linkedUser->major ? $linkedUser->major->name : 'General Studies';
-            $deptName = $linkedUser->major && $linkedUser->major->department ? $linkedUser->major->department->name : 'Faculty Department';
-            $roleName = $linkedUser->role === 'teacher' ? '👨‍🏫 សាស្ត្រាចារ្យ (Teacher)' : ($linkedUser->role === 'admin' ? '🛡️ Administrator' : '🎓 និស្សិត (Student)');
-            $statusEmoji = $linkedUser->status === 'active' ? '🟢 សកម្ម (Active)' : '🟡 ' . ucfirst($linkedUser->status ?? 'Active');
-
-            $responseText = "🏛️ <b>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</b>\n" .
-                            "🪪 <b>កាតព័ត៌មានគណនីឌីជីថល (Digital Academic ID)</b>\n" .
-                            "━━━━━━━━━━━━━━━━━━━━━\n\n" .
-                            "🆔 <b>Telegram Chat ID៖</b> <code>{$chatId}</code>\n" .
-                            "👤 <b>ឈ្មោះ (EN)៖</b> {$linkedUser->name}\n";
-            if (!empty($linkedUser->name_kh)) {
-                $responseText .= "🇰🇭 <b>ឈ្មោះ (KH)៖</b> {$linkedUser->name_kh}\n";
-            }
-            $responseText .= "🆔 <b>អត្តលេខ៖</b> <code>" . ($linkedUser->student_code ?? 'ID-' . $linkedUser->id) . "</code>\n" .
-                             "📧 <b>Email៖</b> {$linkedUser->email}\n" .
-                             "📱 <b>Phone៖</b> " . ($linkedUser->phone ?? 'N/A') . "\n" .
-                             "📚 <b>ជំនាញ៖</b> {$majorName}\n" .
-                             "🏢 <b>ដេប៉ាតឺម៉ង់៖</b> {$deptName}\n" .
-                             "🔰 <b>តួនាទី៖</b> {$roleName}\n" .
-                             "⚡ <b>ស្ថានភាព៖</b> {$statusEmoji}\n\n" .
-                             "🌐 <i>ចុចប៊ូតុងខាងក្រោមដើម្បីចូលមើល Profile ពេញលេញ៖</i>";
-        } else {
-            $responseText = "🆔 <b>Telegram Chat ID របស់អ្នកគឺ៖</b> <code>{$chatId}</code>\n" .
-                            "<i>(👉 ចុចលើលេខ Chat ID ខាងលើដើម្បីចម្លង/Copy)</i>\n\n" .
-                            "👉 យក Chat ID នេះទៅបញ្ចូលក្នុងទំព័រ Login លើ <a href='https://spilms.tech'>spilms.tech</a> ដើម្បីទទួលលេខកូដ OTP ភ្លាមៗ!\n\n" .
-                            "💡 ឬលោកអ្នកអាចផ្ញើ<b>លេខទូរស័ព្ទ</b> ឬ <b>Email</b> របស់អ្នកមកទីនេះ ដើម្បីភ្ជាប់គណនី។";
+        if (!$linkedUser) {
+            return $this->sendNotLinked($botToken, $chatId);
         }
 
-        $inlineKeyboard = [
-            'inline_keyboard' => [
-                [
-                    ['text' => '👤 បើកទំព័រ Profile', 'web_app' => ['url' => 'https://spilms.tech/profile']]
-                ]
-            ]
-        ];
+        $e = fn ($value) => TelegramService::e($value);
+        $roleName = match ($linkedUser->role) {
+            'teacher' => '👨‍🏫 សាស្ត្រាចារ្យ (Teacher)',
+            'admin' => '🛡 Administrator',
+            default => '🎓 និស្សិត (Student)',
+        };
 
-        Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-            'chat_id' => $chatId,
-            'text' => $responseText,
-            'parse_mode' => 'HTML',
-            'reply_markup' => json_encode($inlineKeyboard)
-        ]);
+        $lines = [TelegramService::line('👤', 'ឈ្មោះ', $e($linkedUser->name ?: 'N/A'))];
+        if (!empty($linkedUser->name_kh)) {
+            $lines[] = TelegramService::line('🇰🇭', 'ឈ្មោះខ្មែរ', $e($linkedUser->name_kh));
+        }
+        $lines[] = TelegramService::line('🆔', 'អត្តលេខ', '<code>' . $e($linkedUser->student_code ?? 'ID-' . $linkedUser->id) . '</code>');
+        if (!empty($linkedUser->email)) {
+            $lines[] = TelegramService::line('📧', 'Email', $e($linkedUser->email));
+        }
+        if (!empty($linkedUser->phone)) {
+            $lines[] = TelegramService::line('📱', 'ទូរស័ព្ទ', '<code>' . $e($linkedUser->phone) . '</code>');
+        }
+        if ($linkedUser->major) {
+            $lines[] = TelegramService::line('📚', 'ជំនាញ', $e($linkedUser->major->name));
+            if ($linkedUser->major->department) {
+                $lines[] = TelegramService::line('🏢', 'ដេប៉ាតឺម៉ង់', $e($linkedUser->major->department->name));
+            }
+        }
+        $lines[] = TelegramService::line('🔰', 'តួនាទី', $e($roleName));
+        $lines[] = TelegramService::line('⚡', 'ស្ថានភាព', $linkedUser->status === 'active' || empty($linkedUser->status) ? '🟢 សកម្ម (Active)' : '🟡 ' . $e(ucfirst($linkedUser->status)));
+        $lines[] = TelegramService::line('💬', 'Chat ID', '<code>' . $e($chatId) . '</code>');
+
+        $text = TelegramService::card('🪪 កាតគណនីឌីជីថល', $lines, null, null, '🏛 វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)');
+
+        $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
+            TelegramService::button('👤 បើក Profile', ['web_app' => ['url' => TelegramService::SITE . $this->profilePath($linkedUser->role)]], 'primary'),
+            TelegramService::button('📊 Dashboard', ['web_app' => ['url' => TelegramService::SITE . TelegramService::dashboardPath($linkedUser->role)]], 'success'),
+        ]]]);
 
         return response()->json(['ok' => true]);
     }
@@ -1452,31 +1440,13 @@ class TelegramAuthController extends Controller
                 ],
             ];
         } else {
-            $replyMarkup = [
-                'keyboard' => [
-                    [
-                        TelegramService::button('🔑 ទទួលលេខកូដ OTP', [], 'primary'),
-                        TelegramService::button('📱 ចែករំលែកលេខទូរស័ព្ទ (Share Phone)', ['request_contact' => true], 'success'),
-                    ],
-                    [
-                        TelegramService::button('🚀 បើក E-LMS (WebApp)', ['web_app' => ['url' => TelegramService::SITE]], 'primary'),
-                        ['text' => '👤 គណនីខ្ញុំ'],
-                    ]
-                ],
-                'resize_keyboard' => true,
-                'is_persistent' => true
-            ];
+            $replyMarkup = $this->mainKeyboard();
             try {
                 Setting::set($keyboardFlag, '1');
             } catch (\Throwable $e) {}
         }
 
-        Http::withoutVerifying()->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-            'chat_id' => $chatId,
-            'text' => $welcomeText,
-            'parse_mode' => 'HTML',
-            'reply_markup' => json_encode($replyMarkup)
-        ]);
+        $this->sendBotReply($botToken, $chatId, $welcomeText, $replyMarkup);
 
         return response()->json(['ok' => true]);
     }
