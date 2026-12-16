@@ -823,7 +823,7 @@ const kpiCards = computed(() => {
     { key: 'completed', label: base.completed.title, value: base.completed.value, badge: `${statShare.value.completed}%`, trend: false,
       sub: km ? 'នៃវគ្គដែលបានចុះឈ្មោះ' : 'of enrolled courses', href: base.completed.href },
     { key: 'study_time', label: base.study_time.title, value: base.study_time.value, badge: shortTrend(props.studyTimeBreakdown?.trend), trend: true,
-      sub: daily ? (km ? `មធ្យម ${daily}` : `Avg ${daily}`) : (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded'), href: base.study_time.href },
+      sub: daily ? (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`) : (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded'), href: base.study_time.href },
     { key: 'quiz', label: km ? 'ពិន្ទុមធ្យម Quiz' : 'Avg Quiz Score', value: qp?.averageScore || '—', badge: shortTrend(qp?.trend), trend: true,
       sub: attempts > 0
         ? (km ? `ខ្ពស់បំផុត ${qp?.highestScore || '—'} · ${attempts} ដង` : `Best ${qp?.highestScore || '—'} · ${attempts} attempts`)

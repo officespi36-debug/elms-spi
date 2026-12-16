@@ -1299,17 +1299,20 @@ class DashboardController extends Controller
         // 1. Next Recommended Lesson
         if (!isset($seen['next_lesson']) && !isset($seen['next_module']) && !isset($seen['resume'])) {
             if (!empty($continueCourse) && !empty($continueCourse['title'])) {
-                $lessonTitle = $continueCourse['lastLesson_kh'] ?? $continueCourse['lastLesson'] ?? 'មេរៀនបន្ទាប់';
-                $courseTitle = $continueCourse['title_kh'] ?? $continueCourse['title'] ?? 'វគ្គសិក្សា';
+                // English text uses the English titles, Khmer text the Khmer ones (each falls back to the other).
+                $lessonTitleEn = ($continueCourse['lastLesson'] ?? null) ?: (($continueCourse['lastLesson_kh'] ?? null) ?: 'Next lesson');
+                $lessonTitleKm = ($continueCourse['lastLesson_kh'] ?? null) ?: (($continueCourse['lastLesson'] ?? null) ?: 'មេរៀនបន្ទាប់');
+                $courseTitleEn = ($continueCourse['title'] ?? null) ?: (($continueCourse['title_kh'] ?? null) ?: 'your course');
+                $courseTitleKm = ($continueCourse['title_kh'] ?? null) ?: (($continueCourse['title'] ?? null) ?: 'វគ្គសិក្សា');
                 $items[] = [
                     'id'             => 'rec-next-lesson',
                     'type'           => 'next_lesson',
-                    'title'          => "Next Lesson: {$lessonTitle}",
-                    'title_km'       => "មេរៀនណែនាំបន្ទាប់៖ {$lessonTitle}",
+                    'title'          => "Next Lesson: {$lessonTitleEn}",
+                    'title_km'       => "មេរៀនណែនាំបន្ទាប់៖ {$lessonTitleKm}",
                     'badge'          => 'Next Lesson',
                     'badge_km'       => 'មេរៀនបន្ទាប់',
-                    'desc'           => "Based on your active progress in {$courseTitle}, continue with this lesson.",
-                    'desc_km'        => "ផ្អែកលើវឌ្ឍនភាពសិក្សារបស់អ្នកក្នុង «{$courseTitle}» សូមបន្តមេរៀននេះដើម្បីសម្រេចគោលដៅ។",
+                    'desc'           => "Based on your active progress in {$courseTitleEn}, continue with this lesson.",
+                    'desc_km'        => "ផ្អែកលើវឌ្ឍនភាពសិក្សារបស់អ្នកក្នុង «{$courseTitleKm}» សូមបន្តមេរៀននេះដើម្បីសម្រេចគោលដៅ។",
                     'actionLabel'    => 'Resume Lesson',
                     'actionLabel_km' => 'បន្តមេរៀន',
                     'actionHref'     => $continueCourse['href'] ?? '/student/my-courses/current',
@@ -1379,7 +1382,8 @@ class DashboardController extends Controller
 
                 if ($material) {
                     $matTitle = $material->title ?: 'Course Slides & Guide';
-                    $matCourse = $material->course?->title_kh ?: ($material->course?->title ?? 'វគ្គសិក្សា');
+                    $matCourseEn = $material->course?->title ?: ($material->course?->title_kh ?: 'your course');
+                    $matCourseKm = $material->course?->title_kh ?: ($material->course?->title ?: 'វគ្គសិក្សា');
                     $items[] = [
                         'id'             => 'rec-material-' . $material->id,
                         'type'           => 'material',
@@ -1387,8 +1391,8 @@ class DashboardController extends Controller
                         'title_km'       => "ឯកសារជំនួយ៖ {$matTitle}",
                         'badge'          => 'Course Material',
                         'badge_km'       => 'ឯកសារមេរៀន',
-                        'desc'           => "Key study resources and slides available for {$matCourse}.",
-                        'desc_km'        => "ឯកសារស្លាយ និងសៀវភៅជំនួយស្មារតីសម្រាប់ «{$matCourse}»។",
+                        'desc'           => "Key study resources and slides available for {$matCourseEn}.",
+                        'desc_km'        => "ឯកសារស្លាយ និងសៀវភៅជំនួយស្មារតីសម្រាប់ «{$matCourseKm}»។",
                         'actionLabel'    => 'View Material',
                         'actionLabel_km' => 'មើលឯកសារ',
                         'actionHref'     => '/student/content',
