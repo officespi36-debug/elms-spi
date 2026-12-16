@@ -775,6 +775,9 @@ Route::middleware(['auth'])->group(function () {
         // 14. 24/7 AI Academic Tutor Endpoint
         Route::post('/api/ai-tutor/chat', [Student\AiTutorController::class, 'askTutor'])->name('ai.tutor.chat');
 
+        // AI Support agent (top bar): answers from the student's own data, no outside AI call.
+        Route::post('/api/ai-agent/ask', [Student\AiAgentController::class, 'ask'])->middleware('throttle:40,1')->name('ai.agent.ask');
+
         // 15. Student Preferences (sidebar_collapsed, theme, locale)
         Route::patch('/preferences', [Student\PreferenceController::class, 'update'])->name('preferences.update');
 

@@ -9,7 +9,14 @@ import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import AiTutorFloatingWidget from '@/Components/AiTutorFloatingWidget.vue'
 import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
+import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
+import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
+import {
+  Menu, Sun, Moon, Wifi, WifiOff, ClipboardList, RefreshCw, Search, CalendarDays, BookOpen,
+  TrendingUp, LayoutGrid, ChevronDown, Bot, PlayCircle, Compass, ClipboardCheck, Award,
+  MessageSquare, FileText, Sparkles, UserRound, Bell,
+} from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
 const { showLoading, hideLoading } = useLoading()
@@ -281,6 +288,10 @@ const toggleFullscreen = () => {
   }
 }
 
+// Top bar menus: "tools" is the round menu button (AI Support, tutorial), "smart" the Smart Menu pill.
+const isToolsMenuOpen = ref(false)
+const isSmartMenuOpen = ref(false)
+
 const closeAllDropdowns = () => {
   isSearchOpen.value = false
   isNotificationOpen.value = false
@@ -288,14 +299,18 @@ const closeAllDropdowns = () => {
   isQuickActionOpen.value = false
   isLangOpen.value = false
   isStatusOpen.value = false
+  isToolsMenuOpen.value = false
+  isSmartMenuOpen.value = false
 }
 
-const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' | 'lang' | 'status') => {
+const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' | 'lang' | 'status' | 'tools' | 'smart') => {
   const current = target === 'search' ? isSearchOpen.value
     : target === 'notification' ? isNotificationOpen.value
     : target === 'profile' ? isProfileOpen.value
     : target === 'quick' ? isQuickActionOpen.value
     : target === 'lang' ? isLangOpen.value
+    : target === 'tools' ? isToolsMenuOpen.value
+    : target === 'smart' ? isSmartMenuOpen.value
     : isStatusOpen.value
 
   closeAllDropdowns()
@@ -306,7 +321,83 @@ const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' 
   else if (target === 'quick') isQuickActionOpen.value = !current
   else if (target === 'lang') isLangOpen.value = !current
   else if (target === 'status') isStatusOpen.value = !current
+  else if (target === 'tools') isToolsMenuOpen.value = !current
+  else if (target === 'smart') isSmartMenuOpen.value = !current
 }
+
+// --- Navy top bar & sidebar ---
+// Each sidebar module has its own icon colour (the sidebar is navy in both themes).
+const NAV_ICON_TONES: Record<string, string> = {
+  dashboard: 'text-sky-400',
+  myLearning: 'text-emerald-400',
+  assessment: 'text-amber-400',
+  aiLearning: 'text-fuchsia-400',
+  calendar: 'text-orange-400',
+  notifications: 'text-rose-400',
+  communication: 'text-cyan-400',
+  profile: 'text-violet-400',
+  settings: 'text-lime-400',
+}
+const navIconTone = (key?: string) => NAV_ICON_TONES[key || ''] || 'text-slate-300'
+
+// Round icon buttons and pills on the navy top bar.
+// (No display class here: callers add 'flex' or 'hidden sm:flex'.)
+const topbarBtn = 'relative w-9 h-9 shrink-0 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 items-center justify-center transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+const topbarPill = 'h-9 px-3.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+
+// "December 2026" / "ខែធ្នូ ២០២៦" for the calendar pill.
+const topbarMonthLabel = computed(() => {
+  const now = new Date()
+  if (currentLang.value === 'km') {
+    const months = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
+    const kmDigits = String(now.getFullYear()).replace(/\d/g, d => '០១២៣៤៥៦៧៨៩'[Number(d)])
+    return `ខែ${months[now.getMonth()]} ${kmDigits}`
+  }
+  return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+})
+
+const openAiSupport = () => {
+  closeAllDropdowns()
+  window.dispatchEvent(new CustomEvent('open-ai-support'))
+}
+const openTutorial = () => {
+  closeAllDropdowns()
+  window.dispatchEvent(new Event('open-student-tutorial'))
+}
+const openMobileNav = () => {
+  closeAllDropdowns()
+  sidebarOpen.value = true
+}
+// Phones and tablets: the round menu button opens the side menu in one tap
+// (AI Support and the tutorial are at the bottom of that menu).
+const onTopbarMenuClick = () => {
+  if (window.innerWidth < 1024) openMobileNav()
+  else toggleDropdown('tools')
+}
+
+// Reload the current page's data without a full page load.
+const isRefreshingPage = ref(false)
+const refreshPageData = () => {
+  if (isRefreshingPage.value) return
+  isRefreshingPage.value = true
+  router.reload({ onFinish: () => { isRefreshingPage.value = false } })
+}
+
+// Smart Menu: the pages students open most, as a grid of shortcuts.
+const smartMenuLinks = computed(() => {
+  const km = currentLang.value === 'km'
+  return [
+    { href: '/student/browse', icon: Compass, tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300', label: km ? 'ស្វែងរកវគ្គ' : 'Browse' },
+    { href: '/student/my-courses/enrolled', icon: BookOpen, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300', label: km ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' },
+    { href: '/student/content', icon: FileText, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300', label: km ? 'ឯកសារមេរៀន' : 'Materials' },
+    { href: '/student/quizzes/scores', icon: ClipboardCheck, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300', label: km ? 'ពិន្ទុ Quiz' : 'Quiz scores' },
+    { href: '/student/progress/learning-time', icon: TrendingUp, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300', label: km ? 'វឌ្ឍនភាព' : 'Progress' },
+    { href: '/student/calendar', icon: CalendarDays, tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300', label: km ? 'ប្រតិទិន' : 'Calendar' },
+    { href: '/student/certificates/my-certificates', icon: Award, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300', label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates' },
+    { href: '/student/discussions', icon: MessageSquare, tone: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300', label: km ? 'ការពិភាក្សា' : 'Discussions' },
+    { href: '/student/profile', icon: UserRound, tone: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200', label: km ? 'ព័ត៌មានខ្ញុំ' : 'My profile' },
+  ]
+})
 
 const handleKeydown = (e: KeyboardEvent) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1438,14 +1529,14 @@ const onIconError = (e: Event) => {
     <!-- Desktop Sidebar (Fixed Positioning exactly like Admin & Teacher layouts) -->
     <aside
       style="view-transition-name: student-sidebar;"
-      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-72', 'fixed inset-y-0 left-0 z-50 hidden flex-col bg-white/95 dark:bg-[#131314] backdrop-blur-xl border-r border-[#dfe3e7] dark:border-[#28292a] lg:flex transition-all duration-250 ease-in-out shadow-xs dark:shadow-none']"
+      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-72', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[#0f1b3d] border-r border-white/[0.06] lg:flex transition-all duration-250 ease-in-out shadow-xs dark:shadow-none']"
     >
       
       <!-- Sidebar Header & Logo -->
       <div
         :class="[
           isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4',
-          'relative flex h-16 shrink-0 items-center border-b border-[#dfe3e7] dark:border-[#28292a] transition-all duration-300'
+          'relative flex h-16 shrink-0 items-center border-b border-[#dfe3e7] dark:border-white/[0.08] transition-all duration-300'
         ]"
       >
         <!-- Logo & Title Container -->
@@ -1454,7 +1545,7 @@ const onIconError = (e: Event) => {
           @click="toggleSidebarCollapse"
           type="button"
           :title="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand Sidebar'"
-          class="flex items-center justify-center p-1 rounded-xl hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c] transition-all cursor-pointer focus:outline-none"
+          class="flex items-center justify-center p-1 rounded-xl hover:bg-[#f0f4f9] dark:hover:bg-white/[0.07] transition-all cursor-pointer focus:outline-none"
         >
           <img
             :src="logoUrl"
@@ -1474,7 +1565,7 @@ const onIconError = (e: Event) => {
             class="w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] aspect-square rounded-full object-cover shrink-0"
           />
           <div class="transition-opacity duration-200 min-w-0">
-            <h1 class="text-sm font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-[#0b57d0] via-indigo-600 to-purple-600 dark:from-sky-400 dark:via-indigo-300 dark:to-purple-400 tracking-tight whitespace-nowrap">
+            <h1 class="text-sm font-extrabold text-white tracking-tight whitespace-nowrap">
               {{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}
             </h1>
             <p class="text-[10px] text-[#747775] dark:text-slate-300 font-medium tracking-wide uppercase whitespace-nowrap">{{ currentLang === 'km' ? 'ផ្ទាំងសិស្ស' : 'Student Panel' }}</p>
@@ -1487,7 +1578,7 @@ const onIconError = (e: Event) => {
           @click="toggleSidebarCollapse"
           type="button"
           :title="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse Sidebar'"
-          class="p-2 rounded-2xl border border-[#dfe3e7] dark:border-[#34373a] bg-[#f0f4f9] dark:bg-[#1e1f20] text-[#475569] dark:text-slate-300 hover:text-[#1f1f1f] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#282a2c] shrink-0 cursor-pointer transition-colors focus:outline-none shadow-2xs"
+          class="p-2 rounded-2xl border border-[#dfe3e7] dark:border-white/10 bg-[#f0f4f9] dark:bg-[#15244b] text-[#475569] dark:text-slate-300 hover:text-[#1f1f1f] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.07] shrink-0 cursor-pointer transition-colors focus:outline-none shadow-2xs"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
@@ -1545,8 +1636,8 @@ const onIconError = (e: Event) => {
                 :title="currentLang === 'km' ? item.khName : item.name"
                 :class="[
                   isDirectActive(item.href)
-                    ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/40' 
-                    : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-[#F1F5F9] dark:hover:bg-slate-800/70 border border-transparent font-medium',
+                    ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-white/[0.09] dark:text-white dark:border-white/[0.12]' 
+                    : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-300 dark:hover:text-[#F1F5F9] dark:hover:bg-white/[0.06] border border-transparent font-medium',
                   isSidebarCollapsed ? 'justify-center w-11 h-11 p-0 rounded-2xl mx-auto' : 'px-3 w-full justify-between py-2 rounded-xl',
                   'group flex items-center text-xs transition-all duration-200'
                 ]"
@@ -1554,23 +1645,23 @@ const onIconError = (e: Event) => {
                 <div :class="[isSidebarCollapsed ? 'justify-center w-full' : '', 'flex items-center gap-x-2.5 truncate']">
                   <div class="relative flex items-center justify-center shrink-0">
                     <!-- Lucide Dashboard (LayoutDashboard) -->
-                    <svg v-if="item.key === 'dashboard'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isDirectActive(item.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="item.key === 'dashboard'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
                     </svg>
                     <!-- Lucide Notifications (Bell) -->
-                    <svg v-else-if="item.key === 'notifications'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isDirectActive(item.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'notifications'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
                     </svg>
                     <!-- Lucide My Profile (User) -->
-                    <svg v-else-if="item.key === 'profile'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isDirectActive(item.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'profile'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
                     </svg>
                     <!-- Lucide Settings (Settings) -->
-                    <svg v-else-if="item.key === 'settings'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isDirectActive(item.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'settings'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
                     </svg>
                     <!-- Fallback SVG -->
-                    <svg v-else :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', 'shrink-0 text-[#64748b] dark:text-slate-400']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', 'shrink-0 text-slate-300']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="4" />
                     </svg>
 
@@ -1579,8 +1670,7 @@ const onIconError = (e: Event) => {
                       v-if="isSidebarCollapsed && item.key === 'notifications' && unreadNotificationsCount > 0"
                       class="absolute -top-1 -right-1 flex h-2.5 w-2.5 pointer-events-none z-10"
                     >
-                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                      <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 ring-2 ring-white dark:ring-[#131314]"></span>
+                      <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 ring-2 ring-white dark:ring-[#0f1b3d]"></span>
                     </span>
                   </div>
                   <span v-show="!isSidebarCollapsed" class="truncate font-medium">
@@ -1617,8 +1707,8 @@ const onIconError = (e: Event) => {
                 :title="currentLang === 'km' ? item.khName : item.name"
                 :class="[
                   isChildActive(item.children) 
-                    ? 'bg-purple-50 text-[#7045F5] border border-purple-200/80 font-bold dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30' 
-                    : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-[#F1F5F9] dark:hover:bg-slate-800/60 border border-transparent',
+                    ? 'bg-purple-50 text-[#7045F5] border border-purple-200/80 font-bold dark:bg-white/[0.09] dark:text-white dark:border-white/[0.12]' 
+                    : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-300 dark:hover:text-[#F1F5F9] dark:hover:bg-white/[0.06] border border-transparent',
                   isSidebarCollapsed ? 'justify-center w-11 h-11 p-0 rounded-2xl mx-auto' : 'px-3 w-full justify-between py-2 rounded-xl',
                   'group flex items-center text-xs font-medium transition-all duration-200 cursor-pointer focus:outline-none outline-none'
                 ]"
@@ -1626,27 +1716,27 @@ const onIconError = (e: Event) => {
                 <div :class="[isSidebarCollapsed ? 'justify-center w-full' : '', 'flex items-center gap-x-2.5 truncate']">
                   <div class="relative flex items-center justify-center shrink-0">
                     <!-- Lucide My Learning (BookOpen) -->
-                    <svg v-if="item.key === 'myLearning'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isChildActive(item.children) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="item.key === 'myLearning'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
                     </svg>
                     <!-- Lucide Assessment (CheckSquare) -->
-                    <svg v-else-if="item.key === 'assessment'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isChildActive(item.children) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'assessment'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>
                     </svg>
                     <!-- Lucide AI Learning (Sparkles) -->
-                    <svg v-else-if="item.key === 'aiLearning'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isChildActive(item.children) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'aiLearning'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
                     </svg>
                     <!-- Lucide Calendar & Schedule (Calendar) -->
-                    <svg v-else-if="item.key === 'calendar'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isChildActive(item.children) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'calendar'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
                     </svg>
                     <!-- Lucide Communication (MessageSquare) -->
-                    <svg v-else-if="item.key === 'communication'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', isChildActive(item.children) ? 'text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400 group-hover:text-[#1f1f1f] dark:group-hover:text-slate-200', 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="item.key === 'communication'" :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', navIconTone(item.key), 'shrink-0 transition-colors']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
                     <!-- Fallback SVG -->
-                    <svg v-else :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', 'shrink-0 text-[#64748b] dark:text-slate-400']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else :class="[isSidebarCollapsed ? 'h-5 w-5' : 'h-4 w-4', 'shrink-0 text-slate-300']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="4" />
                     </svg>
                   </div>
@@ -1664,7 +1754,7 @@ const onIconError = (e: Event) => {
                   </span>
                   <svg
                     :class="[
-                      expandedModules[item.key!] ? 'rotate-180 text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400',
+                      expandedModules[item.key!] ? 'rotate-180 text-[#7045F5] dark:text-white' : 'text-[#64748b] dark:text-slate-300',
                       'w-3.5 h-3.5 transition-transform duration-200 shrink-0 ml-1'
                     ]"
                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
@@ -1677,7 +1767,7 @@ const onIconError = (e: Event) => {
               <!-- Submenu Items Tree -->
               <div
                 v-show="!isSidebarCollapsed && expandedModules[item.key!]"
-                class="relative ml-4 pl-3.5 space-y-0.5 my-1 transition-all duration-300 border-l border-[#dfe3e7] dark:border-purple-500/30 w-[calc(100%-18px)]"
+                class="relative ml-4 pl-3.5 space-y-0.5 my-1 transition-all duration-300 border-l border-[#dfe3e7] dark:border-white/10 w-[calc(100%-18px)]"
               >
                 <div
                   v-for="sub in item.children"
@@ -1693,70 +1783,70 @@ const onIconError = (e: Event) => {
                     :title="currentLang === 'km' ? sub.khName : sub.name"
                     :class="[
                       isSubActive(sub.href)
-                        ? 'bg-purple-50/90 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/30'
-                        : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/50 border border-transparent font-medium',
+                        ? 'bg-purple-50/90 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-white/[0.09] dark:text-white dark:border-white/[0.12]'
+                        : 'text-[#64748b] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-300 dark:hover:text-slate-200 dark:hover:bg-white/[0.06] border border-transparent font-medium',
                       'flex items-center gap-x-2 rounded-xl px-2.5 py-2 text-[11.5px] transition-all duration-100 active:scale-[0.98] truncate group/sub select-none focus:outline-none outline-none'
                     ]"
                   >
                     <!-- Browse Courses (Compass) -->
-                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
                     </svg>
                     <!-- Current Courses (BookOpenCheck) -->
-                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                     </svg>
                     <!-- Course Learning Room (PlayCircle) -->
-                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current' || sub.href.includes('/lessons/')" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current' || sub.href.includes('/lessons/')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
                     </svg>
                     <!-- Learning Progress (TrendingUp) -->
-                    <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
                     </svg>
                     <!-- Learning Materials (FileText) -->
-                    <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-400' : 'text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400', 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
                     </svg>
                     <!-- Quizzes (HelpCircle) -->
-                    <svg v-else-if="sub.name === 'Quizzes' || sub.href === '/student/quizzes/practice'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Quizzes' || sub.href === '/student/quizzes/practice'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/>
                     </svg>
                     <!-- Assignments (FileCheck) -->
-                    <svg v-else-if="sub.name === 'Assignments' || sub.href === '/student/quizzes/assignments'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Assignments' || sub.href === '/student/quizzes/assignments'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>
                     </svg>
                     <!-- My Results (Award) -->
-                    <svg v-else-if="sub.name === 'My Results' || sub.name === 'My Results & Certificates' || sub.href.includes('/quizzes/scores') || sub.href.includes('/certificates')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'My Results' || sub.name === 'My Results & Certificates' || sub.href.includes('/quizzes/scores') || sub.href.includes('/certificates')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
                     </svg>
                     <!-- AI Learning Recommendations (Sparkles) -->
-                    <svg v-else-if="sub.name === 'AI Learning Recommendations' || sub.name === 'AI Recommendations' || sub.href.includes('/ai-path/recommended')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'AI Learning Recommendations' || sub.name === 'AI Recommendations' || sub.href.includes('/ai-path/recommended')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
                     </svg>
                     <!-- Class Schedule (CalendarDays) -->
-                    <svg v-else-if="sub.name === 'Class Schedule' || sub.href.includes('/calendar/live-class')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Class Schedule' || sub.href.includes('/calendar/live-class')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
                     </svg>
                     <!-- Assignment Deadlines (Clock) -->
-                    <svg v-else-if="sub.name === 'Assignment Deadlines' || sub.href.includes('/calendar/assignment-due')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Assignment Deadlines' || sub.href.includes('/calendar/assignment-due')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/>
                     </svg>
                     <!-- Upcoming Activities (CalendarCheck) -->
-                    <svg v-else-if="sub.name === 'Upcoming Activities' || sub.href.includes('/calendar/upcoming-quiz')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Upcoming Activities' || sub.href.includes('/calendar/upcoming-quiz')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
                     </svg>
                     <!-- Announcements (Megaphone) -->
-                    <svg v-else-if="sub.name === 'Announcements' || sub.href.includes('/notifications/announcements')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Announcements' || sub.href.includes('/notifications/announcements')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
                     </svg>
                     <!-- Messages (MessageSquare) -->
-                    <svg v-else-if="sub.name === 'Messages' || sub.name === 'Messages & Discussions' || sub.href.includes('/discussions')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Messages' || sub.name === 'Messages & Discussions' || sub.href.includes('/discussions')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
-                    <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-purple-400' : 'bg-slate-400 dark:bg-slate-600', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
+                    <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-white' : 'bg-slate-400 dark:bg-slate-500', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
                     <span class="truncate flex-1">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                    <svg v-if="pendingNavPath === sub.href" class="w-3.5 h-3.5 animate-spin text-[#7045F5] dark:text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <svg v-if="pendingNavPath === sub.href" class="w-3.5 h-3.5 animate-spin text-[#7045F5] dark:text-white shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
                     </svg>
@@ -1770,10 +1860,10 @@ const onIconError = (e: Event) => {
               v-if="isSidebarCollapsed && item.children && item.children.length > 0"
               class="absolute left-full top-0 ml-3.5 w-64 opacity-0 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:pointer-events-auto transition-all duration-200 ease-out translate-x-1 group-hover/flyout:translate-x-0 z-50 before:content-[''] before:absolute before:-left-4 before:inset-y-0 before:w-4"
             >
-              <div class="relative bg-white/98 dark:bg-[#1e1f20]/98 backdrop-blur-xl border border-[#dfe3e7] dark:border-[#34373a] rounded-2xl p-3 shadow-2xl ring-1 ring-slate-200/80 dark:ring-white/10">
-                <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-white dark:bg-[#1e1f20] border-l border-b border-[#dfe3e7] dark:border-[#34373a] rotate-45 z-10 pointer-events-none"></div>
+              <div class="relative bg-white/98 dark:bg-[#15244b] backdrop-blur-xl border border-[#dfe3e7] dark:border-white/10 rounded-2xl p-3 shadow-2xl ring-1 ring-slate-200/80 dark:ring-white/10">
+                <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-white dark:bg-[#15244b] border-l border-b border-[#dfe3e7] dark:border-white/10 rotate-45 z-10 pointer-events-none"></div>
 
-                <div class="relative z-20 flex items-center justify-between px-2 py-1.5 mb-2 border-b border-[#dfe3e7] dark:border-[#28292a] pb-2">
+                <div class="relative z-20 flex items-center justify-between px-2 py-1.5 mb-2 border-b border-[#dfe3e7] dark:border-white/[0.08] pb-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-xs font-bold text-[#1f1f1f] dark:text-white truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
                   </div>
@@ -1790,57 +1880,57 @@ const onIconError = (e: Event) => {
                     @click="pendingNavPath = sub.href"
                     :class="[
                       isSubActive(sub.href)
-                        ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/25 dark:text-purple-200 dark:border-purple-500/40'
-                        : 'text-[#444746] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-300 dark:hover:text-white dark:hover:bg-[#282a2c] border border-transparent',
+                        ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-white/[0.09] dark:text-white dark:border-white/[0.12]'
+                        : 'text-[#444746] hover:text-[#1f1f1f] hover:bg-[#f0f4f9] dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.07] border border-transparent',
                       'flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-all duration-150 truncate group/sub'
                     ]"
                   >
                     <!-- Submenu Icons in Popover -->
-                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-300 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-300 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current' || sub.href.includes('/lessons/')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-300 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current' || sub.href.includes('/lessons/')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Quizzes' || sub.href === '/student/quizzes/practice'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Quizzes' || sub.href === '/student/quizzes/practice'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Assignments' || sub.href === '/student/quizzes/assignments'" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Assignments' || sub.href === '/student/quizzes/assignments'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'My Results' || sub.name === 'My Results & Certificates' || sub.href.includes('/quizzes/scores') || sub.href.includes('/certificates')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'My Results' || sub.name === 'My Results & Certificates' || sub.href.includes('/quizzes/scores') || sub.href.includes('/certificates')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'AI Learning Recommendations' || sub.name === 'AI Recommendations' || sub.href.includes('/ai-path/recommended')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'AI Learning Recommendations' || sub.name === 'AI Recommendations' || sub.href.includes('/ai-path/recommended')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Class Schedule' || sub.href.includes('/calendar/live-class')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Class Schedule' || sub.href.includes('/calendar/live-class')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Assignment Deadlines' || sub.href.includes('/calendar/assignment-due')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Assignment Deadlines' || sub.href.includes('/calendar/assignment-due')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Upcoming Activities' || sub.href.includes('/calendar/upcoming-quiz')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Upcoming Activities' || sub.href.includes('/calendar/upcoming-quiz')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Announcements' || sub.href.includes('/notifications/announcements')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Announcements' || sub.href.includes('/notifications/announcements')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
                     </svg>
-                    <svg v-else-if="sub.name === 'Messages' || sub.name === 'Messages & Discussions' || sub.href.includes('/discussions')" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover/sub:text-[#7045F5] dark:group-hover/sub:text-purple-400 shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="sub.name === 'Messages' || sub.name === 'Messages & Discussions' || sub.href.includes('/discussions')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0 transition-colors']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                     </svg>
-                    <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-purple-400' : 'bg-slate-400 dark:bg-slate-600', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
+                    <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-white' : 'bg-slate-400 dark:bg-slate-500', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
                     <span class="truncate flex-1">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                    <svg v-if="pendingNavPath === sub.href" class="w-3.5 h-3.5 animate-spin text-[#7045F5] dark:text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <svg v-if="pendingNavPath === sub.href" class="w-3.5 h-3.5 animate-spin text-[#7045F5] dark:text-white shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
                     </svg>
@@ -1853,7 +1943,7 @@ const onIconError = (e: Event) => {
       </nav>
 
       <!-- Sidebar Footer: 10. Logout (visually separated at the bottom) -->
-      <div :class="[isSidebarCollapsed ? 'px-0 py-2.5 flex flex-col items-center' : 'p-3', 'mt-auto border-t border-[#dfe3e7] dark:border-[#28292a] bg-[#f8fafd] dark:bg-[#131314] shrink-0 relative']">
+      <div :class="[isSidebarCollapsed ? 'px-0 py-2.5 flex flex-col items-center' : 'p-3', 'mt-auto border-t border-[#dfe3e7] dark:border-white/[0.08] bg-[#f8fafd] dark:bg-[#0c1734] shrink-0 relative']">
         <!-- Log Out Button -->
         <div class="relative w-full group/logout">
           <button
@@ -1874,7 +1964,7 @@ const onIconError = (e: Event) => {
           <!-- Tooltip for Logout when collapsed -->
           <div
             v-if="isSidebarCollapsed"
-            class="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-[#1e1f20] text-rose-300 text-xs font-semibold whitespace-nowrap shadow-xl border border-rose-500/30 opacity-0 pointer-events-none group-hover/logout:opacity-100 transition-all duration-150 z-50 flex items-center gap-1.5"
+            class="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-xl bg-slate-900/95 dark:bg-[#15244b] text-rose-300 text-xs font-semibold whitespace-nowrap shadow-xl border border-rose-500/30 opacity-0 pointer-events-none group-hover/logout:opacity-100 transition-all duration-150 z-50 flex items-center gap-1.5"
           >
             <span>{{ currentLang === 'km' ? 'ចាកចេញ' : 'Log Out' }}</span>
           </div>
@@ -1892,10 +1982,10 @@ const onIconError = (e: Event) => {
     <aside
       :class="[
         sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-[#131314] border-r border-slate-200 dark:border-[#28292a] flex flex-col lg:hidden transition-transform duration-300 ease-in-out shadow-2xl'
+        'fixed inset-y-0 left-0 z-50 w-72 dark bg-[#0f1b3d] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-in-out shadow-2xl'
       ]"
     >
-      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-[#28292a] shrink-0">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] shrink-0">
         <div class="flex items-center gap-3">
           <img :src="logoUrl" alt="E-LMS Logo" loading="lazy" decoding="async" class="w-8 h-8 rounded-full object-cover" />
           <span class="font-bold text-sm text-slate-900 dark:text-white">E-LMS Student</span>
@@ -1916,26 +2006,26 @@ const onIconError = (e: Event) => {
             :title="currentLang === 'km' ? item.khName : item.name"
             :class="[
               isDirectActive(item.href)
-                ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/40' 
-                : 'text-[#64748b] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
+                ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 shadow-2xs dark:bg-white/[0.09] dark:text-white dark:border-white/[0.12]' 
+                : 'text-[#64748b] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
               'flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors'
             ]"
           >
             <div class="flex items-center gap-2.5 truncate">
               <!-- Lucide Dashboard (LayoutDashboard) -->
-              <svg v-if="item.key === 'dashboard'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-if="item.key === 'dashboard'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
               </svg>
               <!-- Lucide Notifications (Bell) -->
-              <svg v-else-if="item.key === 'notifications'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="item.key === 'notifications'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
               </svg>
               <!-- Lucide My Profile (User) -->
-              <svg v-else-if="item.key === 'profile'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="item.key === 'profile'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
               </svg>
               <!-- Lucide Settings (Settings) -->
-              <svg v-else-if="item.key === 'settings'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="item.key === 'settings'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
               </svg>
               <span class="truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
@@ -1954,34 +2044,34 @@ const onIconError = (e: Event) => {
               @click="toggleModule(item.key!)"
               :class="[
                 isChildActive(item.children)
-                  ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-purple-600/20 dark:text-purple-300 dark:border-purple-500/40'
-                  : 'text-[#64748b] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
+                  ? 'bg-purple-50 text-[#7045F5] font-bold border border-purple-200/80 dark:bg-white/[0.09] dark:text-white dark:border-white/[0.12]'
+                  : 'text-[#64748b] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
                 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium cursor-pointer focus:outline-none outline-none'
               ]"
             >
               <div class="flex items-center gap-2.5 truncate">
                 <!-- Lucide My Learning (BookOpen) -->
-                <svg v-if="item.key === 'myLearning'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-if="item.key === 'myLearning'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
                 </svg>
                 <!-- Lucide Assessment (CheckSquare) -->
-                <svg v-else-if="item.key === 'assessment'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="item.key === 'assessment'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>
                 </svg>
                 <!-- Lucide AI Learning (Sparkles) -->
-                <svg v-else-if="item.key === 'aiLearning'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="item.key === 'aiLearning'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
                 </svg>
                 <!-- Lucide Calendar & Schedule (Calendar) -->
-                <svg v-else-if="item.key === 'calendar'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="item.key === 'calendar'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
                 </svg>
                 <!-- Lucide Communication (MessageSquare) -->
-                <svg v-else-if="item.key === 'communication'" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="item.key === 'communication'" :class="[navIconTone(item.key), 'w-4 h-4 shrink-0']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
                 <!-- Fallback SVG -->
-                <svg v-else class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else class="w-4 h-4 shrink-0 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="4" />
                 </svg>
                 <span class="truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
@@ -1993,10 +2083,10 @@ const onIconError = (e: Event) => {
                 >
                   {{ item.badge.text }}
                 </span>
-                <svg :class="[expandedModules[item.key!] ? 'rotate-180 text-[#7045F5] dark:text-purple-400' : 'text-[#64748b] dark:text-slate-400', 'w-3.5 h-3.5 transition-transform']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                <svg :class="[expandedModules[item.key!] ? 'rotate-180 text-[#7045F5] dark:text-white' : 'text-[#64748b] dark:text-slate-300', 'w-3.5 h-3.5 transition-transform']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
               </div>
             </button>
-            <div v-show="expandedModules[item.key!]" class="pl-6 space-y-0.5 border-l border-purple-200 dark:border-purple-500/30 ml-4">
+            <div v-show="expandedModules[item.key!]" class="pl-6 space-y-0.5 border-l border-purple-200 dark:border-white/10 ml-4">
               <Link
                 v-for="sub in item.children"
                 :key="sub.href"
@@ -2004,52 +2094,52 @@ const onIconError = (e: Event) => {
                 :prefetch="sub.href.includes('/my-courses/current') ? false : 'hover'"
                 :cache-for="sub.href.includes('/my-courses/current') ? false : '5m'"
                 @click="sidebarOpen = false"
-                :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-purple-300 font-bold' : 'text-[#64748b] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white', 'flex items-center gap-2 py-1.5 text-[11px] truncate group/sub']"
+                :class="[isSubActive(sub.href) ? 'text-[#7045F5] dark:text-white font-bold' : 'text-[#64748b] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white', 'flex items-center gap-2 py-1.5 text-[11px] truncate group/sub']"
               >
                 <!-- Mobile Submenu Line Icons -->
-                <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-if="sub.name === 'Browse Courses' || sub.href === '/student/browse'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Current Courses' || sub.href === '/student/my-courses/enrolled'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="m9 9.5 2 2 4-4"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Course Learning Room' || sub.href === '/student/my-courses/current'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Learning Progress' || sub.href.includes('/progress/learning-time')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Learning Materials' || sub.href === '/student/content'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Quizzes' || sub.href === '/student/quizzes/practice'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Quizzes' || sub.href === '/student/quizzes/practice'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Assignments' || sub.href === '/student/quizzes/assignments'" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Assignments' || sub.href === '/student/quizzes/assignments'" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>
                 </svg>
-                <svg v-else-if="sub.name === 'My Results' || sub.name === 'My Results & Certificates' || sub.href.includes('/quizzes/scores') || sub.href.includes('/certificates')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'My Results' || sub.name === 'My Results & Certificates' || sub.href.includes('/quizzes/scores') || sub.href.includes('/certificates')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
                 </svg>
-                <svg v-else-if="sub.name === 'AI Learning Recommendations' || sub.name === 'AI Recommendations' || sub.href.includes('/ai-path/recommended')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'AI Learning Recommendations' || sub.name === 'AI Recommendations' || sub.href.includes('/ai-path/recommended')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Class Schedule' || sub.href.includes('/calendar/live-class')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Class Schedule' || sub.href.includes('/calendar/live-class')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Assignment Deadlines' || sub.href.includes('/calendar/assignment-due')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Assignment Deadlines' || sub.href.includes('/calendar/assignment-due')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Upcoming Activities' || sub.href.includes('/calendar/upcoming-quiz')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Upcoming Activities' || sub.href.includes('/calendar/upcoming-quiz')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Announcements' || sub.href.includes('/notifications/announcements')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Announcements' || sub.href.includes('/notifications/announcements')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
                 </svg>
-                <svg v-else-if="sub.name === 'Messages' || sub.name === 'Messages & Discussions' || sub.href.includes('/discussions')" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-else-if="sub.name === 'Messages' || sub.name === 'Messages & Discussions' || sub.href.includes('/discussions')" :class="[navIconTone(item.key), 'w-3.5 h-3.5 shrink-0']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
-                <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-purple-400' : 'bg-slate-400 dark:bg-slate-600', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
+                <span v-else :class="[isSubActive(sub.href) ? 'bg-[#7045F5] dark:bg-white' : 'bg-slate-400 dark:bg-slate-500', 'w-1.5 h-1.5 rounded-full shrink-0']"></span>
                 <span class="truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
               </Link>
             </div>
@@ -2058,7 +2148,23 @@ const onIconError = (e: Event) => {
       </nav>
 
       <!-- Mobile Sidebar Footer: 10. Logout (visually separated at the bottom) -->
-      <div class="p-3 border-t border-slate-200 dark:border-[#28292a] bg-[#f8fafd] dark:bg-[#131314] shrink-0">
+      <div class="p-3 border-t border-slate-200 dark:border-white/[0.08] bg-[#f8fafd] dark:bg-[#0c1734] shrink-0 space-y-0.5">
+        <button
+          type="button"
+          @click="sidebarOpen = false; openAiSupport()"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+        >
+          <Bot class="w-4 h-4 shrink-0 text-violet-300" />
+          <span>{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
+        </button>
+        <button
+          type="button"
+          @click="sidebarOpen = false; openTutorial()"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+        >
+          <PlayCircle class="w-4 h-4 shrink-0 text-rose-300" />
+          <span>{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}</span>
+        </button>
         <button
           @click="sidebarOpen = false; logout()"
           type="button"
@@ -2072,105 +2178,89 @@ const onIconError = (e: Event) => {
       </div>
     </aside>
 
-    <!-- STICKY TOP NAVBAR (Dynamically padded to account for fixed sidebar) -->
+    <!-- TOP BAR: navy in both themes. Round tool buttons on the left, shortcut pills and profile on the right. -->
     <header
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72', 'sticky top-0 z-40 bg-white/95 dark:bg-[#131314]/95 backdrop-blur-xl border-b border-[#dfe3e7] dark:border-[#28292a] transition-all duration-250 ease-in-out shadow-xs dark:shadow-[0_4px_20px_rgba(0,0,0,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72', 'sticky top-0 z-40 bg-[#0f1b3d] border-b border-white/[0.06] transition-all duration-250 ease-in-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
-      <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 xl:px-10 max-w-[1600px] mx-auto gap-4">
-        
-        <!-- Left Side: Mobile Sidebar Hamburger, Desktop Toggle & Multi-Segment Breadcrumbs -->
-        <div class="flex items-center gap-3 min-w-0">
-          <button
-            @click="sidebarOpen = !sidebarOpen"
-            type="button"
-            class="p-1.5 text-[#747775] dark:text-slate-400 hover:text-[#1f1f1f] dark:hover:text-white hover:bg-[#f0f4f9] dark:hover:bg-slate-800 rounded-lg focus:outline-none transition-colors cursor-pointer lg:hidden"
-            title="Toggle Mobile Navigation"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+      <div class="flex h-16 items-center justify-between px-3 sm:px-5 lg:px-6 gap-3">
 
-          <!-- Breadcrumbs Multi-Segment matching reference design -->
-          <nav aria-label="Breadcrumb" class="hidden sm:flex items-center gap-2 text-xs font-medium truncate">
-            <template v-for="(crumb, idx) in dynamicBreadcrumbs" :key="crumb.label">
-              <Link
-                v-if="crumb.href"
-                :href="crumb.href"
-                prefetch="hover"
-                class="text-[#747775] hover:text-[#0b57d0] dark:hover:text-purple-400 transition-colors truncate"
-              >
-                {{ getBreadcrumbLabel(crumb.label) }}
-              </Link>
-              <span
-                v-else
-                class="text-[#1f1f1f] dark:text-white font-semibold truncate"
-              >
-                {{ getBreadcrumbLabel(crumb.label) }}
-              </span>
-              <svg
-                v-if="idx < dynamicBreadcrumbs.length - 1"
-                class="w-3 h-3 text-[#747775] dark:text-slate-500 shrink-0"
-                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-              </svg>
-            </template>
-          </nav>
-
-          <!-- Google Search Bar (Soft pill) -->
-          <div class="relative hidden md:block nav-dropdown-scope">
+        <!-- Left: round tool buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <!-- Menu: AI Support and tutorial (plus the navigation on small screens) -->
+          <div class="relative nav-dropdown-scope">
             <button
-              @click.stop="toggleDropdown('search')"
               type="button"
-              class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#f0f4f9] hover:bg-[#e8edf4] dark:bg-[#1e1f20] dark:hover:bg-[#282a2c] text-[#444746] hover:text-[#1f1f1f] dark:text-[#c4c7c5] dark:hover:text-[#e3e3e3] border border-[#dfe3e7] hover:border-[#0b57d0]/40 dark:border-[#2d2f31] dark:hover:border-[#1a73e8] text-xs transition-all w-56 lg:w-72 justify-between shadow-2xs group cursor-pointer"
+              @click.stop="onTopbarMenuClick"
+              :class="[topbarBtn, 'flex']"
+              :aria-expanded="isToolsMenuOpen"
+              :title="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
             >
-              <div class="flex items-center gap-2 truncate min-w-0 flex-1">
-                <svg class="w-4 h-4 text-[#0b57d0] dark:text-[#8ab4f8] shrink-0 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <span class="truncate text-[#444746] dark:text-[#c4c7c5] group-hover:text-[#1f1f1f] dark:group-hover:text-white">
-                  {{ currentLang === 'km' ? 'ស្វែងរកម៉ូឌុលទាំង ១២...' : 'Search 12 Modules...' }}
-                </span>
-              </div>
-              <kbd class="hidden lg:inline-flex items-center shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-mono font-semibold text-[#747775] dark:text-[#8e918f] bg-white dark:bg-[#131314] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-full shadow-2xs leading-none">ctrl k</kbd>
+              <Menu class="w-4 h-4 text-white" />
             </button>
+            <transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-100 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
+            >
+              <div
+                v-if="isToolsMenuOpen"
+                @click.stop
+                class="absolute left-0 mt-2 w-60 p-1.5 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
+              >
+                <button type="button" @click="openAiSupport" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
+                  <Bot class="w-4 h-4 text-violet-600 dark:text-violet-300" />
+                  {{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}
+                </button>
+                <button type="button" @click="openTutorial" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
+                  <PlayCircle class="w-4 h-4 text-rose-600 dark:text-rose-300" />
+                  {{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}
+                </button>
+              </div>
+            </transition>
           </div>
-        </div>
 
-        <!-- Right Side: Quick Action Button, Theme Toggle, Online Status, Language, Fullscreen, Notifications, User Profile -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <!-- Mobile Search Trigger -->
-          <button
-            @click.stop="toggleDropdown('search')"
-            type="button"
-            class="p-1.5 text-[#747775] dark:text-slate-400 hover:text-[#1f1f1f] dark:hover:text-white hover:bg-[#f0f4f9] dark:hover:bg-[#1e1f20] rounded-lg md:hidden focus:outline-none transition-colors"
-          >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          </button>
-
-          <!-- Language Switcher Pill (Direct 1-Click Toggle: Khmer / English) -->
-          <button
-            type="button"
-            @click="toggleLanguage"
-            class="p-1.5 h-8 w-8 rounded-full bg-white hover:bg-[#f0f4f9] dark:bg-[#1e1f20] dark:hover:bg-[#282a2c] transition-all duration-150 border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
-            :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
-          >
-            <img
-              :src="currentLang === 'km' ? '/images/flags/km.svg' : '/images/flags/en.svg'"
-              :alt="currentLang"
-              class="w-5 h-3.5 object-cover rounded-[3px] shadow-xs ring-1 ring-[#dfe3e7] dark:ring-zinc-700/60 transition-transform duration-200 group-hover:scale-110"
-            />
-          </button>
-
-          <!-- Theme Switcher Pill (Icon Only) -->
+          <!-- Theme -->
           <button
             type="button"
             @click="handleThemeToggle($event)"
-            class="w-8 h-8 rounded-full bg-white hover:bg-[#f0f4f9] dark:bg-[#1e1f20] dark:hover:bg-[#282a2c] transition-all duration-200 border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+            :class="[topbarBtn, 'flex']"
             :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             aria-label="Toggle theme"
           >
-            <i :class="['pi text-sm transition-transform duration-500 group-hover:rotate-45', isDark ? 'pi-moon text-indigo-400' : 'pi-sun text-amber-500']"></i>
+            <Moon v-if="isDark" class="w-4 h-4 text-indigo-300" />
+            <Sun v-else class="w-4 h-4 text-amber-400" />
+          </button>
+
+          <!-- Connection status -->
+          <span
+            :class="[topbarBtn, 'hidden sm:flex !cursor-default active:scale-100']"
+            :title="isOnline ? (currentLang === 'km' ? 'អនឡាញ' : 'Online') : (currentLang === 'km' ? 'គ្មានអ៊ីនធឺណិត' : 'Offline')"
+          >
+            <Wifi v-if="isOnline" class="w-4 h-4 text-sky-400" />
+            <WifiOff v-else class="w-4 h-4 text-rose-400" />
+          </span>
+
+          <!-- Tasks & deadlines -->
+          <Link
+            href="/student/calendar"
+            prefetch
+            cache-for="30s"
+            :class="[topbarBtn, 'hidden sm:flex']"
+            :title="currentLang === 'km' ? 'កិច្ចការ និងថ្ងៃផុតកំណត់' : 'Tasks & deadlines'"
+          >
+            <ClipboardList class="w-4 h-4 text-violet-300" />
+          </Link>
+
+          <!-- Refresh this page's data -->
+          <button
+            type="button"
+            @click="refreshPageData"
+            :class="[topbarBtn, 'hidden sm:flex']"
+            :title="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
+          >
+            <RefreshCw :class="['w-4 h-4 text-orange-400', isRefreshingPage ? 'animate-spin' : '']" />
           </button>
 
           <!-- Notifications Bell & Drawer Trigger -->
@@ -2178,19 +2268,16 @@ const onIconError = (e: Event) => {
             <button
               @click.stop="handleNotificationToggle"
               type="button"
-              class="relative p-1.5 w-8 h-8 rounded-full bg-white hover:bg-[#f0f4f9] dark:bg-[#1e1f20] dark:hover:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5] hover:text-[#1f1f1f] dark:hover:text-white transition-all duration-150 border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+              :class="[topbarBtn, 'flex']"
               :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
             >
-              <svg class="w-4 h-4 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
+              <Bell class="w-4 h-4 text-rose-400" />
               <!-- Notification Count Badge with Number -->
               <span
                 v-if="unreadNotificationsCount > 0"
                 class="absolute -top-1.5 -right-1.5 flex items-center justify-center pointer-events-none z-10"
               >
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-50"></span>
-                <span class="relative min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full bg-[#f43f5e] text-white text-[9.5px] font-black leading-none ring-2 ring-white dark:ring-[#1e1f20] shadow-sm select-none">
+                <span class="relative min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full bg-[#f43f5e] text-white text-[9.5px] font-black leading-none ring-2 ring-[#0f1b3d] select-none">
                   {{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}
                 </span>
               </span>
@@ -2208,7 +2295,7 @@ const onIconError = (e: Event) => {
               <div
                 v-if="isNotificationOpen"
                 @click.stop
-                class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xl z-50 overflow-hidden"
+                class="fixed left-3 right-3 top-[68px] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-96 rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xl z-50 overflow-hidden"
               >
                 <div class="px-4 py-3 border-b border-[#dfe3e7] dark:border-[#28292a] flex items-center justify-between bg-[#f8fafd] dark:bg-[#1e1f20] backdrop-blur-md">
                   <div class="flex items-center gap-2">
@@ -2312,34 +2399,138 @@ const onIconError = (e: Event) => {
             </transition>
           </div>
 
+          <!-- Search -->
+          <button
+            type="button"
+            @click.stop="toggleDropdown('search')"
+            :class="[topbarBtn, 'flex']"
+            :title="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
+          >
+            <Search class="w-4 h-4 text-white" />
+          </button>
+        </div>
+
+        <!-- Right: shortcut pills, language and profile -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <Link
+            href="/student/calendar"
+            prefetch
+            cache-for="30s"
+            :class="[topbarPill, 'hidden md:flex lg:hidden xl:flex']"
+            :title="currentLang === 'km' ? 'ប្រតិទិនខែនេះ' : 'This month\'s calendar'"
+          >
+            <CalendarDays class="w-4 h-4 text-amber-400" />
+            <span>{{ topbarMonthLabel }}</span>
+          </Link>
+
+          <Link
+            href="/student/my-courses/enrolled"
+            prefetch
+            cache-for="30s"
+            :class="[topbarPill, 'hidden min-[1400px]:flex']"
+          >
+            <BookOpen class="w-4 h-4 text-rose-400" />
+            <span>{{ currentLang === 'km' ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' }}</span>
+            <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-white/15 text-[10px] font-bold flex items-center justify-center">{{ enrolledCoursesCount }}</span>
+          </Link>
+
+          <Link
+            href="/student/progress/learning-time"
+            prefetch
+            cache-for="30s"
+            :class="[topbarPill, 'hidden 2xl:flex']"
+          >
+            <TrendingUp class="w-4 h-4 text-sky-400" />
+            <span>{{ currentLang === 'km' ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
+          </Link>
+
+          <!-- Smart Menu -->
+          <div class="relative nav-dropdown-scope hidden lg:block">
+            <button
+              type="button"
+              @click.stop="toggleDropdown('smart')"
+              :class="[topbarPill, 'flex']"
+              :aria-expanded="isSmartMenuOpen"
+            >
+              <LayoutGrid class="w-4 h-4 text-teal-300" />
+              <span>{{ currentLang === 'km' ? 'ម៉ឺនុយរហ័ស' : 'Smart Menu' }}</span>
+              <ChevronDown :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isSmartMenuOpen ? 'rotate-180' : '']" />
+            </button>
+            <transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-100 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
+            >
+              <div
+                v-if="isSmartMenuOpen"
+                @click.stop
+                class="absolute right-0 mt-2 w-[22rem] p-3 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
+              >
+                <p class="px-1 pb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {{ currentLang === 'km' ? 'ផ្លូវកាត់' : 'Shortcuts' }}
+                </p>
+                <div class="grid grid-cols-3 gap-2">
+                  <Link
+                    v-for="item in smartMenuLinks"
+                    :key="item.href"
+                    :href="item.href"
+                    prefetch="hover"
+                    @click="isSmartMenuOpen = false"
+                    class="flex flex-col items-center gap-2 px-2 py-3 rounded-xl border border-slate-100 dark:border-[#2d2f31] hover:border-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] dark:hover:border-[#3a3d40] transition-colors text-center"
+                  >
+                    <span :class="['w-9 h-9 rounded-xl flex items-center justify-center', item.tone]">
+                      <component :is="item.icon" class="w-[18px] h-[18px]" />
+                    </span>
+                    <span class="text-[11.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200">{{ item.label }}</span>
+                  </Link>
+                </div>
+              </div>
+            </transition>
+          </div>
+
+          <!-- Language -->
+          <button
+            type="button"
+            @click="toggleLanguage"
+            :class="[topbarBtn, 'flex']"
+            :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
+          >
+            <img
+              :src="currentLang === 'km' ? '/images/flags/km.svg' : '/images/flags/en.svg'"
+              :alt="currentLang"
+              class="w-5 h-3.5 object-cover rounded-[3px] ring-1 ring-white/20"
+            />
+          </button>
+
           <!-- User Profile Dropdown Menu -->
           <div class="relative nav-dropdown-scope">
             <button
               @click.stop="toggleDropdown('profile')"
               type="button"
               :aria-expanded="isProfileOpen"
-              class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              class="flex items-center gap-2 p-1 sm:pr-2.5 rounded-full hover:bg-white/[0.08] transition-colors cursor-pointer"
             >
               <div class="relative shrink-0">
                 <img
                   v-if="userAvatarUrl && !headerAvatarError"
                   :src="userAvatarUrl"
                   @error="headerAvatarError = true"
-                  class="w-8 h-8 rounded-full object-cover ring-2 ring-purple-500/30 shadow-xs"
+                  class="w-8 h-8 rounded-full object-cover ring-2 ring-white/25 shadow-xs"
                   alt="Avatar"
                 />
                 <div
                   v-else
-                  class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shadow-xs ring-2 ring-purple-500/30 select-none"
+                  class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shadow-xs ring-2 ring-white/25 select-none"
                   :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
                 >
                   {{ headerUserInitial }}
                 </div>
               </div>
-              <span class="hidden lg:inline text-xs font-bold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
+              <span class="hidden xl:inline text-xs font-bold text-white truncate max-w-[160px]">
                 {{ studentDisplayName }}
               </span>
-              <svg :class="['w-3.5 h-3.5 text-slate-400 transition-transform duration-200', isProfileOpen ? 'rotate-180 text-indigo-500' : '']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              <svg :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isProfileOpen ? 'rotate-180 text-white' : '']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
 
             <!-- Profile Account Dropdown with Multi-Account Switcher -->
@@ -2470,6 +2661,10 @@ const onIconError = (e: Event) => {
 
     <!-- 24/7 AI Tutor Assistant Floating Button & Drawer -->
     <AiTutorFloatingWidget v-if="!$page.url.startsWith('/student/ai-tutor') && !$page.url.startsWith('/student/ai-path/next-course') && !$page.url.startsWith('/student/ai-path/weak-topics')" />
+
+    <!-- Opened from the top bar menu -->
+    <AiSupportModal />
+    <TutorialGuideModal />
 
     <!-- Logout Confirmation Modal (Centered, Glassmorphic, Modern) -->
     <LogoutConfirmModal
