@@ -7,16 +7,21 @@ use App\Models\AcademicRecord;
 use App\Models\AcademicYear;
 use App\Models\AssignmentSubmission;
 use App\Models\Certificate;
+use App\Models\Department;
+use App\Models\Faculty;
 use App\Models\IdCard;
 use App\Models\LessonProgress;
+use App\Models\Major;
 use App\Models\Payment;
 use App\Models\ProfileChangeRequest;
 use App\Models\QuizAttempt;
 use App\Models\Semester;
 use App\Models\User;
+use App\Services\DashboardAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +37,17 @@ class ProfileController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $user->load(['major.department.faculty', 'academicYear']);
+
+        // Faculty, department, major, year and semester rows change rarely: read them through a
+        // short cache instead of one database round-trip each on every visit (see cachedRef()).
+        $userMajor = $this->cachedRef(Major::class, $user->major_id);
+        if ($userMajor) {
+            $userDepartment = $this->cachedRef(Department::class, $userMajor->department_id);
+            $userDepartment?->setRelation('faculty', $this->cachedRef(Faculty::class, $userDepartment->faculty_id));
+            $userMajor->setRelation('department', $userDepartment);
+        }
+        $user->setRelation('major', $userMajor);
+        $user->setRelation('academicYear', $this->cachedRef(AcademicYear::class, $user->academic_year_id));
 
         // 1. Tab Whitelist Validation (default: 'id-card')
         $requestedTab = $request->query('tab', 'id-card');
@@ -44,9 +59,7 @@ class ProfileController extends Controller
         // 3. Ensure official AcademicRecord exists
         $academicRecord = null;
         try {
-            $academicRecord = AcademicRecord::with(['faculty', 'department', 'major', 'semester', 'academicYear'])
-                ->where('user_id', $user->id)
-                ->first();
+            $academicRecord = AcademicRecord::where('user_id', $user->id)->first();
 
             if (!$academicRecord) {
                 $academicRecord = AcademicRecord::create([
@@ -61,8 +74,13 @@ class ProfileController extends Controller
                     'degree_level'     => 'Bachelor of Science (B.Sc.)',
                     'study_type'       => $user->study_type ?: 'Full-time',
                 ]);
-                $academicRecord->load(['faculty', 'department', 'major', 'semester', 'academicYear']);
             }
+
+            $academicRecord->setRelation('faculty', $this->cachedRef(Faculty::class, $academicRecord->faculty_id));
+            $academicRecord->setRelation('department', $this->cachedRef(Department::class, $academicRecord->department_id));
+            $academicRecord->setRelation('major', $this->cachedRef(Major::class, $academicRecord->major_id));
+            $academicRecord->setRelation('semester', $this->cachedRef(Semester::class, $academicRecord->semester_id));
+            $academicRecord->setRelation('academicYear', $this->cachedRef(AcademicYear::class, $academicRecord->academic_year_id));
         } catch (\Throwable $e) {
             Log::warning('Academic record resolution fallback: ' . $e->getMessage());
         }
@@ -82,22 +100,28 @@ class ProfileController extends Controller
         }
 
         // 4. Ensure official IdCard record exists (with proper registrar approval check)
-        $adminApprover = User::whereIn('role', ['admin', 'super_admin'])->first();
-        $approverId = $adminApprover?->id ?: $user->id;
+        // The approver is only needed when a card is created or repaired, so look it up only then.
+        $approverIdCache = null;
+        $approverId = function () use (&$approverIdCache, $user) {
+            return $approverIdCache ??= (User::whereIn('role', ['admin', 'super_admin'])->value('id') ?: $user->id);
+        };
 
         try {
-            $idCard = IdCard::firstOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'card_no'     => ($user->id === 1 || $user->email === 'kosalsensok065@gmail.com') ? 'SPI-2026-001582' : IdCard::generateCardNo($user),
-                    'token'       => ($user->id === 1 || $user->email === 'kosalsensok065@gmail.com') ? '0b7a68d6a1a3c4de139b5fa8750c2f9960b3264c' : IdCard::generateUniqueToken(),
-                    'issued_at'   => Carbon::create(2026, 11, 14, 0, 0, 0),
-                    'expires_at'  => $calculatedExpiresAt,
-                    'status'      => 'active',
-                    'approved_by' => $approverId,
-                    'approved_at' => Carbon::create(2026, 11, 14, 0, 0, 0),
-                ]
-            );
+            // Look the card up first: generating a new card number and token runs uniqueness
+            // queries, which are only needed when the card does not exist yet.
+            $idCard = IdCard::where('user_id', $user->id)->first()
+                ?? IdCard::firstOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'card_no'     => ($user->id === 1 || $user->email === 'kosalsensok065@gmail.com') ? 'SPI-2026-001582' : IdCard::generateCardNo($user),
+                        'token'       => ($user->id === 1 || $user->email === 'kosalsensok065@gmail.com') ? '0b7a68d6a1a3c4de139b5fa8750c2f9960b3264c' : IdCard::generateUniqueToken(),
+                        'issued_at'   => Carbon::create(2026, 11, 14, 0, 0, 0),
+                        'expires_at'  => $calculatedExpiresAt,
+                        'status'      => 'active',
+                        'approved_by' => $approverId(),
+                        'approved_at' => Carbon::create(2026, 11, 14, 0, 0, 0),
+                    ]
+                );
         } catch (\Throwable $e) {
             Log::warning('IdCard firstOrCreate fallback: ' . $e->getMessage());
             $idCard = new IdCard([
@@ -107,7 +131,7 @@ class ProfileController extends Controller
                 'status' => 'active',
                 'issued_at' => Carbon::now(),
                 'expires_at' => $calculatedExpiresAt,
-                'approved_by' => $approverId,
+                'approved_by' => $approverId(),
                 'approved_at' => Carbon::now(),
             ]);
         }
@@ -118,7 +142,7 @@ class ProfileController extends Controller
             $updates = [];
 
             if (!$idCard->approved_by || !$idCard->approved_at) {
-                $updates['approved_by'] = $idCard->approved_by ?: $approverId;
+                $updates['approved_by'] = $idCard->approved_by ?: $approverId();
                 $updates['approved_at'] = $idCard->approved_at ?: ($idCard->issued_at ?: Carbon::now());
                 $needsUpdate = true;
             }
@@ -358,8 +382,40 @@ class ProfileController extends Controller
                 ],
             ],
             'changeRequests' => $changeRequests,
-            'activityLogs'   => $this->buildActivityLogs($user),
+            // About 12 queries. The key carries the student's dashboard generation, which changes
+            // whenever they study, take a quiz or enroll, so new activity shows up straight away.
+            'activityLogs'   => Cache::remember(
+                "student_profile_activity_{$user->id}_" . (Cache::get(DashboardAnalyticsService::dashboardGenerationKey($user->id)) ?? '0'),
+                300,
+                fn () => $this->buildActivityLogs($user)
+            ),
         ]);
+    }
+
+    /**
+     * A reference row (faculty, department, major, semester, academic year) by id, kept in the
+     * cache for 10 minutes. These rows are edited rarely, and only by staff.
+     */
+    private function cachedRef(string $modelClass, $id): ?\Illuminate\Database\Eloquent\Model
+    {
+        if (empty($id)) {
+            return null;
+        }
+
+        // The cache stores plain arrays only (objects are not unserialized), so keep the row's
+        // attributes and rebuild the model from them without a query.
+        try {
+            $attributes = Cache::remember('profile_ref_' . class_basename($modelClass) . "_{$id}_v2", 600, fn () => $modelClass::find($id)?->getAttributes());
+        } catch (\Throwable $e) {
+            $attributes = $modelClass::find($id)?->getAttributes();
+        }
+
+        return $this->modelFromAttributes($modelClass, $attributes);
+    }
+
+    private function modelFromAttributes(string $modelClass, $attributes): ?\Illuminate\Database\Eloquent\Model
+    {
+        return is_array($attributes) ? (new $modelClass)->newFromBuilder($attributes) : null;
     }
 
     /**
@@ -1045,17 +1101,26 @@ class ProfileController extends Controller
      */
     protected function resolveAcademicTerm(User $user): array
     {
-        $activeYear = AcademicYear::where('is_active', true)
-            ->orWhere('status', 'active')
-            ->orderByDesc('is_active')
-            ->orderByDesc('id')
-            ->first();
+        // The active year and semester are the same for every student: cache them briefly.
+        // Stored as attribute arrays: the cache does not unserialize objects.
+        [$yearAttrs, $semesterAttrs, $semesterYearAttrs] = Cache::remember('profile_active_term_v2', 600, function () {
+            $year = AcademicYear::where('is_active', true)
+                ->orWhere('status', 'active')
+                ->orderByDesc('is_active')
+                ->orderByDesc('id')
+                ->first();
 
-        $activeSemester = Semester::where('is_active', true)
-            ->orWhere('status', 'active')
-            ->orderByDesc('is_active')
-            ->orderByDesc('id')
-            ->first();
+            $semester = Semester::where('is_active', true)
+                ->orWhere('status', 'active')
+                ->orderByDesc('is_active')
+                ->orderByDesc('id')
+                ->first();
+
+            return [$year?->getAttributes(), $semester?->getAttributes(), $year ? null : $semester?->academicYear?->getAttributes()];
+        });
+        $activeYear = $this->modelFromAttributes(AcademicYear::class, $yearAttrs);
+        $activeSemester = $this->modelFromAttributes(Semester::class, $semesterAttrs);
+        $activeSemester?->setRelation('academicYear', $this->modelFromAttributes(AcademicYear::class, $semesterYearAttrs));
 
         // Base year string
         $yearString = $activeYear?->name

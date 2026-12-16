@@ -64,10 +64,23 @@ class DashboardAnalyticsService
     }
 
     /**
+     * Cache key holding the current "generation" of a student's dashboard data. It changes on
+     * every invalidation, so a stored dashboard payload with an older generation is stale.
+     */
+    public static function dashboardGenerationKey(int $userId): string
+    {
+        return "student_dashboard_gen_{$userId}";
+    }
+
+    /**
      * Invalidate cached dashboard/analytics/enrolled payloads for a user.
      */
     public function invalidateUserCache(int $userId): void
     {
+        // The dashboard keeps its last payload and serves it while a fresh one is built after
+        // the response (Student\DashboardController). A new generation marks that payload stale.
+        Cache::put(self::dashboardGenerationKey($userId), bin2hex(random_bytes(6)), 2 * 86400);
+
         foreach ([7, 30, 90] as $days) {
             Cache::forget("student_analytics_{$userId}_{$days}");
             Cache::forget("student_analytics_{$userId}_{$days}_v2");

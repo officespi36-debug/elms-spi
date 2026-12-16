@@ -36,6 +36,25 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
+    /** A stored dashboard payload younger than this is shown without rebuilding it. */
+    private const DASHBOARD_FRESH_SECONDS = 300;
+
+    /** How long a stored payload is kept to be shown (and refreshed) on the next visit. */
+    private const DASHBOARD_KEEP_SECONDS = 86400;
+
+    /**
+     * Build the dashboard payload and store it with the generation it was built for. The
+     * generation is read before building, so an invalidation during the build keeps it stale.
+     */
+    private function storeDashboardEntry(string $cacheKey, string $genKey, \Closure $build): array
+    {
+        $gen = Cache::get($genKey);
+        $entry = ['data' => $build(), 'gen' => $gen, 'at' => time()];
+        Cache::put($cacheKey, $entry, self::DASHBOARD_KEEP_SECONDS);
+
+        return $entry;
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -43,14 +62,14 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v11";
+        $cacheKey = "student_dashboard_payload_{$user->id}_v12";
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
             app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
         }
 
         try {
-            $payload = Cache::remember($cacheKey, 300, function () use ($user) {
+            $build = function () use ($user) {
                 $progressService = app(CourseProgressService::class);
                 $analyticsService = app(DashboardAnalyticsService::class);
 
@@ -307,7 +326,50 @@ class DashboardController extends Controller
                     'aiRecommendations'        => $aiRecommendationsData,
                     'achievements'             => $achievementsData,
                 ];
-            });
+            };
+
+            // Stale-while-revalidate. Building the payload takes ~80 queries (about 11 s against
+            // the remote production database), so a student never waits for it except on the very
+            // first visit: a stored payload is shown at once, and when it is older than
+            // DASHBOARD_FRESH_SECONDS or a learning action made it stale (new generation), it is
+            // rebuilt after the response has been sent. The page then reloads itself
+            // (dashboardStale) to pick up the new numbers.
+            $genKey = DashboardAnalyticsService::dashboardGenerationKey($user->id);
+            $entry = Cache::get($cacheKey);
+            $stale = false;
+
+            if (!is_array($entry) || !is_array($entry['data'] ?? null)) {
+                $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
+            } elseif (($entry['gen'] ?? null) !== Cache::get($genKey)
+                || time() - (int) ($entry['at'] ?? 0) >= self::DASHBOARD_FRESH_SECONDS) {
+                $stale = true;
+                $userId = $user->id;
+                app()->terminating(function () use ($cacheKey, $genKey, $build, $userId) {
+                    try {
+                        // One rebuild at a time per student; a second stale view just waits for it.
+                        Cache::lock("student_dashboard_rebuild_{$userId}", 120)
+                            ->get(fn () => $this->storeDashboardEntry($cacheKey, $genKey, $build));
+                    } catch (\Throwable $e) {
+                        Log::warning('Student dashboard background rebuild failed: ' . $e->getMessage(), ['user_id' => $userId]);
+                    }
+                });
+            }
+
+            $payload = $entry['data'];
+
+            // Time-of-day greeting, name and photo always reflect this request, not the stored copy.
+            $greeting = $this->resolvePersonalizedKhmerGreeting($user);
+            $payload['studentProfile'] = array_merge($payload['studentProfile'] ?? [], [
+                'greeting_kh'   => $greeting['personalized'],
+                'greeting_en'   => $greeting['personalized_en'],
+                'time_greeting' => $greeting['time_greeting'],
+                'name'          => $user->name,
+                'name_kh'       => $user->name_kh ?: $user->name,
+                'email'         => $user->email,
+                'avatar'        => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
+                'avatar_url'    => $user->avatar_url,
+            ]);
+            $payload['dashboardStale'] = $stale;
 
             return Inertia::render('Student/Dashboard', $payload);
         } catch (\Throwable $e) {

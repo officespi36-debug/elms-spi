@@ -47,6 +47,8 @@ withDefaults(
         <Link
           v-if="href"
           :href="href"
+          :prefetch="!href.includes('/ai-tutor')"
+          cache-for="30s"
           :title="hrefLabel || title"
           :aria-label="hrefLabel || title"
           class="w-7 h-7 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/5 dark:hover:text-slate-200 transition-colors"

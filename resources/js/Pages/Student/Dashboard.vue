@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
@@ -43,6 +43,8 @@ import {
 } from 'lucide-vue-next'
 
 const props = defineProps<{
+  // true when the server showed its stored copy and is rebuilding it in the background
+  dashboardStale?: boolean
   studentProfile?: {
     id: number
     student_id?: string | number
@@ -439,6 +441,39 @@ async function loadDashboard() {
 
 onMounted(() => {
   loadDashboard()
+  if (props.dashboardStale) scheduleFreshReload()
+})
+
+// Hover-prefetch only list pages, so a click shows the page at once. Lesson, quiz and AI chat
+// pages are left out because opening them records something (seen_at, attempts, chats).
+const canPrefetch = (href?: string | null): boolean =>
+  !!href && href.startsWith('/student/')
+  && !/\/lessons\/|\/my-courses\/current|\/ai-tutor|\/quizzes\/(practice|take|attempt)/.test(href)
+
+// The server sent its stored dashboard and is rebuilding it after the response. Reload
+// quietly (async, no progress bar, keep scroll) until the fresh copy arrives, so the numbers
+// update in place. async: true means a click on a link is never cancelled by this reload.
+const FRESH_RELOAD_DELAYS = [4000, 6000, 8000, 12000, 20000]
+let freshReloadTimer: ReturnType<typeof setTimeout> | null = null
+let freshReloadAttempt = 0
+function scheduleFreshReload() {
+  if (freshReloadTimer || freshReloadAttempt >= FRESH_RELOAD_DELAYS.length) return
+  freshReloadTimer = setTimeout(() => {
+    freshReloadTimer = null
+    freshReloadAttempt++
+    router.reload({
+      async: true,
+      showProgress: false,
+      preserveScroll: true,
+      preserveState: true,
+      onSuccess: () => { if (props.dashboardStale) scheduleFreshReload() },
+    })
+  }, FRESH_RELOAD_DELAYS[freshReloadAttempt])
+}
+onBeforeUnmount(() => {
+  if (freshReloadTimer) clearTimeout(freshReloadTimer)
+  freshReloadTimer = null
+  freshReloadAttempt = FRESH_RELOAD_DELAYS.length
 })
 
 watch(() => props.stats, (newStats) => {
@@ -939,6 +974,8 @@ const quickActionsList = computed(() => {
             v-for="card in kpiCards"
             :key="card.key"
             :href="card.href"
+            :prefetch="canPrefetch(card.href)"
+            cache-for="30s"
             :class="[
               'group relative overflow-hidden min-h-[136px] flex flex-col rounded-2xl p-4 sm:p-5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_12px_24px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
               KPI_STYLES[card.key].bg
@@ -1062,7 +1099,7 @@ const quickActionsList = computed(() => {
             <p class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
               {{ currentLang === 'km' ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}
             </p>
-            <Link href="/student/browse" class="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-semibold transition-colors">
+            <Link href="/student/browse" prefetch cache-for="30s" class="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-semibold transition-colors">
               {{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}
               <ArrowRight class="w-3.5 h-3.5" />
             </Link>
@@ -1350,6 +1387,8 @@ const quickActionsList = computed(() => {
               v-for="qa in quickActionsList"
               :key="qa.href + qa.label"
               :href="qa.href"
+              :prefetch="canPrefetch(qa.href)"
+              cache-for="30s"
               class="group flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-100 dark:border-white/5 hover:border-slate-200 dark:hover:border-white/10 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
             >
               <span :class="['w-8 h-8 rounded-lg flex items-center justify-center shrink-0', qa.tone]">
