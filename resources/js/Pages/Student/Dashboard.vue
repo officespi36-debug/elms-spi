@@ -41,6 +41,10 @@ import {
   PlayCircle,
   BadgeCheck,
   Timer,
+  Activity,
+  Lock,
+  UserRound,
+  GraduationCap,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -450,12 +454,96 @@ watch(() => props.stats, (newStats) => {
 
 // 4 OFFICIAL STAT CARDS: Enrolled Courses, In Progress, Completed, Total Study Time
 // KPI panel: one Lucide icon and accent per statistic (icon and bar only; numbers stay neutral).
-const STAT_TONES: Record<string, { icon: string; bar: string }> = {
-  enrolled: { icon: 'text-violet-600 dark:text-violet-400', bar: 'bg-violet-500' },
-  in_progress: { icon: 'text-blue-600 dark:text-blue-400', bar: 'bg-blue-500' },
-  completed: { icon: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500' },
-  study_time: { icon: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500' },
+const STAT_TONES: Record<string, { tile: string; bar: string }> = {
+  enrolled: {
+    tile: 'bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/20',
+    bar: 'bg-violet-500',
+  },
+  in_progress: {
+    tile: 'bg-blue-50 text-blue-600 ring-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/20',
+    bar: 'bg-gradient-to-r from-blue-500 to-sky-400',
+  },
+  completed: {
+    tile: 'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
+    bar: 'bg-gradient-to-r from-emerald-500 to-teal-400',
+  },
+  study_time: {
+    tile: 'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
+    bar: 'bg-amber-500',
+  },
 }
+
+// Shortcut buttons shown inside the welcome hero.
+const quickActions = computed(() => {
+  const km = currentLang.value === 'km'
+  return [
+    { href: '/student/browse', icon: Search, label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' },
+    { href: '/student/quizzes/practice', icon: ClipboardCheck, label: km ? 'អនុវត្ត Quiz' : 'Practice Quiz' },
+    { href: '/student/content', icon: FileText, label: km ? 'ឯកសារមេរៀន' : 'Materials' },
+    { href: '/student/ai-tutor/chat', icon: Bot, label: 'AI Tutor 24/7' },
+  ]
+})
+
+// Enrolled courses split into in progress / completed / not started, for the stacked bar.
+const enrolledMix = computed(() => {
+  const s: any = liveStats.value || props.stats || {}
+  const enrolled = Number(s.enrolledCount) || 0
+  const inProgress = Number(s.inProgressCount) || 0
+  const completed = Number(s.completedCount) || 0
+  if (enrolled <= 0) return { inProgress: 0, completed: 0, rest: 100, notStarted: 0 }
+  const ip = Math.min(100, (inProgress / enrolled) * 100)
+  const c = Math.min(100 - ip, (completed / enrolled) * 100)
+  return {
+    inProgress: ip,
+    completed: c,
+    rest: Math.max(0, 100 - ip - c),
+    notStarted: Math.max(0, enrolled - inProgress - completed),
+  }
+})
+
+// Card tones for recent activity and upcoming items, keyed by type.
+const ITEM_TONES: Record<string, { tile: string; chip: string; icon: any }> = {
+  lesson: {
+    tile: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
+    chip: 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    icon: PlayCircle,
+  },
+  quiz: {
+    tile: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
+    chip: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+    icon: ClipboardCheck,
+  },
+  assignment: {
+    tile: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300',
+    chip: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
+    icon: FileText,
+  },
+  live: {
+    tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
+    chip: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+    icon: Video,
+  },
+}
+ITEM_TONES.play = ITEM_TONES.lesson
+ITEM_TONES.check = ITEM_TONES.quiz
+ITEM_TONES.doc = ITEM_TONES.assignment
+const itemTone = (type?: string) => ITEM_TONES[type || 'lesson'] || ITEM_TONES.lesson
+
+const itemTypeLabel = (type?: string) => {
+  const km = currentLang.value === 'km'
+  if (type === 'quiz' || type === 'check') return km ? 'កម្រងសំណួរ' : 'Quiz'
+  if (type === 'assignment' || type === 'doc') return km ? 'កិច្ចការ' : 'Assignment'
+  if (type === 'live') return km ? 'ផ្ទាល់' : 'Live'
+  return km ? 'មេរៀន' : 'Lesson'
+}
+
+// Average quiz score as 0-100 for the score ring (null when there are no attempts).
+const quizAvgPct = computed<number | null>(() => {
+  const n = Number(props.quizPerformance?.averageScoreNum)
+  if (props.quizPerformance?.averageScoreNum == null || !Number.isFinite(n)) return null
+  return Math.max(0, Math.min(100, Math.round(n)))
+})
+const QUIZ_RING_C = 2 * Math.PI * 42
 const STAT_ICONS: Record<string, any> = {
   enrolled: BookOpen,
   in_progress: PlayCircle,
@@ -598,6 +686,15 @@ watch(coursesToDisplay, (newCourses) => {
   }
 }, { immediate: true })
 
+const courseFilters = computed(() => {
+  const km = currentLang.value === 'km'
+  return [
+    { key: 'in_progress' as const, label: km ? 'កំពុងសិក្សា' : 'In Progress', count: inProgressCoursesCount.value },
+    { key: 'completed' as const, label: km ? 'បានបញ្ចប់' : 'Completed', count: completedCoursesCount.value },
+    { key: 'all' as const, label: km ? 'ទាំងអស់' : 'All', count: totalCoursesCount.value },
+  ]
+})
+
 const filteredCourses = computed(() => {
   if (selectedCourseFilter.value === 'all') return coursesToDisplay.value
   if (selectedCourseFilter.value === 'completed') return coursesToDisplay.value.filter(c => c.status === 'completed')
@@ -722,6 +819,35 @@ const maxSeriesSeconds = computed(() => {
   return Math.max(60, ...studySeries.value.map(pt => Number(pt.seconds || 0)))
 })
 
+// Smooth 7-day sparkline for the study-time KPI (viewBox 100 x 32).
+const studySparkline = computed(() => {
+  const pts = studySeries.value
+  if (pts.length < 2) return null
+  const W = 100
+  const H = 32
+  const PAD = 3
+  const max = Math.max(1, ...pts.map(p => Number(p.seconds) || 0))
+  const c = pts.map((p, i) => [
+    (i / (pts.length - 1)) * W,
+    H - PAD - ((Number(p.seconds) || 0) / max) * (H - PAD * 2),
+  ])
+  const clampY = (y: number) => Math.min(H - 0.5, Math.max(0.5, y))
+  let line = `M${c[0][0].toFixed(2)},${c[0][1].toFixed(2)}`
+  for (let i = 0; i < c.length - 1; i++) {
+    const p0 = c[i - 1] || c[i]
+    const p1 = c[i]
+    const p2 = c[i + 1]
+    const p3 = c[i + 2] || p2
+    const cp1x = p1[0] + (p2[0] - p0[0]) / 6
+    const cp1y = clampY(p1[1] + (p2[1] - p0[1]) / 6)
+    const cp2x = p2[0] - (p3[0] - p1[0]) / 6
+    const cp2y = clampY(p2[1] - (p3[1] - p1[1]) / 6)
+    line += ` C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`
+  }
+  const last = c[c.length - 1]
+  return { line, area: `${line} L${W},${H} L0,${H} Z`, lastX: last[0], lastY: last[1] }
+})
+
 // 4 Achievements Badges (100% DB-driven)
 const achievementsList = computed(() => {
   const isKm = currentLang.value === 'km'
@@ -757,7 +883,9 @@ const achievementsList = computed(() => {
       sub: isKm ? `ក្នុងចំណោម ${props.stats?.enrolledCount ?? 0} វគ្គ` : `of ${props.stats?.enrolledCount ?? 0} enrolled`,
       unlocked: completedVal > 0,
       type: 'trophy',
-      bgGradient: 'from-amber-400 to-yellow-500',
+      bgGradient: 'from-amber-400 to-orange-500',
+      glow: 'shadow-[0_10px_22px_-10px_rgba(245,158,11,0.8)]',
+      wash: 'from-amber-50 dark:from-amber-500/10',
       badgeBg: 'bg-amber-50/70 border-amber-200/60 dark:bg-amber-950/20 dark:border-amber-800/40',
       textColor: 'text-amber-600 dark:text-amber-400',
       href: '/student/my-courses/completed',
@@ -770,6 +898,8 @@ const achievementsList = computed(() => {
       unlocked: Boolean(achQuiz?.unlocked),
       type: 'star',
       bgGradient: 'from-violet-500 to-purple-600',
+      glow: 'shadow-[0_10px_22px_-10px_rgba(139,92,246,0.8)]',
+      wash: 'from-violet-50 dark:from-violet-500/10',
       badgeBg: 'bg-purple-50/70 border-purple-200/60 dark:bg-purple-950/20 dark:border-purple-800/40',
       textColor: 'text-purple-600 dark:text-purple-400',
       href: '/student/quizzes/scores',
@@ -781,9 +911,11 @@ const achievementsList = computed(() => {
       sub: streakSub,
       unlocked: Boolean(achStreak?.unlocked),
       type: 'book',
-      bgGradient: 'from-blue-500 to-indigo-600',
+      bgGradient: 'from-orange-400 to-rose-500',
+      glow: 'shadow-[0_10px_22px_-10px_rgba(244,63,94,0.75)]',
+      wash: 'from-rose-50 dark:from-rose-500/10',
       badgeBg: 'bg-blue-50/70 border-blue-200/60 dark:bg-blue-950/20 dark:border-blue-800/40',
-      textColor: 'text-blue-600 dark:text-blue-400',
+      textColor: 'text-rose-600 dark:text-rose-400',
       href: '/student/progress/achievements',
     },
     {
@@ -794,6 +926,8 @@ const achievementsList = computed(() => {
       unlocked: Boolean(achTop?.unlocked) || certsVal > 0,
       type: 'medal',
       bgGradient: 'from-emerald-500 to-teal-600',
+      glow: 'shadow-[0_10px_22px_-10px_rgba(16,185,129,0.8)]',
+      wash: 'from-emerald-50 dark:from-emerald-500/10',
       badgeBg: 'bg-emerald-50/70 border-emerald-200/60 dark:bg-emerald-950/20 dark:border-emerald-800/40',
       textColor: 'text-emerald-600 dark:text-emerald-400',
       href: '/student/certificates/my-certificates',
@@ -827,6 +961,18 @@ const filteredRecentActivities = computed(() => {
   return allRecentActivities.value.filter(a => a.type === selectedActivityFilter.value)
 })
 
+const activityFilters = computed(() => {
+  const km = currentLang.value === 'km'
+  const all = allRecentActivities.value
+  const count = (t: string) => all.filter(a => a.type === t).length
+  return [
+    { key: 'all' as const, label: km ? 'ទាំងអស់' : 'All', count: all.length },
+    { key: 'lesson' as const, label: km ? 'មេរៀន' : 'Lessons', count: count('lesson') },
+    { key: 'quiz' as const, label: 'Quiz', count: count('quiz') },
+    { key: 'assignment' as const, label: km ? 'កិច្ចការ' : 'Assignments', count: count('assignment') },
+  ]
+})
+
 // Structured Upcoming Events with Date Badges
 const upcomingEvents = computed(() => {
   if (props.upcomingEvents && props.upcomingEvents.length > 0) {
@@ -849,9 +995,9 @@ const aiRecommendationsList = computed(() => {
       { label: currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងសិស្ស' : 'Student Dashboard' }
     ]"
   >
-    <div class="student-dashboard space-y-6 pb-28 sm:pb-36 notranslate font-khmer" translate="no" style="padding-bottom: 112px;">
-      
-      <!-- SECTION A: WELCOME HEADER -->
+    <div class="student-dashboard space-y-6 sm:space-y-7 pb-28 sm:pb-36 notranslate font-khmer" translate="no" style="padding-bottom: 112px;">
+
+      <!-- SECTION A: WELCOME HERO with quick actions -->
       <WelcomeBanner
         :student-name="currentLang === 'km' ? (props.studentProfile?.name_kh || user?.name_kh || props.studentProfile?.name || user?.name || '') : (props.studentProfile?.name || user?.name || '')"
         :avatar-url="props.studentProfile?.avatar || props.studentProfile?.avatar_url || user?.avatar_url || user?.avatar"
@@ -867,850 +1013,833 @@ const aiRecommendationsList = computed(() => {
         :has-studied-before="hasStudiedBefore"
         :goals-done="goalsProgress.done"
         :goals-total="goalsProgress.total"
-      />
+      >
+        <template #actions>
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar -my-1 py-1 pr-6 min-w-0 max-lg:[mask-image:linear-gradient(to_right,#000_82%,transparent)]">
+              <Link
+                :href="continueCourseData?.href || '/student/my-courses/current'"
+                class="inline-flex items-center gap-2.5 h-11 pl-1.5 pr-5 rounded-xl bg-white text-[#4c23cc] hover:bg-violet-50 text-[13px] font-bold shadow-[0_10px_24px_-12px_rgba(20,0,80,0.75)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <span class="w-8 h-8 rounded-lg bg-[#7045F5] text-white flex items-center justify-center shadow-[0_4px_10px_-4px_rgba(112,69,245,0.9)]">
+                  <Play class="w-3.5 h-3.5 fill-current ml-px" />
+                </span>
+                <span>{{ currentLang === 'km' ? 'បន្តមេរៀន' : 'Resume Lesson' }}</span>
+              </Link>
+              <Link
+                v-for="qa in quickActions"
+                :key="qa.href"
+                :href="qa.href"
+                class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 hover:border-white/30 text-white text-[13px] font-semibold backdrop-blur-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <component :is="qa.icon" class="w-4 h-4 text-white/80 shrink-0" aria-hidden="true" />
+                <span>{{ qa.label }}</span>
+              </Link>
+            </div>
 
-      <!-- SECTION B: LEARNING STATISTICS — one KPI panel, 4 cells divided by hairlines (2x2 on phones) -->
+            <button
+              @click="refreshDashboard"
+              :disabled="isRefreshing"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 h-11 w-11 sm:w-auto sm:px-4 rounded-xl border text-[13px] font-semibold backdrop-blur-sm active:scale-[0.97] transition-all cursor-pointer disabled:opacity-70 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              :class="justSynced
+                ? 'bg-emerald-400/20 border-emerald-200/40 text-emerald-50'
+                : 'bg-white/10 hover:bg-white/20 border-white/15 hover:border-white/30 text-white'"
+              :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
+              :aria-label="currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh'"
+            >
+              <Check v-if="justSynced && !isRefreshing" class="w-4 h-4 text-emerald-200" />
+              <RefreshCw v-else class="w-4 h-4" :class="{ 'animate-spin': isRefreshing }" />
+              <span class="hidden sm:inline">{{
+                isRefreshing
+                  ? (currentLang === 'km' ? 'កំពុងផ្ទុក...' : 'Syncing...')
+                  : justSynced
+                    ? (currentLang === 'km' ? 'បានធ្វើបច្ចុប្បន្នភាព' : 'Synced')
+                    : (currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh')
+              }}</span>
+            </button>
+          </div>
+        </template>
+      </WelcomeBanner>
+
+      <!-- SECTION B: LEARNING STATISTICS (one KPI panel, 2x2 on phones) -->
       <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'">
-        <div class="rounded-2xl border border-slate-200/90 dark:border-[#2d2f31] bg-slate-200/90 dark:bg-[#2d2f31] shadow-2xs overflow-hidden">
-          <!-- Skeleton Loading -->
+        <div class="rounded-[20px] border border-slate-200/80 dark:border-[#2d2f31] bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-18px_rgba(15,23,42,0.16)]">
           <div v-if="loading && loadingStep === 'skeleton'" class="grid grid-cols-2 lg:grid-cols-4 gap-px">
-            <div v-for="n in 4" :key="n" class="bg-white dark:bg-[#1e1f20] p-5 space-y-3 animate-pulse min-h-[132px]">
-              <div class="h-3.5 w-28 rounded bg-slate-200 dark:bg-white/10"></div>
+            <div v-for="n in 4" :key="n" class="bg-white dark:bg-[#1e1f20] p-5 space-y-3.5 animate-pulse min-h-[168px]">
+              <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-white/10"></div>
+              <div class="h-3.5 w-24 rounded bg-slate-200 dark:bg-white/10"></div>
               <div class="h-8 w-16 rounded bg-slate-200 dark:bg-white/10"></div>
-              <div class="h-2.5 w-24 rounded bg-slate-100 dark:bg-white/5"></div>
             </div>
           </div>
 
-          <!-- Loaded KPI cells -->
           <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-px">
             <Link
               v-for="stat in statsCards"
               :key="stat.type"
               :href="stat.href"
-              class="kpi-cell group relative flex flex-col gap-3 min-h-[132px] p-4 sm:p-5 bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#232427] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7045F5] transition-colors"
+              class="group relative flex flex-col min-h-[168px] p-4 sm:p-5 bg-white dark:bg-[#1e1f20] hover:bg-slate-50/80 dark:hover:bg-[#232427] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7045F5] transition-colors"
             >
-              <!-- Label with a real Lucide icon -->
-              <div class="flex items-center gap-2 text-[13px] font-medium text-slate-500 dark:text-slate-400 min-w-0">
-                <component :is="STAT_ICONS[stat.type]" :class="['w-4 h-4 shrink-0', STAT_TONES[stat.type]?.icon]" :stroke-width="2" aria-hidden="true" />
-                <span class="truncate">{{ stat.title }}</span>
-                <ArrowUpRight class="w-3.5 h-3.5 ml-auto shrink-0 text-slate-400 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" aria-hidden="true" />
+              <div class="flex items-start justify-between gap-2">
+                <span :class="['w-10 h-10 rounded-xl ring-1 ring-inset flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105', STAT_TONES[stat.type]?.tile]">
+                  <component :is="STAT_ICONS[stat.type]" class="w-[18px] h-[18px]" :stroke-width="2" aria-hidden="true" />
+                </span>
+                <span class="w-7 h-7 rounded-full flex items-center justify-center text-slate-300 dark:text-slate-600 group-hover:bg-slate-100 dark:group-hover:bg-white/5 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-all" aria-hidden="true">
+                  <ArrowUpRight class="w-4 h-4" />
+                </span>
               </div>
 
-              <!-- Value: numbers in Plus Jakarta Sans, units smaller -->
-              <p class="font-inter flex items-baseline gap-1.5 text-slate-900 dark:text-white leading-none tabular-nums">
+              <p class="mt-3.5 text-[13px] font-medium text-slate-500 dark:text-slate-400 truncate">{{ stat.title }}</p>
+              <p class="mt-1.5 font-inter flex items-baseline gap-1.5 text-slate-900 dark:text-white leading-none tabular-nums">
                 <template v-for="(part, i) in splitStatValue(stat.value)" :key="i">
-                  <span class="text-[28px] sm:text-[32px] font-semibold tracking-[-0.02em]">{{ part.n }}</span><span v-if="part.u" class="text-base sm:text-lg font-medium text-slate-400 dark:text-slate-500 -ml-1">{{ part.u }}</span>
+                  <span class="text-[28px] sm:text-[32px] font-bold tracking-[-0.02em]">{{ part.n }}</span><span v-if="part.u" class="text-base sm:text-lg font-semibold text-slate-400 dark:text-slate-500 -ml-1">{{ part.u }}</span>
                 </template>
               </p>
 
-              <!-- Context line: share of enrolled courses (with a thin bar) or a caption -->
-              <div v-if="stat.type === 'in_progress' || stat.type === 'completed'" class="mt-auto space-y-2">
-                <div class="text-xs text-slate-500 dark:text-slate-400">
-                  <span class="font-inter font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ statShare[stat.type] }}%</span>
-                  {{ currentLang === 'km' ? 'នៃវគ្គដែលបានចុះឈ្មោះ' : 'of enrolled courses' }}
-                </div>
-                <div class="h-1 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                  <div :class="['h-full rounded-full transition-all duration-700', STAT_TONES[stat.type]?.bar]" :style="{ width: statShare[stat.type] + '%' }"></div>
-                </div>
+              <div class="mt-auto pt-4">
+                <!-- Enrolled: split into in progress / completed / not started -->
+                <template v-if="stat.type === 'enrolled'">
+                  <div class="flex h-1.5 gap-0.5 rounded-full overflow-hidden bg-slate-100 dark:bg-white/10">
+                    <div class="h-full rounded-full bg-blue-500 transition-all duration-700" :style="{ width: enrolledMix.inProgress + '%' }"></div>
+                    <div class="h-full rounded-full bg-emerald-500 transition-all duration-700" :style="{ width: enrolledMix.completed + '%' }"></div>
+                  </div>
+                  <p class="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">{{ stat.subtitle }}</p>
+                </template>
+
+                <!-- In progress / completed: share of enrolled courses -->
+                <template v-else-if="stat.type === 'in_progress' || stat.type === 'completed'">
+                  <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                    <div :class="['h-full rounded-full transition-all duration-700', STAT_TONES[stat.type]?.bar]" :style="{ width: statShare[stat.type] + '%' }"></div>
+                  </div>
+                  <p class="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <span class="font-inter font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ statShare[stat.type] }}%</span>
+                    {{ currentLang === 'km' ? 'នៃវគ្គដែលបានចុះឈ្មោះ' : 'of enrolled courses' }}
+                  </p>
+                </template>
+
+                <!-- Study time: 7-day sparkline -->
+                <template v-else>
+                  <div v-if="studySparkline" class="relative h-8 -mx-0.5 text-amber-500 dark:text-amber-400">
+                    <svg viewBox="0 0 100 32" preserveAspectRatio="none" class="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="kpiSparkFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="currentColor" stop-opacity="0.3" />
+                          <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path :d="studySparkline.area" fill="url(#kpiSparkFill)" />
+                      <path :d="studySparkline.line" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                    </svg>
+                    <span
+                      class="absolute w-2 h-2 -ml-1 -mt-1 rounded-full bg-amber-500 ring-2 ring-white dark:ring-[#1e1f20]"
+                      :style="{ left: studySparkline.lastX + '%', top: (studySparkline.lastY / 32) * 100 + '%' }"
+                    ></span>
+                  </div>
+                  <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {{ studySparkline ? (currentLang === 'km' ? 'សកម្មភាព ៧ ថ្ងៃចុងក្រោយ' : 'Last 7 days') : stat.subtitle }}
+                  </p>
+                </template>
               </div>
-              <p v-else class="mt-auto text-xs text-slate-500 dark:text-slate-400 truncate">
-                {{ stat.subtitle }}
-              </p>
             </Link>
           </div>
         </div>
       </section>
 
-      <!-- QUICK ACTIONS BAR (1-click smooth navigation + live DB refresh) -->
-      <div class="bg-transparent border-0 rounded-none px-0 py-0 flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <Link
-            :href="continueCourseData?.href || '/student/my-courses/current'"
-            class="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-[13px] font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
-          >
-            <Play class="w-3.5 h-3.5 fill-current shrink-0" />
-            <span>{{ currentLang === 'km' ? 'បន្តមេរៀន' : 'Resume Lesson' }}</span>
-          </Link>
-          <Link
-            href="/student/browse"
-            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
-          >
-            <Search class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-            <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
-          </Link>
-          <Link
-            href="/student/quizzes/practice"
-            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
-          >
-            <ClipboardCheck class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-            <span>{{ currentLang === 'km' ? 'អនុវត្ត Quiz' : 'Practice Quiz' }}</span>
-          </Link>
-          <Link
-            href="/student/content"
-            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
-          >
-            <BookOpen class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-            <span>{{ currentLang === 'km' ? 'ឯកសារមេរៀន' : 'Materials' }}</span>
-          </Link>
-          <Link
-            href="/student/ai-tutor/chat"
-            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
-          >
-            <Bot class="w-3.5 h-3.5 text-[#7045F5] shrink-0" />
-            <span>{{ currentLang === 'km' ? 'AI Tutor 24/7' : 'AI Tutor 24/7' }}</span>
-          </Link>
-        </div>
+      <!-- MAIN 2-COLUMN CONTENT -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <button
-          @click="refreshDashboard"
-          :disabled="isRefreshing"
-          type="button"
-          class="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl border text-[13px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
-          :class="justSynced
-            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300'
-            : 'bg-white dark:bg-[#1e1f20] border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-500 dark:text-slate-300 hover:text-[#7045F5]'"
-          :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
-        >
-          <Check v-if="justSynced && !isRefreshing" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <RefreshCw
-            v-else
-            class="w-3.5 h-3.5 transition-transform"
-            :class="{ 'animate-spin text-[#7045F5]': isRefreshing }"
-          />
-          <span>{{
-            isRefreshing
-              ? (currentLang === 'km' ? 'កំពុងផ្ទុក...' : 'Syncing...')
-              : justSynced
-                ? (currentLang === 'km' ? 'បានធ្វើបច្ចុប្បន្នភាព' : 'Synced')
-                : (currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh')
-          }}</span>
-        </button>
-      </div>
+        <!-- LEFT COLUMN -->
+        <div class="lg:col-span-8 space-y-8 min-w-0">
 
-      <!-- 2-COLUMN MAIN CONTENT (SECTIONS C, D, E, F) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-        
-        <!-- LEFT COLUMN (lg:col-span-8) -->
-        <div class="lg:col-span-8 space-y-6 min-w-0">
-          
-          <!-- SECTION C: CONTINUE LEARNING (បន្តការសិក្សា) -->
-          <div class="space-y-3">
+          <!-- SECTION C: CONTINUE LEARNING -->
+          <section class="space-y-3.5">
             <div class="flex items-center justify-between gap-3">
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
-                <span>{{ currentLang === 'km' ? 'បន្តការសិក្សា' : 'Continue Learning' }}</span>
-              </h2>
-              <Link href="/student/my-courses/current" class="text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline">
-                {{ currentLang === 'km' ? 'មើលទាំងអស់ →' : 'View all →' }}
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                  <PlayCircle class="w-[18px] h-[18px]" />
+                </span>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug truncate">
+                  {{ currentLang === 'km' ? 'បន្តការសិក្សា' : 'Continue Learning' }}
+                </h2>
+              </div>
+              <Link href="/student/my-courses/current" class="group inline-flex items-center gap-1 h-8 px-3 -mr-2 rounded-full text-[13px] font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 dark:hover:bg-purple-400/10 transition-colors whitespace-nowrap shrink-0">
+                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View all' }}</span>
+                <ArrowRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
-            <!-- Continue Learning Card -->
             <div
               v-if="continueCourseData"
-              class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-[22px] p-4 sm:p-5 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col md:flex-row md:items-stretch gap-5 sm:gap-6 relative overflow-hidden group"
+              class="group relative overflow-hidden bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-3 sm:p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_44px_-24px_rgba(76,35,204,0.4)] dark:hover:shadow-[0_20px_44px_-26px_rgba(0,0,0,0.85)] transition-shadow duration-300 flex flex-col md:flex-row gap-4 sm:gap-6"
             >
-              <!-- 4:3 Thumbnail -->
-              <Link :href="continueCourseData.href" class="relative w-full md:w-72 h-44 md:h-auto md:min-h-[200px] rounded-2xl overflow-hidden shrink-0 bg-slate-900 shadow-sm border border-slate-100 dark:border-white/10 group-hover:scale-[1.01] transition-transform">
+              <div class="pointer-events-none absolute -top-28 -right-28 w-72 h-72 rounded-full bg-[#7045F5]/[0.07] dark:bg-[#7045F5]/10 blur-2xl" aria-hidden="true"></div>
+
+              <!-- Thumbnail -->
+              <Link :href="continueCourseData.href" class="relative block w-full md:w-[300px] aspect-[16/10] md:aspect-auto md:min-h-[236px] rounded-2xl overflow-hidden shrink-0 bg-slate-900">
                 <img
                   :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
                   :alt="continueCourseData.title"
                   fetchpriority="high"
                   decoding="async"
                   @error="handleCourseImgError"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                 />
-                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-300 flex items-center justify-center pointer-events-none">
-                  <span class="w-11 h-11 rounded-full bg-white/95 text-[#7045F5] shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300">
-                    <Play class="w-4.5 h-4.5 fill-current ml-0.5" />
-                  </span>
-                </div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/10 pointer-events-none"></div>
                 <span
-                  class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold shadow-sm backdrop-blur-md border inline-flex items-center gap-1.5"
+                  class="absolute top-3 left-3 h-7 px-2.5 rounded-lg text-[11px] font-bold backdrop-blur-md inline-flex items-center gap-1.5 shadow-sm"
                   :class="continueCourseData.progress === 100
-                    ? 'bg-white/95 dark:bg-slate-900/90 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30'
-                    : 'bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border-slate-200/80 dark:border-white/15'"
+                    ? 'bg-white/95 dark:bg-slate-900/85 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-white/95 dark:bg-slate-900/85 text-slate-800 dark:text-slate-100'"
                 >
                   <template v-if="continueCourseData.progress === 100">
                     <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }}</span>
                   </template>
                   <template v-else>
-                    <BookOpen class="w-3.5 h-3.5 text-[#7045F5] dark:text-purple-400 shrink-0" />
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#7045F5] opacity-50"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-[#7045F5]"></span>
+                    </span>
                     <span>{{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }}</span>
                   </template>
                 </span>
+                <span class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="w-14 h-14 rounded-full bg-white/95 text-[#7045F5] shadow-xl ring-8 ring-white/20 flex items-center justify-center opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+                    <Play class="w-5 h-5 fill-current ml-0.5" />
+                  </span>
+                </span>
+                <span class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white/95">
+                  <Layers class="w-3.5 h-3.5 shrink-0" />
+                  <span class="font-inter tabular-nums">{{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }}</span>
+                  <span>{{ currentLang === 'km' ? 'មេរៀន' : 'lessons' }}</span>
+                </span>
               </Link>
 
-              <!-- Course Info & Progress -->
-              <div class="flex-1 w-full space-y-3 min-w-0">
-                <div class="space-y-1">
-                  <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
-                    <Link :href="continueCourseData.href" class="hover:text-[#7045F5] transition-colors">
+              <!-- Course info -->
+              <div class="relative flex-1 min-w-0 flex flex-col gap-4 py-1 md:py-2 md:pr-2">
+                <div class="space-y-2">
+                  <span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300 max-w-full">
+                    <GraduationCap class="w-3.5 h-3.5 shrink-0" />
+                    <span class="truncate">{{ currentLang === 'km' ? (continueCourseData.major_kh || continueCourseData.major_name || continueCourseData.chapter_kh || continueCourseData.chapter) : (continueCourseData.major_name || continueCourseData.chapter) }}</span>
+                  </span>
+                  <h3 class="text-lg sm:text-[22px] font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                    <Link :href="continueCourseData.href" class="hover:text-[#7045F5] dark:hover:text-purple-300 transition-colors">
                       {{ currentLang === 'km' ? (continueCourseData.title_kh || continueCourseData.title) : continueCourseData.title }}
                     </Link>
                   </h3>
-                  
-                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    <span class="flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-[#7045F5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                      </svg>
-                      <span>{{ currentLang === 'km' ? (continueCourseData.major_kh || continueCourseData.major_name || continueCourseData.chapter_kh || continueCourseData.chapter) : (continueCourseData.major_name || continueCourseData.chapter) }}</span>
+                  <p class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 min-w-0">
+                    <span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <UserRound class="w-3.5 h-3.5" />
                     </span>
-                    <span class="flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                      </svg>
-                      <span>{{ currentLang === 'km' ? 'គ្រូបង្រៀន: ' : 'Instructor: ' }}{{ currentLang === 'km' ? (continueCourseData.teacher_kh || continueCourseData.teacher) : continueCourseData.teacher }}</span>
-                    </span>
-                  </div>
+                    <span class="truncate">{{ currentLang === 'km' ? 'គ្រូបង្រៀន: ' : 'Instructor: ' }}<span class="font-semibold text-slate-700 dark:text-slate-200">{{ currentLang === 'km' ? (continueCourseData.teacher_kh || continueCourseData.teacher) : continueCourseData.teacher }}</span></span>
+                  </p>
                 </div>
 
-                <!-- Next Incomplete Lesson Highlight -->
-                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-[#2d2f31] flex items-center gap-3">
-                  <span class="w-9 h-9 rounded-xl bg-[#7045F5]/10 dark:bg-[#7045F5]/20 text-[#7045F5] dark:text-purple-300 flex items-center justify-center shrink-0">
+                <!-- Next lesson -->
+                <Link
+                  :href="continueCourseData.href"
+                  class="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-[#7045F5]/[0.08] to-[#7045F5]/[0.02] dark:from-[#7045F5]/[0.16] dark:to-[#7045F5]/[0.03] border border-[#7045F5]/15 dark:border-[#7045F5]/25 hover:border-[#7045F5]/40 transition-colors"
+                >
+                  <span class="w-10 h-10 rounded-xl bg-[#7045F5] text-white shadow-[0_8px_18px_-8px_rgba(112,69,245,0.9)] flex items-center justify-center shrink-0">
                     <Play class="w-4 h-4 fill-current ml-0.5" />
                   </span>
                   <div class="min-w-0 flex-1">
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                      {{ currentLang === 'km' ? 'មេរៀនបន្ទាប់' : 'Next lesson' }}
+                    <div class="text-[11px] font-semibold text-[#7045F5] dark:text-purple-300">
+                      {{ currentLang === 'km' ? 'មេរៀនបន្ទាប់' : 'Up next' }}
                     </div>
                     <div class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
                       {{ currentLang === 'km' ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}
                     </div>
                   </div>
-                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                  <span class="hidden sm:inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/90 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-slate-300 font-inter tabular-nums shrink-0">
+                    <Clock class="w-3.5 h-3.5 text-slate-400" />
                     {{ continueCourseData.timeLeft || '15:00' }}
                   </span>
-                </div>
+                </Link>
 
-                <!-- Progress Bar -->
-                <div class="space-y-1.5">
+                <!-- Progress -->
+                <div class="space-y-2">
                   <div class="flex items-center justify-between text-xs font-semibold">
-                    <span class="text-slate-700 dark:text-slate-300">{{ currentLang === 'km' ? 'វឌ្ឍនភាពសិក្សា' : 'Course Progress' }}</span>
-                    <span class="text-[#7045F5] dark:text-purple-400 font-black tabular-nums">{{ continueCourseData.progress }}%</span>
+                    <span class="text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'វឌ្ឍនភាពសិក្សា' : 'Course progress' }}</span>
+                    <span class="font-inter text-sm font-bold tabular-nums" :class="continueCourseData.progress === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#7045F5] dark:text-purple-300'">{{ continueCourseData.progress }}%</span>
                   </div>
-                  <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                  <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                     <div
-                      class="h-full rounded-full transition-all duration-900 ease-out"
-                      :class="continueCourseData.progress === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
+                      class="h-full rounded-full transition-all duration-1000 ease-out"
+                      :class="continueCourseData.progress === 100
+                        ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                        : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa] shadow-[0_0_12px_rgba(112,69,245,0.45)]'"
                       :style="{ width: continueCourseData.progress + '%' }"
                     ></div>
                   </div>
                 </div>
 
-                <!-- Footer details + CTA Button -->
-                <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
-                  <div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    <span class="inline-flex items-center gap-1.5">
-                      <Layers class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }} {{ currentLang === 'km' ? 'មេរៀន' : 'Lessons' }}</span>
-                    </span>
-                    <span class="inline-flex items-center gap-1.5">
-                      <Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{{ currentLang === 'km' ? 'ចូលរៀនថ្មីៗ: ' : 'Last accessed: ' }}{{ currentLang === 'km' ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed || 'ថ្មីៗនេះ') : (continueCourseData.last_accessed || 'Recently') }}</span>
-                    </span>
-                  </div>
-
+                <!-- Footer -->
+                <div class="mt-auto flex flex-wrap items-center justify-between gap-3">
+                  <span class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <Clock class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>{{ currentLang === 'km' ? 'ចូលរៀនចុងក្រោយ: ' : 'Last accessed: ' }}{{ currentLang === 'km' ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed || 'ថ្មីៗនេះ') : (continueCourseData.last_accessed || 'Recently') }}</span>
+                  </span>
                   <Link
                     :href="continueCourseData.href"
-                    class="h-11 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white font-bold text-[13px] shadow-md shadow-purple-500/20 flex items-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    class="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-gradient-to-r from-[#7045F5] to-[#5b32e6] hover:from-[#6339ee] hover:to-[#4c23cc] text-white font-bold text-[13px] shadow-[0_10px_22px_-10px_rgba(112,69,245,0.9)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
                   >
-                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
+                    <Play class="w-3.5 h-3.5 fill-current" />
                     <span>{{ continueCourseData.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យវគ្គសិក្សា' : 'Review Course') : (currentLang === 'km' ? 'បន្តការសិក្សា' : 'Continue Learning') }}</span>
                   </Link>
                 </div>
               </div>
             </div>
 
-            <!-- Empty State when no courses in progress -->
-            <div v-else class="rounded-2xl bg-white dark:bg-[#1e1f20] border border-dashed border-slate-200 dark:border-[#2d2f31] p-8 text-center space-y-3">
-              <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            <!-- Empty state -->
+            <div v-else class="rounded-[22px] bg-white dark:bg-[#1e1f20] border border-dashed border-slate-300/80 dark:border-[#2d2f31] p-8 sm:p-10 text-center">
+              <span class="mx-auto w-14 h-14 rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300 flex items-center justify-center">
+                <BookOpen class="w-6 h-6" />
+              </span>
+              <p class="mt-4 text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {{ currentLang === 'km' ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}
               </p>
-              <Link href="/student/browse" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#7045F5] text-white text-xs font-bold shadow-md hover:bg-[#5b32e6] transition-all">
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {{ currentLang === 'km' ? 'ជ្រើសរើសវគ្គសិក្សាដំបូងរបស់អ្នក ហើយចាប់ផ្តើមរៀនថ្ងៃនេះ។' : 'Pick your first course and start learning today.' }}
+              </p>
+              <Link href="/student/browse" class="mt-4 inline-flex items-center gap-1.5 h-10 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-[0_10px_22px_-10px_rgba(112,69,245,0.9)] transition-all">
                 <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
                 <ArrowRight class="w-3.5 h-3.5" />
               </Link>
             </div>
-          </div>
+          </section>
 
-          <!-- SECTION C2: MY COURSES GRID (វគ្គសិក្សារបស់ខ្ញុំ) -->
-          <div class="space-y-4">
+          <!-- SECTION C2: MY COURSES -->
+          <section class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <div class="flex items-center gap-2">
-                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
+                    <BookOpen class="w-[18px] h-[18px]" />
+                  </span>
+                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
                     {{ currentLang === 'km' ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My Courses' }}
                   </h2>
                 </div>
 
-                <!-- Course Filter Pills -->
-                <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] ml-0 sm:ml-2">
+                <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/60 dark:border-white/5" role="tablist">
                   <button
-                    @click="selectCourseFilter('in_progress')"
+                    v-for="f in courseFilters"
+                    :key="f.key"
+                    @click="selectCourseFilter(f.key)"
                     type="button"
+                    role="tab"
+                    :aria-selected="selectedCourseFilter === f.key"
                     :class="[
-                      selectedCourseFilter === 'in_progress'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
+                      selectedCourseFilter === f.key
+                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(15,23,42,0.1)]'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white',
+                      'inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap'
                     ]"
                   >
-                    {{ currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress' }} ({{ inProgressCoursesCount }})
-                  </button>
-                  <button
-                    @click="selectCourseFilter('completed')"
-                    type="button"
-                    :class="[
-                      selectedCourseFilter === 'completed'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
-                    ]"
-                  >
-                    {{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }} ({{ completedCoursesCount }})
-                  </button>
-                  <button
-                    @click="selectCourseFilter('all')"
-                    type="button"
-                    :class="[
-                      selectedCourseFilter === 'all'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
-                    ]"
-                  >
-                    {{ currentLang === 'km' ? 'ទាំងអស់' : 'All' }} ({{ totalCoursesCount }})
+                    <span>{{ f.label }}</span>
+                    <span
+                      :class="[
+                        selectedCourseFilter === f.key ? 'bg-[#7045F5] text-white' : 'bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-300',
+                        'min-w-[20px] h-5 px-1.5 rounded-full text-[10.5px] font-bold font-inter tabular-nums inline-flex items-center justify-center transition-colors'
+                      ]"
+                    >{{ f.count }}</span>
                   </button>
                 </div>
               </div>
 
-              <Link
-                href="/student/my-courses/enrolled"
-                class="inline-flex items-center gap-0.5 text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline self-start sm:self-auto"
-              >
-                <span>{{ currentLang === 'km' ? 'មើលវគ្គសិក្សាទាំងអស់' : 'View All Courses' }}</span>
-                <ChevronRight class="w-3.5 h-3.5" />
+              <Link href="/student/my-courses/enrolled" class="group inline-flex items-center gap-1 h-8 px-3 -mr-2 rounded-full text-[13px] font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 dark:hover:bg-purple-400/10 transition-colors whitespace-nowrap self-start sm:self-auto">
+                <span>{{ currentLang === 'km' ? 'មើលវគ្គសិក្សាទាំងអស់' : 'View all courses' }}</span>
+                <ArrowRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
-            <!-- Filtered Courses Grid -->
             <div v-if="filteredCourses.length > 0" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              <div
+              <article
                 v-for="course in filteredCourses.slice(0, 6)"
                 :key="course.id"
-                class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] hover:border-[#7045F5]/50 dark:hover:border-[#7045F5]/60 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group"
+                class="group flex flex-col bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] hover:border-[#7045F5]/30 dark:hover:border-[#7045F5]/40 rounded-[20px] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_18px_38px_-20px_rgba(76,35,204,0.38)] dark:hover:shadow-[0_18px_38px_-22px_rgba(0,0,0,0.85)] hover:-translate-y-1 transition-all duration-300"
               >
-                <div>
-                  <Link :href="course.continue_url || course.href" class="block relative h-36 bg-slate-900 overflow-hidden">
-                    <img
-                      :src="course.thumbnail || DEFAULT_COURSE_THUMB"
-                      :alt="course.title"
-                      loading="lazy"
-                      decoding="async"
-                      @error="handleCourseImgError"
-                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15 pointer-events-none"></div>
-                    <span
-                      class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10.5px] font-bold shadow-sm backdrop-blur-md border inline-flex items-center gap-1.5"
-                      :class="[
-                        course.status === 'completed'
-                          ? 'bg-white/95 dark:bg-slate-900/90 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30'
-                          : course.status === 'in_progress'
-                            ? 'bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border-slate-200/80 dark:border-white/15'
-                            : course.status === 'no_content'
-                              ? 'bg-white/95 dark:bg-slate-900/90 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-500/30'
-                              : 'bg-white/95 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/15'
-                      ]"
-                    >
-                      <CheckCircle2 v-if="course.status === 'completed'" class="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <BookOpen v-else-if="course.status === 'in_progress'" class="w-3 h-3 text-[#7045F5] dark:text-purple-400 shrink-0" />
-                      <Clock v-else-if="course.status === 'no_content'" class="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                      <CircleDashed v-else class="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
-                      <span>{{
-                        course.status === 'completed'
-                          ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed')
-                          : course.status === 'in_progress'
-                            ? (currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress')
-                            : course.status === 'no_content'
-                              ? (currentLang === 'km' ? 'ឆាប់ៗនេះ' : 'Coming Soon')
-                              : (currentLang === 'km' ? 'មិនទាន់ចាប់ផ្តើម' : 'Not Started')
-                      }}</span>
-                    </span>
-                  </Link>
+                <Link :href="course.continue_url || course.href" class="relative block m-2 mb-0 aspect-[16/9] rounded-[14px] bg-slate-900 overflow-hidden">
+                  <img
+                    :src="course.thumbnail || DEFAULT_COURSE_THUMB"
+                    :alt="course.title"
+                    loading="lazy"
+                    decoding="async"
+                    @error="handleCourseImgError"
+                    class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10 pointer-events-none"></div>
+                  <span
+                    class="absolute top-2.5 left-2.5 h-6 px-2 rounded-md text-[10.5px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1.5 bg-white/95 dark:bg-slate-900/85"
+                    :class="[
+                      course.status === 'completed'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : course.status === 'in_progress'
+                          ? 'text-slate-800 dark:text-slate-100'
+                          : course.status === 'no_content'
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-slate-700 dark:text-slate-300'
+                    ]"
+                  >
+                    <CheckCircle2 v-if="course.status === 'completed'" class="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <BookOpen v-else-if="course.status === 'in_progress'" class="w-3 h-3 text-[#7045F5] dark:text-purple-400 shrink-0" />
+                    <Clock v-else-if="course.status === 'no_content'" class="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <CircleDashed v-else class="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
+                    <span>{{
+                      course.status === 'completed'
+                        ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed')
+                        : course.status === 'in_progress'
+                          ? (currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress')
+                          : course.status === 'no_content'
+                            ? (currentLang === 'km' ? 'ឆាប់ៗនេះ' : 'Coming Soon')
+                            : (currentLang === 'km' ? 'មិនទាន់ចាប់ផ្តើម' : 'Not Started')
+                    }}</span>
+                  </span>
+                  <span class="absolute bottom-2.5 right-2.5 h-6 px-2 rounded-md bg-black/45 backdrop-blur-md text-white text-[11px] font-bold font-inter tabular-nums inline-flex items-center">
+                    {{ course.progress }}%
+                  </span>
+                </Link>
 
-                  <div class="p-4 space-y-2.5">
-                    <div>
-                      <p class="text-[11px] font-semibold text-[#7045F5] dark:text-purple-300 truncate">
-                        {{ currentLang === 'km' ? (course.major_kh || course.major_name) : (course.major_name || course.major_kh) }}
-                      </p>
-                      <h3 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#7045F5] transition-colors mt-0.5">
-                        <Link :href="course.continue_url || course.href">
-                          {{ currentLang === 'km' ? (course.title_kh || course.title) : course.title }}
-                        </Link>
-                      </h3>
-                      <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {{ currentLang === 'km' ? (course.teacher_kh || course.teacher) : course.teacher }}
-                      </p>
+                <div class="flex-1 flex flex-col gap-3 p-4 pt-3.5">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-[#7045F5] dark:text-purple-300 truncate">
+                      {{ currentLang === 'km' ? (course.major_kh || course.major_name) : (course.major_name || course.major_kh) }}
+                    </p>
+                    <h3 class="mt-0.5 text-[15px] font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 min-h-[2.75em] group-hover:text-[#7045F5] dark:group-hover:text-purple-300 transition-colors">
+                      <Link :href="course.continue_url || course.href">
+                        {{ currentLang === 'km' ? (course.title_kh || course.title) : course.title }}
+                      </Link>
+                    </h3>
+                    <p class="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 min-w-0">
+                      <UserRound class="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                      <span class="truncate">{{ currentLang === 'km' ? (course.teacher_kh || course.teacher) : course.teacher }}</span>
+                    </p>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span class="inline-flex items-center gap-1">
+                        <Layers class="w-3 h-3" />
+                        <span class="font-inter tabular-nums">{{ course.lessons_done ?? 0 }}/{{ course.lessons_total ?? 0 }}</span>
+                        {{ currentLang === 'km' ? 'មេរៀន' : 'lessons' }}
+                      </span>
                     </div>
-
-                    <div class="space-y-1">
-                      <div class="flex items-center justify-between text-[11px] font-semibold">
-                        <span class="text-slate-500 dark:text-slate-400">
-                          {{ course.lessons_done ?? 0 }}/{{ course.lessons_total ?? 0 }} {{ currentLang === 'km' ? 'មេរៀន' : 'lessons' }}
-                        </span>
-                        <span class="text-[#7045F5] font-bold tabular-nums">{{ course.progress }}%</span>
-                      </div>
-                      <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                        <div
-                          class="h-full rounded-full transition-all duration-500"
-                          :class="course.progress === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
-                          :style="{ width: `${course.progress}%` }"
-                        ></div>
-                      </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                      <div
+                        class="h-full rounded-full transition-all duration-700"
+                        :class="course.progress === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]'"
+                        :style="{ width: `${course.progress}%` }"
+                      ></div>
                     </div>
                   </div>
-                </div>
 
-                <div class="px-4 pb-4 pt-1 flex items-center justify-between gap-2">
-                  <Link
-                    :href="course.overview_url || `/student/courses/${course.id}/overview`"
-                    class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
-                  >
-                    {{ currentLang === 'km' ? 'ទិដ្ឋភាពទូទៅ' : 'Overview' }}
-                  </Link>
-                  <Link
-                    :href="course.continue_url || course.href"
-                    class="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl bg-[#7045F5]/10 dark:bg-[#7045F5]/20 hover:bg-[#7045F5] text-[#7045F5] dark:text-purple-200 hover:text-white font-bold text-xs transition-all"
-                  >
-                    <span>{{ course.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យឡើងវិញ' : 'Review') : (currentLang === 'km' ? 'ចូលរៀន' : 'Continue') }}</span>
-                    <ArrowRight v-if="course.progress !== 100" class="w-3.5 h-3.5 shrink-0" />
-                  </Link>
+                  <div class="mt-auto pt-1 flex items-center justify-between gap-2">
+                    <Link
+                      :href="course.overview_url || `/student/courses/${course.id}/overview`"
+                      class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+                    >
+                      {{ currentLang === 'km' ? 'ទិដ្ឋភាពទូទៅ' : 'Overview' }}
+                    </Link>
+                    <Link
+                      :href="course.continue_url || course.href"
+                      class="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl bg-[#7045F5]/10 dark:bg-[#7045F5]/20 hover:bg-[#7045F5] text-[#7045F5] dark:text-purple-200 hover:text-white font-bold text-xs transition-all"
+                    >
+                      <span>{{ course.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យឡើងវិញ' : 'Review') : (currentLang === 'km' ? 'ចូលរៀន' : 'Continue') }}</span>
+                      <ArrowRight v-if="course.progress !== 100" class="w-3.5 h-3.5 shrink-0" />
+                    </Link>
+                  </div>
                 </div>
-              </div>
+              </article>
             </div>
 
-            <!-- Empty state for filtered courses -->
-            <div v-else class="rounded-2xl bg-white dark:bg-[#1e1f20] border border-dashed border-slate-200 dark:border-[#2d2f31] p-6 text-center text-xs text-slate-500 space-y-2">
-              <p class="font-semibold text-slate-700 dark:text-slate-300">
+            <div v-else class="rounded-[20px] bg-white dark:bg-[#1e1f20] border border-dashed border-slate-300/80 dark:border-[#2d2f31] p-8 text-center">
+              <span class="mx-auto w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300 flex items-center justify-center">
+                <BookOpen class="w-5 h-5" />
+              </span>
+              <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
                 {{ currentLang === 'km' ? 'មិនមានវគ្គសិក្សាក្នុងប្រភេទនេះទេ។' : 'No courses found in this category.' }}
               </p>
-              <Link href="/student/browse" class="inline-flex items-center gap-1 text-[#7045F5] font-bold hover:underline">
+              <Link href="/student/browse" class="mt-2 inline-flex items-center gap-1 text-xs text-[#7045F5] dark:text-purple-300 font-bold hover:underline">
                 <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សាថ្មី' : 'Browse Course Catalog' }}</span>
                 <ArrowRight class="w-3.5 h-3.5" />
               </Link>
             </div>
-          </div>
+          </section>
 
-
-
-          <!-- SECTION E: RECENT LEARNING ACTIVITY (សកម្មភាពសិក្សាថ្មីៗ) -->
-          <div class="space-y-4">
+          <!-- SECTION E: RECENT LEARNING ACTIVITY (timeline list) -->
+          <section class="space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <div class="flex items-center gap-2">
-                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
-                    {{ currentLang === 'km' ? 'សកម្មភាពសិក្សាថ្មីៗ' : 'Recent Learning Activity' }}
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
+                    <Activity class="w-[18px] h-[18px]" />
+                  </span>
+                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                    {{ currentLang === 'km' ? 'សកម្មភាពសិក្សាថ្មីៗ' : 'Recent Activity' }}
                   </h2>
                 </div>
 
-                <!-- Filter Pills -->
-                <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] ml-0 sm:ml-2">
+                <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/60 dark:border-white/5 overflow-x-auto no-scrollbar max-w-full" role="tablist">
                   <button
-                    @click="selectedActivityFilter = 'all'"
+                    v-for="f in activityFilters"
+                    :key="f.key"
+                    @click="selectedActivityFilter = f.key"
                     type="button"
+                    role="tab"
+                    :aria-selected="selectedActivityFilter === f.key"
                     :class="[
-                      selectedActivityFilter === 'all'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
+                      selectedActivityFilter === f.key
+                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(15,23,42,0.1)]'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white',
+                      'inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap'
                     ]"
                   >
-                    <span>{{ currentLang === 'km' ? 'ទាំងអស់' : 'All' }}</span>
-                  </button>
-                  <button
-                    @click="selectedActivityFilter = 'lesson'"
-                    type="button"
-                    :class="[
-                      selectedActivityFilter === 'lesson'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
-                    ]"
-                  >
-                    <span>{{ currentLang === 'km' ? 'មេរៀន' : 'Lessons' }}</span>
-                  </button>
-                  <button
-                    @click="selectedActivityFilter = 'quiz'"
-                    type="button"
-                    :class="[
-                      selectedActivityFilter === 'quiz'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
-                    ]"
-                  >
-                    <span>Quiz</span>
-                  </button>
-                  <button
-                    @click="selectedActivityFilter = 'assignment'"
-                    type="button"
-                    :class="[
-                      selectedActivityFilter === 'assignment'
-                        ? 'bg-white dark:bg-[#2d2f31] text-slate-900 dark:text-white shadow-xs font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                      'px-3 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer'
-                    ]"
-                  >
-                    <span>{{ currentLang === 'km' ? 'កិច្ចការ' : 'Assignments' }}</span>
+                    <span>{{ f.label }}</span>
+                    <span
+                      v-if="f.count > 0"
+                      :class="[
+                        selectedActivityFilter === f.key ? 'bg-[#7045F5] text-white' : 'bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-300',
+                        'min-w-[20px] h-5 px-1.5 rounded-full text-[10.5px] font-bold font-inter tabular-nums inline-flex items-center justify-center transition-colors'
+                      ]"
+                    >{{ f.count }}</span>
                   </button>
                 </div>
               </div>
 
-              <Link
-                href="/student/progress/learning-time"
-                class="inline-flex items-center gap-0.5 text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline self-start sm:self-auto"
-              >
-                <span>{{ currentLang === 'km' ? 'មើលប្រវត្តិទាំងអស់' : 'View Full History' }}</span>
-                <ChevronRight class="w-3.5 h-3.5" />
+              <Link href="/student/progress/learning-time" class="group inline-flex items-center gap-1 h-8 px-3 -mr-2 rounded-full text-[13px] font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 dark:hover:bg-purple-400/10 transition-colors whitespace-nowrap self-start sm:self-auto">
+                <span>{{ currentLang === 'km' ? 'មើលប្រវត្តិទាំងអស់' : 'Full history' }}</span>
+                <ArrowRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
-            <!-- Activity Items Grid -->
-            <div v-if="filteredRecentActivities.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div
+              v-if="filteredRecentActivities.length > 0"
+              class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden divide-y divide-slate-100 dark:divide-white/5"
+            >
               <Link
-                v-for="act in filteredRecentActivities"
+                v-for="act in filteredRecentActivities.slice(0, 8)"
                 :key="act.id"
                 :href="act.href"
-                class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] hover:border-[#7045F5]/50 dark:hover:border-[#7045F5]/60 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group cursor-pointer"
+                class="group flex items-center gap-3.5 sm:gap-4 px-4 sm:px-5 py-3.5 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
               >
-                <div class="flex items-start gap-3">
-                  <!-- Type Icon -->
-                  <div
-                    class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs transition-transform group-hover:scale-105"
-                    :class="[
-                      act.type === 'quiz'
-                        ? 'bg-purple-100 text-[#7045F5] dark:bg-purple-950/40 dark:text-purple-300'
-                        : act.type === 'assignment'
-                          ? 'bg-blue-100 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300'
-                          : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300'
-                    ]"
-                  >
-                    <!-- Quiz icon -->
-                    <svg v-if="act.type === 'quiz'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                      <line x1="12" y1="17" x2="12.01" y2="17" />
-                    </svg>
-                    <!-- Assignment icon -->
-                    <svg v-else-if="act.type === 'assignment'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                      <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-                    </svg>
-                    <!-- Lesson Play icon -->
-                    <svg v-else class="w-4.5 h-4.5 ml-0.5 fill-current" viewBox="0 0 24 24">
-                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                  </div>
+                <span :class="['w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105', itemTone(act.type).tile]">
+                  <component :is="itemTone(act.type).icon" class="w-5 h-5" aria-hidden="true" />
+                </span>
 
-                  <div class="flex-1 min-w-0 space-y-1">
-                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                      <span>{{ currentLang === 'km' ? (act.category_km || (act.type === 'quiz' ? 'កម្រងសំណួរ' : act.type === 'assignment' ? 'កិច្ចការ' : 'មេរៀន')) : (act.category || (act.type === 'quiz' ? 'Quiz' : act.type === 'assignment' ? 'Assignment' : 'Lesson')) }}</span>
-                      <span>{{ currentLang === 'km' ? (act.time_km || act.time) : act.time }}</span>
-                    </div>
-                    <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-2 min-h-[2.2rem] group-hover:text-[#7045F5] transition-colors leading-snug">
-                      {{ act.cleanTitle }}
-                    </h4>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {{ currentLang === 'km' ? (act.course_km || act.course) : act.course }}
-                    </p>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 text-[11px] font-medium min-w-0">
+                    <span :class="['h-5 px-2 inline-flex items-center rounded-md font-semibold shrink-0', itemTone(act.type).chip]">
+                      {{ currentLang === 'km' ? (act.category_km || itemTypeLabel(act.type)) : (act.category || itemTypeLabel(act.type)) }}
+                    </span>
+                    <span class="text-slate-400 dark:text-slate-500 truncate">{{ currentLang === 'km' ? (act.time_km || act.time) : act.time }}</span>
                   </div>
+                  <h4 class="mt-1 text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:text-[#7045F5] dark:group-hover:text-purple-300 transition-colors">
+                    {{ act.cleanTitle }}
+                  </h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {{ currentLang === 'km' ? (act.course_km || act.course) : act.course }}
+                  </p>
                 </div>
 
-                <!-- Progress / Status Footer -->
-                <div class="pt-3 border-t border-slate-100 dark:border-white/5 mt-3">
-                  <div v-if="act.type === 'quiz'" class="flex items-center justify-between text-[11px]">
-                    <span class="text-slate-500">{{ currentLang === 'km' ? 'លទ្ធផល Quiz' : 'Quiz Score' }}</span>
-                    <span class="font-bold text-purple-600 dark:text-purple-400">{{ act.score || (act.progress + '%') }}</span>
-                  </div>
-                  <div v-else-if="act.type === 'assignment'" class="flex items-center justify-between text-[11px]">
-                    <span class="text-slate-500">{{ currentLang === 'km' ? 'ស្ថានភាពកិច្ចការ' : 'Status' }}</span>
-                    <span class="font-bold text-blue-600 dark:text-blue-400">{{ currentLang === 'km' ? (act.status_km || 'បានប្រគល់') : (act.status || 'Submitted') }}</span>
-                  </div>
-                  <div v-else class="space-y-1">
-                    <div class="flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{{ currentLang === 'km' ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
-                      <span class="font-bold text-slate-700 dark:text-slate-300">{{ act.progress }}% {{ currentLang === 'km' ? 'បានមើល' : 'watched' }}</span>
-                    </div>
-                    <div class="w-full h-1 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                <!-- Result: quiz score, assignment status or lesson progress -->
+                <div class="flex flex-col items-end gap-1.5 w-[68px] sm:w-32 shrink-0 text-right">
+                  <template v-if="act.type === 'quiz'">
+                    <span class="text-sm font-bold font-inter tabular-nums text-amber-600 dark:text-amber-400">{{ act.score || (act.progress + '%') }}</span>
+                    <span class="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500">{{ currentLang === 'km' ? 'លទ្ធផល Quiz' : 'Quiz score' }}</span>
+                  </template>
+                  <template v-else-if="act.type === 'assignment'">
+                    <span class="h-6 px-2 rounded-md inline-flex items-center text-[11px] font-semibold bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300 max-w-full truncate">
+                      {{ currentLang === 'km' ? (act.status_km || 'បានប្រគល់') : (act.status || 'Submitted') }}
+                    </span>
+                  </template>
+                  <template v-else>
+                    <span class="text-xs font-bold font-inter tabular-nums text-slate-700 dark:text-slate-200">{{ act.progress }}%</span>
+                    <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                       <div
-                        class="h-full bg-[#7045F5] rounded-full"
+                        class="h-full rounded-full"
+                        :class="act.progress >= 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]'"
                         :style="{ width: `${act.progress}%` }"
                       ></div>
                     </div>
-                  </div>
+                  </template>
                 </div>
+
+                <ChevronRight class="hidden sm:block w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-[#7045F5] group-hover:translate-x-0.5 transition-all shrink-0" />
               </Link>
             </div>
 
-            <!-- Empty State for Recent Activities -->
-            <div v-else class="rounded-2xl bg-white dark:bg-[#1e1f20] border border-dashed border-slate-200 dark:border-[#2d2f31] p-8 text-center text-xs text-slate-500 space-y-2">
-              <p class="font-semibold text-slate-700 dark:text-slate-300">
+            <div v-else class="rounded-[20px] bg-white dark:bg-[#1e1f20] border border-dashed border-slate-300/80 dark:border-[#2d2f31] p-8 text-center">
+              <span class="mx-auto w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300 flex items-center justify-center">
+                <Activity class="w-5 h-5" />
+              </span>
+              <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
                 {{ currentLang === 'km' ? 'មិនទាន់មានសកម្មភាពថ្មីៗនៅឡើយទេ។' : 'No recent learning activity yet.' }}
               </p>
-              <p>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {{ currentLang === 'km' ? 'ចាប់ផ្តើមរៀនមេរៀន ឬធ្វើ Quiz ដើម្បីតាមដានវឌ្ឍនភាពរបស់អ្នក!' : 'Start a lesson or take a quiz to track your progress!' }}
               </p>
             </div>
-          </div>
+          </section>
 
-          <!-- SECTION E2: ACHIEVEMENTS & MILESTONES (សមិទ្ធផល និងមេដាយ) -->
-          <div class="space-y-3.5">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
-                  {{ currentLang === 'km' ? 'សមិទ្ធផល និងមេដាយ' : 'Achievements & Milestones' }}
+          <!-- SECTION E2: ACHIEVEMENTS -->
+          <section class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300">
+                  <Trophy class="w-[18px] h-[18px]" />
+                </span>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug truncate">
+                  {{ currentLang === 'km' ? 'សមិទ្ធផល និងមេដាយ' : 'Achievements' }}
                 </h2>
               </div>
-              <Link
-                href="/student/progress/achievements"
-                class="inline-flex items-center gap-0.5 text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline"
-              >
-                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View All' }}</span>
-                <ChevronRight class="w-3.5 h-3.5" />
+              <Link href="/student/progress/achievements" class="group inline-flex items-center gap-1 h-8 px-3 -mr-2 rounded-full text-[13px] font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 dark:hover:bg-purple-400/10 transition-colors whitespace-nowrap shrink-0">
+                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View all' }}</span>
+                <ArrowRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
               <Link
                 v-for="ach in achievementsList"
                 :key="ach.id"
                 :href="ach.href"
-                :class="[
-                  'relative rounded-2xl p-4 border bg-white dark:bg-[#1e1f20] border-slate-200/90 dark:border-[#2d2f31] hover:border-[#7045F5]/50 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex flex-col items-center text-center gap-2 group'
-                ]"
+                class="group relative overflow-hidden rounded-[20px] p-4 sm:p-5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:-translate-y-1 hover:shadow-[0_16px_34px_-20px_rgba(15,23,42,0.3)] dark:hover:shadow-[0_16px_34px_-22px_rgba(0,0,0,0.85)] transition-all duration-300 flex flex-col gap-4"
               >
-                <span
-                  v-if="ach.unlocked"
-                  class="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-2xs"
-                  :title="currentLang === 'km' ? 'បានដោះសោ' : 'Unlocked'"
-                >
-                  <Check class="w-2.5 h-2.5 stroke-[3]" />
-                </span>
-                <div :class="['w-10 h-10 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform', ach.bgGradient]">
-                  <Trophy v-if="ach.type === 'trophy'" class="w-5 h-5" />
-                  <Star v-else-if="ach.type === 'star'" class="w-5 h-5" />
-                  <Flame v-else-if="ach.type === 'book'" class="w-5 h-5" />
-                  <Award v-else class="w-5 h-5" />
+                <div v-if="ach.unlocked" :class="['absolute inset-x-0 top-0 h-24 bg-gradient-to-b to-transparent pointer-events-none', ach.wash]" aria-hidden="true"></div>
+
+                <div class="relative flex items-start justify-between">
+                  <span
+                    :class="[
+                      'w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3',
+                      ach.unlocked ? ['bg-gradient-to-br text-white', ach.bgGradient, ach.glow] : 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-slate-500'
+                    ]"
+                  >
+                    <Trophy v-if="ach.type === 'trophy'" class="w-[22px] h-[22px]" />
+                    <Star v-else-if="ach.type === 'star'" class="w-[22px] h-[22px]" />
+                    <Flame v-else-if="ach.type === 'book'" class="w-[22px] h-[22px]" />
+                    <Award v-else class="w-[22px] h-[22px]" />
+                  </span>
+                  <span
+                    v-if="ach.unlocked"
+                    class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_4px_10px_-4px_rgba(16,185,129,0.9)]"
+                    :title="currentLang === 'km' ? 'បានដោះសោ' : 'Unlocked'"
+                  >
+                    <Check class="w-3.5 h-3.5 stroke-[3]" />
+                  </span>
+                  <span
+                    v-else
+                    class="w-6 h-6 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-500 flex items-center justify-center"
+                    :title="currentLang === 'km' ? 'មិនទាន់ដោះសោ' : 'Locked'"
+                  >
+                    <Lock class="w-3 h-3" />
+                  </span>
                 </div>
-                <div class="min-w-0 w-full">
-                  <div :class="['text-lg font-black tabular-nums leading-tight', ach.textColor]">{{ ach.value }}</div>
-                  <div class="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate mt-0.5">{{ ach.title }}</div>
-                  <div v-if="ach.sub" class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ ach.sub }}</div>
+
+                <div class="relative min-w-0">
+                  <div :class="['text-2xl font-bold tabular-nums leading-tight', ach.unlocked ? ach.textColor : 'text-slate-800 dark:text-slate-200']">{{ ach.value }}</div>
+                  <div class="mt-1 text-[13px] font-semibold text-slate-800 dark:text-slate-200 truncate">{{ ach.title }}</div>
+                  <div v-if="ach.sub" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ ach.sub }}</div>
                 </div>
               </Link>
             </div>
-          </div>
+          </section>
 
-          <!-- SECTION G: LEARNING ANALYTICS & QUIZ PERFORMANCE (Balanced 2-pane card in Left Column) -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-3">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <BarChart3 class="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
-                    {{ currentLang === 'km' ? 'ការវិភាគការសិក្សា (៧ ថ្ងៃ)' : 'Learning Analytics (7D)' }}
-                  </h3>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                    {{ currentLang === 'km' ? 'សង្ខេបពេលវេលាសិក្សា និងលទ្ធផលកម្រងសំណួរ' : 'Study time distribution & quiz performance summary' }}
+          <!-- SECTION G: LEARNING ANALYTICS & QUIZ PERFORMANCE -->
+          <section class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                  <BarChart3 class="w-[18px] h-[18px]" />
+                </span>
+                <div class="min-w-0">
+                  <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                    {{ currentLang === 'km' ? 'ការវិភាគការសិក្សា (៧ ថ្ងៃ)' : 'Learning Analytics (7 days)' }}
+                  </h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {{ currentLang === 'km' ? 'ពេលវេលាសិក្សា និងលទ្ធផលកម្រងសំណួរ' : 'Study time and quiz performance' }}
                   </p>
                 </div>
               </div>
-              <div class="flex items-center gap-3">
-                <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 dark:bg-[#131314] border border-slate-200/80 dark:border-white/10 text-xs">
-                  <span class="text-slate-500 dark:text-slate-400 font-medium">{{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ៖' : 'Daily Avg:' }}</span>
-                  <span class="font-black text-slate-900 dark:text-white tabular-nums">{{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}</span>
-                </div>
-                <Link href="/student/progress/overview" class="inline-flex items-center gap-0.5 text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline shrink-0">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-xs">
+                  <Timer class="w-3.5 h-3.5 text-slate-400" />
+                  <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'មធ្យម/ថ្ងៃ' : 'Daily avg' }}</span>
+                  <span class="font-bold font-inter text-slate-900 dark:text-white tabular-nums">{{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}</span>
+                </span>
+                <Link href="/student/progress/overview" class="group inline-flex items-center gap-1 h-8 px-3 -mr-2 rounded-full text-[13px] font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 dark:hover:bg-purple-400/10 transition-colors whitespace-nowrap">
                   <span>{{ currentLang === 'km' ? 'លម្អិត' : 'Details' }}</span>
-                  <ChevronRight class="w-3.5 h-3.5" />
+                  <ArrowRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-              <!-- Left Pane: 7-Day Activity Chart + Study Breakdown Bars -->
-              <div class="md:col-span-7 space-y-4">
-                <div class="flex sm:hidden items-center justify-between text-xs">
-                  <span class="text-slate-500 dark:text-slate-400 font-medium">
-                    {{ currentLang === 'km' ? 'មធ្យមប្រចាំថ្ងៃ' : 'Daily Average' }}
-                  </span>
-                  <span class="font-black text-slate-900 dark:text-white tabular-nums">
-                    {{ props.studyTimeBreakdown?.dailyAverage || '0h / day' }}
-                  </span>
-                </div>
-
-                <!-- Interactive 7-Day Study Activity Bar Chart -->
-                <div
-                  v-if="studySeries.length > 0"
-                  class="rounded-xl bg-slate-50/80 dark:bg-[#131314] border border-slate-100 dark:border-white/5 p-3"
-                >
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                      {{ currentLang === 'km' ? 'សកម្មភាពសិក្សា ៧ ថ្ងៃចុងក្រោយ' : 'Last 7 Days Activity' }}
-                    </span>
-                    <span class="text-[11px] font-bold text-[#7045F5] dark:text-purple-300 tabular-nums">
-                      {{
-                        hoveredDayIdx !== null && studySeries[hoveredDayIdx]
-                          ? `${currentLang === 'km' ? (studySeries[hoveredDayIdx].label_km || studySeries[hoveredDayIdx].label) : studySeries[hoveredDayIdx].label}: ${studySeries[hoveredDayIdx].formatted}`
-                          : (props.studyTimeBreakdown?.total || '0h 0m')
-                      }}
-                    </span>
-                  </div>
-                  <div class="grid grid-cols-7 gap-2 items-end h-20 pt-2">
-                    <div
-                      v-for="(pt, idx) in studySeries"
-                      :key="pt.date || idx"
-                      class="flex flex-col items-center gap-1.5 h-full justify-end group cursor-pointer"
-                      @mouseenter="hoveredDayIdx = idx"
-                      @mouseleave="hoveredDayIdx = null"
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-stretch">
+              <!-- Study time: 7-day bars + breakdown -->
+              <div class="md:col-span-7 space-y-5 min-w-0">
+                <div v-if="studySeries.length > 0" class="rounded-2xl bg-gradient-to-b from-slate-50 to-white dark:from-white/[0.03] dark:to-transparent border border-slate-100 dark:border-white/5 p-4">
+                  <div class="flex items-end justify-between gap-2">
+                    <div>
+                      <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        {{ hoveredDayIdx !== null && studySeries[hoveredDayIdx]
+                          ? (currentLang === 'km' ? (studySeries[hoveredDayIdx].label_km || studySeries[hoveredDayIdx].label) : studySeries[hoveredDayIdx].label)
+                          : (currentLang === 'km' ? 'សរុប ៧ ថ្ងៃចុងក្រោយ' : 'Total, last 7 days') }}
+                      </p>
+                      <p class="mt-0.5 text-xl font-bold font-inter text-slate-900 dark:text-white tabular-nums">
+                        {{ hoveredDayIdx !== null && studySeries[hoveredDayIdx] ? studySeries[hoveredDayIdx].formatted : (props.studyTimeBreakdown?.total || '0h 0m') }}
+                      </p>
+                    </div>
+                    <span
+                      v-if="props.studyTimeBreakdown?.trend"
+                      class="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
                     >
-                      <div class="w-full flex-1 flex items-end justify-center">
-                        <div
-                          class="w-full max-w-[26px] rounded-t-md transition-all duration-300"
-                          :class="[
-                            pt.seconds > 0
-                              ? (hoveredDayIdx === idx
-                                  ? 'bg-gradient-to-t from-[#5b32e6] to-[#8C65F7] shadow-sm shadow-purple-500/30'
-                                  : 'bg-gradient-to-t from-[#7045F5] to-indigo-400 opacity-85 group-hover:opacity-100')
-                              : 'bg-slate-200/80 dark:bg-white/10'
-                          ]"
-                          :style="{
-                            height: pt.seconds > 0 ? `${Math.max(14, Math.round((pt.seconds / maxSeriesSeconds) * 100))}%` : '6px'
-                          }"
-                          :title="`${pt.date}: ${pt.formatted}`"
-                        ></div>
-                      </div>
-                      <span
-                        class="text-[10px] font-semibold transition-colors"
-                        :class="hoveredDayIdx === idx ? 'text-[#7045F5] dark:text-purple-300 font-bold' : 'text-slate-400 dark:text-slate-500'"
+                      <TrendingUp class="w-3 h-3" />
+                      {{ props.studyTimeBreakdown.trend }}
+                    </span>
+                  </div>
+
+                  <div class="relative mt-4 h-32">
+                    <div class="absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+                      <div class="border-t border-dashed border-slate-200 dark:border-white/[0.07]"></div>
+                      <div class="border-t border-dashed border-slate-200 dark:border-white/[0.07]"></div>
+                      <div class="border-t border-dashed border-slate-200 dark:border-white/[0.07]"></div>
+                      <div class="border-t border-slate-200 dark:border-white/10"></div>
+                    </div>
+                    <div class="relative grid grid-cols-7 gap-2 sm:gap-3 h-full">
+                      <div
+                        v-for="(pt, idx) in studySeries"
+                        :key="pt.date || idx"
+                        class="flex flex-col items-center h-full cursor-pointer"
+                        @mouseenter="hoveredDayIdx = idx"
+                        @mouseleave="hoveredDayIdx = null"
+                        @focus="hoveredDayIdx = idx"
+                        @blur="hoveredDayIdx = null"
+                        tabindex="0"
+                        :aria-label="`${currentLang === 'km' ? (pt.label_km || pt.label) : pt.label}: ${pt.formatted}`"
                       >
-                        {{ currentLang === 'km' ? (pt.label_km || pt.label) : pt.label }}
-                      </span>
+                        <div class="w-full flex-1 flex items-end justify-center pb-px">
+                          <div
+                            class="w-full max-w-[30px] rounded-t-lg rounded-b-[3px] transition-all duration-300"
+                            :class="[
+                              pt.seconds > 0
+                                ? (hoveredDayIdx === idx || (hoveredDayIdx === null && idx === studySeries.length - 1)
+                                    ? 'bg-gradient-to-t from-[#5b32e6] to-[#9b7bff] shadow-[0_8px_18px_-8px_rgba(112,69,245,0.9)]'
+                                    : 'bg-gradient-to-t from-[#7045F5]/55 to-[#a78bfa]/55 dark:from-[#7045F5]/60 dark:to-[#a78bfa]/45')
+                                : 'bg-slate-200/80 dark:bg-white/10'
+                            ]"
+                            :style="{ height: pt.seconds > 0 ? `${Math.max(10, Math.round((pt.seconds / maxSeriesSeconds) * 100))}%` : '4px' }"
+                          ></div>
+                        </div>
+                        <span
+                          class="h-6 pt-1.5 text-[10.5px] font-semibold transition-colors whitespace-nowrap"
+                          :class="hoveredDayIdx === idx || (hoveredDayIdx === null && idx === studySeries.length - 1) ? 'text-[#7045F5] dark:text-purple-300' : 'text-slate-400 dark:text-slate-500'"
+                        >
+                          {{ currentLang === 'km' ? (pt.label_km || pt.label) : pt.label }}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div class="space-y-3 text-xs">
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-slate-700 dark:text-slate-300">
-                        {{ currentLang === 'km' ? 'មេរៀន (Lessons)' : 'Lessons' }}
+                <div class="space-y-3.5 text-xs">
+                  <div
+                    v-for="row in [
+                      { key: 'lessons', label: currentLang === 'km' ? 'មេរៀន' : 'Lessons', value: props.studyTimeBreakdown?.lessons, pct: props.studyTimeBreakdown?.lessonsPct, dot: 'bg-[#7045F5]', bar: 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]' },
+                      { key: 'quiz', label: currentLang === 'km' ? 'កម្រងសំណួរ' : 'Quizzes', value: props.studyTimeBreakdown?.quiz, pct: props.studyTimeBreakdown?.quizPct, dot: 'bg-emerald-500', bar: 'bg-gradient-to-r from-emerald-500 to-teal-400' },
+                      { key: 'practice', label: currentLang === 'km' ? 'អនុវត្ត' : 'Practice', value: props.studyTimeBreakdown?.practice, pct: props.studyTimeBreakdown?.practicePct, dot: 'bg-sky-500', bar: 'bg-gradient-to-r from-sky-500 to-blue-400' },
+                    ]"
+                    :key="row.key"
+                    class="space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
+                        <span :class="['w-2 h-2 rounded-full', row.dot]"></span>
+                        {{ row.label }}
                       </span>
-                      <span class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
-                        {{ props.studyTimeBreakdown?.lessons || '0h 0m' }} ({{ props.studyTimeBreakdown?.lessonsPct ?? 0 }}%)
-                      </span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                      <div
-                        class="h-full rounded-full bg-gradient-to-r from-[#7045F5] to-indigo-500 transition-all duration-500"
-                        :style="{ width: `${props.studyTimeBreakdown?.lessonsPct ?? 0}%` }"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-slate-700 dark:text-slate-300">
-                        {{ currentLang === 'km' ? 'កម្រងសំណួរ (Quizzes)' : 'Quizzes' }}
-                      </span>
-                      <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {{ props.studyTimeBreakdown?.quiz || '0h 0m' }} ({{ props.studyTimeBreakdown?.quizPct ?? 0 }}%)
+                      <span class="font-inter tabular-nums text-slate-500 dark:text-slate-400">
+                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ row.value || '0h 0m' }}</span>
+                        · {{ row.pct ?? 0 }}%
                       </span>
                     </div>
                     <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                      <div
-                        class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
-                        :style="{ width: `${props.studyTimeBreakdown?.quizPct ?? 0}%` }"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-slate-700 dark:text-slate-300">
-                        {{ currentLang === 'km' ? 'អនុវត្ត (Practice)' : 'Practice' }}
-                      </span>
-                      <span class="font-bold text-sky-600 dark:text-sky-400 tabular-nums">
-                        {{ props.studyTimeBreakdown?.practice || '0h 0m' }} ({{ props.studyTimeBreakdown?.practicePct ?? 0 }}%)
-                      </span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                      <div
-                        class="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-500 transition-all duration-500"
-                        :style="{ width: `${props.studyTimeBreakdown?.practicePct ?? 0}%` }"
-                      ></div>
+                      <div :class="['h-full rounded-full transition-all duration-700', row.bar]" :style="{ width: `${row.pct ?? 0}%` }"></div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Right Pane: Quiz Performance Metrics -->
-              <div class="md:col-span-5 md:border-l md:border-slate-100 md:dark:border-white/5 md:pl-5 space-y-3">
+              <!-- Quiz performance: average score ring + best / attempts -->
+              <div class="md:col-span-5 md:border-l md:border-slate-100 md:dark:border-white/5 md:pl-6 flex flex-col gap-4">
                 <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
-                    {{ currentLang === 'km' ? 'លទ្ធផលកម្រងសំណួរ (Quiz)' : 'Quiz Performance' }}
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {{ currentLang === 'km' ? 'លទ្ធផល Quiz' : 'Quiz Performance' }}
                   </p>
                   <span
                     v-if="props.quizPerformance?.trend"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40"
+                    class="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
                   >
                     <TrendingUp class="w-3 h-3 shrink-0" />
                     <span>{{ props.quizPerformance.trend }}</span>
                   </span>
                 </div>
-                <div class="grid grid-cols-3 gap-2.5 text-center">
-                  <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-100/80 dark:border-purple-800/30">
-                    <div class="text-base font-black text-[#7045F5] dark:text-purple-300 tabular-nums">
-                      {{ props.quizPerformance?.averageScore || '—' }}
-                    </div>
-                    <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                      {{ currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Avg Score' }}
+
+                <div class="flex items-center justify-center py-1">
+                  <div class="relative w-[132px] h-[132px]" role="img" :aria-label="currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Average score'">
+                    <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="quizRingGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#a78bfa" />
+                          <stop offset="100%" stop-color="#7045F5" />
+                        </linearGradient>
+                      </defs>
+                      <circle cx="50" cy="50" r="42" fill="none" stroke-width="9" class="stroke-slate-100 dark:stroke-white/10" />
+                      <circle
+                        v-if="quizAvgPct !== null && quizAvgPct > 0"
+                        cx="50"
+                        cy="50"
+                        r="42"
+                        fill="none"
+                        stroke="url(#quizRingGrad)"
+                        stroke-width="9"
+                        stroke-linecap="round"
+                        :stroke-dasharray="QUIZ_RING_C"
+                        :stroke-dashoffset="QUIZ_RING_C * (1 - quizAvgPct / 100)"
+                        class="transition-[stroke-dashoffset] duration-1000 ease-out"
+                      />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                      <span class="text-2xl font-bold font-inter text-slate-900 dark:text-white tabular-nums leading-none">{{ props.quizPerformance?.averageScore || '—' }}</span>
+                      <span class="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ពិន្ទុមធ្យម' : 'Avg score' }}</span>
                     </div>
                   </div>
-                  <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100/80 dark:border-emerald-800/30">
-                    <div class="text-base font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      {{ props.quizPerformance?.highestScore || '—' }}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-500/[0.07] border border-emerald-100 dark:border-emerald-500/15">
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <Award class="w-3.5 h-3.5" />
+                      {{ currentLang === 'km' ? 'ខ្ពស់បំផុត' : 'Best score' }}
                     </div>
-                    <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                      {{ currentLang === 'km' ? 'ខ្ពស់បំផុត' : 'Best Score' }}
-                    </div>
+                    <div class="mt-1 text-lg font-bold font-inter text-slate-900 dark:text-white tabular-nums">{{ props.quizPerformance?.highestScore || '—' }}</div>
                   </div>
-                  <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-100/80 dark:border-blue-800/30">
-                    <div class="text-base font-black text-blue-600 dark:text-blue-400 tabular-nums">
-                      {{ props.quizPerformance?.attemptsCount ?? 0 }}
+                  <div class="p-3 rounded-2xl bg-blue-50/70 dark:bg-blue-500/[0.07] border border-blue-100 dark:border-blue-500/15">
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+                      <ClipboardCheck class="w-3.5 h-3.5" />
+                      {{ currentLang === 'km' ? 'ចំនួនដង' : 'Attempts' }}
                     </div>
-                    <div class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                      {{ currentLang === 'km' ? 'ចំនួន Quiz' : 'Attempts' }}
-                    </div>
+                    <div class="mt-1 text-lg font-bold font-inter text-slate-900 dark:text-white tabular-nums">{{ props.quizPerformance?.attemptsCount ?? 0 }}</div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
         </div>
 
-        <!-- RIGHT COLUMN (lg:col-span-4 or ~28% width) -->
+        <!-- RIGHT COLUMN -->
         <div class="lg:col-span-4 space-y-6 min-w-0">
 
-          <!-- TODAY'S STUDY GOALS WIDGET (DB-backed CRUD) -->
+          <!-- TODAY'S STUDY GOALS (DB-backed) -->
           <TodaysGoalWidget
             @progress="onGoalsProgress"
             :initial-goals="props.todayGoals"
@@ -1718,152 +1847,143 @@ const aiRecommendationsList = computed(() => {
             :current-lang="currentLang"
             :is-loading="loading && loadingStep === 'skeleton'"
           />
-          
-          <!-- SECTION D: UPCOMING ACTIVITIES (សកម្មភាពជិតមកដល់) -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-3.5">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">
-                  {{ currentLang === 'km' ? 'សកម្មភាពជិតមកដល់' : 'Upcoming Activities' }}
+
+          <!-- SECTION D: UPCOMING ACTIVITIES -->
+          <section class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                  <CalendarDays class="w-[18px] h-[18px]" />
+                </span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug truncate">
+                  {{ currentLang === 'km' ? 'សកម្មភាពជិតមកដល់' : 'Upcoming' }}
                 </h3>
               </div>
-              <Link href="/student/calendar" class="inline-flex items-center gap-0.5 text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline">
-                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View All' }}</span>
-                <ChevronRight class="w-3.5 h-3.5" />
+              <Link href="/student/calendar" class="group inline-flex items-center gap-1 h-8 px-3 -mr-2 rounded-full text-[13px] font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 dark:hover:bg-purple-400/10 transition-colors whitespace-nowrap shrink-0">
+                <span>{{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View all' }}</span>
+                <ArrowRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
-            <!-- List items -->
             <div v-if="upcomingEvents.length > 0" class="space-y-2.5">
               <Link
                 v-for="item in upcomingEvents"
                 :key="item.id"
                 :href="item.href"
-                class="block p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-[#2d2f31] hover:border-[#7045F5]/50 hover:bg-white dark:hover:bg-white/[0.05] transition-all group space-y-2"
+                class="group flex items-start gap-3 p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 hover:bg-white dark:hover:bg-white/[0.05] hover:border-[#7045F5]/30 hover:shadow-[0_8px_20px_-14px_rgba(76,35,204,0.45)] transition-all"
               >
-                <div class="flex items-start gap-2.5 min-w-0">
-                  <div
-                    class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                    :class="item.type === 'quiz' ? 'bg-purple-100 text-[#7045F5] dark:bg-purple-950/50 dark:text-purple-300' : item.type === 'live' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300'"
-                  >
-                    <HelpCircle v-if="item.type === 'quiz'" class="w-4 h-4" />
-                    <Video v-else-if="item.type === 'live'" class="w-4 h-4" />
-                    <FileText v-else class="w-4 h-4" />
+                <span :class="['w-10 h-10 rounded-xl flex items-center justify-center shrink-0', itemTone(item.type).tile]">
+                  <component :is="itemTone(item.type).icon" class="w-[18px] h-[18px]" aria-hidden="true" />
+                </span>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span :class="['h-5 px-1.5 rounded-md text-[10.5px] font-bold inline-flex items-center', itemTone(item.type).chip]">
+                      {{ itemTypeLabel(item.type) }}
+                    </span>
+                    <span v-if="item.status === 'urgent'" class="h-5 px-1.5 rounded-md text-[10.5px] font-bold inline-flex items-center bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+                      {{ currentLang === 'km' ? (item.status_km || 'ជិតផុតកំណត់') : 'Urgent' }}
+                    </span>
+                    <span v-else-if="item.status === 'due_soon'" class="h-5 px-1.5 rounded-md text-[10.5px] font-bold inline-flex items-center bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                      {{ currentLang === 'km' ? (item.status_km || 'ជិតដល់ពេល') : 'Due soon' }}
+                    </span>
                   </div>
-                  <div class="flex-1 min-w-0 space-y-0.5">
-                    <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                      <div class="flex items-center gap-1.5">
-                        <span
-                          class="px-1.5 py-0.2 rounded text-[9.5px] font-black uppercase tracking-wider inline-block"
-                          :class="item.type === 'quiz' ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300' : item.type === 'live' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'"
-                        >
-                          {{ item.type === 'live' ? (currentLang === 'km' ? 'ផ្ទាល់' : 'LIVE') : item.type }}
-                        </span>
-                        <span
-                          v-if="item.status === 'urgent'"
-                          class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/40 dark:border-rose-800/40"
-                        >
-                          {{ currentLang === 'km' ? (item.status_km || 'ជិតផុតកំណត់') : 'Urgent' }}
-                        </span>
-                        <span
-                          v-else-if="item.status === 'due_soon'"
-                          class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/40"
-                        >
-                          {{ currentLang === 'km' ? (item.status_km || 'ជិតដល់ពេល') : 'Due Soon' }}
-                        </span>
-                      </div>
-                      <span class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
-                        <CalendarDays class="w-3 h-3 shrink-0" />
-                        <span>{{ currentLang === 'km' ? (item.date_km || item.date || 'ខាងមុខ') : (item.date || 'Upcoming') }}</span>
-                      </span>
-                    </div>
-                    <h4 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#7045F5] transition-colors">
-                      {{ currentLang === 'km' ? (item.title_km || item.title) : item.title }}
-                    </h4>
-                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                      <span class="truncate">{{ currentLang === 'km' ? (item.course_km || item.course) : item.course }}</span>
-                      <span class="inline-flex items-center gap-1 text-slate-400 shrink-0 whitespace-nowrap">
-                        <Clock class="w-3 h-3 shrink-0" />
-                        <span>{{ currentLang === 'km' ? (item.time_km || item.time || '23:59') : (item.time || '23:59') }}</span>
-                      </span>
-                    </div>
+                  <h4 class="mt-1 text-sm font-semibold text-slate-900 dark:text-white line-clamp-1 group-hover:text-[#7045F5] dark:group-hover:text-purple-300 transition-colors">
+                    {{ currentLang === 'km' ? (item.title_km || item.title) : item.title }}
+                  </h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {{ currentLang === 'km' ? (item.course_km || item.course) : item.course }}
+                  </p>
+                  <div class="mt-2 flex items-center gap-3 text-[11px] font-semibold">
+                    <span
+                      class="inline-flex items-center gap-1 whitespace-nowrap"
+                      :class="item.status === 'urgent' ? 'text-rose-600 dark:text-rose-400' : item.status === 'due_soon' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'"
+                    >
+                      <CalendarDays class="w-3.5 h-3.5 shrink-0" />
+                      {{ currentLang === 'km' ? (item.date_km || item.date || 'ខាងមុខ') : (item.date || 'Upcoming') }}
+                    </span>
+                    <span class="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                      <Clock class="w-3.5 h-3.5 shrink-0" />
+                      {{ currentLang === 'km' ? (item.time_km || item.time || '23:59') : (item.time || '23:59') }}
+                    </span>
                   </div>
                 </div>
               </Link>
             </div>
 
-            <!-- Empty state -->
-            <div v-else class="p-5 text-center text-xs text-slate-500 bg-slate-50 dark:bg-[#131314] rounded-xl border border-dashed border-slate-200 dark:border-white/10">
-              {{ currentLang === 'km' ? 'គ្មានកាលវិភាគ Quiz ឬកិច្ចការខាងមុខទេ។' : 'No upcoming quizzes or assignments scheduled.' }}
+            <div v-else class="py-6 px-4 text-center rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-dashed border-slate-200 dark:border-white/10">
+              <span class="mx-auto w-11 h-11 rounded-2xl bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-400 flex items-center justify-center">
+                <CalendarDays class="w-5 h-5" />
+              </span>
+              <p class="mt-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                {{ currentLang === 'km' ? 'គ្មានកាលវិភាគ Quiz ឬកិច្ចការខាងមុខទេ។' : 'No upcoming quizzes or assignments scheduled.' }}
+              </p>
             </div>
-          </div>
+          </section>
 
-          <!-- SECTION F: AI LEARNING RECOMMENDATIONS (ការណែនាំពី AI) -->
-          <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 shadow-xs space-y-3.5">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-2.5">
-              <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-[#7045F5] dark:text-purple-400 flex items-center justify-center shrink-0">
-                  <Sparkles class="w-4 h-4" />
-                </div>
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">
+          <!-- SECTION F: AI RECOMMENDATIONS + AI TUTOR -->
+          <section class="relative overflow-hidden bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+            <div class="pointer-events-none absolute -top-24 -right-20 w-60 h-60 rounded-full bg-gradient-to-br from-[#7045F5]/15 to-fuchsia-400/10 dark:from-[#7045F5]/20 dark:to-fuchsia-500/10 blur-2xl" aria-hidden="true"></div>
+
+            <div class="relative flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-gradient-to-br from-[#7045F5] to-fuchsia-500 text-white shadow-[0_8px_18px_-8px_rgba(112,69,245,0.9)]">
+                  <Sparkles class="w-[18px] h-[18px]" />
+                </span>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug truncate">
                   {{ currentLang === 'km' ? 'ការណែនាំពី AI' : 'AI Recommendations' }}
                 </h3>
               </div>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50/80 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40 shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300 shrink-0">
+                <span class="relative flex h-1.5 w-1.5">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70"></span>
+                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                </span>
                 <span>Online</span>
               </span>
             </div>
 
-            <!-- Recommendations list -->
-            <div class="space-y-3">
+            <div v-if="aiRecommendationsList.length > 0" class="relative space-y-2.5">
               <div
                 v-for="rec in aiRecommendationsList"
                 :key="rec.id"
-                class="p-3.5 rounded-xl border transition-all space-y-2"
+                class="p-4 rounded-2xl border transition-all"
                 :class="[
                   rec.type === 'next_lesson'
-                    ? 'bg-[#7045F5]/[0.04] border-[#7045F5]/25 dark:bg-[#7045F5]/[0.08] dark:border-[#7045F5]/30'
-                    : 'bg-slate-50 border-slate-200/80 dark:bg-white/[0.03] dark:border-[#2d2f31]'
+                    ? 'bg-gradient-to-br from-[#7045F5]/[0.07] to-transparent border-[#7045F5]/20 dark:from-[#7045F5]/[0.14] dark:border-[#7045F5]/30'
+                    : 'bg-slate-50/70 border-slate-100 dark:bg-white/[0.02] dark:border-white/5'
                 ]"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <span
-                    class="px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-1"
-                    :class="[
-                      rec.type === 'next_lesson'
-                        ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300'
-                        : rec.type === 'weak_topic'
-                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'
-                          : 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
-                    ]"
-                  >
-                    <BookOpen v-if="rec.type === 'next_lesson'" class="w-3 h-3 shrink-0" />
-                    <Target v-else-if="rec.type === 'weak_topic'" class="w-3 h-3 shrink-0" />
-                    <FileText v-else class="w-3 h-3 shrink-0" />
-                    <span>{{ currentLang === 'km' ? (rec.badge_km || rec.badge) : rec.badge }}</span>
-                  </span>
-                </div>
+                <span
+                  class="h-6 px-2 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1"
+                  :class="[
+                    rec.type === 'next_lesson'
+                      ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
+                      : rec.type === 'weak_topic'
+                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                        : 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+                  ]"
+                >
+                  <BookOpen v-if="rec.type === 'next_lesson'" class="w-3 h-3 shrink-0" />
+                  <Target v-else-if="rec.type === 'weak_topic'" class="w-3 h-3 shrink-0" />
+                  <FileText v-else class="w-3 h-3 shrink-0" />
+                  <span>{{ currentLang === 'km' ? (rec.badge_km || rec.badge) : rec.badge }}</span>
+                </span>
 
-                <div>
-                  <h4 class="font-bold text-sm text-slate-900 dark:text-white leading-snug">
-                    {{ currentLang === 'km' ? (rec.title_km || rec.title) : rec.title }}
-                  </h4>
-                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    {{ currentLang === 'km' ? (rec.desc_km || rec.desc) : rec.desc }}
-                  </p>
-                </div>
+                <h4 class="mt-2 font-bold text-sm text-slate-900 dark:text-white leading-snug">
+                  {{ currentLang === 'km' ? (rec.title_km || rec.title) : rec.title }}
+                </h4>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  {{ currentLang === 'km' ? (rec.desc_km || rec.desc) : rec.desc }}
+                </p>
 
-                <div class="pt-1 flex items-center justify-end">
+                <div class="mt-3 flex items-center justify-end">
                   <Link
                     :href="rec.actionHref || '/student/my-courses/current'"
-                    class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold transition-all shadow-xs"
+                    class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold transition-all"
                     :class="[
                       rec.type === 'next_lesson'
-                        ? 'bg-[#7045F5] hover:bg-[#5b32e6] text-white'
-                        : rec.type === 'weak_topic'
-                          ? 'bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-slate-700 dark:text-slate-200 hover:border-[#7045F5] hover:text-[#7045F5]'
-                          : 'bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-slate-700 dark:text-slate-200 hover:border-[#7045F5] hover:text-[#7045F5]'
+                        ? 'bg-[#7045F5] hover:bg-[#5b32e6] text-white shadow-[0_8px_18px_-10px_rgba(112,69,245,0.9)]'
+                        : 'bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-slate-700 dark:text-slate-200 hover:border-[#7045F5] hover:text-[#7045F5] dark:hover:text-purple-300'
                     ]"
                   >
                     <span>{{ currentLang === 'km' ? (rec.actionLabel_km || rec.actionLabel) : rec.actionLabel }}</span>
@@ -1873,13 +1993,14 @@ const aiRecommendationsList = computed(() => {
               </div>
             </div>
 
-            <!-- SPI AI Tutor 24/7 Interactive Assistance Drawer -->
-            <div class="pt-2 border-t border-slate-100 dark:border-white/5 space-y-2">
+            <!-- AI Tutor 24/7 drawer -->
+            <div class="relative pt-4 border-t border-slate-100 dark:border-white/5 space-y-3">
               <div class="flex items-center gap-2">
                 <button
                   @click="toggleAiTutor"
                   type="button"
-                  class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#7045F5] to-[#5b32e6] hover:from-[#5f35e0] hover:to-[#4e27cc] text-white font-bold text-xs shadow-md shadow-purple-500/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-98 cursor-pointer"
+                  :aria-expanded="isAiChatExpanded"
+                  class="flex-1 h-11 rounded-xl bg-gradient-to-r from-[#7045F5] via-[#6a3cf0] to-[#8b5cf6] hover:brightness-110 text-white font-bold text-[13px] shadow-[0_10px_22px_-10px_rgba(112,69,245,0.9)] flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <Bot class="w-4 h-4 shrink-0" />
                   <span>{{ currentLang === 'km' ? 'សួរ SPI AI Tutor 24/7' : 'Ask SPI AI Tutor 24/7' }}</span>
@@ -1887,50 +2008,49 @@ const aiRecommendationsList = computed(() => {
                 <Link
                   href="/student/ai-tutor/chat"
                   :title="currentLang === 'km' ? 'បើកទំព័រ AI Tutor ពេញលេញ' : 'Open full AI Tutor'"
-                  class="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-[#25272a] hover:bg-purple-50 dark:hover:bg-purple-950/30 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] transition-all shrink-0"
+                  :aria-label="currentLang === 'km' ? 'បើកទំព័រ AI Tutor ពេញលេញ' : 'Open full AI Tutor'"
+                  class="w-11 h-11 inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-violet-50 dark:hover:bg-violet-500/10 text-slate-600 dark:text-slate-300 hover:text-[#7045F5] transition-all shrink-0"
                 >
                   <ArrowUpRight class="w-4 h-4" />
                 </Link>
               </div>
 
-              <!-- Expanded AI Chat Stream and Input -->
-              <div v-if="isAiChatExpanded" class="space-y-3 pt-2 animate-in fade-in duration-200">
+              <div v-if="isAiChatExpanded" class="space-y-3 pt-1">
                 <div v-if="aiMessages.length > 1" class="flex items-center justify-end">
                   <button
                     @click="resetAiChat"
                     type="button"
-                    class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-400 hover:text-[#7045F5] transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-[#7045F5] transition-colors cursor-pointer"
                   >
                     <RotateCcw class="w-3 h-3" />
                     <span>{{ currentLang === 'km' ? 'សម្អាតសារ' : 'Clear chat' }}</span>
                   </button>
                 </div>
-                <div ref="aiChatStreamRef" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+                <div ref="aiChatStreamRef" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
                   <div
                     v-for="(msg, idx) in aiMessages"
                     :key="idx"
                     :class="[
                       msg.role === 'user'
-                        ? 'bg-[#7045F5] text-white rounded-2xl rounded-tr-xs ml-4 p-2.5'
-                        : 'bg-slate-50 dark:bg-[#25272a] text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-xs mr-2 p-3 border border-slate-200/60 dark:border-white/5',
+                        ? 'bg-[#7045F5] text-white rounded-2xl rounded-tr-md ml-6 p-2.5'
+                        : 'bg-slate-50 dark:bg-white/[0.05] text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-md mr-4 p-3 border border-slate-200/60 dark:border-white/5',
                       'leading-relaxed'
                     ]"
                   >
                     <p class="whitespace-pre-wrap">{{ msg.text }}</p>
                   </div>
 
-                  <div v-if="isAiTyping" class="p-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/30 text-[#7045F5] text-xs flex items-center gap-2">
+                  <div v-if="isAiTyping" class="p-2.5 rounded-2xl bg-violet-50 dark:bg-violet-500/10 text-[#7045F5] dark:text-purple-300 text-xs flex items-center gap-2 mr-4">
                     <Loader2 class="w-3.5 h-3.5 animate-spin shrink-0" />
                     <span>{{ currentLang === 'km' ? 'AI Tutor កំពុងវិភាគចម្លើយ...' : 'AI Tutor is thinking...' }}</span>
                   </div>
                 </div>
 
-                <!-- Quick prompt chips -->
                 <div class="grid grid-cols-2 gap-1.5 text-[11px]">
                   <button
                     @click="handleSendAiPrompt(currentLang === 'km' ? 'ពន្យល់មេរៀននេះ' : 'Explain this lesson')"
                     type="button"
-                    class="py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center justify-center gap-1.5 font-medium truncate cursor-pointer"
+                    class="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-50 dark:hover:bg-violet-500/10 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center justify-center gap-1.5 font-medium cursor-pointer transition-colors"
                   >
                     <Lightbulb class="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span class="truncate">{{ currentLang === 'km' ? 'ពន្យល់មេរៀននេះ' : 'Explain lesson' }}</span>
@@ -1938,14 +2058,13 @@ const aiRecommendationsList = computed(() => {
                   <button
                     @click="handleSendAiPrompt(currentLang === 'km' ? 'ផ្តល់ឧទាហរណ៍' : 'Give me an example')"
                     type="button"
-                    class="py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-[#25272a] hover:bg-purple-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center justify-center gap-1.5 font-medium truncate cursor-pointer"
+                    class="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-50 dark:hover:bg-violet-500/10 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center justify-center gap-1.5 font-medium cursor-pointer transition-colors"
                   >
                     <PenLine class="w-3.5 h-3.5 text-[#7045F5] shrink-0" />
                     <span class="truncate">{{ currentLang === 'km' ? 'ផ្តល់ឧទាហរណ៍' : 'Give example' }}</span>
                   </button>
                 </div>
 
-                <!-- Input Form -->
                 <MessengerPillInput
                   v-model="aiPromptInput"
                   :placeholder="currentLang === 'km' ? 'Aa  សួរសំណួរទៅកាន់ AI Tutor...' : 'Aa  Ask AI Tutor a question...'"
@@ -1955,27 +2074,15 @@ const aiRecommendationsList = computed(() => {
                 />
               </div>
             </div>
-          </div>
+          </section>
 
         </div>
-
       </div>
-
     </div>
   </StudentLayout>
 </template>
 
 <style scoped>
-.stat-card {
-  animation: statCardEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform;
-}
-.stat-card:hover {
-  transform: translateY(-3px);
-}
-.stat-card:active {
-  transform: translateY(-1px) scale(0.99);
-}
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -1983,23 +2090,11 @@ const aiRecommendationsList = computed(() => {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-@keyframes statCardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .stat-card {
-    animation: none;
-    transition: none;
-  }
-  .stat-card:hover {
-    transform: none;
+  .student-dashboard :deep(*) {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 </style>

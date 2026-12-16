@@ -303,7 +303,7 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#1e1f20] border border-[#E5E7EB] dark:border-[#2d2f31] rounded-2xl p-5 shadow-sm transition-all"
+    class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
@@ -332,25 +332,32 @@ const handleOpenTask = (task: GoalItem) => {
     <template v-else>
       <!-- Header Row -->
       <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
-            {{ currentLang === 'km' ? 'គោលដៅថ្ងៃនេះ' : "Today's goal" }}
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-            {{ currentLang === 'km' ? 'រក្សាសន្ទុះនៃការសិក្សារបស់អ្នកឱ្យបន្តទៅមុខ!' : 'Keep your study momentum going!' }}
-          </p>
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300" aria-hidden="true">
+            <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
+              {{ currentLang === 'km' ? 'គោលដៅថ្ងៃនេះ' : "Today's goals" }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              {{ currentLang === 'km' ? 'រក្សាសន្ទុះនៃការសិក្សាឱ្យបន្តទៅមុខ!' : 'Keep your study momentum going!' }}
+            </p>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
           <span
-            class="bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold px-2.5 py-1 rounded-full tabular-nums whitespace-nowrap"
+            class="hidden sm:inline-flex lg:hidden xl:inline-flex items-center h-7 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-semibold px-2.5 rounded-full tabular-nums whitespace-nowrap"
           >
             {{ currentLang === 'km' ? `រួចរាល់ ${completedCount}/${totalCount}` : `${completedCount}/${totalCount} Done` }}
           </span>
           <button
             @click="openAddInput"
             type="button"
-            class="w-7 h-7 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 flex items-center justify-center transition cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            class="w-8 h-8 rounded-xl bg-[#7045F5] text-white hover:bg-[#5b32e6] shadow-[0_6px_14px_-6px_rgba(112,69,245,0.9)] flex items-center justify-center transition cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7045F5] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e1f20]"
             :title="currentLang === 'km' ? 'បន្ថែមគោលដៅថ្មី' : 'Add new study goal'"
             :aria-expanded="isAddingGoal"
           >
@@ -422,10 +429,10 @@ const handleOpenTask = (task: GoalItem) => {
             {{ currentLang === 'km' ? `${progressPercent}%` : `${progressPercent}%` }}
           </span>
         </div>
-        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+        <div class="w-full h-2 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
           <div
             class="h-full rounded-full transition-all duration-500 ease-out"
-            :class="progressPercent === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : 'bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED]'"
+            :class="progressPercent === 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-[#7045F5] to-[#a78bfa]'"
             :style="{ width: `${progressPercent}%` }"
           ></div>
         </div>
@@ -441,11 +448,11 @@ const handleOpenTask = (task: GoalItem) => {
         <div
           v-for="item in goals"
           :key="item.id"
-          class="group p-3 rounded-xl border transition-all duration-200 flex items-center justify-between gap-3"
+          class="group p-3 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3"
           :class="
             item.isCompleted
-              ? 'border-emerald-100/80 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-950/10'
-              : 'border-slate-100 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-500/30 bg-slate-50/60 dark:bg-slate-900/40 hover:bg-white dark:hover:bg-slate-900 hover:shadow-2xs'
+              ? 'border-emerald-100 dark:border-emerald-500/15 bg-emerald-50/50 dark:bg-emerald-500/[0.06]'
+              : 'border-slate-100 dark:border-white/5 hover:border-[#7045F5]/30 bg-slate-50/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05] hover:shadow-[0_8px_20px_-14px_rgba(76,35,204,0.45)]'
           "
         >
           <button
@@ -463,7 +470,7 @@ const handleOpenTask = (task: GoalItem) => {
             </span>
             <span
               v-else
-              class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 hover:border-indigo-500 dark:hover:border-indigo-400 transition-colors shrink-0"
+              class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 group-hover:border-[#7045F5] dark:group-hover:border-purple-400 transition-colors shrink-0"
             ></span>
 
             <span
@@ -482,7 +489,7 @@ const handleOpenTask = (task: GoalItem) => {
             <button
               @click="handleOpenTask(item)"
               type="button"
-              class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 shrink-0 inline-flex items-center gap-0.5 cursor-pointer"
+              class="h-7 px-2 rounded-lg text-xs font-semibold text-[#7045F5] dark:text-purple-300 hover:bg-[#7045F5]/10 shrink-0 inline-flex items-center gap-0.5 cursor-pointer transition-colors"
             >
               <span>{{ currentLang === 'km' ? 'បើក' : 'Open' }}</span>
               <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
