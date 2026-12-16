@@ -195,11 +195,12 @@ watch(isSearchOpen, async (open) => {
   }
 })
 
+// Enter opens the first matching page; with no matching page it searches the course catalogue.
 const handleSearchEnter = () => {
-  const first = filteredSearchLinks.value[0]
-  if (first?.href) {
+  const href = filteredSearchLinks.value[0]?.href || courseSearchHref.value
+  if (href) {
     isSearchOpen.value = false
-    router.visit(first.href)
+    router.visit(href)
   }
 }
 const isNotificationOpen = ref(false)
@@ -250,20 +251,55 @@ const toggleLanguage = () => {
 }
 
 const isOnline = ref(typeof window !== 'undefined' ? window.navigator.onLine : true)
-const manualStatusOverride = ref<boolean | null>(null)
 
 const updateOnlineStatus = () => {
-  if (manualStatusOverride.value !== null) {
-    isOnline.value = manualStatusOverride.value
-  } else {
-    isOnline.value = window.navigator.onLine
-  }
+  isOnline.value = window.navigator.onLine
+  if (isStatusOpen.value) checkConnection()
 }
 
-const setStatusMode = (online: boolean) => {
-  manualStatusOverride.value = online
-  isOnline.value = online
-  isStatusOpen.value = false
+// Connection panel (Wifi button): times a small request to the server.
+const connection = ref<{ checking: boolean; ok: boolean | null; ms: number | null; at: Date | null }>({
+  checking: false, ok: null, ms: null, at: null,
+})
+const checkConnection = async () => {
+  if (connection.value.checking) return
+  connection.value = { ...connection.value, checking: true }
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 8000)
+  const started = performance.now()
+  try {
+    const res = await fetch(`/health?t=${Date.now()}`, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+      signal: ctrl.signal,
+    })
+    connection.value = { checking: false, ok: res.ok, ms: res.ok ? Math.round(performance.now() - started) : null, at: new Date() }
+  } catch {
+    connection.value = { checking: false, ok: false, ms: null, at: new Date() }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+const connectionSpeed = computed(() => {
+  const km = currentLang.value === 'km'
+  const ms = connection.value.ms ?? 0
+  if (ms < 300) return { text: km ? 'លឿន' : 'Fast', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' }
+  if (ms < 1000) return { text: km ? 'ធម្មតា' : 'Normal', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' }
+  return { text: km ? 'យឺត' : 'Slow', cls: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' }
+})
+const connectionCheckedAt = computed(() => {
+  const at = connection.value.at
+  if (!at) return ''
+  const hh = String(at.getHours()).padStart(2, '0')
+  const mm = String(at.getMinutes()).padStart(2, '0')
+  const ss = String(at.getSeconds()).padStart(2, '0')
+  return `${hh}:${mm}:${ss}`
+})
+const siteHost = typeof window !== 'undefined' ? window.location.host : ''
+const toggleConnectionPanel = () => {
+  toggleDropdown('status')
+  if (isStatusOpen.value) checkConnection()
 }
 
 const languages = [
@@ -368,6 +404,26 @@ const openMobileNav = () => {
   closeAllDropdowns()
   sidebarOpen.value = true
 }
+
+// Round menu button: collapses or expands the sidebar on desktop, opens the side menu on phones and tablets.
+const isLgScreen = ref(typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true)
+let lgMedia: MediaQueryList | null = null
+const onLgMediaChange = (e: MediaQueryListEvent) => { isLgScreen.value = e.matches }
+const onTopbarMenuClick = () => {
+  if (!isLgScreen.value) {
+    openMobileNav()
+    return
+  }
+  closeAllDropdowns()
+  toggleSidebarCollapse()
+}
+const topbarMenuLabel = computed(() => {
+  const km = currentLang.value === 'km'
+  if (!isLgScreen.value) return km ? 'ម៉ឺនុយ' : 'Menu'
+  return isSidebarCollapsed.value
+    ? (km ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar')
+    : (km ? 'បង្រួមម៉ឺនុយ' : 'Collapse sidebar')
+})
 
 // Reload the current page's data without a full page load.
 const isRefreshingPage = ref(false)
@@ -985,6 +1041,12 @@ const searchableLinks = computed(() => {
   ]
 })
 
+// Course search in the Browse page (BrowseController reads ?q=).
+const courseSearchHref = computed(() => {
+  const q = searchQuery.value.trim().slice(0, 100)
+  return q ? `/student/browse?q=${encodeURIComponent(q)}` : ''
+})
+
 const filteredSearchLinks = computed(() => {
   if (!searchQuery.value.trim()) return searchableLinks.value
   const q = searchQuery.value.toLowerCase()
@@ -1473,6 +1535,9 @@ onMounted(() => {
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
   window.addEventListener('click', handleDocumentClick)
+  lgMedia = window.matchMedia('(min-width: 1024px)')
+  isLgScreen.value = lgMedia.matches
+  lgMedia.addEventListener('change', onLgMediaChange)
 
   removeNavStartListener = router.on('start', () => {
     isNavLoading.value = true
@@ -1490,6 +1555,7 @@ onUnmounted(() => {
   window.removeEventListener('online', updateOnlineStatus)
   window.removeEventListener('offline', updateOnlineStatus)
   window.removeEventListener('click', handleDocumentClick)
+  lgMedia?.removeEventListener('change', onLgMediaChange)
 })
 
 const onIconError = (e: Event) => {
@@ -2181,13 +2247,14 @@ const onIconError = (e: Event) => {
 
         <!-- Left: round tool buttons -->
         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <!-- Menu: opens the side menu on phones and tablets (the sidebar is always shown on desktop) -->
+          <!-- Menu: collapses/expands the sidebar on desktop, opens the side menu on phones and tablets -->
           <button
             type="button"
-            @click.stop="openMobileNav"
-            :class="[topbarBtn, 'flex lg:hidden']"
-            :title="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
-            :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+            data-topbar="menu"
+            @click.stop="onTopbarMenuClick"
+            :class="[topbarBtn, 'flex']"
+            :title="topbarMenuLabel"
+            :aria-label="topbarMenuLabel"
           >
             <Menu class="w-4 h-4 text-white" />
           </button>
@@ -2204,14 +2271,85 @@ const onIconError = (e: Event) => {
             <Sun v-else class="w-4 h-4 text-amber-400" />
           </button>
 
-          <!-- Connection status -->
-          <span
-            :class="[topbarBtn, 'hidden sm:flex !cursor-default active:scale-100']"
-            :title="isOnline ? (currentLang === 'km' ? 'អនឡាញ' : 'Online') : (currentLang === 'km' ? 'គ្មានអ៊ីនធឺណិត' : 'Offline')"
-          >
-            <Wifi v-if="isOnline" class="w-4 h-4 text-sky-400" />
-            <WifiOff v-else class="w-4 h-4 text-rose-400" />
-          </span>
+          <!-- Connection status: panel with online state and server response time -->
+          <div class="relative nav-dropdown-scope hidden sm:block">
+            <button
+              type="button"
+              data-topbar="connection"
+              @click.stop="toggleConnectionPanel"
+              :class="[topbarBtn, 'flex', isStatusOpen ? '!bg-white/20' : '']"
+              :aria-expanded="isStatusOpen"
+              aria-haspopup="dialog"
+              :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
+              :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
+            >
+              <Wifi v-if="isOnline" class="w-4 h-4 text-sky-400" />
+              <WifiOff v-else class="w-4 h-4 text-rose-400" />
+              <span v-if="!isOnline" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0f1b3d]"></span>
+            </button>
+            <transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-100 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
+            >
+              <div
+                v-if="isStatusOpen"
+                @click.stop
+                role="dialog"
+                data-topbar="connection-panel"
+                :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
+                class="absolute left-0 mt-2 w-72 p-4 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
+              >
+                <div class="flex items-center gap-3">
+                  <span
+                    class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    :class="isOnline ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'"
+                  >
+                    <Wifi v-if="isOnline" class="w-5 h-5" />
+                    <WifiOff v-else class="w-5 h-5" />
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                      {{ isOnline ? (currentLang === 'km' ? 'អនឡាញ' : 'Online') : (currentLang === 'km' ? 'គ្មានអ៊ីនធឺណិត' : 'Offline') }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      {{ isOnline
+                        ? (currentLang === 'km' ? `ភ្ជាប់ទៅ ${siteHost}` : `Connected to ${siteHost}`)
+                        : (currentLang === 'km' ? 'ការងាររបស់អ្នកនឹងរក្សាទុក ពេលភ្ជាប់វិញ' : 'Your work will sync when you are back online') }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="mt-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-100 dark:border-[#2d2f31] p-3 space-y-2 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ល្បឿន Server' : 'Server response' }}</span>
+                    <span v-if="connection.checking" class="font-semibold text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...' }}</span>
+                    <span v-else-if="connection.ok && connection.ms !== null" class="flex items-center gap-1.5" data-topbar="connection-ms">
+                      <span class="font-inter font-bold tabular-nums text-slate-800 dark:text-slate-100">{{ connection.ms }} ms</span>
+                      <span class="px-1.5 h-5 inline-flex items-center rounded-full text-[10px] font-bold" :class="connectionSpeed.cls">{{ connectionSpeed.text }}</span>
+                    </span>
+                    <span v-else-if="connection.ok === false" class="font-semibold text-rose-600 dark:text-rose-400">{{ currentLang === 'km' ? 'មិនអាចភ្ជាប់ Server' : 'Server unreachable' }}</span>
+                    <span v-else class="text-slate-400">—</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ពិនិត្យចុងក្រោយ' : 'Last checked' }}</span>
+                    <span class="font-inter font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ connectionCheckedAt || '—' }}</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  @click="checkConnection"
+                  :disabled="connection.checking"
+                  class="mt-3 w-full h-9 rounded-xl bg-[#0f1b3d] hover:bg-[#16244f] dark:bg-white/10 dark:hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                >
+                  <RefreshCw :class="['w-3.5 h-3.5', connection.checking ? 'animate-spin' : '']" />
+                  {{ currentLang === 'km' ? 'ពិនិត្យម្តងទៀត' : 'Check again' }}
+                </button>
+              </div>
+            </transition>
+          </div>
 
           <!-- Help: AI Support and tutorial -->
           <div class="relative nav-dropdown-scope hidden sm:block">
@@ -2642,9 +2780,29 @@ const onIconError = (e: Event) => {
             </span>
           </Link>
 
-          <div v-if="filteredSearchLinks.length === 0" class="py-8 text-center text-xs text-slate-400 dark:text-[#8e918f]">
-            {{ currentLang === 'km' ? `មិនមានម៉ូឌុលត្រូវគ្នានឹង "${searchQuery}" ទេ` : `No matching student modules found for "${searchQuery}"` }}
+          <div v-if="filteredSearchLinks.length === 0" class="px-3 pt-3 pb-1 text-xs text-slate-400 dark:text-[#8e918f]">
+            {{ currentLang === 'km' ? `មិនមានទំព័រត្រូវគ្នានឹង "${searchQuery.trim()}" ទេ — សាកស្វែងរកវគ្គសិក្សាខាងក្រោម` : `No page matches "${searchQuery.trim()}" — try the course search below` }}
           </div>
+
+          <!-- Course search: opens the course catalogue filtered by the typed text -->
+          <Link
+            v-if="courseSearchHref"
+            :href="courseSearchHref"
+            data-topbar="course-search"
+            @click="isSearchOpen = false"
+            class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-dashed border-[#dfe3e7] dark:border-[#2d2f31] hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5] hover:text-[#0b57d0] dark:hover:text-[#a8c7fa] transition-colors"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <BookOpen class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span class="text-xs font-medium truncate">
+                {{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា៖' : 'Search courses:' }}
+                <strong class="font-bold">«{{ searchQuery.trim() }}»</strong>
+              </span>
+            </div>
+            <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+              {{ currentLang === 'km' ? 'វគ្គសិក្សា' : 'Courses' }}
+            </span>
+          </Link>
         </div>
       </div>
     </div>
