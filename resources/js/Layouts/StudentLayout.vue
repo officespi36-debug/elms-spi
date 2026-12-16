@@ -368,12 +368,6 @@ const openMobileNav = () => {
   closeAllDropdowns()
   sidebarOpen.value = true
 }
-// Phones and tablets: the round menu button opens the side menu in one tap
-// (AI Support and the tutorial are at the bottom of that menu).
-const onTopbarMenuClick = () => {
-  if (window.innerWidth < 1024) openMobileNav()
-  else toggleDropdown('tools')
-}
 
 // Reload the current page's data without a full page load.
 const isRefreshingPage = ref(false)
@@ -2187,39 +2181,16 @@ const onIconError = (e: Event) => {
 
         <!-- Left: round tool buttons -->
         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <!-- Menu: AI Support and tutorial (plus the navigation on small screens) -->
-          <div class="relative nav-dropdown-scope">
-            <button
-              type="button"
-              @click.stop="onTopbarMenuClick"
-              :class="[topbarBtn, 'flex']"
-              :aria-expanded="isToolsMenuOpen"
-              :title="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
-            >
-              <Menu class="w-4 h-4 text-white" />
-            </button>
-            <transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 -translate-y-1"
-              leave-active-class="transition duration-100 ease-in"
-              leave-to-class="opacity-0 -translate-y-1"
-            >
-              <div
-                v-if="isToolsMenuOpen"
-                @click.stop
-                class="absolute left-0 mt-2 w-60 p-1.5 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
-              >
-                <button type="button" @click="openAiSupport" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
-                  <Bot class="w-4 h-4 text-violet-600 dark:text-violet-300" />
-                  {{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}
-                </button>
-                <button type="button" @click="openTutorial" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
-                  <PlayCircle class="w-4 h-4 text-rose-600 dark:text-rose-300" />
-                  {{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}
-                </button>
-              </div>
-            </transition>
-          </div>
+          <!-- Menu: opens the side menu on phones and tablets (the sidebar is always shown on desktop) -->
+          <button
+            type="button"
+            @click.stop="openMobileNav"
+            :class="[topbarBtn, 'flex lg:hidden']"
+            :title="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+            :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+          >
+            <Menu class="w-4 h-4 text-white" />
+          </button>
 
           <!-- Theme -->
           <button
@@ -2242,16 +2213,42 @@ const onIconError = (e: Event) => {
             <WifiOff v-else class="w-4 h-4 text-rose-400" />
           </span>
 
-          <!-- Tasks & deadlines -->
-          <Link
-            href="/student/calendar"
-            prefetch
-            cache-for="30s"
-            :class="[topbarBtn, 'hidden sm:flex']"
-            :title="currentLang === 'km' ? 'កិច្ចការ និងថ្ងៃផុតកំណត់' : 'Tasks & deadlines'"
-          >
-            <ClipboardList class="w-4 h-4 text-violet-300" />
-          </Link>
+          <!-- Help: AI Support and tutorial -->
+          <div class="relative nav-dropdown-scope hidden sm:block">
+            <button
+              type="button"
+              @click.stop="toggleDropdown('tools')"
+              :class="[topbarBtn, 'flex', isToolsMenuOpen ? '!bg-white/20' : '']"
+              :aria-expanded="isToolsMenuOpen"
+              aria-haspopup="menu"
+              :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
+              :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
+            >
+              <ClipboardList class="w-4 h-4 text-violet-300" />
+            </button>
+            <transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-100 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
+            >
+              <div
+                v-if="isToolsMenuOpen"
+                @click.stop
+                role="menu"
+                class="absolute left-0 mt-2 w-60 p-1.5 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
+              >
+                <button type="button" role="menuitem" @click="openAiSupport" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
+                  <Bot class="w-4 h-4 text-violet-600 dark:text-violet-300" />
+                  {{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}
+                </button>
+                <button type="button" role="menuitem" @click="openTutorial" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
+                  <PlayCircle class="w-4 h-4 text-rose-600 dark:text-rose-300" />
+                  {{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}
+                </button>
+              </div>
+            </transition>
+          </div>
 
           <!-- Refresh this page's data -->
           <button
