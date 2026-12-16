@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -17,13 +19,46 @@ class AvatarStore
     /** Image types a profile picture may be (checked from the file's bytes, not its name). */
     private const TYPES = [IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_PNG => 'image/png', IMAGETYPE_WEBP => 'image/webp', IMAGETYPE_GIF => 'image/gif'];
 
+    private static bool $ready = false;
+
+    /**
+     * True when the user_avatars table can be used. The deploy normally creates it (migration
+     * 2026_12_16_090000), but "migrate" can fail during a deploy, so the table is created here
+     * when it is missing; otherwise uploads would fall back to the temporary disk.
+     */
     public static function available(): bool
     {
-        try {
-            return Schema::hasTable('user_avatars');
-        } catch (\Throwable $e) {
-            return false;
+        if (self::$ready) {
+            return true;
         }
+        try {
+            if (!Schema::hasTable('user_avatars')) {
+                self::createTable();
+            }
+
+            return self::$ready = true;
+        } catch (\Throwable $e) {
+            try {
+                // Another request may have created it at the same moment.
+                return self::$ready = Schema::hasTable('user_avatars');
+            } catch (\Throwable $ignore) {
+                Log::warning('Profile picture table unavailable: ' . $e->getMessage());
+
+                return false;
+            }
+        }
+    }
+
+    public static function createTable(): void
+    {
+        Schema::create('user_avatars', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('user_id')->unique();
+            $table->string('mime', 32);
+            $table->mediumText('data'); // base64 of the image (resized to 256 px in the browser)
+            $table->unsignedInteger('size')->default(0);
+            $table->timestamps();
+        });
     }
 
     /**

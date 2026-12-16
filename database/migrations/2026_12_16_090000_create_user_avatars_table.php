@@ -16,14 +16,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create('user_avatars', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('user_id')->unique();
-            $table->string('mime', 32);
-            $table->mediumText('data'); // base64 of the image (resized to 256 px in the browser)
-            $table->unsignedInteger('size')->default(0);
-            $table->timestamps();
-        });
+        \App\Services\AvatarStore::createTable();
     }
 
     public function down(): void
