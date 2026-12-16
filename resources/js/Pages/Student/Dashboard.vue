@@ -446,6 +446,31 @@ watch(() => props.stats, (newStats) => {
 }, { deep: true })
 
 // 4 OFFICIAL STAT CARDS: Enrolled Courses, In Progress, Completed, Total Study Time
+// Stat card look: a tinted icon chip and a progress bar colour per card type (light + dark).
+const STAT_TONES: Record<string, { chip: string; bar: string }> = {
+  enrolled: { chip: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', bar: 'bg-violet-500' },
+  in_progress: { chip: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300', bar: 'bg-blue-500' },
+  completed: { chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', bar: 'bg-emerald-500' },
+  study_time: { chip: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', bar: 'bg-amber-500' },
+}
+
+// Share of enrolled courses that are in progress / completed, for the stat cards' bars.
+const statShare = computed<Record<string, number>>(() => {
+  const s: any = liveStats.value || props.stats || {}
+  const enrolled = Number(s.enrolledCount) || 0
+  const pct = (n: unknown) => (enrolled > 0 ? Math.min(100, Math.round(((Number(n) || 0) / enrolled) * 100)) : 0)
+  return { in_progress: pct(s.inProgressCount), completed: pct(s.completedCount) }
+})
+
+// Today's goals progress shown in the welcome banner; kept in sync by the goals widget.
+const goalsProgress = ref({
+  done: Number(props.todayGoals?.completedCount) || 0,
+  total: Number(props.todayGoals?.totalCount) || 0,
+})
+const onGoalsProgress = (value: { done: number; total: number }) => {
+  goalsProgress.value = { done: value.done, total: value.total }
+}
+
 const statsCards = computed(() => {
   const activeStats = liveStats.value || props.stats || {
     enrolledCount: 0,
@@ -821,6 +846,8 @@ const aiRecommendationsList = computed(() => {
         :current-lang="currentLang"
         :is-loading="loading && loadingStep === 'skeleton'"
         :has-studied-before="hasStudiedBefore"
+        :goals-done="goalsProgress.done"
+        :goals-total="goalsProgress.total"
       />
 
       <!-- SECTION B: LEARNING STATISTICS (4 CARDS ROW) -->
@@ -853,14 +880,11 @@ const aiRecommendationsList = computed(() => {
             :key="stat.type"
             :href="stat.href"
             :style="{ animationDelay: `${idx * 60}ms` }"
-            :class="[
-              'stat-card relative overflow-hidden rounded-2xl bg-gradient-to-br text-white p-4 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group cursor-pointer border border-white/10 min-h-[136px]',
-              stat.gradient
-            ]"
+            class="stat-card group relative flex flex-col gap-3 min-h-[136px] rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] shadow-2xs hover:shadow-md hover:border-[#7045F5]/40 dark:hover:border-[#7045F5]/50 transition-all duration-200 cursor-pointer"
           >
-            <div>
-              <div class="flex items-start justify-between gap-1">
-                <div class="w-8 h-8 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white shrink-0 group-hover:scale-110 transition-transform">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 leading-snug">{{ stat.title }}</span>
+                <div :class="['w-9 h-9 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform', STAT_TONES[stat.type]?.chip]">
                   <!-- Book Open (Enrolled) -->
                   <svg v-if="stat.type === 'enrolled'" class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -882,64 +906,64 @@ const aiRecommendationsList = computed(() => {
                     <polyline points="12 6 12 12 16 14" />
                   </svg>
                 </div>
+            </div>
 
-                <span class="text-xs font-bold text-white/95 leading-tight whitespace-nowrap">{{ stat.title }}</span>
+            <!-- Number Value -->
+            <h4 class="text-2xl sm:text-[32px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight leading-none">
+              {{ stat.value }}
+            </h4>
+
+            <!-- In progress / completed: share of enrolled courses; others: caption -->
+            <div v-if="stat.type === 'in_progress' || stat.type === 'completed'" class="mt-auto space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                <span class="truncate">{{ stat.subtitle }}</span>
+                <span class="font-semibold tabular-nums shrink-0">{{ statShare[stat.type] }}%</span>
               </div>
-
-              <!-- Number Value -->
-              <h4 class="text-2xl sm:text-3xl font-black text-white mt-2 tabular-nums tracking-tight">
-                {{ stat.value }}
-              </h4>
-              <p class="text-[11px] text-white/80 font-medium truncate mt-0.5">
-                {{ stat.subtitle }}
-              </p>
+              <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                <div :class="['h-full rounded-full transition-all duration-700', STAT_TONES[stat.type]?.bar]" :style="{ width: statShare[stat.type] + '%' }"></div>
+              </div>
             </div>
-
-            <!-- Wave Line SVG at bottom -->
-            <div class="mt-1 -mx-4 -mb-4 overflow-hidden rounded-b-2xl">
-              <svg class="w-full h-6 text-white" viewBox="0 0 100 25" preserveAspectRatio="none">
-                <path :d="stat.wavePath" fill="currentColor" opacity="0.2"/>
-                <path :d="stat.waveLine" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-              </svg>
-            </div>
+            <p v-else class="mt-auto text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+              {{ stat.subtitle }}
+            </p>
           </Link>
         </div>
       </section>
 
       <!-- QUICK ACTIONS BAR (1-click smooth navigation + live DB refresh) -->
-      <div class="bg-white/90 dark:bg-[#1e1f20]/90 border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl px-3.5 py-2.5 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
+      <div class="bg-transparent border-0 rounded-none px-0 py-0 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <Link
             :href="continueCourseData?.href || '/student/my-courses/current'"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-[13px] font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
             <Play class="w-3.5 h-3.5 fill-current shrink-0" />
             <span>{{ currentLang === 'km' ? 'បន្តមេរៀន' : 'Resume Lesson' }}</span>
           </Link>
           <Link
             href="/student/browse"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
             <Search class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse Courses' }}</span>
           </Link>
           <Link
             href="/student/quizzes/practice"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
             <ClipboardCheck class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{{ currentLang === 'km' ? 'អនុវត្ត Quiz' : 'Practice Quiz' }}</span>
           </Link>
           <Link
             href="/student/content"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
             <BookOpen class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{{ currentLang === 'km' ? 'ឯកសារមេរៀន' : 'Materials' }}</span>
           </Link>
           <Link
             href="/student/ai-tutor/chat"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-xs font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-700 dark:text-slate-200 hover:text-[#7045F5] text-[13px] font-semibold shadow-2xs active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
           >
             <Bot class="w-3.5 h-3.5 text-[#7045F5] shrink-0" />
             <span>{{ currentLang === 'km' ? 'AI Tutor 24/7' : 'AI Tutor 24/7' }}</span>
@@ -950,7 +974,7 @@ const aiRecommendationsList = computed(() => {
           @click="refreshDashboard"
           :disabled="isRefreshing"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
+          class="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl border text-[13px] font-semibold shadow-2xs active:scale-[0.97] transition-all cursor-pointer disabled:opacity-60 shrink-0"
           :class="justSynced
             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300'
             : 'bg-white dark:bg-[#1e1f20] border-slate-200 dark:border-[#2d2f31] hover:border-[#7045F5] text-slate-500 dark:text-slate-300 hover:text-[#7045F5]'"
@@ -980,24 +1004,22 @@ const aiRecommendationsList = computed(() => {
           
           <!-- SECTION C: CONTINUE LEARNING (បន្តការសិក្សា) -->
           <div class="space-y-3">
-            <div class="flex items-center gap-2">
-              <div class="w-7 h-7 rounded-full bg-[#7045F5]/10 text-[#7045F5] flex items-center justify-center shrink-0">
-                <svg class="w-3.5 h-3.5 ml-0.5 fill-current" viewBox="0 0 24 24">
-                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                </svg>
-              </div>
-              <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
                 <span>{{ currentLang === 'km' ? 'បន្តការសិក្សា' : 'Continue Learning' }}</span>
               </h2>
+              <Link href="/student/my-courses/current" class="text-sm font-semibold text-[#7045F5] dark:text-purple-300 hover:underline">
+                {{ currentLang === 'km' ? 'មើលទាំងអស់ →' : 'View all →' }}
+              </Link>
             </div>
 
             <!-- Continue Learning Card -->
             <div
               v-if="continueCourseData"
-              class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col md:flex-row items-center gap-5 sm:gap-6 relative overflow-hidden group"
+              class="bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] rounded-[22px] p-4 sm:p-5 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col md:flex-row md:items-stretch gap-5 sm:gap-6 relative overflow-hidden group"
             >
-              <!-- 16:9 Thumbnail -->
-              <Link :href="continueCourseData.href" class="relative w-full md:w-64 h-40 rounded-xl overflow-hidden shrink-0 bg-slate-900 shadow-sm border border-slate-100 dark:border-white/10 group-hover:scale-[1.01] transition-transform">
+              <!-- 4:3 Thumbnail -->
+              <Link :href="continueCourseData.href" class="relative w-full md:w-72 h-44 md:h-auto md:min-h-[200px] rounded-2xl overflow-hidden shrink-0 bg-slate-900 shadow-sm border border-slate-100 dark:border-white/10 group-hover:scale-[1.01] transition-transform">
                 <img
                   :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
                   :alt="continueCourseData.title"
@@ -1031,7 +1053,7 @@ const aiRecommendationsList = computed(() => {
               <!-- Course Info & Progress -->
               <div class="flex-1 w-full space-y-3 min-w-0">
                 <div class="space-y-1">
-                  <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight truncate">
+                  <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
                     <Link :href="continueCourseData.href" class="hover:text-[#7045F5] transition-colors">
                       {{ currentLang === 'km' ? (continueCourseData.title_kh || continueCourseData.title) : continueCourseData.title }}
                     </Link>
@@ -1054,19 +1076,19 @@ const aiRecommendationsList = computed(() => {
                 </div>
 
                 <!-- Next Incomplete Lesson Highlight -->
-                <div class="p-2.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-800/40 flex items-center justify-between gap-3 text-xs">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <BookOpen class="w-4 h-4 text-[#7045F5] dark:text-purple-300 shrink-0" />
-                    <div class="min-w-0">
-                      <span class="font-bold text-[#7045F5] dark:text-purple-300">
-                        {{ currentLang === 'km' ? 'មេរៀនបន្ទាប់៖' : 'Next Lesson:' }}
-                      </span>
-                      <span class="text-slate-800 dark:text-slate-200 ml-1 truncate">
-                        {{ currentLang === 'km' ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}
-                      </span>
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-[#2d2f31] flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-[#7045F5]/10 dark:bg-[#7045F5]/20 text-[#7045F5] dark:text-purple-300 flex items-center justify-center shrink-0">
+                    <Play class="w-4 h-4 fill-current ml-0.5" />
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                      {{ currentLang === 'km' ? 'មេរៀនបន្ទាប់' : 'Next lesson' }}
+                    </div>
+                    <div class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+                      {{ currentLang === 'km' ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}
                     </div>
                   </div>
-                  <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                     {{ continueCourseData.timeLeft || '15:00' }}
                   </span>
                 </div>
@@ -1080,7 +1102,7 @@ const aiRecommendationsList = computed(() => {
                   <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                     <div
                       class="h-full rounded-full transition-all duration-900 ease-out"
-                      :class="continueCourseData.progress === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#7045F5] via-indigo-600 to-blue-500'"
+                      :class="continueCourseData.progress === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'"
                       :style="{ width: continueCourseData.progress + '%' }"
                     ></div>
                   </div>
@@ -1101,7 +1123,7 @@ const aiRecommendationsList = computed(() => {
 
                   <Link
                     :href="continueCourseData.href"
-                    class="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#7045F5] to-[#5b32e6] hover:from-[#5f35e0] hover:to-[#4e27cc] text-white font-bold text-xs shadow-md shadow-purple-500/25 flex items-center gap-1.5 hover:scale-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    class="h-11 px-5 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white font-bold text-[13px] shadow-md shadow-purple-500/20 flex items-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                       <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -1722,6 +1744,7 @@ const aiRecommendationsList = computed(() => {
 
           <!-- TODAY'S STUDY GOALS WIDGET (DB-backed CRUD) -->
           <TodaysGoalWidget
+            @progress="onGoalsProgress"
             :initial-goals="props.todayGoals"
             :user-id="user?.id"
             :current-lang="currentLang"

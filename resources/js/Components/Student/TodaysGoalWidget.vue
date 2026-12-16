@@ -44,6 +44,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'open-task', task: GoalItem): void
+  (e: 'progress', value: { done: number; total: number; percent: number }): void
 }>()
 
 const mapGoalPayload = (payload: LegacyGoalPayload | GoalItem[] | null | undefined): GoalItem[] => {
@@ -121,6 +122,11 @@ const completedCount = computed(() => goals.value.filter(g => g.isCompleted).len
 const progressPercent = computed(() =>
   totalCount.value === 0 ? 0 : Math.round((completedCount.value / totalCount.value) * 100)
 )
+
+// Let the page show the same progress elsewhere (the welcome banner's ring).
+watch([completedCount, totalCount], () => {
+  emit('progress', { done: completedCount.value, total: totalCount.value, percent: progressPercent.value })
+}, { immediate: true })
 
 const toggleGoal = async (goalId: string) => {
   const target = goals.value.find(g => g.id === goalId)
