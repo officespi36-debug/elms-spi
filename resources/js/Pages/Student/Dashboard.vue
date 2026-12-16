@@ -38,6 +38,9 @@ import {
   Check,
   RotateCcw,
   TrendingUp,
+  PlayCircle,
+  BadgeCheck,
+  Timer,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -446,12 +449,28 @@ watch(() => props.stats, (newStats) => {
 }, { deep: true })
 
 // 4 OFFICIAL STAT CARDS: Enrolled Courses, In Progress, Completed, Total Study Time
-// Stat card look: a tinted icon chip and a progress bar colour per card type (light + dark).
-const STAT_TONES: Record<string, { chip: string; bar: string }> = {
-  enrolled: { chip: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300', bar: 'bg-violet-500' },
-  in_progress: { chip: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300', bar: 'bg-blue-500' },
-  completed: { chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', bar: 'bg-emerald-500' },
-  study_time: { chip: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', bar: 'bg-amber-500' },
+// KPI panel: one Lucide icon and accent per statistic (icon and bar only; numbers stay neutral).
+const STAT_TONES: Record<string, { icon: string; bar: string }> = {
+  enrolled: { icon: 'text-violet-600 dark:text-violet-400', bar: 'bg-violet-500' },
+  in_progress: { icon: 'text-blue-600 dark:text-blue-400', bar: 'bg-blue-500' },
+  completed: { icon: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500' },
+  study_time: { icon: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500' },
+}
+const STAT_ICONS: Record<string, any> = {
+  enrolled: BookOpen,
+  in_progress: PlayCircle,
+  completed: BadgeCheck,
+  study_time: Timer,
+}
+
+// "47h 37m" -> [{ n: '47', u: 'h' }, { n: '37', u: 'm' }] so units can be drawn smaller than the numbers.
+const splitStatValue = (value: unknown): Array<{ n: string; u: string }> => {
+  const parts = String(value ?? '').match(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/g)
+  if (!parts) return [{ n: String(value ?? ''), u: '' }]
+  return parts.map((p) => {
+    const m = p.match(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/)
+    return { n: m?.[1] ?? p, u: m?.[2] ?? '' }
+  })
 }
 
 // Share of enrolled courses that are in progress / completed, for the stat cards' bars.
@@ -850,83 +869,55 @@ const aiRecommendationsList = computed(() => {
         :goals-total="goalsProgress.total"
       />
 
-      <!-- SECTION B: LEARNING STATISTICS (4 CARDS ROW) -->
-      <section :aria-busy="loading">
-        <!-- Skeleton Loading -->
-        <div
-          v-if="loading && loadingStep === 'skeleton'"
-          class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
-        >
-          <div
-            v-for="n in 4"
-            :key="n"
-            class="relative overflow-hidden rounded-2xl bg-slate-200 dark:bg-[#1e1f20] p-4 flex flex-col justify-between min-h-[136px] animate-pulse border border-slate-300/60 dark:border-[#2d2f31]"
-          >
-            <div class="space-y-2">
-              <div class="h-3 w-20 bg-white/70 rounded"></div>
-              <div class="h-7 w-16 bg-white/80 rounded mt-2"></div>
-              <div class="h-2.5 w-24 bg-white/60 rounded"></div>
+      <!-- SECTION B: LEARNING STATISTICS — one KPI panel, 4 cells divided by hairlines (2x2 on phones) -->
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'">
+        <div class="rounded-2xl border border-slate-200/90 dark:border-[#2d2f31] bg-slate-200/90 dark:bg-[#2d2f31] shadow-2xs overflow-hidden">
+          <!-- Skeleton Loading -->
+          <div v-if="loading && loadingStep === 'skeleton'" class="grid grid-cols-2 lg:grid-cols-4 gap-px">
+            <div v-for="n in 4" :key="n" class="bg-white dark:bg-[#1e1f20] p-5 space-y-3 animate-pulse min-h-[132px]">
+              <div class="h-3.5 w-28 rounded bg-slate-200 dark:bg-white/10"></div>
+              <div class="h-8 w-16 rounded bg-slate-200 dark:bg-white/10"></div>
+              <div class="h-2.5 w-24 rounded bg-slate-100 dark:bg-white/5"></div>
             </div>
           </div>
-        </div>
 
-        <!-- Loaded 4 Stat Cards -->
-        <div
-          v-else
-          class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
-        >
-          <Link
-            v-for="(stat, idx) in statsCards"
-            :key="stat.type"
-            :href="stat.href"
-            :style="{ animationDelay: `${idx * 60}ms` }"
-            class="stat-card group relative flex flex-col gap-3 min-h-[136px] rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] shadow-2xs hover:shadow-md hover:border-[#7045F5]/40 dark:hover:border-[#7045F5]/50 transition-all duration-200 cursor-pointer"
-          >
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 leading-snug">{{ stat.title }}</span>
-                <div :class="['w-9 h-9 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform', STAT_TONES[stat.type]?.chip]">
-                  <!-- Book Open (Enrolled) -->
-                  <svg v-if="stat.type === 'enrolled'" class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                  </svg>
-                  <!-- Graduation Cap (In Progress) -->
-                  <svg v-else-if="stat.type === 'in_progress'" class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                  </svg>
-                  <!-- Circle Check (Completed) -->
-                  <svg v-else-if="stat.type === 'completed'" class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="m9 12 2 2 4-4" />
-                  </svg>
-                  <!-- Clock (Study Time) -->
-                  <svg v-else class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
+          <!-- Loaded KPI cells -->
+          <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-px">
+            <Link
+              v-for="stat in statsCards"
+              :key="stat.type"
+              :href="stat.href"
+              class="kpi-cell group relative flex flex-col gap-3 min-h-[132px] p-4 sm:p-5 bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#232427] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7045F5] transition-colors"
+            >
+              <!-- Label with a real Lucide icon -->
+              <div class="flex items-center gap-2 text-[13px] font-medium text-slate-500 dark:text-slate-400 min-w-0">
+                <component :is="STAT_ICONS[stat.type]" :class="['w-4 h-4 shrink-0', STAT_TONES[stat.type]?.icon]" :stroke-width="2" aria-hidden="true" />
+                <span class="truncate">{{ stat.title }}</span>
+                <ArrowUpRight class="w-3.5 h-3.5 ml-auto shrink-0 text-slate-400 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" aria-hidden="true" />
+              </div>
+
+              <!-- Value: numbers in Plus Jakarta Sans, units smaller -->
+              <p class="font-inter flex items-baseline gap-1.5 text-slate-900 dark:text-white leading-none tabular-nums">
+                <template v-for="(part, i) in splitStatValue(stat.value)" :key="i">
+                  <span class="text-[28px] sm:text-[32px] font-semibold tracking-[-0.02em]">{{ part.n }}</span><span v-if="part.u" class="text-base sm:text-lg font-medium text-slate-400 dark:text-slate-500 -ml-1">{{ part.u }}</span>
+                </template>
+              </p>
+
+              <!-- Context line: share of enrolled courses (with a thin bar) or a caption -->
+              <div v-if="stat.type === 'in_progress' || stat.type === 'completed'" class="mt-auto space-y-2">
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                  <span class="font-inter font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ statShare[stat.type] }}%</span>
+                  {{ currentLang === 'km' ? 'នៃវគ្គដែលបានចុះឈ្មោះ' : 'of enrolled courses' }}
                 </div>
-            </div>
-
-            <!-- Number Value -->
-            <h4 class="text-2xl sm:text-[32px] font-black text-slate-900 dark:text-white tabular-nums tracking-tight leading-none">
-              {{ stat.value }}
-            </h4>
-
-            <!-- In progress / completed: share of enrolled courses; others: caption -->
-            <div v-if="stat.type === 'in_progress' || stat.type === 'completed'" class="mt-auto space-y-1.5">
-              <div class="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                <span class="truncate">{{ stat.subtitle }}</span>
-                <span class="font-semibold tabular-nums shrink-0">{{ statShare[stat.type] }}%</span>
+                <div class="h-1 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                  <div :class="['h-full rounded-full transition-all duration-700', STAT_TONES[stat.type]?.bar]" :style="{ width: statShare[stat.type] + '%' }"></div>
+                </div>
               </div>
-              <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                <div :class="['h-full rounded-full transition-all duration-700', STAT_TONES[stat.type]?.bar]" :style="{ width: statShare[stat.type] + '%' }"></div>
-              </div>
-            </div>
-            <p v-else class="mt-auto text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
-              {{ stat.subtitle }}
-            </p>
-          </Link>
+              <p v-else class="mt-auto text-xs text-slate-500 dark:text-slate-400 truncate">
+                {{ stat.subtitle }}
+              </p>
+            </Link>
+          </div>
         </div>
       </section>
 
