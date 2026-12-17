@@ -303,7 +303,7 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#111a2e] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.7)] transition-all"
+    class="bg-white dark:bg-[#111a2e] border border-slate-200/90 dark:border-white/[0.07] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.7)] transition-all"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
@@ -452,7 +452,7 @@ const handleOpenTask = (task: GoalItem) => {
           :class="
             item.isCompleted
               ? 'border-emerald-100 dark:border-emerald-500/15 bg-emerald-50/50 dark:bg-emerald-500/[0.06]'
-              : 'border-slate-100 dark:border-white/5 hover:border-[#7045F5]/30 bg-slate-50/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05]'
+              : 'border-slate-200/70 dark:border-white/5 hover:border-[#7045F5]/30 bg-slate-50 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05]'
           "
         >
           <button

@@ -1007,7 +1007,7 @@ const quickActionsList = computed(() => {
             class="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
             :class="justSynced
               ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-              : 'bg-white dark:bg-[#111a2e] border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#16213a] text-slate-700 dark:text-slate-200'"
+              : 'bg-white dark:bg-[#111a2e] border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#16213a] text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none'"
             :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
             :aria-label="currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh'"
           >
@@ -1037,7 +1037,7 @@ const quickActionsList = computed(() => {
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
             :class="[
-              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_22px_-12px_rgba(0,0,0,0.75)] hover:shadow-[0_10px_20px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(15,23,42,0.08),0_6px_14px_-8px_rgba(15,23,42,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_22px_-12px_rgba(0,0,0,0.75)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_12px_22px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
               KPI_STYLES[card.key].bg
             ]"
           >
@@ -1454,7 +1454,7 @@ const quickActionsList = computed(() => {
               :href="qa.href"
               :prefetch="canPrefetch(qa.href)"
               cache-for="30s"
-              class="group flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-100 dark:border-white/5 hover:border-slate-200 dark:hover:border-white/10 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
+              class="group flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-white/5 hover:border-slate-300/80 dark:hover:border-white/10 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
             >
               <span :class="['w-8 h-8 rounded-lg flex items-center justify-center shrink-0', qa.tone]">
                 <component :is="qa.icon" class="w-4 h-4" aria-hidden="true" />
@@ -1500,7 +1500,7 @@ const quickActionsList = computed(() => {
             class="flex flex-col p-4 rounded-xl border"
             :class="rec.type === 'next_lesson'
               ? 'bg-violet-50/60 border-violet-100 dark:bg-violet-500/[0.06] dark:border-violet-500/20'
-              : 'bg-slate-50/70 border-slate-100 dark:bg-white/[0.02] dark:border-white/5'"
+              : 'bg-slate-50 border-slate-200/70 dark:bg-white/[0.02] dark:border-white/5'"
           >
             <span
               class="self-start h-6 px-2 rounded-md text-[11px] font-bold inline-flex items-center gap-1"
