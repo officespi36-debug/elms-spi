@@ -1631,19 +1631,6 @@ const onIconError = (e: Event) => {
             <p class="text-[10px] text-[#747775] dark:text-slate-300 font-medium tracking-wide uppercase whitespace-nowrap">{{ currentLang === 'km' ? 'ផ្ទាំងសិស្ស' : 'Student Panel' }}</p>
           </div>
         </Link>
-
-        <!-- Single Collapse Button (When expanded) -->
-        <button
-          v-if="!isSidebarCollapsed"
-          @click="toggleSidebarCollapse"
-          type="button"
-          :title="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse Sidebar'"
-          class="p-2 rounded-2xl border border-[#dfe3e7] dark:border-white/10 bg-[#f0f4f9] dark:bg-[#15244b] text-[#475569] dark:text-slate-300 hover:text-[#1f1f1f] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.07] shrink-0 cursor-pointer transition-colors focus:outline-none shadow-2xs"
-        >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
-        </button>
       </div>
 
       <!-- Navigation Tree (12 Core Modules) -->
