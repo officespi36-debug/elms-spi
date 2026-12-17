@@ -176,30 +176,27 @@ const sendMessage = async () => {
       ></div>
     </Transition>
 
-    <!-- FLOATING TOGGLE BUTTON (56px circular FAB with gentle pulse & hover-expand label) -->
-    <div v-if="!isOpen" class="fixed bottom-6 right-6 z-50">
+    <!-- FLOATING TOGGLE BUTTON (compact 48px circular FAB tucked cleanly in corner) -->
+    <div v-if="!isOpen" class="fixed bottom-4 right-4 z-50">
       <button
         @click="toggleWidget"
         type="button"
-        class="group relative flex items-center h-14 w-14 hover:w-auto hover:px-4 rounded-full bg-gradient-to-tr from-[#0b57d0] via-indigo-600 to-purple-600 text-white shadow-xl shadow-indigo-600/30 hover:shadow-2xl hover:shadow-indigo-600/50 hover:scale-105 active:scale-95 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer border border-white/20 p-2 overflow-hidden ring-4 ring-indigo-500/20"
+        class="group relative flex items-center h-12 w-12 hover:w-auto hover:px-3.5 rounded-full bg-gradient-to-tr from-[#0b57d0] via-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/25 hover:shadow-xl hover:shadow-indigo-600/40 hover:scale-105 active:scale-95 transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer border border-white/20 p-1.5 overflow-hidden"
         :title="currentLang === 'km' ? 'បើក SPI AI Tutor 24/7' : 'Open 24/7 AI Tutor'"
         aria-label="SPI AI Tutor 24/7"
       >
-        <!-- Gentle pulse glow effect -->
-        <span class="absolute inset-0 rounded-full bg-indigo-500/25 animate-ping pointer-events-none opacity-40"></span>
-
-        <!-- Icon & Status Dot (56px centered when not hovered) -->
-        <div class="relative flex items-center justify-center w-10 h-10 shrink-0">
+        <!-- Icon & Status Dot -->
+        <div class="relative flex items-center justify-center w-9 h-9 shrink-0">
           <img
             :src="'/images/ai-robot-avatar.png'"
             alt="SPI AI Tutor 24/7"
-            class="w-10 h-10 rounded-xl object-contain group-hover:scale-105 transition-transform duration-200 select-none"
+            class="w-8 h-8 rounded-full object-contain group-hover:scale-105 transition-transform duration-200 select-none"
           />
-          <span class="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900 animate-pulse"></span>
+          <span class="absolute top-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
         </div>
 
         <!-- Hover Reveal Label -->
-        <span class="max-w-0 group-hover:max-w-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden whitespace-nowrap text-xs font-bold tracking-wide text-white ml-0 group-hover:ml-2">
+        <span class="max-w-0 group-hover:max-w-xs transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden whitespace-nowrap text-xs font-bold tracking-wide text-white ml-0 group-hover:ml-2">
           SPI AI Tutor 24/7
         </span>
       </button>

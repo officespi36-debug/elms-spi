@@ -1097,23 +1097,28 @@ const quickActionsList = computed(() => {
           :href-label="currentLang === 'km' ? 'មើលទាំងអស់' : 'View all'"
         >
           <div v-if="continueCourseData" class="flex-1 flex flex-col sm:flex-row gap-4 sm:gap-5">
-            <Link :href="continueCourseData.href" class="group relative block w-full sm:w-60 aspect-[16/10] sm:aspect-auto sm:min-h-[200px] rounded-xl overflow-hidden shrink-0 bg-slate-900">
+            <Link :href="continueCourseData.href" class="group relative block w-full sm:w-64 aspect-[16/10] sm:aspect-auto sm:min-h-[210px] rounded-xl overflow-hidden shrink-0 bg-slate-900 ring-1 ring-slate-900/10 dark:ring-white/15 shadow-[0_8px_22px_-10px_rgba(15,23,42,0.35)]">
               <img
                 :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
                 :alt="continueCourseData.title"
                 fetchpriority="high"
                 decoding="async"
                 @error="handleCourseImgError"
-                class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
-              <span class="absolute top-2.5 left-2.5 h-6 px-2 rounded-md text-[11px] font-bold bg-white/95 dark:bg-[#162033]/85 inline-flex items-center gap-1.5" :class="continueCourseData.progress === 100 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent pointer-events-none"></div>
+              <span class="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full text-[11px] font-semibold backdrop-blur-md bg-white/90 dark:bg-[#162033]/85 ring-1 ring-black/5 dark:ring-white/15 shadow-xs inline-flex items-center gap-1.5" :class="continueCourseData.progress === 100 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
                 <CheckCircle2 v-if="continueCourseData.progress === 100" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <BookOpen v-else class="w-3.5 h-3.5 text-[#7045F5] dark:text-purple-400" />
                 {{ continueCourseData.progress === 100 ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed') : (currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress') }}
               </span>
-              <span class="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-                <Layers class="w-3.5 h-3.5" />
+              <span class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                <span class="w-11 h-11 rounded-full bg-white/95 text-[#7045F5] shadow-lg flex items-center justify-center">
+                  <Play class="w-5 h-5 fill-current ml-0.5" />
+                </span>
+              </span>
+              <span class="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-xs text-xs font-semibold text-white">
+                <Layers class="w-3.5 h-3.5 text-white/90" />
                 <span class="font-inter tabular-nums">{{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }}</span>
                 {{ currentLang === 'km' ? 'មេរៀន' : 'lessons' }}
               </span>
