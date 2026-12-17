@@ -14,7 +14,7 @@ import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
-  TrendingUp, LayoutGrid, ChevronDown, Bot, PlayCircle, Compass, ClipboardCheck, Award,
+  TrendingUp, LayoutGrid, ChevronDown, ChevronRight, Bot, PlayCircle, Compass, ClipboardCheck, Award,
   MessageSquare, FileText, Sparkles, UserRound, Bell,
 } from 'lucide-vue-next'
 
@@ -437,15 +437,69 @@ const refreshPageData = () => {
 const smartMenuLinks = computed(() => {
   const km = currentLang.value === 'km'
   return [
-    { href: '/student/browse', icon: Compass, tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300', label: km ? 'ស្វែងរកវគ្គ' : 'Browse' },
-    { href: '/student/my-courses/enrolled', icon: BookOpen, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300', label: km ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' },
-    { href: '/student/content', icon: FileText, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300', label: km ? 'ឯកសារមេរៀន' : 'Materials' },
-    { href: '/student/quizzes/scores', icon: ClipboardCheck, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300', label: km ? 'ពិន្ទុ Quiz' : 'Quiz scores' },
-    { href: '/student/progress/learning-time', icon: TrendingUp, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300', label: km ? 'វឌ្ឍនភាព' : 'Progress' },
-    { href: '/student/calendar', icon: CalendarDays, tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300', label: km ? 'ប្រតិទិន' : 'Calendar' },
-    { href: '/student/certificates/my-certificates', icon: Award, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300', label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates' },
-    { href: '/student/discussions', icon: MessageSquare, tone: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300', label: km ? 'ការពិភាក្សា' : 'Discussions' },
-    { href: '/student/profile', icon: UserRound, tone: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200', label: km ? 'ព័ត៌មានខ្ញុំ' : 'My profile' },
+    {
+      href: '/student/browse',
+      icon: Compass,
+      tone: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/25',
+      hoverBorder: 'hover:border-sky-300/80 dark:hover:border-sky-500/40',
+      label: km ? 'ស្វែងរកវគ្គ' : 'Browse',
+    },
+    {
+      href: '/student/my-courses/enrolled',
+      icon: BookOpen,
+      tone: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md shadow-emerald-500/25',
+      hoverBorder: 'hover:border-emerald-300/80 dark:hover:border-emerald-500/40',
+      label: km ? 'វគ្គរបស់ខ្ញុំ' : 'My courses',
+    },
+    {
+      href: '/student/content',
+      icon: FileText,
+      tone: 'bg-gradient-to-br from-indigo-400 to-violet-600 text-white shadow-md shadow-indigo-500/25',
+      hoverBorder: 'hover:border-indigo-300/80 dark:hover:border-indigo-500/40',
+      label: km ? 'ឯកសារមេរៀន' : 'Materials',
+    },
+    {
+      href: '/student/quizzes/scores',
+      icon: ClipboardCheck,
+      tone: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/25',
+      hoverBorder: 'hover:border-amber-300/80 dark:hover:border-amber-500/40',
+      label: km ? 'ពិន្ទុ Quiz' : 'Quiz scores',
+    },
+    {
+      href: '/student/progress/learning-time',
+      icon: TrendingUp,
+      tone: 'bg-gradient-to-br from-violet-500 to-purple-700 text-white shadow-md shadow-violet-500/25',
+      hoverBorder: 'hover:border-violet-300/80 dark:hover:border-violet-500/40',
+      label: km ? 'វឌ្ឍនភាព' : 'Progress',
+    },
+    {
+      href: '/student/calendar',
+      icon: CalendarDays,
+      tone: 'bg-gradient-to-br from-orange-400 to-rose-500 text-white shadow-md shadow-orange-500/25',
+      hoverBorder: 'hover:border-orange-300/80 dark:hover:border-orange-500/40',
+      label: km ? 'ប្រតិទិន' : 'Calendar',
+    },
+    {
+      href: '/student/certificates/my-certificates',
+      icon: Award,
+      tone: 'bg-gradient-to-br from-rose-400 to-pink-600 text-white shadow-md shadow-rose-500/25',
+      hoverBorder: 'hover:border-rose-300/80 dark:hover:border-rose-500/40',
+      label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates',
+    },
+    {
+      href: '/student/discussions',
+      icon: MessageSquare,
+      tone: 'bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-md shadow-cyan-500/25',
+      hoverBorder: 'hover:border-cyan-300/80 dark:hover:border-cyan-500/40',
+      label: km ? 'ការពិភាក្សា' : 'Discussions',
+    },
+    {
+      href: '/student/profile',
+      icon: UserRound,
+      tone: 'bg-gradient-to-br from-slate-600 to-slate-800 dark:from-slate-500 dark:to-slate-700 text-white shadow-md shadow-slate-500/20',
+      hoverBorder: 'hover:border-slate-300 dark:hover:border-slate-500/50',
+      label: km ? 'ព័ត៌មានខ្ញុំ' : 'My profile',
+    },
   ]
 })
 
@@ -2588,32 +2642,93 @@ const onIconError = (e: Event) => {
               <ChevronDown :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isSmartMenuOpen ? 'rotate-180' : '']" />
             </button>
             <transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 -translate-y-1"
-              leave-active-class="transition duration-100 ease-in"
-              leave-to-class="opacity-0 -translate-y-1"
+              enter-active-class="transition duration-200 ease-out"
+              enter-from-class="opacity-0 scale-95 -translate-y-1.5"
+              enter-to-class="opacity-100 scale-100 translate-y-0"
+              leave-active-class="transition duration-120 ease-in"
+              leave-from-class="opacity-100 scale-100 translate-y-0"
+              leave-to-class="opacity-0 scale-95 -translate-y-1"
             >
               <div
                 v-if="isSmartMenuOpen"
                 @click.stop
-                class="absolute right-0 mt-2 w-[22rem] p-3 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
+                class="absolute right-0 mt-2.5 w-[23.5rem] rounded-[24px] bg-white/95 dark:bg-[#191b22]/95 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.09] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.28)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] overflow-hidden z-50"
               >
-                <p class="px-1 pb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  {{ currentLang === 'km' ? 'ផ្លូវកាត់' : 'Shortcuts' }}
-                </p>
-                <div class="grid grid-cols-3 gap-2">
+                <!-- Header -->
+                <div class="px-4 pt-3.5 pb-3 flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] bg-gradient-to-r from-[#7045F5]/[0.06] via-transparent to-teal-500/[0.05]">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7045F5] to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-[#7045F5]/30">
+                      <LayoutGrid class="w-4 h-4" :stroke-width="2.2" />
+                    </span>
+                    <div>
+                      <p class="text-[13px] font-bold text-slate-800 dark:text-white leading-tight">
+                        {{ currentLang === 'km' ? 'ផ្លូវកាត់រហ័ស' : 'Quick Shortcuts' }}
+                      </p>
+                      <p class="text-[10.5px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                        {{ currentLang === 'km' ? 'ចូលទំព័រសំខាន់ៗដោយចុចតែម្តង' : 'Jump straight to key pages' }}
+                      </p>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#7045F5]/10 text-[#7045F5] dark:bg-[#7045F5]/20 dark:text-[#b89eff]">
+                    {{ smartMenuLinks.length }}
+                  </span>
+                </div>
+
+                <!-- 3x3 Bento Grid -->
+                <div class="p-3 grid grid-cols-3 gap-2.5">
                   <Link
                     v-for="item in smartMenuLinks"
                     :key="item.href"
                     :href="item.href"
                     prefetch="hover"
-                    @click="isSmartMenuOpen = false"
-                    class="flex flex-col items-center gap-2 px-2 py-3 rounded-xl border border-slate-100 dark:border-[#2d2f31] hover:border-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] dark:hover:border-[#3a3d40] transition-colors text-center"
+                    cache-for="3m"
+                    @pointerenter="prefetchRoute(item.href)"
+                    @click="pendingNavPath = item.href; isSmartMenuOpen = false"
+                    :class="[
+                      'group relative flex flex-col items-center justify-center gap-2.5 px-2 py-3.5 rounded-2xl border transition-all duration-200 text-center hover:-translate-y-0.5 hover:shadow-md',
+                      page.url.split(/[?#]/)[0] === item.href
+                        ? 'border-[#7045F5]/50 bg-[#7045F5]/[0.07] dark:bg-[#7045F5]/[0.14] shadow-sm'
+                        : 'border-slate-200/70 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.07]',
+                      item.hoverBorder,
+                    ]"
                   >
-                    <span :class="['w-9 h-9 rounded-xl flex items-center justify-center', item.tone]">
-                      <component :is="item.icon" class="w-[18px] h-[18px]" />
+                    <span
+                      v-if="page.url.split(/[?#]/)[0] === item.href"
+                      class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#7045F5] dark:bg-[#a78bfa]"
+                    ></span>
+                    <span :class="['w-11 h-11 rounded-[14px] flex items-center justify-center transition-transform duration-200 group-hover:scale-110 ring-1 ring-black/5 dark:ring-white/10', item.tone]">
+                      <component :is="item.icon" class="w-5 h-5" :stroke-width="2.1" />
                     </span>
-                    <span class="text-[11.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200">{{ item.label }}</span>
+                    <span class="text-[11.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200 group-hover:text-slate-950 dark:group-hover:text-white transition-colors">
+                      {{ item.label }}
+                    </span>
+                  </Link>
+                </div>
+
+                <!-- Footer AI Tutor Quick Action -->
+                <div class="px-3 pb-3 pt-0.5">
+                  <Link
+                    href="/student/ai-tutor/chat"
+                    prefetch="hover"
+                    cache-for="3m"
+                    @pointerenter="prefetchRoute('/student/ai-tutor/chat')"
+                    @click="pendingNavPath = '/student/ai-tutor/chat'; isSmartMenuOpen = false"
+                    class="group flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#7045F5]/10 via-indigo-500/10 to-violet-500/10 dark:from-[#7045F5]/20 dark:via-indigo-500/15 dark:to-violet-500/20 border border-[#7045F5]/20 dark:border-[#7045F5]/30 hover:border-[#7045F5]/50 transition-all"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7045F5] to-fuchsia-600 text-white flex items-center justify-center shadow-sm shadow-[#7045F5]/30 shrink-0">
+                        <Bot class="w-4 h-4" :stroke-width="2.2" />
+                      </span>
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 dark:text-white truncate">
+                          {{ currentLang === 'km' ? 'សួរជំនួយការ AI Tutor' : 'Ask AI Tutor' }}
+                        </p>
+                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                          {{ currentLang === 'km' ? 'ជួយពន្យល់មេរៀន និងឆ្លើយសំណួរ 24/7' : 'Instant study help & answers 24/7' }}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight class="w-4 h-4 text-[#7045F5] dark:text-[#b89eff] transition-transform duration-200 group-hover:translate-x-0.5 shrink-0" />
                   </Link>
                 </div>
               </div>
