@@ -290,6 +290,59 @@ const handleCourseImgError = (e: Event) => {
   }
 }
 
+// Interactive 3D tilt, dynamic light glare, and magnetic Play parallax for the Continue Learning photo
+const thumbTilt = ref({ active: false, rx: 0, ry: 0, gx: 50, gy: 50, px: 0, py: 0 })
+const onThumbPointerMove = (e: PointerEvent) => {
+  if (e.pointerType === 'touch') return
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1))
+  const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1))
+  thumbTilt.value = {
+    active: true,
+    rx: Number((-ny * 7).toFixed(2)),
+    ry: Number((nx * 7).toFixed(2)),
+    gx: Number((((nx + 1) / 2) * 100).toFixed(1)),
+    gy: Number((((ny + 1) / 2) * 100).toFixed(1)),
+    px: Number((nx * 6).toFixed(2)),
+    py: Number((ny * 6).toFixed(2)),
+  }
+}
+const onThumbPointerLeave = () => {
+  thumbTilt.value = { active: false, rx: 0, ry: 0, gx: 50, gy: 50, px: 0, py: 0 }
+}
+const thumbCardStyle = computed(() => ({
+  transform: thumbTilt.value.active
+    ? `perspective(850px) rotateX(${thumbTilt.value.rx}deg) rotateY(${thumbTilt.value.ry}deg) scale3d(1.015,1.015,1.015)`
+    : 'perspective(850px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)',
+  transition: thumbTilt.value.active
+    ? 'transform 90ms cubic-bezier(0.22,1,0.36,1), box-shadow 220ms ease'
+    : 'transform 450ms cubic-bezier(0.22,1,0.36,1), box-shadow 300ms ease',
+}))
+const thumbImgStyle = computed(() => ({
+  transform: thumbTilt.value.active
+    ? `scale(1.09) translate3d(${(-thumbTilt.value.px).toFixed(2)}px, ${(-thumbTilt.value.py).toFixed(2)}px, 0)`
+    : 'scale(1) translate3d(0,0,0)',
+  transition: thumbTilt.value.active
+    ? 'transform 110ms cubic-bezier(0.22,1,0.36,1)'
+    : 'transform 500ms cubic-bezier(0.22,1,0.36,1)',
+}))
+const thumbGlareStyle = computed(() => ({
+  opacity: thumbTilt.value.active ? 1 : 0,
+  background: `radial-gradient(circle at ${thumbTilt.value.gx}% ${thumbTilt.value.gy}%, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.08) 32%, transparent 65%)`,
+}))
+const thumbPlayStyle = computed(() => ({
+  transform: thumbTilt.value.active
+    ? `translate3d(${(thumbTilt.value.px * 1.15).toFixed(2)}px, ${(thumbTilt.value.py * 1.15).toFixed(2)}px, 0) scale(1.06)`
+    : 'translate3d(0,0,0) scale(1)',
+  transition: thumbTilt.value.active
+    ? 'transform 110ms cubic-bezier(0.22,1,0.36,1)'
+    : 'transform 400ms cubic-bezier(0.22,1,0.36,1)',
+}))
+const PLAY_RING_C = 2 * Math.PI * 24
+
 const refreshDashboard = () => {
   if (isRefreshing.value) return
   isRefreshing.value = true
@@ -1097,31 +1150,84 @@ const quickActionsList = computed(() => {
           :href-label="currentLang === 'km' ? 'មើលទាំងអស់' : 'View all'"
         >
           <div v-if="continueCourseData" class="flex-1 flex flex-col sm:flex-row gap-4 sm:gap-5">
-            <Link :href="continueCourseData.href" class="group relative block w-full sm:w-64 aspect-[16/10] sm:aspect-auto sm:min-h-[210px] rounded-xl overflow-hidden shrink-0 bg-slate-900 ring-1 ring-slate-900/10 dark:ring-white/15 shadow-[0_8px_22px_-10px_rgba(15,23,42,0.35)]">
+            <Link
+              :href="continueCourseData.href"
+              @pointermove="onThumbPointerMove"
+              @pointerleave="onThumbPointerLeave"
+              :style="thumbCardStyle"
+              class="group relative block w-full sm:w-64 aspect-[16/10] sm:aspect-auto sm:min-h-[216px] rounded-2xl overflow-hidden shrink-0 bg-slate-900 ring-1 ring-slate-900/15 dark:ring-white/20 shadow-[0_12px_28px_-12px_rgba(15,23,42,0.45)] hover:shadow-[0_22px_38px_-14px_rgba(112,69,245,0.42)] will-change-transform"
+            >
+              <!-- Parallax course cover image -->
               <img
                 :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
                 :alt="continueCourseData.title"
                 fetchpriority="high"
                 decoding="async"
                 @error="handleCourseImgError"
-                class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                :style="thumbImgStyle"
+                class="absolute inset-0 w-full h-full object-cover will-change-transform"
               />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent pointer-events-none"></div>
-              <span class="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full text-[11px] font-semibold backdrop-blur-md bg-white/90 dark:bg-[#162033]/85 ring-1 ring-black/5 dark:ring-white/15 shadow-xs inline-flex items-center gap-1.5" :class="continueCourseData.progress === 100 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
-                <CheckCircle2 v-if="continueCourseData.progress === 100" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <BookOpen v-else class="w-3.5 h-3.5 text-[#7045F5] dark:text-purple-400" />
+
+              <!-- Cinematic gradient scrim -->
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/10 pointer-events-none"></div>
+
+              <!-- Dynamic JS light glare following cursor -->
+              <div
+                :style="thumbGlareStyle"
+                class="absolute inset-0 pointer-events-none transition-opacity duration-300 mix-blend-overlay"
+                aria-hidden="true"
+              ></div>
+
+              <!-- Top status pill with live dot -->
+              <span class="absolute top-3 left-3 h-6 px-2.5 rounded-full text-[11px] font-semibold backdrop-blur-md bg-white/90 dark:bg-[#162033]/85 ring-1 ring-black/5 dark:ring-white/15 shadow-xs inline-flex items-center gap-1.5" :class="continueCourseData.progress === 100 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
+                <span :class="continueCourseData.progress === 100 ? 'bg-emerald-500' : 'bg-[#7045F5]'" class="w-1.5 h-1.5 rounded-full"></span>
                 {{ continueCourseData.progress === 100 ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed') : (currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress') }}
               </span>
-              <span class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                <span class="w-11 h-11 rounded-full bg-white/95 text-[#7045F5] shadow-lg flex items-center justify-center">
-                  <Play class="w-5 h-5 fill-current ml-0.5" />
+
+              <!-- Magnetic floating Play button with circular SVG progress ring -->
+              <span class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <span :style="thumbPlayStyle" class="relative w-14 h-14 flex items-center justify-center will-change-transform">
+                  <svg class="absolute inset-0 w-full h-full -rotate-90 drop-shadow-[0_4px_12px_rgba(0,0,0,0.35)]" viewBox="0 0 56 56" aria-hidden="true">
+                    <circle cx="28" cy="28" r="24" fill="rgba(15,23,42,0.32)" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" />
+                    <circle
+                      cx="28"
+                      cy="28"
+                      r="24"
+                      fill="none"
+                      :stroke="continueCourseData.progress === 100 ? '#34d399' : '#a78bfa'"
+                      stroke-width="2.75"
+                      stroke-linecap="round"
+                      :stroke-dasharray="PLAY_RING_C"
+                      :stroke-dashoffset="PLAY_RING_C * (1 - Math.max(0, Math.min(100, Number(continueCourseData.progress) || 0)) / 100)"
+                      class="transition-[stroke-dashoffset] duration-700 ease-out"
+                    />
+                  </svg>
+                  <span class="relative w-10 h-10 rounded-full bg-white text-[#7045F5] shadow-[0_6px_16px_rgba(15,23,42,0.35)] flex items-center justify-center group-hover:bg-[#7045F5] group-hover:text-white transition-colors duration-200">
+                    <Play class="w-4 h-4 fill-current ml-0.5" />
+                  </span>
                 </span>
               </span>
-              <span class="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/40 backdrop-blur-xs text-xs font-semibold text-white">
-                <Layers class="w-3.5 h-3.5 text-white/90" />
-                <span class="font-inter tabular-nums">{{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }}</span>
-                {{ currentLang === 'km' ? 'មេរៀន' : 'lessons' }}
-              </span>
+
+              <!-- Bottom lesson count + percentage pills -->
+              <div class="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 pointer-events-none">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/60 backdrop-blur-md ring-1 ring-white/15 text-[11.5px] font-semibold text-white">
+                  <Layers class="w-3.5 h-3.5 text-white/85" />
+                  <span class="font-inter tabular-nums">{{ continueCourseData.lessons_done || 0 }} / {{ continueCourseData.lessons_total || 0 }}</span>
+                  {{ currentLang === 'km' ? 'មេរៀន' : 'lessons' }}
+                </span>
+                <span class="px-2 py-1 rounded-lg bg-slate-950/60 backdrop-blur-md ring-1 ring-white/15 text-[11px] font-bold font-inter tabular-nums text-white">
+                  {{ continueCourseData.progress }}%
+                </span>
+              </div>
+
+              <!-- Crisp bottom edge progress bar -->
+              <div class="absolute inset-x-0 bottom-0 h-[3px] bg-white/20 pointer-events-none">
+                <div
+                  class="h-full transition-all duration-700"
+                  :class="continueCourseData.progress === 100 ? 'bg-emerald-400' : 'bg-[#8b6cf7]'"
+                  :style="{ width: continueCourseData.progress + '%' }"
+                ></div>
+              </div>
             </Link>
 
             <!-- justify-between: when Today's Goals beside it is taller, the spare height is shared
