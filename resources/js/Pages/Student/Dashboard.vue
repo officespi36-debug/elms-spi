@@ -482,64 +482,16 @@ watch(() => props.stats, (newStats) => {
   }
 }, { deep: true })
 
-// Modern elevated KPI cards (two rows of four): crisp surface, top accent bar, vibrant gradient icon squircle, and tinted badge.
-const KPI_STYLES: Record<string, { bar: string; iconBg: string; badge: string; hoverBorder: string; icon: any }> = {
-  enrolled: {
-    bar: 'from-emerald-400 to-teal-500',
-    iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm shadow-emerald-500/25',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/70 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25',
-    hoverBorder: 'hover:border-emerald-300/80 dark:hover:border-emerald-500/40',
-    icon: BookOpen,
-  },
-  in_progress: {
-    bar: 'from-blue-400 to-indigo-500',
-    iconBg: 'bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-sm shadow-blue-500/25',
-    badge: 'bg-blue-50 text-blue-700 border-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/25',
-    hoverBorder: 'hover:border-blue-300/80 dark:hover:border-blue-500/40',
-    icon: PlayCircle,
-  },
-  completed: {
-    bar: 'from-teal-400 to-cyan-500',
-    iconBg: 'bg-gradient-to-br from-teal-400 to-cyan-600 text-white shadow-sm shadow-teal-500/25',
-    badge: 'bg-teal-50 text-teal-700 border-teal-200/70 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/25',
-    hoverBorder: 'hover:border-teal-300/80 dark:hover:border-teal-500/40',
-    icon: BadgeCheck,
-  },
-  study_time: {
-    bar: 'from-orange-400 to-amber-500',
-    iconBg: 'bg-gradient-to-br from-orange-400 to-amber-600 text-white shadow-sm shadow-orange-500/25',
-    badge: 'bg-orange-50 text-orange-700 border-orange-200/70 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/25',
-    hoverBorder: 'hover:border-orange-300/80 dark:hover:border-orange-500/40',
-    icon: Timer,
-  },
-  quiz: {
-    bar: 'from-[#7045F5] to-violet-500',
-    iconBg: 'bg-gradient-to-br from-[#7045F5] to-violet-600 text-white shadow-sm shadow-[#7045F5]/25',
-    badge: 'bg-violet-50 text-violet-700 border-violet-200/70 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/25',
-    hoverBorder: 'hover:border-violet-300/80 dark:hover:border-violet-500/40',
-    icon: ClipboardCheck,
-  },
-  certificates: {
-    bar: 'from-amber-400 to-yellow-500',
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm shadow-amber-500/25',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25',
-    hoverBorder: 'hover:border-amber-300/80 dark:hover:border-amber-500/40',
-    icon: Award,
-  },
-  streak: {
-    bar: 'from-sky-400 to-blue-500',
-    iconBg: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-sm shadow-sky-500/25',
-    badge: 'bg-sky-50 text-sky-700 border-sky-200/70 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/25',
-    hoverBorder: 'hover:border-sky-300/80 dark:hover:border-sky-500/40',
-    icon: Flame,
-  },
-  upcoming: {
-    bar: 'from-rose-400 to-pink-500',
-    iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-sm shadow-rose-500/25',
-    badge: 'bg-rose-50 text-rose-700 border-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/25',
-    hoverBorder: 'hover:border-rose-300/80 dark:hover:border-rose-500/40',
-    icon: CalendarDays,
-  },
+// Colorful KPI cards (two rows of four): background gradient and Lucide icon per card.
+const KPI_STYLES: Record<string, { bg: string; icon: any }> = {
+  enrolled: { bg: 'from-[#059669] to-[#047857]', icon: BookOpen },
+  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8]', icon: PlayCircle },
+  completed: { bg: 'from-[#0d9488] to-[#0f766e]', icon: BadgeCheck },
+  study_time: { bg: 'from-[#ea580c] to-[#c2410c]', icon: Timer },
+  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9]', icon: ClipboardCheck },
+  certificates: { bg: 'from-[#d97706] to-[#b45309]', icon: Award },
+  streak: { bg: 'from-[#0284c7] to-[#0369a1]', icon: Flame },
+  upcoming: { bg: 'from-[#e11d48] to-[#be123c]', icon: CalendarDays },
 }
 
 // "+4% vs last test" -> "+4%" so trend badges stay short.
@@ -1012,10 +964,10 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight clean modern KPI cards -->
-      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <!-- ROW 1: eight colorful KPI cards (compact proportions) -->
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[104px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 8" :key="n" class="h-[96px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
           <Link
@@ -1025,44 +977,32 @@ const quickActionsList = computed(() => {
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
             :class="[
-              'group relative overflow-hidden min-h-[104px] flex flex-col justify-between rounded-2xl px-4 py-3.5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-12px_rgba(15,23,42,0.14)] dark:hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.55)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
-              KPI_STYLES[card.key].hoverBorder,
+              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_10px_20px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+              KPI_STYLES[card.key].bg
             ]"
           >
-            <!-- Subtle colored top accent line -->
-            <span
-              :class="['absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r opacity-90', KPI_STYLES[card.key].bar]"
-              aria-hidden="true"
-            ></span>
+            <component :is="KPI_STYLES[card.key].icon" class="absolute -right-2.5 -bottom-3 w-16 h-16 text-white/10 pointer-events-none transition-transform duration-300 group-hover:scale-110" :stroke-width="1.5" aria-hidden="true" />
 
-            <!-- Top row: icon squircle + label + pill badge -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span :class="['w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105', KPI_STYLES[card.key].iconBg]">
-                  <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4" :stroke-width="2.1" aria-hidden="true" />
+            <div class="relative flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                  <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4" aria-hidden="true" />
                 </span>
-                <p class="text-[12.5px] font-semibold text-slate-600 dark:text-slate-300 truncate">{{ card.label }}</p>
+                <p class="text-xs font-medium text-white/95 truncate">{{ card.label }}</p>
               </div>
-              <span
-                v-if="card.badge"
-                :class="['inline-flex items-center gap-1 h-5 px-2 rounded-full border text-[10.5px] font-bold whitespace-nowrap shrink-0', KPI_STYLES[card.key].badge]"
-              >
+              <span v-if="card.badge" class="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/20 text-[10.5px] font-semibold whitespace-nowrap shrink-0">
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
               </span>
             </div>
 
-            <!-- Bottom row: bold value + crisp subtitle -->
-            <div class="mt-2.5 flex items-baseline justify-between gap-2">
-              <p class="flex items-baseline gap-1 leading-none tabular-nums text-slate-900 dark:text-white">
+            <div class="relative mt-2 flex items-baseline justify-between gap-2">
+              <p class="flex items-baseline gap-1 leading-none tabular-nums">
                 <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
-                  <span class="font-inter text-[22px] sm:text-[24px] font-extrabold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">{{ part.u }}</span>
+                  <span class="font-inter text-[20px] sm:text-[23px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-semibold text-white/85 mr-0.5">{{ part.u }}</span>
                 </template>
               </p>
-              <div class="flex items-center gap-1 min-w-0">
-                <p class="text-[11px] font-medium text-slate-400 dark:text-slate-500 truncate">{{ card.sub }}</p>
-                <ChevronRight class="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all shrink-0" />
-              </div>
+              <p class="text-[11px] text-white/80 truncate text-right">{{ card.sub }}</p>
             </div>
           </Link>
         </template>
