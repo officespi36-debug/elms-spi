@@ -5,6 +5,8 @@ import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import WelcomeBanner from '@/Components/Student/WelcomeBanner.vue'
 import DashCard from '@/Components/Student/DashCard.vue'
+import KpiCard from '@/Components/Student/KpiCard.vue'
+import type { KpiIconName } from '@/Components/Student/KpiIcon.vue'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { i18n } from '@/Services/i18n'
 import {
@@ -17,7 +19,6 @@ import {
   Clock,
   ArrowRight,
   ChevronRight,
-  CalendarDays,
   Video,
   FileText,
   Sparkles,
@@ -30,14 +31,9 @@ import {
   CheckCircle2,
   RefreshCw,
   Trophy,
-  Flame,
-  Award,
   Check,
   RotateCcw,
-  TrendingUp,
   PlayCircle,
-  BadgeCheck,
-  Timer,
   Activity,
   UserRound,
 } from 'lucide-vue-next'
@@ -535,19 +531,6 @@ watch(() => props.stats, (newStats) => {
   }
 }, { deep: true })
 
-// Colorful KPI cards (two rows of four). Dark Mode keeps each card's own hue (600 -> 800), so no card
-// fades to brown on the navy canvas, and drops the outline ring.
-const KPI_STYLES: Record<string, { bg: string; icon: any; iconSrc: string }> = {
-  enrolled: { bg: 'from-[#059669] to-[#047857] dark:from-[#059669] dark:to-[#065f46]', icon: BookOpen, iconSrc: '/images/dashboard/courses-flaticon.svg' },
-  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8] dark:from-[#2563eb] dark:to-[#1e40af]', icon: PlayCircle, iconSrc: '/images/dashboard/video-flaticon.svg' },
-  completed: { bg: 'from-[#0d9488] to-[#0f766e] dark:from-[#0d9488] dark:to-[#115e59]', icon: BadgeCheck, iconSrc: '/images/actions/toast-success.svg' },
-  study_time: { bg: 'from-[#ea580c] to-[#c2410c] dark:from-[#ea580c] dark:to-[#b23a0b]', icon: Timer, iconSrc: '/images/dashboard/performance-flaticon.svg' },
-  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9] dark:from-[#7c3aed] dark:to-[#5b21b6]', icon: ClipboardCheck, iconSrc: '/images/dashboard/quiz-flaticon.svg' },
-  certificates: { bg: 'from-[#d97706] to-[#b45309] dark:from-[#d97706] dark:to-[#b45309]', icon: Award, iconSrc: '/images/actions/certificate.svg' },
-  streak: { bg: 'from-[#0284c7] to-[#0369a1] dark:from-[#0284c7] dark:to-[#075985]', icon: Flame, iconSrc: '/images/dashboard/lightning-flaticon.svg' },
-  upcoming: { bg: 'from-[#e11d48] to-[#be123c] dark:from-[#e11d48] dark:to-[#9f1239]', icon: CalendarDays, iconSrc: '/images/nav/calendar.svg' },
-}
-
 // "+4% vs last test" -> "+4%" so trend badges stay short.
 const shortTrend = (t?: string | null): string | null => {
   if (!t) return null
@@ -591,17 +574,7 @@ const itemTypeLabel = (type?: string) => {
   return km ? 'មេរៀន' : 'Lesson'
 }
 
-// "47h 37m" -> [{ n: '47', u: 'h' }, { n: '37', u: 'm' }] so units can be drawn smaller than the numbers.
-const splitStatValue = (value: unknown): Array<{ n: string; u: string }> => {
-  const parts = String(value ?? '').match(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/g)
-  if (!parts) return [{ n: String(value ?? ''), u: '' }]
-  return parts.map((p) => {
-    const m = p.match(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/)
-    return { n: m?.[1] ?? p, u: m?.[2] ?? '' }
-  })
-}
-
-// Share of enrolled courses that are in progress / completed, for the stat cards' bars.
+// Share of enrolled courses that are in progress / completed, for the KPI captions.
 const statShare = computed<Record<string, number>>(() => {
   const s: any = liveStats.value || props.stats || {}
   const enrolled = Number(s.enrolledCount) || 0
@@ -950,8 +923,18 @@ const upcomingEvents = computed(() => {
 const aiRecommendationsList = computed(() => {
   return props.aiRecommendations || []
 })
+type KpiCardData = {
+  key: KpiIconName
+  label: string
+  value: string | number
+  caption: string
+  href: string
+  trend?: string | null
+  alert?: string | null
+}
+
 // Eight KPI cards. The first four reuse statsCards so the count-up animation still applies.
-const kpiCards = computed(() => {
+const kpiCards = computed<KpiCardData[]>(() => {
   const km = currentLang.value === 'km'
   const base: Record<string, any> = Object.fromEntries(statsCards.value.map(c => [c.type, c]))
   const s: any = liveStats.value || props.stats || {}
@@ -963,28 +946,32 @@ const kpiCards = computed(() => {
   const urgent = upcoming.filter(e => e.status === 'urgent' || e.status === 'due_soon').length
   const certs = Number(s.certificatesCount) || 0
   const daily = props.studyTimeBreakdown?.dailyAverage
+  const share = (pct: number) => (km ? `${pct}% នៃវគ្គដែលបានចុះឈ្មោះ` : `${pct}% of enrolled courses`)
   return [
-    { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value, badge: null, trend: false,
-      sub: km ? 'សកម្មក្នុងឆមាសនេះ' : 'Active this term', href: base.enrolled.href },
-    { key: 'in_progress', label: base.in_progress.title, value: base.in_progress.value, badge: `${statShare.value.in_progress}%`, trend: false,
-      sub: km ? 'នៃវគ្គដែលបានចុះឈ្មោះ' : 'of enrolled courses', href: base.in_progress.href },
-    { key: 'completed', label: base.completed.title, value: base.completed.value, badge: `${statShare.value.completed}%`, trend: false,
-      sub: km ? 'នៃវគ្គដែលបានចុះឈ្មោះ' : 'of enrolled courses', href: base.completed.href },
-    { key: 'study_time', label: base.study_time.title, value: base.study_time.value, badge: shortTrend(props.studyTimeBreakdown?.trend), trend: true,
-      sub: daily ? (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`) : (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded'), href: base.study_time.href },
-    { key: 'quiz', label: km ? 'ពិន្ទុមធ្យម Quiz' : 'Avg Quiz Score', value: qp?.averageScore || '—', badge: shortTrend(qp?.trend), trend: true,
-      sub: attempts > 0
-        ? (km ? `ខ្ពស់បំផុត ${qp?.highestScore || '—'} · ${attempts} ដង` : `Best ${qp?.highestScore || '—'} · ${attempts} attempts`)
+    { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value,
+      caption: km ? 'សកម្មក្នុងឆមាសនេះ' : 'Active this term', href: base.enrolled.href },
+    { key: 'in_progress', label: base.in_progress.title, value: base.in_progress.value,
+      caption: share(statShare.value.in_progress), href: base.in_progress.href },
+    { key: 'completed', label: base.completed.title, value: base.completed.value,
+      caption: share(statShare.value.completed), href: base.completed.href },
+    { key: 'study_time', label: base.study_time.title, value: base.study_time.value, trend: shortTrend(props.studyTimeBreakdown?.trend),
+      caption: daily ? (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`) : (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded'), href: base.study_time.href },
+    { key: 'quiz', label: km ? 'ពិន្ទុមធ្យម Quiz' : 'Avg Quiz Score', value: qp?.averageScore || '—', trend: shortTrend(qp?.trend),
+      caption: attempts > 0
+        ? (km ? `ខ្ពស់បំផុត ${qp?.highestScore || '—'} ក្នុង ${attempts} ដង` : `Best ${qp?.highestScore || '—'} in ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}`)
         : (km ? 'មិនទាន់មានពិន្ទុ' : 'No attempts yet'),
       href: '/student/quizzes/scores' },
-    { key: 'certificates', label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates', value: String(certs), badge: null, trend: false,
-      sub: certs > 0 ? (km ? 'វិញ្ញាបនបត្រផ្លូវការ SPI' : 'Verified SPI certificates') : (km ? 'បញ្ចប់វគ្គដើម្បីទទួល' : 'Finish a course to earn one'),
+    { key: 'certificates', label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates', value: String(certs),
+      caption: certs > 0 ? (km ? 'វិញ្ញាបនបត្រផ្លូវការ SPI' : 'Verified SPI certificates') : (km ? 'បញ្ចប់វគ្គដើម្បីទទួល' : 'Finish a course to earn one'),
       href: '/student/certificates/my-certificates' },
     { key: 'streak', label: km ? 'សន្ទុះសិក្សា' : 'Learning Streak', value: km ? `${streakDays} ថ្ងៃ` : `${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
-      badge: km ? 'គោលដៅ 7' : 'Goal 7', trend: false, sub: km ? 'ថ្ងៃរៀនជាប់ៗគ្នា' : 'Days in a row', href: '/student/progress/achievements' },
+      caption: streakDays >= 7
+        ? (km ? 'បានដល់គោលដៅ 7 ថ្ងៃជាប់គ្នា' : 'Reached the 7-day goal')
+        : (km ? 'គោលដៅ 7 ថ្ងៃជាប់គ្នា' : 'Goal: 7 days in a row'),
+      href: '/student/progress/achievements' },
     { key: 'upcoming', label: km ? 'កិច្ចការជិតដល់' : 'Upcoming', value: String(upcoming.length),
-      badge: urgent ? (km ? `${urgent} បន្ទាន់` : `${urgent} urgent`) : null, trend: false,
-      sub: km ? 'Quiz និងកិច្ចការខាងមុខ' : 'Quizzes & assignments', href: '/student/calendar' },
+      alert: urgent ? (km ? `${urgent} បន្ទាន់` : `${urgent} urgent`) : null,
+      caption: km ? 'Quiz និងកិច្ចការខាងមុខ' : 'Quizzes & assignments', href: '/student/calendar' },
   ]
 })
 
@@ -1078,64 +1065,24 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight refined jewel-toned KPI cards -->
-      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <!-- ROW 1: eight flat-colour KPI cards -->
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[100px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 8" :key="n" class="h-[116px] sm:h-[124px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
-          <Link
+          <KpiCard
             v-for="card in kpiCards"
             :key="card.key"
+            :name="card.key"
+            :label="card.label"
+            :value="card.value"
+            :caption="card.caption"
             :href="card.href"
+            :trend="card.trend"
+            :alert="card.alert"
             :prefetch="canPrefetch(card.href)"
-            cache-for="3m"
-            :class="[
-              'group relative overflow-hidden min-h-[104px] flex flex-col justify-between rounded-2xl px-4 py-3.5 text-white bg-gradient-to-br ring-1 ring-inset ring-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_10px_24px_-10px_rgba(15,23,42,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_-10px_rgba(2,6,23,0.65)] hover:-translate-y-0.5 hover:brightness-[1.04] hover:ring-white/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_16px_30px_-10px_rgba(15,23,42,0.36)] transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
-              KPI_STYLES[card.key].bg
-            ]"
-          >
-            <!-- Soft top-right radial light sheen -->
-            <span class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_92%_8%,rgba(255,255,255,0.22),transparent_58%)]" aria-hidden="true"></span>
-
-            <div class="relative flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <img
-                  :src="KPI_STYLES[card.key].iconSrc"
-                  alt=""
-                  decoding="async"
-                  class="w-8 h-8 object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(15,23,42,0.28)] transition-transform duration-200 group-hover:scale-105"
-                  aria-hidden="true"
-                />
-                <p class="text-[12.5px] font-semibold text-white leading-snug truncate">{{ card.label }}</p>
-              </div>
-              <span
-                v-if="card.badge"
-                class="hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full bg-black/15 ring-1 ring-inset ring-white/25 text-white text-[10.5px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
-              >
-                <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
-                <span>{{ card.badge }}</span>
-              </span>
-            </div>
-
-            <!-- Phones: label alone on top, number + badge, then the caption on its own line. -->
-            <div class="relative mt-2.5 flex items-center sm:items-baseline justify-between gap-2">
-              <p class="flex items-baseline gap-1 leading-none tabular-nums min-w-0 text-white">
-                <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
-                  <span class="font-inter text-[22px] sm:text-[26px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-medium text-white/85 mr-0.5">{{ part.u }}</span>
-                </template>
-              </p>
-              <span
-                v-if="card.badge"
-                class="sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full bg-black/15 ring-1 ring-inset ring-white/25 text-white text-[10px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
-              >
-                <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
-                <span>{{ card.badge }}</span>
-              </span>
-              <p class="hidden sm:block text-[11.5px] text-white/85 truncate text-right">{{ card.sub }}</p>
-            </div>
-            <p class="sm:hidden relative mt-1.5 text-[11px] leading-snug text-white/85 truncate">{{ card.sub }}</p>
-          </Link>
+          />
         </template>
       </section>
 
@@ -1768,7 +1715,7 @@ const quickActionsList = computed(() => {
 .ai-reply :deep(th) { font-weight: 700; background: rgb(127 127 127 / 0.08); }
 
 @media (prefers-reduced-motion: reduce) {
-  .student-dashboard :deep(*) {
+  .student-dashboard :deep(*:not(.nav-motion)) {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
