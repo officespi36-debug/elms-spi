@@ -106,7 +106,7 @@ defineExpose({ handleBrowseCourses })
     <div v-else class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <!-- Avatar, greeting, name, ID and major -->
       <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#7045F5] border-2 border-white dark:border-[#2d2f31] shadow-sm flex items-center justify-center shrink-0">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#7045F5] border-2 border-white dark:border-white/10 shadow-sm flex items-center justify-center shrink-0">
           <img
             v-if="avatarUrl && !avatarImgError"
             :src="avatarUrl"
@@ -142,7 +142,7 @@ defineExpose({ handleBrowseCourses })
           href="/student/calendar/academic-events"
           prefetch="hover"
           cache-for="3m"
-          class="min-w-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#111b33]/90 hover:bg-slate-50 dark:hover:bg-[#182545] border border-slate-200 dark:border-slate-700/60 hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+          class="min-w-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#111a2e] hover:bg-slate-50 dark:hover:bg-[#16213a] border border-slate-200 dark:border-white/10 hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           :title="currentLang === 'km' ? 'មើលប្រតិទិនឆ្នាំសិក្សា និងឆមាស' : 'View academic calendar'"
         >
           <CalendarDays class="w-4 h-4 text-[#7045F5] dark:text-purple-300 shrink-0" />

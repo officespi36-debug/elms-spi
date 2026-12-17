@@ -303,15 +303,15 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#111b33]/90 border border-slate-200/80 dark:border-slate-700/55 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_-14px_rgba(0,0,0,0.65)] transition-all"
+    class="bg-white dark:bg-[#111a2e] border border-slate-200/80 dark:border-white/[0.07] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.7)] transition-all"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
     <div v-if="isLoading" class="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading today's goals">
       <div class="flex items-start justify-between gap-3">
         <div class="space-y-2 flex-1">
-          <div class="h-4 w-28 bg-slate-200 dark:bg-slate-700 rounded"></div>
-          <div class="h-3 w-44 bg-slate-100 dark:bg-slate-800 rounded"></div>
+          <div class="h-4 w-28 bg-slate-200 dark:bg-white/10 rounded"></div>
+          <div class="h-3 w-44 bg-slate-100 dark:bg-white/[0.06] rounded"></div>
         </div>
         <div class="flex items-center gap-2">
           <div class="h-6 w-16 bg-emerald-50 dark:bg-emerald-900/30 rounded-full"></div>
@@ -319,12 +319,12 @@ const handleOpenTask = (task: GoalItem) => {
         </div>
       </div>
       <div class="space-y-1.5">
-        <div class="h-3 w-20 ml-auto bg-slate-100 dark:bg-slate-800 rounded"></div>
-        <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full"></div>
+        <div class="h-3 w-20 ml-auto bg-slate-100 dark:bg-white/[0.06] rounded"></div>
+        <div class="h-2 w-full bg-slate-100 dark:bg-white/[0.06] rounded-full"></div>
       </div>
       <div class="space-y-2.5 pt-1">
-        <div class="h-12 w-full bg-slate-100 dark:bg-slate-800 rounded-xl"></div>
-        <div class="h-12 w-full bg-slate-100 dark:bg-slate-800 rounded-xl"></div>
+        <div class="h-12 w-full bg-slate-100 dark:bg-white/[0.06] rounded-xl"></div>
+        <div class="h-12 w-full bg-slate-100 dark:bg-white/[0.06] rounded-xl"></div>
       </div>
     </div>
 
@@ -371,7 +371,7 @@ const handleOpenTask = (task: GoalItem) => {
       <!-- Inline Compact Add Goal Input -->
       <div
         v-if="isAddingGoal"
-        class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-indigo-100 dark:border-indigo-500/30 space-y-2"
+        class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-indigo-100 dark:border-indigo-400/25 space-y-2"
       >
         <input
           ref="goalInputRef"
@@ -379,7 +379,7 @@ const handleOpenTask = (task: GoalItem) => {
           type="text"
           maxlength="120"
           :placeholder="currentLang === 'km' ? 'បញ្ចូលគោលដៅសិក្សាថ្ងៃនេះ...' : 'Add a study target for today...'"
-          class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#0b1120] border border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
           @keydown.enter.prevent="saveNewGoal"
           @keydown.esc.prevent="cancelAddGoal"
         />
@@ -470,7 +470,7 @@ const handleOpenTask = (task: GoalItem) => {
             </span>
             <span
               v-else
-              class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 group-hover:border-[#7045F5] dark:group-hover:border-purple-400 transition-colors shrink-0"
+              class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-white/25 group-hover:border-[#7045F5] dark:group-hover:border-purple-400 transition-colors shrink-0"
             ></span>
 
             <span
@@ -514,7 +514,7 @@ const handleOpenTask = (task: GoalItem) => {
       <!-- Empty State -->
       <div
         v-else
-        class="mt-4 py-5 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/30 text-center space-y-3"
+        class="mt-4 py-5 px-4 rounded-xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] text-center space-y-3"
       >
         <div class="space-y-1">
           <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -530,7 +530,7 @@ const handleOpenTask = (task: GoalItem) => {
             @click="quickAddGoal('Complete 1 lesson today', 'បញ្ចប់មេរៀន ១ ថ្ងៃនេះ', '/student/my-courses/current')"
             :disabled="isSaving"
             type="button"
-            class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-[#1e1f20] border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition cursor-pointer disabled:opacity-50"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-white/[0.04] border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition cursor-pointer disabled:opacity-50"
           >
             + {{ currentLang === 'km' ? 'បញ្ចប់មេរៀន ១' : 'Finish 1 lesson' }}
           </button>
@@ -538,7 +538,7 @@ const handleOpenTask = (task: GoalItem) => {
             @click="quickAddGoal('Practice 1 course quiz', 'អនុវត្ត Quiz ១ វគ្គ', '/student/quizzes/practice')"
             :disabled="isSaving"
             type="button"
-            class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-[#1e1f20] border border-purple-200 dark:border-purple-500/30 text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-500/10 transition cursor-pointer disabled:opacity-50"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-white/[0.04] border border-purple-200 dark:border-purple-500/30 text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-500/10 transition cursor-pointer disabled:opacity-50"
           >
             + {{ currentLang === 'km' ? 'អនុវត្ត Quiz ១' : 'Take 1 quiz' }}
           </button>
