@@ -964,10 +964,10 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight colorful KPI cards -->
-      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+      <!-- ROW 1: eight colorful KPI cards (compact proportions) -->
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[136px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 8" :key="n" class="h-[96px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
           <Link
@@ -977,29 +977,33 @@ const quickActionsList = computed(() => {
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
             :class="[
-              'group relative overflow-hidden min-h-[136px] flex flex-col rounded-2xl p-4 sm:p-5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_12px_24px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_10px_20px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
               KPI_STYLES[card.key].bg
             ]"
           >
-            <component :is="KPI_STYLES[card.key].icon" class="absolute -right-4 -bottom-5 w-24 h-24 text-white/10 pointer-events-none transition-transform duration-300 group-hover:scale-110" :stroke-width="1.5" aria-hidden="true" />
+            <component :is="KPI_STYLES[card.key].icon" class="absolute -right-2.5 -bottom-3 w-16 h-16 text-white/10 pointer-events-none transition-transform duration-300 group-hover:scale-110" :stroke-width="1.5" aria-hidden="true" />
 
-            <div class="relative flex items-start justify-between gap-2">
-              <span class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-                <component :is="KPI_STYLES[card.key].icon" class="w-[18px] h-[18px]" aria-hidden="true" />
-              </span>
-              <span v-if="card.badge" class="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-white/20 text-[11px] font-semibold whitespace-nowrap">
-                <TrendingUp v-if="card.trend" class="w-3 h-3 shrink-0" />
+            <div class="relative flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                  <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4" aria-hidden="true" />
+                </span>
+                <p class="text-xs font-medium text-white/95 truncate">{{ card.label }}</p>
+              </div>
+              <span v-if="card.badge" class="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/20 text-[10.5px] font-semibold whitespace-nowrap shrink-0">
+                <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
               </span>
             </div>
 
-            <p class="relative mt-3 text-[13px] font-medium text-white/90 truncate">{{ card.label }}</p>
-            <p class="relative mt-1 flex items-baseline gap-1 leading-none tabular-nums">
-              <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
-                <span class="font-inter text-[24px] sm:text-[28px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-sm sm:text-base font-semibold text-white/80 mr-1">{{ part.u }}</span>
-              </template>
-            </p>
-            <p class="relative mt-auto pt-2 text-xs text-white/80 truncate">{{ card.sub }}</p>
+            <div class="relative mt-2 flex items-baseline justify-between gap-2">
+              <p class="flex items-baseline gap-1 leading-none tabular-nums">
+                <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
+                  <span class="font-inter text-[20px] sm:text-[23px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-semibold text-white/85 mr-0.5">{{ part.u }}</span>
+                </template>
+              </p>
+              <p class="text-[11px] text-white/80 truncate text-right">{{ card.sub }}</p>
+            </div>
           </Link>
         </template>
       </section>
