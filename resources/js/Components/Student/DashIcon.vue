@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// One hand-drawn icon family for the whole dashboard. Two surfaces:
+// One hand-drawn icon family for the dashboard and the student menu. Three surfaces:
 // - solid: on a coloured KPI card. White body, details cut out in the card colour (--kpi).
 // - paper: on a white or navy card. Body in the topic's own colour, details cut out in the card surface.
-// A topic keeps its colour everywhere, so study time is orange in the KPI row and in its own section.
+// - nav: in the navy menu. The menu row decides the colours (--nav-icon, --nav-cut).
+// A topic keeps its colour everywhere: the KPI row, its own section and the menu.
 import { DASH_HUES, type DashIconName } from '@/Components/Student/dashIcons'
 
-withDefaults(defineProps<{ name: DashIconName; surface?: 'solid' | 'paper' }>(), { surface: 'paper' })
+withDefaults(defineProps<{ name: DashIconName; surface?: 'solid' | 'paper' | 'nav' }>(), { surface: 'paper' })
 
 const BODY = 'var(--icon-body)'
 const CUT = 'var(--icon-cut)'
@@ -18,7 +19,7 @@ const GOLD = 'var(--icon-gold)'
     fill="none"
     aria-hidden="true"
     focusable="false"
-    :class="surface === 'solid' ? 'dash-icon-solid' : 'dash-icon-paper'"
+    :class="`dash-icon-${surface}`"
     :style="{ '--hue': DASH_HUES[name].light, '--hue-dark': DASH_HUES[name].dark }"
   >
     <!-- Book with a bookmark -->
@@ -122,6 +123,44 @@ const GOLD = 'var(--icon-gold)'
       <path d="M15 31h18" :stroke="CUT" stroke-width="2.8" stroke-linecap="round" />
     </g>
 
+    <!-- Panels of the dashboard -->
+    <g v-else-if="name === 'home'">
+      <rect x="5" y="5" width="17" height="22" rx="4.5" :fill="BODY" />
+      <rect x="26" y="5" width="17" height="13" rx="4.5" :fill="GOLD" />
+      <rect x="5" y="31" width="17" height="12" rx="4.5" :fill="BODY" fill-opacity=".62" />
+      <rect x="26" y="22" width="17" height="21" rx="4.5" :fill="BODY" />
+    </g>
+
+    <!-- Bell with a gold clapper -->
+    <g v-else-if="name === 'bell'">
+      <path d="M17 38h14a7 7 0 0 1-14 0Z" :fill="GOLD" />
+      <path d="M24 3.5a3 3 0 0 1 3 3v.9A13.6 13.6 0 0 1 37.6 20.7v6.6l4 6.2a2.3 2.3 0 0 1-1.9 3.5H8.3a2.3 2.3 0 0 1-1.9-3.5l4-6.2v-6.6A13.6 13.6 0 0 1 21 7.4v-.9a3 3 0 0 1 3-3Z" :fill="BODY" />
+      <path d="M17 22.5v-1.6a7 7 0 0 1 4.6-6.6" :stroke="CUT" stroke-width="2.8" stroke-linecap="round" />
+    </g>
+
+    <!-- Envelope closed with a seal -->
+    <g v-else-if="name === 'mail'">
+      <rect x="4" y="9" width="40" height="31" rx="5" :fill="BODY" />
+      <path d="m8 14.5 13.4 11a4.1 4.1 0 0 0 5.2 0l13.4-11" :stroke="CUT" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="24" cy="26" r="6.2" :fill="GOLD" :stroke="CUT" stroke-width="2.2" />
+    </g>
+
+    <!-- Student card -->
+    <g v-else-if="name === 'id_card'">
+      <rect x="3" y="8" width="42" height="32" rx="5" :fill="BODY" />
+      <circle cx="16" cy="19.5" r="4.6" :fill="CUT" />
+      <path d="M8.5 33.2a7.5 7.5 0 0 1 15 0 .8.8 0 0 1-.8.8H9.3a.8.8 0 0 1-.8-.8Z" :fill="CUT" />
+      <path d="M29.5 18h9" :stroke="GOLD" stroke-width="4" stroke-linecap="round" />
+      <path d="M29.5 25.5h9M29.5 32h5.5" :stroke="CUT" stroke-width="2.6" stroke-linecap="round" />
+    </g>
+
+    <!-- Gear: eight teeth are one dashed ring (2 x pi x 18 / 8 = 14.14) -->
+    <g v-else-if="name === 'gear'">
+      <circle cx="24" cy="24" r="18" :stroke="BODY" stroke-width="7" stroke-dasharray="7.6 6.54" stroke-dashoffset="3.8" />
+      <circle cx="24" cy="24" r="15.5" :fill="BODY" />
+      <circle cx="24" cy="24" r="6.4" :fill="GOLD" :stroke="CUT" stroke-width="2.6" />
+    </g>
+
     <!-- Question and answer -->
     <g v-else>
       <path d="M9 5h24a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H19l-8.3 6.9A1 1 0 0 1 9 35.1V29a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5Z" :fill="BODY" />
@@ -141,6 +180,11 @@ const GOLD = 'var(--icon-gold)'
   --icon-body: var(--hue);
   --icon-cut: #fff;
   --icon-gold: #f2ab27;
+}
+.dash-icon-nav {
+  --icon-body: var(--nav-icon);
+  --icon-cut: var(--nav-cut);
+  --icon-gold: #ffcf70;
 }
 :global(.dark .dash-icon-solid) {
   --icon-body: var(--hue-dark);

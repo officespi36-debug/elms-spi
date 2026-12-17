@@ -12,6 +12,11 @@ export type DashIconName =
   | 'shortcuts'
   | 'materials'
   | 'tutor'
+  | 'home'
+  | 'bell'
+  | 'mail'
+  | 'id_card'
+  | 'gear'
 
 // One colour per topic, from a single sweep: green, teal, blue, violet, pink. Every step has the same
 // lightness (OKLCH), so no card shouts louder than its neighbour. The eight KPI cards follow that order.
@@ -32,4 +37,10 @@ export const DASH_HUES: Record<DashIconName, { light: string; dark: string; surf
   shortcuts: { light: '#4f5db9', dark: '#aab9fe', surface: '#30375e' },
   materials: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
   tutor: { light: '#046bb1', dark: '#86c4fe', surface: '#1a3d5c' },
+  // Menu only
+  home: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
+  bell: { light: '#7351af', dark: '#c6aff9', surface: '#3f3259' },
+  mail: { light: '#047777', dark: '#5ed3d3', surface: '#044444' },
+  id_card: { light: '#8f4596', dark: '#e0a7e4', surface: '#4c2d4e' },
+  gear: { light: '#4d5f8c', dark: '#b9c5e3', surface: '#2b3756' },
 }

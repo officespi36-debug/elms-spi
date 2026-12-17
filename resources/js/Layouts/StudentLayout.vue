@@ -11,7 +11,8 @@ import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
-import SidebarIcon from '@/Components/Student/SidebarIcon.vue'
+import SidebarNav from '@/Components/Student/SidebarNav.vue'
+import type { NavItem, NavSection, NavSubItem } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
@@ -144,7 +145,13 @@ const newEnrollmentsCount = computed<number>(() => {
   return Number((page.props as any)?.new_enrollments_count || 0)
 })
 
-const isSidebarCollapsed = ref(false)
+// Known before the first paint, so a narrow menu never flashes wide. This device's last choice comes
+// first: a prefetched page can still carry the preference from before the student changed it.
+const readSidebarCollapsed = (): boolean => {
+  const local = typeof window !== 'undefined' ? localStorage.getItem('elms_student_sidebar_collapsed') : null
+  return local !== null ? local === 'true' : userPrefs.value.sidebar_collapsed === true
+}
+const isSidebarCollapsed = ref(readSidebarCollapsed())
 const sidebarOpen = ref(false)
 
 let prefDebounceTimer: any = null
@@ -1105,28 +1112,6 @@ const filteredSearchLinks = computed(() => {
   )
 })
 
-interface NavSubItem {
-  name: string
-  khName: string
-  href: string
-  iconUrl?: string
-  icon?: string
-  badge?: string
-}
-
-interface NavItem {
-  key: string
-  name: string
-  khName: string
-  href?: string
-  iconUrl?: string
-  icon?: string
-  badge?: { text: string; colorClass: string }
-  children?: NavSubItem[]
-  isAction?: boolean
-  onClick?: () => void
-}
-
 const expandedModules = ref<Record<string, boolean>>({
   myLearning: false,
   assessment: false,
@@ -1201,7 +1186,6 @@ const studentNav: NavItem[] = [
     key: 'aiLearning',
     name: 'AI Learning',
     khName: 'ការរៀនជាមួយ AI',
-    badge: { text: 'AI', colorClass: 'bg-white/[0.08] text-slate-300 border-white/[0.1]' },
     children: [
       { name: 'AI Learning Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended' },
     ]
@@ -1266,17 +1250,14 @@ const sidebarNavItems = computed<NavItem[]>(() => {
       const count = unreadNotificationsCount.value
       return {
         ...item,
-        badge: count > 0 ? {
-          text: count > 99 ? '99+' : String(count),
-          colorClass: 'bg-rose-500/90 text-white border-transparent'
-        } : undefined
+        badge: count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
       }
     }
     return item
   })
 })
 
-// Sidebar sections: small headings that group the modules (unknown keys fall into "More").
+// Sidebar groups, set apart by a hairline; the label is read out by screen readers (unknown keys fall into "More").
 const NAV_SECTION_OF: Record<string, string> = {
   dashboard: 'overview',
   myLearning: 'learning',
@@ -1295,9 +1276,9 @@ const NAV_SECTION_LABELS: Record<string, { km: string; en: string }> = {
   account: { km: 'គណនី', en: 'Account' },
   more: { km: 'ផ្សេងៗ', en: 'More' },
 }
-const sidebarSections = computed(() => {
+const sidebarSections = computed<NavSection[]>(() => {
   const km = currentLang.value === 'km'
-  const sections: Array<{ key: string; label: string; items: NavItem[] }> = []
+  const sections: NavSection[] = []
   for (const item of sidebarNavItems.value) {
     const key = NAV_SECTION_OF[item.key] || 'more'
     const last = sections[sections.length - 1]
@@ -1479,13 +1460,6 @@ const isChildActive = (children?: NavSubItem[]) => {
   return children.some(child => isSubActive(child.href))
 }
 
-const isModuleActive = (item: NavItem) => {
-  if (item.children && item.children.length > 0) {
-    return isChildActive(item.children)
-  }
-  return isDirectActive(item.href)
-}
-
 const PREFETCH_TTL_MS = 180_000 // 3 minutes (aligned with 3m Inertia cache)
 const getPrefetchRegistry = (): Map<string, number> => {
   if (typeof window === 'undefined') return new Map<string, number>()
@@ -1652,15 +1626,6 @@ watch(
 
 onMounted(() => {
   initTheme()
-  if (typeof userPrefs.value.sidebar_collapsed === 'boolean') {
-    isSidebarCollapsed.value = userPrefs.value.sidebar_collapsed
-  } else if (typeof window !== 'undefined') {
-    const local = localStorage.getItem('elms_student_sidebar_collapsed')
-    if (local !== null) {
-      isSidebarCollapsed.value = local === 'true'
-    }
-  }
-
   const storedLocalTheme = typeof window !== 'undefined' ? localStorage.getItem('theme') : null
   if (!storedLocalTheme && userPrefs.value.theme && (userPrefs.value.theme === 'dark' || userPrefs.value.theme === 'light')) {
     if ((userPrefs.value.theme === 'dark') !== isDark.value) {
@@ -1749,13 +1714,13 @@ const onIconError = (e: Event) => {
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
   <div class="min-h-screen bg-[#f3f5f9] dark:bg-[#162033] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
-    <!-- Desktop sidebar: refined navy in both themes with cohesive violet active state and clean spacing. -->
+    <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       style="view-transition-name: student-sidebar;"
       :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[#132247] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
     >
       <!-- Logo -->
-      <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-4', 'relative flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
+      <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-[18px]', 'relative flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
         <button
           v-if="isSidebarCollapsed"
           @click="toggleSidebarCollapse"
@@ -1764,242 +1729,51 @@ const onIconError = (e: Event) => {
           :aria-label="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
           class="sidebar-nav-item flex items-center justify-center p-1 rounded-xl hover:bg-white/[0.07] nav-motion transition-colors cursor-pointer"
         >
-          <img :src="logoUrl" alt="E-LMS" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-white/15" />
+          <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
         </button>
-        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-2.5 min-w-0 rounded-lg py-1">
-          <img :src="logoUrl" alt="E-LMS" class="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-white/15" />
+        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-lg py-1">
+          <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
-            <p class="text-[14.5px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
-            <p class="text-[11px] font-normal text-slate-400 leading-tight truncate">{{ currentLang === 'km' ? 'ប្រព័ន្ធសិក្សាអេឡិចត្រូនិក' : 'Student Portal' }}</p>
+            <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
+            <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ currentLang === 'km' ? 'ប្រព័ន្ធសិក្សាអេឡិចត្រូនិក' : 'Student Portal' }}</p>
           </div>
         </Link>
       </div>
 
-      <!-- Navigation -->
-      <nav
-        :aria-label="currentLang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu'"
-        :class="[isSidebarCollapsed ? 'px-0 overflow-visible' : 'px-3 overflow-y-auto overflow-x-hidden sidebar-scroll', 'flex flex-1 flex-col pt-3 pb-4']"
-      >
-        <div v-for="(section, sectionIdx) in sidebarSections" :key="section.key">
-          <p
-            v-if="!isSidebarCollapsed"
-            :class="[
-              sectionIdx === 0 ? 'pt-0.5' : 'pt-4',
-              currentLang === 'km' ? 'text-[11.5px] tracking-normal' : 'text-[10.5px] tracking-wider uppercase',
-              'px-2.5 pb-1.5 font-medium text-slate-400/80 select-none truncate'
-            ]"
-          >{{ section.label }}</p>
-          <div v-else-if="sectionIdx > 0" class="mx-auto my-2.5 h-px w-7 bg-white/[0.08]" aria-hidden="true"></div>
+      <SidebarNav
+        id="desktop"
+        :sections="sidebarSections"
+        :lang="currentLang"
+        :expanded="expandedModules"
+        :collapsed="isSidebarCollapsed"
+        :is-direct-active="isDirectActive"
+        :is-sub-active="isSubActive"
+        @go="pendingNavPath = $event"
+        @toggle="toggleModule"
+        @peek="prefetchRoute"
+        @peek-module="prefetchModuleChildren"
+      />
 
-          <ul role="list" class="space-y-0.5">
-            <li
-              v-for="item in section.items"
-              :key="item.key"
-              :class="isSidebarCollapsed ? 'relative group/flyout flex justify-center' : 'relative'"
-            >
-              <!-- Direct link (Dashboard, Notifications, Profile, Settings) -->
-              <template v-if="!item.children || item.children.length === 0">
-                <Link
-                  :href="item.href!"
-                  prefetch="hover"
-                  cache-for="5m"
-                  @pointerenter="prefetchRoute(item.href!)"
-                  @click="pendingNavPath = item.href!"
-                  :title="isSidebarCollapsed ? undefined : (currentLang === 'km' ? item.khName : item.name)"
-                  :aria-label="isSidebarCollapsed ? (currentLang === 'km' ? item.khName : item.name) : undefined"
-                  :aria-current="isDirectActive(item.href) ? 'page' : undefined"
-                  :class="[
-                    isDirectActive(item.href)
-                      ? 'bg-white/[0.11] text-white font-semibold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/[0.05] font-normal',
-                    isSidebarCollapsed ? 'justify-center w-10 h-10 mx-auto rounded-lg' : 'w-full h-9 gap-2.5 px-2.5 rounded-lg',
-                    'sidebar-nav-item group relative flex items-center text-[13.5px] leading-normal select-none nav-motion transition-[color,background-color] duration-150 ease-out'
-                  ]"
-                >
-                  <span class="relative flex items-center justify-center shrink-0">
-                    <SidebarIcon
-                      :name="item.key"
-                      :class="[
-                        isDirectActive(item.href) ? 'text-white' : 'text-slate-400 group-hover:text-slate-200',
-                        'w-[17px] h-[17px] nav-motion transition-colors duration-150'
-                      ]"
-                    />
-                    <span
-                      v-if="isSidebarCollapsed && item.key === 'notifications' && unreadNotificationsCount > 0"
-                      class="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#132247]"
-                      aria-hidden="true"
-                    ></span>
-                  </span>
-                  <span v-if="!isSidebarCollapsed" class="flex-1 min-w-0 truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                  <span
-                    v-if="!isSidebarCollapsed && item.badge"
-                    :class="['inline-flex items-center justify-center h-[18px] min-w-[18px] px-1.5 rounded-full text-[10px] font-semibold border shrink-0 tabular-nums', item.badge.colorClass]"
-                  >{{ item.badge.text }}</span>
-                  <svg v-if="!isSidebarCollapsed && pendingNavPath === item.href && !isDirectActive(item.href)" class="w-3.5 h-3.5 animate-spin text-slate-300 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                  </svg>
-                </Link>
-
-                <!-- Tooltip when collapsed -->
-                <div
-                  v-if="isSidebarCollapsed"
-                  class="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-lg bg-[#15244b] border border-white/10 text-white text-xs font-medium whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50 flex items-center gap-2"
-                >
-                  <span>{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                  <span v-if="item.badge" :class="['inline-flex items-center justify-center h-[18px] min-w-[18px] px-1.5 rounded-full text-[10px] font-semibold border', item.badge.colorClass]">{{ item.badge.text }}</span>
-                </div>
-              </template>
-
-              <!-- Module with a submenu -->
-              <template v-else>
-                <button
-                  @click="toggleModule(item.key!, $event)"
-                  @mouseenter="prefetchModuleChildren(item.key!)"
-                  type="button"
-                  :aria-expanded="!isSidebarCollapsed && !!expandedModules[item.key!]"
-                  :title="isSidebarCollapsed ? undefined : (currentLang === 'km' ? item.khName : item.name)"
-                  :aria-label="isSidebarCollapsed ? (currentLang === 'km' ? item.khName : item.name) : undefined"
-                  :class="[
-                    isChildActive(item.children)
-                      ? (isSidebarCollapsed ? 'bg-white/[0.11] text-white' : 'text-white font-semibold hover:bg-white/[0.05]')
-                      : (!isSidebarCollapsed && expandedModules[item.key!] ? 'text-white font-medium hover:bg-white/[0.05]' : 'text-slate-300 hover:text-white hover:bg-white/[0.05] font-normal'),
-                    isSidebarCollapsed ? 'justify-center w-10 h-10 mx-auto rounded-lg' : 'w-full h-9 gap-2.5 px-2.5 rounded-lg',
-                    'sidebar-nav-item group relative flex items-center text-[13.5px] leading-normal select-none cursor-pointer nav-motion transition-[color,background-color] duration-150 ease-out'
-                  ]"
-                >
-                  <SidebarIcon
-                    :name="item.key"
-                    :class="[
-                      isChildActive(item.children) || (!isSidebarCollapsed && expandedModules[item.key!])
-                        ? 'text-white'
-                        : 'text-slate-400 group-hover:text-slate-200',
-                      'w-[17px] h-[17px] shrink-0 nav-motion transition-colors duration-150'
-                    ]"
-                  />
-                  <template v-if="!isSidebarCollapsed">
-                    <span class="flex-1 min-w-0 truncate text-left">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                    <span
-                      v-if="item.badge"
-                      :class="['inline-flex items-center h-[18px] px-1.5 rounded text-[10px] font-semibold border shrink-0', item.badge.colorClass]"
-                    >{{ item.badge.text }}</span>
-                    <ChevronDown
-                      :class="[expandedModules[item.key!] ? 'rotate-180 text-slate-200' : 'text-slate-500 group-hover:text-slate-300', 'w-3.5 h-3.5 shrink-0 nav-motion transition-[transform,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]']"
-                      aria-hidden="true"
-                    />
-                  </template>
-                </button>
-
-                <!-- Submenu: clean flat tree rail with crisp active state -->
-                <div
-                  v-if="!isSidebarCollapsed"
-                  :class="[expandedModules[item.key!] ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0', 'grid nav-motion transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]']"
-                >
-                  <div class="min-h-0 overflow-hidden">
-                    <ul role="list" class="relative ml-[18px] pl-3 py-1 space-y-0.5 border-l border-white/[0.09]">
-                      <li
-                        v-for="sub in item.children"
-                        :key="sub.href"
-                      >
-                        <Link
-                          :href="sub.href"
-                          :prefetch="sub.href === '/student/my-courses/current' ? false : 'hover'"
-                          :cache-for="sub.href === '/student/my-courses/current' ? false : '3m'"
-                          :tabindex="expandedModules[item.key!] ? undefined : -1"
-                          @pointerenter="prefetchRoute(sub.href)"
-                          @click="pendingNavPath = sub.href"
-                          :title="currentLang === 'km' ? sub.khName : sub.name"
-                          :aria-current="isSubActive(sub.href) ? 'page' : undefined"
-                          :class="[
-                            isSubActive(sub.href)
-                              ? 'bg-white/[0.11] text-white font-semibold'
-                              : 'text-slate-300/90 hover:text-white hover:bg-white/[0.05] font-normal',
-                            'sidebar-nav-item group/sub relative flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] leading-normal select-none nav-motion transition-[color,background-color] duration-150 ease-out'
-                          ]"
-                        >
-                          <span
-                            :class="[isSubActive(sub.href) ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-50', 'absolute -left-[13px] top-1/2 -translate-y-1/2 h-4 w-[2px] rounded-full bg-white/90 nav-motion transition-[opacity,transform] duration-150 ease-out']"
-                            aria-hidden="true"
-                          ></span>
-                          <SidebarIcon
-                            :href="sub.href"
-                            :class="[
-                              isSubActive(sub.href) ? 'text-white' : 'text-slate-400/80 group-hover/sub:text-slate-200',
-                              'w-[14px] h-[14px] shrink-0 nav-motion transition-colors duration-150'
-                            ]"
-                          />
-                          <span class="flex-1 min-w-0 truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                          <svg v-if="pendingNavPath === sub.href && !isSubActive(sub.href)" class="w-3.5 h-3.5 animate-spin text-slate-300 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                          </svg>
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-
-                <!-- Flyout when collapsed -->
-                <div
-                  v-if="isSidebarCollapsed"
-                  class="absolute left-full top-0 ml-3.5 w-60 opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 group-hover/flyout:pointer-events-auto nav-motion transition-[opacity,transform] duration-200 ease-out z-50 before:content-[''] before:absolute before:-left-4 before:inset-y-0 before:w-4"
-                >
-                  <div class="relative bg-[#15244b] border border-white/10 rounded-xl p-2 shadow-2xl">
-                    <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-[#15244b] border-l border-b border-white/10 rotate-45 pointer-events-none"></div>
-                    <div class="relative flex items-center gap-2 px-2 pt-1 pb-2 mb-1 border-b border-white/[0.08]">
-                      <SidebarIcon :name="item.key" class="w-4 h-4 shrink-0 text-violet-300" />
-                      <span class="text-xs font-bold text-white truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                    </div>
-                    <div class="relative space-y-0.5 max-h-[70vh] overflow-y-auto sidebar-scroll">
-                      <Link
-                        v-for="sub in item.children"
-                        :key="sub.href"
-                        :href="sub.href"
-                        :prefetch="sub.href === '/student/my-courses/current' ? false : 'hover'"
-                        :cache-for="sub.href === '/student/my-courses/current' ? false : '3m'"
-                        @pointerenter="prefetchRoute(sub.href)"
-                        @click="pendingNavPath = sub.href"
-                        :class="[
-                          isSubActive(sub.href) ? 'bg-[#7045F5]/[0.2] text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/[0.06] font-medium',
-                          'sidebar-nav-item group/sub flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-xs nav-motion transition-colors duration-150'
-                        ]"
-                      >
-                        <SidebarIcon :href="sub.href" :class="[isSubActive(sub.href) ? 'text-violet-300' : 'text-slate-400 group-hover/sub:text-slate-200', 'w-[14px] h-[14px] shrink-0']" />
-                        <span class="flex-1 min-w-0 truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                        <svg v-if="pendingNavPath === sub.href && !isSubActive(sub.href)" class="w-3.5 h-3.5 animate-spin text-violet-300 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                        </svg>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </li>
-          </ul>
-        </div>
-      </nav>
-
-      <!-- Student footer row (seamless, no heavy box-in-box) -->
-      <div :class="[isSidebarCollapsed ? 'px-0 py-3 flex flex-col items-center gap-1.5' : 'px-3 py-2.5', 'mt-auto shrink-0 border-t border-white/[0.07]']">
+      <!-- Who is signed in -->
+      <div :class="[isSidebarCollapsed ? 'px-0 py-3 flex flex-col items-center gap-1.5' : 'px-3 py-3', 'mt-auto shrink-0 bg-[#0f1c3c] border-t border-white/[0.06]']">
         <template v-if="!isSidebarCollapsed">
-          <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.05] nav-motion transition-colors">
-            <Link href="/student/profile" class="sidebar-nav-item group flex items-center gap-2.5 min-w-0 flex-1 rounded-lg" :title="currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួន' : 'My profile'">
+          <div class="flex items-center gap-1">
+            <Link href="/student/profile" class="sidebar-nav-item flex items-center gap-3 min-w-0 flex-1 px-2 py-1.5 rounded-[11px] hover:bg-white/[0.055] nav-motion transition-colors" :title="currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួន' : 'My profile'">
               <img
                 v-if="userAvatarUrl && !headerAvatarError"
                 :src="userAvatarUrl"
                 @error="headerAvatarError = true"
-                class="w-8 h-8 rounded-full object-cover ring-1 ring-white/15 shrink-0"
+                class="w-10 h-10 rounded-full object-cover shrink-0"
                 alt=""
               />
               <span
                 v-else
-                class="w-8 h-8 rounded-full flex items-center justify-center font-semibold text-white text-xs ring-1 ring-white/15 shrink-0 select-none"
+                class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-white text-sm shrink-0 select-none"
                 :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
               >{{ headerUserInitial }}</span>
               <span class="min-w-0">
-                <span class="block text-[13.5px] font-medium text-white leading-snug truncate">{{ studentDisplayName }}</span>
-                <span class="block text-[11px] text-slate-400 leading-tight truncate font-inter tabular-nums">{{ studentId }}</span>
+                <span class="block text-[14px] font-semibold text-white leading-snug truncate">{{ studentDisplayName }}</span>
+                <span class="block text-[12px] text-[#9fb0d8] leading-snug truncate font-inter tabular-nums">{{ studentId }}</span>
               </span>
             </Link>
             <button
@@ -2007,9 +1781,9 @@ const onIconError = (e: Event) => {
               type="button"
               :title="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
               :aria-label="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-              class="sidebar-nav-item w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 nav-motion transition-colors cursor-pointer"
+              class="sidebar-nav-item w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0 text-[#9fb0d8] hover:text-rose-300 hover:bg-rose-500/15 nav-motion transition-colors cursor-pointer"
             >
-              <LogOut class="w-4 h-4" />
+              <LogOut class="w-[18px] h-[18px]" />
             </button>
           </div>
         </template>
@@ -2020,16 +1794,16 @@ const onIconError = (e: Event) => {
                 v-if="userAvatarUrl && !headerAvatarError"
                 :src="userAvatarUrl"
                 @error="headerAvatarError = true"
-                class="w-8 h-8 rounded-full object-cover ring-1 ring-white/15"
+                class="w-10 h-10 rounded-full object-cover"
                 alt=""
               />
               <span
                 v-else
-                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs ring-1 ring-white/15 select-none"
+                class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-white text-sm select-none"
                 :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
               >{{ headerUserInitial }}</span>
             </Link>
-            <div class="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-3 py-1.5 rounded-lg bg-[#15244b] border border-white/10 text-white text-xs font-semibold whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50">
+            <div class="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-3 py-1.5 rounded-[10px] bg-[#1b2c57] border border-white/10 text-white text-xs font-semibold whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50">
               {{ studentDisplayName }}
             </div>
           </div>
@@ -2038,11 +1812,11 @@ const onIconError = (e: Event) => {
               @click="logout"
               type="button"
               :aria-label="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-              class="sidebar-nav-item w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 nav-motion transition-colors cursor-pointer"
+              class="sidebar-nav-item w-11 h-11 rounded-[11px] flex items-center justify-center text-[#9fb0d8] hover:text-rose-300 hover:bg-rose-500/15 nav-motion transition-colors cursor-pointer"
             >
-              <LogOut class="w-[17px] h-[17px]" />
+              <LogOut class="w-[18px] h-[18px]" />
             </button>
-            <div class="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-lg bg-[#15244b] border border-rose-500/30 text-rose-300 text-xs font-semibold whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50">
+            <div class="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-[10px] bg-[#1b2c57] border border-white/10 text-white text-xs font-semibold whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50">
               {{ currentLang === 'km' ? 'ចាកចេញ' : 'Log out' }}
             </div>
           </div>
@@ -2073,10 +1847,10 @@ const onIconError = (e: Event) => {
     >
       <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
         <Link href="/student/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0">
-          <img :src="logoUrl" alt="E-LMS" loading="lazy" decoding="async" class="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-white/20" />
+          <img :src="logoUrl" alt="E-LMS" loading="lazy" decoding="async" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
-            <p class="text-[15px] font-bold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
-            <p class="text-[11.5px] font-normal text-slate-300/80 leading-normal truncate">{{ currentLang === 'km' ? 'ប្រព័ន្ធសិក្សាអេឡិចត្រូនិក' : 'Student Portal' }}</p>
+            <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
+            <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ currentLang === 'km' ? 'ប្រព័ន្ធសិក្សាអេឡិចត្រូនិក' : 'Student Portal' }}</p>
           </div>
         </Link>
         <button
@@ -2089,124 +1863,60 @@ const onIconError = (e: Event) => {
         </button>
       </div>
 
-      <nav :aria-label="currentLang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu'" class="flex-1 px-3 pt-3 pb-4 overflow-y-auto overflow-x-hidden sidebar-scroll">
-        <div v-for="(section, sectionIdx) in sidebarSections" :key="'m-' + section.key">
-          <p :class="[sectionIdx === 0 ? 'pt-0.5' : 'pt-4', currentLang === 'km' ? 'text-[11.5px] tracking-normal' : 'text-[10.5px] tracking-wider uppercase', 'px-2.5 pb-1.5 font-medium text-slate-400/80 select-none truncate']">{{ section.label }}</p>
-          <ul role="list" class="space-y-0.5">
-            <li v-for="item in section.items" :key="'m-' + item.key" class="relative">
-              <Link
-                v-if="!item.children || item.children.length === 0"
-                :href="item.href!"
-                prefetch="hover"
-                @click="pendingNavPath = item.href!; sidebarOpen = false"
-                :aria-current="isDirectActive(item.href) ? 'page' : undefined"
-                :class="[
-                  isDirectActive(item.href)
-                    ? 'bg-white/[0.11] text-white font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.05] font-normal',
-                  'sidebar-nav-item group relative flex items-center w-full h-10 gap-2.5 px-2.5 rounded-lg text-[14px] leading-normal select-none nav-motion transition-[color,background-color] duration-150 ease-out'
-                ]"
-              >
-                <SidebarIcon :name="item.key" :class="[isDirectActive(item.href) ? 'text-white' : 'text-slate-400 group-hover:text-slate-200', 'w-[18px] h-[18px] shrink-0 nav-motion transition-colors duration-150']" />
-                <span class="flex-1 min-w-0 truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                <span v-if="item.badge" :class="['inline-flex items-center justify-center h-[18px] min-w-[18px] px-1.5 rounded-full text-[10px] font-semibold border shrink-0 tabular-nums', item.badge.colorClass]">{{ item.badge.text }}</span>
-              </Link>
+      <SidebarNav
+        id="drawer"
+        :sections="sidebarSections"
+        :lang="currentLang"
+        :expanded="expandedModules"
+        :is-direct-active="isDirectActive"
+        :is-sub-active="isSubActive"
+        @go="pendingNavPath = $event; sidebarOpen = false"
+        @toggle="toggleModule"
+      />
 
-              <template v-else>
-                <button
-                  @click="toggleModule(item.key!, $event)"
-                  type="button"
-                  :aria-expanded="!!expandedModules[item.key!]"
-                  :class="[
-                    isChildActive(item.children)
-                      ? 'text-white font-semibold hover:bg-white/[0.05]'
-                      : (expandedModules[item.key!] ? 'text-white font-medium hover:bg-white/[0.05]' : 'text-slate-300 hover:text-white hover:bg-white/[0.05] font-normal'),
-                    'sidebar-nav-item group relative flex items-center w-full h-10 gap-2.5 px-2.5 rounded-lg text-[14px] leading-normal select-none cursor-pointer nav-motion transition-[color,background-color] duration-150 ease-out'
-                  ]"
-                >
-                  <SidebarIcon :name="item.key" :class="[isChildActive(item.children) || expandedModules[item.key!] ? 'text-white' : 'text-slate-400 group-hover:text-slate-200', 'w-[18px] h-[18px] shrink-0 nav-motion transition-colors duration-150']" />
-                  <span class="flex-1 min-w-0 truncate text-left">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                  <span v-if="item.badge" :class="['inline-flex items-center h-[18px] px-1.5 rounded text-[10px] font-semibold border shrink-0', item.badge.colorClass]">{{ item.badge.text }}</span>
-                  <ChevronDown :class="[expandedModules[item.key!] ? 'rotate-180 text-slate-200' : 'text-slate-500', 'w-4 h-4 shrink-0 nav-motion transition-[transform,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]']" aria-hidden="true" />
-                </button>
-                <div :class="[expandedModules[item.key!] ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0', 'grid nav-motion transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]']">
-                  <div class="min-h-0 overflow-hidden">
-                    <ul role="list" class="relative ml-[18px] pl-3 py-1 space-y-0.5 border-l border-white/[0.09]">
-                      <li
-                        v-for="sub in item.children"
-                        :key="'m-' + sub.href"
-                      >
-                        <Link
-                          :href="sub.href"
-                          :prefetch="sub.href.includes('/my-courses/current') ? false : 'hover'"
-                          :cache-for="sub.href.includes('/my-courses/current') ? false : '5m'"
-                          :tabindex="expandedModules[item.key!] ? undefined : -1"
-                          @click="pendingNavPath = sub.href; sidebarOpen = false"
-                          :aria-current="isSubActive(sub.href) ? 'page' : undefined"
-                          :class="[
-                            isSubActive(sub.href)
-                              ? 'bg-white/[0.11] text-white font-semibold'
-                              : 'text-slate-300/90 hover:text-white hover:bg-white/[0.05] font-normal',
-                            'sidebar-nav-item group/sub relative flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13.5px] leading-normal select-none nav-motion transition-[color,background-color] duration-150 ease-out'
-                          ]"
-                        >
-                          <span :class="[isSubActive(sub.href) ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-50', 'absolute -left-[13px] top-1/2 -translate-y-1/2 h-4 w-[2px] rounded-full bg-white/90 nav-motion transition-[opacity,transform] duration-150']" aria-hidden="true"></span>
-                          <SidebarIcon :href="sub.href" :class="[isSubActive(sub.href) ? 'text-white' : 'text-slate-400/80 group-hover/sub:text-slate-200', 'w-[14px] h-[14px] shrink-0']" />
-                          <span class="flex-1 min-w-0 truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </template>
-            </li>
-          </ul>
-        </div>
-      </nav>
-
-      <div class="p-3 border-t border-white/[0.06] shrink-0 space-y-2">
+      <div class="p-3 bg-[#0f1c3c] border-t border-white/[0.06] shrink-0 space-y-2.5">
         <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
             @click="sidebarOpen = false; openAiSupport()"
-            class="flex items-center justify-center gap-2 h-10 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.08] nav-motion transition-colors cursor-pointer"
+            class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
           >
-            <Bot class="w-4 h-4 shrink-0 text-violet-300" />
+            <Bot class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
             <span class="truncate">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
           </button>
           <button
             type="button"
             @click="sidebarOpen = false; openTutorial()"
-            class="flex items-center justify-center gap-2 h-10 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs font-semibold text-slate-200 hover:bg-white/[0.08] nav-motion transition-colors cursor-pointer"
+            class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
           >
-            <PlayCircle class="w-4 h-4 shrink-0 text-rose-300" />
+            <PlayCircle class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
             <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំ' : 'Tutorial' }}</span>
           </button>
         </div>
-        <div class="flex items-center gap-2 p-2 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-          <Link href="/student/profile" @click="sidebarOpen = false" class="flex items-center gap-2.5 min-w-0 flex-1 rounded-lg">
+        <div class="flex items-center gap-1">
+          <Link href="/student/profile" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 flex-1 px-1.5 py-1.5 rounded-[11px]">
             <img
               v-if="userAvatarUrl && !headerAvatarError"
               :src="userAvatarUrl"
               @error="headerAvatarError = true"
-              class="w-9 h-9 rounded-full object-cover ring-2 ring-white/10 shrink-0"
+              class="w-10 h-10 rounded-full object-cover shrink-0"
               alt=""
             />
             <span
               v-else
-              class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-xs ring-2 ring-white/10 shrink-0 select-none"
+              class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-white text-sm shrink-0 select-none"
               :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
             >{{ headerUserInitial }}</span>
             <span class="min-w-0">
-              <span class="block text-[13px] font-semibold text-white truncate">{{ studentDisplayName }}</span>
-              <span class="block text-[11px] text-slate-400 truncate font-inter tabular-nums">{{ studentId }}</span>
+              <span class="block text-[14px] font-semibold text-white leading-snug truncate">{{ studentDisplayName }}</span>
+              <span class="block text-[12px] text-[#9fb0d8] leading-snug truncate font-inter tabular-nums">{{ studentId }}</span>
             </span>
           </Link>
           <button
             @click="sidebarOpen = false; logout()"
             type="button"
             :aria-label="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-            class="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg shrink-0 text-xs font-semibold text-rose-400 hover:bg-rose-500/10 nav-motion transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 h-10 px-2.5 rounded-[11px] shrink-0 text-[13px] font-medium text-rose-300 hover:bg-rose-500/15 nav-motion transition-colors cursor-pointer"
           >
             <LogOut class="w-4 h-4" />
             <span>{{ currentLang === 'km' ? 'ចាកចេញ' : 'Log out' }}</span>
@@ -2878,30 +2588,6 @@ const onIconError = (e: Event) => {
 </template>
 
 <style scoped>
-/* Sleek sidebar scrollbar: no native Windows arrows in Chromium, subtle thumb on hover */
-.sidebar-scroll::-webkit-scrollbar {
-  width: 4px;
-}
-.sidebar-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 9999px;
-}
-.sidebar-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
-}
-.sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
-}
-@supports not selector(::-webkit-scrollbar) {
-  .sidebar-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-  }
-}
-
 /* Keep sidebar controls completely free of harsh border boxes on click; soft tint on keyboard focus */
 .sidebar-nav-item:focus {
   outline: none !important;
