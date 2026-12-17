@@ -17,7 +17,7 @@ withDefaults(
   {
     subtitle: '',
     icon: undefined,
-    tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
+    tone: 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300',
     badge: null,
     href: '',
     hrefLabel: '',
@@ -27,11 +27,11 @@ withDefaults(
 </script>
 
 <template>
-  <section class="flex flex-col min-w-0 bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.11] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_-14px_rgba(2,6,23,0.45)]">
+  <section class="flex flex-col min-w-0 bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-white/[0.1] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-[0_4px_16px_-8px_rgba(2,6,23,0.45)] transition-colors duration-200">
     <header class="flex items-start justify-between gap-3 px-4 sm:px-5 pt-4">
       <div class="flex items-center gap-3 min-w-0">
-        <span v-if="icon" :class="['w-9 h-9 rounded-lg flex items-center justify-center shrink-0', tone]">
-          <component :is="icon" class="w-[18px] h-[18px]" aria-hidden="true" />
+        <span v-if="icon" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
+          <component :is="icon" class="w-[17px] h-[17px]" aria-hidden="true" />
         </span>
         <div class="min-w-0">
           <h3 class="text-[15px] font-bold text-slate-900 dark:text-white leading-snug truncate">{{ title }}</h3>
@@ -42,7 +42,7 @@ withDefaults(
         <slot name="actions" />
         <span
           v-if="badge"
-          class="inline-flex items-center h-6 px-2 rounded-md bg-violet-50 text-violet-700 dark:bg-violet-500/[0.12] dark:text-violet-200 text-[11px] font-semibold whitespace-nowrap"
+          class="inline-flex items-center h-6 px-2.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-200 text-[11px] font-semibold whitespace-nowrap"
         >{{ badge }}</span>
         <Link
           v-if="href"

@@ -303,7 +303,7 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.11] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_-14px_rgba(2,6,23,0.45)] transition-all"
+    class="bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-white/[0.1] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-[0_4px_16px_-8px_rgba(2,6,23,0.45)] transition-colors duration-200"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
@@ -333,8 +333,8 @@ const handleOpenTask = (task: GoalItem) => {
       <!-- Header Row -->
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-start gap-2.5 min-w-0">
-          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300" aria-hidden="true">
-            <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300" aria-hidden="true">
+            <svg class="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />
             </svg>
           </span>

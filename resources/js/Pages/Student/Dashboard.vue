@@ -928,7 +928,7 @@ const kpiCards = computed(() => {
       sub: certs > 0 ? (km ? 'វិញ្ញាបនបត្រផ្លូវការ SPI' : 'Verified SPI certificates') : (km ? 'បញ្ចប់វគ្គដើម្បីទទួល' : 'Finish a course to earn one'),
       href: '/student/certificates/my-certificates' },
     { key: 'streak', label: km ? 'សន្ទុះសិក្សា' : 'Learning Streak', value: km ? `${streakDays} ថ្ងៃ` : `${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
-      badge: km ? 'គោលដៅ ៧' : 'Goal 7', trend: false, sub: km ? 'ថ្ងៃរៀនជាប់ៗគ្នា' : 'Days in a row', href: '/student/progress/achievements' },
+      badge: km ? 'គោលដៅ 7' : 'Goal 7', trend: false, sub: km ? 'ថ្ងៃរៀនជាប់ៗគ្នា' : 'Days in a row', href: '/student/progress/achievements' },
     { key: 'upcoming', label: km ? 'កិច្ចការជិតដល់' : 'Upcoming', value: String(upcoming.length),
       badge: urgent ? (km ? `${urgent} បន្ទាន់` : `${urgent} urgent`) : null, trend: false,
       sub: km ? 'Quiz និងកិច្ចការខាងមុខ' : 'Quizzes & assignments', href: '/student/calendar' },
@@ -961,13 +961,14 @@ const topBreakdown = computed(() => {
 // Shortcut list for the Quick Actions card.
 const quickActionsList = computed(() => {
   const km = currentLang.value === 'km'
+  const neutralTone = 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300 group-hover:bg-[#7045F5] group-hover:text-white transition-colors duration-150'
   return [
-    { href: continueCourseData.value?.href || '/student/my-courses/current', icon: Play, label: km ? 'បន្តមេរៀន' : 'Resume lesson', tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300' },
-    { href: '/student/browse', icon: Search, label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses', tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300' },
-    { href: '/student/quizzes/practice', icon: ClipboardCheck, label: km ? 'អនុវត្ត Quiz' : 'Practice quiz', tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300' },
-    { href: '/student/content', icon: FileText, label: km ? 'ឯកសារមេរៀន' : 'Learning materials', tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300' },
-    { href: '/student/ai-tutor/chat', icon: Bot, label: 'AI Tutor 24/7', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' },
-    { href: '/student/certificates/my-certificates', icon: Award, label: km ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My certificates', tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300' },
+    { href: continueCourseData.value?.href || '/student/my-courses/current', icon: Play, label: km ? 'បន្តមេរៀន' : 'Resume lesson', tone: neutralTone },
+    { href: '/student/browse', icon: Search, label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses', tone: neutralTone },
+    { href: '/student/quizzes/practice', icon: ClipboardCheck, label: km ? 'អនុវត្ត Quiz' : 'Practice quiz', tone: neutralTone },
+    { href: '/student/content', icon: FileText, label: km ? 'ឯកសារមេរៀន' : 'Learning materials', tone: neutralTone },
+    { href: '/student/ai-tutor/chat', icon: Bot, label: 'AI Tutor 24/7', tone: neutralTone },
+    { href: '/student/certificates/my-certificates', icon: Award, label: km ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My certificates', tone: neutralTone },
   ]
 })
 </script>
@@ -1025,8 +1026,8 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight colorful KPI cards (compact proportions) -->
-      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+      <!-- ROW 1: eight clean architectural KPI cards -->
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <template v-if="loading && loadingStep === 'skeleton'">
           <div v-for="n in 8" :key="n" class="h-[96px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
@@ -1037,40 +1038,53 @@ const quickActionsList = computed(() => {
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
-            :class="[
-              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(15,23,42,0.08),0_6px_14px_-8px_rgba(15,23,42,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_22px_-12px_rgba(0,0,0,0.75)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_12px_22px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
-              KPI_STYLES[card.key].bg
-            ]"
+            class="group relative min-h-[96px] flex flex-col justify-between rounded-2xl px-4 py-3.5 bg-white dark:bg-[#1e293b] border border-slate-200/85 dark:border-white/[0.1] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-[0_4px_14px_-8px_rgba(2,6,23,0.45)] hover:border-slate-300 dark:hover:border-white/20 hover:shadow-[0_6px_16px_-8px_rgba(15,23,42,0.1)] transition-[border-color,box-shadow,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
           >
-            <component :is="KPI_STYLES[card.key].icon" class="absolute -right-2.5 -bottom-3 w-16 h-16 text-white/10 pointer-events-none transition-transform duration-300 group-hover:scale-110" :stroke-width="1.5" aria-hidden="true" />
-
-            <div class="relative flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-                  <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4" aria-hidden="true" />
-                </span>
-                <p class="text-xs font-medium text-white/95 truncate">{{ card.label }}</p>
+                <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4 text-slate-400 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 shrink-0 transition-colors duration-150" aria-hidden="true" />
+                <p class="text-[12.5px] font-medium text-slate-600 dark:text-slate-300 truncate">{{ card.label }}</p>
               </div>
-              <span v-if="card.badge" class="hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/20 text-[10.5px] font-semibold whitespace-nowrap shrink-0">
+              <span
+                v-if="card.badge"
+                :class="[
+                  card.trend && String(card.badge).startsWith('+')
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : card.trend && (String(card.badge).startsWith('-') || String(card.badge).startsWith('\u2212'))
+                      ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
+                  'hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10.5px] font-semibold whitespace-nowrap shrink-0 tabular-nums'
+                ]"
+              >
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
               </span>
             </div>
 
             <!-- Phones: label alone on top, number + badge, then the caption on its own line. -->
-            <div class="relative mt-2 flex items-center sm:items-baseline justify-between gap-2">
-              <p class="flex items-baseline gap-1 leading-none tabular-nums min-w-0">
+            <div class="mt-2.5 flex items-center sm:items-baseline justify-between gap-2">
+              <p class="flex items-baseline gap-1 leading-none tabular-nums min-w-0 text-slate-900 dark:text-white">
                 <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
-                  <span class="font-inter text-[20px] sm:text-[23px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-semibold text-white/85 mr-0.5">{{ part.u }}</span>
+                  <span class="font-inter text-[22px] sm:text-[25px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">{{ part.u }}</span>
                 </template>
               </p>
-              <span v-if="card.badge" class="sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full bg-white/20 text-[10px] font-semibold whitespace-nowrap shrink-0">
+              <span
+                v-if="card.badge"
+                :class="[
+                  card.trend && String(card.badge).startsWith('+')
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : card.trend && (String(card.badge).startsWith('-') || String(card.badge).startsWith('\u2212'))
+                      ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
+                  'sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 tabular-nums'
+                ]"
+              >
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
               </span>
-              <p class="hidden sm:block text-[11px] text-white/80 truncate text-right">{{ card.sub }}</p>
+              <p class="hidden sm:block text-[11.5px] text-slate-500 dark:text-slate-400 truncate text-right">{{ card.sub }}</p>
             </div>
-            <p class="sm:hidden relative mt-1.5 text-[11px] leading-snug text-white/85 truncate">{{ card.sub }}</p>
+            <p class="sm:hidden mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400 truncate">{{ card.sub }}</p>
           </Link>
         </template>
       </section>
@@ -1522,21 +1536,13 @@ const quickActionsList = computed(() => {
           <div
             v-for="(rec, recIdx) in aiRecommendationsList"
             :key="rec.id"
-            class="flex flex-col p-4 rounded-xl border"
+            class="flex flex-col p-4 rounded-xl border bg-slate-50/80 border-slate-200/75 dark:bg-white/[0.03] dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/15 transition-colors"
             :class="[
-              rec.type === 'next_lesson'
-                ? 'bg-violet-50/60 border-violet-100 dark:bg-violet-500/[0.06] dark:border-violet-500/20'
-                : 'bg-slate-50 border-slate-200/70 dark:bg-white/[0.02] dark:border-white/5',
               recIdx === aiRecommendationsList.length - 1 && aiRecommendationsList.length % 2 === 1 ? 'md:col-span-2 xl:col-span-1' : '',
             ]"
           >
             <span
-              class="self-start h-6 px-2 rounded-md text-[11px] font-bold inline-flex items-center gap-1"
-              :class="rec.type === 'next_lesson'
-                ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
-                : rec.type === 'weak_topic'
-                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
-                  : 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'"
+              class="self-start h-6 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 bg-white dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]"
             >
               <BookOpen v-if="rec.type === 'next_lesson'" class="w-3 h-3 shrink-0" />
               <Target v-else-if="rec.type === 'weak_topic'" class="w-3 h-3 shrink-0" />
