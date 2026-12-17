@@ -980,7 +980,8 @@ const quickActionsList = computed(() => {
       { label: currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងសិស្ស' : 'Student Dashboard' }
     ]"
   >
-    <div class="student-dashboard space-y-5 sm:space-y-6 pb-28 sm:pb-36 notranslate font-khmer" translate="no" style="padding-bottom: 112px;">
+    <!-- Bottom room for the floating AI button comes from the layout's own padding (pb-28 / sm:pb-32). -->
+    <div class="student-dashboard space-y-5 sm:space-y-6 pb-2 notranslate font-khmer" translate="no">
 
       <!-- HEADER: student, term, notices, refresh -->
       <WelcomeBanner
@@ -1050,20 +1051,26 @@ const quickActionsList = computed(() => {
                 </span>
                 <p class="text-xs font-medium text-white/95 truncate">{{ card.label }}</p>
               </div>
-              <span v-if="card.badge" class="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/20 text-[10.5px] font-semibold whitespace-nowrap shrink-0">
+              <span v-if="card.badge" class="hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/20 text-[10.5px] font-semibold whitespace-nowrap shrink-0">
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
               </span>
             </div>
 
-            <div class="relative mt-2 flex items-baseline justify-between gap-2">
-              <p class="flex items-baseline gap-1 leading-none tabular-nums">
+            <!-- Phones: label alone on top, number + badge, then the caption on its own line. -->
+            <div class="relative mt-2 flex items-center sm:items-baseline justify-between gap-2">
+              <p class="flex items-baseline gap-1 leading-none tabular-nums min-w-0">
                 <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
                   <span class="font-inter text-[20px] sm:text-[23px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-semibold text-white/85 mr-0.5">{{ part.u }}</span>
                 </template>
               </p>
-              <p class="text-[11px] text-white/80 truncate text-right">{{ card.sub }}</p>
+              <span v-if="card.badge" class="sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full bg-white/20 text-[10px] font-semibold whitespace-nowrap shrink-0">
+                <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
+                <span>{{ card.badge }}</span>
+              </span>
+              <p class="hidden sm:block text-[11px] text-white/80 truncate text-right">{{ card.sub }}</p>
             </div>
+            <p class="sm:hidden relative mt-1.5 text-[11px] leading-snug text-white/85 truncate">{{ card.sub }}</p>
           </Link>
         </template>
       </section>
