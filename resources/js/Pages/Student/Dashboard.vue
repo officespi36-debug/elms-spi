@@ -889,6 +889,10 @@ const quickActionsList = computed(() => {
 <template>
   <StudentLayout
     :title="currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'"
+    :breadcrumbs="[
+      { label: currentLang === 'km' ? 'ផ្ទាំងដើម' : 'Dashboard' },
+      { label: currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងសិស្ស' : 'Student Dashboard' }
+    ]"
   >
     <!-- Bottom room for the floating AI button comes from the layout's own padding (pb-24). -->
     <div class="student-dashboard space-y-5 sm:space-y-6 pb-2 notranslate font-khmer" translate="no">
