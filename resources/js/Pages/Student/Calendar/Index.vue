@@ -18,6 +18,14 @@ import {
   AlertCircle,
   BookOpen,
   Calendar as CalendarIcon,
+  Search,
+  Download,
+  Bell,
+  BellRing,
+  LayoutGrid,
+  List,
+  Columns3,
+  ArrowRight,
 } from 'lucide-vue-next'
 
 interface CourseOption {
@@ -160,20 +168,40 @@ const normalizeTab = (t?: string) => {
 }
 
 const currentTab = ref(normalizeTab(props.activeTab))
+const viewMode = ref<'month' | 'week' | 'list'>('month')
 const selectedCourseId = ref<string>('all')
 const selectedStatus = ref<string>('all')
+const searchQuery = ref<string>('')
 const selectedDateKey = ref<string | null>(null)
+const reminders = ref<Record<string, boolean>>({})
+
+const REMINDER_KEY = 'elms_student_calendar_reminders_v1'
+
+const toggleReminder = (id: string) => {
+  const next = { ...reminders.value }
+  if (next[id]) delete next[id]
+  else next[id] = true
+  reminders.value = next
+  try {
+    localStorage.setItem(REMINDER_KEY, JSON.stringify(next))
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const now = new Date()
 const viewYear = ref(now.getFullYear())
 const viewMonth = ref(now.getMonth()) // 0-11
+const weekAnchor = ref(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 
-const todayKey = computed(() => {
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
+const formatDateKey = (dt: Date) => {
+  const y = dt.getFullYear()
+  const m = String(dt.getMonth() + 1).padStart(2, '0')
+  const d = String(dt.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
-})
+}
+
+const todayKey = computed(() => formatDateKey(now))
 
 const khmerMonths = [
   'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
@@ -200,7 +228,15 @@ const weekDays = computed(() =>
     : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 )
 
-const prevMonth = () => {
+const prevPeriod = () => {
+  if (viewMode.value === 'week') {
+    const d = new Date(weekAnchor.value)
+    d.setDate(d.getDate() - 7)
+    weekAnchor.value = d
+    viewYear.value = d.getFullYear()
+    viewMonth.value = d.getMonth()
+    return
+  }
   if (viewMonth.value === 0) {
     viewMonth.value = 11
     viewYear.value -= 1
@@ -209,7 +245,15 @@ const prevMonth = () => {
   }
 }
 
-const nextMonth = () => {
+const nextPeriod = () => {
+  if (viewMode.value === 'week') {
+    const d = new Date(weekAnchor.value)
+    d.setDate(d.getDate() + 7)
+    weekAnchor.value = d
+    viewYear.value = d.getFullYear()
+    viewMonth.value = d.getMonth()
+    return
+  }
   if (viewMonth.value === 11) {
     viewMonth.value = 0
     viewYear.value += 1
@@ -222,7 +266,14 @@ const goToday = () => {
   const t = new Date()
   viewYear.value = t.getFullYear()
   viewMonth.value = t.getMonth()
+  weekAnchor.value = new Date(t.getFullYear(), t.getMonth(), t.getDate())
   selectedDateKey.value = todayKey.value
+}
+
+const matchesSearch = (texts: Array<string | null | undefined>) => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return true
+  return texts.some((t) => (t || '').toLowerCase().includes(q))
 }
 
 const filteredCalendarEvents = computed(() => {
@@ -232,6 +283,7 @@ const filteredCalendarEvents = computed(() => {
     }
     if (selectedStatus.value === 'upcoming' && ev.status === 'completed') return false
     if (selectedStatus.value === 'completed' && ev.status !== 'completed') return false
+    if (!matchesSearch([ev.title, ev.course_title, ev.course_title_kh])) return false
     return true
   })
 })
@@ -262,6 +314,28 @@ const calendarCells = computed(() => {
   return cells
 })
 
+const weekCells = computed(() => {
+  const anchor = new Date(weekAnchor.value)
+  const start = new Date(anchor)
+  start.setDate(anchor.getDate() - anchor.getDay())
+  const days: Array<{ day: number; label: string; dateKey: string; monthLabel: string }> = []
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start)
+    d.setDate(start.getDate() + i)
+    days.push({
+      day: d.getDate(),
+      label: weekDays.value[i],
+      dateKey: formatDateKey(d),
+      monthLabel: isKm.value ? khmerMonths[d.getMonth()] : englishMonths[d.getMonth()].slice(0, 3),
+    })
+  }
+  return days
+})
+
+const sortedListEvents = computed(() => {
+  return [...filteredCalendarEvents.value].sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+})
+
 const selectedDayEvents = computed(() => {
   if (!selectedDateKey.value) return []
   return eventsByDate.value[selectedDateKey.value] || []
@@ -273,6 +347,7 @@ const filteredLiveSchedules = computed(() => {
     if (selectedStatus.value === 'upcoming' && !s.is_upcoming) return false
     if (selectedStatus.value === 'completed' && s.is_upcoming) return false
     if (selectedDateKey.value && s.date_key && s.date_key !== selectedDateKey.value) return false
+    if (!matchesSearch([s.title, s.course_title, s.course_title_kh, s.teacher_name, s.teacher_name_kh])) return false
     return true
   })
 })
@@ -283,6 +358,7 @@ const filteredQuizzes = computed(() => {
     if (selectedStatus.value === 'upcoming' && q.passed) return false
     if (selectedStatus.value === 'completed' && !q.passed) return false
     if (selectedDateKey.value && q.date_key && q.date_key !== selectedDateKey.value) return false
+    if (!matchesSearch([q.title, q.course_title, q.course_title_kh, q.module_title])) return false
     return true
   })
 })
@@ -294,6 +370,15 @@ const filteredAssignments = computed(() => {
     if (selectedStatus.value === 'upcoming' && isDone) return false
     if (selectedStatus.value === 'completed' && !isDone) return false
     if (selectedDateKey.value && a.date_key && a.date_key !== selectedDateKey.value) return false
+    if (!matchesSearch([a.title, a.course_title, a.course_title_kh])) return false
+    return true
+  })
+})
+
+const filteredAcademicEvents = computed(() => {
+  return (props.academicEvents || []).filter((ev) => {
+    if (selectedDateKey.value && ev.date_key && ev.date_key !== selectedDateKey.value) return false
+    if (!matchesSearch([ev.title, ev.title_kh, ev.type, ev.type_kh, ev.description, ev.description_kh])) return false
     return true
   })
 })
@@ -311,7 +396,50 @@ const eventChipClass = (type: string) => {
   }
 }
 
+const exportIcs = () => {
+  const escapeIcs = (str: string) =>
+    str.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//SPILMS//Student Learning Calendar//EN',
+    'CALSCALE:GREGORIAN',
+  ]
+
+  for (const ev of filteredCalendarEvents.value) {
+    if (!ev.date) continue
+    const ymd = ev.date.replace(/-/g, '')
+    lines.push('BEGIN:VEVENT')
+    lines.push(`UID:${ev.id}@spilms.tech`)
+    lines.push(`DTSTART;VALUE=DATE:${ymd}`)
+    lines.push(`SUMMARY:${escapeIcs(ev.title || 'SPILMS Event')}`)
+    if (ev.course_title) {
+      lines.push(`DESCRIPTION:${escapeIcs(ev.course_title)}`)
+    }
+    lines.push('END:VEVENT')
+  }
+
+  lines.push('END:VCALENDAR')
+
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `spilms-calendar-${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}.ics`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
 onMounted(() => {
+  try {
+    const saved = localStorage.getItem(REMINDER_KEY)
+    if (saved) reminders.value = JSON.parse(saved)
+  } catch {
+    // ignore
+  }
   const urlParams = new URLSearchParams(window.location.search)
   const tabParam = urlParams.get('tab')
   if (tabParam) {
@@ -327,9 +455,80 @@ watch(() => props.activeTab, (newTab) => {
 <template>
   <StudentLayout :title="isKm ? 'ប្រតិទិនសិក្សា' : 'Learning Calendar'">
     <div class="space-y-6 pb-8">
-      <!-- HEADER CARD -->
+      <!-- SUMMARY STAT CARDS -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <button
+          type="button"
+          @click="currentTab = 'live-class'"
+          :class="[
+            currentTab === 'live-class' ? 'border-blue-500 ring-1 ring-blue-500/30' : 'border-slate-200 dark:border-[#2d2f31]',
+            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-blue-500/60 transition flex items-center justify-between gap-3',
+          ]"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ isKm ? 'ថ្នាក់រៀនផ្ទាល់' : 'Live Classes' }}</p>
+            <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ liveSchedules.length }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <Video class="w-5 h-5" />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          @click="currentTab = 'upcoming-quiz'"
+          :class="[
+            currentTab === 'upcoming-quiz' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-slate-200 dark:border-[#2d2f31]',
+            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-emerald-500/60 transition flex items-center justify-between gap-3',
+          ]"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ isKm ? 'តេស្តខាងមុខ' : 'Upcoming Quizzes' }}</p>
+            <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ upcomingQuizzes.length }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <FileCheck2 class="w-5 h-5" />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          @click="currentTab = 'assignment-due'"
+          :class="[
+            currentTab === 'assignment-due' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-slate-200 dark:border-[#2d2f31]',
+            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-amber-500/60 transition flex items-center justify-between gap-3',
+          ]"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ isKm ? 'កិច្ចការដល់កំណត់' : 'Assignments Due' }}</p>
+            <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ assignmentsDue.length }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <ClipboardList class="w-5 h-5" />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          @click="currentTab = 'academic-events'"
+          :class="[
+            currentTab === 'academic-events' ? 'border-[#7045F5] ring-1 ring-[#7045F5]/30' : 'border-slate-200 dark:border-[#2d2f31]',
+            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-[#7045F5]/60 transition flex items-center justify-between gap-3',
+          ]"
+        >
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ isKm ? 'ព្រឹត្តិការណ៍សិក្សា' : 'Academic Events' }}</p>
+            <p class="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{{ academicEvents.length }}</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] flex items-center justify-center shrink-0">
+            <GraduationCap class="w-5 h-5" />
+          </div>
+        </button>
+      </div>
+
+      <!-- HEADER & CONTROLS CARD -->
       <div class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 md:p-6 shadow-sm space-y-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-[#2d2f31] pb-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-[#2d2f31] pb-4">
           <div class="flex items-start gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-[#7045F5]/12 dark:bg-[#7045F5]/20 text-[#7045F5] dark:text-[#a88bff] flex items-center justify-center shrink-0">
               <CalendarDays class="w-6 h-6" />
@@ -344,40 +543,89 @@ watch(() => props.activeTab, (newTab) => {
             </div>
           </div>
 
-          <!-- Month Navigation -->
-          <div class="flex items-center gap-2 self-start md:self-auto">
-            <button
-              type="button"
-              @click="prevMonth"
-              class="p-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
-              :aria-label="isKm ? 'ខែមុន' : 'Previous month'"
-            >
-              <ChevronLeft class="w-4 h-4" />
-            </button>
-            <div class="min-w-[140px] text-center text-sm font-bold text-slate-900 dark:text-white px-2">
-              {{ monthTitle }}
+          <!-- View Switcher + Month Nav + Export -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] p-0.5">
+              <button
+                type="button"
+                @click="viewMode = 'month'"
+                :class="[viewMode === 'month' ? 'bg-[#7045F5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300', 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition']"
+              >
+                <LayoutGrid class="w-3.5 h-3.5" />
+                <span>{{ isKm ? 'ខែ' : 'Month' }}</span>
+              </button>
+              <button
+                type="button"
+                @click="viewMode = 'week'"
+                :class="[viewMode === 'week' ? 'bg-[#7045F5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300', 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition']"
+              >
+                <Columns3 class="w-3.5 h-3.5" />
+                <span>{{ isKm ? 'សប្តាហ៍' : 'Week' }}</span>
+              </button>
+              <button
+                type="button"
+                @click="viewMode = 'list'"
+                :class="[viewMode === 'list' ? 'bg-[#7045F5] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300', 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition']"
+              >
+                <List class="w-3.5 h-3.5" />
+                <span>{{ isKm ? 'បញ្ជី' : 'List' }}</span>
+              </button>
             </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                @click="prevPeriod"
+                class="p-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
+                :aria-label="isKm ? 'មុន' : 'Previous'"
+              >
+                <ChevronLeft class="w-4 h-4" />
+              </button>
+              <div class="min-w-[132px] text-center text-sm font-bold text-slate-900 dark:text-white px-1">
+                {{ monthTitle }}
+              </div>
+              <button
+                type="button"
+                @click="nextPeriod"
+                class="p-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
+                :aria-label="isKm ? 'បន្ទាប់' : 'Next'"
+              >
+                <ChevronRight class="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                @click="goToday"
+                class="px-3 py-2 rounded-xl bg-[#7045F5] hover:bg-[#5e34e0] text-white text-xs font-semibold transition shadow-sm"
+              >
+                {{ isKm ? 'ថ្ងៃនេះ' : 'Today' }}
+              </button>
+            </div>
+
             <button
               type="button"
-              @click="nextMonth"
-              class="p-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
-              :aria-label="isKm ? 'ខែបន្ទាប់' : 'Next month'"
+              @click="exportIcs"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] text-xs font-semibold transition"
+              :title="isKm ? 'ទាញយកឯកសារប្រតិទិន .ics' : 'Export .ics calendar'"
             >
-              <ChevronRight class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              @click="goToday"
-              class="px-3.5 py-2 rounded-xl bg-[#7045F5] hover:bg-[#5e34e0] text-white text-xs font-semibold transition shadow-sm"
-            >
-              {{ isKm ? 'ថ្ងៃនេះ' : 'Today' }}
+              <Download class="w-3.5 h-3.5" />
+              <span class="hidden sm:inline">.ICS</span>
             </button>
           </div>
         </div>
 
-        <!-- Filters & Legend -->
+        <!-- Filters, Search & Legend -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <Search class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                v-model="searchQuery"
+                type="text"
+                :placeholder="isKm ? 'ស្វែងរកព្រឹត្តិការណ៍...' : 'Search events...'"
+                class="pl-8 pr-3 py-2 w-44 sm:w-56 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
+              />
+            </div>
+
             <select
               v-model="selectedCourseId"
               class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
@@ -416,63 +664,143 @@ watch(() => props.activeTab, (newTab) => {
         </div>
       </div>
 
-      <!-- MONTH GRID -->
+      <!-- CALENDAR DISPLAY: MONTH / WEEK / LIST -->
       <div class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-4 md:p-6 shadow-sm">
-        <div class="grid grid-cols-7 gap-1.5 md:gap-2 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
-          <div v-for="wd in weekDays" :key="wd" class="py-1.5">{{ wd }}</div>
-        </div>
+        <!-- MONTH VIEW -->
+        <template v-if="viewMode === 'month'">
+          <div class="grid grid-cols-7 gap-1.5 md:gap-2 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+            <div v-for="wd in weekDays" :key="wd" class="py-1.5">{{ wd }}</div>
+          </div>
 
-        <div class="grid grid-cols-7 gap-1.5 md:gap-2">
-          <div
-            v-for="(cell, idx) in calendarCells"
-            :key="idx"
-            @click="cell.dateKey && (selectedDateKey = selectedDateKey === cell.dateKey ? null : cell.dateKey)"
-            :class="[
-              'min-h-[72px] md:min-h-[92px] rounded-2xl border p-1.5 md:p-2 transition text-left flex flex-col gap-1',
-              !cell.day
-                ? 'border-transparent bg-transparent pointer-events-none'
-                : cell.dateKey === selectedDateKey
-                  ? 'border-[#7045F5] bg-[#7045F5]/8 dark:bg-[#7045F5]/15 cursor-pointer ring-1 ring-[#7045F5]/40'
-                  : cell.dateKey === todayKey
-                    ? 'border-[#7045F5]/50 bg-[#7045F5]/5 dark:bg-[#7045F5]/10 cursor-pointer'
-                    : 'border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#17181a] hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer',
-            ]"
-          >
-            <div v-if="cell.day" class="flex items-center justify-between">
-              <span
-                :class="[
-                  'inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold',
-                  cell.dateKey === todayKey
-                    ? 'bg-[#7045F5] text-white'
-                    : 'text-slate-700 dark:text-slate-200',
-                ]"
-              >
-                {{ isKm ? toKhmerDigits(cell.day) : cell.day }}
-              </span>
-              <span
-                v-if="cell.dateKey && (eventsByDate[cell.dateKey]?.length || 0) > 2"
-                class="text-[10px] font-semibold text-slate-400"
-              >
-                +{{ (eventsByDate[cell.dateKey]?.length || 0) - 2 }}
-              </span>
-            </div>
+          <div class="grid grid-cols-7 gap-1.5 md:gap-2">
+            <div
+              v-for="(cell, idx) in calendarCells"
+              :key="idx"
+              @click="cell.dateKey && (selectedDateKey = selectedDateKey === cell.dateKey ? null : cell.dateKey)"
+              :class="[
+                'min-h-[72px] md:min-h-[92px] rounded-2xl border p-1.5 md:p-2 transition text-left flex flex-col gap-1',
+                !cell.day
+                  ? 'border-transparent bg-transparent pointer-events-none'
+                  : cell.dateKey === selectedDateKey
+                    ? 'border-[#7045F5] bg-[#7045F5]/8 dark:bg-[#7045F5]/15 cursor-pointer ring-1 ring-[#7045F5]/40'
+                    : cell.dateKey === todayKey
+                      ? 'border-[#7045F5]/50 bg-[#7045F5]/5 dark:bg-[#7045F5]/10 cursor-pointer'
+                      : 'border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#17181a] hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer',
+              ]"
+            >
+              <div v-if="cell.day" class="flex items-center justify-between">
+                <span
+                  :class="[
+                    'inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold',
+                    cell.dateKey === todayKey
+                      ? 'bg-[#7045F5] text-white'
+                      : 'text-slate-700 dark:text-slate-200',
+                  ]"
+                >
+                  {{ isKm ? toKhmerDigits(cell.day) : cell.day }}
+                </span>
+                <span
+                  v-if="cell.dateKey && (eventsByDate[cell.dateKey]?.length || 0) > 2"
+                  class="text-[10px] font-semibold text-slate-400"
+                >
+                  +{{ (eventsByDate[cell.dateKey]?.length || 0) - 2 }}
+                </span>
+              </div>
 
-            <div v-if="cell.dateKey && eventsByDate[cell.dateKey]?.length" class="space-y-1 overflow-hidden">
-              <div
-                v-for="ev in eventsByDate[cell.dateKey].slice(0, 2)"
-                :key="ev.id"
-                :class="[eventChipClass(ev.type), 'px-1.5 py-0.5 rounded-md border text-[10px] font-semibold truncate']"
-                :title="ev.title"
-              >
-                {{ ev.title }}
+              <div v-if="cell.dateKey && eventsByDate[cell.dateKey]?.length" class="space-y-1 overflow-hidden">
+                <div
+                  v-for="ev in eventsByDate[cell.dateKey].slice(0, 2)"
+                  :key="ev.id"
+                  :class="[eventChipClass(ev.type), 'px-1.5 py-0.5 rounded-md border text-[10px] font-semibold truncate']"
+                  :title="ev.title"
+                >
+                  {{ ev.title }}
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </template>
+
+        <!-- WEEK VIEW -->
+        <template v-else-if="viewMode === 'week'">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+            <div
+              v-for="day in weekCells"
+              :key="day.dateKey"
+              @click="selectedDateKey = selectedDateKey === day.dateKey ? null : day.dateKey"
+              :class="[
+                'rounded-2xl border p-3 min-h-[150px] flex flex-col gap-2 cursor-pointer transition',
+                day.dateKey === selectedDateKey
+                  ? 'border-[#7045F5] bg-[#7045F5]/8 dark:bg-[#7045F5]/15'
+                  : day.dateKey === todayKey
+                    ? 'border-[#7045F5]/50 bg-[#7045F5]/5 dark:bg-[#7045F5]/10'
+                    : 'border-slate-200 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#17181a]',
+              ]"
+            >
+              <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-[#2d2f31] pb-2">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ day.label }}</span>
+                <span
+                  :class="[
+                    day.dateKey === todayKey ? 'bg-[#7045F5] text-white' : 'text-slate-800 dark:text-slate-200',
+                    'px-2 py-0.5 rounded-full text-xs font-bold',
+                  ]"
+                >
+                  {{ isKm ? toKhmerDigits(day.day) : day.day }} {{ day.monthLabel }}
+                </span>
+              </div>
+
+              <div v-if="!eventsByDate[day.dateKey]?.length" class="text-[11px] text-slate-400 my-auto text-center">
+                {{ isKm ? 'ទំនេរ' : 'No events' }}
+              </div>
+              <div v-else class="space-y-1.5">
+                <Link
+                  v-for="ev in eventsByDate[day.dateKey]"
+                  :key="ev.id"
+                  :href="ev.href || '/student/calendar'"
+                  @click.stop
+                  :class="[eventChipClass(ev.type), 'block px-2 py-1.5 rounded-xl border text-[11px] font-semibold']"
+                >
+                  <div class="truncate">{{ ev.title }}</div>
+                  <div class="text-[10px] opacity-80 mt-0.5">{{ ev.time || '—' }}</div>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- LIST VIEW -->
+        <template v-else>
+          <div v-if="sortedListEvents.length === 0" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            {{ isKm ? 'មិនមានព្រឹត្តិការណ៍ត្រូវនឹងការស្វែងរកទេ។' : 'No calendar events match your filters.' }}
+          </div>
+          <div v-else class="divide-y divide-slate-100 dark:divide-[#2d2f31]">
+            <Link
+              v-for="ev in sortedListEvents"
+              :key="ev.id"
+              :href="ev.href || '/student/calendar'"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#26282b] transition"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#26282b] text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 shrink-0">
+                  {{ ev.date }}
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ ev.title }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {{ (isKm ? (ev.course_title_kh || ev.course_title) : ev.course_title) || 'SPI E-LMS' }} · {{ ev.time || '—' }}
+                  </p>
+                </div>
+              </div>
+              <span :class="[eventChipClass(ev.type), 'px-2.5 py-0.5 rounded-full border text-[11px] font-semibold self-start sm:self-center shrink-0']">
+                {{ ev.type }}
+              </span>
+            </Link>
+          </div>
+        </template>
 
         <!-- Selected Day Detail Strip -->
         <div
-          v-if="selectedDateKey"
+          v-if="selectedDateKey && viewMode !== 'list'"
           class="mt-4 pt-4 border-t border-slate-200 dark:border-[#2d2f31] space-y-2"
         >
           <div class="flex items-center justify-between">
@@ -509,67 +837,77 @@ watch(() => props.activeTab, (newTab) => {
         </div>
       </div>
 
-      <!-- TABS -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          @click="currentTab = 'live-class'"
-          :class="[
-            currentTab === 'live-class'
-              ? 'bg-[#7045F5] text-white shadow-sm'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
-            'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
-          ]"
-        >
-          <Video class="w-4 h-4" />
-          <span>{{ isKm ? 'ថ្នាក់រៀនផ្ទាល់' : 'Live Classes' }}</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredLiveSchedules.length }}</span>
-        </button>
+      <!-- TABS + QUICK LINKS TO DEDICATED PAGES -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="currentTab = 'live-class'"
+            :class="[
+              currentTab === 'live-class'
+                ? 'bg-[#7045F5] text-white shadow-sm'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+              'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
+            ]"
+          >
+            <Video class="w-4 h-4" />
+            <span>{{ isKm ? 'ថ្នាក់រៀនផ្ទាល់' : 'Live Classes' }}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredLiveSchedules.length }}</span>
+          </button>
 
-        <button
-          type="button"
-          @click="currentTab = 'upcoming-quiz'"
-          :class="[
-            currentTab === 'upcoming-quiz'
-              ? 'bg-[#7045F5] text-white shadow-sm'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
-            'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
-          ]"
-        >
-          <FileCheck2 class="w-4 h-4" />
-          <span>{{ isKm ? 'តេស្តខាងមុខ' : 'Upcoming Quizzes' }}</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredQuizzes.length }}</span>
-        </button>
+          <button
+            type="button"
+            @click="currentTab = 'upcoming-quiz'"
+            :class="[
+              currentTab === 'upcoming-quiz'
+                ? 'bg-[#7045F5] text-white shadow-sm'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+              'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
+            ]"
+          >
+            <FileCheck2 class="w-4 h-4" />
+            <span>{{ isKm ? 'តេស្តខាងមុខ' : 'Upcoming Quizzes' }}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredQuizzes.length }}</span>
+          </button>
 
-        <button
-          type="button"
-          @click="currentTab = 'assignment-due'"
-          :class="[
-            currentTab === 'assignment-due'
-              ? 'bg-[#7045F5] text-white shadow-sm'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
-            'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
-          ]"
-        >
-          <ClipboardList class="w-4 h-4" />
-          <span>{{ isKm ? 'កិច្ចការដល់កំណត់' : 'Assignments Due' }}</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredAssignments.length }}</span>
-        </button>
+          <button
+            type="button"
+            @click="currentTab = 'assignment-due'"
+            :class="[
+              currentTab === 'assignment-due'
+                ? 'bg-[#7045F5] text-white shadow-sm'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+              'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
+            ]"
+          >
+            <ClipboardList class="w-4 h-4" />
+            <span>{{ isKm ? 'កិច្ចការដល់កំណត់' : 'Assignments Due' }}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredAssignments.length }}</span>
+          </button>
 
-        <button
-          type="button"
-          @click="currentTab = 'academic-events'"
-          :class="[
-            currentTab === 'academic-events'
-              ? 'bg-[#7045F5] text-white shadow-sm'
-              : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
-            'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
-          ]"
+          <button
+            type="button"
+            @click="currentTab = 'academic-events'"
+            :class="[
+              currentTab === 'academic-events'
+                ? 'bg-[#7045F5] text-white shadow-sm'
+                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+              'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
+            ]"
+          >
+            <GraduationCap class="w-4 h-4" />
+            <span>{{ isKm ? 'ព្រឹត្តិការណ៍សិក្សា' : 'Academic Events' }}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ filteredAcademicEvents.length }}</span>
+          </button>
+        </div>
+
+        <Link
+          :href="currentTab === 'live-class' ? '/student/calendar/live-class' : currentTab === 'upcoming-quiz' ? '/student/calendar/upcoming-quiz' : currentTab === 'assignment-due' ? '/student/calendar/assignment-due' : '/student/calendar/academic-events'"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-[#7045F5] dark:text-[#b49bff] hover:underline"
         >
-          <GraduationCap class="w-4 h-4" />
-          <span>{{ isKm ? 'ព្រឹត្តិការណ៍សិក្សា' : 'Academic Events' }}</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[10px]">{{ academicEvents.length }}</span>
-        </button>
+          <span>{{ isKm ? 'បើកទំព័រពេញ' : 'Open full view' }}</span>
+          <ArrowRight class="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       <!-- TAB 1: LIVE CLASSES -->
@@ -608,10 +946,22 @@ watch(() => props.activeTab, (newTab) => {
               </div>
             </div>
 
-            <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
-              <span class="text-xs text-slate-500 dark:text-slate-400">
-                {{ (isKm ? (sched.teacher_name_kh || sched.teacher_name) : sched.teacher_name) || '' }}
-              </span>
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+              <button
+                type="button"
+                @click="toggleReminder('sched_' + sched.id)"
+                :class="[
+                  reminders['sched_' + sched.id]
+                    ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
+                    : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
+                ]"
+              >
+                <BellRing v-if="reminders['sched_' + sched.id]" class="w-3.5 h-3.5" />
+                <Bell v-else class="w-3.5 h-3.5" />
+                <span>{{ reminders['sched_' + sched.id] ? (isKm ? 'បានដាស់តឿន' : 'Reminded') : (isKm ? 'ដាស់តឿន' : 'Remind me') }}</span>
+              </button>
+
               <a
                 v-if="sched.meeting_link"
                 :href="sched.meeting_link"
@@ -671,7 +1021,22 @@ watch(() => props.activeTab, (newTab) => {
               </div>
             </div>
 
-            <div class="flex items-center justify-end pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+              <button
+                type="button"
+                @click="toggleReminder('quiz_' + q.id)"
+                :class="[
+                  reminders['quiz_' + q.id]
+                    ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
+                    : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
+                ]"
+              >
+                <BellRing v-if="reminders['quiz_' + q.id]" class="w-3.5 h-3.5" />
+                <Bell v-else class="w-3.5 h-3.5" />
+                <span>{{ reminders['quiz_' + q.id] ? (isKm ? 'បានដាស់តឿន' : 'Reminded') : (isKm ? 'ដាស់តឿន' : 'Remind me') }}</span>
+              </button>
+
               <Link
                 :href="q.start_href || '/student/quizzes/practice'"
                 class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
@@ -724,7 +1089,22 @@ watch(() => props.activeTab, (newTab) => {
               </p>
             </div>
 
-            <div class="flex items-center justify-end pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+              <button
+                type="button"
+                @click="toggleReminder('assign_' + a.id)"
+                :class="[
+                  reminders['assign_' + a.id]
+                    ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
+                    : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
+                ]"
+              >
+                <BellRing v-if="reminders['assign_' + a.id]" class="w-3.5 h-3.5" />
+                <Bell v-else class="w-3.5 h-3.5" />
+                <span>{{ reminders['assign_' + a.id] ? (isKm ? 'បានដាស់តឿន' : 'Reminded') : (isKm ? 'ដាស់តឿន' : 'Remind me') }}</span>
+              </button>
+
               <Link
                 :href="a.action_href || '/student/quizzes/assignments'"
                 class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition"
@@ -739,7 +1119,7 @@ watch(() => props.activeTab, (newTab) => {
       <!-- TAB 4: ACADEMIC EVENTS -->
       <div v-else class="space-y-3">
         <div
-          v-if="academicEvents.length === 0"
+          v-if="filteredAcademicEvents.length === 0"
           class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-10 text-center"
         >
           <GraduationCap class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
@@ -750,7 +1130,7 @@ watch(() => props.activeTab, (newTab) => {
 
         <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div
-            v-for="ev in academicEvents"
+            v-for="ev in filteredAcademicEvents"
             :key="ev.id"
             class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-sm space-y-2.5"
           >

@@ -1,88 +1,225 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { useI18n } from 'vue-i18n'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import {
+  FileCheck2,
+  Clock,
+  CheckCircle2,
+  ArrowLeft,
+  Bell,
+  BellRing,
+  BookOpen,
+  Award,
+} from 'lucide-vue-next'
 
-const quizList = ref([
-  {
-    id: 1,
-    title: 'Practice Quiz: Loops Drill',
-    timeLeft: '3h 20m left',
-    course: 'C Programming Basics',
-    type: 'Practice Quiz (Unlimited attempts)',
-    status: '🔒 Available anytime before submit',
-    isPostTest: false
-  },
-  {
-    id: 2,
-    title: 'Post-Test Module 2',
-    timeLeft: 'Tomorrow 11:59 PM',
-    course: 'C Programming Basics',
-    type: 'Post-Test Evaluation',
-    passingScore: '70%',
-    isPostTest: true
+interface CourseOption {
+  id: number
+  title: string
+  title_kh?: string
+  code?: string | null
+}
+
+interface UpcomingQuizItem {
+  id: number | string
+  title: string
+  type: string
+  is_post_test?: boolean
+  course_id?: number | null
+  course_title?: string
+  course_title_kh?: string
+  module_title?: string | null
+  questions_count?: number
+  time_limit_minutes?: number | null
+  passing_score?: number | null
+  max_attempts?: number | null
+  attempts_count?: number
+  best_score?: number | null
+  passed?: boolean
+  attempt_status?: string
+  due_at?: string | null
+  date_key?: string | null
+  due_label?: string | null
+  due_date_formatted?: string | null
+  start_href?: string
+}
+
+const props = withDefaults(defineProps<{
+  enrolledCourses?: CourseOption[]
+  upcomingQuizzes?: UpcomingQuizItem[]
+}>(), {
+  enrolledCourses: () => [],
+  upcomingQuizzes: () => [],
+})
+
+const { locale } = useI18n()
+const isKm = computed(() => locale.value === 'km')
+
+const selectedCourseId = ref('all')
+const selectedStatus = ref<'all' | 'pending' | 'passed'>('all')
+const reminders = ref<Record<string, boolean>>({})
+
+const REMINDER_KEY = 'elms_student_calendar_reminders_v1'
+
+const toggleReminder = (id: string) => {
+  const next = { ...reminders.value }
+  if (next[id]) delete next[id]
+  else next[id] = true
+  reminders.value = next
+  try {
+    localStorage.setItem(REMINDER_KEY, JSON.stringify(next))
+  } catch {
+    // ignore
   }
-])
+}
+
+const filteredQuizzes = computed(() => {
+  return (props.upcomingQuizzes || []).filter((q) => {
+    if (selectedCourseId.value !== 'all' && String(q.course_id ?? '') !== selectedCourseId.value) return false
+    if (selectedStatus.value === 'pending' && q.passed) return false
+    if (selectedStatus.value === 'passed' && !q.passed) return false
+    return true
+  })
+})
+
+onMounted(() => {
+  try {
+    const saved = localStorage.getItem(REMINDER_KEY)
+    if (saved) reminders.value = JSON.parse(saved)
+  } catch {
+    // ignore
+  }
+})
 </script>
 
 <template>
-  <StudentLayout title="Calendar — Upcoming Quizzes">
-    <div class="space-y-6">
-      
-      <!-- Top Header Summary Bar -->
-      <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-indigo-950 border border-emerald-900/60 rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
-            🟩 QUIZ DEADLINES &amp; SCHEDULE
-          </span>
-          <h1 class="text-xl md:text-2xl font-black text-white mt-1.5 flex items-center gap-2">
-            <span>🟩 UPCOMING QUIZZES</span>
-          </h1>
-          <p class="text-xs text-slate-300 mt-1">
-            កាលបរិច្ឆេទប្រឡង Practice Quiz និង Post-Test ត្រូវធ្វើឆាប់ៗ
-          </p>
+  <StudentLayout :title="isKm ? 'តេស្តខាងមុខ' : 'Upcoming Quizzes'">
+    <div class="space-y-6 pb-8">
+      <!-- Header -->
+      <div class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 md:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <FileCheck2 class="w-6 h-6" />
+          </div>
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">
+              {{ isKm ? 'កាលវិភាគតេស្ត និងប្រឡង' : 'Upcoming Quizzes' }}
+            </h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              {{ isKm ? 'កាលបរិច្ឆេទ Practice Quiz និង Post-Test សម្រាប់វគ្គសិក្សារបស់អ្នក' : 'Practice quizzes, post-tests, and assessment deadlines for your enrolled courses' }}
+            </p>
+          </div>
         </div>
-      </div>
 
-      <!-- UPCOMING QUIZZES LIST (Matching Prompt Spec Layout) -->
-      <div class="space-y-4">
-        <div
-          v-for="q in quizList"
-          :key="q.id"
-          :class="[q.isPostTest ? 'border-rose-500/40' : 'border-emerald-500/40', 'bg-slate-800/90 rounded-3xl p-6 border shadow-xl space-y-4']"
+        <Link
+          href="/student/calendar"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition self-start md:self-auto"
         >
-          <!-- Header -->
-          <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
-            <h3 class="text-base font-black text-white">{{ q.id }}) {{ q.title }}</h3>
-            <span class="px-3 py-1 rounded-full bg-slate-900 font-mono font-bold text-xs text-emerald-400 border border-slate-700">
-              ⏱ {{ q.timeLeft }}
-            </span>
+          <ArrowLeft class="w-3.5 h-3.5" />
+          <span>{{ isKm ? 'ត្រឡប់ទៅប្រតិទិន' : 'Back to Calendar' }}</span>
+        </Link>
+      </div>
+
+      <!-- Filters -->
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          v-model="selectedCourseId"
+          class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
+        >
+          <option value="all">{{ isKm ? 'វគ្គសិក្សាទាំងអស់' : 'All Courses' }}</option>
+          <option v-for="c in enrolledCourses" :key="c.id" :value="String(c.id)">
+            {{ isKm ? (c.title_kh || c.title) : c.title }}
+          </option>
+        </select>
+
+        <select
+          v-model="selectedStatus"
+          class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
+        >
+          <option value="all">{{ isKm ? 'ស្ថានភាព៖ ទាំងអស់' : 'Status: All' }}</option>
+          <option value="pending">{{ isKm ? 'មិនទាន់ជាប់' : 'Not Passed Yet' }}</option>
+          <option value="passed">{{ isKm ? 'បានជាប់' : 'Passed' }}</option>
+        </select>
+      </div>
+
+      <!-- Quiz Cards -->
+      <div
+        v-if="filteredQuizzes.length === 0"
+        class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-12 text-center"
+      >
+        <FileCheck2 class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+          {{ isKm ? 'មិនទាន់មានតេស្តខាងមុខនៅឡើយទេ' : 'No upcoming quizzes found' }}
+        </p>
+      </div>
+
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          v-for="q in filteredQuizzes"
+          :key="q.id"
+          class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-sm flex flex-col justify-between gap-4"
+        >
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span
+                :class="[
+                  q.passed
+                    ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300'
+                    : q.is_post_test
+                      ? 'bg-rose-500/12 text-rose-600 dark:text-rose-300'
+                      : 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff]',
+                  'px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1',
+                ]"
+              >
+                <CheckCircle2 v-if="q.passed" class="w-3 h-3" />
+                <Clock v-else class="w-3 h-3" />
+                <span>{{ q.passed ? (isKm ? 'បានជាប់' : 'Passed') : (q.due_label || (isKm ? 'អាចធ្វើបាន' : 'Available')) }}</span>
+              </span>
+              <span v-if="q.due_date_formatted" class="text-xs text-slate-500 dark:text-slate-400">{{ q.due_date_formatted }}</span>
+            </div>
+
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ q.title }}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+              <BookOpen class="w-3.5 h-3.5 shrink-0" />
+              <span>{{ isKm ? (q.course_title_kh || q.course_title) : q.course_title }}</span>
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span v-if="q.questions_count">{{ q.questions_count }} {{ isKm ? 'សំណួរ' : 'questions' }}</span>
+              <span v-if="q.time_limit_minutes">{{ q.time_limit_minutes }} {{ isKm ? 'នាទី' : 'min' }}</span>
+              <span v-if="q.passing_score != null">{{ isKm ? 'ពិន្ទុជាប់៖' : 'Pass:' }} {{ q.passing_score }}%</span>
+              <span v-if="q.best_score != null" class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                <Award class="w-3.5 h-3.5" /> {{ q.best_score }}%
+              </span>
+            </div>
           </div>
 
-          <!-- Body Details -->
-          <div class="space-y-1.5 text-xs text-slate-300">
-            <p>Course: <strong class="text-white">{{ q.course }}</strong></p>
-            <p>Quiz Type: <span class="text-indigo-300 font-bold">{{ q.type }}</span></p>
-            <p v-if="q.passingScore">Passing Score: <strong class="text-emerald-400 font-mono">{{ q.passingScore }}</strong></p>
-            <p v-if="q.status" class="text-slate-400 font-mono">{{ q.status }}</p>
-          </div>
-
-          <!-- Actions -->
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/60 text-xs">
-            <Link v-if="!q.isPostTest" href="/student/quizzes/practice" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black shadow-md">
-              ▶ Start Quiz →
-            </Link>
-            <Link v-else href="/student/quizzes/post-test" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black shadow-md">
-              🟥 View Quiz →
-            </Link>
-
-            <button class="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-bold">
-              📌 Set Deadline Reminder
+          <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+            <button
+              type="button"
+              @click="toggleReminder('quiz_' + q.id)"
+              :class="[
+                reminders['quiz_' + q.id]
+                  ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
+                  : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
+              ]"
+            >
+              <BellRing v-if="reminders['quiz_' + q.id]" class="w-3.5 h-3.5" />
+              <Bell v-else class="w-3.5 h-3.5" />
+              <span>{{ reminders['quiz_' + q.id] ? (isKm ? 'បានដាស់តឿន' : 'Reminded') : (isKm ? 'ដាស់តឿន' : 'Remind me') }}</span>
             </button>
+
+            <Link
+              :href="q.start_href || '/student/quizzes/practice'"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
+            >
+              {{ q.passed ? (isKm ? 'មើលលទ្ធផល' : 'Review Quiz') : (isKm ? 'ចាប់ផ្តើមធ្វើតេស្ត' : 'Start Quiz') }}
+            </Link>
           </div>
         </div>
       </div>
-
     </div>
   </StudentLayout>
 </template>
