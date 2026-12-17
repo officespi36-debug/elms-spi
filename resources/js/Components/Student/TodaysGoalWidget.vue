@@ -303,7 +303,7 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-white/[0.1] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-[0_4px_16px_-8px_rgba(2,6,23,0.45)] transition-colors duration-200"
+    class="bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] ring-1 ring-slate-900/[0.03] dark:ring-white/[0.04] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_28px_-12px_rgba(2,6,23,0.55)] hover:border-slate-300/90 dark:hover:border-white/[0.18] transition-[border-color,box-shadow] duration-200"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
@@ -331,12 +331,10 @@ const handleOpenTask = (task: GoalItem) => {
     <!-- Active Widget Content -->
     <template v-else>
       <!-- Header Row -->
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-start gap-2.5 min-w-0">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300" aria-hidden="true">
-            <svg class="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />
-            </svg>
+      <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-white/[0.07]">
+        <div class="flex items-start gap-3 min-w-0">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-slate-50 dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.12] shadow-2xs" aria-hidden="true">
+            <img :src="'/images/dashboard/tasks-flaticon.svg'" alt="" loading="lazy" decoding="async" class="w-5 h-5 object-contain" />
           </span>
           <div class="min-w-0">
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
