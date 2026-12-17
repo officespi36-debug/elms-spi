@@ -1216,13 +1216,16 @@ const quickActionsList = computed(() => {
               </span>
             </div>
 
-            <div class="mt-4 flex gap-2">
+            <!-- The chart grows with the card (e.g. when Course Progress beside it is taller on tablets),
+                 capped so it never gets oversized. The y-axis column stops above the x labels so its
+                 ticks stay level with the grid lines. -->
+            <div class="mt-4 flex-1 flex gap-2 max-h-[22rem]">
               <!-- y-axis labels -->
-              <div class="relative w-10 h-48 shrink-0 text-[10px] text-slate-400 dark:text-slate-500 font-inter tabular-nums" aria-hidden="true">
+              <div class="relative w-10 min-h-48 mb-[1.875rem] shrink-0 text-[10px] text-slate-400 dark:text-slate-500 font-inter tabular-nums" aria-hidden="true">
                 <span v-for="t in studyChart.ticks" :key="t.y" class="absolute right-0 -translate-y-1/2 whitespace-nowrap" :style="{ top: t.y + '%' }">{{ t.label }}</span>
               </div>
-              <div class="flex-1 min-w-0">
-                <div class="relative h-48">
+              <div class="flex-1 min-w-0 flex flex-col">
+                <div class="relative flex-1 min-h-48">
                   <div
                     v-for="t in studyChart.ticks"
                     :key="'g' + t.y"
@@ -1260,7 +1263,7 @@ const quickActionsList = computed(() => {
                     @blur="hoveredDayIdx = null"
                   ></div>
                 </div>
-                <div class="relative h-6 mt-1.5" aria-hidden="true">
+                <div class="relative h-6 mt-1.5 shrink-0" aria-hidden="true">
                   <span
                     v-for="(pt, idx) in studyChart.points"
                     :key="'x' + idx"
@@ -1327,7 +1330,7 @@ const quickActionsList = computed(() => {
           tone="bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300"
           href="/student/progress/overview"
         >
-          <div class="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row items-center gap-5">
+          <div class="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row items-center sm:justify-center gap-5 sm:gap-10 xl:gap-5">
             <div class="relative w-36 h-36 shrink-0" role="img" :aria-label="currentLang === 'km' ? 'ការបែងចែកពេលសិក្សា' : 'Study time split'">
               <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-hidden="true">
                 <circle cx="50" cy="50" r="40" fill="none" stroke-width="14" class="stroke-slate-100 dark:stroke-white/10" />
@@ -1350,7 +1353,7 @@ const quickActionsList = computed(() => {
                 <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'សរុប' : 'Total' }}</span>
               </div>
             </div>
-            <ul class="w-full space-y-2.5">
+            <ul class="w-full sm:max-w-sm xl:max-w-none space-y-2.5">
               <li v-for="seg in breakdownSegments" :key="seg.key" class="flex items-center gap-2.5 text-[13px]">
                 <span :class="['w-2.5 h-2.5 rounded-sm shrink-0', seg.dot]"></span>
                 <span class="flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200">
@@ -1500,14 +1503,18 @@ const quickActionsList = computed(() => {
           </Link>
         </template>
 
+        <!-- An odd last card spans both tablet columns instead of sitting alone at half width. -->
         <div v-if="aiRecommendationsList.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           <div
-            v-for="rec in aiRecommendationsList"
+            v-for="(rec, recIdx) in aiRecommendationsList"
             :key="rec.id"
             class="flex flex-col p-4 rounded-xl border"
-            :class="rec.type === 'next_lesson'
-              ? 'bg-violet-50/60 border-violet-100 dark:bg-violet-500/[0.06] dark:border-violet-500/20'
-              : 'bg-slate-50 border-slate-200/70 dark:bg-white/[0.02] dark:border-white/5'"
+            :class="[
+              rec.type === 'next_lesson'
+                ? 'bg-violet-50/60 border-violet-100 dark:bg-violet-500/[0.06] dark:border-violet-500/20'
+                : 'bg-slate-50 border-slate-200/70 dark:bg-white/[0.02] dark:border-white/5',
+              recIdx === aiRecommendationsList.length - 1 && aiRecommendationsList.length % 2 === 1 ? 'md:col-span-2 xl:col-span-1' : '',
+            ]"
           >
             <span
               class="self-start h-6 px-2 rounded-md text-[11px] font-bold inline-flex items-center gap-1"

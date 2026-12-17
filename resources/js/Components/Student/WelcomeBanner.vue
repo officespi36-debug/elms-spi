@@ -103,7 +103,9 @@ defineExpose({ handleBrowseCourses })
       </div>
     </div>
 
-    <div v-else class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <!-- One row only from xl: at lg (tablet landscape) the sidebar leaves too little room and the
+         greeting and term pill were cut off, so the actions sit on their own line until then. -->
+    <div v-else class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 xl:gap-4">
       <!-- Avatar, greeting, name, ID and major -->
       <div class="flex items-center gap-3.5 min-w-0">
         <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#7045F5] border-2 border-white dark:border-white/10 shadow-sm flex items-center justify-center shrink-0">
