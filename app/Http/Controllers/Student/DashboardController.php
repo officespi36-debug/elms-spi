@@ -958,7 +958,8 @@ class DashboardController extends Controller
                 ? sprintf('%d:%02d:%02d', $hrs, $mins, $secs)
                 : sprintf('%02d:%02d', $mins, $secs);
         } else {
-            $formattedTimeLeft = '15:00';
+            // Lesson length unknown: send nothing rather than a made-up duration.
+            $formattedTimeLeft = '';
         }
 
         return [

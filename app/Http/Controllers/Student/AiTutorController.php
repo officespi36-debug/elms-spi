@@ -360,21 +360,41 @@ class AiTutorController extends Controller
             'message'        => 'required|string|min:2|max:2000',
             'context_course' => 'nullable|string|max:255',
             'major'          => 'nullable|string|max:100',
+            'lesson'         => 'nullable|string|max:255',
+            'progress'       => 'nullable|integer|min:0|max:100',
+            // Earlier turns of the dashboard's inline chat, so follow-up questions keep their context.
+            'history'        => 'nullable|array|max:12',
+            'history.*.role' => 'required|string|in:user,assistant',
+            'history.*.body' => 'required|string|max:4000',
         ]);
 
         $message = $chatService->scrubPii(trim((string) $request->input('message')));
         $course = trim((string) $request->input('context_course', ''));
         $major = trim((string) $request->input('major', ''));
+        $lesson = trim((string) $request->input('lesson', ''));
 
         $safeContext = $course !== ''
             ? [
-                'course_title' => $course,
-                'module_title' => $major !== '' ? $major : null,
+                'course_title'     => $course,
+                'module_title'     => $major !== '' ? $major : null,
+                'lesson_title'     => $lesson !== '' ? $lesson : null,
+                'progress_percent' => (int) $request->input('progress', 0),
             ]
             : null;
 
+        $history = [];
+        foreach ((array) $request->input('history', []) as $turn) {
+            $body = $chatService->scrubPii(trim((string) ($turn['body'] ?? '')));
+            if ($body !== '') {
+                $history[] = [
+                    'role' => ($turn['role'] ?? '') === 'assistant' ? 'assistant' : 'user',
+                    'body' => $body,
+                ];
+            }
+        }
+
         try {
-            $aiResult = $chatService->generateReply([], $message, $safeContext);
+            $aiResult = $chatService->generateReply($history, $message, $safeContext);
 
             return response()->json([
                 'success'  => true,
