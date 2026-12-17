@@ -333,11 +333,11 @@ const handleOpenTask = (task: GoalItem) => {
         <div class="h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
           <div
             class="nav-motion h-full rounded-full transition-[width] duration-500 ease-out"
-            :class="progressPercent === 100 ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-[#6a3df0] dark:bg-[#a48bff]'"
+            :class="progressPercent === 100 ? 'bg-emerald-600 dark:bg-[#61bd97]' : 'bg-[#6a3df0] dark:bg-[#a196f1]'"
             :style="{ width: `${progressPercent}%` }"
           ></div>
         </div>
-        <p class="mt-2 text-[13px] leading-relaxed" :class="progressPercent === 100 ? 'font-medium text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'">
+        <p class="mt-2 text-[13px] leading-relaxed" :class="progressPercent === 100 ? 'font-medium text-emerald-700 dark:text-[#82d9b4]' : 'text-slate-600 dark:text-slate-300'">
           <template v-if="progressPercent === 100">{{ currentLang === 'km' ? 'សម្រេចគោលដៅទាំងអស់ហើយ' : 'All goals done' }}</template>
           <template v-else>{{ currentLang === 'km' ? `រួចរាល់ ${completedCount} ក្នុង ${totalCount} គោលដៅ` : `${completedCount} of ${totalCount} goals done` }}</template>
         </p>

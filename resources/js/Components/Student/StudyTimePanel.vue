@@ -85,7 +85,7 @@ const split = computed(() => {
         </p>
         <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
           <span>{{ km ? 'ក្នុង 7 ថ្ងៃចុងក្រោយ' : 'in the last 7 days' }}</span>
-          <span v-if="trend" class="inline-flex items-center gap-1 font-medium" :class="trend.down ? 'text-slate-700 dark:text-slate-200' : 'text-emerald-700 dark:text-emerald-400'">
+          <span v-if="trend" class="inline-flex items-center gap-1 font-medium" :class="trend.down ? 'text-slate-700 dark:text-slate-200' : 'text-emerald-700 dark:text-[#82d9b4]'">
             <component :is="trend.down ? TrendingDown : TrendingUp" class="w-4 h-4" aria-hidden="true" />
             {{ trend.text }}
           </span>
@@ -126,7 +126,7 @@ const split = computed(() => {
                 >
                   <span
                     class="nav-motion absolute bottom-0 left-1/2 -translate-x-1/2 w-6 max-w-[70%] rounded-t-[4px] transition-colors duration-200"
-                    :class="i === labelled ? 'bg-[#6a3df0] dark:bg-[#a48bff]' : 'bg-[#b7a6f8] dark:bg-[#5d51a3]'"
+                    :class="i === labelled ? 'bg-[#6a3df0] dark:bg-[#a196f1]' : 'bg-[#b7a6f8] dark:bg-[#564d8c]'"
                     :style="{ height: day.height > 0 ? `max(3px, ${day.height}%)` : '0' }"
                   ></span>
                   <span
@@ -160,7 +160,7 @@ const split = computed(() => {
             <dd>
               <span class="block font-inter text-xl font-semibold leading-snug tabular-nums text-slate-900 dark:text-white">{{ row.time }}</span>
               <span class="mt-2 block h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                <span class="nav-motion block h-full rounded-full bg-[#6a3df0] dark:bg-[#a48bff] transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
+                <span class="nav-motion block h-full rounded-full bg-[#6a3df0] dark:bg-[#a196f1] transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
               </span>
             </dd>
           </div>

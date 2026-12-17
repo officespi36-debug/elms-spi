@@ -142,6 +142,9 @@ const GOLD = 'var(--icon-gold)'
   --icon-cut: #fff;
   --icon-gold: #f2ab27;
 }
+:global(.dark .dash-icon-solid) {
+  --icon-body: var(--hue-dark);
+}
 :global(.dark .dash-icon-paper) {
   --icon-body: var(--hue-dark);
   --icon-cut: #1e293b;

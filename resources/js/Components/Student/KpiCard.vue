@@ -34,11 +34,11 @@ const parts = computed(() => {
     :href="href"
     :prefetch="prefetch"
     cache-for="3m"
-    :style="{ '--kpi': DASH_HUES[name].light }"
-    class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_14%)] active:bg-[color-mix(in_oklab,var(--kpi),black_22%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+    :style="{ '--kpi-light': DASH_HUES[name].light, '--kpi-dark': DASH_HUES[name].surface, '--kpi-ink': DASH_HUES[name].dark }"
+    class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white [--kpi:var(--kpi-light)] dark:[--kpi:var(--kpi-dark)] bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_12%)] active:bg-[color-mix(in_oklab,var(--kpi),black_20%)] dark:hover:bg-[color-mix(in_oklab,var(--kpi),white_7%)] dark:active:bg-[color-mix(in_oklab,var(--kpi),white_3%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
   >
     <div class="flex items-start justify-between gap-2">
-      <p class="min-w-0 text-[13px] sm:text-sm font-medium leading-[1.55] text-white line-clamp-2">{{ label }}</p>
+      <p class="min-w-0 text-[13px] sm:text-sm font-medium leading-[1.55] text-white dark:text-white/90 line-clamp-2">{{ label }}</p>
       <DashIcon :name="name" surface="solid" class="shrink-0 w-8 h-8 sm:w-10 sm:h-10" />
     </div>
 
@@ -54,9 +54,9 @@ const parts = computed(() => {
         <component :is="trendDown ? TrendingDown : TrendingUp" class="w-3.5 h-3.5 sm:w-4 sm:h-4" :stroke-width="2.5" aria-hidden="true" />
         <span class="sr-only">{{ trendDown ? '−' : '+' }}</span>{{ trendText }}
       </span>
-      <span v-if="alert" class="inline-flex items-center h-[22px] px-2 rounded-md bg-white text-[var(--kpi)] text-[11.5px] font-semibold whitespace-nowrap">{{ alert }}</span>
+      <span v-if="alert" class="inline-flex items-center h-[22px] px-2 rounded-md bg-white text-[var(--kpi)] dark:bg-[var(--kpi-ink)] text-[11.5px] font-semibold whitespace-nowrap">{{ alert }}</span>
     </div>
 
-    <p class="mt-1.5 text-[11.5px] sm:text-[12.5px] leading-[1.55] text-white/95 line-clamp-2 sm:line-clamp-1">{{ caption }}</p>
+    <p class="mt-1.5 text-[11.5px] sm:text-[12.5px] leading-[1.55] text-white/95 dark:text-white/80 line-clamp-2 sm:line-clamp-1">{{ caption }}</p>
   </Link>
 </template>

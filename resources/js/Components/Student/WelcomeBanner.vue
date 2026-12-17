@@ -108,7 +108,7 @@ defineExpose({ handleBrowseCourses })
     <div v-else class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 xl:gap-4">
       <!-- Avatar, greeting, name, ID and major -->
       <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[#7045F5] border-2 border-white dark:border-white/10 shadow-sm flex items-center justify-center shrink-0">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden flex items-center justify-center shrink-0" :class="avatarUrl && !avatarImgError ? 'bg-slate-200 dark:bg-white/10' : 'bg-[#6a3df0]'">
           <img
             v-if="avatarUrl && !avatarImgError"
             :src="avatarUrl"
@@ -155,10 +155,10 @@ defineExpose({ handleBrowseCourses })
           @click="handleOpenAnnouncements"
           type="button"
           :aria-label="`${unreadAnnouncementsCount} ${currentLang === 'km' ? 'សេចក្តីប្រកាសថ្មី' : 'new notices'}`"
-          class="shrink-0 inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/15 border border-rose-200 dark:border-rose-500/25 text-[13px] font-semibold text-rose-600 dark:text-rose-300 transition-colors cursor-pointer"
+          class="shrink-0 inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-xl bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
         >
-          <Bell class="w-4 h-4 shrink-0" />
-          <span class="font-inter">{{ unreadAnnouncementsCount }}</span>
+          <Bell class="w-4 h-4 shrink-0 text-[#7045F5] dark:text-purple-300" />
+          <span class="font-inter font-semibold text-slate-900 dark:text-white">{{ unreadAnnouncementsCount }}</span>
           <span class="hidden sm:inline -ml-1">{{ currentLang === 'km' ? 'សេចក្តីប្រកាសថ្មី' : 'new notices' }}</span>
         </button>
         <slot name="actions" />

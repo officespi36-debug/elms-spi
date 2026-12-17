@@ -365,7 +365,7 @@ const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' 
 // --- Navy top bar & sidebar ---
 // Round icon buttons and pills on the navy top bar.
 // (No display class here: callers add 'flex' or 'hidden sm:flex'.)
-const topbarBtn = 'relative w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/[0.16] items-center justify-center transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+const topbarBtn = 'relative w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/[0.16] items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-white/50!'
 const topbarPill = 'h-10 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Icon buttons inside the grouped tool capsule (no own background until hovered).
 const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
@@ -2249,8 +2249,8 @@ const onIconError = (e: Event) => {
               :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
               :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             >
-              <Sun v-if="isDark" class="w-[17px] h-[17px] text-amber-300" :stroke-width="2.1" />
-              <Moon v-else class="w-[17px] h-[17px] text-indigo-200" :stroke-width="2.1" />
+              <Sun v-if="isDark" class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
+              <Moon v-else class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
             </button>
 
             <!-- Connection status: panel with online state and server response time -->
@@ -2345,7 +2345,7 @@ const onIconError = (e: Event) => {
                 :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
                 :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
               >
-                <Bot class="w-[17px] h-[17px] text-violet-200" :stroke-width="2.1" />
+                <Bot class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
               </button>
               <transition
                 enter-active-class="transition duration-150 ease-out"
@@ -2386,7 +2386,7 @@ const onIconError = (e: Event) => {
               :title="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
               :aria-label="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
             >
-              <RefreshCw :class="['w-[16px] h-[16px] text-amber-200', isRefreshingPage ? 'animate-spin' : '']" :stroke-width="2.2" />
+              <RefreshCw :class="['w-[16px] h-[16px] text-slate-300', isRefreshingPage ? 'animate-spin' : '']" :stroke-width="2.2" />
             </button>
           </div>
         </div>
@@ -2416,7 +2416,7 @@ const onIconError = (e: Event) => {
             :title="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
           >
-            <Search class="w-[17px] h-[17px] text-sky-200" :stroke-width="2.2" />
+            <Search class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.2" />
           </button>
 
           <Link
@@ -2428,7 +2428,7 @@ const onIconError = (e: Event) => {
             :class="[topbarPill, 'hidden xl:flex']"
             :title="currentLang === 'km' ? 'ប្រតិទិនខែនេះ' : 'This month\'s calendar'"
           >
-            <CalendarDays class="w-4 h-4 text-amber-300" :stroke-width="2.1" />
+            <CalendarDays class="w-4 h-4 text-slate-300" :stroke-width="2.1" />
             <span>{{ topbarMonthLabel }}</span>
           </Link>
 
@@ -2440,7 +2440,7 @@ const onIconError = (e: Event) => {
             @click="pendingNavPath = '/student/my-courses/enrolled'"
             :class="[topbarPill, 'hidden 2xl:flex']"
           >
-            <BookOpen class="w-4 h-4 text-emerald-300" :stroke-width="2.1" />
+            <BookOpen class="w-4 h-4 text-slate-300" :stroke-width="2.1" />
             <span>{{ currentLang === 'km' ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' }}</span>
             <span class="min-w-5 h-5 px-1.5 rounded-full bg-white/[0.12] text-[10px] font-bold flex items-center justify-center tabular-nums">{{ enrolledCoursesCount }}</span>
           </Link>
@@ -2453,7 +2453,7 @@ const onIconError = (e: Event) => {
             @click="pendingNavPath = '/student/progress/learning-time'"
             :class="[topbarPill, 'hidden min-[1800px]:flex']"
           >
-            <TrendingUp class="w-4 h-4 text-sky-300" :stroke-width="2.2" />
+            <TrendingUp class="w-4 h-4 text-slate-300" :stroke-width="2.2" />
             <span>{{ currentLang === 'km' ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
           </Link>
 
@@ -2467,7 +2467,7 @@ const onIconError = (e: Event) => {
               :aria-expanded="isSmartMenuOpen"
               aria-haspopup="menu"
             >
-              <LayoutGrid class="w-4 h-4 text-teal-300" :stroke-width="2.1" />
+              <LayoutGrid class="w-4 h-4 text-slate-300" :stroke-width="2.1" />
               <span>{{ currentLang === 'km' ? 'ម៉ឺនុយរហ័ស' : 'Smart Menu' }}</span>
               <ChevronDown :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isSmartMenuOpen ? 'rotate-180' : '']" />
             </button>
@@ -2571,7 +2571,7 @@ const onIconError = (e: Event) => {
               :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
               :aria-label="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
             >
-              <Bell class="w-[18px] h-[18px] text-rose-300" :stroke-width="2.1" />
+              <Bell class="w-[18px] h-[18px] text-slate-300" :stroke-width="2.1" />
               <span
                 v-if="unreadNotificationsCount > 0"
                 class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[#132247] pointer-events-none select-none"

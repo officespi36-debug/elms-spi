@@ -1015,7 +1015,7 @@ const quickActionsList = computed(() => {
 
               <div class="mt-4">
                 <div class="h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                  <div class="nav-motion h-full rounded-full transition-[width] duration-500" :class="continueCourseData.progress === 100 ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-[#6a3df0] dark:bg-[#a48bff]'" :style="{ width: continueCourseData.progress + '%' }"></div>
+                  <div class="nav-motion h-full rounded-full transition-[width] duration-500" :class="continueCourseData.progress === 100 ? 'bg-emerald-600 dark:bg-[#61bd97]' : 'bg-[#6a3df0] dark:bg-[#a196f1]'" :style="{ width: continueCourseData.progress + '%' }"></div>
                 </div>
                 <p class="mt-2 flex items-center justify-between text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                   <span>{{ currentLang === 'km'
@@ -1076,7 +1076,7 @@ const quickActionsList = computed(() => {
                   <span class="text-sm font-semibold font-inter tabular-nums shrink-0 text-slate-900 dark:text-white">{{ course.progress }}%</span>
                 </span>
                 <span class="mt-1.5 block h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                  <span class="nav-motion block h-full rounded-full transition-[width] duration-500" :class="course.progress === 100 ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-[#6a3df0] dark:bg-[#a48bff]'" :style="{ width: course.progress + '%' }"></span>
+                  <span class="nav-motion block h-full rounded-full transition-[width] duration-500" :class="course.progress === 100 ? 'bg-emerald-600 dark:bg-[#61bd97]' : 'bg-[#6a3df0] dark:bg-[#a196f1]'" :style="{ width: course.progress + '%' }"></span>
                 </span>
                 <span class="mt-1 block text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
                   {{ course.progress === 100
@@ -1118,7 +1118,7 @@ const quickActionsList = computed(() => {
                 <span class="shrink-0 text-right">
                   <span
                     class="block text-sm font-semibold leading-relaxed"
-                    :class="act.type === 'lesson' && act.progress >= 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-white'"
+                    :class="act.type === 'lesson' && act.progress >= 100 ? 'text-emerald-700 dark:text-[#82d9b4]' : 'text-slate-900 dark:text-white'"
                   >
                     <template v-if="act.type === 'quiz'">{{ act.score || (act.progress + '%') }}</template>
                     <template v-else-if="act.type === 'assignment'">{{ currentLang === 'km' ? (act.status_km || 'បានប្រគល់') : (act.status || 'Submitted') }}</template>

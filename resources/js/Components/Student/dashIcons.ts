@@ -13,19 +13,23 @@ export type DashIconName =
   | 'materials'
   | 'tutor'
 
-// One colour per topic. `light` also paints the KPI cards; `dark` is the step for icons on navy.
-export const DASH_HUES: Record<DashIconName, { light: string; dark: string }> = {
-  enrolled: { light: '#0b7a4f', dark: '#3cc48b' },
-  in_progress: { light: '#2459d8', dark: '#7ba3ff' },
-  completed: { light: '#0b7480', dark: '#45c0cc' },
-  study_time: { light: '#c4460c', dark: '#f4905c' },
-  quiz: { light: '#6b3fd9', dark: '#ab93ff' },
-  certificates: { light: '#a65c00', dark: '#e2a650' },
-  streak: { light: '#0a6cad', dark: '#5fb5ec' },
-  upcoming: { light: '#c9264f', dark: '#f57f9b' },
-  goals: { light: '#0b7480', dark: '#45c0cc' },
-  recent: { light: '#0a6cad', dark: '#5fb5ec' },
-  shortcuts: { light: '#6b3fd9', dark: '#ab93ff' },
-  materials: { light: '#a65c00', dark: '#e2a650' },
-  tutor: { light: '#6b3fd9', dark: '#ab93ff' },
+// One colour per topic, from a single sweep: green, teal, blue, violet, pink. Every step has the same
+// lightness (OKLCH), so no card shouts louder than its neighbour. The eight KPI cards follow that order.
+// - light: KPI card paint in Light Mode, and icons on white
+// - dark: icons on navy
+// - surface: KPI card paint in Dark Mode, deep enough to rest the eyes
+export const DASH_HUES: Record<DashIconName, { light: string; dark: string; surface: string }> = {
+  enrolled: { light: '#047a5e', dark: '#71d4b3', surface: '#024635' },
+  in_progress: { light: '#047777', dark: '#5ed3d3', surface: '#044444' },
+  completed: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
+  study_time: { light: '#046bb1', dark: '#86c4fe', surface: '#1a3d5c' },
+  quiz: { light: '#4f5db9', dark: '#aab9fe', surface: '#30375e' },
+  certificates: { light: '#7351af', dark: '#c6aff9', surface: '#3f3259' },
+  streak: { light: '#8f4596', dark: '#e0a7e4', surface: '#4c2d4e' },
+  upcoming: { light: '#a23d70', dark: '#f2a1c5', surface: '#552a3e' },
+  goals: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
+  recent: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
+  shortcuts: { light: '#4f5db9', dark: '#aab9fe', surface: '#30375e' },
+  materials: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
+  tutor: { light: '#046bb1', dark: '#86c4fe', surface: '#1a3d5c' },
 }
