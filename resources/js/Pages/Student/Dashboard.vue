@@ -1108,7 +1108,9 @@ const quickActionsList = computed(() => {
               </span>
             </Link>
 
-            <div class="flex-1 min-w-0 flex flex-col gap-3.5">
+            <!-- justify-between: when Today's Goals beside it is taller, the spare height is shared
+                 between the blocks instead of opening one large gap above the footer. -->
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-3.5">
               <div>
                 <p class="text-xs font-semibold text-[#7045F5] dark:text-purple-300 truncate">
                   {{ currentLang === 'km' ? (continueCourseData.major_kh || continueCourseData.major_name || continueCourseData.chapter_kh || continueCourseData.chapter) : (continueCourseData.major_name || continueCourseData.chapter) }}
@@ -1151,7 +1153,7 @@ const quickActionsList = computed(() => {
                 </div>
               </div>
 
-              <div class="mt-auto flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
                 <span class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <Clock class="w-3.5 h-3.5 text-slate-400" />
                   {{ currentLang === 'km' ? 'ចូលរៀនចុងក្រោយ: ' : 'Last accessed: ' }}{{ currentLang === 'km' ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed || 'ថ្មីៗនេះ') : (continueCourseData.last_accessed || 'Recently') }}
@@ -1330,7 +1332,7 @@ const quickActionsList = computed(() => {
           tone="bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300"
           href="/student/progress/overview"
         >
-          <div class="flex flex-col sm:flex-row xl:flex-col 2xl:flex-row items-center sm:justify-center gap-5 sm:gap-10 xl:gap-5">
+          <div class="flex-1 flex flex-col sm:flex-row xl:flex-col 2xl:flex-row items-center justify-center gap-5 sm:gap-10 xl:gap-5 2xl:gap-6">
             <div class="relative w-36 h-36 shrink-0" role="img" :aria-label="currentLang === 'km' ? 'ការបែងចែកពេលសិក្សា' : 'Study time split'">
               <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-hidden="true">
                 <circle cx="50" cy="50" r="40" fill="none" stroke-width="14" class="stroke-slate-100 dark:stroke-white/10" />
@@ -1410,6 +1412,12 @@ const quickActionsList = computed(() => {
           <div v-else class="flex-1 flex items-center justify-center text-center text-xs text-slate-500 dark:text-slate-400 py-10">
             {{ currentLang === 'km' ? 'មិនទាន់មានសកម្មភាពថ្មីៗនៅឡើយទេ។' : 'No recent learning activity yet.' }}
           </div>
+          <div class="mt-auto pt-3">
+            <Link href="/student/progress/learning-time" prefetch cache-for="30s" class="group flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/5 text-[13px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#7045F5] dark:hover:text-purple-300 transition-colors">
+              {{ currentLang === 'km' ? 'មើលប្រវត្តិសិក្សាទាំងអស់' : 'View full study history' }}
+              <ArrowRight class="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
         </DashCard>
 
         <!-- Upcoming deadlines (ranked list) -->
@@ -1446,6 +1454,12 @@ const quickActionsList = computed(() => {
           </ol>
           <div v-else class="flex-1 flex items-center justify-center text-center text-xs text-slate-500 dark:text-slate-400 py-10">
             {{ currentLang === 'km' ? 'គ្មានកាលវិភាគ Quiz ឬកិច្ចការខាងមុខទេ។' : 'No upcoming quizzes or assignments scheduled.' }}
+          </div>
+          <div class="mt-auto pt-3">
+            <Link href="/student/calendar" prefetch cache-for="30s" class="group flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/5 text-[13px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#7045F5] dark:hover:text-purple-300 transition-colors">
+              {{ currentLang === 'km' ? 'មើលប្រតិទិនទាំងអស់' : 'Open full calendar' }}
+              <ArrowRight class="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
           </div>
         </DashCard>
 

@@ -342,7 +342,7 @@ const handleOpenTask = (task: GoalItem) => {
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
               {{ currentLang === 'km' ? 'គោលដៅថ្ងៃនេះ' : "Today's goals" }}
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed truncate">
               {{ currentLang === 'km' ? 'រក្សាសន្ទុះនៃការសិក្សាឱ្យបន្តទៅមុខ!' : 'Keep your study momentum going!' }}
             </p>
           </div>
@@ -479,7 +479,8 @@ const handleOpenTask = (task: GoalItem) => {
                   ? 'line-through text-slate-400 dark:text-slate-500'
                   : 'text-slate-700 dark:text-slate-200 font-medium'
               "
-              class="text-xs sm:text-sm leading-snug break-words transition-colors duration-200"
+              class="text-xs sm:text-sm leading-snug break-words line-clamp-2 transition-colors duration-200"
+              :title="currentLang === 'km' ? (item.titleKm || item.title) : item.title"
             >
               {{ currentLang === 'km' ? (item.titleKm || item.title) : item.title }}
             </span>
