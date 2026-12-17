@@ -975,7 +975,7 @@ const quickActionsList = computed(() => {
             :key="card.key"
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
-            cache-for="30s"
+            cache-for="3m"
             :class="[
               'group relative overflow-hidden min-h-[136px] flex flex-col rounded-2xl p-4 sm:p-5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_12px_24px_-14px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
               KPI_STYLES[card.key].bg
