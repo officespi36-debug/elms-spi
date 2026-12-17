@@ -181,7 +181,7 @@ const sendMessage = async () => {
       <button
         @click="toggleWidget"
         type="button"
-        class="group relative flex items-center h-12 w-12 hover:w-auto hover:px-3.5 rounded-full bg-gradient-to-tr from-[#0b57d0] via-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/25 hover:shadow-xl hover:shadow-indigo-600/40 hover:scale-105 active:scale-95 transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer border border-white/20 p-1.5 overflow-hidden"
+        class="group relative flex items-center h-12 w-12 hover:w-auto hover:px-3.5 rounded-full bg-[#6a3df0] hover:bg-[#5a2fd8] text-white shadow-[0_2px_10px_rgba(15,23,42,0.28)] transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer p-1.5 overflow-hidden"
         :title="currentLang === 'km' ? 'បើក SPI AI Tutor 24/7' : 'Open 24/7 AI Tutor'"
         aria-label="SPI AI Tutor 24/7"
       >

@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { TrendingDown, TrendingUp } from 'lucide-vue-next'
-import KpiIcon, { type KpiIconName } from '@/Components/Student/KpiIcon.vue'
+import DashIcon from '@/Components/Student/DashIcon.vue'
+import { DASH_HUES, type DashIconName } from '@/Components/Student/dashIcons'
 
 const props = defineProps<{
-  name: KpiIconName
+  name: DashIconName
   label: string
   value: string | number
   caption: string
@@ -16,18 +17,6 @@ const props = defineProps<{
   alert?: string | null
   prefetch?: boolean
 }>()
-
-// Flat paint, one colour per card. All eight sit at a similar depth so white text reads the same on each.
-const COLORS: Record<KpiIconName, string> = {
-  enrolled: '#0b7a4f',
-  in_progress: '#2459d8',
-  completed: '#0b7480',
-  study_time: '#c4460c',
-  quiz: '#6b3fd9',
-  certificates: '#a65c00',
-  streak: '#0a6cad',
-  upcoming: '#c9264f',
-}
 
 const trendDown = computed(() => /^[-\u2212]/.test(props.trend || ''))
 const trendText = computed(() => (props.trend || '').replace(/^[+\-\u2212]/, ''))
@@ -45,12 +34,12 @@ const parts = computed(() => {
     :href="href"
     :prefetch="prefetch"
     cache-for="3m"
-    :style="{ '--kpi': COLORS[name] }"
+    :style="{ '--kpi': DASH_HUES[name].light }"
     class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_14%)] active:bg-[color-mix(in_oklab,var(--kpi),black_22%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
   >
     <div class="flex items-start justify-between gap-2">
       <p class="min-w-0 text-[13px] sm:text-sm font-medium leading-[1.55] text-white line-clamp-2">{{ label }}</p>
-      <KpiIcon :name="name" class="shrink-0 w-8 h-8 sm:w-10 sm:h-10" />
+      <DashIcon :name="name" surface="solid" class="shrink-0 w-8 h-8 sm:w-10 sm:h-10" />
     </div>
 
     <div class="mt-auto pt-1 flex items-center flex-wrap gap-x-2 sm:gap-x-3 gap-y-1">
