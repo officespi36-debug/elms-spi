@@ -14,6 +14,7 @@ use App\Models\TeacherSchedule;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -82,23 +83,85 @@ class CalendarController extends Controller
     }
 
     /**
+     * Cached schema capability map so remote MySQL/PostgreSQL never pays 20+ metadata round-trips per request.
+     *
+     * @return array<string, bool>
+     */
+    protected function schemaFlags(): array
+    {
+        static $flags = null;
+        if ($flags !== null) {
+            return $flags;
+        }
+
+        $flags = Cache::remember('student_calendar_schema_flags_v1', 3600, function () {
+            $tables = [
+                'enrollments',
+                'courses',
+                'teacher_schedules',
+                'modules',
+                'majors',
+                'deadlines',
+                'quizzes',
+                'questions',
+                'quiz_attempts',
+                'assignment_submissions',
+                'academic_years',
+                'semesters',
+            ];
+
+            $map = [];
+            foreach ($tables as $t) {
+                $map["t:$t"] = Schema::hasTable($t);
+            }
+
+            $cols = [
+                ['enrollments', 'status'],
+                ['teacher_schedules', 'major_id'],
+                ['teacher_schedules', 'type'],
+                ['teacher_schedules', 'status'],
+                ['teacher_schedules', 'start_at'],
+                ['deadlines', 'status'],
+                ['deadlines', 'due_at'],
+                ['quizzes', 'status'],
+                ['assignment_submissions', 'quiz_id'],
+                ['academic_years', 'is_active'],
+                ['academic_years', 'start_date'],
+                ['semesters', 'is_active'],
+                ['semesters', 'start_date'],
+            ];
+
+            foreach ($cols as [$t, $c]) {
+                $map["c:$t.$c"] = !empty($map["t:$t"]) && Schema::hasColumn($t, $c);
+            }
+
+            return $map;
+        });
+
+        return $flags;
+    }
+
+    protected function hasTableCached(string $table): bool
+    {
+        $flags = $this->schemaFlags();
+        return $flags["t:$table"] ?? false;
+    }
+
+    protected function hasColumnCached(string $table, string $column): bool
+    {
+        $flags = $this->schemaFlags();
+        return $flags["c:$table.$column"] ?? false;
+    }
+
+    /**
      * Build 100% real schedule, quiz, assignment deadline, and academic event data
-     * for the authenticated student, guarded against missing tables/columns and
-     * free-text date fields so it works reliably on both MySQL and PostgreSQL.
+     * for the authenticated student, cached per user for instant navigation.
      *
      * @param User|null $user
      * @return array<string, mixed>
      */
     protected function buildStudentCalendarData(?User $user): array
     {
-        $now = Carbon::now();
-        $enrolledCourses = [];
-        $enrolledCourseIds = collect();
-        $liveSchedules = [];
-        $upcomingQuizzes = [];
-        $assignmentsDue = [];
-        $calendarEvents = [];
-
         if (!$user) {
             return [
                 'enrolledCourses' => [],
@@ -110,11 +173,30 @@ class CalendarController extends Controller
             ];
         }
 
+        return Cache::remember("student_calendar_data_{$user->id}_v1", 90, function () use ($user) {
+            return $this->computeStudentCalendarData($user);
+        });
+    }
+
+    /**
+     * @param User $user
+     * @return array<string, mixed>
+     */
+    protected function computeStudentCalendarData(User $user): array
+    {
+        $now = Carbon::now();
+        $enrolledCourses = [];
+        $enrolledCourseIds = collect();
+        $liveSchedules = [];
+        $upcomingQuizzes = [];
+        $assignmentsDue = [];
+        $calendarEvents = [];
+
         // 1. Enrolled courses
         try {
-            if (Schema::hasTable('enrollments') && Schema::hasTable('courses')) {
+            if ($this->hasTableCached('enrollments') && $this->hasTableCached('courses')) {
                 $enrollQuery = Enrollment::where('student_id', $user->id);
-                if (Schema::hasColumn('enrollments', 'status')) {
+                if ($this->hasColumnCached('enrollments', 'status')) {
                     $enrollQuery->whereIn('status', ['active', 'completed']);
                 }
                 $enrollments = $enrollQuery->with('course')->get();
@@ -141,12 +223,12 @@ class CalendarController extends Controller
 
         // 2. TeacherSchedule (live_class, qa_session, office_hour, exam)
         try {
-            if (Schema::hasTable('teacher_schedules') && ($enrolledCourseIds->isNotEmpty() || !empty($user->major_id))) {
+            if ($this->hasTableCached('teacher_schedules') && ($enrolledCourseIds->isNotEmpty() || !empty($user->major_id))) {
                 $with = ['teacher', 'course'];
-                if (Schema::hasTable('modules')) {
+                if ($this->hasTableCached('modules')) {
                     $with[] = 'module';
                 }
-                if (Schema::hasTable('majors')) {
+                if ($this->hasTableCached('majors')) {
                     $with[] = 'major';
                 }
 
@@ -155,7 +237,7 @@ class CalendarController extends Controller
                         if ($enrolledCourseIds->isNotEmpty()) {
                             $q->whereIn('course_id', $enrolledCourseIds);
                         }
-                        if (!empty($user->major_id) && Schema::hasColumn('teacher_schedules', 'major_id')) {
+                        if (!empty($user->major_id) && $this->hasColumnCached('teacher_schedules', 'major_id')) {
                             if ($enrolledCourseIds->isNotEmpty()) {
                                 $q->orWhere('major_id', $user->major_id);
                             } else {
@@ -164,16 +246,16 @@ class CalendarController extends Controller
                         }
                     });
 
-                if (Schema::hasColumn('teacher_schedules', 'type')) {
+                if ($this->hasColumnCached('teacher_schedules', 'type')) {
                     $schedQuery->whereIn('type', ['live_class', 'qa_session', 'office_hour', 'exam']);
                 }
-                if (Schema::hasColumn('teacher_schedules', 'status')) {
+                if ($this->hasColumnCached('teacher_schedules', 'status')) {
                     $schedQuery->where(function ($q) {
                         $q->whereNull('status')
                           ->orWhereNotIn('status', ['cancelled', 'deleted']);
                     });
                 }
-                if (Schema::hasColumn('teacher_schedules', 'start_at')) {
+                if ($this->hasColumnCached('teacher_schedules', 'start_at')) {
                     $schedQuery->orderBy('start_at');
                 }
 
@@ -252,17 +334,17 @@ class CalendarController extends Controller
         $quizDeadlineMap = [];
         $assignmentDeadlineMap = [];
         try {
-            if ($enrolledCourseIds->isNotEmpty() && Schema::hasTable('deadlines')) {
+            if ($enrolledCourseIds->isNotEmpty() && $this->hasTableCached('deadlines')) {
                 $dlQuery = Deadline::with(['course', 'teacher'])
                     ->whereIn('course_id', $enrolledCourseIds);
 
-                if (Schema::hasColumn('deadlines', 'status')) {
+                if ($this->hasColumnCached('deadlines', 'status')) {
                     $dlQuery->where(function ($q) {
                         $q->whereNull('status')
                           ->orWhere('status', '!=', 'closed');
                     });
                 }
-                if (Schema::hasColumn('deadlines', 'due_at')) {
+                if ($this->hasColumnCached('deadlines', 'due_at')) {
                     $dlQuery->orderBy('due_at');
                 }
 
@@ -284,19 +366,19 @@ class CalendarController extends Controller
         $handledDeadlineIds = [];
         try {
             $publishedQuizzes = collect();
-            if ($enrolledCourseIds->isNotEmpty() && Schema::hasTable('quizzes')) {
+            if ($enrolledCourseIds->isNotEmpty() && $this->hasTableCached('quizzes')) {
                 $quizWith = ['course'];
-                if (Schema::hasTable('modules')) {
+                if ($this->hasTableCached('modules')) {
                     $quizWith[] = 'module';
                 }
 
                 $quizQuery = Quiz::whereIn('course_id', $enrolledCourseIds)
                     ->with($quizWith);
 
-                if (Schema::hasColumn('quizzes', 'status')) {
+                if ($this->hasColumnCached('quizzes', 'status')) {
                     $quizQuery->where('status', 'published');
                 }
-                if (Schema::hasTable('questions')) {
+                if ($this->hasTableCached('questions')) {
                     $quizQuery->withCount('questions');
                 }
 
@@ -304,14 +386,14 @@ class CalendarController extends Controller
             }
 
             $attemptsByQuiz = collect();
-            if (Schema::hasTable('quiz_attempts')) {
+            if ($this->hasTableCached('quiz_attempts')) {
                 $attemptsByQuiz = QuizAttempt::where('user_id', $user->id)
                     ->get()
                     ->groupBy('quiz_id');
             }
 
             $submissionsByQuiz = collect();
-            if (Schema::hasTable('assignment_submissions') && Schema::hasColumn('assignment_submissions', 'quiz_id')) {
+            if ($this->hasColumnCached('assignment_submissions', 'quiz_id')) {
                 $submissionsByQuiz = AssignmentSubmission::where('user_id', $user->id)
                     ->whereNotNull('quiz_id')
                     ->get()
@@ -550,12 +632,12 @@ class CalendarController extends Controller
         $events = [];
 
         try {
-            if (Schema::hasTable('academic_years')) {
+            if ($this->hasTableCached('academic_years')) {
                 $ayQuery = AcademicYear::query();
-                if (Schema::hasColumn('academic_years', 'is_active')) {
+                if ($this->hasColumnCached('academic_years', 'is_active')) {
                     $ayQuery->orderByDesc('is_active');
                 }
-                if (Schema::hasColumn('academic_years', 'start_date')) {
+                if ($this->hasColumnCached('academic_years', 'start_date')) {
                     $ayQuery->orderByDesc('start_date');
                 }
                 $academicYears = $ayQuery->get();
@@ -592,15 +674,15 @@ class CalendarController extends Controller
         }
 
         try {
-            if (Schema::hasTable('semesters')) {
+            if ($this->hasTableCached('semesters')) {
                 $semQuery = Semester::query();
-                if (Schema::hasTable('academic_years')) {
+                if ($this->hasTableCached('academic_years')) {
                     $semQuery->with('academicYear');
                 }
-                if (Schema::hasColumn('semesters', 'is_active')) {
+                if ($this->hasColumnCached('semesters', 'is_active')) {
                     $semQuery->orderByDesc('is_active');
                 }
-                if (Schema::hasColumn('semesters', 'start_date')) {
+                if ($this->hasColumnCached('semesters', 'start_date')) {
                     $semQuery->orderBy('start_date');
                 }
                 $semesters = $semQuery->get();

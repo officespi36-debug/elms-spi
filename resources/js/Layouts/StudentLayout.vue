@@ -1413,26 +1413,26 @@ const prefetchModuleChildren = (key: string) => {
 }
 
 const warmupPrimaryStudentRoutes = () => {
-  // Proactively warm all 5 My Learning routes + Dashboard once per TTL so clicking is instant (0ms)
+  // Proactively warm the topbar quick-access pills & core Student routes once per TTL so clicking is instant (0ms)
   const priorityRoutes = [
-    '/student/browse',
+    '/student/calendar',
     '/student/my-courses/enrolled',
-    continueLearningUrl.value,
     '/student/progress/learning-time',
+    '/student/browse',
+    continueLearningUrl.value,
     '/student/content',
     '/student/dashboard',
   ]
-  // Skip on data-saver / 2G connections, where 5 extra page loads cost more than they save.
+  // Skip on data-saver / 2G connections, where extra background loads cost more than they save.
   const conn = (navigator as any).connection
   if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '')) return
 
   const run = () => priorityRoutes.forEach((href, idx) => {
-    setTimeout(() => prefetchRoute(href), idx * 300)
+    setTimeout(() => prefetchRoute(href), idx * 140)
   })
-  // Wait until the current page has loaded and the browser is idle, so these
-  // background requests never compete with the page the student is opening.
+  // Start promptly once the current page is loaded and idle so topbar pills open instantaneously.
   const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number)
-  const start = () => (idle ? idle(run, { timeout: 5000 }) : setTimeout(run, 1500))
+  const start = () => (idle ? idle(run, { timeout: 1200 }) : setTimeout(run, 400))
   if (document.readyState === 'complete') start()
   else window.addEventListener('load', start, { once: true })
 }
@@ -2539,8 +2539,10 @@ const onIconError = (e: Event) => {
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link
             href="/student/calendar"
-            prefetch
-            cache-for="30s"
+            prefetch="hover"
+            cache-for="3m"
+            @pointerenter="prefetchRoute('/student/calendar')"
+            @click="pendingNavPath = '/student/calendar'"
             :class="[topbarPill, 'hidden md:flex lg:hidden xl:flex']"
             :title="currentLang === 'km' ? 'ប្រតិទិនខែនេះ' : 'This month\'s calendar'"
           >
@@ -2550,8 +2552,10 @@ const onIconError = (e: Event) => {
 
           <Link
             href="/student/my-courses/enrolled"
-            prefetch
-            cache-for="30s"
+            prefetch="hover"
+            cache-for="3m"
+            @pointerenter="prefetchRoute('/student/my-courses/enrolled')"
+            @click="pendingNavPath = '/student/my-courses/enrolled'"
             :class="[topbarPill, 'hidden min-[1400px]:flex']"
           >
             <BookOpen class="w-[17px] h-[17px] text-emerald-400" :stroke-width="2.1" />
@@ -2561,8 +2565,10 @@ const onIconError = (e: Event) => {
 
           <Link
             href="/student/progress/learning-time"
-            prefetch
-            cache-for="30s"
+            prefetch="hover"
+            cache-for="3m"
+            @pointerenter="prefetchRoute('/student/progress/learning-time')"
+            @click="pendingNavPath = '/student/progress/learning-time'"
             :class="[topbarPill, 'hidden 2xl:flex']"
           >
             <TrendingUp class="w-[17px] h-[17px] text-sky-400" :stroke-width="2.2" />
