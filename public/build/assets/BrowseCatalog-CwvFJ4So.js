@@ -1,0 +1,1 @@
+import{n as r}from"./rolldown-runtime-b3L32Ng1.js";import{D as t,F as s,X as a}from"./vendor-vue-7rWXA6Qz.js";import{t as o}from"./Index-DRTBQS8H.js";var l=s({__name:"BrowseCatalog",props:{courses:{},filters:{}},setup(e){return(_,f)=>(a(),t(o,{courses:e.courses,filters:e.filters},null,8,["courses","filters"]))}}),i=r({default:()=>u}),u=l;export{i as n,u as t};
