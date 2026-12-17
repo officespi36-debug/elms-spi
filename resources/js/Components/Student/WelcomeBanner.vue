@@ -144,7 +144,7 @@ defineExpose({ handleBrowseCourses })
           href="/student/calendar/academic-events"
           prefetch="hover"
           cache-for="3m"
-          class="min-w-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#111a2e] hover:bg-slate-50 dark:hover:bg-[#16213a] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+          class="min-w-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           :title="currentLang === 'km' ? 'មើលប្រតិទិនឆ្នាំសិក្សា និងឆមាស' : 'View academic calendar'"
         >
           <CalendarDays class="w-4 h-4 text-[#7045F5] dark:text-purple-300 shrink-0" />

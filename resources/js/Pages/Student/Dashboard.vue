@@ -1008,7 +1008,7 @@ const quickActionsList = computed(() => {
             class="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
             :class="justSynced
               ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-              : 'bg-white dark:bg-[#111a2e] border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#16213a] text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none'"
+              : 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none'"
             :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
             :aria-label="currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh'"
           >
@@ -1096,7 +1096,7 @@ const quickActionsList = computed(() => {
                 class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
-              <span class="absolute top-2.5 left-2.5 h-6 px-2 rounded-md text-[11px] font-bold bg-white/95 dark:bg-[#0b1120]/85 inline-flex items-center gap-1.5" :class="continueCourseData.progress === 100 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
+              <span class="absolute top-2.5 left-2.5 h-6 px-2 rounded-md text-[11px] font-bold bg-white/95 dark:bg-[#162033]/85 inline-flex items-center gap-1.5" :class="continueCourseData.progress === 100 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'">
                 <CheckCircle2 v-if="continueCourseData.progress === 100" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <BookOpen v-else class="w-3.5 h-3.5 text-[#7045F5] dark:text-purple-400" />
                 {{ continueCourseData.progress === 100 ? (currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed') : (currentLang === 'km' ? 'កំពុងសិក្សា' : 'In Progress') }}
@@ -1126,7 +1126,7 @@ const quickActionsList = computed(() => {
                 </p>
               </div>
 
-              <Link :href="continueCourseData.href" class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 hover:border-[#7045F5]/40 transition-colors">
+              <Link :href="continueCourseData.href" class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 hover:border-[#7045F5]/40 transition-colors">
                 <span class="w-9 h-9 rounded-lg bg-[#7045F5] text-white flex items-center justify-center shrink-0">
                   <Play class="w-4 h-4 fill-current ml-0.5" />
                 </span>
@@ -1249,7 +1249,7 @@ const quickActionsList = computed(() => {
                     v-for="(pt, idx) in studyChart.points"
                     :key="'p' + idx"
                     class="absolute w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full border-2 border-[#7045F5] pointer-events-none transition-transform"
-                    :class="hoveredDayIdx === idx ? 'bg-[#7045F5] dark:bg-[#8b6cf7] scale-125' : 'bg-white dark:bg-[#111a2e]'"
+                    :class="hoveredDayIdx === idx ? 'bg-[#7045F5] dark:bg-[#8b6cf7] scale-125' : 'bg-white dark:bg-[#1e293b]'"
                     :style="{ left: pt.x + '%', top: pt.y + '%' }"
                   ></span>
                   <div

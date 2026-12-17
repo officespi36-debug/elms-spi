@@ -370,7 +370,7 @@ const topbarPill = 'h-10 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1
 // Icon buttons inside the grouped tool capsule (no own background until hovered).
 const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Dropdown panels under the top bar: white in Light Mode, navy card in Dark Mode.
-const topbarPanel = 'rounded-2xl bg-white dark:bg-[#111a2e] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.75)] overflow-hidden z-50'
+const topbarPanel = 'rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(2,6,23,0.65)] overflow-hidden z-50'
 
 // "December 2026" / "ខែធ្នូ ២០២៦" for the calendar pill.
 const topbarMonthLabel = computed(() => {
@@ -1748,11 +1748,11 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div class="min-h-screen bg-[#f3f5f9] dark:bg-[#0b1120] text-[#1f1f1f] dark:text-[#e6ecf8] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div class="min-h-screen bg-[#f3f5f9] dark:bg-[#162033] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: refined navy in both themes with cohesive violet active state and clean spacing. -->
     <aside
       style="view-transition-name: student-sidebar;"
-      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[#0f1b3d] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
+      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[#132247] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
     >
       <!-- Logo -->
       <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-4', 'relative flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
@@ -1831,7 +1831,7 @@ const onIconError = (e: Event) => {
                     />
                     <span
                       v-if="isSidebarCollapsed && item.key === 'notifications' && unreadNotificationsCount > 0"
-                      class="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#0f1b3d]"
+                      class="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#132247]"
                       aria-hidden="true"
                     ></span>
                   </span>
@@ -2074,7 +2074,7 @@ const onIconError = (e: Event) => {
     <aside
       :class="[
         sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[#0f1b3d] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+        'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[#132247] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
       ]"
     >
       <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
@@ -2226,7 +2226,7 @@ const onIconError = (e: Event) => {
          shortcuts, language, notifications and profile on the right. -->
     <header
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[#0f1b3d] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[#132247] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
 
@@ -2331,7 +2331,7 @@ const onIconError = (e: Event) => {
                     type="button"
                     @click="checkConnection"
                     :disabled="connection.checking"
-                    class="mt-3 w-full h-9 rounded-xl bg-[#0f1b3d] hover:bg-[#16244f] dark:bg-white/10 dark:hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                    class="mt-3 w-full h-9 rounded-xl bg-[#132247] hover:bg-[#16244f] dark:bg-white/10 dark:hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait"
                   >
                     <RefreshCw :class="['w-3.5 h-3.5', connection.checking ? 'animate-spin' : '']" />
                     {{ currentLang === 'km' ? 'ពិនិត្យម្តងទៀត' : 'Check again' }}
@@ -2581,7 +2581,7 @@ const onIconError = (e: Event) => {
               <Bell class="w-[18px] h-[18px] text-rose-300" :stroke-width="2.1" />
               <span
                 v-if="unreadNotificationsCount > 0"
-                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[#0f1b3d] pointer-events-none select-none"
+                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[#132247] pointer-events-none select-none"
               >{{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}</span>
             </button>
 

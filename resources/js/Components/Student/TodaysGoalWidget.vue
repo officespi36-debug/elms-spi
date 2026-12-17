@@ -303,7 +303,7 @@ const handleOpenTask = (task: GoalItem) => {
 
 <template>
   <div
-    class="bg-white dark:bg-[#111a2e] border border-slate-200/90 dark:border-white/[0.07] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.7)] transition-all"
+    class="bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.11] rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_-14px_rgba(2,6,23,0.45)] transition-all"
     :class="currentLang === 'km' ? 'font-[\'Kantumruy_Pro\',sans-serif]' : 'font-[\'Inter\',sans-serif]'"
   >
     <!-- Loading Skeleton State -->
@@ -371,7 +371,7 @@ const handleOpenTask = (task: GoalItem) => {
       <!-- Inline Compact Add Goal Input -->
       <div
         v-if="isAddingGoal"
-        class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-indigo-100 dark:border-indigo-400/25 space-y-2"
+        class="mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.05] border border-indigo-100 dark:border-indigo-400/25 space-y-2"
       >
         <input
           ref="goalInputRef"
@@ -379,7 +379,7 @@ const handleOpenTask = (task: GoalItem) => {
           type="text"
           maxlength="120"
           :placeholder="currentLang === 'km' ? 'បញ្ចូលគោលដៅសិក្សាថ្ងៃនេះ...' : 'Add a study target for today...'"
-          class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#0b1120] border border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#162033] border border-slate-200 dark:border-white/[0.12] text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
           @keydown.enter.prevent="saveNewGoal"
           @keydown.esc.prevent="cancelAddGoal"
         />
@@ -422,7 +422,7 @@ const handleOpenTask = (task: GoalItem) => {
             </svg>
             <span>{{ currentLang === 'km' ? 'សម្រេចគោលដៅទាំងអស់ហើយ!' : 'All goals completed!' }}</span>
           </span>
-          <span v-else class="text-slate-400 dark:text-slate-500">
+          <span v-else class="text-slate-400 dark:text-slate-300/80">
             {{ currentLang === 'km' ? 'វឌ្ឍនភាពថ្ងៃនេះ' : 'Daily progress' }}
           </span>
           <span class="text-slate-600 dark:text-slate-300 font-bold tabular-nums">

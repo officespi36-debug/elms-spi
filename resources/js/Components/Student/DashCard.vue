@@ -27,7 +27,7 @@ withDefaults(
 </script>
 
 <template>
-  <section class="flex flex-col min-w-0 bg-white dark:bg-[#111a2e] border border-slate-200/90 dark:border-white/[0.07] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.7)]">
+  <section class="flex flex-col min-w-0 bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.11] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_14px_-6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_24px_-14px_rgba(2,6,23,0.45)]">
     <header class="flex items-start justify-between gap-3 px-4 sm:px-5 pt-4">
       <div class="flex items-center gap-3 min-w-0">
         <span v-if="icon" :class="['w-9 h-9 rounded-lg flex items-center justify-center shrink-0', tone]">
@@ -35,7 +35,7 @@ withDefaults(
         </span>
         <div class="min-w-0">
           <h3 class="text-[15px] font-bold text-slate-900 dark:text-white leading-snug truncate">{{ title }}</h3>
-          <p v-if="subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ subtitle }}</p>
+          <p v-if="subtitle" class="text-xs text-slate-500 dark:text-slate-300/80 truncate">{{ subtitle }}</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
