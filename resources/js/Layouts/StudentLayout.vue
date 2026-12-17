@@ -13,7 +13,7 @@ import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
-  Menu, Sun, Moon, Wifi, WifiOff, ClipboardList, RefreshCw, Search, CalendarDays, BookOpen,
+  Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
   TrendingUp, LayoutGrid, ChevronDown, Bot, PlayCircle, Compass, ClipboardCheck, Award,
   MessageSquare, FileText, Sparkles, UserRound, Bell,
 } from 'lucide-vue-next'
@@ -2256,7 +2256,9 @@ const onIconError = (e: Event) => {
             :title="topbarMenuLabel"
             :aria-label="topbarMenuLabel"
           >
-            <Menu class="w-4 h-4 text-white" />
+            <Menu class="w-[18px] h-[18px] text-white lg:hidden" :stroke-width="2.1" />
+            <PanelLeftOpen v-if="isSidebarCollapsed" class="hidden lg:block w-[18px] h-[18px] text-white" :stroke-width="2.1" />
+            <PanelLeftClose v-else class="hidden lg:block w-[18px] h-[18px] text-white" :stroke-width="2.1" />
           </button>
 
           <!-- Theme -->
@@ -2267,8 +2269,8 @@ const onIconError = (e: Event) => {
             :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             aria-label="Toggle theme"
           >
-            <Moon v-if="isDark" class="w-4 h-4 text-indigo-300" />
-            <Sun v-else class="w-4 h-4 text-amber-400" />
+            <Sun v-if="isDark" class="w-[18px] h-[18px] text-amber-400" :stroke-width="2.1" />
+            <Moon v-else class="w-[18px] h-[18px] text-indigo-300" :stroke-width="2.1" />
           </button>
 
           <!-- Connection status: panel with online state and server response time -->
@@ -2283,9 +2285,10 @@ const onIconError = (e: Event) => {
               :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
               :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
             >
-              <Wifi v-if="isOnline" class="w-4 h-4 text-sky-400" />
-              <WifiOff v-else class="w-4 h-4 text-rose-400" />
-              <span v-if="!isOnline" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0f1b3d]"></span>
+              <Wifi v-if="isOnline" class="w-[18px] h-[18px] text-emerald-400" :stroke-width="2.2" />
+              <WifiOff v-else class="w-[18px] h-[18px] text-rose-400" :stroke-width="2.2" />
+              <span v-if="isOnline" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0f1b3d]"></span>
+              <span v-else class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0f1b3d]"></span>
             </button>
             <transition
               enter-active-class="transition duration-150 ease-out"
@@ -2362,7 +2365,7 @@ const onIconError = (e: Event) => {
               :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
               :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
             >
-              <ClipboardList class="w-4 h-4 text-violet-300" />
+              <Bot class="w-[18px] h-[18px] text-violet-300" :stroke-width="2.1" />
             </button>
             <transition
               enter-active-class="transition duration-150 ease-out"
@@ -2395,7 +2398,7 @@ const onIconError = (e: Event) => {
             :class="[topbarBtn, 'hidden sm:flex']"
             :title="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
           >
-            <RefreshCw :class="['w-4 h-4 text-orange-400', isRefreshingPage ? 'animate-spin' : '']" />
+            <RefreshCw :class="['w-[17px] h-[17px] text-amber-300', isRefreshingPage ? 'animate-spin' : '']" :stroke-width="2.2" />
           </button>
 
           <!-- Notifications Bell & Drawer Trigger -->
@@ -2406,7 +2409,7 @@ const onIconError = (e: Event) => {
               :class="[topbarBtn, 'flex']"
               :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
             >
-              <Bell class="w-4 h-4 text-rose-400" />
+              <Bell class="w-[18px] h-[18px] text-rose-400" :stroke-width="2.1" />
               <!-- Notification Count Badge with Number -->
               <span
                 v-if="unreadNotificationsCount > 0"
@@ -2541,7 +2544,7 @@ const onIconError = (e: Event) => {
             :class="[topbarBtn, 'flex']"
             :title="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
-            <Search class="w-4 h-4 text-white" />
+            <Search class="w-[17px] h-[17px] text-sky-200" :stroke-width="2.2" />
           </button>
         </div>
 
@@ -2554,7 +2557,7 @@ const onIconError = (e: Event) => {
             :class="[topbarPill, 'hidden md:flex lg:hidden xl:flex']"
             :title="currentLang === 'km' ? 'ប្រតិទិនខែនេះ' : 'This month\'s calendar'"
           >
-            <CalendarDays class="w-4 h-4 text-amber-400" />
+            <CalendarDays class="w-[17px] h-[17px] text-amber-400" :stroke-width="2.1" />
             <span>{{ topbarMonthLabel }}</span>
           </Link>
 
@@ -2564,7 +2567,7 @@ const onIconError = (e: Event) => {
             cache-for="30s"
             :class="[topbarPill, 'hidden min-[1400px]:flex']"
           >
-            <BookOpen class="w-4 h-4 text-rose-400" />
+            <BookOpen class="w-[17px] h-[17px] text-emerald-400" :stroke-width="2.1" />
             <span>{{ currentLang === 'km' ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' }}</span>
             <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-white/15 text-[10px] font-bold flex items-center justify-center">{{ enrolledCoursesCount }}</span>
           </Link>
@@ -2575,7 +2578,7 @@ const onIconError = (e: Event) => {
             cache-for="30s"
             :class="[topbarPill, 'hidden 2xl:flex']"
           >
-            <TrendingUp class="w-4 h-4 text-sky-400" />
+            <TrendingUp class="w-[17px] h-[17px] text-sky-400" :stroke-width="2.2" />
             <span>{{ currentLang === 'km' ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
           </Link>
 
@@ -2587,7 +2590,7 @@ const onIconError = (e: Event) => {
               :class="[topbarPill, 'flex']"
               :aria-expanded="isSmartMenuOpen"
             >
-              <LayoutGrid class="w-4 h-4 text-teal-300" />
+              <LayoutGrid class="w-[17px] h-[17px] text-teal-300" :stroke-width="2.1" />
               <span>{{ currentLang === 'km' ? 'ម៉ឺនុយរហ័ស' : 'Smart Menu' }}</span>
               <ChevronDown :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isSmartMenuOpen ? 'rotate-180' : '']" />
             </button>
