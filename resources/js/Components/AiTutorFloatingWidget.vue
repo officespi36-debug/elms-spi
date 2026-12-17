@@ -2,6 +2,10 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { i18n } from '@/Services/i18n'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
+import { Bot } from 'lucide-vue-next'
+
+// `neutral`: the quiet button of the student area (surface, border, accent icon).
+defineProps<{ neutral?: boolean }>()
 
 const currentLang = computed(() => i18n.locale.value)
 
@@ -177,7 +181,17 @@ const sendMessage = async () => {
     </Transition>
 
     <!-- FLOATING TOGGLE BUTTON (compact 48px circular FAB tucked cleanly in corner) -->
-    <div v-if="!isOpen" class="fixed bottom-4 right-4 z-50">
+    <button
+      v-if="!isOpen && neutral"
+      type="button"
+      class="ds fixed bottom-4 right-4 z-40 flex size-fab items-center justify-center rounded-full border border-line bg-surface text-accent transition-colors duration-hover ease-ui hover:bg-accent-soft active:bg-fill-strong"
+      :title="currentLang === 'km' ? 'បើក SPI AI Tutor 24/7' : 'Open 24/7 AI Tutor'"
+      aria-label="SPI AI Tutor 24/7"
+      @click="toggleWidget"
+    >
+      <Bot aria-hidden="true" />
+    </button>
+    <div v-else-if="!isOpen" class="fixed bottom-4 right-4 z-50">
       <button
         @click="toggleWidget"
         type="button"

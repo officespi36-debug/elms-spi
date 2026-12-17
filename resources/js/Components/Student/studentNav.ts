@@ -1,4 +1,7 @@
-import type { DashIconName } from '@/Components/Student/dashIcons'
+import type { Component } from 'vue'
+import {
+  Bell, BookOpen, CalendarDays, ClipboardCheck, LayoutDashboard, LayoutGrid, MessagesSquare, Settings, Sparkles, UserRound,
+} from 'lucide-vue-next'
 
 export interface NavSubItem {
   name: string
@@ -21,15 +24,15 @@ export interface NavSection {
   items: NavItem[]
 }
 
-// A module wears the icon and colour its topic already has on the Dashboard.
-export const NAV_ICON: Record<string, DashIconName> = {
-  dashboard: 'home',
-  myLearning: 'enrolled',
-  assessment: 'quiz',
-  aiLearning: 'tutor',
-  calendar: 'upcoming',
-  notifications: 'bell',
-  communication: 'mail',
-  profile: 'id_card',
-  settings: 'gear',
+const NAV_ICONS: Record<string, Component> = {
+  dashboard: LayoutDashboard,
+  myLearning: BookOpen,
+  assessment: ClipboardCheck,
+  aiLearning: Sparkles,
+  calendar: CalendarDays,
+  notifications: Bell,
+  communication: MessagesSquare,
+  profile: UserRound,
+  settings: Settings,
 }
+export const navIcon = (item: NavItem): Component => NAV_ICONS[item.key] ?? LayoutGrid
