@@ -17,7 +17,7 @@ import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
   TrendingUp, LayoutGrid, ChevronDown, ChevronRight, Bot, PlayCircle, Compass, ClipboardCheck, Award,
-  MessageSquare, FileText, Sparkles, UserRound, Bell, LogOut, X,
+  MessageSquare, FileText, Sparkles, UserRound, Bell, X,
 } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
@@ -1267,8 +1267,10 @@ const NAV_SECTION_OF: Record<string, string> = {
   notifications: 'updates',
   communication: 'updates',
   profile: 'account',
-  settings: 'account',
 }
+// Stays at the foot of the sidebar, outside the scrolling list. Signing out is in the top bar account menu.
+const PINNED_NAV_KEY = 'settings'
+const pinnedNavItems = computed<NavItem[]>(() => sidebarNavItems.value.filter(item => item.key === PINNED_NAV_KEY))
 const NAV_SECTION_LABELS: Record<string, { km: string; en: string }> = {
   overview: { km: 'ទូទៅ', en: 'Overview' },
   learning: { km: 'ការសិក្សា', en: 'Learning' },
@@ -1280,6 +1282,7 @@ const sidebarSections = computed<NavSection[]>(() => {
   const km = currentLang.value === 'km'
   const sections: NavSection[] = []
   for (const item of sidebarNavItems.value) {
+    if (item.key === PINNED_NAV_KEY) continue
     const key = NAV_SECTION_OF[item.key] || 'more'
     const last = sections[sections.length - 1]
     if (last && last.key === key) last.items.push(item)
@@ -1743,6 +1746,7 @@ const onIconError = (e: Event) => {
       <SidebarNav
         id="desktop"
         :sections="sidebarSections"
+        :pinned="pinnedNavItems"
         :lang="currentLang"
         :expanded="expandedModules"
         :collapsed="isSidebarCollapsed"
@@ -1753,75 +1757,6 @@ const onIconError = (e: Event) => {
         @peek="prefetchRoute"
         @peek-module="prefetchModuleChildren"
       />
-
-      <!-- Who is signed in -->
-      <div :class="[isSidebarCollapsed ? 'px-0 py-3 flex flex-col items-center gap-1.5' : 'px-3 py-3', 'mt-auto shrink-0 bg-[#0f1c3c] border-t border-white/[0.06]']">
-        <template v-if="!isSidebarCollapsed">
-          <div class="flex items-center gap-1">
-            <Link href="/student/profile" class="sidebar-nav-item flex items-center gap-3 min-w-0 flex-1 px-2 py-1.5 rounded-[11px] hover:bg-white/[0.055] nav-motion transition-colors" :title="currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួន' : 'My profile'">
-              <img
-                v-if="userAvatarUrl && !headerAvatarError"
-                :src="userAvatarUrl"
-                @error="headerAvatarError = true"
-                class="w-10 h-10 rounded-full object-cover shrink-0"
-                alt=""
-              />
-              <span
-                v-else
-                class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-white text-sm shrink-0 select-none"
-                :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
-              >{{ headerUserInitial }}</span>
-              <span class="min-w-0">
-                <span class="block text-[14px] font-semibold text-white leading-snug truncate">{{ studentDisplayName }}</span>
-                <span class="block text-[12px] text-[#9fb0d8] leading-snug truncate font-inter tabular-nums">{{ studentId }}</span>
-              </span>
-            </Link>
-            <button
-              @click="logout"
-              type="button"
-              :title="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-              :aria-label="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-              class="sidebar-nav-item w-10 h-10 rounded-[11px] flex items-center justify-center shrink-0 text-[#9fb0d8] hover:text-rose-300 hover:bg-rose-500/15 nav-motion transition-colors cursor-pointer"
-            >
-              <LogOut class="w-[18px] h-[18px]" />
-            </button>
-          </div>
-        </template>
-        <template v-else>
-          <div class="relative group/flyout">
-            <Link href="/student/profile" class="sidebar-nav-item block rounded-full" :aria-label="currentLang === 'km' ? 'ព័ត៌មានផ្ទាល់ខ្លួន' : 'My profile'">
-              <img
-                v-if="userAvatarUrl && !headerAvatarError"
-                :src="userAvatarUrl"
-                @error="headerAvatarError = true"
-                class="w-10 h-10 rounded-full object-cover"
-                alt=""
-              />
-              <span
-                v-else
-                class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-white text-sm select-none"
-                :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
-              >{{ headerUserInitial }}</span>
-            </Link>
-            <div class="absolute left-full top-1/2 -translate-y-1/2 ml-4 px-3 py-1.5 rounded-[10px] bg-[#1b2c57] border border-white/10 text-white text-xs font-semibold whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50">
-              {{ studentDisplayName }}
-            </div>
-          </div>
-          <div class="relative group/flyout">
-            <button
-              @click="logout"
-              type="button"
-              :aria-label="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-              class="sidebar-nav-item w-11 h-11 rounded-[11px] flex items-center justify-center text-[#9fb0d8] hover:text-rose-300 hover:bg-rose-500/15 nav-motion transition-colors cursor-pointer"
-            >
-              <LogOut class="w-[18px] h-[18px]" />
-            </button>
-            <div class="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-[10px] bg-[#1b2c57] border border-white/10 text-white text-xs font-semibold whitespace-nowrap shadow-xl opacity-0 -translate-x-1 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:translate-x-0 nav-motion transition-[opacity,transform] duration-150 z-50">
-              {{ currentLang === 'km' ? 'ចាកចេញ' : 'Log out' }}
-            </div>
-          </div>
-        </template>
-      </div>
     </aside>
 
     <!-- Mobile drawer -->
@@ -1866,63 +1801,35 @@ const onIconError = (e: Event) => {
       <SidebarNav
         id="drawer"
         :sections="sidebarSections"
+        :pinned="pinnedNavItems"
         :lang="currentLang"
         :expanded="expandedModules"
         :is-direct-active="isDirectActive"
         :is-sub-active="isSubActive"
         @go="pendingNavPath = $event; sidebarOpen = false"
         @toggle="toggleModule"
-      />
-
-      <div class="p-3 bg-[#0f1c3c] border-t border-white/[0.06] shrink-0 space-y-2.5">
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            @click="sidebarOpen = false; openAiSupport()"
-            class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
-          >
-            <Bot class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
-            <span class="truncate">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
-          </button>
-          <button
-            type="button"
-            @click="sidebarOpen = false; openTutorial()"
-            class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
-          >
-            <PlayCircle class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
-            <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំ' : 'Tutorial' }}</span>
-          </button>
-        </div>
-        <div class="flex items-center gap-1">
-          <Link href="/student/profile" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 flex-1 px-1.5 py-1.5 rounded-[11px]">
-            <img
-              v-if="userAvatarUrl && !headerAvatarError"
-              :src="userAvatarUrl"
-              @error="headerAvatarError = true"
-              class="w-10 h-10 rounded-full object-cover shrink-0"
-              alt=""
-            />
-            <span
-              v-else
-              class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-white text-sm shrink-0 select-none"
-              :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
-            >{{ headerUserInitial }}</span>
-            <span class="min-w-0">
-              <span class="block text-[14px] font-semibold text-white leading-snug truncate">{{ studentDisplayName }}</span>
-              <span class="block text-[12px] text-[#9fb0d8] leading-snug truncate font-inter tabular-nums">{{ studentId }}</span>
-            </span>
-          </Link>
-          <button
-            @click="sidebarOpen = false; logout()"
-            type="button"
-            :aria-label="currentLang === 'km' ? 'ចាកចេញ' : 'Log out'"
-            class="inline-flex items-center gap-1.5 h-10 px-2.5 rounded-[11px] shrink-0 text-[13px] font-medium text-rose-300 hover:bg-rose-500/15 nav-motion transition-colors cursor-pointer"
-          >
-            <LogOut class="w-4 h-4" />
-            <span>{{ currentLang === 'km' ? 'ចាកចេញ' : 'Log out' }}</span>
-          </button>
-        </div>
-      </div>
+      >
+        <template #foot>
+          <div class="mb-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              @click="sidebarOpen = false; openAiSupport()"
+              class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
+            >
+              <Bot class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
+              <span class="truncate">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
+            </button>
+            <button
+              type="button"
+              @click="sidebarOpen = false; openTutorial()"
+              class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
+            >
+              <PlayCircle class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
+              <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំ' : 'Tutorial' }}</span>
+            </button>
+          </div>
+        </template>
+      </SidebarNav>
     </aside>
 
     <!-- TOP BAR: navy in both themes. Menu + tool capsule on the left, search in the middle,
