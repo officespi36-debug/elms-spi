@@ -1047,9 +1047,13 @@ const quickActionsList = computed(() => {
 
             <div class="relative flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-white/95 shadow-[0_2px_8px_rgba(15,23,42,0.18)] ring-1 ring-white/60 flex items-center justify-center shrink-0 p-1.5 transition-transform duration-200 group-hover:scale-105">
-                  <img :src="KPI_STYLES[card.key].iconSrc" alt="" decoding="async" class="w-full h-full object-contain" aria-hidden="true" />
-                </span>
+                <img
+                  :src="KPI_STYLES[card.key].iconSrc"
+                  alt=""
+                  decoding="async"
+                  class="w-8 h-8 object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(15,23,42,0.28)] transition-transform duration-200 group-hover:scale-105"
+                  aria-hidden="true"
+                />
                 <p class="text-[12.5px] font-semibold text-white leading-snug truncate">{{ card.label }}</p>
               </div>
               <span
@@ -1481,9 +1485,14 @@ const quickActionsList = computed(() => {
               cache-for="30s"
               class="group flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.15] hover:shadow-[0_4px_12px_-6px_rgba(15,23,42,0.12)] transition-all duration-150"
             >
-              <span class="w-8 h-8 rounded-lg bg-white dark:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0 p-1.5 transition-transform duration-150 group-hover:scale-105">
-                <img :src="qa.iconSrc" alt="" loading="lazy" decoding="async" class="w-full h-full object-contain" aria-hidden="true" />
-              </span>
+              <img
+                :src="qa.iconSrc"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="w-6 h-6 object-contain shrink-0 transition-transform duration-150 group-hover:scale-105"
+                aria-hidden="true"
+              />
               <span class="flex-1 min-w-0 text-[13px] font-semibold text-slate-700 dark:text-slate-200 truncate">{{ qa.label }}</span>
               <ChevronRight class="w-4 h-4 text-slate-300 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all shrink-0" />
             </Link>

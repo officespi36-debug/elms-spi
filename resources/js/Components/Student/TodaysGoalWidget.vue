@@ -333,9 +333,7 @@ const handleOpenTask = (task: GoalItem) => {
       <!-- Header Row -->
       <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-white/[0.07]">
         <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-slate-50 dark:bg-white/[0.08] border border-slate-200/75 dark:border-white/[0.1] shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-1.5" aria-hidden="true">
-            <img :src="'/images/dashboard/tasks-flaticon.svg'" alt="" loading="lazy" decoding="async" class="w-full h-full object-contain" />
-          </span>
+          <img :src="'/images/dashboard/tasks-flaticon.svg'" alt="" loading="lazy" decoding="async" class="w-7 h-7 object-contain shrink-0" aria-hidden="true" />
           <div class="min-w-0">
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
               {{ currentLang === 'km' ? 'គោលដៅថ្ងៃនេះ' : "Today's goals" }}
