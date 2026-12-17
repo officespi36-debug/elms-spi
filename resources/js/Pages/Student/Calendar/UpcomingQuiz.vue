@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { useI18n } from 'vue-i18n'
+import { i18n } from '@/Services/i18n'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import {
   FileCheck2,
@@ -53,8 +53,7 @@ const props = withDefaults(defineProps<{
   upcomingQuizzes: () => [],
 })
 
-const { locale } = useI18n()
-const isKm = computed(() => locale.value === 'km')
+const isKm = computed(() => i18n.locale.value === 'km')
 
 const selectedCourseId = ref('all')
 const selectedStatus = ref<'all' | 'pending' | 'passed'>('all')

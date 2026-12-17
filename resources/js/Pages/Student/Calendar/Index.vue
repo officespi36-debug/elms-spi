@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { useI18n } from 'vue-i18n'
+import { i18n } from '@/Services/i18n'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import {
   CalendarDays,
@@ -154,8 +154,7 @@ const props = withDefaults(defineProps<{
   calendarEvents: () => [],
 })
 
-const { locale } = useI18n()
-const isKm = computed(() => locale.value === 'km')
+const isKm = computed(() => i18n.locale.value === 'km')
 
 const normalizeTab = (t?: string) => {
   if (!t) return 'live-class'
