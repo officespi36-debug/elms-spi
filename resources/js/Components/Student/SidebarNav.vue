@@ -203,6 +203,7 @@ onBeforeUnmount(() => {
                       @pointerenter="emit('peek', sub.href)"
                       @click="emit('go', sub.href)"
                     >
+                      <DashIcon :name="sub.icon" surface="nav" class="nav-icon" />
                       <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
                     </Link>
                   </li>
@@ -228,6 +229,7 @@ onBeforeUnmount(() => {
                   @pointerenter="emit('peek', sub.href)"
                   @click="emit('go', sub.href)"
                 >
+                  <DashIcon :name="sub.icon" surface="nav" class="nav-icon" />
                   <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
                 </Link>
               </li>
@@ -386,14 +388,17 @@ onBeforeUnmount(() => {
 }
 .nav-branch {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   margin: 3px 0 6px 21.5px;
   padding-left: 11px;
   border-left: 1px solid rgb(255 255 255 / 0.14);
 }
 .nav-sub {
+  --nav-icon: #93a4d0;
   height: 36px;
-  padding: 0 12px;
+  gap: 10px;
+  padding: 0 10px;
   color: #b6c3e2;
   font-size: 13.5px;
   font-weight: 400;
@@ -407,6 +412,10 @@ onBeforeUnmount(() => {
 .is-drawer .nav-sub {
   height: 42px;
   font-size: 14px;
+}
+.nav-sub .nav-icon {
+  width: 18px;
+  height: 18px;
 }
 
 /* Narrow menu */

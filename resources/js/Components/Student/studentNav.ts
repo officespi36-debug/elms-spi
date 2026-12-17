@@ -4,6 +4,7 @@ export interface NavSubItem {
   name: string
   khName: string
   href: string
+  icon: DashIconName
 }
 
 export interface NavItem {
