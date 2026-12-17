@@ -1287,6 +1287,35 @@ const sidebarNavItems = computed<NavItem[]>(() => {
 
 const pendingNavPath = ref<string | null>(null)
 const isNavLoading = ref(false)
+// Visits the student is waiting for (not prefetches, not async background reloads).
+let activeUserVisits = 0
+// Set once the student starts a navigation; stops the background warm-up so it never competes.
+let userNavStarted = false
+const isBackgroundVisit = (visit: any): boolean =>
+  !!visit && (visit.prefetch === true || visit.async === true || visit.showProgress === false)
+let navBarDelayTimer: ReturnType<typeof setTimeout> | null = null
+let navSafetyTimer: ReturnType<typeof setTimeout> | null = null
+const clearNavTimers = () => {
+  if (navBarDelayTimer) clearTimeout(navBarDelayTimer)
+  if (navSafetyTimer) clearTimeout(navSafetyTimer)
+  navBarDelayTimer = null
+  navSafetyTimer = null
+}
+// The bar appears after 100 ms (no flash on instant, prefetched pages) and never stays more than 20 s.
+const beginUserVisit = () => {
+  userNavStarted = true
+  clearNavTimers()
+  navBarDelayTimer = setTimeout(() => { isNavLoading.value = true }, 100)
+  navSafetyTimer = setTimeout(() => endUserVisit(), 20000)
+}
+const endUserVisit = () => {
+  clearNavTimers()
+  activeUserVisits = 0
+  pendingNavPath.value = null
+  isNavLoading.value = false
+}
+let removeNavBeforeListener: (() => void) | null = null
+let removeNavNavigateListener: (() => void) | null = null
 let removeNavStartListener: (() => void) | null = null
 let removeNavFinishListener: (() => void) | null = null
 
@@ -1458,12 +1487,50 @@ const prefetchRoute = (href: string) => {
   } catch (e) {}
 }
 
+// Prefetch and resolve when the response is in (or after 8 s at most), for the sequential warm-up.
+const prefetchRouteAndWait = (href?: string | null): Promise<void> => new Promise((resolve) => {
+  if (!href || href === '/student/my-courses/current') return resolve()
+  const currentPath = page.url.split(/[?#]/)[0]
+  if (href === currentPath) return resolve()
+  const registry = getPrefetchRegistry()
+  const lastFetched = registry.get(href)
+  if (lastFetched && Date.now() - lastFetched < PREFETCH_TTL_MS) return resolve()
+  registry.set(href, Date.now())
+  let done = false
+  const finish = () => { if (!done) { done = true; clearTimeout(timer); resolve() } }
+  const timer = setTimeout(finish, 8000)
+  try {
+    router.prefetch(href, { onFinish: finish, onPrefetched: finish } as any, { cacheFor: '3m' })
+  } catch (e) {
+    finish()
+  }
+})
+
+// One background prefetch at a time for the whole layout (warm-up and sidebar sections), so the
+// server (only a few PHP workers) always has room for the page the student clicks. The queue stops
+// as soon as the student navigates or the tab is hidden.
+const prefetchQueue: string[] = []
+let prefetchQueueRunning = false
+const queuePrefetch = (hrefs: Array<string | null | undefined>, front = false) => {
+  const list = hrefs.filter((h): h is string => !!h && !prefetchQueue.includes(h))
+  if (front) prefetchQueue.unshift(...list)
+  else prefetchQueue.push(...list)
+  if (prefetchQueueRunning) return
+  prefetchQueueRunning = true
+  ;(async () => {
+    while (prefetchQueue.length && !userNavStarted && !document.hidden) {
+      await prefetchRouteAndWait(prefetchQueue.shift())
+    }
+    prefetchQueue.length = 0
+    prefetchQueueRunning = false
+  })()
+}
+
 const prefetchModuleChildren = (key: string) => {
   const mod = sidebarNavItems.value.find(m => m.key === key)
   if (!mod?.children?.length) return
-  mod.children.forEach((sub, idx) => {
-    setTimeout(() => prefetchRoute(sub.href), 60 + idx * 120)
-  })
+  // The student opened this section, so its pages go to the front of the queue.
+  queuePrefetch(mod.children.map(sub => sub.href), true)
 }
 
 const warmupPrimaryStudentRoutes = () => {
@@ -1472,18 +1539,17 @@ const warmupPrimaryStudentRoutes = () => {
     '/student/calendar',
     '/student/my-courses/enrolled',
     '/student/progress/learning-time',
-    '/student/browse',
-    continueLearningUrl.value,
-    '/student/content',
     '/student/dashboard',
+    continueLearningUrl.value,
+    '/student/browse',
+    '/student/content',
   ]
   // Skip on data-saver / 2G connections, where extra background loads cost more than they save.
   const conn = (navigator as any).connection
   if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '')) return
 
-  const run = () => priorityRoutes.forEach((href, idx) => {
-    setTimeout(() => prefetchRoute(href), idx * 140)
-  })
+  // Goes through the shared one-at-a-time queue (see queuePrefetch).
+  const run = () => queuePrefetch(priorityRoutes)
   // Start promptly once the current page is loaded and idle so topbar pills open instantaneously.
   const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number)
   const start = () => (idle ? idle(run, { timeout: 1200 }) : setTimeout(run, 400))
@@ -1593,18 +1659,36 @@ onMounted(() => {
   isLgScreen.value = lgMedia.matches
   lgMedia.addEventListener('change', onLgMediaChange)
 
-  removeNavStartListener = router.on('start', () => {
-    isNavLoading.value = true
+  // Inertia fires start/finish for every request, prefetches and background reloads included.
+  // Only visits the student started drive the top bar and the pending-link spinner; otherwise a
+  // prefetch finishing early would hide the bar while the clicked page is still loading, and
+  // background work would show a loading bar when the student did nothing.
+  // A click served from a prefetch sends no request (no start/finish), so the bar starts on
+  // 'before' and ends when the new page is shown ('navigate') or the request finishes.
+  removeNavBeforeListener = router.on('before', (event) => {
+    if (isBackgroundVisit(event.detail.visit)) return
+    beginUserVisit()
   })
-  removeNavFinishListener = router.on('finish', () => {
-    pendingNavPath.value = null
-    isNavLoading.value = false
+  removeNavStartListener = router.on('start', (event) => {
+    if (isBackgroundVisit(event.detail.visit)) return
+    activeUserVisits++
+  })
+  removeNavFinishListener = router.on('finish', (event) => {
+    if (isBackgroundVisit(event.detail.visit)) return
+    activeUserVisits = Math.max(0, activeUserVisits - 1)
+    if (activeUserVisits === 0) endUserVisit()
+  })
+  removeNavNavigateListener = router.on('navigate', () => {
+    if (activeUserVisits === 0) endUserVisit()
   })
 })
 
 onUnmounted(() => {
   if (removeNavStartListener) removeNavStartListener()
   if (removeNavFinishListener) removeNavFinishListener()
+  if (removeNavBeforeListener) removeNavBeforeListener()
+  if (removeNavNavigateListener) removeNavNavigateListener()
+  clearNavTimers()
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('online', updateOnlineStatus)
   window.removeEventListener('offline', updateOnlineStatus)
