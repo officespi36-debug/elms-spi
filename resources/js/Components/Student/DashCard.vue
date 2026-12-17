@@ -27,7 +27,7 @@ withDefaults(
 </script>
 
 <template>
-  <section class="flex flex-col min-w-0 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+  <section class="flex flex-col min-w-0 bg-white dark:bg-[#111b33]/90 border border-slate-200/80 dark:border-slate-700/55 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_-14px_rgba(0,0,0,0.65)]">
     <header class="flex items-start justify-between gap-3 px-4 sm:px-5 pt-4">
       <div class="flex items-center gap-3 min-w-0">
         <span v-if="icon" :class="['w-9 h-9 rounded-lg flex items-center justify-center shrink-0', tone]">

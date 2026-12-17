@@ -1639,7 +1639,7 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div class="min-h-screen bg-[#f8fafd] dark:bg-[#131314] text-[#1f1f1f] dark:text-[#e3e3e3] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div class="min-h-screen bg-[#f8fafd] dark:bg-[#0b1120] text-[#1f1f1f] dark:text-[#e6ecf8] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop Sidebar (Fixed Positioning exactly like Admin & Teacher layouts) -->
     <aside
       style="view-transition-name: student-sidebar;"

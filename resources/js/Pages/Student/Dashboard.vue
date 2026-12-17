@@ -482,16 +482,16 @@ watch(() => props.stats, (newStats) => {
   }
 }, { deep: true })
 
-// Colorful KPI cards (two rows of four): background gradient and Lucide icon per card.
+// Colorful KPI cards (two rows of four): vibrant in Light Mode, rich jewel-toned with subtle luminous rim in Dark Mode.
 const KPI_STYLES: Record<string, { bg: string; icon: any }> = {
-  enrolled: { bg: 'from-[#059669] to-[#047857]', icon: BookOpen },
-  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8]', icon: PlayCircle },
-  completed: { bg: 'from-[#0d9488] to-[#0f766e]', icon: BadgeCheck },
-  study_time: { bg: 'from-[#ea580c] to-[#c2410c]', icon: Timer },
-  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9]', icon: ClipboardCheck },
-  certificates: { bg: 'from-[#d97706] to-[#b45309]', icon: Award },
-  streak: { bg: 'from-[#0284c7] to-[#0369a1]', icon: Flame },
-  upcoming: { bg: 'from-[#e11d48] to-[#be123c]', icon: CalendarDays },
+  enrolled: { bg: 'from-[#059669] to-[#047857] dark:from-[#047857]/90 dark:to-[#064e3b] dark:ring-emerald-400/25', icon: BookOpen },
+  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8] dark:from-[#1d4ed8]/90 dark:to-[#1e3a8a] dark:ring-blue-400/25', icon: PlayCircle },
+  completed: { bg: 'from-[#0d9488] to-[#0f766e] dark:from-[#0f766e]/90 dark:to-[#134e4a] dark:ring-teal-400/25', icon: BadgeCheck },
+  study_time: { bg: 'from-[#ea580c] to-[#c2410c] dark:from-[#c2410c]/90 dark:to-[#7c2d12] dark:ring-orange-400/25', icon: Timer },
+  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9] dark:from-[#6d28d9]/90 dark:to-[#4c1d95] dark:ring-violet-400/25', icon: ClipboardCheck },
+  certificates: { bg: 'from-[#d97706] to-[#b45309] dark:from-[#b45309]/90 dark:to-[#78350f] dark:ring-amber-400/25', icon: Award },
+  streak: { bg: 'from-[#0284c7] to-[#0369a1] dark:from-[#0369a1]/90 dark:to-[#0c4a6e] dark:ring-sky-400/25', icon: Flame },
+  upcoming: { bg: 'from-[#e11d48] to-[#be123c] dark:from-[#be123c]/90 dark:to-[#881337] dark:ring-rose-400/25', icon: CalendarDays },
 }
 
 // "+4% vs last test" -> "+4%" so trend badges stay short.
@@ -947,7 +947,7 @@ const quickActionsList = computed(() => {
             class="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
             :class="justSynced
               ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-              : 'bg-white dark:bg-[#1e1f20] border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#232427] text-slate-700 dark:text-slate-200'"
+              : 'bg-white dark:bg-[#111b33]/90 border-slate-200 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-[#182545] text-slate-700 dark:text-slate-200'"
             :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
             :aria-label="currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh'"
           >
@@ -977,7 +977,7 @@ const quickActionsList = computed(() => {
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
             :class="[
-              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] hover:shadow-[0_10px_20px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+              'group relative overflow-hidden min-h-[96px] flex flex-col justify-between rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-white bg-gradient-to-br shadow-[0_1px_2px_rgba(15,23,42,0.1)] dark:ring-1 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_12px_24px_-12px_rgba(0,0,0,0.7)] hover:shadow-[0_10px_20px_-12px_rgba(15,23,42,0.45)] hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
               KPI_STYLES[card.key].bg
             ]"
           >
