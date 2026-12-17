@@ -1026,10 +1026,10 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight clean architectural KPI cards -->
+      <!-- ROW 1: eight refined jewel-toned KPI cards -->
       <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[96px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 8" :key="n" class="h-[100px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
           <Link
@@ -1038,23 +1038,24 @@ const quickActionsList = computed(() => {
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
-            class="group relative min-h-[96px] flex flex-col justify-between rounded-2xl px-4 py-3.5 bg-white dark:bg-[#1e293b] border border-slate-200/85 dark:border-white/[0.1] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-[0_4px_14px_-8px_rgba(2,6,23,0.45)] hover:border-slate-300 dark:hover:border-white/20 hover:shadow-[0_6px_16px_-8px_rgba(15,23,42,0.1)] transition-[border-color,box-shadow,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+            :class="[
+              'group relative overflow-hidden min-h-[100px] flex flex-col justify-between rounded-2xl px-4 py-3.5 text-white bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_6px_16px_-6px_rgba(15,23,42,0.22)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_24px_-10px_rgba(2,6,23,0.6)] hover:-translate-y-0.5 hover:brightness-[1.04] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_14px_26px_-10px_rgba(15,23,42,0.34)] transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+              KPI_STYLES[card.key].bg
+            ]"
           >
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4 text-slate-400 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 shrink-0 transition-colors duration-150" aria-hidden="true" />
-                <p class="text-[12.5px] font-medium text-slate-600 dark:text-slate-300 truncate">{{ card.label }}</p>
+            <!-- Soft top-right radial light sheen -->
+            <span class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_92%_8%,rgba(255,255,255,0.22),transparent_58%)]" aria-hidden="true"></span>
+
+            <div class="relative flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-white/[0.16] ring-1 ring-inset ring-white/20 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                  <component :is="KPI_STYLES[card.key].icon" class="w-4 h-4 text-white" :stroke-width="2" aria-hidden="true" />
+                </span>
+                <p class="text-[12.5px] font-medium text-white/95 leading-snug truncate">{{ card.label }}</p>
               </div>
               <span
                 v-if="card.badge"
-                :class="[
-                  card.trend && String(card.badge).startsWith('+')
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                    : card.trend && (String(card.badge).startsWith('-') || String(card.badge).startsWith('\u2212'))
-                      ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
-                      : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
-                  'hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10.5px] font-semibold whitespace-nowrap shrink-0 tabular-nums'
-                ]"
+                class="hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/[0.18] ring-1 ring-inset ring-white/20 text-white text-[10.5px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
               >
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
@@ -1062,29 +1063,22 @@ const quickActionsList = computed(() => {
             </div>
 
             <!-- Phones: label alone on top, number + badge, then the caption on its own line. -->
-            <div class="mt-2.5 flex items-center sm:items-baseline justify-between gap-2">
-              <p class="flex items-baseline gap-1 leading-none tabular-nums min-w-0 text-slate-900 dark:text-white">
+            <div class="relative mt-2.5 flex items-center sm:items-baseline justify-between gap-2">
+              <p class="flex items-baseline gap-1 leading-none tabular-nums min-w-0 text-white">
                 <template v-for="(part, i) in splitStatValue(card.value)" :key="i">
-                  <span class="font-inter text-[22px] sm:text-[25px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">{{ part.u }}</span>
+                  <span class="font-inter text-[22px] sm:text-[26px] font-bold tracking-tight">{{ part.n }}</span><span v-if="part.u" class="text-xs sm:text-[13px] font-medium text-white/85 mr-0.5">{{ part.u }}</span>
                 </template>
               </p>
               <span
                 v-if="card.badge"
-                :class="[
-                  card.trend && String(card.badge).startsWith('+')
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                    : card.trend && (String(card.badge).startsWith('-') || String(card.badge).startsWith('\u2212'))
-                      ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
-                      : 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
-                  'sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 tabular-nums'
-                ]"
+                class="sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full bg-white/[0.18] ring-1 ring-inset ring-white/20 text-white text-[10px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
               >
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
               </span>
-              <p class="hidden sm:block text-[11.5px] text-slate-500 dark:text-slate-400 truncate text-right">{{ card.sub }}</p>
+              <p class="hidden sm:block text-[11.5px] text-white/85 truncate text-right">{{ card.sub }}</p>
             </div>
-            <p class="sm:hidden mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400 truncate">{{ card.sub }}</p>
+            <p class="sm:hidden relative mt-1.5 text-[11px] leading-snug text-white/85 truncate">{{ card.sub }}</p>
           </Link>
         </template>
       </section>
