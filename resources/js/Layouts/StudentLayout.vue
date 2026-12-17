@@ -392,8 +392,12 @@ const navTileTone = (key?: string) => NAV_TILE_TONES[key || ''] || 'bg-white/10'
 
 // Round icon buttons and pills on the navy top bar.
 // (No display class here: callers add 'flex' or 'hidden sm:flex'.)
-const topbarBtn = 'relative w-9 h-9 shrink-0 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 items-center justify-center transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
-const topbarPill = 'h-9 px-3.5 rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+const topbarBtn = 'relative w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/[0.16] items-center justify-center transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+const topbarPill = 'h-10 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+// Icon buttons inside the grouped tool capsule (no own background until hovered).
+const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+// Dropdown panels under the top bar: white in Light Mode, navy card in Dark Mode.
+const topbarPanel = 'rounded-2xl bg-white dark:bg-[#111a2e] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.75)] overflow-hidden z-50'
 
 // "December 2026" / "ខែធ្នូ ២០២៦" for the calendar pill.
 const topbarMonthLabel = computed(() => {
@@ -454,63 +458,63 @@ const smartMenuLinks = computed(() => {
     {
       href: '/student/browse',
       icon: Compass,
-      tone: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/25',
+      tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
       hoverBorder: 'hover:border-sky-300/80 dark:hover:border-sky-500/40',
       label: km ? 'ស្វែងរកវគ្គ' : 'Browse',
     },
     {
       href: '/student/my-courses/enrolled',
       icon: BookOpen,
-      tone: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md shadow-emerald-500/25',
+      tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
       hoverBorder: 'hover:border-emerald-300/80 dark:hover:border-emerald-500/40',
       label: km ? 'វគ្គរបស់ខ្ញុំ' : 'My courses',
     },
     {
       href: '/student/content',
       icon: FileText,
-      tone: 'bg-gradient-to-br from-indigo-400 to-violet-600 text-white shadow-md shadow-indigo-500/25',
+      tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300',
       hoverBorder: 'hover:border-indigo-300/80 dark:hover:border-indigo-500/40',
       label: km ? 'ឯកសារមេរៀន' : 'Materials',
     },
     {
       href: '/student/quizzes/scores',
       icon: ClipboardCheck,
-      tone: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/25',
+      tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
       hoverBorder: 'hover:border-amber-300/80 dark:hover:border-amber-500/40',
       label: km ? 'ពិន្ទុ Quiz' : 'Quiz scores',
     },
     {
       href: '/student/progress/learning-time',
       icon: TrendingUp,
-      tone: 'bg-gradient-to-br from-violet-500 to-purple-700 text-white shadow-md shadow-violet-500/25',
+      tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
       hoverBorder: 'hover:border-violet-300/80 dark:hover:border-violet-500/40',
       label: km ? 'វឌ្ឍនភាព' : 'Progress',
     },
     {
       href: '/student/calendar',
       icon: CalendarDays,
-      tone: 'bg-gradient-to-br from-orange-400 to-rose-500 text-white shadow-md shadow-orange-500/25',
+      tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300',
       hoverBorder: 'hover:border-orange-300/80 dark:hover:border-orange-500/40',
       label: km ? 'ប្រតិទិន' : 'Calendar',
     },
     {
       href: '/student/certificates/my-certificates',
       icon: Award,
-      tone: 'bg-gradient-to-br from-rose-400 to-pink-600 text-white shadow-md shadow-rose-500/25',
+      tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
       hoverBorder: 'hover:border-rose-300/80 dark:hover:border-rose-500/40',
       label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates',
     },
     {
       href: '/student/discussions',
       icon: MessageSquare,
-      tone: 'bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-md shadow-cyan-500/25',
+      tone: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300',
       hoverBorder: 'hover:border-cyan-300/80 dark:hover:border-cyan-500/40',
       label: km ? 'ការពិភាក្សា' : 'Discussions',
     },
     {
       href: '/student/profile',
       icon: UserRound,
-      tone: 'bg-gradient-to-br from-slate-600 to-slate-800 dark:from-slate-500 dark:to-slate-700 text-white shadow-md shadow-slate-500/20',
+      tone: 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
       hoverBorder: 'hover:border-slate-300 dark:hover:border-slate-500/50',
       label: km ? 'ព័ត៌មានខ្ញុំ' : 'My profile',
     },
@@ -2241,15 +2245,16 @@ const onIconError = (e: Event) => {
       </div>
     </aside>
 
-    <!-- TOP BAR: navy in both themes. Round tool buttons on the left, shortcut pills and profile on the right. -->
+    <!-- TOP BAR: navy in both themes. Menu + tool capsule on the left, search in the middle,
+         shortcuts, language, notifications and profile on the right. -->
     <header
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72', 'sticky top-0 z-40 bg-[#0f1b3d] border-b border-white/[0.06] transition-all duration-250 ease-in-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72', 'sticky top-0 z-40 bg-[#0f1b3d] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
-      <div class="flex h-16 items-center justify-between px-3 sm:px-5 lg:px-6 gap-3">
+      <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
 
-        <!-- Left: round tool buttons -->
-        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <!-- Left: menu, then the tools grouped in one capsule -->
+        <div class="flex items-center gap-2 shrink-0">
           <!-- Menu: collapses/expands the sidebar on desktop, opens the side menu on phones and tablets -->
           <button
             type="button"
@@ -2264,305 +2269,196 @@ const onIconError = (e: Event) => {
             <PanelLeftClose v-else class="hidden lg:block w-[18px] h-[18px] text-white" :stroke-width="2.1" />
           </button>
 
-          <!-- Theme -->
-          <button
-            type="button"
-            @click="handleThemeToggle($event)"
-            :class="[topbarBtn, 'flex']"
-            :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
-            aria-label="Toggle theme"
-          >
-            <Sun v-if="isDark" class="w-[18px] h-[18px] text-amber-400" :stroke-width="2.1" />
-            <Moon v-else class="w-[18px] h-[18px] text-indigo-300" :stroke-width="2.1" />
-          </button>
-
-          <!-- Connection status: panel with online state and server response time -->
-          <div class="relative nav-dropdown-scope hidden sm:block">
+          <div class="flex items-center gap-0.5 sm:p-[3px] sm:rounded-full sm:bg-white/[0.05] sm:border sm:border-white/[0.08]">
+            <!-- Theme -->
             <button
               type="button"
-              data-topbar="connection"
-              @click.stop="toggleConnectionPanel"
-              :class="[topbarBtn, 'flex', isStatusOpen ? '!bg-white/20' : '']"
-              :aria-expanded="isStatusOpen"
-              aria-haspopup="dialog"
-              :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
-              :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
+              data-topbar="theme"
+              @click="handleThemeToggle($event)"
+              :class="[topbarBtn, 'flex sm:w-8 sm:h-8 sm:bg-transparent sm:border-transparent']"
+              :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
+              :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             >
-              <Wifi v-if="isOnline" class="w-[18px] h-[18px] text-emerald-400" :stroke-width="2.2" />
-              <WifiOff v-else class="w-[18px] h-[18px] text-rose-400" :stroke-width="2.2" />
-              <span v-if="isOnline" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0f1b3d]"></span>
-              <span v-else class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0f1b3d]"></span>
+              <Sun v-if="isDark" class="w-[17px] h-[17px] text-amber-300" :stroke-width="2.1" />
+              <Moon v-else class="w-[17px] h-[17px] text-indigo-200" :stroke-width="2.1" />
             </button>
-            <transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 -translate-y-1"
-              leave-active-class="transition duration-100 ease-in"
-              leave-to-class="opacity-0 -translate-y-1"
-            >
-              <div
-                v-if="isStatusOpen"
-                @click.stop
-                role="dialog"
-                data-topbar="connection-panel"
+
+            <!-- Connection status: panel with online state and server response time -->
+            <div class="relative nav-dropdown-scope hidden sm:block">
+              <button
+                type="button"
+                data-topbar="connection"
+                @click.stop="toggleConnectionPanel"
+                :class="[topbarToolBtn, 'flex', isStatusOpen ? 'bg-white/[0.14]' : '']"
+                :aria-expanded="isStatusOpen"
+                aria-haspopup="dialog"
+                :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
                 :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
-                class="absolute left-0 mt-2 w-72 p-4 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
               >
-                <div class="flex items-center gap-3">
-                  <span
-                    class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    :class="isOnline ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'"
-                  >
-                    <Wifi v-if="isOnline" class="w-5 h-5" />
-                    <WifiOff v-else class="w-5 h-5" />
-                  </span>
-                  <div class="min-w-0">
-                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                      {{ isOnline ? (currentLang === 'km' ? 'អនឡាញ' : 'Online') : (currentLang === 'km' ? 'គ្មានអ៊ីនធឺណិត' : 'Offline') }}
-                    </p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {{ isOnline
-                        ? (currentLang === 'km' ? `ភ្ជាប់ទៅ ${siteHost}` : `Connected to ${siteHost}`)
-                        : (currentLang === 'km' ? 'ការងាររបស់អ្នកនឹងរក្សាទុក ពេលភ្ជាប់វិញ' : 'Your work will sync when you are back online') }}
-                    </p>
-                  </div>
-                </div>
-
-                <div class="mt-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-100 dark:border-[#2d2f31] p-3 space-y-2 text-xs">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ល្បឿន Server' : 'Server response' }}</span>
-                    <span v-if="connection.checking" class="font-semibold text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...' }}</span>
-                    <span v-else-if="connection.ok && connection.ms !== null" class="flex items-center gap-1.5" data-topbar="connection-ms">
-                      <span class="font-inter font-bold tabular-nums text-slate-800 dark:text-slate-100">{{ connection.ms }} ms</span>
-                      <span class="px-1.5 h-5 inline-flex items-center rounded-full text-[10px] font-bold" :class="connectionSpeed.cls">{{ connectionSpeed.text }}</span>
-                    </span>
-                    <span v-else-if="connection.ok === false" class="font-semibold text-rose-600 dark:text-rose-400">{{ currentLang === 'km' ? 'មិនអាចភ្ជាប់ Server' : 'Server unreachable' }}</span>
-                    <span v-else class="text-slate-400">—</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ពិនិត្យចុងក្រោយ' : 'Last checked' }}</span>
-                    <span class="font-inter font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ connectionCheckedAt || '—' }}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  @click="checkConnection"
-                  :disabled="connection.checking"
-                  class="mt-3 w-full h-9 rounded-xl bg-[#0f1b3d] hover:bg-[#16244f] dark:bg-white/10 dark:hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                <Wifi v-if="isOnline" class="w-[17px] h-[17px] text-emerald-300" :stroke-width="2.2" />
+                <WifiOff v-else class="w-[17px] h-[17px] text-rose-300" :stroke-width="2.2" />
+                <span :class="[isOnline ? 'bg-emerald-400' : 'bg-rose-500', 'absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[#13204a]']"></span>
+              </button>
+              <transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="opacity-0 -translate-y-1"
+                leave-active-class="transition duration-100 ease-in"
+                leave-to-class="opacity-0 -translate-y-1"
+              >
+                <div
+                  v-if="isStatusOpen"
+                  @click.stop
+                  role="dialog"
+                  data-topbar="connection-panel"
+                  :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
+                  :class="[topbarPanel, 'absolute left-0 mt-3 w-72 p-4']"
                 >
-                  <RefreshCw :class="['w-3.5 h-3.5', connection.checking ? 'animate-spin' : '']" />
-                  {{ currentLang === 'km' ? 'ពិនិត្យម្តងទៀត' : 'Check again' }}
-                </button>
-              </div>
-            </transition>
-          </div>
-
-          <!-- Help: AI Support and tutorial -->
-          <div class="relative nav-dropdown-scope hidden sm:block">
-            <button
-              type="button"
-              @click.stop="toggleDropdown('tools')"
-              :class="[topbarBtn, 'flex', isToolsMenuOpen ? '!bg-white/20' : '']"
-              :aria-expanded="isToolsMenuOpen"
-              aria-haspopup="menu"
-              :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
-              :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
-            >
-              <Bot class="w-[18px] h-[18px] text-violet-300" :stroke-width="2.1" />
-            </button>
-            <transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 -translate-y-1"
-              leave-active-class="transition duration-100 ease-in"
-              leave-to-class="opacity-0 -translate-y-1"
-            >
-              <div
-                v-if="isToolsMenuOpen"
-                @click.stop
-                role="menu"
-                class="absolute left-0 mt-2 w-60 p-1.5 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl z-50"
-              >
-                <button type="button" role="menuitem" @click="openAiSupport" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
-                  <Bot class="w-4 h-4 text-violet-600 dark:text-violet-300" />
-                  {{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}
-                </button>
-                <button type="button" role="menuitem" @click="openTutorial" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer">
-                  <PlayCircle class="w-4 h-4 text-rose-600 dark:text-rose-300" />
-                  {{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}
-                </button>
-              </div>
-            </transition>
-          </div>
-
-          <!-- Refresh this page's data -->
-          <button
-            type="button"
-            @click="refreshPageData"
-            :class="[topbarBtn, 'hidden sm:flex']"
-            :title="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
-          >
-            <RefreshCw :class="['w-[17px] h-[17px] text-amber-300', isRefreshingPage ? 'animate-spin' : '']" :stroke-width="2.2" />
-          </button>
-
-          <!-- Notifications Bell & Drawer Trigger -->
-          <div class="relative nav-dropdown-scope">
-            <button
-              @click.stop="handleNotificationToggle"
-              type="button"
-              :class="[topbarBtn, 'flex']"
-              :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
-            >
-              <Bell class="w-[18px] h-[18px] text-rose-400" :stroke-width="2.1" />
-              <!-- Notification Count Badge with Number -->
-              <span
-                v-if="unreadNotificationsCount > 0"
-                class="absolute -top-1.5 -right-1.5 flex items-center justify-center pointer-events-none z-10"
-              >
-                <span class="relative min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full bg-[#f43f5e] text-white text-[9.5px] font-black leading-none ring-2 ring-[#0f1b3d] select-none">
-                  {{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}
-                </span>
-              </span>
-            </button>
-
-            <!-- Notifications Drawer -->
-            <transition
-              enter-active-class="transition duration-200 ease-out"
-              enter-from-class="transform scale-95 opacity-0"
-              enter-to-class="transform scale-100 opacity-100"
-              leave-active-class="transition duration-150 ease-in"
-              leave-from-class="transform scale-100 opacity-100"
-              leave-to-class="transform scale-95 opacity-0"
-            >
-              <div
-                v-if="isNotificationOpen"
-                @click.stop
-                class="fixed left-3 right-3 top-[68px] sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2 sm:w-96 rounded-2xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xl z-50 overflow-hidden"
-              >
-                <div class="px-4 py-3 border-b border-[#dfe3e7] dark:border-[#28292a] flex items-center justify-between bg-[#f8fafd] dark:bg-[#1e1f20] backdrop-blur-md">
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-xs font-bold text-[#1f1f1f] dark:text-[#e3e3e3]">{{ currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications' }}</h3>
-                    <span v-if="unreadNotificationsCount > 0" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20">
-                      {{ unreadNotificationsCount }} {{ currentLang === 'km' ? 'ថ្មី' : 'New' }}
+                  <div class="flex items-center gap-3">
+                    <span
+                      class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                      :class="isOnline ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'"
+                    >
+                      <Wifi v-if="isOnline" class="w-5 h-5" />
+                      <WifiOff v-else class="w-5 h-5" />
                     </span>
-                  </div>
-                  <button
-                    v-if="unreadNotificationsCount > 0"
-                    @click="markAllAsRead"
-                    class="text-[11px] text-[#0b57d0] dark:text-[#8ab4f8] hover:underline font-medium cursor-pointer transition-colors"
-                  >
-                    {{ currentLang === 'km' ? 'អានទាំងអស់' : 'Mark all read' }}
-                  </button>
-                </div>
-
-                <!-- Tabs: All vs Unread -->
-                <div class="flex items-center gap-1 px-3 py-2 bg-[#f8fafd] dark:bg-[#131314] border-b border-[#dfe3e7] dark:border-[#28292a] text-xs">
-                  <button
-                    type="button"
-                    @click="notifTab = 'all'; playClickSound()"
-                    :class="[notifTab === 'all' ? 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] shadow-xs' : 'text-[#444746] dark:text-[#c4c7c5] hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c]', 'px-2.5 py-1 rounded-full font-medium transition-all cursor-pointer']"
-                  >
-                    {{ currentLang === 'km' ? 'ទាំងអស់' : 'All' }} ({{ notifications.length }})
-                  </button>
-                  <button
-                    type="button"
-                    @click="notifTab = 'unread'; playClickSound()"
-                    :class="[notifTab === 'unread' ? 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] shadow-xs' : 'text-[#444746] dark:text-[#c4c7c5] hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c]', 'px-2.5 py-1 rounded-full font-medium transition-all cursor-pointer']"
-                  >
-                    {{ currentLang === 'km' ? 'មិនទាន់អាន' : 'Unread' }} ({{ unreadNotificationsCount }})
-                  </button>
-                </div>
-
-                <div class="max-h-80 overflow-y-auto custom-scrollbar divide-y divide-[#dfe3e7] dark:divide-[#28292a]">
-                  <div
-                    v-for="item in filteredNotifications"
-                    :key="item.id"
-                    @click="handleNotificationItemClick(item)"
-                    :class="[
-                      item.read ? 'bg-[#f8fafd]/60 dark:bg-[#1e1f20]/60 opacity-75' : 'bg-white dark:bg-[#1e1f20] hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c]',
-                      'p-3.5 transition-colors cursor-pointer block select-none'
-                    ]"
-                  >
-                    <div class="flex items-start gap-3">
-                      <!-- Type-specific Icon -->
-                      <div v-if="item.type === 'ai'" class="p-2 rounded-xl shrink-0 mt-0.5 bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <rect x="3" y="11" width="18" height="10" rx="2" />
-                          <circle cx="12" cy="5" r="2" />
-                          <path d="M12 7v4" />
-                          <line x1="8" y1="16" x2="8" y2="16.01" />
-                          <line x1="16" y1="16" x2="16" y2="16.01" />
-                        </svg>
-                      </div>
-                      <div v-else-if="item.type === 'lesson'" class="p-2 rounded-xl shrink-0 mt-0.5 bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
-                      </div>
-                      <div v-else-if="item.type === 'quiz'" class="p-2 rounded-xl shrink-0 mt-0.5 bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                      </div>
-                      <div v-else class="p-2 rounded-xl shrink-0 mt-0.5 bg-[#e8f0fe] text-[#0b57d0] dark:bg-[#1a73e8]/20 dark:text-[#8ab4f8]">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                        </svg>
-                      </div>
-                      <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between">
-                          <p :class="[item.read ? 'text-[#444746] dark:text-[#c4c7c5] font-medium' : 'text-[#1f1f1f] dark:text-[#e3e3e3] font-bold', 'text-xs truncate']">{{ getNotifTitle(item) }}</p>
-                          <span class="text-[10px] text-[#747775] dark:text-[#8e918f] shrink-0 ml-1">{{ getNotifTime(item) }}</span>
-                        </div>
-                        <p class="text-[11px] text-[#444746] dark:text-[#8e918f] line-clamp-2 mt-0.5">{{ getNotifDesc(item) }}</p>
-                      </div>
-                      <span v-if="!item.read" class="w-2 h-2 rounded-full bg-[#0b57d0] dark:bg-[#8ab4f8] shrink-0 mt-1.5"></span>
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        {{ isOnline ? (currentLang === 'km' ? 'អនឡាញ' : 'Online') : (currentLang === 'km' ? 'គ្មានអ៊ីនធឺណិត' : 'Offline') }}
+                      </p>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {{ isOnline
+                          ? (currentLang === 'km' ? `ភ្ជាប់ទៅ ${siteHost}` : `Connected to ${siteHost}`)
+                          : (currentLang === 'km' ? 'ការងាររបស់អ្នកនឹងរក្សាទុក ពេលភ្ជាប់វិញ' : 'Your work will sync when you are back online') }}
+                      </p>
                     </div>
                   </div>
 
-                  <div v-if="filteredNotifications.length === 0" class="py-8 text-center">
-                    <svg class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                    <p class="text-xs text-[#747775] dark:text-[#8e918f]">{{ currentLang === 'km' ? 'មិនមានការជូនដំណឹងទេ' : 'No notifications' }}</p>
+                  <div class="mt-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-100 dark:border-white/[0.06] p-3 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ល្បឿន Server' : 'Server response' }}</span>
+                      <span v-if="connection.checking" class="font-semibold text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...' }}</span>
+                      <span v-else-if="connection.ok && connection.ms !== null" class="flex items-center gap-1.5" data-topbar="connection-ms">
+                        <span class="font-inter font-bold tabular-nums text-slate-800 dark:text-slate-100">{{ connection.ms }} ms</span>
+                        <span class="px-1.5 h-5 inline-flex items-center rounded-full text-[10px] font-bold" :class="connectionSpeed.cls">{{ connectionSpeed.text }}</span>
+                      </span>
+                      <span v-else-if="connection.ok === false" class="font-semibold text-rose-600 dark:text-rose-400">{{ currentLang === 'km' ? 'មិនអាចភ្ជាប់ Server' : 'Server unreachable' }}</span>
+                      <span v-else class="text-slate-400">—</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ពិនិត្យចុងក្រោយ' : 'Last checked' }}</span>
+                      <span class="font-inter font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ connectionCheckedAt || '—' }}</span>
+                    </div>
                   </div>
-                </div>
 
-                <div class="p-2 border-t border-[#dfe3e7] dark:border-[#28292a] bg-[#f8fafd] dark:bg-[#131314] text-center">
-                  <Link
-                    href="/student/notifications"
-                    @click="isNotificationOpen = false; playClickSound()"
-                    class="text-xs font-semibold text-[#0b57d0] dark:text-[#8ab4f8] hover:underline transition-colors"
+                  <button
+                    type="button"
+                    @click="checkConnection"
+                    :disabled="connection.checking"
+                    class="mt-3 w-full h-9 rounded-xl bg-[#0f1b3d] hover:bg-[#16244f] dark:bg-white/10 dark:hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait"
                   >
-                    {{ currentLang === 'km' ? 'មើលការជូនដំណឹងទាំងអស់ →' : 'View All Notifications →' }}
-                  </Link>
+                    <RefreshCw :class="['w-3.5 h-3.5', connection.checking ? 'animate-spin' : '']" />
+                    {{ currentLang === 'km' ? 'ពិនិត្យម្តងទៀត' : 'Check again' }}
+                  </button>
                 </div>
-              </div>
-            </transition>
-          </div>
+              </transition>
+            </div>
 
-          <!-- Search -->
+            <!-- Help: AI Support and tutorial -->
+            <div class="relative nav-dropdown-scope hidden sm:block">
+              <button
+                type="button"
+                data-topbar="help"
+                @click.stop="toggleDropdown('tools')"
+                :class="[topbarToolBtn, 'flex', isToolsMenuOpen ? 'bg-white/[0.14]' : '']"
+                :aria-expanded="isToolsMenuOpen"
+                aria-haspopup="menu"
+                :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
+                :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
+              >
+                <Bot class="w-[17px] h-[17px] text-violet-200" :stroke-width="2.1" />
+              </button>
+              <transition
+                enter-active-class="transition duration-150 ease-out"
+                enter-from-class="opacity-0 -translate-y-1"
+                leave-active-class="transition duration-100 ease-in"
+                leave-to-class="opacity-0 -translate-y-1"
+              >
+                <div
+                  v-if="isToolsMenuOpen"
+                  @click.stop
+                  role="menu"
+                  :class="[topbarPanel, 'absolute left-0 mt-3 w-64 p-1.5']"
+                >
+                  <button type="button" role="menuitem" @click="openAiSupport" class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300"><Bot class="w-4 h-4" /></span>
+                    <span class="min-w-0">
+                      <span class="block text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
+                      <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? 'សួរពីរបៀបប្រើប្រព័ន្ធ' : 'Ask how to use the system' }}</span>
+                    </span>
+                  </button>
+                  <button type="button" role="menuitem" @click="openTutorial" class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><PlayCircle class="w-4 h-4" /></span>
+                    <span class="min-w-0">
+                      <span class="block text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}</span>
+                      <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? 'ការណែនាំម្តងមួយជំហាន' : 'Step-by-step guide' }}</span>
+                    </span>
+                  </button>
+                </div>
+              </transition>
+            </div>
+
+            <!-- Refresh this page's data -->
+            <button
+              type="button"
+              data-topbar="refresh"
+              @click="refreshPageData"
+              :class="[topbarToolBtn, 'hidden sm:flex']"
+              :title="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
+              :aria-label="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
+            >
+              <RefreshCw :class="['w-[16px] h-[16px] text-amber-200', isRefreshingPage ? 'animate-spin' : '']" :stroke-width="2.2" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Middle: search box (tablet and up); phones use the search icon on the right -->
+        <div class="flex-1 min-w-0 flex justify-center">
           <button
             type="button"
+            data-topbar="search"
             @click.stop="toggleDropdown('search')"
-            :class="[topbarBtn, 'flex']"
-            :title="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
+            class="hidden md:flex w-full max-w-md items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
-            <Search class="w-[17px] h-[17px] text-sky-200" :stroke-width="2.2" />
+            <Search class="w-4 h-4 text-slate-300 shrink-0" :stroke-width="2.2" />
+            <span class="flex-1 min-w-0 truncate text-[13px] text-slate-400">{{ currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឯកសារ...' : 'Search courses, lessons, files...' }}</span>
+            <kbd class="hidden xl:inline-flex items-center h-7 px-2 rounded-full bg-white/[0.08] border border-white/10 text-[10.5px] font-semibold font-inter text-slate-300 shrink-0">Ctrl K</kbd>
           </button>
         </div>
 
-        <!-- Right: shortcut pills, language and profile -->
+        <!-- Right: shortcuts, language, notifications and profile -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Search icon on phones -->
+          <button
+            type="button"
+            @click.stop="toggleDropdown('search')"
+            :class="[topbarBtn, 'flex md:hidden']"
+            :title="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
+            :aria-label="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
+          >
+            <Search class="w-[17px] h-[17px] text-sky-200" :stroke-width="2.2" />
+          </button>
+
           <Link
             href="/student/calendar"
             prefetch="hover"
             cache-for="3m"
             @pointerenter="prefetchRoute('/student/calendar')"
             @click="pendingNavPath = '/student/calendar'"
-            :class="[topbarPill, 'hidden md:flex lg:hidden xl:flex']"
+            :class="[topbarPill, 'hidden xl:flex']"
             :title="currentLang === 'km' ? 'ប្រតិទិនខែនេះ' : 'This month\'s calendar'"
           >
-            <CalendarDays class="w-[17px] h-[17px] text-amber-400" :stroke-width="2.1" />
+            <CalendarDays class="w-4 h-4 text-amber-300" :stroke-width="2.1" />
             <span>{{ topbarMonthLabel }}</span>
           </Link>
 
@@ -2572,11 +2468,11 @@ const onIconError = (e: Event) => {
             cache-for="3m"
             @pointerenter="prefetchRoute('/student/my-courses/enrolled')"
             @click="pendingNavPath = '/student/my-courses/enrolled'"
-            :class="[topbarPill, 'hidden min-[1400px]:flex']"
+            :class="[topbarPill, 'hidden 2xl:flex']"
           >
-            <BookOpen class="w-[17px] h-[17px] text-emerald-400" :stroke-width="2.1" />
+            <BookOpen class="w-4 h-4 text-emerald-300" :stroke-width="2.1" />
             <span>{{ currentLang === 'km' ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' }}</span>
-            <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-white/15 text-[10px] font-bold flex items-center justify-center">{{ enrolledCoursesCount }}</span>
+            <span class="min-w-5 h-5 px-1.5 rounded-full bg-white/[0.12] text-[10px] font-bold flex items-center justify-center tabular-nums">{{ enrolledCoursesCount }}</span>
           </Link>
 
           <Link
@@ -2585,9 +2481,9 @@ const onIconError = (e: Event) => {
             cache-for="3m"
             @pointerenter="prefetchRoute('/student/progress/learning-time')"
             @click="pendingNavPath = '/student/progress/learning-time'"
-            :class="[topbarPill, 'hidden 2xl:flex']"
+            :class="[topbarPill, 'hidden min-[1800px]:flex']"
           >
-            <TrendingUp class="w-[17px] h-[17px] text-sky-400" :stroke-width="2.2" />
+            <TrendingUp class="w-4 h-4 text-sky-300" :stroke-width="2.2" />
             <span>{{ currentLang === 'km' ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
           </Link>
 
@@ -2595,49 +2491,40 @@ const onIconError = (e: Event) => {
           <div class="relative nav-dropdown-scope hidden lg:block">
             <button
               type="button"
+              data-topbar="smart"
               @click.stop="toggleDropdown('smart')"
-              :class="[topbarPill, 'flex']"
+              :class="[topbarPill, 'flex', isSmartMenuOpen ? 'bg-white/[0.14]! border-white/[0.18]!' : '']"
               :aria-expanded="isSmartMenuOpen"
+              aria-haspopup="menu"
             >
-              <LayoutGrid class="w-[17px] h-[17px] text-teal-300" :stroke-width="2.1" />
+              <LayoutGrid class="w-4 h-4 text-teal-300" :stroke-width="2.1" />
               <span>{{ currentLang === 'km' ? 'ម៉ឺនុយរហ័ស' : 'Smart Menu' }}</span>
               <ChevronDown :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isSmartMenuOpen ? 'rotate-180' : '']" />
             </button>
             <transition
               enter-active-class="transition duration-200 ease-out"
-              enter-from-class="opacity-0 scale-95 -translate-y-1.5"
-              enter-to-class="opacity-100 scale-100 translate-y-0"
-              leave-active-class="transition duration-120 ease-in"
-              leave-from-class="opacity-100 scale-100 translate-y-0"
-              leave-to-class="opacity-0 scale-95 -translate-y-1"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-150 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
             >
               <div
                 v-if="isSmartMenuOpen"
                 @click.stop
-                class="absolute right-0 mt-2.5 w-[23.5rem] rounded-[24px] bg-white/95 dark:bg-[#191b22]/95 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.09] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.28)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] overflow-hidden z-50"
+                :class="[topbarPanel, 'absolute right-0 mt-3 w-[23rem]']"
               >
-                <!-- Header -->
-                <div class="px-4 pt-3.5 pb-3 flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] bg-gradient-to-r from-[#7045F5]/[0.06] via-transparent to-teal-500/[0.05]">
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7045F5] to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-[#7045F5]/30">
+                <div class="px-4 pt-3.5 pb-3 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06]">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300">
                       <LayoutGrid class="w-4 h-4" :stroke-width="2.2" />
                     </span>
-                    <div>
-                      <p class="text-[13px] font-bold text-slate-800 dark:text-white leading-tight">
-                        {{ currentLang === 'km' ? 'ផ្លូវកាត់រហ័ស' : 'Quick Shortcuts' }}
-                      </p>
-                      <p class="text-[10.5px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-                        {{ currentLang === 'km' ? 'ចូលទំព័រសំខាន់ៗដោយចុចតែម្តង' : 'Jump straight to key pages' }}
-                      </p>
+                    <div class="min-w-0">
+                      <p class="text-[13px] font-bold text-slate-900 dark:text-white leading-tight">{{ currentLang === 'km' ? 'ផ្លូវកាត់រហ័ស' : 'Quick Shortcuts' }}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 truncate">{{ currentLang === 'km' ? 'ចូលទំព័រសំខាន់ៗដោយចុចតែម្តង' : 'Jump straight to key pages' }}</p>
                     </div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#7045F5]/10 text-[#7045F5] dark:bg-[#7045F5]/20 dark:text-[#b89eff]">
-                    {{ smartMenuLinks.length }}
-                  </span>
                 </div>
 
-                <!-- 3x3 Bento Grid -->
-                <div class="p-3 grid grid-cols-3 gap-2.5">
+                <div class="p-3 grid grid-cols-3 gap-2">
                   <Link
                     v-for="item in smartMenuLinks"
                     :key="item.href"
@@ -2646,51 +2533,41 @@ const onIconError = (e: Event) => {
                     cache-for="3m"
                     @pointerenter="prefetchRoute(item.href)"
                     @click="pendingNavPath = item.href; isSmartMenuOpen = false"
+                    :aria-current="page.url.split(/[?#]/)[0] === item.href ? 'page' : undefined"
                     :class="[
-                      'group relative flex flex-col items-center justify-center gap-2.5 px-2 py-3.5 rounded-2xl border transition-all duration-200 text-center hover:-translate-y-0.5 hover:shadow-md',
+                      'group relative flex flex-col items-center justify-center gap-2 px-2 py-3 rounded-xl border text-center transition-colors duration-150',
                       page.url.split(/[?#]/)[0] === item.href
-                        ? 'border-[#7045F5]/50 bg-[#7045F5]/[0.07] dark:bg-[#7045F5]/[0.14] shadow-sm'
-                        : 'border-slate-200/70 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.07]',
+                        ? 'border-[#7045F5]/40 bg-violet-50 dark:bg-violet-500/[0.12]'
+                        : 'border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-white/[0.02] hover:bg-slate-50 dark:hover:bg-white/[0.05]',
                       item.hoverBorder,
                     ]"
                   >
-                    <span
-                      v-if="page.url.split(/[?#]/)[0] === item.href"
-                      class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#7045F5] dark:bg-[#a78bfa]"
-                    ></span>
-                    <span :class="['w-11 h-11 rounded-[14px] flex items-center justify-center transition-transform duration-200 group-hover:scale-110 ring-1 ring-black/5 dark:ring-white/10', item.tone]">
-                      <component :is="item.icon" class="w-5 h-5" :stroke-width="2.1" />
+                    <span :class="['w-10 h-10 rounded-xl flex items-center justify-center', item.tone]">
+                      <component :is="item.icon" class="w-5 h-5" :stroke-width="2" />
                     </span>
-                    <span class="text-[11.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200 group-hover:text-slate-950 dark:group-hover:text-white transition-colors">
-                      {{ item.label }}
-                    </span>
+                    <span class="text-[11.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200 group-hover:text-slate-950 dark:group-hover:text-white transition-colors">{{ item.label }}</span>
                   </Link>
                 </div>
 
-                <!-- Footer AI Tutor Quick Action -->
-                <div class="px-3 pb-3 pt-0.5">
+                <div class="px-3 pb-3">
                   <Link
                     href="/student/ai-tutor/chat"
                     prefetch="hover"
                     cache-for="3m"
                     @pointerenter="prefetchRoute('/student/ai-tutor/chat')"
                     @click="pendingNavPath = '/student/ai-tutor/chat'; isSmartMenuOpen = false"
-                    class="group flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#7045F5]/10 via-indigo-500/10 to-violet-500/10 dark:from-[#7045F5]/20 dark:via-indigo-500/15 dark:to-violet-500/20 border border-[#7045F5]/20 dark:border-[#7045F5]/30 hover:border-[#7045F5]/50 transition-all"
+                    class="group flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-violet-50 dark:bg-violet-500/10 border border-violet-100 dark:border-violet-500/20 hover:border-violet-300 dark:hover:border-violet-400/40 transition-colors"
                   >
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7045F5] to-fuchsia-600 text-white flex items-center justify-center shadow-sm shadow-[#7045F5]/30 shrink-0">
+                      <span class="w-8 h-8 rounded-lg bg-[#7045F5] text-white flex items-center justify-center shrink-0">
                         <Bot class="w-4 h-4" :stroke-width="2.2" />
                       </span>
                       <div class="min-w-0">
-                        <p class="text-xs font-bold text-slate-800 dark:text-white truncate">
-                          {{ currentLang === 'km' ? 'សួរជំនួយការ AI Tutor' : 'Ask AI Tutor' }}
-                        </p>
-                        <p class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
-                          {{ currentLang === 'km' ? 'ជួយពន្យល់មេរៀន និងឆ្លើយសំណួរ 24/7' : 'Instant study help & answers 24/7' }}
-                        </p>
+                        <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ currentLang === 'km' ? 'សួរជំនួយការ AI Tutor' : 'Ask AI Tutor' }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? 'ជួយពន្យល់មេរៀន និងឆ្លើយសំណួរ 24/7' : 'Instant study help & answers 24/7' }}</p>
                       </div>
                     </div>
-                    <ChevronRight class="w-4 h-4 text-[#7045F5] dark:text-[#b89eff] transition-transform duration-200 group-hover:translate-x-0.5 shrink-0" />
+                    <ChevronRight class="w-4 h-4 text-[#7045F5] dark:text-violet-300 transition-transform duration-200 group-hover:translate-x-0.5 shrink-0" />
                   </Link>
                 </div>
               </div>
@@ -2700,9 +2577,11 @@ const onIconError = (e: Event) => {
           <!-- Language -->
           <button
             type="button"
+            data-topbar="language"
             @click="toggleLanguage"
             :class="[topbarBtn, 'flex']"
             :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
+            :aria-label="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស' : 'Switch to Khmer'"
           >
             <img
               :src="currentLang === 'km' ? '/images/flags/km.svg' : '/images/flags/en.svg'"
@@ -2711,34 +2590,156 @@ const onIconError = (e: Event) => {
             />
           </button>
 
-          <!-- User Profile Dropdown Menu -->
+          <!-- Notifications -->
+          <div class="relative nav-dropdown-scope">
+            <button
+              @click.stop="handleNotificationToggle"
+              type="button"
+              data-topbar="notifications"
+              :class="[topbarBtn, 'flex', isNotificationOpen ? 'bg-white/[0.16]!' : '']"
+              :aria-expanded="isNotificationOpen"
+              :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
+              :aria-label="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
+            >
+              <Bell class="w-[18px] h-[18px] text-rose-300" :stroke-width="2.1" />
+              <span
+                v-if="unreadNotificationsCount > 0"
+                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[#0f1b3d] pointer-events-none select-none"
+              >{{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}</span>
+            </button>
+
+            <transition
+              enter-active-class="transition duration-200 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-150 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
+            >
+              <div
+                v-if="isNotificationOpen"
+                @click.stop
+                data-topbar="notifications-panel"
+                :class="[topbarPanel, 'fixed left-3 right-3 top-[70px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[24rem]']"
+              >
+                <div class="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications' }}</h3>
+                    <span v-if="unreadNotificationsCount > 0" class="h-5 px-2 inline-flex items-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-[10.5px] font-bold tabular-nums shrink-0">
+                      {{ unreadNotificationsCount }} {{ currentLang === 'km' ? 'ថ្មី' : 'new' }}
+                    </span>
+                  </div>
+                  <button
+                    v-if="unreadNotificationsCount > 0"
+                    type="button"
+                    @click="markAllAsRead"
+                    class="text-xs font-semibold text-[#7045F5] dark:text-violet-300 hover:underline cursor-pointer shrink-0"
+                  >
+                    {{ currentLang === 'km' ? 'អានទាំងអស់' : 'Mark all read' }}
+                  </button>
+                </div>
+
+                <!-- Tabs: All vs Unread -->
+                <div class="mx-4 mb-2 p-1 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 dark:bg-white/[0.05]" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="notifTab === 'all'"
+                    @click="notifTab = 'all'; playClickSound()"
+                    :class="[notifTab === 'all' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/[0.1] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200', 'h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer']"
+                  >
+                    {{ currentLang === 'km' ? 'ទាំងអស់' : 'All' }} <span class="tabular-nums opacity-70">({{ notifications.length }})</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="notifTab === 'unread'"
+                    @click="notifTab = 'unread'; playClickSound()"
+                    :class="[notifTab === 'unread' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/[0.1] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200', 'h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer']"
+                  >
+                    {{ currentLang === 'km' ? 'មិនទាន់អាន' : 'Unread' }} <span class="tabular-nums opacity-70">({{ unreadNotificationsCount }})</span>
+                  </button>
+                </div>
+
+                <div class="max-h-[22rem] overflow-y-auto custom-scrollbar px-2 pb-2 space-y-0.5">
+                  <button
+                    v-for="item in filteredNotifications"
+                    :key="item.id"
+                    type="button"
+                    @click="handleNotificationItemClick(item)"
+                    :class="[item.read ? 'opacity-70 hover:opacity-100' : '', 'w-full flex items-start gap-3 p-2.5 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-[background-color,opacity] cursor-pointer select-none']"
+                  >
+                    <span
+                      :class="[
+                        item.type === 'ai' ? 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300'
+                          : item.type === 'lesson' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
+                          : item.type === 'quiz' ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300'
+                          : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
+                        'w-9 h-9 rounded-xl flex items-center justify-center shrink-0'
+                      ]"
+                    >
+                      <Bot v-if="item.type === 'ai'" class="w-4 h-4" />
+                      <BookOpen v-else-if="item.type === 'lesson'" class="w-4 h-4" />
+                      <ClipboardCheck v-else-if="item.type === 'quiz'" class="w-4 h-4" />
+                      <Bell v-else class="w-4 h-4" />
+                    </span>
+                    <span class="flex-1 min-w-0">
+                      <span class="flex items-start justify-between gap-2">
+                        <span :class="[item.read ? 'font-medium text-slate-600 dark:text-slate-300' : 'font-semibold text-slate-900 dark:text-white', 'text-[12.5px] leading-snug line-clamp-1']">{{ getNotifTitle(item) }}</span>
+                        <span class="text-[10.5px] text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 mt-px">{{ getNotifTime(item) }}</span>
+                      </span>
+                      <span class="block text-[11.5px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ getNotifDesc(item) }}</span>
+                    </span>
+                    <span v-if="!item.read" class="w-2 h-2 rounded-full bg-[#7045F5] dark:bg-violet-400 shrink-0 mt-1.5" aria-hidden="true"></span>
+                  </button>
+
+                  <div v-if="filteredNotifications.length === 0" class="py-8 flex flex-col items-center text-center">
+                    <span class="w-11 h-11 rounded-xl flex items-center justify-center bg-slate-100 text-slate-400 dark:bg-white/[0.05] dark:text-slate-500"><Bell class="w-5 h-5" /></span>
+                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'មិនមានការជូនដំណឹងទេ' : 'No notifications' }}</p>
+                  </div>
+                </div>
+
+                <div class="p-2 border-t border-slate-100 dark:border-white/[0.06]">
+                  <Link
+                    href="/student/notifications"
+                    @click="isNotificationOpen = false; playClickSound()"
+                    class="group flex items-center justify-center gap-1.5 h-9 rounded-xl text-xs font-semibold text-[#7045F5] dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-white/[0.05] transition-colors"
+                  >
+                    {{ currentLang === 'km' ? 'មើលការជូនដំណឹងទាំងអស់' : 'View all notifications' }}
+                    <ChevronRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+            </transition>
+          </div>
+
+          <span class="hidden sm:block w-px h-6 bg-white/10 mx-0.5" aria-hidden="true"></span>
+
+          <!-- Profile -->
           <div class="relative nav-dropdown-scope">
             <button
               @click.stop="toggleDropdown('profile')"
               type="button"
+              data-topbar="profile"
               :aria-expanded="isProfileOpen"
-              class="flex items-center gap-2 p-1 sm:pr-2.5 rounded-full hover:bg-white/[0.08] transition-colors cursor-pointer"
+              :aria-label="currentLang === 'km' ? 'គណនីរបស់ខ្ញុំ' : 'My account'"
+              :class="[isProfileOpen ? 'bg-white/[0.14] border-white/[0.18]' : 'bg-white/[0.06] hover:bg-white/[0.1] border-white/10', 'flex items-center gap-2 h-10 p-1 sm:pr-2.5 rounded-full border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40']"
             >
-              <div class="relative shrink-0">
-                <img
-                  v-if="userAvatarUrl && !headerAvatarError"
-                  :src="userAvatarUrl"
-                  @error="headerAvatarError = true"
-                  class="w-8 h-8 rounded-full object-cover ring-2 ring-white/25 shadow-xs"
-                  alt="Avatar"
-                />
-                <div
-                  v-else
-                  class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shadow-xs ring-2 ring-white/25 select-none"
-                  :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
-                >
-                  {{ headerUserInitial }}
-                </div>
-              </div>
-              <span class="hidden xl:inline text-xs font-bold text-white truncate max-w-[160px]">
-                {{ studentDisplayName }}
+              <img
+                v-if="userAvatarUrl && !headerAvatarError"
+                :src="userAvatarUrl"
+                @error="headerAvatarError = true"
+                class="w-8 h-8 rounded-full object-cover shrink-0"
+                alt=""
+              />
+              <span
+                v-else
+                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shrink-0 select-none"
+                :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
+              >{{ headerUserInitial }}</span>
+              <span class="hidden min-[1400px]:block min-w-0 text-left leading-tight">
+                <span class="block text-xs font-bold text-white truncate max-w-[150px]">{{ studentDisplayName }}</span>
+                <span class="block text-[10.5px] text-slate-400 truncate max-w-[150px] font-inter tabular-nums">{{ studentId }}</span>
               </span>
-              <svg :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isProfileOpen ? 'rotate-180 text-white' : '']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              <ChevronDown :class="['hidden sm:block w-3.5 h-3.5 shrink-0 transition-transform duration-200', isProfileOpen ? 'rotate-180 text-white' : 'text-white/60']" />
             </button>
 
             <!-- Profile Account Dropdown with Multi-Account Switcher -->
