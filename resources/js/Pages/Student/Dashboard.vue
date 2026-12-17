@@ -484,15 +484,15 @@ watch(() => props.stats, (newStats) => {
 
 // Colorful KPI cards (two rows of four). Dark Mode keeps each card's own hue (600 -> 800), so no card
 // fades to brown on the navy canvas, and drops the outline ring.
-const KPI_STYLES: Record<string, { bg: string; icon: any; img: string }> = {
-  enrolled: { bg: 'from-[#059669] to-[#047857] dark:from-[#059669] dark:to-[#065f46]', icon: BookOpen, img: '/images/dashboard/courses-flaticon.svg' },
-  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8] dark:from-[#2563eb] dark:to-[#1e40af]', icon: PlayCircle, img: '/images/dashboard/video-flaticon.svg' },
-  completed: { bg: 'from-[#0d9488] to-[#0f766e] dark:from-[#0d9488] dark:to-[#115e59]', icon: BadgeCheck, img: '/images/nav/sub/success.svg' },
-  study_time: { bg: 'from-[#ea580c] to-[#c2410c] dark:from-[#ea580c] dark:to-[#b23a0b]', icon: Timer, img: '/images/dashboard/performance-flaticon.svg' },
-  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9] dark:from-[#7c3aed] dark:to-[#5b21b6]', icon: ClipboardCheck, img: '/images/dashboard/quiz-flaticon.svg' },
-  certificates: { bg: 'from-[#d97706] to-[#b45309] dark:from-[#d97706] dark:to-[#b45309]', icon: Award, img: '/images/actions/certificate.svg' },
-  streak: { bg: 'from-[#0284c7] to-[#0369a1] dark:from-[#0284c7] dark:to-[#075985]', icon: Flame, img: '/images/dashboard/lightning-flaticon.svg' },
-  upcoming: { bg: 'from-[#e11d48] to-[#be123c] dark:from-[#e11d48] dark:to-[#9f1239]', icon: CalendarDays, img: '/images/nav/calendar.svg' },
+const KPI_STYLES: Record<string, { bg: string; icon: any; iconSrc: string }> = {
+  enrolled: { bg: 'from-[#059669] to-[#047857] dark:from-[#059669] dark:to-[#065f46]', icon: BookOpen, iconSrc: '/images/dashboard/courses-flaticon.svg' },
+  in_progress: { bg: 'from-[#2563eb] to-[#1d4ed8] dark:from-[#2563eb] dark:to-[#1e40af]', icon: PlayCircle, iconSrc: '/images/dashboard/video-flaticon.svg' },
+  completed: { bg: 'from-[#0d9488] to-[#0f766e] dark:from-[#0d9488] dark:to-[#115e59]', icon: BadgeCheck, iconSrc: '/images/actions/toast-success.svg' },
+  study_time: { bg: 'from-[#ea580c] to-[#c2410c] dark:from-[#ea580c] dark:to-[#b23a0b]', icon: Timer, iconSrc: '/images/dashboard/performance-flaticon.svg' },
+  quiz: { bg: 'from-[#7c3aed] to-[#6d28d9] dark:from-[#7c3aed] dark:to-[#5b21b6]', icon: ClipboardCheck, iconSrc: '/images/dashboard/quiz-flaticon.svg' },
+  certificates: { bg: 'from-[#d97706] to-[#b45309] dark:from-[#d97706] dark:to-[#b45309]', icon: Award, iconSrc: '/images/actions/certificate.svg' },
+  streak: { bg: 'from-[#0284c7] to-[#0369a1] dark:from-[#0284c7] dark:to-[#075985]', icon: Flame, iconSrc: '/images/dashboard/lightning-flaticon.svg' },
+  upcoming: { bg: 'from-[#e11d48] to-[#be123c] dark:from-[#e11d48] dark:to-[#9f1239]', icon: CalendarDays, iconSrc: '/images/nav/calendar.svg' },
 }
 
 // "+4% vs last test" -> "+4%" so trend badges stay short.
@@ -958,16 +958,16 @@ const topBreakdown = computed(() => {
   return top && top.pct > 0 ? top : null
 })
 
-// Shortcut list for the Quick Actions card.
+// Shortcut list for the Quick Actions card (real full-color SVG icons).
 const quickActionsList = computed(() => {
   const km = currentLang.value === 'km'
   return [
-    { href: continueCourseData.value?.href || '/student/my-courses/current', img: '/images/dashboard/video-flaticon.svg', label: km ? 'បន្តមេរៀន' : 'Resume lesson' },
-    { href: '/student/browse', img: '/images/dashboard/courses-flaticon.svg', label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' },
-    { href: '/student/quizzes/practice', img: '/images/dashboard/quiz-flaticon.svg', label: km ? 'អនុវត្ត Quiz' : 'Practice quiz' },
-    { href: '/student/content', img: '/images/nav/content.svg', label: km ? 'ឯកសារមេរៀន' : 'Learning materials' },
-    { href: '/student/ai-tutor/chat', img: '/images/nav/ai.svg', label: 'AI Tutor 24/7' },
-    { href: '/student/certificates/my-certificates', img: '/images/actions/certificate.svg', label: km ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My certificates' },
+    { href: continueCourseData.value?.href || '/student/my-courses/current', iconSrc: '/images/dashboard/video-flaticon.svg', label: km ? 'បន្តមេរៀន' : 'Resume lesson' },
+    { href: '/student/browse', iconSrc: '/images/dashboard/courses-flaticon.svg', label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' },
+    { href: '/student/quizzes/practice', iconSrc: '/images/dashboard/quiz-flaticon.svg', label: km ? 'អនុវត្ត Quiz' : 'Practice quiz' },
+    { href: '/student/content', iconSrc: '/images/nav/content.svg', label: km ? 'ឯកសារមេរៀន' : 'Learning materials' },
+    { href: '/student/ai-tutor/chat', iconSrc: '/images/nav/ai.svg', label: 'AI Tutor 24/7' },
+    { href: '/student/certificates/my-certificates', iconSrc: '/images/actions/certificate.svg', label: km ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My certificates' },
   ]
 })
 </script>
@@ -1038,7 +1038,7 @@ const quickActionsList = computed(() => {
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
             :class="[
-              'group relative overflow-hidden min-h-[104px] flex flex-col justify-between rounded-2xl px-4 py-3.5 text-white bg-gradient-to-br ring-1 ring-inset ring-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_8px_20px_-8px_rgba(15,23,42,0.26)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_26px_-10px_rgba(2,6,23,0.65)] hover:-translate-y-0.5 hover:brightness-[1.04] hover:ring-white/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_14px_28px_-10px_rgba(15,23,42,0.36)] transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
+              'group relative overflow-hidden min-h-[104px] flex flex-col justify-between rounded-2xl px-4 py-3.5 text-white bg-gradient-to-br ring-1 ring-inset ring-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_10px_24px_-10px_rgba(15,23,42,0.28)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_-10px_rgba(2,6,23,0.65)] hover:-translate-y-0.5 hover:brightness-[1.04] hover:ring-white/35 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_16px_30px_-10px_rgba(15,23,42,0.36)] transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]',
               KPI_STYLES[card.key].bg
             ]"
           >
@@ -1047,14 +1047,14 @@ const quickActionsList = computed(() => {
 
             <div class="relative flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-9 h-9 rounded-xl bg-white/95 shadow-[0_2px_8px_rgba(15,23,42,0.16)] ring-1 ring-white/60 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                  <img :src="KPI_STYLES[card.key].img" alt="" loading="lazy" decoding="async" class="w-[22px] h-[22px] object-contain" />
+                <span class="w-9 h-9 rounded-xl bg-white/95 shadow-[0_2px_8px_rgba(15,23,42,0.18)] ring-1 ring-white/60 flex items-center justify-center shrink-0 p-1.5 transition-transform duration-200 group-hover:scale-105">
+                  <img :src="KPI_STYLES[card.key].iconSrc" alt="" decoding="async" class="w-full h-full object-contain" aria-hidden="true" />
                 </span>
-                <p class="text-[12.5px] font-semibold text-white/95 leading-snug truncate">{{ card.label }}</p>
+                <p class="text-[12.5px] font-semibold text-white leading-snug truncate">{{ card.label }}</p>
               </div>
               <span
                 v-if="card.badge"
-                class="hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full bg-white/[0.18] ring-1 ring-inset ring-white/20 text-white text-[10.5px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
+                class="hidden sm:inline-flex items-center gap-1 h-5 px-2 rounded-full bg-black/15 ring-1 ring-inset ring-white/25 text-white text-[10.5px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
               >
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
@@ -1070,7 +1070,7 @@ const quickActionsList = computed(() => {
               </p>
               <span
                 v-if="card.badge"
-                class="sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full bg-white/[0.18] ring-1 ring-inset ring-white/20 text-white text-[10px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
+                class="sm:hidden inline-flex items-center gap-1 h-5 px-1.5 rounded-full bg-black/15 ring-1 ring-inset ring-white/25 text-white text-[10px] font-semibold whitespace-nowrap shrink-0 tabular-nums"
               >
                 <TrendingUp v-if="card.trend" class="w-2.5 h-2.5 shrink-0" />
                 <span>{{ card.badge }}</span>
@@ -1203,7 +1203,7 @@ const quickActionsList = computed(() => {
           :title="currentLang === 'km' ? 'សកម្មភាពសិក្សា' : 'Study Performance'"
           :subtitle="currentLang === 'km' ? 'ពេលវេលាសិក្សាប្រចាំថ្ងៃ' : 'Daily study time'"
           icon-src="/images/dashboard/analytics-flaticon.svg"
-          :badge="currentLang === 'km' ? '7 ថ្ងៃចុងក្រោយ' : 'Last 7 days'"
+          :badge="currentLang === 'km' ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 days'"
           href="/student/progress/learning-time"
         >
           <template v-if="studyChart">
@@ -1385,9 +1385,9 @@ const quickActionsList = computed(() => {
         <DashCard
           :title="currentLang === 'km' ? 'សកម្មភាពថ្មីៗ' : 'Recent Activity'"
           :subtitle="currentLang === 'km' ? 'មេរៀន និង Quiz ចុងក្រោយ' : 'Latest lessons and quizzes'"
-          icon-src="/images/dashboard/lightning-flaticon.svg"
+          icon-src="/images/nav/progress.svg"
           href="/student/progress/learning-time"
-          body-class="pt-3"
+          body-class="pt-2"
         >
           <ul v-if="allRecentActivities.length" class="divide-y divide-slate-100 dark:divide-white/5">
             <li v-for="act in allRecentActivities.slice(0, 5)" :key="act.id">
@@ -1429,7 +1429,7 @@ const quickActionsList = computed(() => {
           :subtitle="currentLang === 'km' ? 'Quiz និងកិច្ចការខាងមុខ' : 'Quizzes and assignments due'"
           icon-src="/images/nav/calendar.svg"
           href="/student/calendar"
-          body-class="pt-3"
+          body-class="pt-2"
         >
           <ol v-if="upcomingEvents.length" class="divide-y divide-slate-100 dark:divide-white/5">
             <li v-for="(item, idx) in upcomingEvents.slice(0, 5)" :key="item.id">
@@ -1467,10 +1467,10 @@ const quickActionsList = computed(() => {
 
         <!-- Quick actions -->
         <DashCard
+          class="md:col-span-2 xl:col-span-1"
           :title="currentLang === 'km' ? 'សកម្មភាពរហ័ស' : 'Quick Actions'"
           :subtitle="currentLang === 'km' ? 'ផ្លូវកាត់ទៅកាន់ទំព័រសំខាន់ៗ' : 'Shortcuts to common pages'"
-          icon-src="/images/actions/action-button.svg"
-          class="md:col-span-2 xl:col-span-1"
+          icon-src="/images/dashboard/lightning-flaticon.svg"
         >
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-2">
             <Link
@@ -1479,10 +1479,10 @@ const quickActionsList = computed(() => {
               :href="qa.href"
               :prefetch="canPrefetch(qa.href)"
               cache-for="30s"
-              class="group flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 hover:bg-slate-50/90 dark:hover:bg-white/[0.05] transition-all duration-150"
+              class="group flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.15] hover:shadow-[0_4px_12px_-6px_rgba(15,23,42,0.12)] transition-all duration-150"
             >
-              <span class="w-8 h-8 rounded-lg bg-slate-50 dark:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.1] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
-                <img :src="qa.img" alt="" loading="lazy" decoding="async" class="w-[18px] h-[18px] object-contain" />
+              <span class="w-8 h-8 rounded-lg bg-white dark:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0 p-1.5 transition-transform duration-150 group-hover:scale-105">
+                <img :src="qa.iconSrc" alt="" loading="lazy" decoding="async" class="w-full h-full object-contain" aria-hidden="true" />
               </span>
               <span class="flex-1 min-w-0 text-[13px] font-semibold text-slate-700 dark:text-slate-200 truncate">{{ qa.label }}</span>
               <ChevronRight class="w-4 h-4 text-slate-300 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all shrink-0" />
