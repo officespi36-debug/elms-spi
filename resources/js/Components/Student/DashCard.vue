@@ -35,7 +35,7 @@ withDefaults(
   <section class="flex flex-col min-w-0 rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none">
     <header class="flex items-center justify-between gap-3 px-4 sm:px-6 mt-4 sm:mt-5 min-h-8">
       <div class="flex items-center gap-3 min-w-0">
-        <DashIcon v-if="dashIcon" :name="dashIcon" class="w-6 h-6 shrink-0" />
+        <DashIcon v-if="dashIcon" :name="dashIcon" class="w-9 h-9" />
         <component :is="icon" v-else-if="icon" class="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
         <div class="min-w-0">
           <h3 class="text-base font-bold text-slate-900 dark:text-white leading-normal truncate">{{ title }}</h3>

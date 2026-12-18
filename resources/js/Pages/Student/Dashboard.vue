@@ -1110,7 +1110,7 @@ const quickActionsList = computed(() => {
           <ul v-if="allRecentActivities.length" class="divide-y divide-slate-100 dark:divide-white/[0.07]">
             <li v-for="act in allRecentActivities.slice(0, 5)" :key="act.id">
               <Link :href="act.href" class="group flex items-start gap-3 py-3 rounded-md focus-visible:outline-2 focus-visible:outline-[#7045F5]">
-                <DashIcon :name="activityIcon(act.type)" class="w-5 h-5 mt-0.5 shrink-0" />
+                <DashIcon :name="activityIcon(act.type)" class="w-9 h-9" />
                 <span class="flex-1 min-w-0">
                   <span class="nav-motion block text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-100 truncate group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] transition-colors duration-200">{{ act.cleanTitle }}</span>
                   <span class="block text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? (act.course_km || act.course) : act.course }}</span>
@@ -1153,7 +1153,7 @@ const quickActionsList = computed(() => {
                     <span class="text-lg font-semibold font-inter leading-none tabular-nums">{{ eventDay(item.date)?.day }}</span>
                     <span class="mt-1 text-[11.5px] leading-none">{{ eventDay(item.date)?.month }}</span>
                   </template>
-                  <DashIcon v-else name="quiz" class="w-6 h-6" />
+                  <DashIcon v-else name="quiz" plain class="w-6 h-6" />
                 </span>
                 <span class="flex-1 min-w-0">
                   <span class="nav-motion block text-sm font-medium leading-normal text-slate-800 dark:text-slate-100 line-clamp-2 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] transition-colors duration-200">
@@ -1184,7 +1184,7 @@ const quickActionsList = computed(() => {
                 cache-for="30s"
                 class="nav-motion flex-1 flex items-center gap-3.5 px-3 min-h-12 rounded-[10px] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#7045F5]"
               >
-                <DashIcon :name="qa.icon" class="w-6 h-6 shrink-0" />
+                <DashIcon :name="qa.icon" class="w-9 h-9" />
                 {{ qa.label }}
               </Link>
             </li>
