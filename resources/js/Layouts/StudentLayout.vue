@@ -195,6 +195,7 @@ const searchQuery = ref('')
 const isSearchOpen = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const activeSearchIndex = ref(0)
+const searchResultsRef = ref<HTMLElement | null>(null)
 
 watch(isSearchOpen, async (open) => {
   if (open) {
@@ -209,6 +210,14 @@ watch(isSearchOpen, async (open) => {
 
 watch(searchQuery, () => {
   activeSearchIndex.value = 0
+})
+
+watch(activeSearchIndex, async (index) => {
+  await nextTick()
+  searchResultsRef.value?.querySelector<HTMLElement>(`[data-search-index="${index}"]`)?.scrollIntoView({
+    block: 'nearest',
+    behavior: 'smooth',
+  })
 })
 
 // Enter opens the selected page; arrow keys move through the polished command palette.
@@ -1144,6 +1153,20 @@ const filteredSearchLinks = computed(() => {
     l.categoryKm.toLowerCase().includes(q)
   )
 })
+
+const getSearchLinkIcon = (href: string) => {
+  if (href === '/student/dashboard') return LayoutGrid
+  if (href.startsWith('/student/my-courses') || href === '/student/browse') return BookOpen
+  if (href === '/student/content') return FileText
+  if (href.startsWith('/student/quizzes') || href === '/student/practice-lab') return ClipboardCheck
+  if (href.startsWith('/student/ai-path') || href.startsWith('/student/ai-tutor')) return Bot
+  if (href.startsWith('/student/progress')) return TrendingUp
+  if (href.startsWith('/student/certificates')) return Award
+  if (href.startsWith('/student/notifications')) return Bell
+  if (href.startsWith('/student/calendar')) return CalendarDays
+  if (href.startsWith('/student/profile')) return UserRound
+  return Compass
+}
 
 const expandedModules = ref<Record<string, boolean>>({
   myLearning: false,
@@ -2435,9 +2458,9 @@ const onIconError = (e: Event) => {
     >
       <div
         @click.stop
-        class="nav-dropdown-scope w-full max-w-[680px] rounded-[22px] bg-white/95 dark:bg-[#171a21]/95 border border-white/80 dark:border-white/[0.10] shadow-[0_28px_80px_-28px_rgba(15,23,42,0.55)] dark:shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden animate-[searchPaletteIn_180ms_cubic-bezier(.16,1,.3,1)]"
+        class="nav-dropdown-scope w-full max-w-[680px] max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-80px)] flex flex-col rounded-[22px] bg-white/95 dark:bg-[#171a21]/95 border border-white/80 dark:border-white/[0.10] shadow-[0_28px_80px_-28px_rgba(15,23,42,0.55)] dark:shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden animate-[searchPaletteIn_180ms_cubic-bezier(.16,1,.3,1)]"
       >
-        <div class="px-4 sm:px-5 h-[68px] border-b border-slate-200/80 dark:border-white/[0.07] flex items-center gap-3">
+        <div class="px-4 sm:px-5 h-[68px] shrink-0 border-b border-slate-200/80 dark:border-white/[0.07] flex items-center gap-3">
           <span class="w-9 h-9 rounded-xl bg-[#7045F5]/10 dark:bg-violet-400/10 text-[#7045F5] dark:text-violet-300 flex items-center justify-center shrink-0">
             <Search class="w-[18px] h-[18px]" :stroke-width="2.2" />
           </span>
@@ -2468,7 +2491,7 @@ const onIconError = (e: Event) => {
           </button>
         </div>
 
-        <div class="flex items-center justify-between px-4 sm:px-5 h-10 border-b border-slate-100 dark:border-white/[0.05]">
+        <div class="flex items-center justify-between px-4 sm:px-5 h-10 shrink-0 border-b border-slate-100 dark:border-white/[0.05]">
           <span class="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
             {{ searchQuery.trim()
               ? (currentLang === 'km' ? `លទ្ធផល ${filteredSearchLinks.length}` : `${filteredSearchLinks.length} result${filteredSearchLinks.length === 1 ? '' : 's'}`)
@@ -2479,11 +2502,15 @@ const onIconError = (e: Event) => {
           </span>
         </div>
 
-        <div class="max-h-[min(52vh,420px)] overflow-y-auto custom-scrollbar p-2 sm:p-2.5 space-y-1">
+        <div
+          ref="searchResultsRef"
+          class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2 sm:p-2.5 space-y-1"
+        >
           <Link
             v-for="(link, index) in filteredSearchLinks"
             :key="link.name"
             :href="link.href"
+            :data-search-index="index"
             @click="isSearchOpen = false"
             @mouseenter="activeSearchIndex = index"
             :class="[
@@ -2494,7 +2521,7 @@ const onIconError = (e: Event) => {
             ]"
           >
             <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/[0.06] ring-1 ring-slate-200/70 dark:ring-white/[0.07] flex items-center justify-center shrink-0 group-hover:bg-white dark:group-hover:bg-white/[0.09] transition-colors">
-              <img :src="link.iconUrl" class="w-5 h-5 object-contain" alt="" />
+              <component :is="getSearchLinkIcon(link.href)" class="w-5 h-5 text-slate-600 dark:text-slate-300" :stroke-width="2" aria-hidden="true" />
             </span>
             <div class="min-w-0 flex-1">
               <p class="text-[13.5px] sm:text-sm font-semibold leading-snug truncate">{{ link.name }}</p>
@@ -2520,6 +2547,7 @@ const onIconError = (e: Event) => {
             v-if="courseSearchHref"
             :href="courseSearchHref"
             data-topbar="course-search"
+            :data-search-index="filteredSearchLinks.length"
             @click="isSearchOpen = false"
             @mouseenter="activeSearchIndex = filteredSearchLinks.length"
             :class="[
@@ -2542,7 +2570,7 @@ const onIconError = (e: Event) => {
           </Link>
         </div>
 
-        <div class="h-11 px-4 sm:px-5 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between">
+        <div class="h-11 shrink-0 px-4 sm:px-5 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between">
           <div class="flex items-center gap-3 text-[10.5px] text-slate-400 dark:text-slate-500">
             <span class="inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">↵</kbd> {{ currentLang === 'km' ? 'បើក' : 'Open' }}</span>
             <span class="hidden sm:inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">ESC</kbd> {{ currentLang === 'km' ? 'បិទ' : 'Close' }}</span>
