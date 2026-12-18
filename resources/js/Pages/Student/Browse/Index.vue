@@ -281,16 +281,16 @@ const cancelActiveCatalogRequest = () => {
 
 const catalogItems = computed<CatalogCourse[]>(() => {
   const raw = props.courses?.data || []
+  // `in` (not Object.prototype.hasOwnProperty.call) so Vue tracks the key: a heart
+  // click or enrolment adds a new key and the cards must re-render right away.
+  const enrolled = enrolledOverrides.value
+  const wished = wishlistOverrides.value
   return raw.map((c) => {
-    const resolvedState = Object.prototype.hasOwnProperty.call(enrolledOverrides.value, c.id)
-      ? enrolledOverrides.value[c.id]
-      : c.cardState
+    const resolvedState = c.id in enrolled ? enrolled[c.id] : c.cardState
     return {
       ...c,
       cardState: resolvedState,
-      isWishlisted: Object.prototype.hasOwnProperty.call(wishlistOverrides.value, c.id)
-        ? wishlistOverrides.value[c.id]
-        : Boolean(c.isWishlisted),
+      isWishlisted: c.id in wished ? wished[c.id] : Boolean(c.isWishlisted),
     }
   })
 })
@@ -1071,7 +1071,7 @@ onUnmounted(() => {
                       :href="course.overviewHref"
                       prefetch
                       cache-for="30s"
-                      class="nav-motion transition-colors duration-150 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] focus:outline-none after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-[#6a3df0]"
+                      class="nav-motion transition-colors duration-150 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] focus:outline-none focus-visible:outline-none! after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#6a3df0]"
                     >
                       {{ localizedCourseTitle(course) }}
                     </Link>
@@ -1233,7 +1233,7 @@ onUnmounted(() => {
                       :href="course.overviewHref"
                       prefetch
                       cache-for="30s"
-                      class="nav-motion transition-colors duration-150 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] focus:outline-none after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-[#6a3df0]"
+                      class="nav-motion transition-colors duration-150 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] focus:outline-none focus-visible:outline-none! after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#6a3df0]"
                     >
                       {{ localizedCourseTitle(course) }}
                     </Link>
