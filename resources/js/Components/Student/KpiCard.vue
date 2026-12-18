@@ -35,8 +35,27 @@ const parts = computed(() => {
     :prefetch="prefetch"
     cache-for="3m"
     :style="{ '--kpi-light': DASH_HUES[name].light, '--kpi-dark': DASH_HUES[name].surface, '--kpi-ink': DASH_HUES[name].dark }"
-    class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white [--kpi:var(--kpi-light)] dark:[--kpi:var(--kpi-dark)] bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_12%)] active:bg-[color-mix(in_oklab,var(--kpi),black_20%)] dark:hover:bg-[color-mix(in_oklab,var(--kpi),white_7%)] dark:active:bg-[color-mix(in_oklab,var(--kpi),white_3%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+    class="group nav-motion relative isolate overflow-hidden flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white [--kpi:var(--kpi-light)] dark:[--kpi:var(--kpi-dark)] bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_12%)] active:bg-[color-mix(in_oklab,var(--kpi),black_20%)] dark:hover:bg-[color-mix(in_oklab,var(--kpi),white_7%)] dark:active:bg-[color-mix(in_oklab,var(--kpi),white_3%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
   >
+    <!-- Decoration, under the text: rings spreading out from the icon and a hairline frame just inside the edge.
+         White on the light cards, the topic's bright tint on the deep dark-mode cards. -->
+    <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 text-white dark:text-[var(--kpi-ink)]">
+      <!-- Ring centre = icon centre: mobile (W-30, 30) in a 200px box, sm+ (W-38, 36) in a 240px box. -->
+      <svg
+        viewBox="0 0 240 240"
+        fill="none"
+        class="nav-motion absolute -top-[70px] -right-[70px] w-[200px] h-[200px] sm:-top-[84px] sm:-right-[82px] sm:w-[240px] sm:h-[240px] transition-transform duration-500 ease-out group-hover:scale-[1.08]"
+      >
+        <circle cx="120" cy="120" r="34" fill="currentColor" fill-opacity=".1" />
+        <circle cx="120" cy="120" r="54" stroke="currentColor" stroke-opacity=".2" stroke-width="1.5" />
+        <circle cx="120" cy="120" r="78" stroke="currentColor" stroke-opacity=".13" stroke-width="1.5" />
+        <circle cx="120" cy="120" r="104" stroke="currentColor" stroke-opacity=".07" stroke-width="1.5" />
+      </svg>
+      <span class="nav-motion absolute inset-[5px] rounded-[12px] border border-current opacity-[.14] dark:opacity-[.16] group-hover:opacity-25 transition-opacity duration-300"></span>
+      <!-- Brighter corner on the frame, bottom left, where the eye ends after reading the card. -->
+      <span class="absolute left-[5px] bottom-[5px] w-4 h-4 rounded-bl-[12px] border-l-2 border-b-2 border-current opacity-40"></span>
+    </span>
+
     <div class="flex items-start justify-between gap-2">
       <p class="min-w-0 text-[13px] sm:text-sm font-medium leading-[1.55] text-white dark:text-white/90 line-clamp-2">{{ label }}</p>
       <DashIcon :name="name" surface="solid" class="shrink-0 w-8 h-8 sm:w-10 sm:h-10" />
