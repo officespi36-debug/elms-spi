@@ -566,13 +566,13 @@ const markCourseSeen = (course: EnrolledCourseItem) => {
 // `nav-motion` keeps hover changes smooth when Windows animation effects are off.
 type CourseTab = 'all' | 'in_progress' | 'not_started' | 'completed' | 'coming_soon'
 
-const chipBase = 'nav-motion h-9 px-4 rounded-full border text-[13px] font-medium inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-[background-color,border-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
+const chipBase = 'nav-motion h-9 px-3.5 rounded-lg border text-[13px] font-medium inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-[background-color,border-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
 const chipActive = 'bg-[#132247] border-[#132247] text-white dark:bg-white dark:border-white dark:text-[#132247]'
 const chipIdle = 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-[#2b3a55] text-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66]'
 const chipCountActive = 'text-white/65 dark:text-[#132247]/60'
 const chipCountIdle = 'text-slate-400 dark:text-slate-500'
 
-const surface = 'bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-[#2b3a55] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none'
+const surface = 'bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] shadow-[0_1px_2px_rgba(15,23,42,0.035)] dark:shadow-none'
 const selectBase = 'nav-motion appearance-none h-9 pl-3 pr-9 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
 const toolBtn = 'nav-motion inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 disabled:opacity-60 disabled:cursor-wait whitespace-nowrap shrink-0'
 
@@ -724,11 +724,11 @@ onUnmounted(() => {
 
 <template>
   <StudentLayout
-    :title="t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses')"
+    :title="t('វគ្គសិក្សារបស់ខ្ញុំ', 'My Courses')"
     :breadcrumbs="[
       { label: t('ផ្ទាំងគ្រប់គ្រង', 'Dashboard'), href: '/student/dashboard' },
       { label: t('ការសិក្សារបស់ខ្ញុំ', 'My Learning'), href: '/student/my-courses/enrolled' },
-      { label: t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }
+      { label: t('វគ្គសិក្សារបស់ខ្ញុំ', 'My Courses') }
     ]"
   >
     <div class="space-y-6 pb-32 font-['Inter','Kantumruy_Pro',sans-serif]">
@@ -736,8 +736,8 @@ onUnmounted(() => {
       <!-- 1. HEADER: title, real overall progress, search and actions -->
       <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="text-2xl sm:text-[28px] leading-tight font-bold text-slate-900 dark:text-white">
-            {{ t('វគ្គសិក្សាបច្ចុប្បន្ន', 'Current Courses') }}
+          <h1 class="text-2xl sm:text-[28px] leading-tight font-bold tracking-[-0.025em] text-slate-900 dark:text-white">
+            {{ t('វគ្គសិក្សារបស់ខ្ញុំ', 'My Courses') }}
           </h1>
           <p class="mt-1.5 text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
             {{ t('ចូលប្រើវគ្គសិក្សាដែលអ្នកបានចុះឈ្មោះ តាមដានវឌ្ឍនភាព និងបន្តការសិក្សារបស់អ្នក។', 'Access your enrolled courses, track your learning progress, and continue learning.') }}
@@ -776,7 +776,7 @@ onUnmounted(() => {
               @input="onSearchInput"
               type="text"
               :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search courses...')"
-              class="nav-motion w-full h-10 pl-10 pr-11 rounded-xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-4 focus:ring-[#6a3df0]/10 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150"
+              class="nav-motion w-full h-10 pl-10 pr-11 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-2 focus:ring-[#6a3df0]/15 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150"
             />
             <button
               v-if="searchQuery"
@@ -948,94 +948,87 @@ onUnmounted(() => {
 
         <!-- GRID VIEW. The whole card opens the course details; the menu and the one
              action button sit above that link. -->
-        <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <article
             v-for="(course, idx) in paginatedCourses"
             :key="course.id"
             :style="{ animationDelay: `${Math.min(idx, 6) * 40}ms` }"
             @mouseenter="prefetchCourse(course)"
-            :class="[surface, 'course-card nav-motion group relative flex flex-col rounded-2xl transition-[box-shadow,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_14px_30px_-16px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_18px_36px_-20px_rgba(0,0,0,0.75)]', activeDropdownId === course.id ? 'z-30' : '']"
+            :class="[surface, 'course-card nav-motion group relative flex flex-col rounded-xl transition-[border-color,box-shadow] duration-180 ease-out hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_5px_16px_-10px_rgba(15,23,42,0.22)] dark:hover:shadow-[0_8px_18px_-12px_rgba(0,0,0,0.55)]', activeDropdownId === course.id ? 'z-30' : '']"
           >
             <!-- Picture -->
-            <div class="relative aspect-video rounded-t-2xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
+            <div class="relative aspect-[2/1] rounded-t-xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
               <img
                 v-if="course.thumbnail && !thumbErrors[course.id]"
                 :src="course.thumbnail"
                 :alt="localizedCourseTitle(course)"
                 loading="lazy"
                 decoding="async"
-                class="nav-motion w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:group-hover:scale-100"
+                class="nav-motion w-full h-full object-cover transition-opacity duration-200 group-hover:opacity-[0.96]"
                 @error="thumbErrors[course.id] = true"
               />
               <div v-else class="w-full h-full flex items-center justify-center text-slate-400 dark:text-slate-500 select-none">
                 <BookOpen class="w-9 h-9" :stroke-width="1.5" />
               </div>
 
-              <!-- Status (+ NEW) -->
-              <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 pointer-events-none">
-                <span
-                  v-if="course.is_new"
-                  class="inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-[#0f172a]/90 text-[11px] font-semibold text-[#5b32e0] dark:text-[#c4b5fd] shadow-[0_1px_3px_rgba(15,23,42,0.20)]"
-                ><span class="w-1.5 h-1.5 rounded-full bg-[#6a3df0] dark:bg-[#a78bfa]" aria-hidden="true"></span>{{ t('ថ្មី', 'New') }}</span>
-                <span class="inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-[#0f172a]/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)]">
-                  <span :class="['w-1.5 h-1.5 rounded-full', statusDot(course)]" aria-hidden="true"></span>
-                  {{ localizedStatusLabel(course) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Course menu (outside the clipped picture so it can open freely) -->
-            <div class="absolute top-2.5 right-2.5 z-20" @click.stop>
-              <button
-                @click="toggleDropdown(course.id, $event)"
-                type="button"
-                class="nav-motion w-8 h-8 rounded-full bg-white/95 dark:bg-[#0f172a]/90 hover:bg-white dark:hover:bg-[#0f172a] text-slate-600 dark:text-slate-300 shadow-[0_1px_3px_rgba(15,23,42,0.20)] flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
-                :title="t('ជម្រើសវគ្គសិក្សា', 'Course Options')"
-                :aria-label="t('ជម្រើសវគ្គសិក្សា', 'Course Options')"
-                :aria-expanded="activeDropdownId === course.id ? 'true' : 'false'"
-                aria-haspopup="menu"
-              >
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M10 6a1.6 1.6 0 110-3.2A1.6 1.6 0 0110 6zm0 5.6a1.6 1.6 0 110-3.2 1.6 1.6 0 010 3.2zm0 5.6a1.6 1.6 0 110-3.2 1.6 1.6 0 010 3.2z" />
-                </svg>
-              </button>
-
-              <div
-                v-show="activeDropdownId === course.id"
-                role="menu"
-                class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] shadow-[0_16px_40px_-12px_rgba(15,23,42,0.28)] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)] p-1.5 z-50"
-              >
-                <Link :href="course.overviewHref" role="menuitem" :class="menuItem" @click="markCourseSeen(course)">
-                  <Info class="w-4 h-4 shrink-0 text-slate-400" />
-                  <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
-                </Link>
-                <Link v-if="!hasNoLessons(course)" :href="course.learningHref" role="menuitem" :class="menuItem">
-                  <Play class="w-4 h-4 shrink-0 text-slate-400" />
-                  <span>{{ course.status === 'not_started' ? t('ចាប់ផ្តើមរៀន', 'Start Learning') : (course.status === 'completed' ? t('ពិនិត្យវគ្គសិក្សាឡើងវិញ', 'Review Course') : t('បន្តការសិក្សា', 'Continue Learning')) }}</span>
-                </Link>
-                <Link v-if="course.status === 'completed' && course.has_certificate && course.certificateHref" :href="course.certificateHref" role="menuitem" :class="menuItem">
-                  <Award class="w-4 h-4 shrink-0 text-emerald-500" />
-                  <span>{{ t('ទាញយកវិញ្ញាបនបត្រ', 'Download Certificate') }}</span>
-                </Link>
-                <div class="my-1 h-px bg-slate-100 dark:bg-[#2b3a55]"></div>
-                <button @click="copyCourseLink(course)" type="button" role="menuitem" :class="[menuItem, 'justify-between']">
-                  <span class="flex items-center gap-2.5">
-                    <Link2 class="w-4 h-4 shrink-0 text-slate-400" />
-                    <span>{{ copyLinkSuccessId === course.id ? t('បានចម្លងតំណរួចរាល់!', 'Copied to Clipboard!') : t('ចម្លងតំណវគ្គសិក្សា', 'Copy Course Link') }}</span>
-                  </span>
-                  <Check v-if="copyLinkSuccessId === course.id" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                </button>
-              </div>
             </div>
 
             <!-- Body -->
-            <div class="flex flex-col flex-1 p-4 sm:p-5">
-              <p class="text-[12px] font-semibold truncate">
-                <span class="text-[#6a3df0] dark:text-[#b9a5ff]">{{ localizedCourseCategory(course) }}</span>
-                <span v-if="course.subject" class="text-slate-400 dark:text-slate-500 font-medium"> · {{ localizedCourseSubject(course) }}</span>
-              </p>
+            <div class="flex flex-col flex-1 p-4">
+              <div class="flex items-center justify-between gap-2 min-w-0 min-h-8">
+                <p class="text-[12px] font-medium text-slate-500 dark:text-slate-400 truncate min-w-0">
+                  {{ localizedCourseCategory(course) }}<span v-if="course.subject"> · {{ localizedCourseSubject(course) }}</span>
+                </p>
+                <div class="relative z-20 flex items-center gap-2 shrink-0" @click.stop>
+                  <span v-if="course.is_new" class="text-[11px] font-semibold text-[#6a3df0] dark:text-[#b9a5ff]">{{ t('ថ្មី', 'New') }}</span>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    <span :class="['w-1.5 h-1.5 rounded-full', statusDot(course)]" aria-hidden="true"></span>
+                    {{ localizedStatusLabel(course) }}
+                  </span>
+                  <button
+                    @click="toggleDropdown(course.id, $event)"
+                    type="button"
+                    class="nav-motion w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#263449] hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
+                    :title="t('ជម្រើសវគ្គសិក្សា', 'Course Options')"
+                    :aria-label="t('ជម្រើសវគ្គសិក្សា', 'Course Options')"
+                    :aria-expanded="activeDropdownId === course.id ? 'true' : 'false'"
+                    aria-haspopup="menu"
+                  >
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M10 6a1.6 1.6 0 110-3.2A1.6 1.6 0 0110 6zm0 5.6a1.6 1.6 0 110-3.2 1.6 1.6 0 010 3.2zm0 5.6a1.6 1.6 0 110-3.2 1.6 1.6 0 010 3.2z" />
+                    </svg>
+                  </button>
 
-              <h3 class="mt-1.5 text-[15px] leading-snug font-semibold text-slate-900 dark:text-white line-clamp-2">
+                  <div
+                    v-show="activeDropdownId === course.id"
+                    role="menu"
+                    class="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] shadow-[0_10px_28px_-12px_rgba(15,23,42,0.24)] dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.6)] p-1.5 z-50"
+                  >
+                    <Link :href="course.overviewHref" role="menuitem" :class="menuItem" @click="markCourseSeen(course)">
+                      <Info class="w-4 h-4 shrink-0 text-slate-400" />
+                      <span>{{ t('ព័ត៌មានលម្អិតវគ្គសិក្សា', 'Course Details') }}</span>
+                    </Link>
+                    <Link v-if="!hasNoLessons(course)" :href="course.learningHref" role="menuitem" :class="menuItem">
+                      <Play class="w-4 h-4 shrink-0 text-slate-400" />
+                      <span>{{ course.status === 'not_started' ? t('ចាប់ផ្តើមរៀន', 'Start Learning') : (course.status === 'completed' ? t('ពិនិត្យវគ្គសិក្សាឡើងវិញ', 'Review Course') : t('បន្តការសិក្សា', 'Continue Learning')) }}</span>
+                    </Link>
+                    <Link v-if="course.status === 'completed' && course.has_certificate && course.certificateHref" :href="course.certificateHref" role="menuitem" :class="menuItem">
+                      <Award class="w-4 h-4 shrink-0 text-emerald-500" />
+                      <span>{{ t('ទាញយកវិញ្ញាបនបត្រ', 'Download Certificate') }}</span>
+                    </Link>
+                    <div class="my-1 h-px bg-slate-100 dark:bg-[#2b3a55]"></div>
+                    <button @click="copyCourseLink(course)" type="button" role="menuitem" :class="[menuItem, 'justify-between']">
+                      <span class="flex items-center gap-2.5">
+                        <Link2 class="w-4 h-4 shrink-0 text-slate-400" />
+                        <span>{{ copyLinkSuccessId === course.id ? t('បានចម្លងតំណរួចរាល់!', 'Copied to Clipboard!') : t('ចម្លងតំណវគ្គសិក្សា', 'Copy Course Link') }}</span>
+                      </span>
+                      <Check v-if="copyLinkSuccessId === course.id" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <h3 class="mt-1 text-base leading-snug font-semibold text-slate-900 dark:text-white line-clamp-2">
                 <Link
                   :href="course.overviewHref"
                   prefetch="hover"
@@ -1068,7 +1061,7 @@ onUnmounted(() => {
               <!-- Next lesson / all done -->
               <div
                 v-if="course.status !== 'completed' && course.totalLessons > 0 && course.currentLesson"
-                class="mt-4 flex items-center gap-2 h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#162033] border border-slate-100 dark:border-[#2b3a55] text-[12px] min-w-0"
+                class="mt-3 flex items-center gap-2 min-h-8 text-[12px] min-w-0"
               >
                 <Play class="w-3 h-3 text-[#6a3df0] dark:text-[#b9a5ff] fill-current shrink-0" />
                 <span class="text-slate-500 dark:text-slate-400 shrink-0">{{ t('បន្ទាប់៖', 'Next:') }}</span>
@@ -1078,7 +1071,7 @@ onUnmounted(() => {
               </div>
               <div
                 v-else-if="course.status === 'completed'"
-                class="mt-4 flex items-center gap-2 h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#162033] border border-slate-100 dark:border-[#2b3a55] text-[12px] min-w-0"
+                class="mt-3 flex items-center gap-2 min-h-8 text-[12px] min-w-0"
               >
                 <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span class="text-slate-700 dark:text-slate-200 font-medium truncate">
@@ -1087,13 +1080,13 @@ onUnmounted(() => {
               </div>
 
               <!-- Progress -->
-              <div v-if="course.totalLessons > 0" class="mt-4">
+              <div v-if="course.totalLessons > 0" class="mt-3">
                 <div class="flex items-center justify-between gap-2 text-[12px] tabular-nums">
                   <span class="text-slate-500 dark:text-slate-400">{{ progressLabel(course) }}</span>
                   <span class="font-semibold text-slate-700 dark:text-slate-200">{{ coursePct(course) }}%</span>
                 </div>
                 <div
-                  class="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-[#263449] overflow-hidden"
+                  class="mt-2 h-1.5 rounded-full bg-slate-100 dark:bg-[#263449] overflow-hidden"
                   role="progressbar"
                   :aria-valuenow="coursePct(course)"
                   aria-valuemin="0"
@@ -1126,7 +1119,7 @@ onUnmounted(() => {
 
               <!-- Certificate + the one action -->
               <div class="mt-auto pt-4">
-                <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-[#2b3a55]">
+                <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-[#2b3a55]">
                   <Link
                     v-if="course.status === 'completed' && course.has_certificate && course.certificateHref"
                     :href="course.certificateHref"
