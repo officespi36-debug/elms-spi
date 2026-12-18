@@ -1165,11 +1165,11 @@ const studentNav: NavItem[] = [
     name: 'My Learning',
     khName: 'ការសិក្សារបស់ខ្ញុំ',
     children: [
-      { name: 'Browse Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'search' },
-      { name: 'Current Courses', khName: 'វគ្គសិក្សាបច្ចុប្បន្ន', href: '/student/my-courses/enrolled', icon: 'courses' },
-      { name: 'Course Learning Room', khName: 'បន្ទប់រៀនវគ្គសិក្សា', href: '/student/my-courses/current', icon: 'in_progress' },
-      { name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'progress' },
-      { name: 'Learning Materials', khName: 'ឯកសារមេរៀន', href: '/student/content', icon: 'materials' },
+      { name: 'Browse Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass' },
+      { name: 'Current Courses', khName: 'វគ្គសិក្សាបច្ចុប្បន្ន', href: '/student/my-courses/enrolled', icon: 'books' },
+      { name: 'Course Learning Room', khName: 'បន្ទប់រៀនវគ្គសិក្សា', href: '/student/my-courses/current', icon: 'monitor-play' },
+      { name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up' },
+      { name: 'Learning Materials', khName: 'ឯកសារមេរៀន', href: '/student/content', icon: 'folder-open' },
     ]
   },
   {
@@ -1178,8 +1178,8 @@ const studentNav: NavItem[] = [
     khName: 'ការវាយតម្លៃ',
     children: [
       { name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/student/quizzes/practice', icon: 'question' },
-      { name: 'Assignments', khName: 'កិច្ចការ', href: '/student/quizzes/assignments', icon: 'assignment' },
-      { name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'results' },
+      { name: 'Assignments', khName: 'កិច្ចការ', href: '/student/quizzes/assignments', icon: 'note-pencil' },
+      { name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
     ]
   },
   {
@@ -1187,7 +1187,7 @@ const studentNav: NavItem[] = [
     name: 'AI Learning',
     khName: 'ការរៀនជាមួយ AI',
     children: [
-      { name: 'AI Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended', icon: 'idea' },
+      { name: 'AI Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
     ]
   },
   {
@@ -1195,9 +1195,9 @@ const studentNav: NavItem[] = [
     name: 'Calendar & Schedule',
     khName: 'កាលវិភាគ & ប្រតិទិន',
     children: [
-      { name: 'Class Schedule', khName: 'កាលវិភាគរៀនផ្ទាល់', href: '/student/calendar/live-class', icon: 'live_class' },
-      { name: 'Assignment Deadlines', khName: 'ថ្ងៃផុតកំណត់កិច្ចការ', href: '/student/calendar/assignment-due', icon: 'deadline' },
-      { name: 'Upcoming Activities', khName: 'សកម្មភាពខាងមុខ', href: '/student/calendar/upcoming-quiz', icon: 'activity' },
+      { name: 'Class Schedule', khName: 'កាលវិភាគរៀនផ្ទាល់', href: '/student/calendar/live-class', icon: 'video-camera' },
+      { name: 'Assignment Deadlines', khName: 'ថ្ងៃផុតកំណត់កិច្ចការ', href: '/student/calendar/assignment-due', icon: 'hourglass-medium' },
+      { name: 'Upcoming Activities', khName: 'សកម្មភាពខាងមុខ', href: '/student/calendar/upcoming-quiz', icon: 'flag' },
     ]
   },
   {
@@ -1212,7 +1212,7 @@ const studentNav: NavItem[] = [
     khName: 'ទំនាក់ទំនង',
     children: [
       { name: 'Announcements', khName: 'សេចក្តីប្រកាស', href: '/student/notifications/announcements', icon: 'megaphone' },
-      { name: 'Messages', khName: 'សារ', href: '/student/discussions', icon: 'messages' },
+      { name: 'Messages', khName: 'សារ', href: '/student/discussions', icon: 'chat-circle-dots' },
     ]
   },
   {

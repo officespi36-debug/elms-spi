@@ -9,9 +9,7 @@ const memory: Record<string, Memory> = {}
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { ChevronDown } from 'lucide-vue-next'
-import DashIcon from '@/Components/Student/DashIcon.vue'
-import { DASH_HUES } from '@/Components/Student/dashIcons'
+import { NAV_CARET, NAV_GLYPHS, type NavGlyphName } from '@/Components/Student/navGlyphs'
 import { NAV_ICON, type NavItem, type NavSection, type NavSubItem } from '@/Components/Student/studentNav'
 
 const props = withDefaults(defineProps<{
@@ -34,11 +32,9 @@ const emit = defineEmits<{
 
 const past = memory[props.id]
 const text = (item: NavItem | NavSubItem) => (props.lang === 'km' ? item.khName : item.name)
-const iconOf = (item: NavItem) => NAV_ICON[item.key] ?? 'shortcuts'
-const tones = (item: NavItem) => {
-  const hue = DASH_HUES[iconOf(item)]
-  return { '--tone': hue.light, '--tone-ink': hue.dark }
-}
+const iconOf = (item: NavItem): NavGlyphName => NAV_ICON[item.key] ?? 'squares-four'
+// Line icons at rest; the page the student is on (and the section holding it) gets the filled form.
+const glyph = (name: NavGlyphName, filled: boolean) => NAV_GLYPHS[name][filled ? 'fill' : 'line']
 const noCache = (href: string) => href.includes('/my-courses/current')
 
 // One section is open at a time. It starts as the last page left it, then moves to this page's section.
@@ -60,8 +56,9 @@ const here = computed(() => {
 })
 const rowState = (key: string, item: NavItem) =>
   here.value?.key === key ? 'is-here' : here.value?.module.key === item.key && key === item.key ? 'is-trail' : ''
+const holdsHere = (item: NavItem) => here.value?.module.key === item.key
 
-// ---- The marker: one painted tile that glides to the current row and takes its topic's colour.
+// ---- The marker: one tile with an edge bar that glides to the current row.
 const GLIDE_MS = 360
 const nav = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
@@ -131,113 +128,105 @@ onBeforeUnmount(() => {
 <template>
   <nav
     :aria-label="lang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu'"
-    :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '']"
+    :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '', lang === 'km' ? 'is-km' : '']"
   >
-    <div ref="nav" :class="['nav-menu min-h-0 flex-1 py-3', collapsed ? 'overflow-visible px-3.5' : 'overflow-y-auto overflow-x-hidden pl-3 pr-2']">
+    <div ref="nav" :class="['nav-menu min-h-0 flex-1 pt-3 pb-4', collapsed ? 'overflow-visible px-3.5' : 'overflow-y-auto overflow-x-hidden pl-3 pr-2']">
       <div ref="list" class="relative isolate">
-        <span
-          ref="marker"
-          class="nav-motion nav-marker"
-          :style="here ? { backgroundColor: DASH_HUES[iconOf(here.module)].light } : undefined"
-          aria-hidden="true"
-        ></span>
+        <span ref="marker" class="nav-motion nav-marker" aria-hidden="true"></span>
 
-        <ul
-          v-for="section in sections"
-          :key="section.key"
-          role="list"
-          :aria-label="section.label"
-          class="nav-group"
-        >
-          <li v-for="item in section.items" :key="item.key" class="group/item relative" :style="tones(item)">
-            <!-- A page -->
-            <Link
-              v-if="!item.children?.length"
-              :href="item.href!"
-              prefetch="hover"
-              cache-for="5m"
-              :data-row="item.key"
-              :aria-label="collapsed ? text(item) : undefined"
-              :aria-current="isDirectActive(item.href) ? 'page' : undefined"
-              :class="['nav-motion nav-row', rowState(item.key, item)]"
-              @pointerenter="emit('peek', item.href!)"
-              @click="emit('go', item.href!)"
-            >
-              <DashIcon :name="iconOf(item)" surface="nav" class="nav-icon" />
-              <template v-if="!collapsed">
-                <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
-                <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
-              </template>
-              <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
-            </Link>
-
-            <!-- A section with its own pages -->
-            <template v-else>
-              <button
-                type="button"
+        <div v-for="(section, sectionIndex) in sections" :key="section.key" class="nav-section">
+          <p v-if="!collapsed && sectionIndex > 0" class="nav-label" aria-hidden="true">{{ section.label }}</p>
+          <ul role="list" :aria-label="section.label" class="nav-group">
+            <li v-for="item in section.items" :key="item.key" class="group/item relative">
+              <!-- A page -->
+              <Link
+                v-if="!item.children?.length"
+                :href="item.href!"
+                prefetch="hover"
+                cache-for="5m"
                 :data-row="item.key"
-                :aria-expanded="!collapsed && open === item.key"
                 :aria-label="collapsed ? text(item) : undefined"
-                :class="['nav-motion nav-row', rowState(item.key, item), !collapsed && open === item.key ? 'is-open' : '']"
-                @mouseenter="emit('peekModule', item.key)"
-                @click="emit('toggle', item.key, $event)"
+                :aria-current="isDirectActive(item.href) ? 'page' : undefined"
+                :class="['nav-motion nav-row', rowState(item.key, item)]"
+                @pointerenter="emit('peek', item.href!)"
+                @click="emit('go', item.href!)"
               >
-                <DashIcon :name="iconOf(item)" surface="nav" class="nav-icon" />
+                <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(iconOf(item), holdsHere(item))" />
                 <template v-if="!collapsed">
-                  <span class="min-w-0 flex-1 truncate text-left">{{ text(item) }}</span>
-                  <ChevronDown class="nav-motion nav-chevron" :stroke-width="2.2" aria-hidden="true" />
+                  <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
+                  <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
                 </template>
-              </button>
+                <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
+              </Link>
 
-              <div v-if="!collapsed" :class="['nav-motion nav-fold', open === item.key ? 'is-open' : '']">
-                <div class="min-h-0 overflow-hidden">
-                  <ul role="list" :aria-label="text(item)" class="nav-branch">
-                    <li v-for="(sub, index) in item.children" :key="index">
-                      <Link
-                        :href="sub.href"
-                        :prefetch="noCache(sub.href) ? false : 'hover'"
-                        :cache-for="noCache(sub.href) ? false : '3m'"
-                        :tabindex="open === item.key ? undefined : -1"
-                        :data-row="`${item.key}/${index}`"
-                        :aria-current="isSubActive(sub.href) ? 'page' : undefined"
-                        :class="['nav-motion nav-row nav-sub', rowState(`${item.key}/${index}`, item)]"
-                        @pointerenter="emit('peek', sub.href)"
-                        @click="emit('go', sub.href)"
-                      >
-                        <DashIcon :name="sub.icon" surface="nav" class="nav-icon" />
-                        <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
-                      </Link>
-                    </li>
-                  </ul>
+              <!-- A section with its own pages -->
+              <template v-else>
+                <button
+                  type="button"
+                  :data-row="item.key"
+                  :aria-expanded="!collapsed && open === item.key"
+                  :aria-label="collapsed ? text(item) : undefined"
+                  :class="['nav-motion nav-row', rowState(item.key, item), !collapsed && open === item.key ? 'is-open' : '']"
+                  @mouseenter="emit('peekModule', item.key)"
+                  @click="emit('toggle', item.key, $event)"
+                >
+                  <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(iconOf(item), holdsHere(item))" />
+                  <template v-if="!collapsed">
+                    <span class="min-w-0 flex-1 truncate text-left">{{ text(item) }}</span>
+                    <svg class="nav-motion nav-caret" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_CARET" />
+                  </template>
+                </button>
+
+                <div v-if="!collapsed" :class="['nav-motion nav-fold', open === item.key ? 'is-open' : '']">
+                  <div class="min-h-0 overflow-hidden">
+                    <ul role="list" :aria-label="text(item)" class="nav-branch">
+                      <li v-for="(sub, index) in item.children" :key="index">
+                        <Link
+                          :href="sub.href"
+                          :prefetch="noCache(sub.href) ? false : 'hover'"
+                          :cache-for="noCache(sub.href) ? false : '3m'"
+                          :tabindex="open === item.key ? undefined : -1"
+                          :data-row="`${item.key}/${index}`"
+                          :aria-current="isSubActive(sub.href) ? 'page' : undefined"
+                          :class="['nav-motion nav-row nav-sub', rowState(`${item.key}/${index}`, item)]"
+                          @pointerenter="emit('peek', sub.href)"
+                          @click="emit('go', sub.href)"
+                        >
+                          <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(sub.icon, isSubActive(sub.href))" />
+                          <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
                 </div>
-              </div>
-            </template>
+              </template>
 
-            <!-- Narrow menu: the name, and the section's pages, open beside the icon -->
-            <div v-if="collapsed" :class="['nav-motion nav-flyout', item.children?.length ? 'has-pages' : '']">
-              <p class="nav-flyout-title">
-                <span class="truncate">{{ text(item) }}</span>
-                <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
-              </p>
-              <ul v-if="item.children?.length" role="list" :aria-label="text(item)" class="mt-1.5 space-y-0.5">
-                <li v-for="(sub, index) in item.children" :key="index">
-                  <Link
-                    :href="sub.href"
-                    :prefetch="noCache(sub.href) ? false : 'hover'"
-                    :cache-for="noCache(sub.href) ? false : '3m'"
-                    :aria-current="isSubActive(sub.href) ? 'page' : undefined"
-                    :class="['nav-motion nav-row nav-sub', isSubActive(sub.href) ? 'is-here is-painted' : '']"
-                    @pointerenter="emit('peek', sub.href)"
-                    @click="emit('go', sub.href)"
-                  >
-                    <DashIcon :name="sub.icon" surface="nav" class="nav-icon" />
-                    <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </li>
-        </ul>
+              <!-- Narrow menu: the name, and the section's pages, open beside the icon -->
+              <div v-if="collapsed" :class="['nav-motion nav-flyout', item.children?.length ? 'has-pages' : '']">
+                <p class="nav-flyout-title">
+                  <span class="truncate">{{ text(item) }}</span>
+                  <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
+                </p>
+                <ul v-if="item.children?.length" role="list" :aria-label="text(item)" class="mt-1.5 space-y-0.5">
+                  <li v-for="(sub, index) in item.children" :key="index">
+                    <Link
+                      :href="sub.href"
+                      :prefetch="noCache(sub.href) ? false : 'hover'"
+                      :cache-for="noCache(sub.href) ? false : '3m'"
+                      :aria-current="isSubActive(sub.href) ? 'page' : undefined"
+                      :class="['nav-motion nav-row nav-sub', isSubActive(sub.href) ? 'is-here is-painted' : '']"
+                      @pointerenter="emit('peek', sub.href)"
+                      @click="emit('go', sub.href)"
+                    >
+                      <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(sub.icon, isSubActive(sub.href))" />
+                      <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 
@@ -245,7 +234,7 @@ onBeforeUnmount(() => {
     <div v-if="pinned.length || $slots.foot" :class="['nav-foot', collapsed ? 'px-3.5' : 'px-3']">
       <slot name="foot" />
       <ul v-if="pinned.length" role="list" class="nav-group">
-        <li v-for="item in pinned" :key="item.key" class="group/item relative" :style="tones(item)">
+        <li v-for="item in pinned" :key="item.key" class="group/item relative">
           <Link
             :href="item.href!"
             prefetch="hover"
@@ -256,7 +245,7 @@ onBeforeUnmount(() => {
             @pointerenter="emit('peek', item.href!)"
             @click="emit('go', item.href!)"
           >
-            <DashIcon :name="iconOf(item)" surface="nav" class="nav-icon" />
+            <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(iconOf(item), isDirectActive(item.href))" />
             <span v-if="!collapsed" class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
           </Link>
           <div v-if="collapsed" class="nav-motion nav-flyout">
@@ -269,8 +258,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* One quiet palette: pale steel at rest, white where the student is, one blue for the edge bar. */
 .nav-shell {
   --navy: #132247;
+  --row-text: #c4cee6;
+  --row-icon: #8c9cc6;
+  --sub-text: #aebad8;
+  --here-tile: #22355f;
+  --here-bar: #7ea6ff;
 }
 /* A 4px scrollbar with its place kept free, so rows never shift when a section opens. */
 .nav-shell:not(.is-collapsed) > .nav-menu {
@@ -299,44 +294,76 @@ onBeforeUnmount(() => {
 .nav-foot {
   flex-shrink: 0;
   padding-block: 10px;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+  border-top: 1px solid rgb(255 255 255 / 0.07);
 }
 
+/* Groups: a small heading in the wide menu, a hairline in the narrow one. */
 .nav-group {
   display: grid;
   gap: 2px;
 }
-.nav-group + .nav-group {
+.nav-label {
+  margin: 20px 0 6px;
+  padding: 0 12px;
+  color: #6f80aa;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  user-select: none;
+}
+.is-km .nav-label {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.is-collapsed .nav-section + .nav-section {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
+/* The current row: a lifted tile, with a short bar at the menu's edge (on the branch line for a page inside a section). */
 .nav-marker {
   position: absolute;
   inset: 0 auto auto 0;
   z-index: 0;
-  border-radius: 11px;
+  border-radius: 10px;
+  background-color: var(--here-tile);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
-  transition: background-color 0.36s ease-out;
+}
+.nav-marker::before,
+.nav-foot .is-painted::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 3px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: 3px;
+  background-color: var(--here-bar);
+}
+.is-collapsed .nav-marker::before,
+.is-collapsed .nav-foot .is-painted::before {
+  left: -14px;
 }
 
-/* Rows. Colours step up with attention: resting, pointed at (the topic's own colour), here. */
+/* Rows. They step up with attention: resting, pointed at, open, here. */
 .nav-row {
-  --nav-icon: #a7b6db;
-  --nav-cut: var(--navy);
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   width: 100%;
-  height: 42px;
+  height: 40px;
   gap: 12px;
-  padding: 0 12px 0 11px;
-  border-radius: 11px;
-  color: #d3dcf1;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--row-text);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.6;
@@ -345,67 +372,71 @@ onBeforeUnmount(() => {
   transition: color 0.16s ease-out, background-color 0.16s ease-out;
 }
 .nav-row:hover {
-  --nav-icon: var(--tone-ink);
   color: #fff;
-  background-color: rgb(255 255 255 / 0.055);
+  background-color: rgb(255 255 255 / 0.05);
 }
 .nav-row:focus-visible {
-  outline: 2px solid rgb(255 255 255 / 0.5) !important;
+  outline: 2px solid rgb(126 166 255 / 0.7) !important;
   outline-offset: -2px !important;
 }
 .nav-row.is-open,
 .nav-row.is-trail {
-  --nav-icon: var(--tone-ink);
   color: #fff;
 }
 .nav-row.is-here {
-  --nav-icon: #fff;
-  --nav-cut: var(--tone);
   color: #fff;
   font-weight: 600;
   background-color: transparent;
 }
 .nav-row.is-painted {
-  background-color: var(--tone);
+  background-color: var(--here-tile);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
 .nav-icon {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
+  color: var(--row-icon);
+  transition: color 0.16s ease-out;
 }
-.nav-chevron {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: #7f90ba;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease-out;
+.nav-row:hover .nav-icon,
+.nav-row.is-open .nav-icon {
+  color: #e3e9f8;
 }
-.nav-row:hover .nav-chevron,
-.nav-row.is-here .nav-chevron {
+.nav-row.is-trail .nav-icon,
+.nav-row.is-here .nav-icon {
   color: #fff;
 }
-.nav-row.is-open .nav-chevron {
+.nav-caret {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: #7686b0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease-out;
+}
+.nav-row:hover .nav-caret,
+.nav-row.is-open .nav-caret,
+.nav-row.is-here .nav-caret {
+  color: #dfe6f7;
+}
+.nav-row.is-open .nav-caret {
   transform: rotate(180deg);
 }
 
 .nav-count {
   flex-shrink: 0;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 7px;
-  background-color: #e11d48;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background-color: #e5484d;
   color: #fff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-.is-here .nav-count {
-  background-color: #fff;
-  color: var(--tone);
 }
 
 /* Pages of a section hang from a line under its icon. */
@@ -423,18 +454,21 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1px;
-  margin: 3px 0 6px 21.5px;
+  margin: 2px 0 6px 21.5px;
   padding-left: 11px;
-  border-left: 1px solid rgb(255 255 255 / 0.14);
+  border-left: 1px solid rgb(255 255 255 / 0.1);
 }
 .nav-sub {
-  --nav-icon: #93a4d0;
   height: 36px;
   gap: 10px;
   padding: 0 10px;
-  color: #b6c3e2;
+  color: var(--sub-text);
   font-size: 13.5px;
   font-weight: 400;
+}
+.nav-sub .nav-icon {
+  width: 18px;
+  height: 18px;
 }
 
 /* Drawer on phones and tablets: taller rows for fingers. */
@@ -446,10 +480,6 @@ onBeforeUnmount(() => {
   height: 42px;
   font-size: 14px;
 }
-.nav-sub .nav-icon {
-  width: 18px;
-  height: 18px;
-}
 
 /* Narrow menu */
 .is-collapsed .nav-group > li > .nav-row {
@@ -460,13 +490,13 @@ onBeforeUnmount(() => {
 }
 .nav-dot {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 10px;
-  height: 10px;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   border: 2px solid var(--navy);
-  background-color: #f43f5e;
+  background-color: #e5484d;
 }
 .nav-flyout {
   position: absolute;
@@ -518,5 +548,8 @@ onBeforeUnmount(() => {
 }
 .has-pages > .nav-flyout-title {
   padding: 0 10px;
+}
+.nav-flyout .nav-row.is-painted {
+  background-color: #2a3f70;
 }
 </style>

@@ -1,10 +1,10 @@
-import type { DashIconName } from '@/Components/Student/dashIcons'
+import type { NavGlyphName } from '@/Components/Student/navGlyphs'
 
 export interface NavSubItem {
   name: string
   khName: string
   href: string
-  icon: DashIconName
+  icon: NavGlyphName
 }
 
 export interface NavItem {
@@ -22,15 +22,15 @@ export interface NavSection {
   items: NavItem[]
 }
 
-// A module wears the icon and colour its topic already has on the Dashboard.
-export const NAV_ICON: Record<string, DashIconName> = {
-  dashboard: 'home',
-  myLearning: 'enrolled',
-  assessment: 'quiz',
-  aiLearning: 'tutor',
-  calendar: 'upcoming',
+// Each module's icon (Phosphor, see navGlyphs.ts).
+export const NAV_ICON: Record<string, NavGlyphName> = {
+  dashboard: 'squares-four',
+  myLearning: 'graduation-cap',
+  assessment: 'clipboard-text',
+  aiLearning: 'brain',
+  calendar: 'calendar-dots',
   notifications: 'bell',
-  communication: 'mail',
-  profile: 'id_card',
-  settings: 'gear',
+  communication: 'chats-circle',
+  profile: 'identification-card',
+  settings: 'gear-six',
 }
