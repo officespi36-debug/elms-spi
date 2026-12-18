@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0 auto auto 0;
   z-index: 0;
-  border-radius: 12px;
+  border-radius: 9999px;
   background-color: var(--here-tile);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -12px rgb(0 0 0 / 0.65);
   opacity: 0;
@@ -362,7 +362,7 @@ onBeforeUnmount(() => {
   height: 42px;
   gap: 12px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 9999px;
   color: var(--row-text);
   font-size: 14px;
   font-weight: 500;
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
   height: 38px;
   gap: 10px;
   padding: 0 10px;
-  border-radius: 11px;
+  border-radius: 9999px;
   color: var(--sub-text);
   font-size: 13.5px;
   font-weight: 400;

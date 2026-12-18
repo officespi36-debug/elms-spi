@@ -1803,11 +1803,11 @@ const onIconError = (e: Event) => {
           type="button"
           :title="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
           :aria-label="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
-          class="sidebar-nav-item flex items-center justify-center p-1 rounded-xl hover:bg-white/[0.07] nav-motion transition-colors cursor-pointer"
+          class="sidebar-nav-item flex items-center justify-center p-1 rounded-full hover:bg-white/[0.07] nav-motion transition-colors cursor-pointer"
         >
           <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
         </button>
-        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-[14px] px-1.5 py-1.5">
+        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
           <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
             <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
@@ -1854,7 +1854,7 @@ const onIconError = (e: Event) => {
       ]"
     >
       <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
-        <Link href="/student/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0">
+        <Link href="/student/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
           <img :src="logoUrl" alt="E-LMS" loading="lazy" decoding="async" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
             <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
@@ -1865,7 +1865,7 @@ const onIconError = (e: Event) => {
           @click="sidebarOpen = false"
           type="button"
           :aria-label="currentLang === 'km' ? 'បិទម៉ឺនុយ' : 'Close menu'"
-          class="sidebar-nav-item w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer shrink-0"
+          class="sidebar-nav-item w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer shrink-0"
         >
           <X class="w-5 h-5" />
         </button>
@@ -1887,7 +1887,7 @@ const onIconError = (e: Event) => {
             <button
               type="button"
               @click="sidebarOpen = false; openAiSupport()"
-              class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
+              class="flex items-center justify-center gap-2 h-11 rounded-full bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
             >
               <Bot class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
               <span class="truncate">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
@@ -1895,7 +1895,7 @@ const onIconError = (e: Event) => {
             <button
               type="button"
               @click="sidebarOpen = false; openTutorial()"
-              class="flex items-center justify-center gap-2 h-11 rounded-[11px] bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
+              class="flex items-center justify-center gap-2 h-11 rounded-full bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
             >
               <PlayCircle class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
               <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំ' : 'Tutorial' }}</span>
