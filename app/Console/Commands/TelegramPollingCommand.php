@@ -13,6 +13,7 @@ use App\Models\Course;
 use App\Models\Deadline;
 use App\Models\Announcement;
 use App\Models\Enrollment;
+use App\Support\LocalTime;
 
 class TelegramPollingCommand extends Command
 {
@@ -621,7 +622,7 @@ class TelegramPollingCommand extends Command
             foreach ($upcomingDeadlines as $idx => $d) {
                 $num = $idx + 1;
                 $courseTitle = $d->course ? $d->course->title : 'General Course';
-                $dueStr = $d->due_at ? $d->due_at->format('d-M-Y h:i A') : 'N/A';
+                $dueStr = LocalTime::fromUtc($d->due_at)?->format('d-M-Y h:i A') ?? 'N/A';
                 $responseText .= "{$num}. 📝 <b>{$d->title}</b>\n" .
                                   "   • មុខវិជ្ជា៖ <i>{$courseTitle}</i>\n" .
                                   "   • ផុតកំណត់៖ <code>{$dueStr}</code>\n\n";

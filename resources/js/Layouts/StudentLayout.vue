@@ -1807,7 +1807,7 @@ const onIconError = (e: Event) => {
         >
           <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
         </button>
-        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-lg py-1">
+        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-[14px] px-1.5 py-1.5">
           <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
             <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>

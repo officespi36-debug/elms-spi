@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
 
 const props = defineProps<{
   deadlines: Array<any>
@@ -232,7 +233,7 @@ const getTypeBadge = (type: string) => {
 
               <td class="py-3.5 px-4 whitespace-nowrap">
                 <div class="font-bold text-red-600 dark:text-red-400">
-                  {{ item.due_at ? new Date(item.due_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'May 16' }}, 11:59 PM
+                  {{ item.due_at ? `${formatDate(item.due_at)}, ${formatTime(item.due_at)}` : '—' }}
                 </div>
                 <div class="text-[10px] text-slate-400">
                   {{ item.deadline_type === 'hard' ? '🔴 Hard Deadline' : '🟡 Soft (Late allowed)' }}

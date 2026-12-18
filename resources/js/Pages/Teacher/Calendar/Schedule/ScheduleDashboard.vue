@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
 
 const props = defineProps<{
   schedules: Array<any>
@@ -184,10 +185,10 @@ const getTypeBadge = (type: string) => {
 
               <td class="py-3.5 px-4 whitespace-nowrap">
                 <div class="font-bold text-slate-800 dark:text-slate-100">
-                  {{ item.start_at ? new Date(item.start_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'May 15, 2025' }}
+                  {{ item.start_at ? formatDate(item.start_at) : '—' }}
                 </div>
                 <div class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">
-                  {{ item.start_at ? new Date(item.start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '02:00 PM' }}
+                  {{ item.start_at ? formatTime(item.start_at) : '—' }}
                 </div>
               </td>
 

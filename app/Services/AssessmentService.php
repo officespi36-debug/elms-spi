@@ -8,6 +8,7 @@ use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Support\LocalTime;
 use Carbon\Carbon;
 
 class AssessmentService
@@ -95,7 +96,7 @@ class AssessmentService
             $dl = $deadlinesByQuiz->get($quiz->id);
 
             $courseTitle = $quiz->course?->title ?? 'Course';
-            $dueAt = $dl?->due_at;
+            $dueAt = LocalTime::fromUtc($dl?->due_at);
             $dueDateStr = $dueAt ? $dueAt->format('M j, Y g:i A') : 'No due date';
 
             $statusType = 'pending';
@@ -286,7 +287,7 @@ class AssessmentService
                 'id'       => $d->id,
                 'title'    => $d->title,
                 'due_text' => 'Due ' . $d->due_at->diffForHumans(),
-                'due_date' => $d->due_at->format('M j, Y'),
+                'due_date' => LocalTime::fromUtc($d->due_at)->format('M j, Y'),
                 'icon_bg'  => 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
             ])
             ->values()
@@ -310,7 +311,7 @@ class AssessmentService
             $filtered = array_values(array_filter($filtered, fn ($a) => str_contains(mb_strtolower($a['course'], 'UTF-8'), mb_strtolower($course, 'UTF-8'))));
         }
         if ($dateRange !== 'all') {
-            $now = Carbon::now();
+            $now = Carbon::now(LocalTime::TIMEZONE);
             $filtered = array_values(array_filter($filtered, function ($a) use ($dateRange, $now) {
                 $targetDate = null;
                 if (!empty($a['submitted_at_raw'])) {

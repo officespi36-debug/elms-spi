@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
+import { toInputParts } from '@/composables/cambodiaTime'
 
 const props = defineProps<{
   show: boolean
@@ -17,7 +18,7 @@ const form = useForm({
   title: 'Post-Test Module 1: C Fundamentals',
   course_id: null as number | null,
   deadline_type: 'hard',
-  due_date: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
+  due_date: toInputParts(Date.now() + 86400000 * 2).date,
   due_time: '23:59',
   grace_days: 2,
   penalty_percent: 10,
@@ -38,9 +39,9 @@ watch(() => props.deadlineToEdit, (newVal) => {
     form.course_id = newVal.course_id || null
     form.deadline_type = newVal.deadline_type || 'hard'
     if (newVal.due_at) {
-      const d = new Date(newVal.due_at)
-      form.due_date = d.toISOString().split('T')[0]
-      form.due_time = d.toTimeString().substring(0, 5)
+      const due = toInputParts(newVal.due_at)
+      form.due_date = due.date
+      form.due_time = due.time
     }
     form.grace_days = newVal.grace_days ?? 0
     form.penalty_percent = newVal.penalty_percent ?? 0

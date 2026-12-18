@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
 
 const props = defineProps<{
   show: boolean
@@ -58,8 +59,8 @@ const sendChatMessage = () => {
             </h3>
           </div>
           <p class="text-xs text-blue-100 flex items-center gap-3">
-            <span>📅 {{ schedule.start_at ? new Date(schedule.start_at).toLocaleDateString() : 'May 15, 2025' }}</span>
-            <span>⏰ 02:00 PM - 04:00 PM</span>
+            <span>📅 {{ schedule.start_at ? formatDate(schedule.start_at) : '—' }}</span>
+            <span v-if="schedule.start_at && schedule.end_at">⏰ {{ formatTime(schedule.start_at) }} - {{ formatTime(schedule.end_at) }}</span>
             <span class="font-bold text-emerald-300">👥 48/60 Students Joined</span>
           </p>
         </div>

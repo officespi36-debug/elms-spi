@@ -9,6 +9,7 @@ use App\Models\Major;
 use App\Models\TeacherSchedule;
 use App\Models\Deadline;
 use App\Models\User;
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -119,7 +120,7 @@ class CalendarController extends Controller
             'start_date' => 'required|date',
             'start_time' => 'required|string',
             'end_time' => 'required|string',
-            'timezone' => 'nullable|string',
+            'timezone' => 'nullable|timezone',
             'repeat_rule' => 'nullable|string',
             'location_type' => 'required|string',
             'room_number' => 'nullable|string',
@@ -134,8 +135,9 @@ class CalendarController extends Controller
             'auto_record' => 'boolean',
         ]);
 
-        $startAt = Carbon::parse($validated['start_date'] . ' ' . $validated['start_time']);
-        $endAt = Carbon::parse($validated['start_date'] . ' ' . $validated['end_time']);
+        $timezone = $validated['timezone'] ?? LocalTime::TIMEZONE;
+        $startAt = LocalTime::toUtc($validated['start_date'], $validated['start_time'], $timezone);
+        $endAt = LocalTime::toUtc($validated['start_date'], $validated['end_time'], $timezone);
 
         TeacherSchedule::create([
             'teacher_id' => $request->user()->id,
@@ -148,7 +150,7 @@ class CalendarController extends Controller
             'learning_mode' => $validated['learning_mode'] ?? 'instructor_led',
             'start_at' => $startAt,
             'end_at' => $endAt,
-            'timezone' => $validated['timezone'] ?? 'Asia/Phnom_Penh',
+            'timezone' => $timezone,
             'repeat_rule' => $validated['repeat_rule'] ?? 'none',
             'location_type' => $validated['location_type'] ?? 'online',
             'room_number' => $validated['room_number'] ?? null,
@@ -175,6 +177,7 @@ class CalendarController extends Controller
             'start_date' => 'required|date',
             'start_time' => 'required|string',
             'end_time' => 'required|string',
+            'timezone' => 'nullable|timezone',
             'meeting_link' => 'nullable|string',
             'location_type' => 'nullable|string',
             'room_number' => 'nullable|string',
@@ -182,8 +185,9 @@ class CalendarController extends Controller
             'status' => 'nullable|string',
         ]);
 
-        $startAt = Carbon::parse($validated['start_date'] . ' ' . $validated['start_time']);
-        $endAt = Carbon::parse($validated['start_date'] . ' ' . $validated['end_time']);
+        $timezone = $validated['timezone'] ?? $schedule->timezone ?? LocalTime::TIMEZONE;
+        $startAt = LocalTime::toUtc($validated['start_date'], $validated['start_time'], $timezone);
+        $endAt = LocalTime::toUtc($validated['start_date'], $validated['end_time'], $timezone);
 
         $schedule->update([
             'type' => $validated['type'],
@@ -191,6 +195,7 @@ class CalendarController extends Controller
             'course_id' => $validated['course_id'] ?? $schedule->course_id,
             'start_at' => $startAt,
             'end_at' => $endAt,
+            'timezone' => $timezone,
             'meeting_link' => $validated['meeting_link'] ?? $schedule->meeting_link,
             'location_type' => $validated['location_type'] ?? $schedule->location_type,
             'room_number' => $validated['room_number'] ?? $schedule->room_number,
@@ -233,7 +238,7 @@ class CalendarController extends Controller
             'message_en' => 'nullable|string',
         ]);
 
-        $dueAt = Carbon::parse($validated['due_date'] . ' ' . $validated['due_time']);
+        $dueAt = LocalTime::toUtc($validated['due_date'], $validated['due_time']);
 
         Deadline::create([
             'teacher_id' => $request->user()->id,
@@ -267,7 +272,7 @@ class CalendarController extends Controller
             'penalty_percent' => 'nullable|integer',
         ]);
 
-        $dueAt = Carbon::parse($validated['due_date'] . ' ' . $validated['due_time']);
+        $dueAt = LocalTime::toUtc($validated['due_date'], $validated['due_time']);
 
         $deadline->update([
             'title' => $validated['title'],

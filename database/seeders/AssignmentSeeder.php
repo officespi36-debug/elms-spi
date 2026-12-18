@@ -8,6 +8,7 @@ use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
@@ -93,7 +94,7 @@ class AssignmentSeeder extends Seeder
             );
 
             // Create or update Deadline
-            $dueAt = Carbon::now()->addDays($item['due_offset'])->setHour(23)->setMinute(59)->setSecond(0);
+            $dueAt = LocalTime::toUtc(Carbon::now(LocalTime::TIMEZONE)->addDays($item['due_offset'])->toDateString(), '23:59');
             Deadline::updateOrCreate(
                 [
                     'course_id'   => $course->id,

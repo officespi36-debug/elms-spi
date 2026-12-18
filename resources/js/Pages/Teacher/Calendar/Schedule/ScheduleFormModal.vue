@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
+import { CAMBODIA_TZ, toInputParts } from '@/composables/cambodiaTime'
 
 const props = defineProps<{
   show: boolean
@@ -20,10 +21,10 @@ const form = useForm({
   module_id: null as number | null,
   major_id: null as number | null,
   learning_mode: 'instructor_led',
-  start_date: new Date().toISOString().split('T')[0],
+  start_date: toInputParts(Date.now()).date,
   start_time: '14:00',
   end_time: '16:00',
-  timezone: 'Asia/Phnom_Penh',
+  timezone: CAMBODIA_TZ,
   repeat_rule: 'none',
   location_type: 'online',
   room_number: 'Room 302',
@@ -47,14 +48,14 @@ watch(() => props.scheduleToEdit, (newVal) => {
     form.module_id = newVal.module_id || null
     form.major_id = newVal.major_id || null
     form.learning_mode = newVal.learning_mode || 'instructor_led'
+    form.timezone = newVal.timezone || CAMBODIA_TZ
     if (newVal.start_at) {
-      const d = new Date(newVal.start_at)
-      form.start_date = d.toISOString().split('T')[0]
-      form.start_time = d.toTimeString().substring(0, 5)
+      const start = toInputParts(newVal.start_at, form.timezone)
+      form.start_date = start.date
+      form.start_time = start.time
     }
     if (newVal.end_at) {
-      const d = new Date(newVal.end_at)
-      form.end_time = d.toTimeString().substring(0, 5)
+      form.end_time = toInputParts(newVal.end_at, form.timezone).time
     }
     form.meeting_link = newVal.meeting_link || ''
     form.location_type = newVal.location_type || 'online'

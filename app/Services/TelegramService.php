@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Models\Announcement;
 use App\Models\Deadline;
+use App\Support\LocalTime;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -1013,7 +1014,7 @@ class TelegramService
     {
         try {
             $courseName = $deadline->course ? $deadline->course->title : 'General Course';
-            $dueFormatted = $deadline->due_at ? $deadline->due_at->format('d-M-Y h:i A') : 'N/A';
+            $dueFormatted = LocalTime::fromUtc($deadline->due_at)?->format('d-M-Y h:i A') ?? 'N/A';
 
             $msg = self::card(
                 '⏰ ការរំលឹកកិច្ចការ និងការប្រឡង',

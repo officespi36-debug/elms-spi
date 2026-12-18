@@ -12,6 +12,7 @@ use App\Models\QuizAttempt;
 use App\Models\Semester;
 use App\Models\TeacherSchedule;
 use App\Models\User;
+use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -262,8 +263,8 @@ class CalendarController extends Controller
                 $rawSchedules = $schedQuery->get();
 
                 foreach ($rawSchedules as $sched) {
-                    $startAt = $this->safeParseDate($sched->start_at ?? null);
-                    $endAt = $this->safeParseDate($sched->end_at ?? null);
+                    $startAt = $this->localDateTime($sched->start_at ?? null);
+                    $endAt = $this->localDateTime($sched->end_at ?? null);
                     $courseTitle = $sched->course?->title ?? ($sched->major?->name ?? null);
                     $courseTitleKh = ($sched->course?->title_kh ?? null) ?: ($courseTitle ?? ($sched->major?->name_kh ?? null));
 
@@ -409,7 +410,7 @@ class CalendarController extends Controller
                         $handledDeadlineIds[(int) $linkedDl->id] = true;
                     }
 
-                    $dueAt = $this->safeParseDate($linkedDl?->due_at);
+                    $dueAt = $this->localDateTime($linkedDl?->due_at);
                     $submission = $submissionsByQuiz->get($quiz->id);
                     $isSubmitted = $submission !== null;
                     $isOverdue = $dueAt ? ($dueAt->isPast() && !$isSubmitted) : false;
@@ -459,7 +460,7 @@ class CalendarController extends Controller
                     $handledDeadlineIds[(int) $linkedDl->id] = true;
                 }
 
-                $dueAt = $this->safeParseDate($linkedDl?->due_at);
+                $dueAt = $this->localDateTime($linkedDl?->due_at);
                 $quizAttempts = $attemptsByQuiz->get($quiz->id, collect());
                 $attemptsCount = $quizAttempts->count();
                 $bestScore = $attemptsCount > 0 ? (float) $quizAttempts->max('score') : null;
@@ -521,7 +522,7 @@ class CalendarController extends Controller
                     continue;
                 }
 
-                $dueAt = $this->safeParseDate($dl->due_at ?? null);
+                $dueAt = $this->localDateTime($dl->due_at ?? null);
                 $dlType = strtolower((string) (($dl->linked_type ?? null) ?: ($dl->deadline_type ?? null) ?: 'assignment'));
 
                 if ($dlType === 'quiz') {
@@ -912,6 +913,14 @@ class CalendarController extends Controller
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /**
+     * A stored UTC deadline or class time, in Cambodia time. Date-only academic values use safeParseDate().
+     */
+    protected function localDateTime(mixed $value): ?Carbon
+    {
+        return LocalTime::fromUtc($this->safeParseDate($value));
     }
 
     /**

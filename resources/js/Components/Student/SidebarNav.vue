@@ -328,9 +328,9 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0 auto auto 0;
   z-index: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background-color: var(--here-tile);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -12px rgb(0 0 0 / 0.65);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
@@ -359,10 +359,10 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 40px;
+  height: 42px;
   gap: 12px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--row-text);
   font-size: 14px;
   font-weight: 500;
@@ -459,9 +459,10 @@ onBeforeUnmount(() => {
   border-left: 1px solid rgb(255 255 255 / 0.1);
 }
 .nav-sub {
-  height: 36px;
+  height: 38px;
   gap: 10px;
   padding: 0 10px;
+  border-radius: 11px;
   color: var(--sub-text);
   font-size: 13.5px;
   font-weight: 400;
@@ -504,7 +505,7 @@ onBeforeUnmount(() => {
   left: calc(100% + 16px);
   z-index: 50;
   padding: 5px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid rgb(255 255 255 / 0.1);
   background-color: #1b2c57;
   box-shadow: 0 14px 34px -12px rgb(3 8 24 / 0.7);

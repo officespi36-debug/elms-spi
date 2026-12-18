@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 import { ref, computed, onMounted } from 'vue'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
 
 // Import Sub-Components from Schedule, Deadlines, and Student View
 import ScheduleDashboard from './Schedule/ScheduleDashboard.vue'
@@ -397,8 +398,8 @@ const getEventBadgeStyle = (type: string) => {
                 </div>
               </div>
               <div class="text-right font-bold text-blue-600">
-                <div>{{ sched.start_at ? new Date(sched.start_at).toLocaleDateString() : 'May 15, 2025' }}</div>
-                <div class="text-[11px]">02:00 PM - 04:00 PM</div>
+                <div>{{ sched.start_at ? formatDate(sched.start_at) : '—' }}</div>
+                <div v-if="sched.start_at && sched.end_at" class="text-[11px]">{{ formatTime(sched.start_at) }} - {{ formatTime(sched.end_at) }}</div>
               </div>
             </div>
           </div>

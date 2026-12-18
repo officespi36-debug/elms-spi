@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
 
 const props = defineProps<{
   show: boolean
@@ -68,7 +69,7 @@ const generateAiRemedialPlan = () => {
             </h3>
           </div>
           <p class="text-xs text-red-100">
-            Overdue: <span class="font-bold text-yellow-300">40 Students</span> · Due: {{ deadline.due_at ? new Date(deadline.due_at).toLocaleString() : 'May 16, 11:59 PM' }}
+            Overdue: <span class="font-bold text-yellow-300">40 Students</span> · Due: {{ deadline.due_at ? `${formatDate(deadline.due_at)}, ${formatTime(deadline.due_at)}` : '—' }}
           </p>
         </div>
         <button @click="$emit('close')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold transition">✕</button>

@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\TelegramSecurityPipeline;
 use App\Services\TelegramService;
+use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1059,7 +1060,7 @@ class TelegramAuthController extends Controller
                 $lines[] = '';
             }
             $lines[] = '📝 <b>' . TelegramService::e($d->title) . '</b>';
-            $lines[] = '📚 <i>' . TelegramService::e($d->course ? $d->course->title : 'General Course') . '</i> · ⏳ <b>' . TelegramService::e($d->due_at ? $d->due_at->format('d-M-Y h:i A') : 'N/A') . '</b>';
+            $lines[] = '📚 <i>' . TelegramService::e($d->course ? $d->course->title : 'General Course') . '</i> · ⏳ <b>' . TelegramService::e(LocalTime::fromUtc($d->due_at)?->format('d-M-Y h:i A') ?? 'N/A') . '</b>';
         }
 
         $text = $lines
