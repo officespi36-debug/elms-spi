@@ -573,17 +573,17 @@ const chipCountActive = 'text-white/65 dark:text-[#132247]/60'
 const chipCountIdle = 'text-slate-400 dark:text-slate-500'
 
 const surface = 'bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] shadow-[0_1px_2px_rgba(15,23,42,0.035)] dark:shadow-none'
-const selectBase = 'nav-motion appearance-none h-9 pl-3 pr-9 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
-const toolBtn = 'nav-motion inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 disabled:opacity-60 disabled:cursor-wait whitespace-nowrap shrink-0'
+const selectBase = 'nav-motion appearance-none h-10 pl-4 pr-10 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
+const toolBtn = 'nav-motion inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033] disabled:opacity-60 disabled:cursor-wait whitespace-nowrap shrink-0'
 
-const ctaBase = 'nav-motion inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e293b]'
+const ctaBase = 'nav-motion inline-flex items-center justify-center gap-1.5 h-10 px-5 rounded-full text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e293b]'
 const ctaTone: Record<'primary' | 'secondary' | 'disabled', string> = {
   primary: 'bg-[#6a3df0] hover:bg-[#5b30de] active:bg-[#4f27c8] text-white focus-visible:ring-[#6a3df0] cursor-pointer',
   secondary: 'bg-white dark:bg-transparent border border-slate-200 dark:border-[#3b4a66] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#4b5b78] text-slate-700 dark:text-slate-200 focus-visible:ring-slate-400 cursor-pointer',
   disabled: 'bg-slate-100 dark:bg-[#263449] text-slate-400 dark:text-slate-500 cursor-not-allowed',
 }
 
-const menuItem = 'nav-motion w-full flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#263449] transition-colors duration-150 text-left cursor-pointer focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-[#263449]'
+const menuItem = 'nav-motion w-full flex items-center gap-2.5 h-10 px-3 rounded-xl text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#263449] transition-colors duration-150 text-left cursor-pointer focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-[#263449]'
 
 const courseTabs = computed(() => {
   const list: Array<{ key: CourseTab; label: string; count: number }> = [
@@ -776,13 +776,13 @@ onUnmounted(() => {
               @input="onSearchInput"
               type="text"
               :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search courses...')"
-              class="nav-motion w-full h-10 pl-10 pr-11 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-2 focus:ring-[#6a3df0]/15 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150"
+              class="nav-motion w-full h-10 pl-10 pr-11 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-2 focus:ring-[#6a3df0]/15 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150"
             />
             <button
               v-if="searchQuery"
               @click="searchQuery = ''; triggerServerFilter()"
               type="button"
-              class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#263449] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#263449] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
               :title="t('លុបការស្វែងរក', 'Clear Search')"
               :aria-label="t('លុបការស្វែងរក', 'Clear Search')"
             >
@@ -864,7 +864,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Grid / list switch -->
-          <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#162033] border border-slate-200 dark:border-[#2b3a55] shrink-0">
+          <div class="inline-flex items-center gap-0.5 p-1 rounded-full bg-slate-100 dark:bg-[#162033] border border-slate-200 dark:border-[#2b3a55] shrink-0">
             <button
               @click="setViewMode('grid')"
               @mouseup="($event.currentTarget as HTMLElement)?.blur()"
@@ -876,7 +876,7 @@ onUnmounted(() => {
                 viewMode === 'grid'
                   ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
                   : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
-                'nav-motion w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+                'nav-motion w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
               ]"
             >
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -894,7 +894,7 @@ onUnmounted(() => {
                 viewMode === 'list'
                   ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
                   : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
-                'nav-motion w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+                'nav-motion w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
               ]"
             >
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -954,10 +954,10 @@ onUnmounted(() => {
             :key="course.id"
             :style="{ animationDelay: `${Math.min(idx, 6) * 40}ms` }"
             @mouseenter="prefetchCourse(course)"
-            :class="[surface, 'course-card nav-motion group relative flex flex-col rounded-xl transition-[border-color,box-shadow] duration-180 ease-out hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_5px_16px_-10px_rgba(15,23,42,0.22)] dark:hover:shadow-[0_8px_18px_-12px_rgba(0,0,0,0.55)]', activeDropdownId === course.id ? 'z-30' : '']"
+            :class="[surface, 'course-card nav-motion group relative flex flex-col rounded-2xl transition-[border-color,box-shadow] duration-200 ease-out hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_8px_22px_-14px_rgba(15,23,42,0.24)] dark:hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.58)]', activeDropdownId === course.id ? 'z-30' : '']"
           >
             <!-- Picture -->
-            <div class="relative aspect-[2/1] rounded-t-xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
+            <div class="relative aspect-[2/1] rounded-t-2xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
               <img
                 v-if="course.thumbnail && !thumbErrors[course.id]"
                 :src="course.thumbnail"
@@ -980,15 +980,15 @@ onUnmounted(() => {
                   {{ localizedCourseCategory(course) }}<span v-if="course.subject"> · {{ localizedCourseSubject(course) }}</span>
                 </p>
                 <div class="relative z-20 flex items-center gap-2 shrink-0" @click.stop>
-                  <span v-if="course.is_new" class="text-[11px] font-semibold text-[#6a3df0] dark:text-[#b9a5ff]">{{ t('ថ្មី', 'New') }}</span>
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                  <span v-if="course.is_new" class="inline-flex items-center h-7 px-2.5 rounded-full bg-violet-50 dark:bg-violet-400/10 text-[11px] font-semibold text-[#6a3df0] dark:text-[#c4b5fd]">{{ t('ថ្មី', 'New') }}</span>
+                  <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-slate-50 dark:bg-[#162033] border border-slate-200/80 dark:border-[#2b3a55] text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
                     <span :class="['w-1.5 h-1.5 rounded-full', statusDot(course)]" aria-hidden="true"></span>
                     {{ localizedStatusLabel(course) }}
                   </span>
                   <button
                     @click="toggleDropdown(course.id, $event)"
                     type="button"
-                    class="nav-motion w-8 h-8 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#263449] hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
+                    class="nav-motion w-8 h-8 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#263449] hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
                     :title="t('ជម្រើសវគ្គសិក្សា', 'Course Options')"
                     :aria-label="t('ជម្រើសវគ្គសិក្សា', 'Course Options')"
                     :aria-expanded="activeDropdownId === course.id ? 'true' : 'false'"
@@ -1002,7 +1002,7 @@ onUnmounted(() => {
                   <div
                     v-show="activeDropdownId === course.id"
                     role="menu"
-                    class="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] shadow-[0_10px_28px_-12px_rgba(15,23,42,0.24)] dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.6)] p-1.5 z-50"
+                    class="absolute right-0 top-full mt-1.5 w-56 rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] shadow-[0_10px_28px_-12px_rgba(15,23,42,0.24)] dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.6)] p-1.5 z-50"
                   >
                     <Link :href="course.overviewHref" role="menuitem" :class="menuItem" @click="markCourseSeen(course)">
                       <Info class="w-4 h-4 shrink-0 text-slate-400" />
@@ -1166,10 +1166,10 @@ onUnmounted(() => {
             :key="course.id"
             :style="{ animationDelay: `${Math.min(idx, 6) * 35}ms` }"
             @mouseenter="prefetchCourse(course)"
-            :class="[surface, 'course-card nav-motion group relative flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl transition-[box-shadow,border-color] duration-200 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_12px_28px_-18px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_16px_32px_-20px_rgba(0,0,0,0.75)]']"
+            :class="[surface, 'course-card nav-motion group relative flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl transition-[box-shadow,border-color] duration-200 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_8px_22px_-14px_rgba(15,23,42,0.24)] dark:hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.58)]']"
           >
             <!-- Picture -->
-            <div class="relative w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0">
+            <div class="relative w-full sm:w-52 aspect-video rounded-2xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0">
               <img
                 v-if="course.thumbnail && !thumbErrors[course.id]"
                 :src="course.thumbnail"
@@ -1301,7 +1301,7 @@ onUnmounted(() => {
               type="button"
               :disabled="currentPage <= 1"
               @click="goToPage(currentPage - 1)"
-              :class="[chipIdle, 'nav-motion min-w-9 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50']"
+              :class="[chipIdle, 'nav-motion min-w-9 h-9 px-3 rounded-full border text-[13px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50']"
               :aria-label="t('ទំព័រមុន', 'Previous page')"
             >‹</button>
             <button
@@ -1310,13 +1310,13 @@ onUnmounted(() => {
               type="button"
               @click="goToPage(p)"
               :aria-current="currentPage === p ? 'page' : undefined"
-              :class="[currentPage === p ? chipActive : chipIdle, 'nav-motion min-w-9 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50']"
+              :class="[currentPage === p ? chipActive : chipIdle, 'nav-motion min-w-9 h-9 px-3 rounded-full border text-[13px] font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50']"
             >{{ p }}</button>
             <button
               type="button"
               :disabled="currentPage >= totalPages"
               @click="goToPage(currentPage + 1)"
-              :class="[chipIdle, 'nav-motion min-w-9 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50']"
+              :class="[chipIdle, 'nav-motion min-w-9 h-9 px-3 rounded-full border text-[13px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50']"
               :aria-label="t('ទំព័របន្ទាប់', 'Next page')"
             >›</button>
           </div>
