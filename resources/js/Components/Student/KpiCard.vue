@@ -39,7 +39,7 @@ const parts = computed(() => {
   >
     <div class="flex items-start justify-between gap-2">
       <p class="min-w-0 text-[13px] sm:text-sm font-medium leading-[1.55] text-white dark:text-white/90 line-clamp-2">{{ label }}</p>
-      <DashIcon :name="name" surface="solid" plain class="w-8 h-8 sm:w-9 sm:h-9" />
+      <DashIcon :name="name" surface="solid" class="shrink-0 w-8 h-8 sm:w-10 sm:h-10" />
     </div>
 
     <div class="mt-auto pt-1 flex items-center flex-wrap gap-x-2 sm:gap-x-3 gap-y-1">
