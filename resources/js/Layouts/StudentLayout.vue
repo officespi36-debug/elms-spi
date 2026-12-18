@@ -1793,7 +1793,7 @@ const onIconError = (e: Event) => {
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       style="view-transition-name: student-sidebar;"
-      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[#132247] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
+      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed top-3 bottom-3 left-3 z-50 hidden flex-col dark bg-[#132247] border border-white/[0.08] rounded-[24px] shadow-[0_18px_44px_-24px_rgba(2,6,23,0.9)] lg:flex transition-[width] duration-300 ease-out']"
     >
       <!-- Logo -->
       <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-[18px]', 'relative flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
@@ -1909,7 +1909,7 @@ const onIconError = (e: Event) => {
          shortcuts, language, notifications and profile on the right. -->
     <header
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[#132247] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[96px]' : 'lg:pl-[284px]', 'sticky top-0 z-40 bg-[#132247] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
 
@@ -2598,7 +2598,7 @@ const onIconError = (e: Event) => {
     </div>
 
     <!-- MAIN CONTENT WRAPPER -->
-    <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
+    <main :class="[isSidebarCollapsed ? 'lg:pl-[96px]' : 'lg:pl-[284px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
       <div class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
         <slot />
       </div>
