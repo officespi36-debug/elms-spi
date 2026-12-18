@@ -1168,6 +1168,20 @@ const getSearchLinkIcon = (href: string) => {
   return Compass
 }
 
+const getSearchLinkIconStyle = (href: string) => {
+  if (href === '/student/dashboard') return 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300'
+  if (href.startsWith('/student/my-courses') || href === '/student/browse') return 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300'
+  if (href === '/student/content') return 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300'
+  if (href.startsWith('/student/quizzes') || href === '/student/practice-lab') return 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300'
+  if (href.startsWith('/student/ai-path') || href.startsWith('/student/ai-tutor')) return 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300'
+  if (href.startsWith('/student/progress')) return 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300'
+  if (href.startsWith('/student/certificates')) return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300'
+  if (href.startsWith('/student/notifications')) return 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'
+  if (href.startsWith('/student/calendar')) return 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300'
+  if (href.startsWith('/student/profile')) return 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300'
+  return 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300'
+}
+
 const expandedModules = ref<Record<string, boolean>>({
   myLearning: false,
   assessment: false,
@@ -2520,8 +2534,8 @@ const onIconError = (e: Event) => {
               'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 dark:text-slate-200 transition-[background-color,box-shadow,transform] duration-150'
             ]"
           >
-            <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/[0.06] ring-1 ring-slate-200/70 dark:ring-white/[0.07] flex items-center justify-center shrink-0 group-hover:bg-white dark:group-hover:bg-white/[0.09] transition-colors">
-              <component :is="getSearchLinkIcon(link.href)" class="w-5 h-5 text-slate-600 dark:text-slate-300" :stroke-width="2" aria-hidden="true" />
+            <span :class="[getSearchLinkIconStyle(link.href), 'w-10 h-10 rounded-xl ring-1 ring-black/[0.04] dark:ring-white/[0.06] flex items-center justify-center shrink-0 transition-[transform,background-color] duration-150 group-hover:scale-[1.04]']">
+              <component :is="getSearchLinkIcon(link.href)" class="w-5 h-5" :stroke-width="2" aria-hidden="true" />
             </span>
             <div class="min-w-0 flex-1">
               <p class="text-[13.5px] sm:text-sm font-semibold leading-snug truncate">{{ link.name }}</p>
