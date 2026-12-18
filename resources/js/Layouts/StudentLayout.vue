@@ -2480,7 +2480,7 @@ const onIconError = (e: Event) => {
 
     <!-- MAIN CONTENT WRAPPER -->
     <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
-      <div class="px-4 sm:px-6 lg:px-8 xl:px-10 py-6 max-w-[1600px] mx-auto space-y-6">
+      <div class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
         <slot />
       </div>
     </main>

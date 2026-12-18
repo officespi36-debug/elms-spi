@@ -895,7 +895,7 @@ const quickActionsList = computed(() => {
     ]"
   >
     <!-- Bottom room for the floating AI button comes from the layout's own padding (pb-24). -->
-    <div class="student-dashboard space-y-5 sm:space-y-6 pb-2 notranslate font-khmer" translate="no">
+    <div class="student-dashboard w-full min-w-0 space-y-4 sm:space-y-5 2xl:space-y-6 pb-2 notranslate" translate="no">
 
       <!-- HEADER: student, term, notices, refresh -->
       <WelcomeBanner
@@ -940,9 +940,9 @@ const quickActionsList = computed(() => {
       </WelcomeBanner>
 
       <!-- ROW 1: eight flat-colour KPI cards -->
-      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 xl:gap-4">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[116px] sm:h-[124px] rounded-2xl bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 8" :key="n" class="h-[116px] sm:h-[124px] rounded-2xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
           <KpiCard
@@ -961,7 +961,7 @@ const quickActionsList = computed(() => {
       </section>
 
       <!-- ROW 2: continue learning + today's goals -->
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-3 sm:gap-4">
         <DashCard
           class="xl:col-span-2"
           dash-icon="in_progress"
@@ -1059,7 +1059,7 @@ const quickActionsList = computed(() => {
       </div>
 
       <!-- ROW 3: course progress + study time -->
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-3 sm:gap-4">
         <DashCard
           dash-icon="enrolled"
           :title="currentLang === 'km' ? 'វឌ្ឍនភាពវគ្គសិក្សា' : 'Course progress'"
@@ -1099,7 +1099,7 @@ const quickActionsList = computed(() => {
       </div>
 
       <!-- ROW 4: recent activity, upcoming, quick actions -->
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         <DashCard
           dash-icon="recent"
           :title="currentLang === 'km' ? 'សកម្មភាពថ្មីៗ' : 'Recent activity'"

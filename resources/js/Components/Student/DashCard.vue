@@ -32,8 +32,8 @@ withDefaults(
 </script>
 
 <template>
-  <section class="flex flex-col min-w-0 rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none">
-    <header class="flex items-center justify-between gap-3 px-4 sm:px-6 mt-4 sm:mt-5 min-h-8">
+  <section class="flex flex-col min-w-0 overflow-hidden rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.10] shadow-[0_4px_18px_-14px_rgba(15,23,42,0.22)] dark:shadow-[0_12px_30px_-24px_rgba(0,0,0,0.8)]">
+    <header class="flex items-center justify-between gap-3 px-4 sm:px-5 lg:px-6 mt-4 sm:mt-5 min-h-8">
       <div class="flex items-center gap-3 min-w-0">
         <DashIcon v-if="dashIcon" :name="dashIcon" class="w-6 h-6 shrink-0" />
         <component :is="icon" v-else-if="icon" class="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
