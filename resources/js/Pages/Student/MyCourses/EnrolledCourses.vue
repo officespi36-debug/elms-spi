@@ -566,7 +566,7 @@ const markCourseSeen = (course: EnrolledCourseItem) => {
 // `nav-motion` keeps hover changes smooth when Windows animation effects are off.
 type CourseTab = 'all' | 'in_progress' | 'not_started' | 'completed' | 'coming_soon'
 
-const chipBase = 'nav-motion h-9 px-3.5 rounded-lg border text-[13px] font-medium inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-[background-color,border-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
+const chipBase = 'nav-motion h-9 px-3.5 rounded-full border text-[13px] font-medium inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-[background-color,border-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
 const chipActive = 'bg-[#132247] border-[#132247] text-white dark:bg-white dark:border-white dark:text-[#132247]'
 const chipIdle = 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-[#2b3a55] text-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66]'
 const chipCountActive = 'text-white/65 dark:text-[#132247]/60'
