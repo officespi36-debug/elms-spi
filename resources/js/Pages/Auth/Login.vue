@@ -1138,7 +1138,7 @@ const initTheme = () => {
     }
     const saved = localStorage.getItem('theme')
     if (saved) {
-      isDark.value = saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      isDark.value = saved === 'dark'
     } else {
       isDark.value = false
     }

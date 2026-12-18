@@ -9,16 +9,6 @@ const isOpen = ref(false)
 const messageInput = ref('')
 const isSending = ref(false)
 const chatContainerRef = ref<HTMLElement | null>(null)
-const panelRef = ref<HTMLElement | null>(null)
-// Opened from the sidebar's "AI Tutor" row (window event 'open-ai-tutor'). Focus goes into the
-// panel, and back to whatever opened it when the panel closes.
-let returnFocusTo: HTMLElement | null = null
-const closeWidget = () => {
-  isOpen.value = false
-  const el = returnFocusTo
-  returnFocusTo = null
-  if (el && document.contains(el)) nextTick(() => el.focus())
-}
 
 const scrollToBottom = async () => {
   await nextTick()
@@ -31,9 +21,7 @@ const scrollToBottom = async () => {
 }
 
 const handleExternalOpen = (event: Event) => {
-  if (!isOpen.value) returnFocusTo = document.activeElement as HTMLElement | null
   isOpen.value = true
-  nextTick(() => (panelRef.value?.querySelector('textarea, input') as HTMLElement | null)?.focus())
   const customEv = event as CustomEvent<{ prompt?: string }>
   if (customEv.detail?.prompt) {
     messageInput.value = customEv.detail.prompt
@@ -44,7 +32,7 @@ const handleExternalOpen = (event: Event) => {
 
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape' && isOpen.value) {
-    closeWidget()
+    isOpen.value = false
   }
 }
 
@@ -103,6 +91,13 @@ const quickChips = computed(() => currentLang.value === 'km' ? [
   'Social Work Code of Ethics',
   'Resolving hotel guest complaints'
 ])
+
+const toggleWidget = () => {
+  isOpen.value = !isOpen.value
+  if (isOpen.value) {
+    scrollToBottom()
+  }
+}
 
 const sendQuick = (chip: string) => {
   messageInput.value = chip
@@ -175,18 +170,41 @@ const sendMessage = async () => {
     <Transition name="fade-overlay">
       <div
         v-if="isOpen"
-        @click="closeWidget"
+        @click="isOpen = false"
         class="fixed inset-0 bg-slate-900/40 dark:bg-black/60 backdrop-blur-[2px] z-40 transition-opacity duration-200"
         aria-hidden="true"
       ></div>
     </Transition>
 
+    <!-- FLOATING TOGGLE BUTTON (compact 48px circular FAB tucked cleanly in corner) -->
+    <div v-if="!isOpen" class="fixed bottom-4 right-4 z-50">
+      <button
+        @click="toggleWidget"
+        type="button"
+        class="group relative flex items-center h-12 w-12 hover:w-auto hover:px-3.5 rounded-full bg-[#6a3df0] hover:bg-[#5a2fd8] text-white shadow-[0_2px_10px_rgba(15,23,42,0.28)] transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer p-1.5 overflow-hidden"
+        :title="currentLang === 'km' ? 'បើក SPI AI Tutor 24/7' : 'Open 24/7 AI Tutor'"
+        aria-label="SPI AI Tutor 24/7"
+      >
+        <!-- Icon & Status Dot -->
+        <div class="relative flex items-center justify-center w-9 h-9 shrink-0">
+          <img
+            :src="'/images/ai-robot-avatar.png'"
+            alt="SPI AI Tutor 24/7"
+            class="w-8 h-8 rounded-full object-contain group-hover:scale-105 transition-transform duration-200 select-none"
+          />
+          <span class="absolute top-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+        </div>
+
+        <!-- Hover Reveal Label -->
+        <span class="max-w-0 group-hover:max-w-xs transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden whitespace-nowrap text-xs font-bold tracking-wide text-white ml-0 group-hover:ml-2">
+          SPI AI Tutor 24/7
+        </span>
+      </button>
+    </div>
+
     <!-- AI CHAT PANEL (Theme-Adaptive: Desktop 560px × 420px, Mobile Bottom Sheet 85vh) -->
     <div
       v-if="isOpen"
-      ref="panelRef"
-      role="dialog"
-      aria-label="SPI AI Tutor 24/7"
       class="fixed inset-x-0 bottom-0 h-[85vh] sm:h-[560px] sm:w-[420px] sm:bottom-6 sm:right-6 sm:inset-auto z-50 flex flex-col"
     >
       <div
@@ -223,7 +241,7 @@ const sendMessage = async () => {
           </div>
 
           <button
-            @click="closeWidget"
+            @click="isOpen = false"
             class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
             aria-label="Close AI Tutor"
           >

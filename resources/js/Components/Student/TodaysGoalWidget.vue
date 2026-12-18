@@ -2,12 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { Check, Plus, X } from 'lucide-vue-next'
-import UiCard from '@/Components/UI/UiCard.vue'
-import UiButton from '@/Components/UI/UiButton.vue'
-import UiProgress from '@/Components/UI/UiProgress.vue'
-import UiSkeleton from '@/Components/UI/UiSkeleton.vue'
-import { tr } from '@/utils/tr'
-import { latinDigits } from '@/utils/format'
+import DashCard from '@/Components/Student/DashCard.vue'
 
 export interface GoalItem {
   id: string
@@ -314,120 +309,133 @@ const handleOpenTask = (task: GoalItem) => {
 </script>
 
 <template>
-  <UiCard :title="tr('dash.goals.title')" :aria-busy="isLoading || undefined" class="flex flex-col">
-    <template v-if="!isLoading" #action>
+  <DashCard dash-icon="goals" :title="currentLang === 'km' ? 'គោលដៅថ្ងៃនេះ' : 'Today\'s goals'">
+    <template v-if="!isLoading" #actions>
       <button
-        type="button"
-        class="shrink-0 -my-2.5 -mr-2 inline-flex items-center gap-1 min-h-11 px-2 rounded-control text-label font-semibold text-primary hover:bg-hover cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
-        :aria-expanded="isAddingGoal"
         @click="openAddInput"
+        type="button"
+        class="nav-motion -mr-2 h-8 pl-1.5 pr-2 rounded-lg inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap text-[#6a3df0] dark:text-[#b9a5ff] hover:bg-[#7045F5]/[0.08] dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+        :aria-expanded="isAddingGoal"
       >
         <Plus class="w-4 h-4" aria-hidden="true" />
-        {{ tr('dash.goals.add') }}
+        {{ currentLang === 'km' ? 'បន្ថែម' : 'Add' }}
       </button>
     </template>
 
-    <div v-if="isLoading" class="space-y-3">
-      <UiSkeleton class="h-2 w-full" />
-      <UiSkeleton v-for="n in 3" :key="n" class="h-11 w-full" />
+    <div v-if="isLoading" class="space-y-4 animate-pulse" aria-busy="true">
+      <div class="h-2 w-full bg-slate-100 dark:bg-white/[0.06] rounded-full"></div>
+      <div v-for="n in 3" :key="n" class="h-11 w-full bg-slate-100 dark:bg-white/[0.06] rounded-lg"></div>
     </div>
 
     <template v-else>
+      <!-- Progress -->
       <div v-if="totalCount > 0">
-        <UiProgress
-          :value="progressPercent"
-          size="sm"
-          :tone="progressPercent === 100 ? 'success' : 'primary'"
-          :label="tr('dash.goals.title')"
-          :value-text="tr('dash.goals.progress', { done: completedCount, total: totalCount })"
-        />
-        <p class="mt-2 text-caption" :class="progressPercent === 100 ? 'font-medium text-success' : 'text-fg-secondary'">
-          <template v-if="progressPercent === 100">{{ tr('dash.goals.allDone') }}</template>
-          <template v-else>{{ tr('dash.goals.progress', { done: completedCount, total: totalCount }) }}</template>
+        <div class="h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
+          <div
+            class="nav-motion h-full rounded-full transition-[width] duration-500 ease-out"
+            :class="progressPercent === 100 ? 'bg-emerald-600 dark:bg-[#61bd97]' : 'bg-[#6a3df0] dark:bg-[#a196f1]'"
+            :style="{ width: `${progressPercent}%` }"
+          ></div>
+        </div>
+        <p class="mt-2 text-[13px] leading-relaxed" :class="progressPercent === 100 ? 'font-medium text-emerald-700 dark:text-[#82d9b4]' : 'text-slate-600 dark:text-slate-300'">
+          <template v-if="progressPercent === 100">{{ currentLang === 'km' ? 'សម្រេចគោលដៅទាំងអស់ហើយ' : 'All goals done' }}</template>
+          <template v-else>{{ currentLang === 'km' ? `រួចរាល់ ${completedCount} ក្នុង ${totalCount} គោលដៅ` : `${completedCount} of ${totalCount} goals done` }}</template>
         </p>
       </div>
 
+      <!-- Add a goal -->
       <form v-if="isAddingGoal" class="mt-4 flex flex-col gap-2" @submit.prevent="saveNewGoal">
         <input
           ref="goalInputRef"
           v-model="newGoalTitle"
           type="text"
           maxlength="120"
-          :aria-label="tr('dash.goals.new')"
-          :placeholder="tr('dash.goals.placeholder')"
-          class="w-full h-11 px-3 rounded-control bg-surface border border-border-strong text-label text-fg placeholder:text-fg-muted outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          :aria-label="currentLang === 'km' ? 'គោលដៅថ្មី' : 'New goal'"
+          :placeholder="currentLang === 'km' ? 'ថ្ងៃនេះអ្នកចង់រៀនអ្វី?' : 'What do you want to study today?'"
+          class="w-full h-11 px-3.5 rounded-[10px] bg-white dark:bg-[#162033] border border-slate-300 dark:border-white/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#7045F5] focus:ring-1 focus:ring-[#7045F5]"
           @keydown.esc.prevent="cancelAddGoal"
         />
         <div class="flex items-center justify-end gap-2">
-          <UiButton variant="ghost" size="sm" @click="cancelAddGoal">{{ tr('dash.goals.cancel') }}</UiButton>
-          <UiButton variant="primary" size="sm" type="submit" :disabled="!newGoalTitle.trim()" :loading="isSaving">
-            {{ isSaving ? tr('dash.goals.saving') : tr('dash.goals.save') }}
-          </UiButton>
+          <button
+            @click="cancelAddGoal"
+            type="button"
+            class="nav-motion h-9 px-3 rounded-[10px] text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+          >{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
+          <button
+            type="submit"
+            :disabled="!newGoalTitle.trim() || isSaving"
+            class="nav-motion h-9 px-4 rounded-[10px] bg-[#6a3df0] hover:bg-[#5a2fd8] text-white text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+          >{{ isSaving ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុក' : 'Save') }}</button>
         </div>
       </form>
 
-      <p v-if="goalError" role="alert" class="mt-3 text-caption font-medium text-danger">{{ goalError }}</p>
+      <p v-if="goalError" role="alert" class="mt-3 text-[13px] font-medium text-rose-700 dark:text-rose-400">{{ goalError }}</p>
 
+      <!-- Goals -->
       <TransitionGroup
         v-if="goals.length > 0"
         name="goal-list"
         tag="ul"
-        class="relative mt-2 flex flex-col divide-y divide-border"
+        class="relative mt-3 flex-1 flex flex-col divide-y divide-slate-100 dark:divide-white/[0.07]"
       >
-        <li v-for="item in goals" :key="item.id" class="group flex items-center gap-1 py-1.5 min-h-14">
+        <li v-for="item in goals" :key="item.id" class="group flex flex-1 items-center gap-2 py-2.5 min-h-[3.75rem] max-h-24">
           <button
+            @click="toggleGoal(item.id)"
             type="button"
             role="checkbox"
             :aria-checked="item.isCompleted"
-            class="flex-1 min-w-0 flex items-start gap-3 py-1.5 text-left rounded-control cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            @click="toggleGoal(item.id)"
+            class="flex-1 min-w-0 flex items-start gap-3 text-left rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
           >
             <span
-              class="mt-0.5 w-5 h-5 rounded-[6px] border-2 flex items-center justify-center shrink-0"
-              :class="item.isCompleted ? 'bg-success border-success text-on-primary' : 'border-border-strong group-hover:border-primary'"
+              class="nav-motion mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors duration-200"
+              :class="item.isCompleted ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-400 dark:border-white/40 group-hover:border-[#6a3df0] dark:group-hover:border-[#b9a5ff]'"
             >
               <Check v-if="item.isCompleted" class="w-3.5 h-3.5" :stroke-width="3" aria-hidden="true" />
             </span>
             <span
-              class="min-w-0 text-label break-words line-clamp-2"
-              :class="item.isCompleted ? 'line-through text-fg-muted' : 'font-medium text-fg'"
-            >{{ latinDigits(currentLang === 'km' ? (item.titleKm || item.title) : item.title) }}</span>
+              class="nav-motion min-w-0 text-sm leading-[1.6] break-words line-clamp-2 transition-colors duration-200"
+              :class="item.isCompleted ? 'line-through decoration-slate-400 text-slate-500 dark:text-slate-400' : 'font-medium text-slate-800 dark:text-slate-100'"
+            >{{ currentLang === 'km' ? (item.titleKm || item.title) : item.title }}</span>
           </button>
+          <!-- Delete sits before Open, so the Open links stay on the card's right edge. -->
           <button
-            type="button"
-            class="w-11 h-11 pointer-fine:w-9 pointer-fine:h-9 shrink-0 rounded-control inline-flex items-center justify-center pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-visible:opacity-100 text-fg-muted hover:text-danger hover:bg-danger-soft cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
-            :aria-label="tr('dash.goals.delete')"
-            :title="tr('dash.goals.delete')"
             @click="deleteGoal(item.id)"
+            type="button"
+            class="nav-motion w-8 h-8 shrink-0 rounded-lg inline-flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+            :aria-label="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
+            :title="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
           >
             <X class="w-4 h-4" aria-hidden="true" />
           </button>
           <button
-            type="button"
-            class="-mr-2 min-h-11 px-2 shrink-0 rounded-control text-label font-semibold text-primary hover:bg-hover cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
             @click="handleOpenTask(item)"
-          >{{ tr('dash.goals.open') }}</button>
+            type="button"
+            class="nav-motion -mr-2 h-8 px-2 shrink-0 rounded-lg text-[13px] font-medium text-[#6a3df0] dark:text-[#b9a5ff] hover:bg-[#7045F5]/[0.08] dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+          >{{ currentLang === 'km' ? 'បើក' : 'Open' }}</button>
         </li>
       </TransitionGroup>
 
-      <div v-else-if="!isAddingGoal" class="py-2">
-        <p class="text-label text-fg-secondary">{{ tr('dash.goals.empty') }}</p>
+      <!-- No goals yet -->
+      <div v-else-if="!isAddingGoal" class="flex-1 flex flex-col justify-center py-4">
+        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {{ currentLang === 'km' ? 'ថ្ងៃនេះមិនទាន់មានគោលដៅទេ។ ចាប់ផ្តើមពីមួយក្នុងចំណោមនេះ៖' : 'No goals for today yet. Start with one of these:' }}
+        </p>
         <div class="mt-3 flex flex-col gap-2">
           <button
             v-for="q in QUICK_GOALS"
             :key="q.en"
-            type="button"
-            :disabled="isSaving"
-            class="min-h-11 px-3 rounded-control border border-border-strong flex items-center gap-2.5 text-left text-label font-medium text-fg hover:bg-hover disabled:opacity-55 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
             @click="quickAddGoal(q.en, q.km, q.href)"
+            :disabled="isSaving"
+            type="button"
+            class="nav-motion h-11 px-3.5 rounded-[10px] border border-slate-300 dark:border-white/20 flex items-center gap-2.5 text-left text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
           >
-            <Plus class="w-4 h-4 shrink-0 text-fg-muted" aria-hidden="true" />
+            <Plus class="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             {{ currentLang === 'km' ? q.km : q.en }}
           </button>
         </div>
       </div>
     </template>
-  </UiCard>
+  </DashCard>
 </template>
 
 <style scoped>

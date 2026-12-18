@@ -1,81 +1,33 @@
 import { ref } from 'vue'
 
-// Theme: the student picks Light, Dark or System (the default). The choice is kept in
-// localStorage 'theme'. The inline script in app.blade.php applies the same rules before
-// first paint, so there is no flash; keep the two in step.
-export type ThemePreference = 'light' | 'dark' | 'system'
-
 export const isDark = ref(false)
-export const themePreference = ref<ThemePreference>('system')
-
-// Canvas and top-bar colours for the browser chrome (meta theme-color) and the first paint.
-// Mirrors of --ds-bg / --ds-surface in resources/css/tokens.css.
-const CHROME = {
-  light: { bg: '#f5f7fb', bar: '#ffffff' },
-  dark: { bg: '#0b1224', bar: '#131c33' },
-}
-
-const systemQuery = () =>
-  typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
-
-export function readThemePreference(): ThemePreference {
-  try {
-    const stored = localStorage.getItem('theme')
-    return stored === 'light' || stored === 'dark' ? stored : 'system'
-  } catch {
-    return 'system'
-  }
-}
-
-/** true when the stored choice (or the OS, under System) asks for dark. */
-export function resolveDark(pref: ThemePreference = readThemePreference()): boolean {
-  if (pref === 'system') return !!systemQuery()?.matches
-  return pref === 'dark'
-}
-
-function applyDark(dark: boolean) {
-  isDark.value = dark
-  const root = document.documentElement
-  root.classList.toggle('dark', dark)
-  root.style.colorScheme = dark ? 'dark' : 'light'
-  root.style.backgroundColor = dark ? CHROME.dark.bg : CHROME.light.bg
-  const color = dark ? CHROME.dark.bar : CHROME.light.bar
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color))
-  window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: dark } }))
-}
-
-let systemListening = false
-function listenToSystem() {
-  const q = systemQuery()
-  if (!q || systemListening) return
-  systemListening = true
-  q.addEventListener('change', () => {
-    if (themePreference.value === 'system') applyDark(q.matches)
-  })
-}
-
-export function setThemePreference(pref: ThemePreference) {
-  themePreference.value = pref
-  try {
-    localStorage.setItem('theme', pref)
-  } catch {}
-  applyDark(resolveDark(pref))
-}
 
 export function initTheme() {
   if (typeof window === 'undefined') return
   try {
-    // One-time move to the new default: earlier versions wrote 'light' for everyone (v2),
-    // which was not the student's own choice. From v3 on, an unset theme means System.
-    if (localStorage.getItem('elms_theme_v3') !== '1') {
-      localStorage.setItem('elms_theme_v3', '1')
+    if (localStorage.getItem('elms_theme_v2') !== '1') {
       localStorage.setItem('elms_theme_v2', '1')
-      localStorage.setItem('theme', 'system')
+      localStorage.setItem('theme', 'light')
     }
-  } catch {}
-  themePreference.value = readThemePreference()
-  applyDark(resolveDark(themePreference.value))
-  listenToSystem()
+
+    const stored = localStorage.getItem('theme')
+    if (stored === 'dark') {
+      isDark.value = true
+      document.documentElement.classList.add('dark')
+      document.documentElement.style.colorScheme = 'dark'
+      document.documentElement.style.backgroundColor = '#0b132b'
+    } else {
+      isDark.value = false
+      document.documentElement.classList.remove('dark')
+      document.documentElement.style.colorScheme = 'light'
+      document.documentElement.style.backgroundColor = '#f8fafc'
+    }
+  } catch (e) {
+    isDark.value = false
+    document.documentElement.classList.remove('dark')
+    document.documentElement.style.colorScheme = 'light'
+    document.documentElement.style.backgroundColor = '#f8fafc'
+  }
 }
 
 export function playThemeSound(nextIsDark: boolean) {
@@ -141,8 +93,20 @@ export function useTheme() {
     playThemeSound(nextDark)
 
     const applyThemeChange = () => {
+      isDark.value = nextDark
       try {
-        setThemePreference(nextDark ? 'dark' : 'light')
+        if (nextDark) {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+          document.documentElement.style.backgroundColor = '#0b132b'
+          localStorage.setItem('theme', 'dark')
+        } else {
+          document.documentElement.classList.remove('dark')
+          document.documentElement.style.colorScheme = 'light'
+          document.documentElement.style.backgroundColor = '#f8fafc'
+          localStorage.setItem('theme', 'light')
+        }
+        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: nextDark } }))
       } catch (e) {}
     }
 
@@ -183,17 +147,27 @@ export function useTheme() {
     })
   }
 
-  const setTheme = (theme: ThemePreference) => {
+  const setTheme = (theme: 'dark' | 'light') => {
+    isDark.value = theme === 'dark'
     try {
-      setThemePreference(theme)
+      if (isDark.value) {
+        document.documentElement.classList.add('dark')
+        document.documentElement.style.colorScheme = 'dark'
+        document.documentElement.style.backgroundColor = '#0b132b'
+        localStorage.setItem('theme', 'dark')
+      } else {
+        document.documentElement.classList.remove('dark')
+        document.documentElement.style.colorScheme = 'light'
+        document.documentElement.style.backgroundColor = '#f8fafc'
+        localStorage.setItem('theme', 'light')
+      }
+      window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: isDark.value } }))
     } catch (e) {}
   }
 
   return {
     isDark,
-    themePreference,
     toggleTheme,
     setTheme,
-    setThemePreference,
   }
 }

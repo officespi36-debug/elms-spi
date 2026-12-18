@@ -21,16 +21,13 @@ const props = withDefaults(defineProps<{
   isDirectActive: (href?: string) => boolean
   isSubActive: (href: string) => boolean
   collapsed?: boolean
-  /** A button row above the pinned items (the AI Tutor quick chat), styled like the links */
-  action?: { label: string; glyph: NavGlyphName } | null
-}>(), { pinned: () => [], collapsed: false, action: null })
+}>(), { pinned: () => [], collapsed: false })
 
 const emit = defineEmits<{
   go: [href: string]
   toggle: [key: string, event: MouseEvent]
   peek: [href: string]
   peekModule: [key: string]
-  action: []
 }>()
 
 const past = memory[props.id]
@@ -234,23 +231,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Always in reach at the bottom, whatever the list above is scrolled to -->
-    <div v-if="pinned.length || action || $slots.foot" :class="['nav-foot', collapsed ? 'px-3.5' : 'px-3']">
+    <div v-if="pinned.length || $slots.foot" :class="['nav-foot', collapsed ? 'px-3.5' : 'px-3']">
       <slot name="foot" />
-      <ul v-if="pinned.length || action" role="list" class="nav-group">
-        <li v-if="action" class="group/item relative">
-          <button
-            type="button"
-            :aria-label="collapsed ? action.label : undefined"
-            class="nav-motion nav-row text-left"
-            @click="emit('action')"
-          >
-            <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(action.glyph, false)" />
-            <span v-if="!collapsed" class="min-w-0 flex-1 truncate">{{ action.label }}</span>
-          </button>
-          <div v-if="collapsed" class="nav-motion nav-flyout">
-            <p class="nav-flyout-title"><span class="truncate">{{ action.label }}</span></p>
-          </div>
-        </li>
+      <ul v-if="pinned.length" role="list" class="nav-group">
         <li v-for="item in pinned" :key="item.key" class="group/item relative">
           <Link
             :href="item.href!"
@@ -275,14 +258,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Colours come from the design tokens, so the menu is light in Light Mode and navy in Dark Mode.
-   The current page: a primary tint with a short primary bar at the menu's edge. */
+/* One quiet palette: pale steel at rest, white where the student is, one blue for the edge bar. */
 .nav-shell {
-  --row-text: var(--ds-text-secondary);
-  --row-icon: var(--ds-text-muted);
-  --sub-text: var(--ds-text-secondary);
-  --here-tile: var(--ds-primary-soft);
-  --here-bar: var(--ds-primary);
+  --navy: #132247;
+  --row-text: #c4cee6;
+  --row-icon: #8c9cc6;
+  --sub-text: #aebad8;
+  --here-tile: #22355f;
+  --here-bar: #7ea6ff;
 }
 /* A 4px scrollbar with its place kept free, so rows never shift when a section opens. */
 .nav-shell:not(.is-collapsed) > .nav-menu {
@@ -299,19 +282,19 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 .nav-menu:hover::-webkit-scrollbar-thumb {
-  background: var(--ds-scrollbar);
+  background: rgb(160 178 220 / 0.32);
 }
 @supports not selector(::-webkit-scrollbar) {
   .nav-menu {
     scrollbar-width: thin;
-    scrollbar-color: var(--ds-scrollbar) transparent;
+    scrollbar-color: rgb(160 178 220 / 0.32) transparent;
   }
 }
 
 .nav-foot {
   flex-shrink: 0;
   padding-block: 10px;
-  border-top: 1px solid var(--ds-border);
+  border-top: 1px solid rgb(255 255 255 / 0.07);
 }
 
 /* Groups: a small heading in the wide menu, a hairline in the narrow one. */
@@ -322,25 +305,32 @@ onBeforeUnmount(() => {
 .nav-label {
   margin: 20px 0 6px;
   padding: 0 12px;
-  color: var(--ds-text-muted);
-  font-size: 13px;
+  color: #6f80aa;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.6;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
+  text-transform: uppercase;
   user-select: none;
+}
+.is-km .nav-label {
+  font-size: 12px;
+  letter-spacing: 0;
 }
 .is-collapsed .nav-section + .nav-section {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--ds-border);
+  border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
-/* The current row: a tinted tile, with a short bar at the menu's edge. */
+/* The current row: a lifted tile, with a short bar at the menu's edge (on the branch line for a page inside a section). */
 .nav-marker {
   position: absolute;
   inset: 0 auto auto 0;
   z-index: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background-color: var(--here-tile);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
@@ -354,7 +344,7 @@ onBeforeUnmount(() => {
   width: 3px;
   height: 20px;
   margin-top: -10px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 3px;
   background-color: var(--here-bar);
 }
 .is-collapsed .nav-marker::before,
@@ -372,33 +362,35 @@ onBeforeUnmount(() => {
   height: 40px;
   gap: 12px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--row-text);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.6;
   user-select: none;
   cursor: pointer;
+  transition: color 0.16s ease-out, background-color 0.16s ease-out;
 }
 .nav-row:hover {
-  color: var(--ds-text);
-  background-color: var(--ds-hover);
+  color: #fff;
+  background-color: rgb(255 255 255 / 0.05);
 }
 .nav-row:focus-visible {
-  outline: 2px solid var(--ds-focus) !important;
+  outline: 2px solid rgb(126 166 255 / 0.7) !important;
   outline-offset: -2px !important;
 }
 .nav-row.is-open,
 .nav-row.is-trail {
-  color: var(--ds-text);
+  color: #fff;
 }
 .nav-row.is-here {
-  color: var(--ds-primary);
+  color: #fff;
   font-weight: 600;
   background-color: transparent;
 }
 .nav-row.is-painted {
   background-color: var(--here-tile);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
 .nav-icon {
@@ -406,26 +398,27 @@ onBeforeUnmount(() => {
   height: 20px;
   flex-shrink: 0;
   color: var(--row-icon);
+  transition: color 0.16s ease-out;
 }
 .nav-row:hover .nav-icon,
-.nav-row.is-open .nav-icon,
-.nav-row.is-trail .nav-icon {
-  color: var(--ds-text);
+.nav-row.is-open .nav-icon {
+  color: #e3e9f8;
 }
+.nav-row.is-trail .nav-icon,
 .nav-row.is-here .nav-icon {
-  color: var(--ds-primary);
+  color: #fff;
 }
 .nav-caret {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
-  color: var(--ds-text-muted);
-  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  color: #7686b0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease-out;
 }
 .nav-row:hover .nav-caret,
 .nav-row.is-open .nav-caret,
 .nav-row.is-here .nav-caret {
-  color: var(--ds-text);
+  color: #dfe6f7;
 }
 .nav-row.is-open .nav-caret {
   transform: rotate(180deg);
@@ -433,15 +426,15 @@ onBeforeUnmount(() => {
 
 .nav-count {
   flex-shrink: 0;
-  min-width: 22px;
-  height: 22px;
+  min-width: 20px;
+  height: 20px;
   padding: 0 6px;
-  border-radius: 11px;
-  background-color: var(--ds-danger);
-  color: var(--ds-on-primary);
-  font-size: 13px;
+  border-radius: 10px;
+  background-color: #e5484d;
+  color: #fff;
+  font-size: 11.5px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 20px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -451,7 +444,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 0.2s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s ease-out;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
 }
 .nav-fold.is-open {
   grid-template-rows: 1fr;
@@ -463,14 +456,14 @@ onBeforeUnmount(() => {
   gap: 1px;
   margin: 2px 0 6px 21.5px;
   padding-left: 11px;
-  border-left: 1px solid var(--ds-border);
+  border-left: 1px solid rgb(255 255 255 / 0.1);
 }
 .nav-sub {
-  height: 38px;
+  height: 36px;
   gap: 10px;
   padding: 0 10px;
   color: var(--sub-text);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 400;
 }
 .nav-sub .nav-icon {
@@ -481,10 +474,10 @@ onBeforeUnmount(() => {
 /* Drawer on phones and tablets: taller rows for fingers. */
 .is-drawer .nav-row {
   height: 46px;
-  font-size: 16px;
+  font-size: 15px;
 }
 .is-drawer .nav-sub {
-  height: 44px;
+  height: 42px;
   font-size: 14px;
 }
 
@@ -502,32 +495,31 @@ onBeforeUnmount(() => {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 2px solid var(--ds-sidebar);
-  background-color: var(--ds-danger);
+  border: 2px solid var(--navy);
+  background-color: #e5484d;
 }
-/* Tooltip (and the section's pages) beside an icon in the narrow menu */
 .nav-flyout {
   position: absolute;
   top: 5px;
   left: calc(100% + 16px);
   z-index: 50;
   padding: 5px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--ds-border);
-  background-color: var(--ds-surface);
-  box-shadow: var(--ds-shadow-overlay);
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background-color: #1b2c57;
+  box-shadow: 0 14px 34px -12px rgb(3 8 24 / 0.7);
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
   transform: translateX(-4px);
   pointer-events: none;
-  transition: opacity 0.15s ease-out, transform 0.15s ease-out, visibility 0.15s;
+  transition: opacity 0.16s ease-out, transform 0.16s ease-out, visibility 0.16s;
 }
 .nav-flyout.has-pages {
   top: -6px;
   width: 248px;
   padding: 10px 8px 8px;
-  border-radius: 12px;
+  border-radius: 14px;
 }
 .has-pages::before {
   content: '';
@@ -549,7 +541,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--ds-text);
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.7;
@@ -558,6 +550,6 @@ onBeforeUnmount(() => {
   padding: 0 10px;
 }
 .nav-flyout .nav-row.is-painted {
-  background-color: var(--here-tile);
+  background-color: #2a3f70;
 }
 </style>
