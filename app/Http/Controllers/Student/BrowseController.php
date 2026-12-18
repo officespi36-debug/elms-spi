@@ -92,11 +92,18 @@ class BrowseController extends Controller
         $hasWishlistsTable = Schema::hasTable('course_wishlists');
 
         // Lightweight state stamp so cache updates immediately when catalog rows change
-        $catalogState = Course::where('status', 'published')
-            ->selectRaw('COUNT(*) as total_count, MAX(updated_at) as max_updated')
-            ->first();
-        $totalPublished = (int) ($catalogState->total_count ?? 0);
-        $stateStamp = $totalPublished . ':' . ($catalogState->max_updated ?? '');
+        $catalogState = Cache::remember('browse_catalog_state_v1', 15, function () {
+            $row = Course::where('status', 'published')
+                ->selectRaw('COUNT(*) as total_count, MAX(updated_at) as max_updated')
+                ->first();
+
+            return [
+                'total_count' => (int) ($row->total_count ?? 0),
+                'max_updated' => $row->max_updated ? (string) $row->max_updated : null,
+            ];
+        });
+        $totalPublished = (int) ($catalogState['total_count'] ?? 0);
+        $stateStamp = $totalPublished . ':' . ($catalogState['max_updated'] ?? '');
 
         $filterHash = md5(json_encode([
             'q'          => $q,

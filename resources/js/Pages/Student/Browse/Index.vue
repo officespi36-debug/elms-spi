@@ -211,6 +211,13 @@ const isDrawerOpen = ref(false)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let activeCancelToken: { cancel?: () => void } | null = null
 
+const cancelActiveCatalogRequest = () => {
+  if (typeof activeCancelToken?.cancel === 'function') {
+    activeCancelToken.cancel()
+  }
+  activeCancelToken = null
+}
+
 const catalogItems = computed<CatalogCourse[]>(() => {
   const raw = props.courses?.data || []
   return raw.map((c) => {
@@ -317,12 +324,14 @@ const formatLessonsCount = (count: number): string => {
 // Navigation / Server filtering (resets page to 1 by default)
 const fetchCatalog = (targetPage: number | null = 1, customUrl?: string) => {
   fetchError.value = false
+  cancelActiveCatalogRequest()
 
   if (customUrl) {
     isLoading.value = true
     router.visit(customUrl, {
       preserveState: true,
       preserveScroll: true,
+      only: ['courses', 'facets', 'totalPublished', 'filters'],
       headers: { 'X-Silent-Load': 'true' },
       onCancelToken: (token) => { activeCancelToken = token },
       onFinish: () => { isLoading.value = false },
@@ -356,6 +365,7 @@ const fetchCatalog = (targetPage: number | null = 1, customUrl?: string) => {
     preserveState: true,
     replace: true,
     preserveScroll: true,
+    only: ['courses', 'facets', 'totalPublished', 'filters'],
     headers: { 'X-Silent-Load': 'true' },
     onCancelToken: (token) => { activeCancelToken = token },
     onFinish: () => { isLoading.value = false },
@@ -367,7 +377,7 @@ const onSearchInput = () => {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
     fetchCatalog(1)
-  }, 180)
+  }, 120)
 }
 
 const clearSearch = () => {
