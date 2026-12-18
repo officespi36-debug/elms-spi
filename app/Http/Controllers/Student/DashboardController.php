@@ -38,6 +38,7 @@ class DashboardController extends Controller
 {
     /** A stored dashboard payload younger than this is shown without rebuilding it. */
     private const DASHBOARD_FRESH_SECONDS = 300;
+    private const DASHBOARD_CACHE_VERSION = 'v13';
 
     /** How long a stored payload is kept to be shown (and refreshed) on the next visit. */
     private const DASHBOARD_KEEP_SECONDS = 86400;
@@ -62,14 +63,19 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_v12";
-        if ($request->has('refresh') || $request->has('bust')) {
+        $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
+        if ($request->boolean('refresh') || $request->boolean('bust')) {
             Cache::forget($cacheKey);
             app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
+            $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
+            Cache::forget($cacheKey);
         }
 
         try {
-            [$payload, $stale] = $this->resolveDashboardPayload($user);
+            [$payload, $stale] = $this->resolveDashboardPayload(
+                $user,
+                $request->boolean('refresh') || $request->boolean('bust')
+            );
 
             // Time-of-day greeting, name and photo always reflect this request, not the stored copy.
             $greeting = $this->resolvePersonalizedKhmerGreeting($user);
@@ -85,7 +91,13 @@ class DashboardController extends Controller
             ]);
             $payload['dashboardStale'] = $stale;
 
-            return Inertia::render('Student/Dashboard', $payload);
+            $response = Inertia::render('Student/Dashboard', $payload);
+            if ($request->boolean('refresh') || $request->boolean('bust')) {
+                $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate');
+                $response->headers->set('Pragma', 'no-cache');
+            }
+
+            return $response;
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Student Dashboard Error: ' . $e->getMessage(), [
                 'exception' => $e,
@@ -105,15 +117,18 @@ class DashboardController extends Controller
      * and when it is older than DASHBOARD_FRESH_SECONDS or a learning action made it stale (new
      * generation), it is rebuilt after the response has been sent.
      */
-    public function resolveDashboardPayload(User $user): array
+    public function resolveDashboardPayload(User $user, bool $forceFresh = false): array
     {
-        $cacheKey = "student_dashboard_payload_{$user->id}_v12";
+        $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
         $build = fn () => $this->buildDashboardPayload($user);
         $genKey = DashboardAnalyticsService::dashboardGenerationKey($user->id);
         $entry = Cache::get($cacheKey);
         $stale = false;
 
-        if (!is_array($entry) || !is_array($entry['data'] ?? null)) {
+        if ($forceFresh) {
+            Cache::forget($cacheKey);
+            $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
+        } elseif (!is_array($entry) || !is_array($entry['data'] ?? null)) {
             $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
         } elseif (($entry['gen'] ?? null) !== Cache::get($genKey)
             || time() - (int) ($entry['at'] ?? 0) >= self::DASHBOARD_FRESH_SECONDS) {
@@ -647,6 +662,9 @@ class DashboardController extends Controller
         return response()->json([
             'success' => true,
             'stats'   => $stats,
+        ], 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
         ]);
     }
 
