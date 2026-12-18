@@ -1,0 +1,1068 @@
+SPILMS (https://spilms.tech) - VERIFICATION REPORT
+Date: 2026-12-14
+Scope: Login background redesign + live-site check of the auth pages and /verify
+
+======================================================================
+1. SUMMARY
+======================================================================
+Production is up and working. All 7 checked pages return HTTP 200 and
+render with no JavaScript errors in Light and Dark Mode.
+
+  Errors found ........ 4  (all fixed by F1-F4, deployed and verified live)
+  Warnings ............ 5  (W1, W2, W3 fixed by F5, F7, F6, all deployed;
+                             W4, W5 still open)
+  Console errors ...... 0  on every page checked
+
+UPDATE (later the same day): F2-F4 were deployed in commit 951fddc54 and
+re-verified on production. /forgot-password, /register and /login show the
+correct title in Khmer and English, Light and Dark, with no raw keys and no
+console errors (12/12 checks). W1 (missing admin translation keys) was then
+fixed as F5 and deployed in commit d05218754. All fixes are now live.
+
+UPDATE 2026-12-15 ("make it work with the Database"): 3 more errors found
+(E5-E7) and fixed (F8-F10), deployed in commit f6d2762e0.
+  E5 (serious): the admin Authentication Module wrote FAKE data into the
+     real database every time an admin opened it, and SUSPENDED REAL USERS
+     so that "14 locked accounts" would show. Those users cannot log in.
+  E6: admin security numbers and charts were hard-coded.
+  E7: Discussions votes/likes/views were not stored in the database.
+  Errors found ........ 7  (all fixed and live)
+  Warnings ............ 9  (W6-W9 added, all open)
+
+UPDATE 2026-12-15 (clean-up + /verify re-check): unused files, images and
+two empty tables removed (F11, commit 43e300101, live). Re-check of the
+live site after that deploy:
+  - 23/23 deploy checks: all 393 built files served, deleted images 404,
+    images still in use 200, admin/student/teacher pages answer (no 500).
+  - /verify, /login, /register, /forgot-password in Khmer and English,
+    Light and Dark, desktop 1440x900 and mobile 390x844 (32 runs):
+    0 console errors, 0 failed requests, 0 broken images, 0 raw keys.
+  - /verify stays dark in Light Mode (by design, see section 3) and is
+    English only in Khmer mode; its mobile header is cramped. New warning
+    W10 (pre-existing, not caused by the clean-up).
+  Errors found ........ 7  (all fixed and live)
+  Warnings ............ 10 (W10 added; W4-W10 open)
+
+======================================================================
+2. HOW IT WAS VERIFIED
+======================================================================
+- HTTP status check of 7 live URLs with curl.
+- Headless Chrome (DevTools Protocol) loaded each page in Light and Dark
+  Mode at 1440x900 desktop and 390x844 mobile. Checked page render,
+  background photo load, console errors/exceptions and failed requests,
+  and took screenshots for visual review.
+- Local re-check of the fixes (php artisan serve + Vite) on /forgot-password,
+  /register and /login in Khmer and English, Light and Dark (12 runs):
+  page title text, raw translation keys visible on screen, console errors.
+- Static scan of every .vue/.ts file for t('...') keys missing from
+  resources/js/locales/km.json.
+- npm run build: success.
+- NOT run: PHPUnit. It fails locally because XAMPP PHP 8.2.12 is below the
+  PHP 8.3 that PHPUnit 12 needs (known limitation). No PHP files changed.
+
+======================================================================
+3. LIVE PAGE RESULTS (production, https://spilms.tech)
+======================================================================
+Page               HTTP  Light  Dark   Console errors  Notes
+/                  200   OK     OK     0
+/login             200   OK     OK     0               New background shown
+/register          200   OK     OK     0               New background shown
+/forgot-password   200   OK     OK     0               Title shows "forgot_title" (E2)
+/privacy           200   OK     OK     0               New background shown
+/terms             200   OK     OK     0               New background shown
+/verify            200   OK     OK     0               Certificate portal. Always dark
+                                                       by design; does not use the
+                                                       auth background.
+
+======================================================================
+4. ERRORS FOUND
+======================================================================
+E1  Login background looked dull and broken (original request)
+    - Dark Mode dimmed the campus photo to muddy grey (brightness 0.82 +
+      multiply glaze).
+    - Cyan "orbital arc" lines were drawn across the photo, plus stray dots.
+    - Affects /login, /register, /forgot-password, /privacy, /terms.
+    Status: FIXED and DEPLOYED (F1)
+
+E2  /forgot-password title shows the raw key "forgot_title"
+    - Khmer mode shows "forgot_title" instead of "ភ្លេចពាក្យសម្ងាត់".
+    - English mode showed the Khmer text instead of English.
+    - Cause: the key is missing from km.json/en.json. i18n.t(key, text)
+      treats the 2nd argument as the ENGLISH text and returns the key itself
+      in Khmer mode when the key is missing
+      (resources/js/Services/i18n.ts lines 40-41).
+    Status: FIXED locally, NOT deployed (F2)
+
+E3  Forgot Password popups would show raw keys
+    Same cause as E2, in 9 calls for success/error popups and the OTP check:
+      forgot_modal_success_title, forgot_modal_error_title,
+      forgot_modal_error_msg, forgot_otp_invalid
+    Example: a wrong or short OTP would show "forgot_otp_invalid".
+    These keys are reused for DIFFERENT messages ("code sent" vs "verified";
+    "check email/phone" vs "wrong OTP"), so adding one dictionary entry per
+    key would have shown the wrong message.
+    Status: FIXED locally, NOT deployed (F2)
+
+E4  Register validation box heading would show a raw key
+    "register_fix_errors" is missing from the dictionary, so the heading of
+    the error list shows the key in Khmer mode.
+    Status: FIXED locally, NOT deployed (F3)
+
+E5  Admin Authentication Module fabricated data IN THE REAL DATABASE
+    app/Http/Controllers/Admin/AuthLogController.php, ensureSampleDataExists(),
+    ran on every admin page view (Overview, Sessions, Login History, Security
+    Audit, and the header stats), at most once per 10 minutes:
+    - inserted fake failed logins (admin_N@elms.edu.kh, "Bot CLI", Moscow,
+      Beijing ...) until there were exactly 65;
+    - created/overwrote JWT session rows for random users until exactly 6
+      were active, and REVOKED real sessions above 6;
+    - SUSPENDED REAL USERS (status=suspended, login_attempts 5-7, locked for
+      2 days) until exactly 14 were "locked". Suspended users cannot log in.
+      After "Unlock all" it suspended 14 more within 10 minutes.
+    Status: FIXED locally, NOT deployed (F9 removes the generator, F10
+    cleans up what it wrote)
+
+E6  Admin security numbers and charts were hard-coded
+    - Header: "|| 65", "|| 14", "|| 6", "|| 88" fallbacks. "||" also treats
+      a real 0 as missing, so 0 failed logins showed as 65. Trend labels
+      "+12% Bot Probing", "97.2% Session Health", "100% RBAC Active" invented.
+    - "Unlock All 14 Locked Accounts", "inspect all 65 failed login
+      attempts" written into the text (and into km.json/en.json).
+    - Overview: trend chart, threat-vector donut, posture items (88%),
+      "14 Locked Accounts", "3 Decoy Trap Hits", "6 Active" all hard-coded.
+      Incident list fell back to 5 sample rows that included a real user's
+      email address, shipped in the public JS bundle.
+    - Posture score: read a setting nobody ever saves, so always 88;
+      "10/12 rules" constant.
+    - "Failed logins TODAY" counted all failed logins ever.
+    - Roles page: user counts fell back to 3 / 145 / 2458 when 0.
+    - Login History: fake suspicious IPs (Moscow ...) when none; card
+      fallbacks 225/160/65/14; "5 Failed" shown for every locked user.
+    - "Ban all suspicious" fell back to 3 hard-coded IPs.
+    Status: FIXED locally, NOT deployed (F9)
+
+E7  Discussions were not fully stored in the database
+    - "Helpful" votes were remembered only in the browser session: the
+      button state was lost on reload and a student could vote again from
+      another device.
+    - Thread "Like" had no per-student record: unlimited likes per click.
+    - Views (eye icon) were never recorded; counts never changed.
+    - General questions (no course) showed the made-up course title
+      "C Programming Basics".
+    - "Threads" tab count included threads from courses the student is not
+      enrolled in (and cannot open).
+    Status: FIXED locally, NOT deployed (F8)
+
+======================================================================
+5. FIXES MADE
+======================================================================
+F1  Background redesign - DEPLOYED
+    Commit b3b210d93 "Redesign auth campus backdrop with cinematic day/dusk
+    grading", pushed to origin/main. Render deploy confirmed live after
+    about 5 minutes.
+    File: resources/js/Components/AuthAnimatedBackground.vue (+ public/build, public/sw.js)
+    - Removed the grey filter, cyan arcs and time-of-day arc logic.
+    - Light Mode: vivid sunny campus, warm sun glow, slow god-rays through
+      the trees, drifting sunlit motes.
+    - Dark Mode: indigo/brand-purple dusk sky, twinkling stars, occasional
+      shooting star, warm fireflies over the gardens. Students and
+      buildings stay clearly visible.
+    - Photo fades in on load; on portrait/mobile screens it frames the
+      students and glass building.
+    - Header/footer fades and a center halo keep text readable.
+    - Respects "reduced motion" and pauses animation in hidden tabs.
+
+F2  Forgot Password translations - LOCAL ONLY, NOT DEPLOYED
+    File: resources/js/Pages/Auth/ForgotPassword.vue (10 calls)
+    Changed t('missing_key', 'ខ្មែរ') to t('ខ្មែរ', 'English'), the format
+    i18n.t already supports. Each message now shows correctly in both
+    languages:
+      ភ្លេចពាក្យសម្ងាត់ / Forgot Password
+      ផ្ញើកូដជោគជ័យ! / Code Sent Successfully!
+      ផ្ទៀងផ្ទាត់ជោគជ័យ! / Verified Successfully!
+      ព័ត៌មានមិនត្រឹមត្រូវ / Invalid Information
+      សូមពិនិត្យមើលអ៊ីមែល ឬលេខទូរស័ព្ទរបស់អ្នកឡើងវិញ! / Please double-check your email or phone number!
+      សូមបញ្ចូលលេខកូដ OTP ឱ្យគ្រប់ ៦ ខ្ទង់ / Please enter all 6 digits of the OTP code
+      កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ! ... / Invalid verification code! Please check the 6-digit code again.
+    Verified locally: title correct in km and en, Light and Dark, with no
+    raw keys and no console errors.
+
+F3  Register translation - LOCAL ONLY, NOT DEPLOYED
+    File: resources/js/Pages/Auth/Register.vue (1 call)
+      t('register_fix_errors', ...) -> t('សូមពិនិត្យមើលព័ត៌មានឡើងវិញ៖', 'Please review the following:')
+
+F4  Stronger focus halo behind the form - LOCAL ONLY, NOT DEPLOYED
+    File: resources/js/Components/AuthAnimatedBackground.vue
+    Made the soft light area behind the form wider and stronger
+    (ellipse 30%x56% -> 36%x64%). Small grey helper text on Register and
+    Forgot Password (password hint, terms checkbox) was hard to read over
+    the photo. Tested by injecting the CSS into the live pages first;
+    Login still looks good.
+
+    Build for F2-F4 is done (npm run build). New assets include:
+      AuthAnimatedBackground-DOAbfkQ8.js / AuthAnimatedBackground-HhoTF5lB.css
+      ForgotPassword-DSsGexir.js, Register-CzR2g42v.js
+
+F5  Admin security pages translations (fixes W1) - DEPLOYED (commit d05218754)
+    Files: resources/js/locales/km.json, resources/js/locales/en.json
+           (397 -> 542 keys each), CyberSecurity.vue, SecurityPolicies.vue
+    - Added 141 missing keys to both dictionaries (the earlier "140" count
+      missed one key). Where the call site already had Khmer text
+      (CyberSecurity), that Khmer is kept word-for-word and English was
+      added. Where it had English, the English is kept word-for-word and
+      Khmer was added, following the existing admin style (technical terms
+      such as Login, Lock, Session, IP, RBAC stay in English).
+    - 4 keys were used for two different texts, so 4 call sites got their
+      own key:
+        cyber_test_call / cyber_test_sms: tooltip "Test Voice Call/SMS" vs
+          the short button label -> new cyber_call_btn, cyber_sms_btn
+        policies_days_count / policies_sessions_count: "1 day", "1 Session"
+          vs plurals -> new policies_day_count_one, policies_session_count_one
+    - Placeholders {id} and {ip} are kept in both languages.
+    Verification:
+    - App-wide scan: 0 missing translation keys remain.
+    - All 252 translation calls in the 6 files checked against i18n.t's
+      exact lookup rules:
+        Before: 170 calls showed raw keys (Khmer mode) and 55 calls showed
+                Khmer text in English mode.
+        After:  0 raw keys and 0 Khmer-in-English.
+    - npm run build: success.
+    - Not opened in a browser: these admin pages need an admin login.
+
+F6  Compressed logo.png (fixes W3) - DEPLOYED (commit f7561d493)
+    File: public/images/logo.png (same name and format; no code changes)
+    - 1024x1024, 949,251 bytes  ->  512x512, 87,110 bytes (-91%).
+    - Resized with Lanczos3, then reduced to an 8-bit palette PNG with
+      dithering (sharp/libimagequant, quality 95). Transparent corners kept.
+    - Why 512 px: the largest use is the faint ID-card watermark (224 CSS px,
+      448 px on 2x screens). Every other use is 112 px or smaller (Google's
+      structured-data logo minimum is 112 px).
+    - Quality: about 43 dB PSNR against a lossless 512 px resize, measured on
+      the visible image over white and over black, i.e. visually identical.
+      Zoomed crops of the text, rim and transparent edge show no banding.
+    - Caching: the server sends Cache-Control max-age=30 days. New visitors
+      get the small file at once; returning visitors keep their cached copy
+      until it expires (they are not slowed down, since it is already cached).
+    - The original is kept in git history (commit 9e8659232) if ever needed.
+
+F7  Readable footer on Forgot Password (fixes W2) - DEPLOYED (commit 82f03400d)
+    File: resources/js/Pages/Auth/ForgotPassword.vue (5 lines, styling only)
+    - Terms/Privacy line: was light grey text directly on the photo. It now
+      uses the same pill as /login (white/82 in Light, zinc-950/72 in Dark,
+      light blur, thin border, darker text, bold underlined links).
+    - "Back to Sign In" / "Register Account" links just above it: darker
+      text, semibold/bold, plus the same soft text shadow the page title uses.
+    Verified locally on desktop (1440x900) and mobile (390x844), Khmer and
+    English, Light and Dark (8 runs): footer clearly readable, the pill wraps
+    neatly to 2 lines on mobile, correct title, no console errors.
+    npm run build: success.
+
+F8  Discussions stored in the database (fixes E7) - LOCAL ONLY, NOT DEPLOYED
+    New: database/migrations/2026_12_14_090000_create_discussion_engagement_tables.php
+         - student_question_votes  (question_id, user_id) unique
+         - discussion_thread_likes (thread_id, user_id) unique
+         - discussion_views        (viewable_type, viewable_id, user_id) unique
+         Cascade delete with the question/thread/user. Runs automatically on
+         Render deploy (entrypoint runs "php artisan migrate --force").
+    New: app/Services/DiscussionEngagementService.php
+         Race-safe toggles: a counter moves only when a row is really
+         inserted (INSERT IGNORE / ON CONFLICT DO NOTHING) or deleted, so
+         double clicks cannot drift it. Counters are updated without touching
+         updated_at (the page shows it as the "answered ..." time). Existing
+         counts are kept. A vote made under the old session system is
+         adopted without being counted twice.
+    Changed: app/Http/Controllers/Student/DiscussionController.php
+         - Helpful vote and Like are per-student DB toggles; pages get
+           is_helpful / liked flags, so the state survives reload and devices.
+         - New POST .../questions/{id}/view and .../threads/{id}/view: one
+           view per student; the asker/author is not counted.
+         - Access checks: a student can vote on own questions and FAQ
+           questions only, and like/view only general threads or threads of
+           enrolled courses (403 otherwise).
+         - Threads count = threads the student can see.
+         - Falls back to the old behaviour if the tables are not migrated yet.
+    Changed: routes/web.php (2 view routes, throttle 120/min)
+    Changed: app/Models/StudentQuestion.php: course/student defaults read the
+         row's own course_name/student_name ("General"), not "C Programming
+         Basics".
+    Frontend: resources/js/Services/discussionApi.ts (new; fetch with
+         X-CSRF-TOKEN, credentials same-origin, Accept JSON), MyQuestions.vue,
+         CourseFaq.vue, CourseDiscussions.vue: buttons show the saved state
+         ("✓ Helpful", "✓ Liked"), disable while saving, show an error line on
+         failure, and opening an FAQ answer or thread records a view.
+
+F9  Admin Authentication Module uses real data only (fixes E5, E6)
+    - LOCAL ONLY, NOT DEPLOYED
+    app/Http/Controllers/Admin/AuthLogController.php
+    - Deleted ensureSampleDataExists(): viewing admin pages no longer writes
+      anything.
+    - Stats from auth_logs / jwt_sessions / users / policy settings:
+      failed logins today, yesterday and total; locked/suspended users (same
+      rule for the card and the list); active sessions and unique users;
+      roles active/total; posture score = enforced rules / 12 saved policy
+      rules (password x5, lockout <= 5, revoke on logout, inactivity logout,
+      admin 2FA, HTTPS, CSRF, XSS).
+    - Overview charts from auth_logs: trend (today by 4 h, last 7 days, last
+      6 months; successful vs blocked) and threat vectors for the last 30
+      days (brute-force = 5+ failures from one IP, unknown account, wrong
+      password, locked-account attempts). Honeypot hits from the forensics
+      log.
+    - Login History: real total/success/failed-today counts; no fake
+      suspicious IPs. Roles: real user counts. "Ban all suspicious" uses IPs
+      with 5+ real failures in 30 days.
+    - Stats cache (30-60 s) is cleared after policy, role, unlock, revoke and
+      clear-log actions.
+    Frontend: AuthModuleHeader.vue, Index.vue, LoginHistory.vue,
+      SecurityPolicies.vue: every number comes from the server (missing = 0,
+      never invented); empty states for no data ("No critical alerts",
+      empty donut, "No sign-in activity in this period yet"); "Unlock all"
+      is disabled at 0. No city is guessed from an IP prefix any more. The
+      sample incidents list (with the real email address) is removed.
+      km.json/en.json: "unlock_all_accounts" now uses {n} instead of 14.
+
+F10 Clean-up of the fabricated data (fixes E5) - LOCAL ONLY, NOT DEPLOYED
+    New: database/migrations/2026_12_15_090000_remove_fabricated_auth_module_data.php
+    Runs once on deploy. Touches only rows with the generator's exact
+    signature:
+    - auth_logs: the filler rows (admin_N@elms.edu.kh + "Automated Scanner"
+      + "Bot CLI") and the 6 hard-coded sample rows (exact IP + device +
+      browser + location). The real login code never writes these values.
+    - jwt_sessions: tokens starting "jwt_token_" or "jwt_live_" (real tokens
+      are JWTs starting "eyJ").
+    - users: the real login code resets login_attempts to 0 when it locks an
+      account, so a stored value of 5 or more can only come from the
+      generator. Those users get login_attempts 0 and no lock. Their status
+      goes back to "active" only if is_active is still true; an admin
+      suspension always sets is_active = false, and those stay suspended.
+    The counts removed/restored are written to the Laravel log.
+    Tested locally in a rolled-back transaction with generator rows next to
+    real rows: fake rows removed, real failed/success logs and a real JWT
+    kept, the generator-suspended user restored, the admin-suspended user
+    and a user with 3 real failed attempts untouched.
+
+    Verification of F8-F10 (local, XAMPP MySQL):
+    - php -l on all changed PHP files: no errors. vue-tsc: no errors in the
+      changed files. npm run build: success.
+    - 35/35 server checks through Laravel's HTTP kernel as a student and an
+      admin, in a rolled-back transaction: vote/undo/vote, one row per
+      student, 403 checks, views counted once, owner views not counted,
+      updated_at unchanged, flags correct after reload and for another
+      student, "General" course, threads count, legacy vote adoption,
+      admin numbers equal the database (6 failed today, 1 yesterday, 0
+      locked, brute-force 6, wrong password 1, 7-day trend), and opening
+      the admin pages created no rows.
+    - 35/35 browser checks (headless Chrome, php artisan serve + Vite) with
+      temporary test rows: FAQ (km/Light), Course Discussions (en/Dark), My
+      Questions (km/Dark), each clicked, reloaded and the state kept; admin
+      Overview km/Light + en/Dark, review modal, Login History, Security
+      Policies. No console or HTTP errors. Screenshots reviewed: the
+      threat-vector labels overlapped the percentages, so they were
+      shortened and truncate (rebuilt and re-checked).
+    - Sessions were created directly in the session table, so no real
+      login (and no Telegram or e-mail login alert) was triggered. All
+      temporary rows and sessions were deleted afterwards. The local
+      database was otherwise unchanged except for the new, empty
+      engagement tables (migration 2026_12_14 was run locally; 2026_12_15
+      was not, because local data has no fabricated rows).
+
+F11 Clean-up of unused files and tables (requested "delete what is not
+    important in the project and the database")
+    Removed from git (recoverable from history), commit 43e300101:
+    - 15 Vue pages that no route renders and nothing imports (incl.
+      FailedLoginAttempts - closes W7), 3 controllers without routes
+      (Department/Faculty/Major), 6 unused components/composables,
+      AbaPaymentService.
+    - 42 images in public/images that no code, style or manifest uses
+      (5.6 MB). favicon.png and apple-touch-icon-precomposed.png kept
+      (browsers request them by name).
+    - Migration 2026_12_15_120000 drops certificate_auto_rules and
+      vtt_subtitles (no model, no code); each only while empty, otherwise
+      kept with a log warning. Tested: drop, rollback (recreates both),
+      and keep-when-not-empty.
+    Local only (not in git): 7 merged AI worktrees and their branches
+    (~1 GB), dev logs, scratch/ debug scripts and the 4 MP4 videos
+    (logs, scripts and MP4s moved to the Windows Recycle Bin).
+    Local sessions were NOT deleted: none had expired (times are UTC).
+
+F12 Student dashboard froze while loading (requested "make it fast, no
+    stutter"), commit 8a2b9014f
+    - TodaysGoalWidget re-rendered on mount; its TransitionGroup then
+      measured every item and forced a full-page style/layout pass
+      (~1.3 s at 4x CPU slowdown). Removed the extra sync.
+    - Vite manualChunks grouped all node_modules, so every page loaded
+      ApexCharts, CodeMirror, Sentry and a 1.4 MB vendor chunk. Now only
+      vue/@vue/@inertiajs/pinia are shared; the rest loads per page.
+    - Nuxt UI colour mode (followed the device setting) turned off; the
+      app's own theme owns the "dark" class.
+    - Sentry starts when the page is idle; unused Google Identity
+      Services script removed; sidebar prefetch waits for load/idle and
+      is skipped on data-saver / 2G.
+    Measured locally (4x CPU, median of 3): JS transferred 1,327 -> 309
+    KB, LCP 3.6 -> 2.7 s, longest task 1.6 -> 0.9 s, sidebar navigation
+    to the dashboard 845 -> 503 ms.
+
+F13 Google Fonts blocked the first paint, commit 80d40ac39
+    app.blade.php and the two Telegram login pages now load the Google
+    Fonts stylesheet as media="print" + onload (with preload and a
+    <noscript> fallback). No CSP on the site, so the inline onload runs.
+    Measured locally with fonts delayed 3 s: first paint on /login 5.5 ->
+    1.1 s, /student/dashboard 4.2 -> 1.0 s.
+
+F14 Slow server answers (W11): measure and reuse DB connections,
+    commit d1b585691
+    - New ServerTiming middleware: Server-Timing header with time in
+      Laravel, time in DB, query count, first query and driver names.
+    - Persistent PDO connections (DB_PERSISTENT, default on) and no extra
+      "use `db`" statement on MySQL connect.
+    Production then showed: db=mysql cache=file session=database; ~855 ms
+    of a ~875 ms page is database time (DB ~143 ms away per round-trip),
+    PHP work ~20 ms. Server time per page ~1.6 s -> ~0.88 s.
+
+F15 Halve DB round-trips + Google login no longer waits for alerts,
+    commit bd2de9864
+    - Emulated prepares on MySQL (1 round-trip per query instead of 2;
+      DB_EMULATE_PREPARES=false turns it off) and App\Database\
+      PersistentMySqlConnector (SET NAMES/sql_mode once per physical
+      connection via INIT_COMMAND).
+    - GoogleController: auth log, Telegram alerts (up to 8 s each),
+      security e-mail and JWT session run after the redirect is sent;
+      redundant session saves removed.
+    Production after deploy: server time per page ~875 -> ~442 ms (DB
+    ~855 -> ~425 ms); Google redirect 3 -> 2 queries, DB 1,137 -> 424 ms.
+    Locally the wait after choosing a Google account fell 1,086 -> 263 ms.
+
+F16 Password login no longer waits for alerts, commit a9e524fc6
+    AuthenticatedSessionController::store(): after a correct password the
+    success auth log, security e-mail, Telegram admin/direct alerts and
+    JWT session run after the redirect is sent. The Telegram warnings on
+    the 3rd wrong password ("suspicious") and the 5th ("account locked")
+    are also sent after the response. Turnstile check, attempt counter,
+    lock and failed auth log still run before the answer. A failure in a
+    deferred task is logged as a warning and does not affect the login.
+    Local test (normal-speed local database; Telegram faked at 0.8 s per
+    message): correct password 1,081 ms (7 queries) -> 223 ms (5
+    queries); 3rd wrong password 1,005 -> 203 ms. All records and alerts
+    still happen. (Corrected: an earlier note said the database was
+    slowed for this test; it was not.)
+
+F17 Telegram and GitHub login no longer wait for alerts; sessions save
+    with fewer round-trips (not committed yet)
+    - New trait Auth\Concerns\RunsAfterResponse (shared by password,
+      GitHub and Telegram login).
+    - GitHubController: auth log, Telegram alert and JWT session run after
+      the redirect; redundant session saves removed.
+    - TelegramAuthController: widget login - auth log, 2 Telegram
+      messages, security e-mail and JWT session after the response; QR
+      confirm on the phone - the Telegram confirmation message is sent
+      after the response (now with a 10 s timeout).
+    - App\Session\FastDatabaseSessionHandler (database session driver):
+      a new session id is inserted directly instead of SELECT + INSERT,
+      and no DELETE is sent for an id that was never stored. Saves 1-2
+      round-trips (~143 ms each) on every login and logout and on a new
+      visitor's first page.
+    Local test, database slowed to 200 ms per round-trip, Telegram faked
+    at 0.8 s per message:
+      Telegram login      3,798 ms (9 queries) -> 1,153 ms (5 queries)
+      GitHub login        2,989 ms (10 queries) -> 1,102 ms (5 queries)
+      Telegram QR confirm 2,152 ms -> ~1,330 ms (6 queries)
+      Password login      5 -> 4 queries; Google callback still passes.
+    Session lifecycle test 12/12 (new visitor, returning visitor, login,
+    logged-in request, logout). All records and alerts still happen.
+
+F18 Telegram and GitHub login security (W16 and more; not committed yet)
+    Telegram widget login (POST /auth/telegram):
+    - Only data signed by Telegram for our bot and less than 1 day old is
+      accepted; the "fallback" that accepted any numeric id is removed.
+    Telegram QR login:
+    - qr-status no longer falls back to "the latest pending QR"; only the
+      browser that created the QR code is logged in when it is approved.
+    - The confirm page approves only with Telegram-signed WebApp data or
+      the account signed in on that phone (CSRF-protected). user_id,
+      student code / phone / e-mail and unsigned "user" objects are
+      ignored. It no longer shows 8 users' e-mail/phone/student code.
+    - The account lookup (which returned e-mail/phone/student code for any
+      identifier) is disabled.
+    - qr-init, confirm submit and lookup need the CSRF token (the pages
+      already send it) and are limited to 30 requests per minute; unused
+      QR rows in settings are removed after an hour.
+    Telegram bot (webhook):
+    - A typed phone number, otp_<phone> link or /start <id|code|e-mail|
+      phone> no longer links that account or reveals its OTP; the bot asks
+      the user to tap "Share Phone". A shared contact links only if it is
+      the sender's own (contact.user_id == from.id) - forwarding someone
+      else's contact card no longer works.
+    - The "latest pending OTP from the website" fallback is removed (it
+      gave another person's OTP to anyone who wrote "code" within 5 min).
+    - QR approval and contact linking need the webhook secret header; other
+      bot commands still work without it.
+    GitHub login:
+    - The callback checks the state stored in redirectToGitHub (one use,
+      10 minutes).
+    Local test (real HTTP kernel, CSRF on, 2 browser sessions, Telegram and
+    GitHub APIs faked, rolled back): new code 24/24; the same test on the
+    old code fails 18/24. Real logins still pass: signed Telegram login,
+    QR approved by the real bot, owner sharing own phone gets the OTP,
+    GitHub with the right state.
+    Not changed: Google login (W13), Clerk login, the fallback secrets
+    (W17).
+
+F19 Telegram messages: card layout and coloured buttons, commit 4968d3daf
+    Requested: make the bot's messages look like a sample "shop" message
+    (bold title, divider, quote block, coloured buttons).
+    - TelegramService: shared card()/line()/button()/e() helpers and
+      sendAdminLoginAlert(); sendMessage() accepts buttons.
+    - Restyled: OTP, login alert to the owner, expired OTP, password
+      reset OTP, announcements, deadline reminders, /start welcome
+      (linked / not linked), "no OTP yet", QR-login success, and all 7
+      admin-group login alerts. Buttons use the Bot API "style" field
+      (primary = blue, success = green, danger = red; Feb 2026).
+    - "It's me" now swaps only the buttons (editMessageReplyMarkup); before,
+      it re-sent the text as plain text and lost the formatting.
+    - Names and titles are escaped, so "<" or "&" no longer makes Telegram
+      reject a message.
+    Local test (fake bot token, nothing sent): 18/18 messages pass
+    Telegram's HTML and button rules; the 24 F18 security checks still
+    pass; database rolled back with nothing left over.
+    Not done: custom (animated) emoji - bots may only use them after
+    buying an extra username on Fragment.
+
+F20 Bot welcome and profile follow the design canvas, commit ebb2feaf0
+    - /start welcome for a linked account shows the role instead of a
+      phone line that read "N/A".
+    - The persistent bottom keyboard is sent once per chat (settings key
+      tg_kb_<chat id>); after that a linked user's welcome gets
+      "Start learning" (green) + "Dashboard" (blue) buttons, or only
+      Dashboard for teachers and admins. (A Telegram message carries
+      either the bottom keyboard or buttons under it, not both.)
+    - Bot profile via telegram:sync (run locally, same token): name
+      "SPI E-LMS Bot", new description and short description; read back
+      from Telegram afterwards. setMyCommands timed out from the local
+      network, but the commands were unchanged and all 7 are still set.
+    - Banner PNG for BotFather (Edit Description Picture) rendered at
+      640x360 and 1280x720 in the session scratchpad.
+    Local test: 21/21 messages pass; 24/24 security checks.
+
+F22 Student navbar: everything checked; profile pictures kept in the database (NOT DEPLOYED YET)
+    Checked as a logged-in student through the real server code (local,
+    rolled back): the 5 pages behind the menu (dashboard, account
+    settings, my courses, my certificates, notifications), theme and
+    language saving, mark read / mark all read, log out - all worked.
+    Problem found: "change profile picture" saved the file to
+    public/uploads/avatars. Render's disk is temporary, so the picture
+    disappeared at every deploy and every wake-up from sleep, and the
+    navbar fell back to the initial letter.
+    Fix: new table user_avatars (migration 2026_12_16_090000); the
+    picture is stored there (type checked from the file's bytes) and
+    served from /user/{id}/avatar?v=<time> with a long cache. The browser
+    first crops and shrinks it to 256x256 WebP/JPEG (tested in Chrome:
+    1200x800 PNG 118 KB -> 256x256 WebP 24 KB). Used by the student,
+    teacher and admin menus and the student profile page. SVG removed
+    from the allowed types. Local test: 25/25.
+    Note: pictures uploaded before this fix are already gone on
+    production after a restart; those users upload once more.
+    Deployed as commit e12267aa8 (live 03:31:29 UTC, 0/34 errors during
+    the switch; 23/23, Google 11/11, 50/50 burst, 32/32 browser runs).
+    BUT on production the user_avatars table does not exist: the photo
+    route makes 3 queries (2 session + the table check) where the local
+    build with the table makes 4 (+ the photo lookup); /login is 2 in
+    both. So "php artisan migrate" did not run its migration during the
+    deploy (likely: the new container could not get a database
+    connection while the old one held its persistent connections; the
+    entrypoint gives up after 5 tries and starts anyway). Uploads still
+    fall back to the temporary disk until that is fixed.
+    Follow-up (NOT DEPLOYED YET): AvatarStore creates the table itself
+    when it is missing (same schema; the migration uses the same code).
+    Tested locally: table dropped -> recreated on first use; 25/25.
+    Also worth checking: Render's deploy log for "Migration attempt N
+    failed" - if migrate keeps failing, later migrations never run.
+
+F23 Student dashboard redesign (from the design canvas; NOT DEPLOYED YET)
+    - Stat cards: neutral cards (white / #1e1f20) with a tinted icon
+      chip, the number, and for "in progress" / "completed" a bar with
+      their share of enrolled courses; the bright gradient cards and wave
+      lines are gone.
+    - Welcome banner: name on its own line, neutral chips, and a ring for
+      today's goals (done / total) in place of the building artwork when
+      the student has goals; the goals widget now emits "progress" so the
+      ring follows ticks in the widget.
+    - Quick actions: 44 px rounded buttons without the boxed bar.
+    - Continue learning: "View all" link, 4:3 picture, next-lesson box
+      with a play chip, solid progress bar, 44 px button.
+    - Uses the project's tokens (#1e1f20 / #2d2f31 / #7045F5) so it
+      matches the rest of the student area; light and dark both styled.
+    Checked locally in Chrome as a logged-in student: 1440 px light and
+    dark, 390 px dark (production build), no script errors; the corner
+    circle is hidden on phones (pixel check). Test login undone.
+    Deployed 2026-12-16 with the F22 follow-up: commits d858d7c20 (table
+    created on first use) and f4965ccf3 (dashboard), pushed 04:39:31
+    UTC, live 04:41:17, 0/32 errors during the switch. Production now
+    HAS user_avatars: the first photo request made 6 queries (it created
+    the table), the next ones 4 (session x2, table check, photo lookup).
+    So migrate failed again during this deploy - check Render's deploy
+    log. Checks: 23/23, Google 11/11, 50/50 burst, dashboard JS chunks
+    200, /verify 200/200, security as before; browser runs 30/32 - the 2
+    flags were the first /verify page with net::ERR_QUIC_PROTOCOL_ERROR;
+    rerun 7/8, the one flag again a different page with the same
+    network error.
+    Re-check 2026-12-16 04:54 UTC (no code changes): everything on the
+    first try - 23/23, Google 11/11, 45/45 burst, /verify 200/200/404,
+    security as before, photo route 4 queries (table present), webhook
+    no errors, 32/32 browser runs with none flagged.
+
+F24 Student dashboard, lower sections in the same style (NOT DEPLOYED YET)
+    My courses, recent activity, achievements, upcoming activities and AI
+    recommendations now match the redesigned top of the page: plain
+    section titles (no icon boxes), one "view all" link style, filters as
+    a segmented control (selected tab white / #2d2f31 on a grey track)
+    instead of purple pills, card borders #2d2f31 with a soft purple
+    hover, solid progress bars, 36-44 px rounded buttons, neutral
+    achievement tiles, and neutral AI recommendation cards with outline
+    buttons (the next-lesson one keeps the purple button). Only class
+    strings changed between the C2 marker and the AI Tutor drawer; the
+    script reported every replacement. Checked in Chrome on the local
+    production build, light and dark at 1440 px, no script errors.
+    Deployed as commit dd6e4a28c (pushed 06:21:38 UTC, live 06:23:28,
+    0/32 errors during the switch). 23/23, Google 11/11, 50/50 burst,
+    /verify 200/200, security as before. Around 06:28 a few requests got
+    no answer for exactly 21 s (one dashboard JS file, the photo route,
+    /login and /verify timing) - on retry all 200, photo route 4 queries,
+    dashboard chunks 200. Browser runs 31/32 (one ERR_CONNECTION_TIMED_OUT
+    on the first mobile page), mobile /verify rerun 4/4.
+    Re-check 2026-12-16 06:35 UTC (no code changes): between 06:36 and
+    06:38 many requests got no answer (Google check 0/11, 9 of 45 burst
+    requests 000, 2 desktop browser runs ERR_CONNECTION_TIMED_OUT). From
+    06:38 everything passed: 23/23, /verify 200/200/404, security as
+    before, photo route 4 queries, webhook no errors, Google 11/11 on
+    rerun, mobile browser runs 16/16, desktop /verify rerun 4/4, and 20
+    same-moment rounds with no drop for spilms.tech, github.com or
+    elms-spi.onrender.com. A ~2-minute network outage before the app.
+    Re-check 2026-12-16 06:43 UTC (no code changes): 23/23, Google
+    11/11, 32/32 browser runs with none flagged, /verify 200/200/404,
+    security as before, photo route 4 queries, webhook no errors; burst
+    39/45 (6 got no answer between 06:43:49 and 06:45:21). Then 40
+    same-moment rounds: spilms.tech 0 drops, elms-spi.onrender.com 0,
+    github.com 1 - so this computer's own connection drops too, not
+    only the path to spilms.tech.
+
+F25 Dashboard statistics as one KPI panel (NOT DEPLOYED YET)
+    Asked: make the student dashboard look like a real product, not an
+    AI template - real icons, proper fonts. The four separate cards with
+    a pastel icon box in the corner are replaced by one panel with four
+    cells split by 1 px hairlines (2x2 on phones): Lucide icons inline
+    with the label (BookOpen, PlayCircle, BadgeCheck, Timer), numbers in
+    Plus Jakarta Sans (already loaded; Inter is not) at semibold with
+    tabular digits, units drawn smaller ("11h 57m"), one context line
+    ("60% of enrolled courses" with a 1 px-high bar) and a small arrow
+    on hover. Numbers are in a <p>, because app.css forces Kantumruy Pro
+    on h1-h6 with !important. Checked in Chrome on the local production
+    build: 1440 px light and dark, 390 px light.
+    Deployed as commit 5cf7225da (pushed 07:00:38 UTC, live 07:03:08,
+    0/42 errors during the switch). 23/23, 32/32 browser runs, /verify
+    200/200, security as before, photo route 4 queries, dashboard chunks
+    200 and the KPI panel code is in the live bundle. Between 07:04:50
+    and 07:06:43 10 of 50 burst requests and 2 Google checks got no
+    answer; afterwards Google 11/11 and 25 same-moment rounds with no
+    drop for spilms.tech or github.com.
+
+======================================================================
+6. WARNINGS (open - not fixed)
+======================================================================
+W1  [FIXED and DEPLOYED - see F5] 140 missing translation keys in 6 admin pages (pre-existing)
+    These pages call i18n.t('key', 'English') with keys missing from
+    km.json, so Khmer mode (the default) shows raw keys such as
+    "auth_live_tokens":
+       77  resources/js/Pages/Admin/AuthenticationModule/CyberSecurity.vue
+       40  resources/js/Pages/Admin/AuthenticationModule/SecurityPolicies.vue
+       13  resources/js/Components/Admin/AuthModuleHeader.vue
+        7  resources/js/Pages/Admin/AuthenticationModule/RolesPermissions.vue
+        2  resources/js/Pages/Admin/AuthenticationModule/FailedLoginAttempts.vue
+        1  resources/js/Pages/Admin/AuthenticationModule/LoginHistory.vue
+    Fix: add the keys to km.json/en.json (they are unique labels, so adding
+    dictionary entries is safe here). Not verified in a browser because
+    admin pages need a login.
+
+W2  [FIXED and DEPLOYED - see F7] Faint footer line under the Forgot Password form
+    The tiny "terms" line at the bottom of /forgot-password is still hard to
+    read in Light and Dark Mode. The cause is the text colour itself (very
+    light grey at a tiny size), not the background. Fix: use darker text or
+    put it in a pill like on /login.
+
+W3  [FIXED and DEPLOYED - see F6] logo.png is 949 KB
+    /images/logo.png is shown at only 28-72 px on every auth page and on
+    /verify, yet it is almost 1 MB. It slows first load on mobile; in one
+    /verify check the logo had not appeared yet when the screenshot was
+    taken. Fix: compress or resize it (about 20-40 KB PNG/WebP).
+
+W4  i18n.t() is easy to misuse (root cause of E2-E4 and W1)
+    t('some_key', 'text') silently shows "some_key" in Khmer mode when the
+    key is missing. Consider making i18n.t fall back to the 2nd argument
+    for snake_case keys, or adding a build-time check for missing keys.
+
+W5  Local dev only: stale public/hot file
+    public/hot (gitignored) points to a Vite dev server. When Vite is not
+    running, pages on php artisan serve stay on the loading spinner. Start
+    "npx vite" or delete public/hot when testing the production build
+    locally. Production is not affected.
+
+W6  Discussions pages are dark-only and mostly English (pre-existing)
+    My Questions, FAQ and Course Discussions use dark slate cards even in
+    Light Mode, and their labels are hard-coded English. AGENTS.md asks for
+    both themes and Khmer/English. Not changed in this round.
+
+W7  [FIXED and DEPLOYED - see F11, file deleted]
+    Unused page FailedLoginAttempts.vue still has sample data (pre-existing)
+    /admin/auth/failed redirects to Login History, so the page is never
+    shown, but it still contains sample IPs and "|| 213" / "|| 12"
+    fallbacks. Consider deleting it.
+
+W8  "Today" uses UTC
+    config/app.php timezone is UTC, so "Failed logins today" resets at 07:00
+    Cambodia time. Same as the rest of the app; change the timezone if
+    local midnight is wanted.
+
+W9  Some damage from E5 cannot be undone automatically
+    The generator revoked real JWT session rows above 6 and overwrote some
+    real session rows with fake tokens. The originals are not recoverable
+    (they expire within 7 days anyway; affected users simply sign in
+    again). After deploying F10, check Login History > Locked Accounts: any
+    account still suspended there was suspended by an admin (or was already
+    deactivated) and should be reviewed by hand.
+
+W10 /verify is English only and its mobile header is cramped (pre-existing)
+    resources/js/Pages/Certificate/Verify.vue does not use i18n, so Khmer
+    mode still shows "Verify a Certificate", "Verify Now" and so on. At
+    390 px wide the title wraps to 3 lines and the "Official Verification"
+    badge and "Admin Portal" button are squeezed. Always-dark is by design.
+
+W11 [PARTLY FIXED - see F14, F15; root cause found]
+    The server is slow to answer page requests on Render (new finding)
+    UPDATE 2026-12-15: Server-Timing proved the cause is the distance to
+    the MySQL database (~143 ms per round-trip), not CPU. Server time per
+    page is now ~442 ms (from ~1.6 s). Remaining: every query still costs
+    one round-trip; a student dashboard with an empty cache runs ~34
+    queries (~5 s). Real fix: put the web service and the database in the
+    same region. Code option: load dashboard widgets as Inertia deferred
+    props so their queries run in parallel requests.
+    Original finding:
+    On 2026-12-15 /verify took 1.9-3.4 s before the first byte arrived,
+    while a static CSS file took 0.33 s and connecting took ~30 ms. So
+    the time is spent in PHP on Render, not in the network. config, route,
+    view and event caches and OPcache are already on (.docker/entrypoint.sh,
+    .docker/opcache.ini). Likely causes to check with Render logs: the
+    database round-trips per request (database sessions and cache on
+    PostgreSQL, and whether the database is in the same region as the web
+    service) and the instance size. This now dominates first load on
+    every page.
+
+W12 Production cache is on the container's temporary disk (cache=file)
+    Cache::forever() is used for Telegram bans (tg_banned_*), blocked IPs
+    (blacklisted_ip_*) and the admin chat id, so these are lost on every
+    deploy or restart. Keep them in the database (a table, or the
+    database cache store just for them).
+
+W13 Secrets in source code and TLS checks turned off (security)
+    GoogleController has a fallback Google client secret and
+    TelegramService a fallback bot token; both are in git history and
+    should be rotated. Google token exchange, Telegram and Resend calls
+    skip TLS certificate checks. The PKCE verifier is sent inside the
+    OAuth state. (Suggested as a separate task.)
+
+W14 Docs say PostgreSQL, production uses MySQL
+    AGENTS.md and render.yaml describe a PostgreSQL database, but the
+    Dockerfile has never installed pdo_pgsql and Server-Timing reports
+    db=mysql. Update the docs so future changes target MySQL.
+
+W15 [FIXED - see F16, F17] Other logins waited for alerts
+    Password, Telegram and GitHub logins sent Telegram/e-mail alerts
+    before redirecting. Clerk login (ClerkAuthController) still does; it
+    was not changed.
+
+W16 [FIXED in code - see F18; secrets still need rotating, see W17]
+    Telegram and GitHub login can be abused to sign in as someone else
+    (security, found while reading the code)
+    - POST /auth/telegram/confirm-sheet/submit approves a QR login for any
+      account given only user_id, or a student code / e-mail / phone, or
+      an unsigned "user" object. The computer that is polling the QR
+      token is then logged in as that account (admins included).
+    - POST /auth/telegram accepts any numeric Telegram id when the
+      signature check fails ("fallback within 24 hours") or when no hash
+      is sent, so knowing someone's Telegram id is enough to log in as
+      them.
+    - The GitHub callback never checks the "state" value it stored, and
+      a GitHub client secret is hard-coded as a fallback (see W13).
+    - POST /auth/telegram/qr-init needs no CSRF token and no login, and
+      every call stores a QR session in the settings table (rows are
+      never removed). Found on 2026-12-15 when a check expected 419 and
+      got 200; that check left one unused pending QR session (no
+      account, expires after 15 minutes).
+    Fix: only approve QR logins from Telegram-signed data (WebApp
+    initData or the bot webhook), reject bad/missing widget signatures,
+    and check the GitHub state.
+
+W17 Secrets are public (the GitHub repository is public) - ACTION NEEDED
+    The Telegram bot token, the webhook secret, and the Google and
+    GitHub client secrets are written in the code as fallbacks, so
+    anyone can read them. If production uses the same values, anyone
+    can sign Telegram login data or send fake bot updates. Steps (in
+    this order):
+    1. Telegram @BotFather: /revoke the bot token; put the new one in
+       Render as TELEGRAM_BOT_TOKEN.
+    2. Render: set TELEGRAM_WEBHOOK_SECRET to a new long random value,
+       then in the Render Shell run
+         php artisan telegram:sync --webhook=https://spilms.tech/api/telegram/webhook
+       (setting the secret without re-registering makes Telegram send
+       the old one and the bot stops answering).
+    3. Google Cloud Console and GitHub OAuth app: create new client
+       secrets; set GOOGLE_CLIENT_SECRET and GITHUB_CLIENT_SECRET in
+       Render.
+    4. Afterwards remove the fallback values from the code.
+    Also: accounts linked to a Telegram account before F18 may have
+    been linked by someone claiming a phone number; those links cannot
+    be told apart automatically.
+
+W18 Super-admin password is written in the public repository - URGENT
+    database/seeders/DatabaseSeeder.php sets the super-admin e-mail and a
+    plain-text password. The seeder only sets the password when it
+    creates the account, so it is still valid if it was never changed
+    since. Anyone reading the repository can try it. Change the admin
+    password now (in the app), then remove the value from the seeder;
+    it stays in git history, so changing it is what protects the site.
+
+W19 Every deploy runs migrate + db:seed on the live database; brief 500s
+    .docker/entrypoint.sh runs "php artisan migrate --force" and
+    "php artisan db:seed --force" (several seeders, including demo
+    assignments and enrollments) at every container start, while the
+    old build is still serving users. During the F19 deploy 5 of 42
+    requests returned 500 between 16:25:40 and 16:26:06 UTC (/login,
+    /verify, /certificate/verify, /forgot-password), then stopped. No
+    production logs are available on the free plan, so the cause is not
+    proven. Likely candidates: the seeders' queries on the shared
+    database, or too many database connections while two builds run
+    (each php-fpm worker keeps a persistent connection since F14).
+    Possible fix: stop seeding on every start (seed once by hand) and
+    add a health check path so Render switches only when the new build
+    answers.
+    F20 deploy (2026-12-16): 6 of 66 watcher requests got no answer
+    within 20 s between 00:54:59 and 01:00:29 UTC (old build still
+    serving), and one /forgot-password at 01:03:05 (new build). After
+    that 12/12 tries answered, but two took 7.9 s and 3.8 s. The free
+    instance also sleeps after ~15 min idle (first request ~7 s).
+
+======================================================================
+7. DEPLOYMENT STATUS
+======================================================================
+Deployed:      F1 (commit b3b210d93, live on spilms.tech)
+               F2, F3, F4 (commit 951fddc54, live after about 4 minutes,
+               verified on production)
+               F5 (commit d05218754, live after about 5 minutes). Verified on
+               production: the live pages load the new app bundle
+               (app-CZEEWLem.js), which contains the new translation keys.
+               The /login, /register and /forgot-password checks still pass
+               12/12 in Khmer and English, Light and Dark, with no console
+               errors. The admin pages were not opened in a browser because
+               they need an admin login.
+               F6 (commit f7561d493, live after about 5 minutes). Verified on
+               production with an empty browser cache: /images/logo.png is
+               served at 87,110 bytes and downloads in about 380 ms. On
+               /verify, /login and /register every logo loads (512 px source,
+               shown at 28-72 px), and the /verify header logo now appears.
+               F7 (commit 82f03400d, live after about 5 minutes). Verified on
+               production: /forgot-password on desktop and mobile, Khmer and
+               English, Light and Dark (8/8). Footer pill and links readable,
+               correct title, no raw keys, no console errors.
+               F8, F9, F10 (commit f6d2762e0, live after about 6 minutes).
+               Verified on production without logging in (no state change):
+               - the new app bundle (app-C86FE4Vz.js) and CSS, the 3 new
+                 Discussions page chunks, discussionApi and the 4 admin
+                 Authentication chunks all return 200. Each Discussions page
+                 imports discussionApi, which calls /helpful, /like and
+                 /view; sw.js precaches the new bundle.
+               - POST /student/discussions/questions/{id}/view and
+                 .../threads/{id}/view return 419 (route present, CSRF guard),
+                 while a missing route returns 404.
+               - Discussions and admin Authentication pages redirect guests
+                 to /login (302, no 500).
+               - /login and /forgot-password boot in headless Chrome in Light
+                 and Dark with no console errors.
+               The two migrations run on startup (entrypoint "migrate
+               --force"). Their result, including how many users were
+               un-suspended, is only in the Render log ("Removed fabricated
+               Authentication Module data"); this machine has no Render API
+               access. The signed-in pages (Discussions, admin
+               Authentication) still need checking with a real account.
+               F11 (commit 43e300101, live after about 6 minutes).
+               Verified on production: 23/23 deploy checks; 32 public-page
+               runs with no errors, broken images or raw keys (4 /verify
+               Light Mode runs render dark, by design - W10). See the
+               clean-up UPDATE in section 1. The migration's result is
+               only in the Render log.
+               F12 (commit 8a2b9014f, live after about 5 minutes).
+               Verified on production: all 54 files that the app, student
+               dashboard, admin dashboard and login need return 200
+               (gzip, immutable cache); live sw.js matches the build; the
+               old vendor chunks and the GSI script are gone; 32
+               public-page runs with no errors. The signed-in dashboard was
+               checked locally only (no production account).
+               F13 (commit 80d40ac39, live after about 5 minutes).
+               Verified on production 2026-12-15: 23/23 deploy checks; on
+               /verify, /login, /register and /forgot-password the font
+               stylesheet switches to media=all and Kantumruy Pro loads;
+               32 public-page runs (Khmer/English, Light/Dark, desktop/
+               mobile) with no errors, broken images or raw keys.
+               F14 (commit d1b585691, live after about 5 minutes).
+               Verified on production: 23/23 deploy checks;
+               Server-Timing present on every page.
+               F15 (commit bd2de9864, live after about 3 minutes).
+               Verified on production 2026-12-15: 23/23 deploy checks;
+               Google login check 11/11 (redirect parameters, cancel ->
+               /login, invalid code reaches Google and returns to /login;
+               no account logged in, no alert sent); 35/35 burst requests
+               without errors; 32 public-page runs OK (5 desktop runs hit
+               this machine's network drop and passed on re-run). One 500
+               was seen once while Render switched containers; not
+               reproducible afterwards (Render logs not available here).
+               F16 (commit a9e524fc6, pushed 2026-12-15). Production stayed
+               healthy through the switch (17 samples of /up and /login
+               over ~6 minutes, all 200); afterwards 23/23 deploy checks,
+               Google login check 11/11, 35/35 burst requests without
+               errors, /login /verify /forgot-password ~442 ms server time
+               (2 queries). The change itself is only visible when someone
+               signs in with a password, so it still needs one real login
+               (and a check that admins still get the Telegram alert).
+               F17 (commit 8752b336d, live after about 3 minutes; seen
+               from outside because a first visit to /login went from 3
+               to 2 queries). No errors during the switch.
+               Re-check of /verify and the auth pages 2026-12-15 after
+               F17: 23/23 deploy checks; Google login check 11/11; 35/35
+               burst requests (incl. /auth/github/redirect) without
+               errors; 32 public-page runs (/verify, /login, /register,
+               /forgot-password; Khmer/English, Light/Dark, desktop/
+               mobile) with 0 console errors, 0 broken images, 0 raw
+               keys. Server time: ~450 ms per page with a session cookie
+               and now also ~450 ms on a first visit (was 1.0-1.4 s, 3
+               queries). GitHub redirect still sends client_id,
+               redirect_uri, scope and state. In the first desktop
+               /verify run (empty browser cache) the header logo had not
+               appeared yet when the screenshot was taken; it shows in
+               every other run (same as noted under F6).
+               F18 (commit 15f8db3fd, live after about 3.5 minutes; seen
+               from outside because an empty POST to the account lookup
+               went from 400 to 419). No errors during the switch.
+               Re-check of /verify and the auth pages 2026-12-15 after
+               F18: 23/23 deploy checks; Google login check 11/11; 40/40
+               burst requests (incl. GitHub redirect and Telegram callback
+               page) without errors; 32 public-page runs OK (one desktop
+               /forgot-password run was flagged - its line was not
+               captured - and passed 4/4 on re-run). Live security checks
+               (no database writes): qr-init without CSRF 419; account
+               lookup 403 with no user data; qr-status with an unknown
+               token "expired"; confirm page shows no accounts and no
+               e-mails; GitHub callback without state goes back to /login;
+               webhook with a wrong secret 403. Telegram webhook: no
+               delivery errors, nothing queued. Not tested live: a Telegram
+               widget login with a bad signature (it would write a failed
+               auth log on production; tested locally instead).
+               W17 progress: Telegram bot token rotated (old one revoked)
+               and TELEGRAM_WEBHOOK_SECRET set in Render; webhook
+               re-registered with the new secret; the bot answers again.
+               Still to do: GitHub client secret (not set in Render, so
+               the public fallback in the code is used) and checking the
+               Google client secret.
+               Second re-check 2026-12-15 (no code changes since): 23/23
+               deploy checks; Google login check 11/11; 35/35 burst
+               requests without errors; 32/32 public-page runs OK, none
+               flagged (desktop + mobile, all 8 /verify runs). Certificate
+               lookup: /verify/ELMS-2025-000451 and a fake code both 200
+               with the Certificate/Verify page (no 500); a script-tag
+               code gives 404 and is not echoed back. Security (no
+               database writes): qr-init without CSRF 419; qr-status
+               unknown token "expired"; webhook wrong secret 403; GitHub
+               callback without state back to /login. Server time /verify
+               ~451 ms, /login ~452 ms (2 queries each).
+               F19 (commit 4968d3daf, pushed 16:23 UTC, live about 16:26).
+               During the switch 5 of 42 requests returned 500 (16:25:40 -
+               16:26:06 UTC, see W19); none after. On the new build: 23/23
+               deploy checks; Google login 11/11; 45/45 burst requests;
+               32/32 public-page runs OK, none flagged; /verify lookups as
+               before; security checks unchanged (419 / expired / 403 /
+               back to /login); Telegram webhook: no errors, 0 pending.
+               The user's screenshot shows the new /start card and the
+               coloured keyboard in Telegram.
+               F20 (commit ebb2feaf0, pushed 00:53 UTC 2026-12-16, live
+               01:01:05). On the new build: 23/23 deploy checks; Google
+               login 11/11; 44/45 burst (one /forgot-password timeout,
+               12/12 on retest); /verify lookups 200 / 200 / 404 (no
+               script echoed); security checks unchanged; 31/32 browser
+               runs OK, the flagged /verify run passed on rerun, and the
+               last mobile run crashed the test script; /forgot-password
+               reruns: 6 of 8 OK, the two failures (connection timeout, one
+               image not loaded) were each the first page of a fresh
+               browser. Same time, from this computer: api.telegram.org 1
+               of 10 failed and 3 slow, google.com 1 slow, spilms.tech 10/10
+               OK, so part of the timeouts may be this computer's network.
+               Bot profile applied with telegram:sync and read back.
+               Re-check 2026-12-16 01:30 UTC (no code changes): 23/23
+               deploy checks; Google 11/11; 45/45 burst; /verify lookups
+               200 / 200 / 404; 32/32 browser runs OK, none flagged;
+               security checks as before, except the webhook check, which
+               got no answer twice (exactly ~21 s each, a TCP connect that
+               was never answered) and 403 on every other try. spilms.tech
+               resolves to one IP, 216.24.57.1 (Render). Same-moment test,
+               20 rounds: spilms.tech 4 dropped connections, github.com 0,
+               api.telegram.org 0; next 20 rounds: spilms.tech 0,
+               elms-spi.onrender.com (216.24.57.16/.18) 0. The drops are
+               at the network level, before the app; whether on Render's
+               side or this ISP's route to it could not be told from here.
+               F21 (commit 19ce75e79, pushed 01:48:59 UTC, live 01:52:26):
+               bot commands always answer. /courses did not answer at all
+               when a course title had "&" (unescaped HTML; two local
+               course titles have one); /me "Open Profile" went to the 404
+               /profile. All command replies now escape values, use the
+               card layout, and fall back to plain text if Telegram still
+               rejects the HTML. Local: 15/15 commands, fallback test,
+               21/21 messages, 24/24 security. During the switch 1 of 62
+               requests got 502 (01:52:23). On the new build: 23/23
+               deploy checks; Google 11/11; 45/45 burst; /verify lookups
+               200 / 200 / 404; security checks as before; 32/32 browser
+               runs OK, none flagged; Telegram webhook no errors.
+               Re-check 2026-12-16 02:00 UTC (no code changes): 23/23
+               deploy checks; 45/45 burst; /verify lookups 200 / 200 /
+               404; security checks as before; 32/32 browser runs OK;
+               webhook no errors. Google check first gave 3/11: its first
+               request (/auth/google/redirect) got no answer and the 7
+               checks that read it failed with it; rerun 11/11 (same
+               connection drops as above).
+               Re-check 2026-12-16 02:06 UTC (no code changes): 23/23
+               deploy checks; Google 11/11; 45/45 burst; /verify lookups
+               200 / 200 / 404; security as before; webhook no errors.
+               Browser runs: first pass desktop 15/16 (verify-km-dark:
+               net::ERR_QUIC_PROTOCOL_ERROR), mobile stopped after 5 pages
+               (login-km-light came back blank with the same QUIC error,
+               then the run hung; stopped). Reruns: mobile 16/16 with QUIC
+               off and 16/16 with QUIC on, desktop 16/16.
+               Finding: spilms.tech is served through Cloudflare's Phnom
+               Penh edge (CF-RAY ...-PNH; Render's setup) and advertises
+               HTTP/3 (alt-svc: h3=":443"). All browser failures seen today
+               were QUIC errors or connection timeouts, the same kind as
+               the curl connection drops. Not from the app; the cause (the
+               edge or this ISP's path to it) is outside this code.
+               Re-check 2026-12-16 02:30 UTC (no code changes): everything
+               passed on the first try - 23/23 deploy checks; Google
+               11/11; 45/45 burst; /verify lookups 200 / 200 / 404;
+               security as before; webhook no errors; 32/32 browser runs
+               OK, none flagged; /verify and /login ~440 ms server time.
+               Re-check 2026-12-16 02:37 UTC (no code changes): same
+               result, all on the first try (23/23, 11/11, 45/45,
+               200/200/404, security as before, webhook no errors, 32/32).
+               Re-check 2026-12-16 02:42 UTC (no code changes): same
+               result again, all on the first try.
+               Re-check 2026-12-16 02:50 UTC (no code changes): same
+               result again, all on the first try.
+               Re-check 2026-12-16 02:57 UTC (no code changes): same
+               result again, all on the first try.
+               Re-check 2026-12-16 03:05 UTC (no code changes): same
+               result again, all on the first try.
+Not deployed:  nothing.
+
+If a browser still shows old text, hard-refresh (Ctrl+Shift+R); the PWA
+service worker may be serving a cached copy.

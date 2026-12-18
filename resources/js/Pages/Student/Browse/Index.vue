@@ -383,55 +383,177 @@ const formatLessonsCount = (count: number): string => {
 }
 
 // Navigation / Server filtering (resets page to 1 by default)
-const fetchCatalog = (targetPage: number | null = 1, customUrl?: string) => {
-  fetchError.value = false
-  cancelActiveCatalogRequest()
+// A click and its prefetch must send the same url, data, `only` and headers, or Inertia will
+// not reuse the prefetched response, so both are built here.
+const CATALOG_URL = '/student/browse'
+const CATALOG_ONLY = ['courses', 'facets', 'totalPublished', 'filters']
+// A new object each time: Inertia writes `Purpose: prefetch` into the headers object it is given,
+// so a shared object would mark every later click as a prefetch too.
+const catalogHeaders = (): Record<string, string> => ({ 'X-Silent-Load': 'true' })
 
-  if (customUrl) {
-    isLoading.value = true
-    router.visit(customUrl, {
-      preserveState: true,
-      preserveScroll: true,
-      only: ['courses', 'facets', 'totalPublished', 'filters'],
-      headers: { 'X-Silent-Load': 'true' },
-      onCancelToken: (token) => { activeCancelToken = token },
-      onFinish: () => { isLoading.value = false },
-      onError: () => { fetchError.value = true },
-    })
-    return
-  }
+type CatalogDraft = {
+  q?: string
+  categories?: number[]
+  levels?: string[]
+  price?: string
+  page?: number | null
+}
+
+const buildCatalogParams = (draft: CatalogDraft = {}): Record<string, any> => {
+  const q = (draft.q ?? searchQuery.value).trim()
+  const categories = draft.categories ?? selectedCategories.value
+  const levels = draft.levels ?? selectedLevels.value
+  const price = draft.price ?? selectedPrice.value
+  const page = draft.page === undefined ? 1 : draft.page
 
   const params: Record<string, any> = {
     view: viewMode.value,
     sort: selectedSort.value,
   }
-  if (searchQuery.value.trim()) {
-    params.q = searchQuery.value.trim()
+  if (q) params.q = q
+  if (categories.length > 0) params.category = [...categories]
+  if (levels.length > 0) params.level = [...levels]
+  if (price !== 'all') params.price = price
+  if (page && page > 1) params.page = page
+  return params
+}
+
+// The skeleton only appears when an answer is slow; a prefetched answer swaps the cards in place.
+const showSkeleton = ref(false)
+let skeletonTimer: ReturnType<typeof setTimeout> | null = null
+let catalogSeq = 0
+
+const beginCatalogLoad = (): number => {
+  catalogSeq += 1
+  isLoading.value = true
+  if (skeletonTimer) clearTimeout(skeletonTimer)
+  skeletonTimer = setTimeout(() => {
+    if (isLoading.value) showSkeleton.value = true
+  }, 160)
+  return catalogSeq
+}
+
+const endCatalogLoad = (seq: number) => {
+  if (seq !== catalogSeq) return
+  isLoading.value = false
+  if (skeletonTimer) {
+    clearTimeout(skeletonTimer)
+    skeletonTimer = null
   }
-  if (selectedCategories.value.length > 0) {
-    params.category = [...selectedCategories.value]
-  }
-  if (selectedLevels.value.length > 0) {
-    params.level = [...selectedLevels.value]
-  }
-  if (selectedPrice.value !== 'all') {
-    params.price = selectedPrice.value
-  }
-  if (targetPage && targetPage > 1) {
-    params.page = targetPage
+  showSkeleton.value = false
+}
+
+const fetchCatalog = (targetPage: number | null = 1, customUrl?: string) => {
+  fetchError.value = false
+  cancelActiveCatalogRequest()
+  const seq = beginCatalogLoad()
+
+  const options = {
+    preserveState: true,
+    preserveScroll: true,
+    only: CATALOG_ONLY,
+    headers: catalogHeaders(),
+    onCancelToken: (token: { cancel: () => void }) => { activeCancelToken = token },
+    onFinish: () => endCatalogLoad(seq),
+    onError: () => { fetchError.value = true },
   }
 
-  isLoading.value = true
-  router.get('/student/browse', params, {
-    preserveState: true,
-    replace: true,
-    preserveScroll: true,
-    only: ['courses', 'facets', 'totalPublished', 'filters'],
-    headers: { 'X-Silent-Load': 'true' },
-    onCancelToken: (token) => { activeCancelToken = token },
-    onFinish: () => { isLoading.value = false },
-    onError: () => { fetchError.value = true },
-  })
+  if (customUrl) {
+    router.visit(customUrl, options)
+    return
+  }
+
+  router.get(CATALOG_URL, buildCatalogParams({ page: targetPage }), { ...options, replace: true })
+}
+
+// Intent prefetch: hovering, focusing or touching a filter loads its result before the click.
+const prefetchCatalogVisit = (url: string, data?: Record<string, any>) => {
+  try {
+    router.prefetch(
+      url,
+      data ? { method: 'get', data, only: CATALOG_ONLY, headers: catalogHeaders() } : { method: 'get', only: CATALOG_ONLY, headers: catalogHeaders() },
+      { cacheFor: '30s' },
+    )
+  } catch (e) {}
+}
+
+let intentTimer: ReturnType<typeof setTimeout> | null = null
+const cancelCatalogIntent = () => {
+  if (intentTimer) {
+    clearTimeout(intentTimer)
+    intentTimer = null
+  }
+}
+// Mouse: wait a moment so sweeping across the chips does not fire a request per chip.
+const intendCatalog = (draft: CatalogDraft, immediate = false) => {
+  cancelCatalogIntent()
+  if (immediate) {
+    prefetchCatalogVisit(CATALOG_URL, buildCatalogParams(draft))
+    return
+  }
+  intentTimer = setTimeout(() => prefetchCatalogVisit(CATALOG_URL, buildCatalogParams(draft)), 60)
+}
+const intendCatalogUrl = (url: string | null | undefined, immediate = false) => {
+  if (!url) return
+  cancelCatalogIntent()
+  if (immediate) {
+    prefetchCatalogVisit(url)
+    return
+  }
+  intentTimer = setTimeout(() => prefetchCatalogVisit(url), 60)
+}
+
+const toggledIds = <T,>(list: T[], value: T): T[] =>
+  list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
+
+// v-on objects for the template: mouse hover waits a moment, touch and keyboard go at once.
+const catalogIntent = (draft: () => CatalogDraft) => ({
+  pointerenter: (e: PointerEvent) => intendCatalog(draft(), e.pointerType !== 'mouse'),
+  pointerleave: (e: PointerEvent) => { if (e.pointerType === 'mouse') cancelCatalogIntent() },
+  focusin: () => intendCatalog(draft(), true),
+})
+const catalogUrlIntent = (url: string | null | undefined) => ({
+  pointerenter: (e: PointerEvent) => intendCatalogUrl(url, e.pointerType !== 'mouse'),
+  pointerleave: (e: PointerEvent) => { if (e.pointerType === 'mouse') cancelCatalogIntent() },
+  focusin: () => intendCatalogUrl(url, true),
+})
+
+// Warm-up: once the page is idle, fetch the category chips one at a time, so even a phone tap
+// (no hover) is answered from memory. Small, sequential, and it stops when the student acts.
+let warmupStopped = false
+const warmupCategoryChips = async () => {
+  const conn = (navigator as any)?.connection
+  if (conn?.saveData || /2g/.test(String(conn?.effectiveType || ''))) return
+  const drafts: CatalogDraft[] = []
+  if (selectedCategories.value.length > 0) drafts.push({ categories: [] })
+  for (const cat of categoriesList.value) {
+    if (drafts.length >= 5) break
+    if (cat.count > 0 && !(selectedCategories.value.length === 1 && selectedCategories.value[0] === cat.id)) {
+      drafts.push({ categories: [cat.id] })
+    }
+  }
+  for (const draft of drafts) {
+    if (warmupStopped || isLoading.value || document.hidden) return
+    await new Promise<void>((resolve) => {
+      const fallback = setTimeout(resolve, 4000)
+      try {
+        router.prefetch(
+          CATALOG_URL,
+          {
+            method: 'get',
+            data: buildCatalogParams(draft),
+            only: CATALOG_ONLY,
+            headers: catalogHeaders(),
+            onPrefetched: () => { clearTimeout(fallback); resolve() },
+          },
+          { cacheFor: '1m' },
+        )
+      } catch (e) {
+        clearTimeout(fallback)
+        resolve()
+      }
+    })
+  }
 }
 
 const onSearchInput = () => {
@@ -642,6 +764,12 @@ onMounted(() => {
   removeFinishListener = router.on('finish', () => {
     navigatingKey.value = null
   })
+  const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number)
+  setTimeout(() => {
+    if (warmupStopped) return
+    if (idle) idle(() => { warmupCategoryChips() }, { timeout: 2500 })
+    else warmupCategoryChips()
+  }, 900)
 })
 
 onUnmounted(() => {
@@ -649,6 +777,9 @@ onUnmounted(() => {
   if (removeFinishListener) removeFinishListener()
   if (debounceTimer) clearTimeout(debounceTimer)
   if (activeCancelToken?.cancel) activeCancelToken.cancel()
+  warmupStopped = true
+  cancelCatalogIntent()
+  if (skeletonTimer) clearTimeout(skeletonTimer)
 })
 </script>
 
@@ -711,6 +842,7 @@ onUnmounted(() => {
       <nav aria-label="Course Categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5">
         <button
           @click="toggleTopCategory('all')"
+          v-on="catalogIntent(() => ({ categories: [] }))"
           type="button"
           :aria-pressed="selectedCategories.length === 0 ? 'true' : 'false'"
           :class="[chipBase, selectedCategories.length === 0 ? chipActive : chipIdle]"
@@ -723,6 +855,7 @@ onUnmounted(() => {
           v-for="cat in categoriesList"
           :key="cat.id"
           @click="toggleTopCategory(cat.id)"
+          v-on="catalogIntent(() => ({ categories: [cat.id] }))"
           type="button"
           :aria-pressed="selectedCategories.includes(cat.id) ? 'true' : 'false'"
           :class="[chipBase, selectedCategories.includes(cat.id) ? chipActive : chipIdle]"
@@ -763,7 +896,7 @@ onUnmounted(() => {
             </h2>
             <button
               v-if="hasActiveFilters"
-              @click="clearAllFilters"
+              @click="clearAllFilters" v-on="catalogIntent(() => ({ q: '', categories: [], levels: [], price: 'all' }))"
               type="button"
               class="text-[12px] font-medium text-[#6a3df0] dark:text-[#b9a5ff] hover:underline underline-offset-2 cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
             >
@@ -780,6 +913,7 @@ onUnmounted(() => {
                   <label
                     v-for="cat in categoriesList"
                     :key="'desk-cat-' + cat.id"
+                    v-on="catalogIntent(() => ({ categories: toggledIds(selectedCategories, cat.id) }))"
                     :class="[filterRow, cat.count === 0 && !selectedCategories.includes(cat.id) ? 'opacity-50' : '']"
                   >
                     <input type="checkbox" :value="cat.id" v-model="selectedCategories" @change="onSidebarFilterChange" :class="filterInput" />
@@ -797,6 +931,7 @@ onUnmounted(() => {
                 <label
                   v-for="lvl in levelsList"
                   :key="'desk-lvl-' + lvl.key"
+                  v-on="catalogIntent(() => ({ levels: toggledIds(selectedLevels, lvl.key) }))"
                   :class="[filterRow, lvl.count === 0 && !selectedLevels.includes(lvl.key) ? 'opacity-50' : '']"
                 >
                   <input type="checkbox" :value="lvl.key" v-model="selectedLevels" @change="onSidebarFilterChange" :class="filterInput" />
@@ -810,17 +945,17 @@ onUnmounted(() => {
             <div class="py-3">
               <fieldset>
                 <legend :class="filterLegend">{{ t('browse_price') }}</legend>
-                <label :class="filterRow">
+                <label :class="filterRow" v-on="catalogIntent(() => ({ price: 'all' }))">
                   <input type="radio" name="desktop_price_filter" value="all" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ t('browse_price_all') }}</span>
                   <span :class="filterCount">{{ priceCounts.all }}</span>
                 </label>
-                <label :class="[filterRow, priceCounts.free === 0 && selectedPrice !== 'free' ? 'opacity-50' : '']">
+                <label :class="[filterRow, priceCounts.free === 0 && selectedPrice !== 'free' ? 'opacity-50' : '']" v-on="catalogIntent(() => ({ price: 'free' }))">
                   <input type="radio" name="desktop_price_filter" value="free" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ t('browse_price_free') }}</span>
                   <span :class="filterCount">{{ priceCounts.free }}</span>
                 </label>
-                <label :class="[filterRow, priceCounts.paid === 0 && selectedPrice !== 'paid' ? 'opacity-50' : '']">
+                <label :class="[filterRow, priceCounts.paid === 0 && selectedPrice !== 'paid' ? 'opacity-50' : '']" v-on="catalogIntent(() => ({ price: 'paid' }))">
                   <input type="radio" name="desktop_price_filter" value="paid" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ t('browse_price_paid') }}</span>
                   <span :class="filterCount">{{ priceCounts.paid }}</span>
@@ -926,24 +1061,24 @@ onUnmounted(() => {
 
           <!-- Active filter chips -->
           <div v-if="hasActiveFilters" class="flex flex-wrap items-center gap-2">
-            <button v-if="searchQuery.trim()" @click="clearSearch" type="button" :class="filterChip">
+            <button v-if="searchQuery.trim()" @click="clearSearch" v-on="catalogIntent(() => ({ q: '' }))" type="button" :class="filterChip">
               <span>“{{ searchQuery.trim() }}”</span>
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-            <button v-for="catId in selectedCategories" :key="'chip-cat-' + catId" @click="removeCategoryChip(catId)" type="button" :class="filterChip">
+            <button v-for="catId in selectedCategories" :key="'chip-cat-' + catId" @click="removeCategoryChip(catId)" v-on="catalogIntent(() => ({ categories: selectedCategories.filter((id) => id !== catId) }))" type="button" :class="filterChip">
               <span>{{ localizedCategoryName(categoriesList.find(c => c.id === catId) || { name: '#' + catId }) }}</span>
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-            <button v-for="lvl in selectedLevels" :key="'chip-lvl-' + lvl" @click="removeLevelChip(lvl)" type="button" :class="filterChip">
+            <button v-for="lvl in selectedLevels" :key="'chip-lvl-' + lvl" @click="removeLevelChip(lvl)" v-on="catalogIntent(() => ({ levels: selectedLevels.filter((l) => l !== lvl) }))" type="button" :class="filterChip">
               <span>{{ localizedLevelLabel(lvl) }}</span>
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-            <button v-if="selectedPrice !== 'all'" @click="resetPriceFilter" type="button" :class="filterChip">
+            <button v-if="selectedPrice !== 'all'" @click="resetPriceFilter" v-on="catalogIntent(() => ({ price: 'all' }))" type="button" :class="filterChip">
               <span>{{ selectedPrice === 'free' ? t('browse_price_free') : t('browse_price_paid') }}</span>
               <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
             <button
-              @click="clearAllFilters"
+              @click="clearAllFilters" v-on="catalogIntent(() => ({ q: '', categories: [], levels: [], price: 'all' }))"
               type="button"
               class="h-8 px-2 text-[12px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
             >
@@ -975,7 +1110,7 @@ onUnmounted(() => {
 
           <!-- LOADING SKELETON (same shape as the cards) -->
           <div
-            v-if="isLoading"
+            v-if="showSkeleton"
             aria-busy="true"
             class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
           >
@@ -1371,6 +1506,7 @@ onUnmounted(() => {
                   <button
                     v-if="link.url"
                     @click="fetchCatalog(null, link.url)"
+                    v-on="catalogUrlIntent(link.url)"
                     type="button"
                     :aria-current="link.active ? 'page' : undefined"
                     :aria-label="link.label.includes('Previous') ? t('browse_pagination_prev') : (link.label.includes('Next') ? t('browse_pagination_next') : link.label)"
@@ -1404,7 +1540,7 @@ onUnmounted(() => {
             <p class="mt-1 text-[13px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
               {{ t('browse_empty_filtered_desc') }}
             </p>
-            <button @click="clearAllFilters" type="button" :class="[ctaBase, ctaTone.secondary, 'mt-5']">
+            <button @click="clearAllFilters" v-on="catalogIntent(() => ({ q: '', categories: [], levels: [], price: 'all' }))" type="button" :class="[ctaBase, ctaTone.secondary, 'mt-5']">
               {{ t('browse_clear_filters_btn') }}
             </button>
           </div>
@@ -1463,6 +1599,7 @@ onUnmounted(() => {
               <label
                 v-for="cat in categoriesList"
                 :key="'mob-cat-' + cat.id"
+                v-on="catalogIntent(() => ({ categories: toggledIds(selectedCategories, cat.id) }))"
                 :class="[filterRow, 'h-10', cat.count === 0 && !selectedCategories.includes(cat.id) ? 'opacity-50' : '']"
               >
                 <input type="checkbox" :value="cat.id" v-model="selectedCategories" @change="onSidebarFilterChange" :class="filterInput" />
@@ -1479,6 +1616,7 @@ onUnmounted(() => {
               <label
                 v-for="lvl in levelsList"
                 :key="'mob-lvl-' + lvl.key"
+                v-on="catalogIntent(() => ({ levels: toggledIds(selectedLevels, lvl.key) }))"
                 :class="[filterRow, 'h-10', lvl.count === 0 && !selectedLevels.includes(lvl.key) ? 'opacity-50' : '']"
               >
                 <input type="checkbox" :value="lvl.key" v-model="selectedLevels" @change="onSidebarFilterChange" :class="filterInput" />
@@ -1492,17 +1630,17 @@ onUnmounted(() => {
           <div class="py-3">
             <fieldset>
               <legend :class="filterLegend">{{ t('browse_price') }}</legend>
-              <label :class="[filterRow, 'h-10']">
+              <label :class="[filterRow, 'h-10']" v-on="catalogIntent(() => ({ price: 'all' }))">
                 <input type="radio" name="mobile_price_filter" value="all" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                 <span>{{ t('browse_price_all') }}</span>
                 <span :class="filterCount">{{ priceCounts.all }}</span>
               </label>
-              <label :class="[filterRow, 'h-10', priceCounts.free === 0 && selectedPrice !== 'free' ? 'opacity-50' : '']">
+              <label :class="[filterRow, 'h-10', priceCounts.free === 0 && selectedPrice !== 'free' ? 'opacity-50' : '']" v-on="catalogIntent(() => ({ price: 'free' }))">
                 <input type="radio" name="mobile_price_filter" value="free" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                 <span>{{ t('browse_price_free') }}</span>
                 <span :class="filterCount">{{ priceCounts.free }}</span>
               </label>
-              <label :class="[filterRow, 'h-10', priceCounts.paid === 0 && selectedPrice !== 'paid' ? 'opacity-50' : '']">
+              <label :class="[filterRow, 'h-10', priceCounts.paid === 0 && selectedPrice !== 'paid' ? 'opacity-50' : '']" v-on="catalogIntent(() => ({ price: 'paid' }))">
                 <input type="radio" name="mobile_price_filter" value="paid" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                 <span>{{ t('browse_price_paid') }}</span>
                 <span :class="filterCount">{{ priceCounts.paid }}</span>
@@ -1512,7 +1650,7 @@ onUnmounted(() => {
         </div>
 
         <div class="p-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center gap-2.5 bg-white dark:bg-[#1e293b] sticky bottom-0">
-          <button @click="clearAllFilters" type="button" :class="[ctaBase, ctaTone.secondary, 'flex-1']">
+          <button @click="clearAllFilters" v-on="catalogIntent(() => ({ q: '', categories: [], levels: [], price: 'all' }))" type="button" :class="[ctaBase, ctaTone.secondary, 'flex-1']">
             {{ t('browse_clear_all') }}
           </button>
           <button @click="closeFilterDrawer" type="button" :class="[ctaBase, ctaTone.primary, 'flex-1']">

@@ -31,6 +31,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -86,7 +87,7 @@ class DashboardController extends Controller
                 'name'          => $user->name,
                 'name_kh'       => $user->name_kh ?: $user->name,
                 'email'         => $user->email,
-                'avatar'        => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
+                'avatar'        => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : (Storage::disk('public')->exists(ltrim($user->avatar, '/')) ? asset('storage/' . ltrim($user->avatar, '/')) : null)) : null,
                 'avatar_url'    => $user->avatar_url,
             ]);
             $payload['dashboardStale'] = $stale;
@@ -425,7 +426,7 @@ class DashboardController extends Controller
                 'name'         => $user->name,
                 'name_kh'      => $user->name_kh ?: $user->name,
                 'email'        => $user->email,
-                'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/'))) : null,
+            'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : (Storage::disk('public')->exists(ltrim($user->avatar, '/')) ? asset('storage/' . ltrim($user->avatar, '/')) : null)) : null,
                 'avatar_url'   => $user->avatar_url,
             ],
             'academicTerm'             => ['en' => 'Semester 1 • Academic Year 2026-2027', 'km' => 'ឆមាសទី ១ • ឆ្នាំសិក្សា ២០២៦-២០២៧'],
@@ -787,7 +788,8 @@ class DashboardController extends Controller
         if (str_starts_with($thumb, 'http://') || str_starts_with($thumb, 'https://') || str_starts_with($thumb, '/')) {
             return $thumb;
         }
-        return asset('storage/' . ltrim($thumb, '/'));
+        $cleanPath = ltrim($thumb, '/');
+        return Storage::disk('public')->exists($cleanPath) ? asset('storage/' . $cleanPath) : null;
     }
 
     protected function buildCoursesList(Collection $computedProgress, CourseProgressService $progressService): array

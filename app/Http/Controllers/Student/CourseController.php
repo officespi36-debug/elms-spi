@@ -168,7 +168,12 @@ class CourseController extends Controller
 
                 $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
                 if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                    $thumb = asset('storage/' . ltrim($thumb, '/'));
+                    $cleanPath = ltrim($thumb, '/');
+                    if (Storage::disk('public')->exists($cleanPath)) {
+                        $thumb = asset('storage/' . $cleanPath);
+                    } else {
+                        $thumb = null;
+                    }
                 }
 
                 $enrolledDateStr = '';
@@ -530,7 +535,12 @@ class CourseController extends Controller
 
                 $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
                 if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                    $thumb = asset('storage/' . ltrim($thumb, '/'));
+                    $cleanPath = ltrim($thumb, '/');
+                    if (Storage::disk('public')->exists($cleanPath)) {
+                        $thumb = asset('storage/' . $cleanPath);
+                    } else {
+                        $thumb = null;
+                    }
                 }
 
                 $currentLesson = $item['current_lesson'] ?? null;
@@ -735,10 +745,15 @@ class CourseController extends Controller
             /** @var Course $course */
             $course = $startItem['course'] ?? null;
             if ($course) {
-                $thumb = $course->thumbnail ? trim((string) $course->thumbnail) : null;
-                if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                    $thumb = asset('storage/' . ltrim($thumb, '/'));
-                }
+                    $thumb = $course->thumbnail ? trim((string) $course->thumbnail) : null;
+                    if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
+                        $cleanPath = ltrim($thumb, '/');
+                        if (Storage::disk('public')->exists($cleanPath)) {
+                            $thumb = asset('storage/' . $cleanPath);
+                        } else {
+                            $thumb = null;
+                        }
+                    }
                 $startCourse = [
                     'id'           => $course->id,
                     'title'        => $course->title,
@@ -791,7 +806,12 @@ class CourseController extends Controller
 
                     $thumb = $lp->lesson->thumbnail ?: $lp->lesson->course->thumbnail;
                     if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                        $thumb = asset('storage/' . ltrim($thumb, '/'));
+                        $cleanPath = ltrim((string) $thumb, '/');
+                        if (Storage::disk('public')->exists($cleanPath)) {
+                            $thumb = asset('storage/' . $cleanPath);
+                        } else {
+                            $thumb = null;
+                        }
                     }
 
                     $recentActivitiesList[] = [
@@ -841,7 +861,12 @@ class CourseController extends Controller
 
                             $thumb = $fl->thumbnail ?: $fl->course->thumbnail;
                             if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                                $thumb = asset('storage/' . ltrim($thumb, '/'));
+                                $cleanPath = ltrim((string) $thumb, '/');
+                                if (Storage::disk('public')->exists($cleanPath)) {
+                                    $thumb = asset('storage/' . $cleanPath);
+                                } else {
+                                    $thumb = null;
+                                }
                             }
 
                             $recentActivitiesList[] = [
@@ -916,7 +941,12 @@ class CourseController extends Controller
 
                 $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
                 if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                    $thumb = asset('storage/' . ltrim($thumb, '/'));
+                    $cleanPath = ltrim($thumb, '/');
+                    if (Storage::disk('public')->exists($cleanPath)) {
+                        $thumb = asset('storage/' . $cleanPath);
+                    } else {
+                        $thumb = null;
+                    }
                 }
 
                 $teacherName = $c->teacher ? $progressService->cleanTeacherName($c->teacher, $c) : null;
@@ -1942,7 +1972,12 @@ class CourseController extends Controller
 
             $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
             if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                $thumb = asset('storage/' . ltrim($thumb, '/'));
+                $cleanPath = ltrim($thumb, '/');
+                if (Storage::disk('public')->exists($cleanPath)) {
+                    $thumb = asset('storage/' . $cleanPath);
+                } else {
+                    $thumb = null;
+                }
             }
 
             $completedDate = '';
@@ -2664,7 +2699,12 @@ class CourseController extends Controller
 
             $thumb = $realCourse->thumbnail ? trim((string) $realCourse->thumbnail) : null;
             if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                $thumb = asset('storage/' . ltrim($thumb, '/'));
+                $cleanPath = ltrim($thumb, '/');
+                if (Storage::disk('public')->exists($cleanPath)) {
+                    $thumb = asset('storage/' . $cleanPath);
+                } else {
+                    $thumb = null;
+                }
             }
 
             $isEnrolled = $enrollment && in_array($enrollment->status, ['active', 'completed'], true);

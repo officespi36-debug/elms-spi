@@ -1,0 +1,11 @@
+{
+  "enabledPlugins": {
+    "claude-security@claude-plugins-official": true,
+    "sap-ux-fiori-tools@claude-plugins-official": true,
+    "frontend-design@anthropic-plugin-directory": true,
+    "ui-design-review@anthropic-plugin-directory": true,
+    "smooth-ux@anthropic-plugin-directory": true,
+    "design@anthropic-plugin-directory": true,
+    "ui-ux-behaves@anthropic-plugin-directory": true
+  }
+}

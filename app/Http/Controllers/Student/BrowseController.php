@@ -11,14 +11,19 @@ use App\Models\Major;
 use App\Services\CourseProgressService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 
 class BrowseController extends Controller
 {
+    private const PER_PAGE = 12;
+
     public function index(Request $request, CourseProgressService $progressService)
     {
         $user = $request->user();
@@ -42,8 +47,8 @@ class BrowseController extends Controller
             'q'          => ['nullable', 'string', 'max:100'],
             'search'     => ['nullable', 'string', 'max:100'],
             'category'   => ['nullable', 'array'],
-            'category.*' => ['integer', 'exists:majors,id'],
-            'major_id'   => ['nullable', 'integer', 'exists:majors,id'],
+            'category.*' => ['integer', 'min:1'],
+            'major_id'   => ['nullable', 'integer', 'min:1'],
             'level'      => ['nullable', 'array'],
             'level.*'    => ['string', 'in:beginner,intermediate,advanced'],
             'price'      => ['nullable', 'string', 'in:all,free,paid'],
@@ -91,19 +96,18 @@ class BrowseController extends Controller
         $hasReviewsTable = Schema::hasTable('course_reviews');
         $hasWishlistsTable = Schema::hasTable('course_wishlists');
 
-        // Lightweight state stamp so cache updates immediately when catalog rows change
-        $catalogState = Cache::remember('browse_catalog_state_v1', 15, function () {
-            $row = Course::where('status', 'published')
-                ->selectRaw('COUNT(*) as total_count, MAX(updated_at) as max_updated')
-                ->first();
-
+        // Catalog version. Course, Lesson, Module and Major forget this key when they change
+        // (see their booted() hooks), which starts a new token, so every page and facet cache
+        // below is rebuilt right away. The TTL bounds staleness for changes the hooks miss
+        // (raw SQL, enrolment counts behind the "popular" sort).
+        $catalogState = Cache::remember('browse_catalog_state_v1', 300, function () {
             return [
-                'total_count' => (int) ($row->total_count ?? 0),
-                'max_updated' => $row->max_updated ? (string) $row->max_updated : null,
+                'total_count' => (int) Course::where('status', 'published')->count(),
+                'token'       => bin2hex(random_bytes(6)),
             ];
         });
         $totalPublished = (int) ($catalogState['total_count'] ?? 0);
-        $stateStamp = $totalPublished . ':' . ($catalogState['max_updated'] ?? '');
+        $stateStamp = $totalPublished . ':' . ($catalogState['token'] ?? '');
 
         $filterHash = md5(json_encode([
             'q'          => $q,
@@ -194,8 +198,61 @@ class BrowseController extends Controller
             ];
         });
 
-        // Main paginated catalog query (0 N+1)
-        $query = $this->baseCatalogQuery($q, $selectedCategories, $selectedLevels, $price)
+        // The course cards are the same for every student: cache the page as plain arrays
+        // (the cache refuses objects), keyed by filters + sort + page + catalog version.
+        $page = max(1, (int) ($validated['page'] ?? 1));
+        $catalogPage = Cache::remember(
+            "browse_page_v1_{$filterHash}_{$sort}_{$page}",
+            60,
+            fn () => $this->buildCatalogPage($q, $selectedCategories, $selectedLevels, $price, $sort, $page, $hasReviewsTable, $progressService)
+        );
+
+        // This student's enrolments, progress, next lessons and wishlist, cached under a
+        // fingerprint read in one query, so any change to them is picked up on the next request.
+        $userState = ['status' => [], 'done' => [], 'next' => [], 'wish' => []];
+        if ($user) {
+            $fingerprint = $this->studentFingerprint((int) $user->id, $hasWishlistsTable);
+            $userState = Cache::remember(
+                'browse_student_state_v1_' . $user->id . '_' . md5($fingerprint . '|' . $stateStamp),
+                300,
+                fn () => $this->buildStudentState((int) $user->id, $hasWishlistsTable)
+            );
+        }
+
+        $items = array_map(fn (array $course) => $this->withStudentState($course, $userState), $catalogPage['items']);
+
+        $courses = new LengthAwarePaginator($items, (int) $catalogPage['total'], self::PER_PAGE, $page, [
+            'path'     => Paginator::resolveCurrentPath(),
+            'pageName' => 'page',
+        ]);
+        $courses->withQueryString();
+
+        return Inertia::render('Student/Browse/Index', [
+            'courses'        => $courses,
+            'facets'         => $facets,
+            'totalPublished' => $totalPublished,
+            'filters'        => [
+                'q'        => $q,
+                'category' => $selectedCategories,
+                'level'    => $selectedLevels,
+                'price'    => $price,
+                'sort'     => $sort,
+                'view'     => $view,
+                'page'     => (int) ($validated['page'] ?? 1),
+            ],
+        ]);
+    }
+
+    /**
+     * One page of published courses with everything that is the same for every student.
+     *
+     * @param  array<int, int>     $categories
+     * @param  array<int, string>  $levels
+     * @return array{items: array<int, array<string, mixed>>, total: int}
+     */
+    private function buildCatalogPage(string $q, array $categories, array $levels, string $price, string $sort, int $page, bool $hasReviewsTable, CourseProgressService $progressService): array
+    {
+        $query = $this->baseCatalogQuery($q, $categories, $levels, $price)
             ->with([
                 'teacher:id,name,name_kh,email,avatar,role',
                 'major:id,name,name_kh',
@@ -222,12 +279,12 @@ class BrowseController extends Controller
             $query->orderByDesc('enrollments_count')->orderByDesc('courses.id');
         }
 
-        $courses = $query->paginate(12)->withQueryString();
-        $pageCourseIds = collect($courses->items())->pluck('id')->all();
+        $paginator = $query->paginate(self::PER_PAGE, ['*'], 'page', $page);
+        $pageCourses = collect($paginator->items());
 
-        // Fallback batch query for courses whose lessons are linked via modules (lessons.course_id IS NULL)
+        // Courses whose lessons hang off modules (lessons.course_id IS NULL): one batch query
         $moduleLessonStatsByCourse = [];
-        $zeroDirectLessonCourseIds = collect($courses->items())
+        $zeroDirectLessonCourseIds = $pageCourses
             ->filter(fn (Course $c) => (int) ($c->lessons_count ?? 0) === 0)
             ->pluck('id')
             ->all();
@@ -248,141 +305,13 @@ class BrowseController extends Controller
             }
         }
 
-        // Batch per-user enrollment, completion, next-lesson resolution, and wishlist lookup (0 N+1)
-        $enrollmentsByCourse = collect();
-        $completedLessonsByCourse = [];
-        $completedLessonIdsByCourse = [];
-        $nextLessonIdByCourse = [];
-        $wishlistedIds = [];
-
-        if ($user && !empty($pageCourseIds)) {
-            $enrollmentsByCourse = Enrollment::where('student_id', $user->id)
-                ->whereIn('course_id', $pageCourseIds)
-                ->get()
-                ->keyBy('course_id');
-
-            $activeCourseIds = $enrollmentsByCourse
-                ->filter(fn ($e) => $e->status === 'active')
-                ->keys()
-                ->all();
-
-            $enrolledOrCompletedCourseIds = $enrollmentsByCourse
-                ->filter(fn ($e) => in_array($e->status, ['active', 'completed'], true))
-                ->keys()
-                ->all();
-
-            if (!empty($activeCourseIds)) {
-                $completedRows = LessonProgress::query()
-                    ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
-                    ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
-                    ->where('lesson_progress.user_id', $user->id)
-                    ->where(function ($cq) use ($activeCourseIds) {
-                        $cq->whereIn('lessons.course_id', $activeCourseIds)
-                            ->orWhereIn('modules.course_id', $activeCourseIds);
-                    })
-                    ->where(function ($pq) {
-                        $pq->whereNotNull('lesson_progress.completed_at')
-                            ->orWhere('lesson_progress.percent', '>=', 90);
-                    })
-                    ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id as lesson_id')
-                    ->distinct()
-                    ->get();
-
-                foreach ($completedRows as $row) {
-                    $cid = (int) $row->resolved_course_id;
-                    $lid = (int) $row->lesson_id;
-                    $completedLessonIdsByCourse[$cid][$lid] = true;
-                }
-                foreach ($completedLessonIdsByCourse as $cid => $lidMap) {
-                    $completedLessonsByCourse[$cid] = count($lidMap);
-                }
-            }
-
-            // Resolve direct target lesson ID per enrolled/completed course in 1 batch query (eliminates 302 redirect round-trip)
-            if (!empty($enrolledOrCompletedCourseIds)) {
-                $lessonRows = DB::table('lessons')
-                    ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
-                    ->where(function ($lq) use ($enrolledOrCompletedCourseIds) {
-                        $lq->whereIn('lessons.course_id', $enrolledOrCompletedCourseIds)
-                            ->orWhereIn('modules.course_id', $enrolledOrCompletedCourseIds);
-                    })
-                    ->select(['lessons.id as lesson_id'])
-                    ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id')
-                    ->orderBy('modules.order')
-                    ->orderBy('lessons.order')
-                    ->orderBy('lessons.id')
-                    ->get();
-
-                $firstLessonByCourse = [];
-                foreach ($lessonRows as $lr) {
-                    $cid = (int) $lr->resolved_course_id;
-                    $lid = (int) $lr->lesson_id;
-                    if (!isset($firstLessonByCourse[$cid])) {
-                        $firstLessonByCourse[$cid] = $lid;
-                    }
-                    $enrollment = $enrollmentsByCourse->get($cid);
-                    if ($enrollment && $enrollment->status === 'active' && !isset($nextLessonIdByCourse[$cid])) {
-                        if (empty($completedLessonIdsByCourse[$cid][$lid])) {
-                            $nextLessonIdByCourse[$cid] = $lid;
-                        }
-                    }
-                }
-                foreach ($firstLessonByCourse as $cid => $firstLid) {
-                    if (!isset($nextLessonIdByCourse[$cid])) {
-                        $nextLessonIdByCourse[$cid] = $firstLid;
-                    }
-                }
-            }
-
-            if ($hasWishlistsTable) {
-                $wishlistedIds = CourseWishlist::where('user_id', $user->id)
-                    ->whereIn('course_id', $pageCourseIds)
-                    ->pluck('course_id')
-                    ->map(fn ($id) => (int) $id)
-                    ->all();
-            }
-        }
-
-        $formattedCourses = $courses->through(function (Course $c) use (
-            $enrollmentsByCourse,
-            $completedLessonsByCourse,
-            $nextLessonIdByCourse,
-            $moduleLessonStatsByCourse,
-            $wishlistedIds,
-            $progressService,
-            $hasReviewsTable
-        ) {
+        $items = $pageCourses->map(function (Course $c) use ($moduleLessonStatsByCourse, $progressService, $hasReviewsTable) {
             $lessonsCount = (int) ($c->lessons_count ?? 0);
             $durationSeconds = (int) ($c->duration_seconds_sum ?? 0);
             if ($lessonsCount === 0 && isset($moduleLessonStatsByCourse[$c->id])) {
                 $lessonsCount = $moduleLessonStatsByCourse[$c->id]['count'];
                 $durationSeconds = $moduleLessonStatsByCourse[$c->id]['duration'];
             }
-            $enrollment = $enrollmentsByCourse->get($c->id);
-
-            $lessonsDoneCount = (int) ($completedLessonsByCourse[$c->id] ?? 0);
-            $isComingSoon = $lessonsCount === 0;
-            $isCompleted = false;
-            $isEnrolled = false;
-            $isPendingPayment = false;
-
-            if (!$isComingSoon && $enrollment) {
-                if ($enrollment->status === 'completed') {
-                    $isCompleted = true;
-                } elseif ($enrollment->status === 'active') {
-                    if ($lessonsCount > 0 && $lessonsDoneCount >= $lessonsCount) {
-                        $isCompleted = true;
-                    } else {
-                        $isEnrolled = true;
-                    }
-                } elseif ($enrollment->status === 'pending_payment') {
-                    $isPendingPayment = true;
-                }
-            }
-
-            $cardState = $isComingSoon
-                ? 'coming_soon'
-                : ($isCompleted ? 'completed' : ($isEnrolled ? 'enrolled' : ($isPendingPayment ? 'pending_payment' : 'not_enrolled')));
 
             $reviewsCount = $hasReviewsTable ? (int) ($c->reviews_count ?? 0) : 0;
             $avgRating = ($hasReviewsTable && $reviewsCount >= 3 && $c->reviews_avg_rating !== null)
@@ -394,7 +323,12 @@ class BrowseController extends Controller
 
             $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
             if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                $thumb = asset('storage/' . ltrim($thumb, '/'));
+                $cleanPath = ltrim($thumb, '/');
+                if (Storage::disk('public')->exists($cleanPath)) {
+                    $thumb = asset('storage/' . $cleanPath);
+                } else {
+                    $thumb = null;
+                }
             }
 
             $teacherName = $c->teacher
@@ -407,7 +341,7 @@ class BrowseController extends Controller
             $levelKey = $c->level ? strtolower(trim((string) $c->level)) : null;
 
             return [
-                'id'               => $c->id,
+                'id'               => (int) $c->id,
                 'slug'             => $c->code ?: ('course-' . $c->id),
                 'code'             => $c->code ?: null,
                 'title'            => $c->title,
@@ -421,7 +355,7 @@ class BrowseController extends Controller
                 'level'            => $levelKey,
                 'levelLabel'       => $levelKey ? ucfirst($levelKey) : null,
                 'lessonsCount'      => $lessonsCount,
-                'lessonsDoneCount'  => $lessonsDoneCount,
+                'lessonsDoneCount'  => 0,
                 'durationSeconds'   => $durationSeconds,
                 'duration'          => $this->formatDuration($durationSeconds),
                 'enrollmentsCount'  => (int) ($c->enrollments_count ?? 0),
@@ -430,10 +364,10 @@ class BrowseController extends Controller
                 'isFree'            => $isFree,
                 'rating'            => $avgRating,
                 'reviewsCount'      => $reviewsCount,
-                'isWishlisted'      => in_array((int) $c->id, $wishlistedIds, true),
-                'isComingSoon'      => $isComingSoon,
-                'cardState'         => $cardState,
-                'enrollmentStatus'  => $isCompleted ? 'completed' : ($isEnrolled ? 'enrolled' : ($isPendingPayment ? 'pending_payment' : 'not_enrolled')),
+                'isWishlisted'      => false,
+                'isComingSoon'      => $lessonsCount === 0,
+                'cardState'         => $lessonsCount === 0 ? 'coming_soon' : 'not_enrolled',
+                'enrollmentStatus'  => 'not_enrolled',
                 'instructor'        => [
                     'name'    => $teacherName,
                     'name_kh' => $teacherNameKh ?: ($c->teacher?->name_kh ?: $teacherName),
@@ -443,28 +377,182 @@ class BrowseController extends Controller
                 'overviewHref'      => "/student/courses/{$c->id}/overview",
                 'courseDetailsHref' => "/student/courses/{$c->id}",
                 'browseShowHref'    => "/student/browse/{$c->id}",
-                'continueHref'      => !empty($nextLessonIdByCourse[$c->id])
-                    ? "/student/my-courses/{$c->id}/lessons/{$nextLessonIdByCourse[$c->id]}"
-                    : "/student/my-courses/{$c->id}/continue",
+                'continueHref'      => "/student/my-courses/{$c->id}/continue",
                 'enrollHref'        => "/student/courses/{$c->id}/enroll",
                 'checkoutHref'      => "/student/payments/{$c->id}/upload",
             ];
-        });
+        })->values()->all();
 
-        return Inertia::render('Student/Browse/Index', [
-            'courses'        => $formattedCourses,
-            'facets'         => $facets,
-            'totalPublished' => $totalPublished,
-            'filters'        => [
-                'q'        => $q,
-                'category' => $selectedCategories,
-                'level'    => $selectedLevels,
-                'price'    => $price,
-                'sort'     => $sort,
-                'view'     => $view,
-                'page'     => (int) ($validated['page'] ?? 1),
-            ],
-        ]);
+        return [
+            'items' => $items,
+            'total' => (int) $paginator->total(),
+        ];
+    }
+
+    /**
+     * Counts and last-change times of this student's enrolments, lesson progress and wishlist,
+     * read in one round-trip. Any change to those rows changes the string.
+     */
+    private function studentFingerprint(int $userId, bool $hasWishlistsTable): string
+    {
+        $sql = 'SELECT
+            (SELECT COUNT(*) FROM enrollments WHERE student_id = ?) AS e_count,
+            (SELECT MAX(updated_at) FROM enrollments WHERE student_id = ?) AS e_max,
+            (SELECT COUNT(*) FROM lesson_progress WHERE user_id = ?) AS p_count,
+            (SELECT MAX(updated_at) FROM lesson_progress WHERE user_id = ?) AS p_max';
+        $bindings = [$userId, $userId, $userId, $userId];
+
+        if ($hasWishlistsTable) {
+            $sql .= ',
+            (SELECT COUNT(*) FROM course_wishlists WHERE user_id = ?) AS w_count,
+            (SELECT MAX(id) FROM course_wishlists WHERE user_id = ?) AS w_max';
+            $bindings[] = $userId;
+            $bindings[] = $userId;
+        }
+
+        $row = (array) (DB::selectOne($sql, $bindings) ?? []);
+
+        return implode('|', array_map(fn ($v) => (string) $v, $row));
+    }
+
+    /**
+     * Everything Browse needs about one student, as plain arrays keyed by course id:
+     * enrolment status, lessons completed, the lesson to open next, and wishlisted courses.
+     *
+     * @return array{status: array<int, string>, done: array<int, int>, next: array<int, int>, wish: array<int, bool>}
+     */
+    private function buildStudentState(int $userId, bool $hasWishlistsTable): array
+    {
+        $statusByCourse = Enrollment::where('student_id', $userId)
+            ->pluck('status', 'course_id')
+            ->mapWithKeys(fn ($status, $cid) => [(int) $cid => (string) $status])
+            ->all();
+
+        $activeCourseIds = array_keys(array_filter($statusByCourse, fn ($s) => $s === 'active'));
+        $enrolledOrCompletedCourseIds = array_keys(array_filter($statusByCourse, fn ($s) => in_array($s, ['active', 'completed'], true)));
+
+        $completedLessonIdsByCourse = [];
+        $doneByCourse = [];
+        if (!empty($activeCourseIds)) {
+            $completedRows = LessonProgress::query()
+                ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
+                ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
+                ->where('lesson_progress.user_id', $userId)
+                ->where(function ($cq) use ($activeCourseIds) {
+                    $cq->whereIn('lessons.course_id', $activeCourseIds)
+                        ->orWhereIn('modules.course_id', $activeCourseIds);
+                })
+                ->where(function ($pq) {
+                    $pq->whereNotNull('lesson_progress.completed_at')
+                        ->orWhere('lesson_progress.percent', '>=', 90);
+                })
+                ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id as lesson_id')
+                ->distinct()
+                ->get();
+
+            foreach ($completedRows as $row) {
+                $completedLessonIdsByCourse[(int) $row->resolved_course_id][(int) $row->lesson_id] = true;
+            }
+            foreach ($completedLessonIdsByCourse as $cid => $lidMap) {
+                $doneByCourse[$cid] = count($lidMap);
+            }
+        }
+
+        // The lesson each enrolled course opens on, so the card links straight to it (no 302)
+        $nextLessonIdByCourse = [];
+        if (!empty($enrolledOrCompletedCourseIds)) {
+            $lessonRows = DB::table('lessons')
+                ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
+                ->where(function ($lq) use ($enrolledOrCompletedCourseIds) {
+                    $lq->whereIn('lessons.course_id', $enrolledOrCompletedCourseIds)
+                        ->orWhereIn('modules.course_id', $enrolledOrCompletedCourseIds);
+                })
+                ->select(['lessons.id as lesson_id'])
+                ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id')
+                ->orderBy('modules.order')
+                ->orderBy('lessons.order')
+                ->orderBy('lessons.id')
+                ->get();
+
+            $firstLessonByCourse = [];
+            foreach ($lessonRows as $lr) {
+                $cid = (int) $lr->resolved_course_id;
+                $lid = (int) $lr->lesson_id;
+                if (!isset($firstLessonByCourse[$cid])) {
+                    $firstLessonByCourse[$cid] = $lid;
+                }
+                if (($statusByCourse[$cid] ?? null) === 'active' && !isset($nextLessonIdByCourse[$cid])) {
+                    if (empty($completedLessonIdsByCourse[$cid][$lid])) {
+                        $nextLessonIdByCourse[$cid] = $lid;
+                    }
+                }
+            }
+            foreach ($firstLessonByCourse as $cid => $firstLid) {
+                if (!isset($nextLessonIdByCourse[$cid])) {
+                    $nextLessonIdByCourse[$cid] = $firstLid;
+                }
+            }
+        }
+
+        $wishlisted = [];
+        if ($hasWishlistsTable) {
+            foreach (CourseWishlist::where('user_id', $userId)->pluck('course_id') as $cid) {
+                $wishlisted[(int) $cid] = true;
+            }
+        }
+
+        return [
+            'status' => $statusByCourse,
+            'done'   => $doneByCourse,
+            'next'   => $nextLessonIdByCourse,
+            'wish'   => $wishlisted,
+        ];
+    }
+
+    /**
+     * Put one student's state on a shared course card.
+     *
+     * @param  array<string, mixed>  $course
+     * @param  array{status: array<int, string>, done: array<int, int>, next: array<int, int>, wish: array<int, bool>}  $state
+     * @return array<string, mixed>
+     */
+    private function withStudentState(array $course, array $state): array
+    {
+        $cid = (int) $course['id'];
+        $lessonsCount = (int) $course['lessonsCount'];
+        $status = $state['status'][$cid] ?? null;
+        $lessonsDoneCount = (int) ($state['done'][$cid] ?? 0);
+
+        $isComingSoon = $lessonsCount === 0;
+        $isCompleted = false;
+        $isEnrolled = false;
+        $isPendingPayment = false;
+
+        if (!$isComingSoon && $status !== null) {
+            if ($status === 'completed') {
+                $isCompleted = true;
+            } elseif ($status === 'active') {
+                if ($lessonsDoneCount >= $lessonsCount) {
+                    $isCompleted = true;
+                } else {
+                    $isEnrolled = true;
+                }
+            } elseif ($status === 'pending_payment') {
+                $isPendingPayment = true;
+            }
+        }
+
+        $course['lessonsDoneCount'] = $lessonsDoneCount;
+        $course['isWishlisted'] = !empty($state['wish'][$cid]);
+        $course['cardState'] = $isComingSoon
+            ? 'coming_soon'
+            : ($isCompleted ? 'completed' : ($isEnrolled ? 'enrolled' : ($isPendingPayment ? 'pending_payment' : 'not_enrolled')));
+        $course['enrollmentStatus'] = $isCompleted ? 'completed' : ($isEnrolled ? 'enrolled' : ($isPendingPayment ? 'pending_payment' : 'not_enrolled'));
+        if (!empty($state['next'][$cid])) {
+            $course['continueHref'] = "/student/my-courses/{$cid}/lessons/{$state['next'][$cid]}";
+        }
+
+        return $course;
     }
 
     public function show(Request $request, Course $course, CourseProgressService $progressService)
