@@ -166,6 +166,7 @@ const saveUserPreferences = (newPrefs: Record<string, any>) => {
       const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
       await fetch('/student/preferences', {
         method: 'PATCH',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRF-TOKEN': csrf,
@@ -320,16 +321,20 @@ const selectLanguage = (code: string) => {
   isLangOpen.value = false
 }
 
-const toggleFullscreen = () => {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(err => console.log(err))
-    isFullscreen.value = true
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen()
-      isFullscreen.value = false
+const toggleFullscreen = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen()
+    } else {
+      await document.exitFullscreen()
     }
+  } catch {
+    isFullscreen.value = !!document.fullscreenElement
   }
+}
+
+const onFullscreenChange = () => {
+  isFullscreen.value = !!document.fullscreenElement
 }
 
 // Top bar menus: "tools" is the round menu button (AI Support, tutorial), "smart" the Smart Menu pill.
@@ -906,6 +911,7 @@ const markAllAsRead = async () => {
     const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
     await fetch('/student/api/notifications/read-all', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': token,
@@ -925,6 +931,7 @@ const markNotificationRead = async (id: number) => {
       const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
       await fetch('/student/api/notifications/read', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRF-TOKEN': token,
@@ -1648,6 +1655,8 @@ onMounted(() => {
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
   window.addEventListener('click', handleDocumentClick)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+  onFullscreenChange()
   lgMedia = window.matchMedia('(min-width: 1024px)')
   isLgScreen.value = lgMedia.matches
   lgMedia.addEventListener('change', onLgMediaChange)
@@ -1686,6 +1695,7 @@ onUnmounted(() => {
   window.removeEventListener('online', updateOnlineStatus)
   window.removeEventListener('offline', updateOnlineStatus)
   window.removeEventListener('click', handleDocumentClick)
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
   lgMedia?.removeEventListener('change', onLgMediaChange)
 })
 
