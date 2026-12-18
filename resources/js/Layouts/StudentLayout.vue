@@ -194,22 +194,48 @@ const handleThemeToggle = (e?: MouseEvent) => {
 const searchQuery = ref('')
 const isSearchOpen = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
+const activeSearchIndex = ref(0)
 
 watch(isSearchOpen, async (open) => {
   if (open) {
+    activeSearchIndex.value = 0
     await nextTick()
     searchInputRef.value?.focus()
   } else {
     searchQuery.value = ''
+    activeSearchIndex.value = 0
   }
 })
 
-// Enter opens the first matching page; with no matching page it searches the course catalogue.
+watch(searchQuery, () => {
+  activeSearchIndex.value = 0
+})
+
+// Enter opens the selected page; arrow keys move through the polished command palette.
 const handleSearchEnter = () => {
-  const href = filteredSearchLinks.value[0]?.href || courseSearchHref.value
+  const href = activeSearchIndex.value < filteredSearchLinks.value.length
+    ? filteredSearchLinks.value[activeSearchIndex.value]?.href
+    : courseSearchHref.value
   if (href) {
     isSearchOpen.value = false
     router.visit(href)
+  }
+}
+
+const handleSearchKeydown = (event: KeyboardEvent) => {
+  const resultCount = filteredSearchLinks.value.length + (courseSearchHref.value ? 1 : 0)
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (resultCount > 0) activeSearchIndex.value = (activeSearchIndex.value + 1) % resultCount
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (resultCount > 0) activeSearchIndex.value = (activeSearchIndex.value - 1 + resultCount) % resultCount
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+    handleSearchEnter()
+  } else if (event.key === 'Escape') {
+    event.preventDefault()
+    isSearchOpen.value = false
   }
 }
 const isNotificationOpen = ref(false)
@@ -2404,55 +2430,89 @@ const onIconError = (e: Event) => {
     <!-- Global Command Search Modal (Ctrl+K) -->
     <div
       v-if="isSearchOpen"
-      class="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-950/80 backdrop-blur-md transition-opacity"
+      class="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[12vh] px-3 sm:px-6 bg-slate-950/55 dark:bg-slate-950/75 backdrop-blur-[10px] transition-opacity"
       @click.self="isSearchOpen = false"
     >
       <div
         @click.stop
-        class="nav-dropdown-scope w-full max-w-xl rounded-3xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        class="nav-dropdown-scope w-full max-w-[680px] rounded-[22px] bg-white/95 dark:bg-[#171a21]/95 border border-white/80 dark:border-white/[0.10] shadow-[0_28px_80px_-28px_rgba(15,23,42,0.55)] dark:shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden animate-[searchPaletteIn_180ms_cubic-bezier(.16,1,.3,1)]"
       >
-        <div class="p-4 border-b border-[#dfe3e7] dark:border-[#28292a] flex items-center gap-3">
-          <svg class="w-5 h-5 text-[#0b57d0] dark:text-[#8ab4f8] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <div class="px-4 sm:px-5 h-[68px] border-b border-slate-200/80 dark:border-white/[0.07] flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-[#7045F5]/10 dark:bg-violet-400/10 text-[#7045F5] dark:text-violet-300 flex items-center justify-center shrink-0">
+            <Search class="w-[18px] h-[18px]" :stroke-width="2.2" />
+          </span>
           <input
             ref="searchInputRef"
             v-model="searchQuery"
             type="text"
-            @keydown.enter.prevent="handleSearchEnter"
-            :placeholder="currentLang === 'km' ? 'ស្វែងរកម៉ូឌុលទាំង ១២, កម្រងសំណួរ, វគ្គសិក្សា, ការអនុវត្ត...' : 'Search all 12 modules, quizzes, courses, labs, certificates...'"
-            class="w-full bg-transparent text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder-[#747775] dark:placeholder-[#8e918f] focus:outline-none"
+            @keydown="handleSearchKeydown"
+            :placeholder="currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឯកសារ និង AI...' : 'Search courses, lessons, materials and AI...'"
+            autocomplete="off"
+            class="w-full min-w-0 bg-transparent text-[15px] sm:text-base text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
           />
           <button
             v-if="searchQuery"
             type="button"
             @click="searchQuery = ''; searchInputRef?.focus()"
-            class="text-xs text-[#747775] hover:text-[#1f1f1f] dark:hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
+            :aria-label="currentLang === 'km' ? 'សម្អាតការស្វែងរក' : 'Clear search'"
+            class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.07] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           >
-            ✕
+            <X class="w-4 h-4" />
           </button>
-          <button type="button" @click="isSearchOpen = false" class="text-xs text-[#747775] hover:text-[#1f1f1f] dark:hover:text-white font-bold cursor-pointer">
+          <button
+            type="button"
+            @click="isSearchOpen = false"
+            class="h-7 px-2 rounded-md border border-slate-200 dark:border-white/[0.10] bg-slate-50 dark:bg-white/[0.04] text-[10.5px] font-bold text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0"
+          >
             ESC
           </button>
         </div>
 
-        <div class="max-h-80 overflow-y-auto custom-scrollbar p-2 space-y-1">
+        <div class="flex items-center justify-between px-4 sm:px-5 h-10 border-b border-slate-100 dark:border-white/[0.05]">
+          <span class="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
+            {{ searchQuery.trim()
+              ? (currentLang === 'km' ? `លទ្ធផល ${filteredSearchLinks.length}` : `${filteredSearchLinks.length} result${filteredSearchLinks.length === 1 ? '' : 's'}`)
+              : (currentLang === 'km' ? 'ទំព័រដែលបានណែនាំ' : 'Suggested pages') }}
+          </span>
+          <span class="text-[10.5px] text-slate-400 dark:text-slate-500">
+            {{ currentLang === 'km' ? 'ប្រើ ↑ ↓ ដើម្បីប្ដូរ' : 'Use ↑ ↓ to navigate' }}
+          </span>
+        </div>
+
+        <div class="max-h-[min(52vh,420px)] overflow-y-auto custom-scrollbar p-2 sm:p-2.5 space-y-1">
           <Link
-            v-for="link in filteredSearchLinks"
+            v-for="(link, index) in filteredSearchLinks"
             :key="link.name"
             :href="link.href"
             @click="isSearchOpen = false"
-            class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5] hover:text-[#0b57d0] dark:hover:text-[#a8c7fa] transition-colors"
+            @mouseenter="activeSearchIndex = index"
+            :class="[
+              activeSearchIndex === index
+                ? 'bg-violet-50 dark:bg-violet-500/[0.12] ring-1 ring-violet-200/80 dark:ring-violet-400/20'
+                : 'hover:bg-slate-50 dark:hover:bg-white/[0.04]',
+              'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 dark:text-slate-200 transition-[background-color,box-shadow,transform] duration-150'
+            ]"
           >
-            <div class="flex items-center gap-2.5">
-              <img :src="link.iconUrl" class="w-4 h-4 object-contain" />
-              <span class="text-xs font-medium">{{ link.name }}</span>
-            </div>
-            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#f0f4f9] dark:bg-[#131314] text-[#747775] dark:text-[#8e918f] border border-[#dfe3e7] dark:border-[#2d2f31]">
-              {{ link.category }}
+            <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/[0.06] ring-1 ring-slate-200/70 dark:ring-white/[0.07] flex items-center justify-center shrink-0 group-hover:bg-white dark:group-hover:bg-white/[0.09] transition-colors">
+              <img :src="link.iconUrl" class="w-5 h-5 object-contain" alt="" />
             </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13.5px] sm:text-sm font-semibold leading-snug truncate">{{ link.name }}</p>
+              <p class="mt-0.5 text-[10.5px] text-slate-400 dark:text-slate-500 truncate">{{ link.category }}</p>
+            </div>
+            <ChevronRight :class="[activeSearchIndex === index ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1', 'w-4 h-4 text-[#7045F5] dark:text-violet-300 shrink-0 transition-all duration-150']" />
           </Link>
 
-          <div v-if="filteredSearchLinks.length === 0" class="px-3 pt-3 pb-1 text-xs text-slate-400 dark:text-[#8e918f]">
-            {{ currentLang === 'km' ? `មិនមានទំព័រត្រូវគ្នានឹង "${searchQuery.trim()}" ទេ — សាកស្វែងរកវគ្គសិក្សាខាងក្រោម` : `No page matches "${searchQuery.trim()}" — try the course search below` }}
+          <div v-if="filteredSearchLinks.length === 0" class="py-8 px-4 flex flex-col items-center text-center">
+            <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.05] text-slate-400 dark:text-slate-500 flex items-center justify-center">
+              <Search class="w-5 h-5" />
+            </span>
+            <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {{ currentLang === 'km' ? 'រកមិនឃើញទំព័រត្រូវគ្នា' : 'No matching pages' }}
+            </p>
+            <p class="mt-1 max-w-sm text-[11.5px] leading-relaxed text-slate-400 dark:text-slate-500">
+              {{ currentLang === 'km' ? 'សូមសាកពាក្យផ្សេង ឬស្វែងរកវគ្គសិក្សាខាងក្រោម' : 'Try another keyword or search the course catalogue below' }}
+            </p>
           </div>
 
           <!-- Course search: opens the course catalogue filtered by the typed text -->
@@ -2461,19 +2521,36 @@ const onIconError = (e: Event) => {
             :href="courseSearchHref"
             data-topbar="course-search"
             @click="isSearchOpen = false"
-            class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-dashed border-[#dfe3e7] dark:border-[#2d2f31] hover:bg-[#f0f4f9] dark:hover:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5] hover:text-[#0b57d0] dark:hover:text-[#a8c7fa] transition-colors"
+            @mouseenter="activeSearchIndex = filteredSearchLinks.length"
+            :class="[
+              activeSearchIndex === filteredSearchLinks.length
+                ? 'border-violet-300 dark:border-violet-400/30 bg-violet-50/70 dark:bg-violet-500/[0.10]'
+                : 'border-slate-200 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.025]',
+              'mt-2 flex items-center gap-3 px-3 py-3 rounded-xl border text-slate-700 dark:text-slate-200 transition-colors duration-150'
+            ]"
           >
-            <div class="flex items-center gap-2.5 min-w-0">
-              <BookOpen class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span class="text-xs font-medium truncate">
-                {{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា៖' : 'Search courses:' }}
-                <strong class="font-bold">«{{ searchQuery.trim() }}»</strong>
-              </span>
-            </div>
-            <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+            <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <BookOpen class="w-5 h-5" />
+            </span>
+            <span class="min-w-0 flex-1 text-[13.5px] font-semibold truncate">
+              {{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា៖' : 'Search courses:' }}
+              <strong class="font-bold text-[#7045F5] dark:text-violet-300">«{{ searchQuery.trim() }}»</strong>
+            </span>
+            <span class="shrink-0 hidden sm:inline-flex h-6 px-2 rounded-md items-center bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 text-[10.5px] font-bold">
               {{ currentLang === 'km' ? 'វគ្គសិក្សា' : 'Courses' }}
             </span>
           </Link>
+        </div>
+
+        <div class="h-11 px-4 sm:px-5 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between">
+          <div class="flex items-center gap-3 text-[10.5px] text-slate-400 dark:text-slate-500">
+            <span class="inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">↵</kbd> {{ currentLang === 'km' ? 'បើក' : 'Open' }}</span>
+            <span class="hidden sm:inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">ESC</kbd> {{ currentLang === 'km' ? 'បិទ' : 'Close' }}</span>
+          </div>
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-400 dark:text-slate-500">
+            <Sparkles class="w-3.5 h-3.5 text-violet-500" />
+            SPI AI Search
+          </span>
         </div>
       </div>
     </div>
@@ -2534,6 +2611,23 @@ const onIconError = (e: Event) => {
   }
   100% {
     transform: translateX(300%);
+  }
+}
+
+@keyframes searchPaletteIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="searchPaletteIn"] {
+    animation-duration: 0.01ms !important;
   }
 }
 </style>
