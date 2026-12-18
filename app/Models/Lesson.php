@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -30,6 +31,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Lesson extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            Cache::forget('browse_catalog_state_v1');
+        });
+
+        static::deleted(function () {
+            Cache::forget('browse_catalog_state_v1');
+        });
+    }
+
     protected $fillable = [
         'module_id', 'chapter_id', 'course_id', 'title', 'kh_title', 'type', 'file_path', 'file_url',
         'video_url', 'preview_url', 'video_provider', 'content', 'summary', 'objectives', 'ai_summary',

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -23,6 +24,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Major extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            Cache::forget('browse_catalog_state_v1');
+        });
+
+        static::deleted(function () {
+            Cache::forget('browse_catalog_state_v1');
+        });
+    }
+
     protected $fillable = ['department_id', 'name', 'name_kh', 'code', 'price_per_subject', 'duration', 'degree_level', 'credits', 'language', 'description', 'is_active'];
 
     public function department()

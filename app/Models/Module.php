@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -20,6 +21,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Module extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            Cache::forget('browse_catalog_state_v1');
+        });
+
+        static::deleted(function () {
+            Cache::forget('browse_catalog_state_v1');
+        });
+    }
+
     protected $fillable = [
         'course_id', 'title', 'kh_title', 'description', 'kh_description',
         'learning_objectives', 'estimated_duration', 'order'
