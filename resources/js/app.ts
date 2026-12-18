@@ -13,7 +13,7 @@ import { registerSW } from 'virtual:pwa-register'
 import { flushQueue } from '@/offline/sync'
 
 import PrimeVue from 'primevue/config'
-import Aura from '@primevue/themes/aura'
+import { primeVueTheme } from '@/theme/primevue'
 import ToastService from 'primevue/toastservice'
 import 'primeicons/primeicons.css'
 import { initTheme } from '@/composables/useTheme'
@@ -87,7 +87,7 @@ createInertiaApp({
       .use(createPinia())
       .use(VueQueryPlugin)
       .use(ui)
-      .use(PrimeVue, { theme: { preset: Aura } })
+      .use(PrimeVue, { theme: primeVueTheme })
       .use(ToastService)
 
     vueApp.config.globalProperties.$t = (key: string, defaultText?: string) => i18n.t(key, defaultText)

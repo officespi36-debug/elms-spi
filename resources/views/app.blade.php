@@ -1,40 +1,41 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" translate="no" class="notranslate" style="color-scheme: light; background-color: #f8fafc;">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" translate="no" class="notranslate" style="color-scheme: light; background-color: #f5f7fb;">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
     <meta name="google" content="notranslate">
     <meta name="googlebot" content="notranslate">
-    <meta name="theme-color" content="#f8fafc">
+    <meta name="theme-color" content="#ffffff">
 
-    <!-- Anti-FOUC & Instant Theme Injection (Runs Synchronously Before First Paint) -->
+    <!-- Anti-FOUC: applies the saved theme (Light / Dark / System) before first paint.
+         Same rules as resources/js/composables/useTheme.ts; colours mirror resources/css/tokens.css. -->
     <script>
         (function () {
+            var root = document.documentElement;
+            var paint = function (dark) {
+                root.classList.toggle('dark', dark);
+                root.style.colorScheme = dark ? 'dark' : 'light';
+                root.style.backgroundColor = dark ? '#0b1224' : '#f5f7fb';
+                var metas = document.querySelectorAll('meta[name="theme-color"]');
+                for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', dark ? '#131c33' : '#ffffff');
+            };
             try {
-                if (localStorage.getItem('elms_theme_v2') !== '1') {
+                // v3: everyone starts on System once (v2 had written 'light' for all).
+                if (localStorage.getItem('elms_theme_v3') !== '1') {
+                    localStorage.setItem('elms_theme_v3', '1');
                     localStorage.setItem('elms_theme_v2', '1');
-                    localStorage.setItem('theme', 'light');
+                    localStorage.setItem('theme', 'system');
                 }
-
-                var storedTheme = localStorage.getItem('theme');
-                if (storedTheme === 'dark') {
-                    document.documentElement.classList.add('dark');
-                    document.documentElement.style.colorScheme = 'dark';
-                    document.documentElement.style.backgroundColor = '#0b132b';
-                } else {
-                    document.documentElement.classList.remove('dark');
-                    document.documentElement.style.colorScheme = 'light';
-                    document.documentElement.style.backgroundColor = '#f8fafc';
-                }
+                var stored = localStorage.getItem('theme');
+                var dark = stored === 'dark' || (stored !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+                paint(dark);
                 var storedLang = localStorage.getItem('elms_lang');
                 if (storedLang === 'en' || storedLang === 'km') {
-                    document.documentElement.lang = storedLang;
+                    root.lang = storedLang;
                 }
             } catch (e) {
-                document.documentElement.classList.remove('dark');
-                document.documentElement.style.colorScheme = 'light';
-                document.documentElement.style.backgroundColor = '#f8fafc';
+                paint(false);
             }
 
             try {
@@ -62,20 +63,20 @@
     <style>
         /* Instant baseline styling to eliminate White Flash / FOUC / Layout Shift on reload */
         html {
-            background-color: #f8fafc;
+            background-color: #f5f7fb;
             color-scheme: light;
             -webkit-text-size-adjust: 100%;
             text-rendering: optimizeLegibility;
         }
 
         html.dark {
-            background-color: #0b132b !important;
-            color: #f8fafc !important;
+            background-color: #0b1224 !important;
+            color: #edf1fa !important;
         }
 
         html:not(.dark) {
-            background-color: #f8fafc !important;
-            color: #0f172a !important;
+            background-color: #f5f7fb !important;
+            color: #111b36 !important;
         }
 
         body {
@@ -109,12 +110,12 @@
         }
 
         html.dark #initial-page-preloader {
-            background-color: #0b132b;
+            background-color: #0b1224;
             color: #ffffff;
         }
 
         html:not(.dark) #initial-page-preloader {
-            background-color: #f8fafc;
+            background-color: #f5f7fb;
             color: #000000;
         }
 

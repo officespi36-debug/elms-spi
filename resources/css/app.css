@@ -1,4 +1,70 @@
 @import "tailwindcss";
+@import "./tokens.css";
+
+/* Design tokens -> Tailwind utilities. `inline` keeps var() in the generated CSS,
+   so every utility follows the .dark switch without a `dark:` variant.
+   Colours: bg-bg, bg-surface, bg-surface-2, border-border, border-border-strong,
+   text-fg, text-fg-secondary, text-fg-muted, bg-primary, text-on-primary,
+   bg-primary-soft, text-success, bg-success-soft ... */
+@theme inline {
+  --color-bg: var(--ds-bg);
+  --color-surface: var(--ds-surface);
+  --color-surface-2: var(--ds-surface-2);
+  --color-hover: var(--ds-hover);
+  --color-border: var(--ds-border);
+  --color-border-strong: var(--ds-border-strong);
+  --color-fg: var(--ds-text);
+  --color-fg-secondary: var(--ds-text-secondary);
+  --color-fg-muted: var(--ds-text-muted);
+  --color-primary: var(--ds-primary);
+  --color-primary-hover: var(--ds-primary-hover);
+  --color-primary-active: var(--ds-primary-active);
+  --color-primary-soft: var(--ds-primary-soft);
+  --color-on-primary: var(--ds-on-primary);
+  --color-success: var(--ds-success);
+  --color-success-soft: var(--ds-success-soft);
+  --color-warning: var(--ds-warning);
+  --color-warning-soft: var(--ds-warning-soft);
+  --color-danger: var(--ds-danger);
+  --color-danger-soft: var(--ds-danger-soft);
+  --color-info: var(--ds-info);
+  --color-info-soft: var(--ds-info-soft);
+  --color-sidebar: var(--ds-sidebar);
+  --color-topbar: var(--ds-topbar);
+  --color-skeleton: var(--ds-skeleton);
+  --color-scrim: var(--ds-scrim);
+
+  --shadow-card: var(--ds-shadow-card);
+  --shadow-raised: var(--ds-shadow-raised);
+  --shadow-overlay: var(--ds-shadow-overlay);
+
+  --ease-ds: var(--ds-ease);
+}
+
+@theme {
+  /* Type scale: 13, 14, 16, 20, 24, 32 px. Khmer needs room: 1.7 for body text,
+     at least 1.4 for headings. Nothing smaller than 13 px. */
+  --text-caption: 13px;
+  --text-caption--line-height: 1.7;
+  --text-label: 14px;
+  --text-label--line-height: 1.7;
+  --text-body: 16px;
+  --text-body--line-height: 1.7;
+  --text-title: 20px;
+  --text-title--line-height: 1.5;
+  --text-headline: 24px;
+  --text-headline--line-height: 1.45;
+  --text-display: 32px;
+  --text-display--line-height: 1.4;
+
+  /* Shape: 8 controls, 12 cards, 16 the hero only */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-hero: 16px;
+
+  --container-page: 1440px;
+  --font-ds: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+}
 
 @theme {
   --font-sans: 'Kantumruy Pro', 'Plus Jakarta Sans', 'Koh Santepheap', 'Noto Sans Khmer', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -9,29 +75,60 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Google Dark Theme & Modern Web Color Scheme */
-:root {
-  color-scheme: light dark;
-}
-
-html {
-  background-color: #f8fafd;
-  color: #1f1f1f;
-}
-
+/* Canvas and text follow the tokens; color-scheme is set by tokens.css (:root / .dark),
+   so native controls, scrollbars and autofill match the theme. */
+html,
 html body {
-  background-color: #f8fafd;
-  color: #1f1f1f;
+  background-color: var(--ds-bg);
+  color: var(--ds-text);
 }
 
-html.dark {
-  color-scheme: dark;
-  background-color: #162033 !important;
+/* Page scrollbar in the theme's colours. Styled with ::-webkit-scrollbar on html only:
+   a `scrollbar-color` on html would be inherited and switch off every custom
+   scrollbar below it in Chrome. */
+html::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html::-webkit-scrollbar-track {
+  background: var(--ds-bg);
+}
+html::-webkit-scrollbar-thumb {
+  background-color: var(--ds-scrollbar);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 8px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--ds-scrollbar) transparent;
+  }
 }
 
-html.dark body {
-  background-color: #162033 !important;
-  color: #eef2f9 !important;
+/* Keyboard focus: one ring, primary colour, >= 3:1 on every surface */
+.ds-focus:focus-visible,
+.ds-scope :focus-visible {
+  outline: 2px solid var(--ds-focus) !important;
+  outline-offset: 2px !important;
+}
+
+/* Skeleton: a calm pulse (opacity only); still under reduced motion */
+@keyframes ds-pulse {
+  50% { opacity: 0.55; }
+}
+.ds-skeleton {
+  background-color: var(--ds-skeleton);
+  border-radius: var(--radius-control);
+  animation: ds-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-skeleton { animation: none; }
+}
+
+/* Never letter-space Khmer, never clip its vowels and subscripts */
+:lang(km) .ds-scope,
+.ds-scope:lang(km) {
+  letter-spacing: 0;
 }
 
 html,
@@ -135,8 +232,8 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-text-fill-color: #0f172a !important;
-  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  -webkit-text-fill-color: var(--ds-text) !important;
+  -webkit-box-shadow: 0 0 0px 1000px var(--ds-surface) inset !important;
   transition: background-color 5000s ease-in-out 0s !important;
   font-family: 'Kantumruy Pro', 'Inter', system-ui, sans-serif !important;
 }
@@ -149,8 +246,8 @@ html.dark input:-webkit-autofill:active,
 .dark input:-webkit-autofill:hover,
 .dark input:-webkit-autofill:focus,
 .dark input:-webkit-autofill:active {
-  -webkit-text-fill-color: #f8fafc !important;
-  -webkit-box-shadow: 0 0 0px 1000px #1e293b inset !important;
+  -webkit-text-fill-color: var(--ds-text) !important;
+  -webkit-box-shadow: 0 0 0px 1000px var(--ds-surface) inset !important;
   font-family: 'Kantumruy Pro', 'Inter', system-ui, sans-serif !important;
 }
 
