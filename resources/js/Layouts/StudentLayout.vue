@@ -1913,14 +1913,14 @@ const onIconError = (e: Event) => {
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
 
-        <!-- Left: menu, then the tools grouped in one capsule -->
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- Left: menu and tools grouped in one round capsule -->
+        <div class="flex items-center p-[3px] rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
           <!-- Menu: collapses/expands the sidebar on desktop, opens the side menu on phones and tablets -->
           <button
             type="button"
             data-topbar="menu"
             @click.stop="onTopbarMenuClick"
-            :class="[topbarBtn, 'flex']"
+            :class="[topbarToolBtn, 'flex']"
             :title="topbarMenuLabel"
             :aria-label="topbarMenuLabel"
           >
@@ -1929,13 +1929,13 @@ const onIconError = (e: Event) => {
             <PanelLeftClose v-else class="hidden lg:block w-[18px] h-[18px] text-white" :stroke-width="2.1" />
           </button>
 
-          <div class="flex items-center gap-0.5 sm:p-[3px] sm:rounded-full sm:bg-white/[0.05] sm:border sm:border-white/[0.08]">
+          <div class="flex items-center gap-0.5">
             <!-- Theme -->
             <button
               type="button"
               data-topbar="theme"
               @click="handleThemeToggle($event)"
-              :class="[topbarBtn, 'flex sm:w-8 sm:h-8 sm:bg-transparent sm:border-transparent']"
+              :class="[topbarToolBtn, 'flex']"
               :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
               :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             >
