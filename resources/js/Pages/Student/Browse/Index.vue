@@ -629,7 +629,7 @@ onUnmounted(() => {
               type="search"
               maxlength="100"
               :placeholder="t('browse_search_placeholder')"
-              class="w-full pl-10 pr-12 py-2.5 rounded-xl bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 shadow-xs transition-colors"
+              class="w-full pl-10 pr-12 py-2.5 rounded-xl bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 shadow-xs transition-colors"
             />
             <div class="absolute right-2.5 flex items-center gap-1">
               <button
@@ -643,7 +643,7 @@ onUnmounted(() => {
               </button>
               <kbd
                 v-else
-                class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-[#282a2c] border border-slate-200 dark:border-[#3c4043] rounded"
+                class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-[#263449] border border-slate-200 dark:border-[#3b4a66] rounded"
                 :title="t('browse_search_shortcut_title')"
                 aria-hidden="true"
               >/</kbd>
@@ -661,14 +661,14 @@ onUnmounted(() => {
           :class="[
             selectedCategories.length === 0
               ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20 border-transparent'
-              : 'bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2d2f31]',
-            'px-4 py-2 rounded-full text-xs border flex items-center gap-2 shrink-0 transition-colors motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#131314]'
+              : 'bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2b3a55]',
+            'px-4 py-2 rounded-full text-xs border flex items-center gap-2 shrink-0 transition-colors motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
           ]"
         >
           <span>{{ t('browse_all_categories') }}</span>
           <span
             :class="[
-              selectedCategories.length === 0 ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300',
+              selectedCategories.length === 0 ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300',
               'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums'
             ]"
           >
@@ -685,14 +685,14 @@ onUnmounted(() => {
           :class="[
             selectedCategories.includes(cat.id)
               ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20 border-transparent'
-              : 'bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2d2f31]',
-            'px-4 py-2 rounded-full text-xs border flex items-center gap-2 shrink-0 transition-colors motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#131314]'
+              : 'bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2b3a55]',
+            'px-4 py-2 rounded-full text-xs border flex items-center gap-2 shrink-0 transition-colors motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
           ]"
         >
           <span>{{ localizedCategoryName(cat) }}</span>
           <span
             :class="[
-              selectedCategories.includes(cat.id) ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300',
+              selectedCategories.includes(cat.id) ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300',
               'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums'
             ]"
           >
@@ -723,9 +723,9 @@ onUnmounted(() => {
         <!-- DESKTOP FILTER PANEL (280px Sticky) -->
         <aside
           aria-label="Course filters"
-          class="hidden lg:block w-[280px] shrink-0 sticky top-20 bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-[20px] p-5 shadow-xs dark:shadow-xl space-y-5"
+          class="hidden lg:block w-[280px] shrink-0 sticky top-20 bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] p-5 shadow-xs dark:shadow-xl space-y-5"
         >
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2b3a55] pb-3">
             <h2 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               {{ t('browse_filter_courses') }}
             </h2>
@@ -756,7 +756,7 @@ onUnmounted(() => {
                     :value="cat.id"
                     v-model="selectedCategories"
                     @change="onSidebarFilterChange"
-                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131314] text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer shrink-0"
+                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer shrink-0"
                   />
                   <span class="truncate">{{ localizedCategoryName(cat) }}</span>
                 </span>
@@ -768,7 +768,7 @@ onUnmounted(() => {
           </fieldset>
 
           <!-- Level Filter -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2d2f31] pt-4">
+          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
             <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {{ t('browse_level') }}
             </legend>
@@ -784,7 +784,7 @@ onUnmounted(() => {
                     :value="lvl.key"
                     v-model="selectedLevels"
                     @change="onSidebarFilterChange"
-                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131314] text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                   />
                   <span>{{ localizedLevelLabel(lvl.key) }}</span>
                 </span>
@@ -796,7 +796,7 @@ onUnmounted(() => {
           </fieldset>
 
           <!-- Price Filter -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2d2f31] pt-4">
+          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
             <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {{ t('browse_price') }}
             </legend>
@@ -809,7 +809,7 @@ onUnmounted(() => {
                     value="all"
                     v-model="selectedPrice"
                     @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131314] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                   />
                   <span>{{ t('browse_price_all') }}</span>
                 </span>
@@ -825,7 +825,7 @@ onUnmounted(() => {
                     value="free"
                     v-model="selectedPrice"
                     @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131314] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                   />
                   <span>{{ t('browse_price_free') }}</span>
                 </span>
@@ -841,7 +841,7 @@ onUnmounted(() => {
                     value="paid"
                     v-model="selectedPrice"
                     @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131314] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                   />
                   <span>{{ t('browse_price_paid') }}</span>
                 </span>
@@ -909,7 +909,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Top Results & Controls Bar -->
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-[20px] px-4 sm:px-5 py-3 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] px-4 sm:px-5 py-3 shadow-xs">
             <div class="flex items-center gap-3">
               <!-- Mobile/Tablet Filter Drawer Trigger (<1024px) -->
               <button
@@ -918,7 +918,7 @@ onUnmounted(() => {
                 type="button"
                 aria-controls="browse-filter-drawer"
                 :aria-expanded="isDrawerOpen ? 'true' : 'false'"
-                class="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#282a2c] hover:bg-slate-100 dark:hover:bg-[#323538] border border-[#dfe3e7] dark:border-[#3c4043] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                class="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#263449] hover:bg-slate-100 dark:hover:bg-[#323538] border border-[#dfe3e7] dark:border-[#3b4a66] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 12.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-8.586L3.293 6.707A1 1 0 013 6V4z" />
@@ -956,7 +956,7 @@ onUnmounted(() => {
                     id="browse-sort-select"
                     v-model="selectedSort"
                     @change="fetchCatalog(1)"
-                    class="appearance-none bg-slate-50 dark:bg-[#282a2c] border border-[#dfe3e7] dark:border-[#3c4043] hover:border-purple-400 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                    class="appearance-none bg-slate-50 dark:bg-[#263449] border border-[#dfe3e7] dark:border-[#3b4a66] hover:border-purple-400 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                   >
                     <option value="popular">{{ t('browse_sort_popular') }}</option>
                     <option value="newest">{{ t('browse_sort_newest') }}</option>
@@ -968,7 +968,7 @@ onUnmounted(() => {
               </div>
 
               <!-- Grid / List View Switcher -->
-              <div class="inline-flex items-center gap-0.5 rounded-xl bg-slate-100 dark:bg-[#282a2c] border border-slate-200/90 dark:border-[#3c4043] p-1 shadow-2xs shrink-0">
+              <div class="inline-flex items-center gap-0.5 rounded-xl bg-slate-100 dark:bg-[#263449] border border-slate-200/90 dark:border-[#3b4a66] p-1 shadow-2xs shrink-0">
                 <button
                   @click="setViewMode('grid')"
                   @mouseup="($event.currentTarget as HTMLElement)?.blur()"
@@ -1009,7 +1009,7 @@ onUnmounted(() => {
           <div
             v-if="fetchError"
             role="alert"
-            class="bg-white dark:bg-[#1e1f20] border border-rose-200 dark:border-rose-800 rounded-[20px] p-10 text-center space-y-4"
+            class="bg-white dark:bg-[#1e293b] border border-rose-200 dark:border-rose-800 rounded-[20px] p-10 text-center space-y-4"
           >
             <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1038,28 +1038,28 @@ onUnmounted(() => {
             <div
               v-for="n in 6"
               :key="'skel-' + n"
-              class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between"
+              class="bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between"
             >
               <div>
-                <div class="relative w-full aspect-video bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 dark:from-[#1e1f20] dark:via-[#282a2c] dark:to-[#1e1f20] overflow-hidden border-b border-slate-100 dark:border-[#2d2f31]">
+                <div class="relative w-full aspect-video bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 dark:from-[#1e293b] dark:via-[#263449] dark:to-[#1e293b] overflow-hidden border-b border-slate-100 dark:border-[#2b3a55]">
                   <div class="shimmer-sweep absolute inset-0 pointer-events-none"></div>
                   <div class="absolute inset-x-0 bottom-0 overflow-hidden">
-                    <svg class="w-full h-9 text-white/50 dark:text-[#333538]/70" viewBox="0 0 100 25" preserveAspectRatio="none">
+                    <svg class="w-full h-9 text-white/50 dark:text-[#334155]/70" viewBox="0 0 100 25" preserveAspectRatio="none">
                       <path d="M0 18 Q 20 4, 40 14 T 70 6 T 100 12 L 100 25 L 0 25 Z" fill="currentColor" opacity="0.45"/>
                       <path d="M0 18 Q 20 4, 40 14 T 70 6 T 100 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
                     </svg>
                   </div>
                 </div>
                 <div class="p-4 space-y-2.5">
-                  <div class="h-4 w-24 rounded-full bg-slate-200 dark:bg-[#282a2c]"></div>
-                  <div class="h-4 w-4/5 rounded-md bg-slate-200 dark:bg-[#282a2c]"></div>
-                  <div class="h-3 w-full rounded-md bg-slate-100 dark:bg-[#242628]"></div>
-                  <div class="h-3 w-2/3 rounded-md bg-slate-100 dark:bg-[#242628]"></div>
+                  <div class="h-4 w-24 rounded-full bg-slate-200 dark:bg-[#263449]"></div>
+                  <div class="h-4 w-4/5 rounded-md bg-slate-200 dark:bg-[#263449]"></div>
+                  <div class="h-3 w-full rounded-md bg-slate-100 dark:bg-[#223047]"></div>
+                  <div class="h-3 w-2/3 rounded-md bg-slate-100 dark:bg-[#223047]"></div>
                 </div>
               </div>
               <div class="px-4 pb-4 pt-2 flex gap-2">
-                <div class="h-9 flex-1 rounded-xl bg-slate-100 dark:bg-[#282a2c]"></div>
-                <div class="h-9 flex-1 rounded-xl bg-slate-200 dark:bg-[#333538]"></div>
+                <div class="h-9 flex-1 rounded-xl bg-slate-100 dark:bg-[#263449]"></div>
+                <div class="h-9 flex-1 rounded-xl bg-slate-200 dark:bg-[#334155]"></div>
               </div>
             </div>
           </div>
@@ -1072,11 +1072,11 @@ onUnmounted(() => {
                 v-for="(course, idx) in catalogItems"
                 :key="course.id"
                 :style="{ animationDelay: `${Math.min(idx, 8) * 50}ms` }"
-                class="browse-card-enter bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 dark:hover:border-purple-500/60 rounded-[20px] overflow-hidden shadow-xs hover:shadow-md dark:shadow-xl transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group flex flex-col justify-between"
+                class="browse-card-enter bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] hover:border-purple-400 dark:hover:border-purple-500/60 rounded-[20px] overflow-hidden shadow-xs hover:shadow-md dark:shadow-xl transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group flex flex-col justify-between"
               >
                 <div>
                   <!-- 16:9 REAL THUMBNAIL (WITH SHIMMER SKELETON) OR DASHBOARD-STYLE GRADIENT + WAVE -->
-                  <div class="relative w-full aspect-video bg-slate-100 dark:bg-[#131314] overflow-hidden border-b border-slate-100 dark:border-[#2d2f31]">
+                  <div class="relative w-full aspect-video bg-slate-100 dark:bg-[#162033] overflow-hidden border-b border-slate-100 dark:border-[#2b3a55]">
                     <Link
                       :href="course.overviewHref"
                       prefetch="hover"
@@ -1173,7 +1173,7 @@ onUnmounted(() => {
                       :disabled="wishlistPending[course.id]"
                       :aria-pressed="course.isWishlisted ? 'true' : 'false'"
                       :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                      class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/95 dark:bg-[#1e1f20]/95 hover:bg-white dark:hover:bg-[#282a2c] border border-slate-200 dark:border-[#3c4043] shadow-sm flex items-center justify-center transition-transform active:scale-110 motion-reduce:active:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/95 dark:bg-[#1e293b]/95 hover:bg-white dark:hover:bg-[#263449] border border-slate-200 dark:border-[#3b4a66] shadow-sm flex items-center justify-center transition-transform active:scale-110 motion-reduce:active:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
                       <svg
                         class="w-4 h-4 transition-colors"
@@ -1254,14 +1254,14 @@ onUnmounted(() => {
                     </div>
                     <span
                       v-else
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 shrink-0"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 shrink-0"
                     >
                       {{ t('browse_badge_new') }}
                     </span>
                   </div>
 
                   <!-- Meta: Level (if exists) · Lessons · Duration (if > 0) & Price -->
-                  <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2d2f31]">
+                  <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2b3a55]">
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1 min-w-0 tabular-nums">
                       <template v-if="course.level">
                         <span>{{ localizedLevelLabel(course.level) }}</span>
@@ -1283,13 +1283,13 @@ onUnmounted(() => {
                   </div>
 
                   <!-- Action Buttons (Full-width 2-column grid to prevent overlap) -->
-                  <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2d2f31]">
+                  <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2b3a55]">
                     <Link
                       :href="course.overviewHref"
                       prefetch
                       cache-for="30s"
                       @click="navigatingKey = `${course.id}:details`"
-                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-[11px] sm:text-[11.5px] font-semibold transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-[11px] sm:text-[11.5px] font-semibold transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
                       <svg v-if="navigatingKey === `${course.id}:details`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
@@ -1302,7 +1302,7 @@ onUnmounted(() => {
                       v-if="course.cardState === 'coming_soon'"
                       type="button"
                       disabled
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-500 dark:text-slate-400 text-[11px] sm:text-[11.5px] font-bold cursor-not-allowed opacity-80 whitespace-nowrap"
+                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 text-[11px] sm:text-[11.5px] font-bold cursor-not-allowed opacity-80 whitespace-nowrap"
                     >
                       {{ t('browse_cta_coming_soon') }}
                     </button>
@@ -1375,7 +1375,7 @@ onUnmounted(() => {
               <article
                 v-for="course in catalogItems"
                 :key="'list-' + course.id"
-                class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] hover:border-purple-400 dark:hover:border-purple-500/60 rounded-[20px] p-4 shadow-xs hover:shadow-md transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                class="bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] hover:border-purple-400 dark:hover:border-purple-500/60 rounded-[20px] p-4 shadow-xs hover:shadow-md transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div class="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">
                   <!-- 16:9 Thumbnail -->
@@ -1383,7 +1383,7 @@ onUnmounted(() => {
                     :href="course.overviewHref"
                     prefetch="hover"
                     cache-for="3m"
-                    class="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#131314] shrink-0 border border-slate-100 dark:border-[#2d2f31] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                    class="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0 border border-slate-100 dark:border-[#2b3a55] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                   >
                     <template v-if="course.thumbnail && !thumbErrors[course.id]">
                       <div
@@ -1494,7 +1494,7 @@ onUnmounted(() => {
                       </template>
                       <template v-else>
                         <span aria-hidden="true">·</span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300">
                           {{ t('browse_badge_new') }}
                         </span>
                       </template>
@@ -1503,7 +1503,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Right Action Group -->
-                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-[#2d2f31]">
+                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-[#2b3a55]">
                   <span
                     :class="course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-purple-600 dark:text-purple-400'"
                     class="text-sm font-black tabular-nums whitespace-nowrap shrink-0"
@@ -1517,7 +1517,7 @@ onUnmounted(() => {
                     :disabled="wishlistPending[course.id]"
                     :aria-pressed="course.isWishlisted ? 'true' : 'false'"
                     :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                    class="w-9 h-9 rounded-full bg-slate-50 dark:bg-[#282a2c] hover:bg-slate-100 dark:hover:bg-[#323538] border border-slate-200 dark:border-[#3c4043] flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                    class="w-9 h-9 rounded-full bg-slate-50 dark:bg-[#263449] hover:bg-slate-100 dark:hover:bg-[#323538] border border-slate-200 dark:border-[#3b4a66] flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                   >
                     <svg
                       class="w-4 h-4"
@@ -1538,7 +1538,7 @@ onUnmounted(() => {
                       prefetch
                       cache-for="30s"
                       @click="navigatingKey = `${course.id}:details`"
-                      class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                     >
                       <svg v-if="navigatingKey === `${course.id}:details`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
@@ -1551,7 +1551,7 @@ onUnmounted(() => {
                       v-if="course.cardState === 'coming_soon'"
                       type="button"
                       disabled
-                      class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-500 dark:text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap shrink-0"
+                      class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap shrink-0"
                     >
                       {{ t('browse_cta_coming_soon') }}
                     </button>
@@ -1623,7 +1623,7 @@ onUnmounted(() => {
             <nav
               v-if="courses.last_page > 1"
               aria-label="Pagination"
-              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-[#2d2f31] text-xs text-slate-600 dark:text-slate-400 tabular-nums"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-[#2b3a55] text-xs text-slate-600 dark:text-slate-400 tabular-nums"
             >
               <div>
                 {{ t('browse_showing') }}
@@ -1646,7 +1646,7 @@ onUnmounted(() => {
                     :class="[
                       link.active
                         ? 'bg-purple-600 text-white font-bold border-transparent shadow-xs'
-                        : 'bg-white dark:bg-[#1e1f20] hover:bg-slate-50 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2d2f31]',
+                        : 'bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2b3a55]',
                       'min-w-[36px] min-h-[36px] px-3 py-1.5 rounded-xl border text-xs transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500'
                     ]"
                   >
@@ -1654,7 +1654,7 @@ onUnmounted(() => {
                   </button>
                   <span
                     v-else
-                    class="min-w-[36px] min-h-[36px] px-2.5 py-1.5 inline-flex items-center justify-center rounded-xl bg-slate-50 dark:bg-[#1e1f20]/60 border border-slate-200/70 dark:border-[#2d2f31] text-slate-400 cursor-not-allowed"
+                    class="min-w-[36px] min-h-[36px] px-2.5 py-1.5 inline-flex items-center justify-center rounded-xl bg-slate-50 dark:bg-[#1e293b]/60 border border-slate-200/70 dark:border-[#2b3a55] text-slate-400 cursor-not-allowed"
                   >
                     {{ formatPaginationLabel(link.label) }}
                   </span>
@@ -1666,7 +1666,7 @@ onUnmounted(() => {
           <!-- EMPTY STATE: NO MATCHING RESULTS -->
           <div
             v-else-if="totalPublished > 0"
-            class="bg-white dark:bg-[#1e1f20] border border-dashed border-[#dfe3e7] dark:border-[#2d2f31] rounded-[20px] p-12 text-center space-y-4"
+            class="bg-white dark:bg-[#1e293b] border border-dashed border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] p-12 text-center space-y-4"
           >
             <div class="w-14 h-14 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300 flex items-center justify-center mx-auto">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1691,9 +1691,9 @@ onUnmounted(() => {
           <!-- EMPTY STATE: ZERO PUBLISHED COURSES IN SYSTEM -->
           <div
             v-else
-            class="bg-white dark:bg-[#1e1f20] border border-dashed border-[#dfe3e7] dark:border-[#2d2f31] rounded-[20px] p-12 text-center space-y-4"
+            class="bg-white dark:bg-[#1e293b] border border-dashed border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] p-12 text-center space-y-4"
           >
-            <div class="w-14 h-14 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
+            <div class="w-14 h-14 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
               </svg>
@@ -1720,10 +1720,10 @@ onUnmounted(() => {
     >
       <div
         ref="filterDrawerSheetRef"
-        class="w-[min(22rem,85vw)] h-[100svh] bg-white dark:bg-[#1e1f20] text-slate-900 dark:text-white border-r border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xl flex flex-col justify-between overflow-y-auto"
+        class="w-[min(22rem,85vw)] h-[100svh] bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-r border-[#dfe3e7] dark:border-[#2b3a55] shadow-2xl flex flex-col justify-between overflow-y-auto"
       >
         <div class="p-5 space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2b3a55] pb-3">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               {{ t('browse_filter_courses') }}
             </h2>
@@ -1732,7 +1732,7 @@ onUnmounted(() => {
               type="button"
               autofocus
               :aria-label="t('browse_close_filters')"
-              class="min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              class="min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
               ✕
             </button>
@@ -1765,7 +1765,7 @@ onUnmounted(() => {
           </fieldset>
 
           <!-- Level -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2d2f31] pt-4">
+          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
             <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {{ t('browse_level') }}
             </legend>
@@ -1791,7 +1791,7 @@ onUnmounted(() => {
           </fieldset>
 
           <!-- Price -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2d2f31] pt-4">
+          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
             <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {{ t('browse_price') }}
             </legend>
@@ -1842,11 +1842,11 @@ onUnmounted(() => {
           </fieldset>
         </div>
 
-        <div class="p-4 border-t border-slate-100 dark:border-[#2d2f31] flex items-center gap-2.5 bg-white dark:bg-[#1e1f20] sticky bottom-0">
+        <div class="p-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center gap-2.5 bg-white dark:bg-[#1e293b] sticky bottom-0">
           <button
             @click="clearAllFilters"
             type="button"
-            class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             {{ t('browse_clear_all') }}
           </button>
