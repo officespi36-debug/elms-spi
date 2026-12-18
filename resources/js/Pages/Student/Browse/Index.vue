@@ -165,41 +165,102 @@ watch(() => props.courses?.data, () => {
   enrolledOverrides.value = {}
 })
 
-const COURSE_CARD_THEMES = [
-  {
-    gradient: 'from-[#2563eb] via-[#3b82f6] to-[#4f46e5]',
-    wavePath: 'M0 18 Q 20 6, 42 15 T 74 7 T 100 13 L 100 25 L 0 25 Z',
-    waveLine: 'M0 18 Q 20 6, 42 15 T 74 7 T 100 13',
-  },
-  {
-    gradient: 'from-[#0284c7] via-[#2563eb] to-[#4f46e5]',
-    wavePath: 'M0 15 Q 25 22, 48 10 T 80 16 T 100 7 L 100 25 L 0 25 Z',
-    waveLine: 'M0 15 Q 25 22, 48 10 T 80 16 T 100 7',
-  },
-  {
-    gradient: 'from-[#6d28d9] via-[#7c3aed] to-[#4f46e5]',
-    wavePath: 'M0 20 Q 18 8, 45 16 T 72 5 T 100 14 L 100 25 L 0 25 Z',
-    waveLine: 'M0 20 Q 18 8, 45 16 T 72 5 T 100 14',
-  },
-  {
-    gradient: 'from-[#7c3aed] via-[#8b5cf6] to-[#6366f1]',
-    wavePath: 'M0 14 Q 22 4, 50 18 T 78 9 T 100 12 L 100 25 L 0 25 Z',
-    waveLine: 'M0 14 Q 22 4, 50 18 T 78 9 T 100 12',
-  },
-  {
-    gradient: 'from-[#1d4ed8] via-[#4338ca] to-[#3730a3]',
-    wavePath: 'M0 17 Q 24 7, 46 15 T 76 6 T 100 11 L 100 25 L 0 25 Z',
-    waveLine: 'M0 17 Q 24 7, 46 15 T 76 6 T 100 11',
-  },
-  {
-    gradient: 'from-[#4f46e5] via-[#7c3aed] to-[#9333ea]',
-    wavePath: 'M0 19 Q 20 9, 44 14 T 75 8 T 100 15 L 100 25 L 0 25 Z',
-    waveLine: 'M0 19 Q 20 9, 44 14 T 75 8 T 100 15',
-  },
-]
+// ── Shared look ──────────────────────────────────────────────────────────────
+// One quiet system for the whole page: white surfaces with a hairline border,
+// navy (#132247, the sidebar colour) for "selected", and purple (#6a3df0) only for
+// actions. No glow shadows, gradients or glass. `nav-motion` keeps hover changes
+// smooth even when Windows animation effects are off (see app.css).
+const chipBase = 'nav-motion h-9 px-4 rounded-full border text-[13px] font-medium inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-[background-color,border-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
+const chipActive = 'bg-[#132247] border-[#132247] text-white dark:bg-white dark:border-white dark:text-[#132247]'
+const chipIdle = 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-[#2b3a55] text-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66]'
+const chipCountActive = 'text-white/65 dark:text-[#132247]/60'
+const chipCountIdle = 'text-slate-400 dark:text-slate-500'
 
-const getCourseCardTheme = (courseId: number) => {
-  return COURSE_CARD_THEMES[Math.abs(Number(courseId) || 0) % COURSE_CARD_THEMES.length]
+const filterChip = 'nav-motion inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full text-[12px] font-medium bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#3b4a66] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+
+const filterRow = 'nav-motion flex items-center gap-3 px-2 h-9 rounded-lg text-[13px] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#263449] transition-colors duration-150 cursor-pointer select-none'
+const filterInput = 'w-4 h-4 shrink-0 accent-[#6a3df0] dark:accent-[#8b6cf6] dark:[color-scheme:dark] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-1 rounded-[4px]'
+const filterCount = 'ml-auto text-[12px] text-slate-400 dark:text-slate-500 tabular-nums'
+const filterLegend = 'px-2 mb-1 text-[12px] font-semibold text-slate-500 dark:text-slate-400'
+
+const surface = 'bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-[#2b3a55] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none'
+
+const ctaBase = 'nav-motion inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e293b]'
+const ctaTone: Record<'primary' | 'secondary' | 'warning' | 'disabled', string> = {
+  primary: 'bg-[#6a3df0] hover:bg-[#5b30de] active:bg-[#4f27c8] text-white focus-visible:ring-[#6a3df0] cursor-pointer disabled:opacity-60 disabled:cursor-wait',
+  secondary: 'bg-white dark:bg-transparent border border-slate-200 dark:border-[#3b4a66] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#4b5b78] text-slate-700 dark:text-slate-200 focus-visible:ring-slate-400 cursor-pointer',
+  warning: 'bg-amber-600 hover:bg-amber-500 text-white focus-visible:ring-amber-500 cursor-pointer',
+  disabled: 'bg-slate-100 dark:bg-[#263449] text-slate-400 dark:text-slate-500 cursor-not-allowed',
+}
+
+interface CardCta {
+  key: string
+  label: string
+  tone: keyof typeof ctaTone
+  href?: string
+}
+
+// The one action a card offers; the card itself opens the course details.
+const cardCta = (course: CatalogCourse): CardCta => {
+  switch (course.cardState) {
+    case 'coming_soon':
+      return { key: 'soon', label: t('browse_cta_coming_soon'), tone: 'disabled' }
+    case 'completed':
+      return { key: 'review', label: t('browse_cta_review'), tone: 'secondary', href: course.overviewHref }
+    case 'enrolled':
+      return {
+        key: 'continue',
+        label: (course.lessonsDoneCount || 0) > 0
+          ? t('browse_cta_continue')
+          : (currentLang.value === 'km' ? 'ចូលរៀន' : 'Start Learning'),
+        tone: 'primary',
+        href: course.continueHref,
+      }
+    case 'pending_payment':
+      return { key: 'checkout', label: t('browse_cta_complete_payment'), tone: 'warning', href: course.checkoutHref }
+    default:
+      return {
+        key: 'enroll',
+        label: enrollingCourseId.value === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll'),
+        tone: 'primary',
+      }
+  }
+}
+
+// Small white status label on the picture, with a coloured dot.
+const statusBadge = (course: CatalogCourse): { label: string; dot: string } | null => {
+  switch (course.cardState) {
+    case 'enrolled':
+      return { label: currentLang.value === 'km' ? 'បានចុះឈ្មោះរួច' : 'Enrolled', dot: 'bg-[#6a3df0]' }
+    case 'completed':
+      return { label: t('browse_badge_completed'), dot: 'bg-emerald-500' }
+    case 'coming_soon':
+      return { label: t('browse_badge_coming_soon'), dot: 'bg-amber-500' }
+    case 'pending_payment':
+      return { label: t('browse_badge_pending_payment'), dot: 'bg-amber-500' }
+    default:
+      return null
+  }
+}
+
+// Real lesson progress for courses the student is taking.
+const courseProgress = (course: CatalogCourse) => {
+  const total = Math.max(0, Number(course.lessonsCount) || 0)
+  const done = course.cardState === 'completed'
+    ? total
+    : Math.min(total, Math.max(0, Number(course.lessonsDoneCount) || 0))
+  const pct = total > 0 ? Math.round((done / total) * 100) : (course.cardState === 'completed' ? 100 : 0)
+  return { done, total, pct }
+}
+
+const showsProgress = (course: CatalogCourse) =>
+  course.cardState === 'enrolled' || course.cardState === 'completed'
+
+const progressLabel = (course: CatalogCourse) => {
+  const { done, total } = courseProgress(course)
+  return currentLang.value === 'km'
+    ? `បានរៀន ${done}/${total} មេរៀន`
+    : `${done} of ${total} lessons done`
 }
 
 const searchInputRef = ref<HTMLInputElement | null>(null)
@@ -601,79 +662,61 @@ onUnmounted(() => {
     ]"
   >
     <div class="space-y-6 pb-24 font-['Inter','Kantumruy_Pro',sans-serif]">
-      <!-- 1. PAGE HEADER + SINGLE SEARCH INPUT -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+      <!-- 1. PAGE HEADER + IN-PAGE SEARCH -->
+      <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="text-2xl sm:text-[28px] leading-tight font-bold text-slate-900 dark:text-white">
             {{ t('browse_title') }}
           </h1>
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p class="mt-1.5 text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
             {{ t('browse_subtitle') }}
           </p>
         </div>
 
-        <!-- Single In-Page Search Box (shortcut '/') -->
+        <!-- Search (shortcut '/') -->
         <div class="relative w-full md:w-80 shrink-0">
           <label for="browse-catalog-search" class="sr-only">{{ t('browse_search_placeholder') }}</label>
-          <div class="relative flex items-center">
-            <span class="absolute left-3.5 text-slate-400 pointer-events-none" aria-hidden="true">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <input
-              id="browse-catalog-search"
-              ref="searchInputRef"
-              v-model="searchQuery"
-              @input="onSearchInput"
-              type="search"
-              maxlength="100"
-              :placeholder="t('browse_search_placeholder')"
-              class="w-full pl-10 pr-12 py-2.5 rounded-xl bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 shadow-xs transition-colors"
-            />
-            <div class="absolute right-2.5 flex items-center gap-1">
-              <button
-                v-if="searchQuery"
-                @click="clearSearch"
-                type="button"
-                class="min-w-[24px] min-h-[24px] flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
-                :aria-label="t('browse_clear_search')"
-              >
-                ✕
-              </button>
-              <kbd
-                v-else
-                class="hidden sm:inline-flex items-center justify-center w-5 h-5 text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-[#263449] border border-slate-200 dark:border-[#3b4a66] rounded"
-                :title="t('browse_search_shortcut_title')"
-                aria-hidden="true"
-              >/</kbd>
-            </div>
-          </div>
+          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            id="browse-catalog-search"
+            ref="searchInputRef"
+            v-model="searchQuery"
+            @input="onSearchInput"
+            type="search"
+            maxlength="100"
+            :placeholder="t('browse_search_placeholder')"
+            class="nav-motion w-full h-10 pl-10 pr-11 rounded-xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-4 focus:ring-[#6a3df0]/10 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 [&::-webkit-search-cancel-button]:hidden"
+          />
+          <button
+            v-if="searchQuery"
+            @click="clearSearch"
+            type="button"
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#263449] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+            :aria-label="t('browse_clear_search')"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+          <kbd
+            v-else
+            class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-[#3b4a66] rounded-[5px] pointer-events-none"
+            :title="t('browse_search_shortcut_title')"
+            aria-hidden="true"
+          >/</kbd>
         </div>
-      </div>
+      </header>
 
-      <!-- 2. TOP CATEGORY PILLS (Real Majors from DB) -->
-      <nav aria-label="Course Categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 pt-0.5">
+      <!-- 2. CATEGORY CHIPS (real majors from the DB) -->
+      <nav aria-label="Course Categories" class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5">
         <button
           @click="toggleTopCategory('all')"
           type="button"
           :aria-pressed="selectedCategories.length === 0 ? 'true' : 'false'"
-          :class="[
-            selectedCategories.length === 0
-              ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20 border-transparent'
-              : 'bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2b3a55]',
-            'px-4 py-2 rounded-full text-xs border flex items-center gap-2 shrink-0 transition-colors motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
-          ]"
+          :class="[chipBase, selectedCategories.length === 0 ? chipActive : chipIdle]"
         >
           <span>{{ t('browse_all_categories') }}</span>
-          <span
-            :class="[
-              selectedCategories.length === 0 ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300',
-              'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums'
-            ]"
-          >
-            {{ priceCounts.all }}
-          </span>
+          <span :class="[selectedCategories.length === 0 ? chipCountActive : chipCountIdle, 'text-[12px] tabular-nums']">{{ priceCounts.all }}</span>
         </button>
 
         <button
@@ -682,22 +725,10 @@ onUnmounted(() => {
           @click="toggleTopCategory(cat.id)"
           type="button"
           :aria-pressed="selectedCategories.includes(cat.id) ? 'true' : 'false'"
-          :class="[
-            selectedCategories.includes(cat.id)
-              ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/20 border-transparent'
-              : 'bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2b3a55]',
-            'px-4 py-2 rounded-full text-xs border flex items-center gap-2 shrink-0 transition-colors motion-reduce:transition-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
-          ]"
+          :class="[chipBase, selectedCategories.includes(cat.id) ? chipActive : chipIdle]"
         >
           <span>{{ localizedCategoryName(cat) }}</span>
-          <span
-            :class="[
-              selectedCategories.includes(cat.id) ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300',
-              'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums'
-            ]"
-          >
-            {{ cat.count }}
-          </span>
+          <span :class="[selectedCategories.includes(cat.id) ? chipCountActive : chipCountIdle, 'text-[12px] tabular-nums']">{{ cat.count }}</span>
         </button>
       </nav>
 
@@ -705,270 +736,154 @@ onUnmounted(() => {
       <div
         v-if="wishlistErrorMsg"
         role="alert"
-        class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-xs font-medium"
+        class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-[13px] font-medium"
       >
         <span>{{ wishlistErrorMsg }}</span>
         <button
           @click="wishlistErrorMsg = null"
           type="button"
-          class="min-w-[24px] min-h-[24px] flex items-center justify-center rounded hover:bg-rose-100 dark:hover:bg-rose-900 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-rose-100 dark:hover:bg-rose-900 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           :aria-label="t('browse_close_filters')"
         >
-          ✕
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
 
-      <!-- 3. MAIN 2-COLUMN LAYOUT (280px Sticky Filter Panel on Desktop + Catalog Grid) -->
+      <!-- 3. TWO COLUMNS: sticky filter panel (desktop) + catalog -->
       <div class="flex flex-col lg:flex-row gap-6 items-start">
-        <!-- DESKTOP FILTER PANEL (280px Sticky) -->
+        <!-- DESKTOP FILTER PANEL -->
         <aside
           aria-label="Course filters"
-          class="hidden lg:block w-[280px] shrink-0 sticky top-20 bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] p-5 shadow-xs dark:shadow-xl space-y-5"
+          :class="[surface, 'hidden lg:block w-[264px] shrink-0 sticky top-20 rounded-2xl overflow-hidden']"
         >
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2b3a55] pb-3">
-            <h2 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+          <div class="flex items-center justify-between gap-2 h-14 px-5 border-b border-slate-100 dark:border-[#2b3a55]">
+            <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+              <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
               {{ t('browse_filter_courses') }}
             </h2>
             <button
               v-if="hasActiveFilters"
               @click="clearAllFilters"
               type="button"
-              class="text-xs text-purple-600 dark:text-purple-400 hover:underline font-semibold cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              class="text-[12px] font-medium text-[#6a3df0] dark:text-[#b9a5ff] hover:underline underline-offset-2 cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
             >
               {{ t('browse_clear_all') }}
             </button>
           </div>
 
-          <!-- Categories Filter -->
-          <fieldset class="space-y-2.5">
-            <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {{ t('browse_categories') }}
-            </legend>
-            <div class="space-y-2 pt-1 max-h-60 overflow-y-auto custom-scrollbar pr-1">
-              <label
-                v-for="cat in categoriesList"
-                :key="'desk-cat-' + cat.id"
-                class="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer py-0.5"
-              >
-                <span class="flex items-center gap-2.5 min-w-0">
-                  <input
-                    type="checkbox"
-                    :value="cat.id"
-                    v-model="selectedCategories"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer shrink-0"
-                  />
-                  <span class="truncate">{{ localizedCategoryName(cat) }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums shrink-0">
-                  {{ cat.count }}
-                </span>
-              </label>
+          <div class="px-3 py-2 divide-y divide-slate-100 dark:divide-[#2b3a55]">
+            <!-- Categories -->
+            <div class="py-3">
+              <fieldset>
+                <legend :class="filterLegend">{{ t('browse_categories') }}</legend>
+                <div class="max-h-60 overflow-y-auto custom-scrollbar">
+                  <label
+                    v-for="cat in categoriesList"
+                    :key="'desk-cat-' + cat.id"
+                    :class="[filterRow, cat.count === 0 && !selectedCategories.includes(cat.id) ? 'opacity-50' : '']"
+                  >
+                    <input type="checkbox" :value="cat.id" v-model="selectedCategories" @change="onSidebarFilterChange" :class="filterInput" />
+                    <span class="truncate">{{ localizedCategoryName(cat) }}</span>
+                    <span :class="filterCount">{{ cat.count }}</span>
+                  </label>
+                </div>
+              </fieldset>
             </div>
-          </fieldset>
 
-          <!-- Level Filter -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
-            <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {{ t('browse_level') }}
-            </legend>
-            <div class="space-y-2 pt-1">
-              <label
-                v-for="lvl in levelsList"
-                :key="'desk-lvl-' + lvl.key"
-                class="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer py-0.5"
-              >
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    :value="lvl.key"
-                    v-model="selectedLevels"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
-                  />
+            <!-- Level -->
+            <div class="py-3">
+              <fieldset>
+                <legend :class="filterLegend">{{ t('browse_level') }}</legend>
+                <label
+                  v-for="lvl in levelsList"
+                  :key="'desk-lvl-' + lvl.key"
+                  :class="[filterRow, lvl.count === 0 && !selectedLevels.includes(lvl.key) ? 'opacity-50' : '']"
+                >
+                  <input type="checkbox" :value="lvl.key" v-model="selectedLevels" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ localizedLevelLabel(lvl.key) }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
-                  {{ lvl.count }}
-                </span>
-              </label>
+                  <span :class="filterCount">{{ lvl.count }}</span>
+                </label>
+              </fieldset>
             </div>
-          </fieldset>
 
-          <!-- Price Filter -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
-            <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {{ t('browse_price') }}
-            </legend>
-            <div class="space-y-2 pt-1 text-xs text-slate-700 dark:text-slate-300">
-              <label class="flex items-center justify-between cursor-pointer hover:text-slate-900 dark:hover:text-white py-0.5">
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="desktop_price_filter"
-                    value="all"
-                    v-model="selectedPrice"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
-                  />
+            <!-- Price -->
+            <div class="py-3">
+              <fieldset>
+                <legend :class="filterLegend">{{ t('browse_price') }}</legend>
+                <label :class="filterRow">
+                  <input type="radio" name="desktop_price_filter" value="all" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ t('browse_price_all') }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
-                  {{ priceCounts.all }}
-                </span>
-              </label>
-              <label class="flex items-center justify-between cursor-pointer hover:text-slate-900 dark:hover:text-white py-0.5">
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="desktop_price_filter"
-                    value="free"
-                    v-model="selectedPrice"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
-                  />
+                  <span :class="filterCount">{{ priceCounts.all }}</span>
+                </label>
+                <label :class="[filterRow, priceCounts.free === 0 && selectedPrice !== 'free' ? 'opacity-50' : '']">
+                  <input type="radio" name="desktop_price_filter" value="free" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ t('browse_price_free') }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
-                  {{ priceCounts.free }}
-                </span>
-              </label>
-              <label class="flex items-center justify-between cursor-pointer hover:text-slate-900 dark:hover:text-white py-0.5">
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="desktop_price_filter"
-                    value="paid"
-                    v-model="selectedPrice"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162033] focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
-                  />
+                  <span :class="filterCount">{{ priceCounts.free }}</span>
+                </label>
+                <label :class="[filterRow, priceCounts.paid === 0 && selectedPrice !== 'paid' ? 'opacity-50' : '']">
+                  <input type="radio" name="desktop_price_filter" value="paid" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
                   <span>{{ t('browse_price_paid') }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
-                  {{ priceCounts.paid }}
-                </span>
-              </label>
+                  <span :class="filterCount">{{ priceCounts.paid }}</span>
+                </label>
+              </fieldset>
             </div>
-          </fieldset>
+          </div>
         </aside>
 
-        <!-- RIGHT COLUMN: CONTROLS, CHIPS & COURSE CARDS -->
+        <!-- RIGHT COLUMN: TOOLBAR, CHIPS & COURSES -->
         <main class="flex-1 min-w-0 w-full space-y-5">
-          <!-- Active Filter Chips Bar -->
-          <div v-if="hasActiveFilters" class="flex flex-wrap items-center gap-2">
-            <button
-              v-if="searchQuery.trim()"
-              @click="clearSearch"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60 hover:bg-purple-100 dark:hover:bg-purple-900/50 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              <span>"{{ searchQuery.trim() }}"</span>
-              <span aria-hidden="true">✕</span>
-            </button>
-
-            <button
-              v-for="catId in selectedCategories"
-              :key="'chip-cat-' + catId"
-              @click="removeCategoryChip(catId)"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60 hover:bg-purple-100 dark:hover:bg-purple-900/50 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              <span>{{ localizedCategoryName(categoriesList.find(c => c.id === catId) || { name: '#' + catId }) }}</span>
-              <span aria-hidden="true">✕</span>
-            </button>
-
-            <button
-              v-for="lvl in selectedLevels"
-              :key="'chip-lvl-' + lvl"
-              @click="removeLevelChip(lvl)"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60 hover:bg-purple-100 dark:hover:bg-purple-900/50 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              <span>{{ localizedLevelLabel(lvl) }}</span>
-              <span aria-hidden="true">✕</span>
-            </button>
-
-            <button
-              v-if="selectedPrice !== 'all'"
-              @click="resetPriceFilter"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60 hover:bg-purple-100 dark:hover:bg-purple-900/50 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              <span>{{ selectedPrice === 'free' ? t('browse_price_free') : t('browse_price_paid') }}</span>
-              <span aria-hidden="true">✕</span>
-            </button>
-
-            <button
-              @click="clearAllFilters"
-              type="button"
-              class="px-3 py-1.5 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 underline underline-offset-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              {{ t('browse_clear_all') }}
-            </button>
-          </div>
-
-          <!-- Top Results & Controls Bar -->
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] px-4 sm:px-5 py-3 shadow-xs">
-            <div class="flex items-center gap-3">
-              <!-- Mobile/Tablet Filter Drawer Trigger (<1024px) -->
+          <!-- Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 min-h-10">
+            <div class="flex items-center gap-3 min-w-0">
+              <!-- Filter drawer trigger (<1024px) -->
               <button
                 ref="filterTriggerRef"
                 @click="openFilterDrawer"
                 type="button"
                 aria-controls="browse-filter-drawer"
                 :aria-expanded="isDrawerOpen ? 'true' : 'false'"
-                class="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#263449] hover:bg-slate-100 dark:hover:bg-[#323538] border border-[#dfe3e7] dark:border-[#3b4a66] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                class="nav-motion lg:hidden inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
               >
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 12.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-8.586L3.293 6.707A1 1 0 013 6V4z" />
-                </svg>
-                <span>
-                  {{ t('browse_filters_btn') }}<template v-if="activeFilterCount > 0"> ({{ activeFilterCount }})</template>
-                </span>
+                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
+                <span>{{ t('browse_filters_btn') }}</span>
+                <span v-if="activeFilterCount > 0" class="min-w-[18px] h-[18px] px-1 rounded-full bg-[#132247] dark:bg-white text-white dark:text-[#132247] text-[11px] font-semibold tabular-nums inline-flex items-center justify-center">{{ activeFilterCount }}</span>
               </button>
 
-              <!-- Real Paginator Total Count -->
-              <div class="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+              <!-- Result count from the real paginator -->
+              <p class="text-[13px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
                 <template v-if="courses.total > 0">
                   {{ t('browse_showing') }}
-                  <span class="font-bold text-slate-900 dark:text-white">{{ courses.from ?? 1 }}</span>
-                  {{ t('browse_to') }}
-                  <span class="font-bold text-slate-900 dark:text-white">{{ courses.to ?? catalogItems.length }}</span>
+                  <span class="font-semibold text-slate-900 dark:text-white">{{ courses.from ?? 1 }}–{{ courses.to ?? catalogItems.length }}</span>
                   {{ t('browse_of') }}
-                  <span class="font-bold text-slate-900 dark:text-white">{{ courses.total }}</span>
+                  <span class="font-semibold text-slate-900 dark:text-white">{{ courses.total }}</span>
                   {{ t('browse_courses_unit') }}
                 </template>
-                <template v-else>
-                  <span class="font-bold text-slate-900 dark:text-white">{{ t('browse_no_results') }}</span>
-                </template>
-              </div>
+                <span v-else class="font-semibold text-slate-900 dark:text-white">{{ t('browse_no_results') }}</span>
+              </p>
             </div>
 
-            <div class="flex items-center gap-2.5">
-              <!-- Sort Dropdown -->
-              <div class="flex items-center gap-2">
-                <label for="browse-sort-select" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">
-                  {{ t('browse_sort_by') }}
-                </label>
-                <div class="relative">
-                  <select
-                    id="browse-sort-select"
-                    v-model="selectedSort"
-                    @change="fetchCatalog(1)"
-                    class="appearance-none bg-slate-50 dark:bg-[#263449] border border-[#dfe3e7] dark:border-[#3b4a66] hover:border-purple-400 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
-                  >
-                    <option value="popular">{{ t('browse_sort_popular') }}</option>
-                    <option value="newest">{{ t('browse_sort_newest') }}</option>
-                    <option value="title">{{ t('browse_sort_title') }}</option>
-                    <option value="duration">{{ t('browse_sort_duration') }}</option>
-                  </select>
-                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-[10px]" aria-hidden="true">▼</span>
-                </div>
+            <div class="flex items-center gap-2">
+              <!-- Sort -->
+              <label for="browse-sort-select" class="text-[13px] text-slate-500 dark:text-slate-400 hidden sm:inline">
+                {{ t('browse_sort_by') }}
+              </label>
+              <div class="relative">
+                <select
+                  id="browse-sort-select"
+                  v-model="selectedSort"
+                  @change="fetchCatalog(1)"
+                  class="nav-motion appearance-none h-9 pl-3 pr-9 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+                >
+                  <option value="popular">{{ t('browse_sort_popular') }}</option>
+                  <option value="newest">{{ t('browse_sort_newest') }}</option>
+                  <option value="title">{{ t('browse_sort_title') }}</option>
+                  <option value="duration">{{ t('browse_sort_duration') }}</option>
+                </select>
+                <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </div>
 
-              <!-- Grid / List View Switcher -->
-              <div class="inline-flex items-center gap-0.5 rounded-xl bg-slate-100 dark:bg-[#263449] border border-slate-200/90 dark:border-[#3b4a66] p-1 shadow-2xs shrink-0">
+              <!-- Grid / list switch -->
+              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#162033] border border-slate-200 dark:border-[#2b3a55] shrink-0">
                 <button
                   @click="setViewMode('grid')"
                   @mouseup="($event.currentTarget as HTMLElement)?.blur()"
@@ -977,12 +892,14 @@ onUnmounted(() => {
                   :aria-label="t('browse_grid_view')"
                   :title="t('browse_grid_view')"
                   :class="[
-                    viewMode === 'grid' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                    'w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/70'
+                    viewMode === 'grid'
+                      ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
+                      : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
+                    'nav-motion w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                   ]"
                 >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
                   </svg>
                 </button>
                 <button
@@ -993,647 +910,461 @@ onUnmounted(() => {
                   :aria-label="t('browse_list_view')"
                   :title="t('browse_list_view')"
                   :class="[
-                    viewMode === 'list' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white',
-                    'w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/70'
+                    viewMode === 'list'
+                      ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
+                      : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
+                    'nav-motion w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                   ]"
                 >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
                   </svg>
                 </button>
               </div>
             </div>
           </div>
 
+          <!-- Active filter chips -->
+          <div v-if="hasActiveFilters" class="flex flex-wrap items-center gap-2">
+            <button v-if="searchQuery.trim()" @click="clearSearch" type="button" :class="filterChip">
+              <span>“{{ searchQuery.trim() }}”</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <button v-for="catId in selectedCategories" :key="'chip-cat-' + catId" @click="removeCategoryChip(catId)" type="button" :class="filterChip">
+              <span>{{ localizedCategoryName(categoriesList.find(c => c.id === catId) || { name: '#' + catId }) }}</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <button v-for="lvl in selectedLevels" :key="'chip-lvl-' + lvl" @click="removeLevelChip(lvl)" type="button" :class="filterChip">
+              <span>{{ localizedLevelLabel(lvl) }}</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <button v-if="selectedPrice !== 'all'" @click="resetPriceFilter" type="button" :class="filterChip">
+              <span>{{ selectedPrice === 'free' ? t('browse_price_free') : t('browse_price_paid') }}</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <button
+              @click="clearAllFilters"
+              type="button"
+              class="h-8 px-2 text-[12px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+            >
+              {{ t('browse_clear_all') }}
+            </button>
+          </div>
+
           <!-- ERROR STATE WITH RETRY -->
           <div
             v-if="fetchError"
             role="alert"
-            class="bg-white dark:bg-[#1e293b] border border-rose-200 dark:border-rose-800 rounded-[20px] p-10 text-center space-y-4"
+            :class="[surface, 'rounded-2xl px-6 py-12 text-center']"
           >
-            <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            <div class="w-11 h-11 rounded-full bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               </svg>
             </div>
-            <div class="space-y-1">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ t('browse_error_title') }}</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('browse_error_desc') }}</p>
-            </div>
+            <h3 class="mt-4 text-[15px] font-semibold text-slate-900 dark:text-white">{{ t('browse_error_title') }}</h3>
+            <p class="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{{ t('browse_error_desc') }}</p>
             <button
               @click="fetchCatalog(courses?.current_page || 1)"
               type="button"
-              class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              :class="[ctaBase, ctaTone.primary, 'mt-5']"
             >
               {{ t('browse_retry_btn') }}
             </button>
           </div>
 
-          <!-- DASHBOARD-STYLE SHIMMER SKELETON LOADING STATE -->
+          <!-- LOADING SKELETON (same shape as the cards) -->
           <div
             v-if="isLoading"
             aria-busy="true"
-            class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+            class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
           >
             <div
               v-for="n in 6"
               :key="'skel-' + n"
-              class="bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] overflow-hidden shadow-xs flex flex-col justify-between"
+              :class="[surface, 'rounded-2xl overflow-hidden']"
             >
-              <div>
-                <div class="relative w-full aspect-video bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 dark:from-[#1e293b] dark:via-[#263449] dark:to-[#1e293b] overflow-hidden border-b border-slate-100 dark:border-[#2b3a55]">
-                  <div class="shimmer-sweep absolute inset-0 pointer-events-none"></div>
-                  <div class="absolute inset-x-0 bottom-0 overflow-hidden">
-                    <svg class="w-full h-9 text-white/50 dark:text-[#334155]/70" viewBox="0 0 100 25" preserveAspectRatio="none">
-                      <path d="M0 18 Q 20 4, 40 14 T 70 6 T 100 12 L 100 25 L 0 25 Z" fill="currentColor" opacity="0.45"/>
-                      <path d="M0 18 Q 20 4, 40 14 T 70 6 T 100 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-                    </svg>
-                  </div>
+              <div class="aspect-video bg-slate-100 dark:bg-[#223047] animate-pulse"></div>
+              <div class="p-5 animate-pulse">
+                <div class="h-3 w-20 rounded bg-slate-200 dark:bg-[#263449]"></div>
+                <div class="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-[#263449]"></div>
+                <div class="mt-3 h-3 w-full rounded bg-slate-100 dark:bg-[#223047]"></div>
+                <div class="mt-2 h-3 w-2/3 rounded bg-slate-100 dark:bg-[#223047]"></div>
+                <div class="mt-5 pt-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center justify-between">
+                  <div class="h-4 w-16 rounded bg-slate-200 dark:bg-[#263449]"></div>
+                  <div class="h-9 w-28 rounded-lg bg-slate-200 dark:bg-[#263449]"></div>
                 </div>
-                <div class="p-4 space-y-2.5">
-                  <div class="h-4 w-24 rounded-full bg-slate-200 dark:bg-[#263449]"></div>
-                  <div class="h-4 w-4/5 rounded-md bg-slate-200 dark:bg-[#263449]"></div>
-                  <div class="h-3 w-full rounded-md bg-slate-100 dark:bg-[#223047]"></div>
-                  <div class="h-3 w-2/3 rounded-md bg-slate-100 dark:bg-[#223047]"></div>
-                </div>
-              </div>
-              <div class="px-4 pb-4 pt-2 flex gap-2">
-                <div class="h-9 flex-1 rounded-xl bg-slate-100 dark:bg-[#263449]"></div>
-                <div class="h-9 flex-1 rounded-xl bg-slate-200 dark:bg-[#334155]"></div>
               </div>
             </div>
           </div>
 
-          <!-- COURSES GRID OR LIST -->
+          <!-- COURSES: GRID OR LIST -->
           <template v-else-if="catalogItems.length > 0">
-            <!-- GRID VIEW (3 cols desktop / 2 cols tablet / 1 col mobile) -->
-            <div v-if="viewMode === 'grid'" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <!-- GRID VIEW (3 / 2 / 1 columns). The whole card opens the course details;
+                 the heart and the one action button sit above that link. -->
+            <div v-if="viewMode === 'grid'" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
               <article
                 v-for="(course, idx) in catalogItems"
                 :key="course.id"
-                :style="{ animationDelay: `${Math.min(idx, 8) * 50}ms` }"
-                class="browse-card-enter bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] hover:border-purple-400 dark:hover:border-purple-500/60 rounded-[20px] overflow-hidden shadow-xs hover:shadow-md dark:shadow-xl transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 group flex flex-col justify-between"
+                :style="{ animationDelay: `${Math.min(idx, 8) * 40}ms` }"
+                :class="[surface, 'browse-card-enter nav-motion group relative flex flex-col rounded-2xl overflow-hidden transition-[box-shadow,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_14px_30px_-16px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_18px_36px_-20px_rgba(0,0,0,0.75)]']"
               >
-                <div>
-                  <!-- 16:9 REAL THUMBNAIL (WITH SHIMMER SKELETON) OR DASHBOARD-STYLE GRADIENT + WAVE -->
-                  <div class="relative w-full aspect-video bg-slate-100 dark:bg-[#162033] overflow-hidden border-b border-slate-100 dark:border-[#2b3a55]">
-                    <Link
-                      :href="course.overviewHref"
-                      prefetch="hover"
-                      cache-for="3m"
-                      class="block w-full h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500"
-                    >
-                      <template v-if="course.thumbnail && !thumbErrors[course.id]">
-                        <div
-                          v-if="!thumbLoaded[course.id]"
-                          :class="['absolute inset-0 bg-gradient-to-br overflow-hidden', getCourseCardTheme(course.id).gradient]"
-                        >
-                          <div class="shimmer-sweep absolute inset-0 pointer-events-none"></div>
-                          <svg class="absolute inset-x-0 bottom-0 w-full h-9 text-white" viewBox="0 0 100 25" preserveAspectRatio="none" aria-hidden="true">
-                            <path :d="getCourseCardTheme(course.id).wavePath" fill="currentColor" opacity="0.22"/>
-                            <path :d="getCourseCardTheme(course.id).waveLine" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="0.9"/>
-                          </svg>
-                        </div>
-                        <img
-                          :src="course.thumbnail"
-                          :alt="localizedCourseTitle(course)"
-                          loading="lazy"
-                          @load="thumbLoaded[course.id] = true"
-                          @error="thumbErrors[course.id] = true"
-                          :class="[
-                            'w-full h-full object-cover transition-all duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
-                            thumbLoaded[course.id] ? 'opacity-100' : 'opacity-0'
-                          ]"
-                        />
-                      </template>
-                      <div
-                        v-else
-                        :class="[
-                          'relative w-full h-full bg-gradient-to-br flex flex-col items-center justify-center text-white overflow-hidden select-none',
-                          getCourseCardTheme(course.id).gradient
-                        ]"
-                      >
-                        <div class="shimmer-sweep-soft absolute inset-0 pointer-events-none"></div>
-                        <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
-                        <div class="relative z-10 flex flex-col items-center gap-1.5 -mt-2">
-                          <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-300">
-                            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                            </svg>
-                          </div>
-                          <span v-if="course.code" class="text-[10px] font-bold tracking-wider uppercase text-white/85 px-2 py-0.5 rounded-full bg-white/10 border border-white/15">
-                            {{ course.code }}
-                          </span>
-                        </div>
-                        <!-- Signature Dashboard Sparkline Wave at Bottom -->
-                        <div class="absolute inset-x-0 bottom-0 overflow-hidden pointer-events-none">
-                          <svg class="w-full h-9 sm:h-10 text-white" viewBox="0 0 100 25" preserveAspectRatio="none" aria-hidden="true">
-                            <g transform="translate(0 3)" opacity="0.12">
-                              <path :d="getCourseCardTheme(course.id).wavePath" fill="currentColor"/>
-                            </g>
-                            <path :d="getCourseCardTheme(course.id).wavePath" fill="currentColor" opacity="0.22"/>
-                            <path :d="getCourseCardTheme(course.id).waveLine" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="0.9"/>
-                          </svg>
-                        </div>
-                      </div>
-                    </Link>
-
-                    <!-- Status Badge (Top-Left — solid high-contrast badges, no duplicate "Free" badge) -->
-                    <div class="absolute top-3 left-3 z-10 pointer-events-none">
-                      <span
-                        v-if="course.cardState === 'coming_soon'"
-                        class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-900 dark:text-amber-100 dark:border-amber-700 shadow-sm"
-                      >
-                        {{ t('browse_badge_coming_soon') }}
-                      </span>
-                      <span
-                        v-else-if="course.cardState === 'completed'"
-                        class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-sm"
-                      >
-                        {{ t('browse_badge_completed') }}
-                      </span>
-                      <span
-                        v-else-if="course.cardState === 'enrolled'"
-                        class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-600 text-white shadow-sm"
-                      >
-                        {{ currentLang === 'km' ? 'បានចុះឈ្មោះរួច' : 'Enrolled' }}
-                      </span>
-                      <span
-                        v-else-if="course.cardState === 'pending_payment'"
-                        class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-600 text-white shadow-sm"
-                      >
-                        {{ t('browse_badge_pending_payment') }}
-                      </span>
-                    </div>
-
-                    <!-- Wishlist Heart Button (Top-Right, >= 36px target) -->
-                    <button
-                      @click.stop="toggleWishlist(course)"
-                      type="button"
-                      :disabled="wishlistPending[course.id]"
-                      :aria-pressed="course.isWishlisted ? 'true' : 'false'"
-                      :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                      class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/95 dark:bg-[#1e293b]/95 hover:bg-white dark:hover:bg-[#263449] border border-slate-200 dark:border-[#3b4a66] shadow-sm flex items-center justify-center transition-transform active:scale-110 motion-reduce:active:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                    >
-                      <svg
-                        class="w-4 h-4 transition-colors"
-                        :class="course.isWishlisted ? 'text-rose-500 fill-rose-500' : 'text-slate-500 dark:text-slate-300'"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        aria-hidden="true"
-                      >
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                    </button>
+                <!-- Picture -->
+                <div class="relative aspect-video bg-slate-100 dark:bg-[#162033] overflow-hidden">
+                  <template v-if="course.thumbnail && !thumbErrors[course.id]">
+                    <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-[#223047] animate-pulse"></div>
+                    <img
+                      :src="course.thumbnail"
+                      :alt="localizedCourseTitle(course)"
+                      loading="lazy"
+                      @load="thumbLoaded[course.id] = true"
+                      @error="thumbErrors[course.id] = true"
+                      :class="[
+                        'nav-motion w-full h-full object-cover transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.035] motion-reduce:group-hover:scale-100',
+                        thumbLoaded[course.id] ? 'opacity-100' : 'opacity-0'
+                      ]"
+                    />
+                  </template>
+                  <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-500 select-none">
+                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+                    </svg>
+                    <span v-if="course.code" class="text-[11px] font-semibold tracking-wider uppercase">{{ course.code }}</span>
                   </div>
 
-                  <!-- CARD BODY -->
-                  <div class="p-5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span
-                        v-if="localizedCourseCategory(course)"
-                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-700/50 truncate"
-                      >
-                        {{ localizedCourseCategory(course) }}
-                      </span>
-                    </div>
+                  <!-- Status -->
+                  <span
+                    v-if="statusBadge(course)"
+                    class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-[#0f172a]/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)] pointer-events-none"
+                  >
+                    <span :class="['w-1.5 h-1.5 rounded-full', statusBadge(course)!.dot]" aria-hidden="true"></span>
+                    {{ statusBadge(course)!.label }}
+                  </span>
 
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors line-clamp-2 min-h-[2.5rem]">
-                      <Link
-                        :href="course.overviewHref"
-                        prefetch
-                        cache-for="30s"
-                        class="focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded"
-                      >
-                        {{ localizedCourseTitle(course) }}
-                      </Link>
-                    </h3>
-
-                    <!-- Real description only (hidden when null) -->
-                    <p
-                      v-if="localizedCourseDescription(course)"
-                      class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed"
+                  <!-- Wishlist -->
+                  <button
+                    @click.stop="toggleWishlist(course)"
+                    type="button"
+                    :disabled="wishlistPending[course.id]"
+                    :aria-pressed="course.isWishlisted ? 'true' : 'false'"
+                    :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
+                    :title="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
+                    class="nav-motion absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-white/95 dark:bg-[#0f172a]/90 hover:bg-white dark:hover:bg-[#0f172a] shadow-[0_1px_3px_rgba(15,23,42,0.20)] flex items-center justify-center transition-[background-color,transform] duration-150 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
+                  >
+                    <svg
+                      :class="['nav-motion w-4 h-4 transition-colors duration-150', course.isWishlisted ? 'text-rose-500 fill-rose-500' : 'text-slate-600 dark:text-slate-300']"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
                     >
-                      {{ localizedCourseDescription(course) }}
-                    </p>
-                  </div>
+                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                  </button>
                 </div>
 
-                <!-- CARD FOOTER & META -->
-                <div class="px-5 pb-5 pt-2 space-y-3">
-                  <!-- Teacher + Rating (only >= 3 reviews, else "New") -->
-                  <div class="flex items-center justify-between gap-2 text-xs">
+                <!-- Body -->
+                <div class="flex flex-col flex-1 p-4 sm:p-5">
+                  <p v-if="localizedCourseCategory(course)" class="text-[12px] font-semibold text-[#6a3df0] dark:text-[#b9a5ff] truncate">
+                    {{ localizedCourseCategory(course) }}
+                  </p>
+
+                  <h3 class="mt-1.5 text-[15px] leading-snug font-semibold text-slate-900 dark:text-white line-clamp-2">
+                    <Link
+                      :href="course.overviewHref"
+                      prefetch
+                      cache-for="30s"
+                      class="nav-motion transition-colors duration-150 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] focus:outline-none after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-[#6a3df0]"
+                    >
+                      {{ localizedCourseTitle(course) }}
+                    </Link>
+                  </h3>
+
+                  <p v-if="localizedCourseDescription(course)" class="mt-1.5 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-2">
+                    {{ localizedCourseDescription(course) }}
+                  </p>
+
+                  <!-- Teacher + rating (rating only from 3 reviews) -->
+                  <div class="mt-4 flex items-center justify-between gap-3 text-[13px]">
                     <div v-if="localizedInstructorName(course.instructor)" class="flex items-center gap-2 min-w-0">
                       <img
                         v-if="course.instructor.avatar && !avatarErrors[course.id]"
                         :src="course.instructor.avatar"
                         :alt="localizedInstructorName(course.instructor)"
                         @error="avatarErrors[course.id] = true"
-                        class="w-6 h-6 rounded-full object-cover border border-purple-200 dark:border-purple-700/50 shrink-0"
+                        class="w-6 h-6 rounded-full object-cover ring-1 ring-slate-200 dark:ring-[#3b4a66] shrink-0"
                       />
                       <span
                         v-else
-                        class="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-200 text-[10px] font-bold flex items-center justify-center shrink-0"
+                        class="w-6 h-6 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 text-[10px] font-semibold flex items-center justify-center shrink-0"
                         aria-hidden="true"
                       >
                         {{ getInitials(localizedInstructorName(course.instructor)) }}
                       </span>
-                      <span class="text-slate-700 dark:text-slate-300 font-medium truncate">
-                        {{ localizedInstructorName(course.instructor) }}
-                      </span>
+                      <span class="text-slate-700 dark:text-slate-300 truncate">{{ localizedInstructorName(course.instructor) }}</span>
                     </div>
 
-                    <div v-if="course.reviewsCount >= 3 && course.rating !== null" class="flex items-center gap-1 text-amber-500 font-semibold shrink-0 tabular-nums">
-                      <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20" aria-hidden="true">
+                    <span v-if="course.reviewsCount >= 3 && course.rating !== null" class="inline-flex items-center gap-1 shrink-0 tabular-nums">
+                      <svg class="w-3.5 h-3.5 text-amber-400 fill-current" viewBox="0 0 20 20" aria-hidden="true">
                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                       </svg>
-                      <span class="text-slate-900 dark:text-white">{{ course.rating.toFixed(1) }}</span>
-                      <span class="text-[11px] text-slate-500 dark:text-slate-400">({{ course.reviewsCount }})</span>
-                    </div>
-                    <span
-                      v-else
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 shrink-0"
-                    >
-                      {{ t('browse_badge_new') }}
+                      <span class="font-semibold text-slate-900 dark:text-white">{{ course.rating.toFixed(1) }}</span>
+                      <span class="text-[12px] text-slate-400">({{ course.reviewsCount }})</span>
                     </span>
                   </div>
 
-                  <!-- Meta: Level (if exists) · Lessons · Duration (if > 0) & Price -->
-                  <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2b3a55]">
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1 min-w-0 tabular-nums">
-                      <template v-if="course.level">
-                        <span>{{ localizedLevelLabel(course.level) }}</span>
-                        <span aria-hidden="true">·</span>
-                      </template>
-                      <span>{{ formatLessonsCount(course.lessonsCount) }}</span>
-                      <template v-if="course.duration">
-                        <span aria-hidden="true">·</span>
-                        <span>{{ localizedDuration(course.duration) }}</span>
-                      </template>
-                    </div>
+                  <!-- Level · lessons · length -->
+                  <ul class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <li v-if="course.level" class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-4M12 20v-9M18 20V5" /></svg>
+                      {{ localizedLevelLabel(course.level) }}
+                    </li>
+                    <li class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
+                      {{ formatLessonsCount(course.lessonsCount) }}
+                    </li>
+                    <li v-if="course.duration" class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                      {{ localizedDuration(course.duration) }}
+                    </li>
+                  </ul>
 
-                    <span
-                      :class="course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-purple-600 dark:text-purple-400'"
-                      class="text-xs sm:text-[13px] font-black tabular-nums whitespace-nowrap shrink-0"
+                  <!-- Progress (courses the student is taking) -->
+                  <div v-if="showsProgress(course)" class="mt-4">
+                    <div class="flex items-center justify-between gap-2 text-[12px]">
+                      <span class="text-slate-500 dark:text-slate-400 tabular-nums">{{ progressLabel(course) }}</span>
+                      <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ courseProgress(course).pct }}%</span>
+                    </div>
+                    <div
+                      class="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-[#263449] overflow-hidden"
+                      role="progressbar"
+                      :aria-valuenow="courseProgress(course).pct"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-label="progressLabel(course)"
                     >
-                      {{ course.isFree ? t('browse_price_free') : course.priceDisplay }}
-                    </span>
+                      <div
+                        :class="['h-full rounded-full', course.cardState === 'completed' ? 'bg-emerald-500' : 'bg-[#6a3df0] dark:bg-[#8b6cf6]']"
+                        :style="{ width: courseProgress(course).pct + '%' }"
+                      ></div>
+                    </div>
                   </div>
 
-                  <!-- Action Buttons (Full-width 2-column grid to prevent overlap) -->
-                  <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-[#2b3a55]">
-                    <Link
-                      :href="course.overviewHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:details`"
-                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-[11px] sm:text-[11.5px] font-semibold transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:details`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ t('browse_cta_view_details') }}</span>
-                    </Link>
+                  <!-- Price + the one action -->
+                  <div class="mt-auto pt-4">
+                    <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-[#2b3a55]">
+                      <span
+                        :class="[course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white', 'text-[14px] font-semibold tabular-nums whitespace-nowrap']"
+                      >
+                        {{ course.isFree ? t('browse_price_free') : course.priceDisplay }}
+                      </span>
 
-                    <button
-                      v-if="course.cardState === 'coming_soon'"
-                      type="button"
-                      disabled
-                      class="w-full inline-flex items-center justify-center px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 text-[11px] sm:text-[11.5px] font-bold cursor-not-allowed opacity-80 whitespace-nowrap"
-                    >
-                      {{ t('browse_cta_coming_soon') }}
-                    </button>
-
-                    <Link
-                      v-else-if="course.cardState === 'completed'"
-                      :href="course.overviewHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:review`"
-                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:review`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ t('browse_cta_review') }}</span>
-                    </Link>
-
-                    <Link
-                      v-else-if="course.cardState === 'enrolled'"
-                      :href="course.continueHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:continue`"
-                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:continue`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ (course.lessonsDoneCount || 0) > 0 ? t('browse_cta_continue') : (currentLang === 'km' ? 'ចូលរៀន' : 'Start Learning') }}</span>
-                    </Link>
-
-                    <Link
-                      v-else-if="course.cardState === 'pending_payment'"
-                      :href="course.checkoutHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:checkout`"
-                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:checkout`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ t('browse_cta_complete_payment') }}</span>
-                    </Link>
-
-                    <button
-                      v-else
-                      @click="handleEnroll(course)"
-                      type="button"
-                      :disabled="enrollingCourseId === course.id"
-                      class="w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white text-[11px] sm:text-[11.5px] font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                    >
-                      <svg v-if="enrollingCourseId === course.id" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ enrollingCourseId === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll') }}</span>
-                    </button>
+                      <Link
+                        v-if="cardCta(course).href"
+                        :href="cardCta(course).href!"
+                        prefetch
+                        cache-for="30s"
+                        @click="navigatingKey = `${course.id}:${cardCta(course).key}`"
+                        :class="[ctaBase, ctaTone[cardCta(course).tone], 'relative z-[2]']"
+                      >
+                        <svg v-if="navigatingKey === `${course.id}:${cardCta(course).key}`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                        </svg>
+                        <span>{{ cardCta(course).label }}</span>
+                      </Link>
+                      <button
+                        v-else
+                        type="button"
+                        :disabled="cardCta(course).tone === 'disabled' || enrollingCourseId === course.id"
+                        @click="handleEnroll(course)"
+                        :class="[ctaBase, ctaTone[cardCta(course).tone], 'relative z-[2]']"
+                      >
+                        <svg v-if="enrollingCourseId === course.id" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                        </svg>
+                        <span>{{ cardCta(course).label }}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
             </div>
 
-            <!-- HORIZONTAL LIST VIEW -->
-            <div v-else class="space-y-4">
+            <!-- LIST VIEW -->
+            <div v-else class="space-y-3">
               <article
                 v-for="course in catalogItems"
                 :key="'list-' + course.id"
-                class="bg-white dark:bg-[#1e293b] border border-[#dfe3e7] dark:border-[#2b3a55] hover:border-purple-400 dark:hover:border-purple-500/60 rounded-[20px] p-4 shadow-xs hover:shadow-md transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                :class="[surface, 'nav-motion group relative flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl transition-[box-shadow,border-color] duration-200 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_12px_28px_-18px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_16px_32px_-20px_rgba(0,0,0,0.75)]']"
               >
-                <div class="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">
-                  <!-- 16:9 Thumbnail -->
-                  <Link
-                    :href="course.overviewHref"
-                    prefetch="hover"
-                    cache-for="3m"
-                    class="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0 border border-slate-100 dark:border-[#2b3a55] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                <!-- Picture -->
+                <div class="relative w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0">
+                  <template v-if="course.thumbnail && !thumbErrors[course.id]">
+                    <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-[#223047] animate-pulse"></div>
+                    <img
+                      :src="course.thumbnail"
+                      :alt="localizedCourseTitle(course)"
+                      loading="lazy"
+                      @load="thumbLoaded[course.id] = true"
+                      @error="thumbErrors[course.id] = true"
+                      :class="['nav-motion w-full h-full object-cover transition-opacity duration-300', thumbLoaded[course.id] ? 'opacity-100' : 'opacity-0']"
+                    />
+                  </template>
+                  <div v-else class="w-full h-full flex items-center justify-center text-slate-400 dark:text-slate-500">
+                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+                    </svg>
+                  </div>
+                  <span
+                    v-if="statusBadge(course)"
+                    class="absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-[#0f172a]/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)] pointer-events-none"
                   >
-                    <template v-if="course.thumbnail && !thumbErrors[course.id]">
-                      <div
-                        v-if="!thumbLoaded[course.id]"
-                        :class="['absolute inset-0 bg-gradient-to-br overflow-hidden', getCourseCardTheme(course.id).gradient]"
-                      >
-                        <div class="shimmer-sweep absolute inset-0 pointer-events-none"></div>
-                      </div>
-                      <img
-                        :src="course.thumbnail"
-                        :alt="localizedCourseTitle(course)"
-                        loading="lazy"
-                        @load="thumbLoaded[course.id] = true"
-                        @error="thumbErrors[course.id] = true"
-                        :class="['w-full h-full object-cover transition-opacity duration-300', thumbLoaded[course.id] ? 'opacity-100' : 'opacity-0']"
-                      />
-                    </template>
-                    <div
-                      v-else
-                      :class="[
-                        'relative w-full h-full bg-gradient-to-br flex items-center justify-center text-white overflow-hidden',
-                        getCourseCardTheme(course.id).gradient
-                      ]"
+                    <span :class="['w-1.5 h-1.5 rounded-full', statusBadge(course)!.dot]" aria-hidden="true"></span>
+                    {{ statusBadge(course)!.label }}
+                  </span>
+                </div>
+
+                <!-- Text -->
+                <div class="flex-1 min-w-0 flex flex-col py-0.5">
+                  <p v-if="localizedCourseCategory(course)" class="text-[12px] font-semibold text-[#6a3df0] dark:text-[#b9a5ff] truncate">
+                    {{ localizedCourseCategory(course) }}
+                  </p>
+                  <h3 class="mt-1 text-[15px] sm:text-base leading-snug font-semibold text-slate-900 dark:text-white line-clamp-2">
+                    <Link
+                      :href="course.overviewHref"
+                      prefetch
+                      cache-for="30s"
+                      class="nav-motion transition-colors duration-150 group-hover:text-[#6a3df0] dark:group-hover:text-[#b9a5ff] focus:outline-none after:absolute after:inset-0 after:z-[1] after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-[#6a3df0]"
                     >
-                      <div class="shimmer-sweep-soft absolute inset-0 pointer-events-none"></div>
-                      <svg class="w-8 h-8 relative z-10 -mt-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                      {{ localizedCourseTitle(course) }}
+                    </Link>
+                  </h3>
+                  <p v-if="localizedCourseDescription(course)" class="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-2">
+                    {{ localizedCourseDescription(course) }}
+                  </p>
+
+                  <ul class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <li v-if="localizedInstructorName(course.instructor)" class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                      <img
+                        v-if="course.instructor.avatar && !avatarErrors[course.id]"
+                        :src="course.instructor.avatar"
+                        :alt="localizedInstructorName(course.instructor)"
+                        @error="avatarErrors[course.id] = true"
+                        class="w-5 h-5 rounded-full object-cover ring-1 ring-slate-200 dark:ring-[#3b4a66] shrink-0"
+                      />
+                      <span v-else class="w-5 h-5 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 text-[9px] font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                        {{ getInitials(localizedInstructorName(course.instructor)) }}
+                      </span>
+                      {{ localizedInstructorName(course.instructor) }}
+                    </li>
+                    <li v-if="course.level" class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-4M12 20v-9M18 20V5" /></svg>
+                      {{ localizedLevelLabel(course.level) }}
+                    </li>
+                    <li class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
+                      {{ formatLessonsCount(course.lessonsCount) }}
+                    </li>
+                    <li v-if="course.duration" class="inline-flex items-center gap-1.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                      {{ localizedDuration(course.duration) }}
+                    </li>
+                    <li v-if="course.reviewsCount >= 3 && course.rating !== null" class="inline-flex items-center gap-1">
+                      <svg class="w-3.5 h-3.5 text-amber-400 fill-current" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                       </svg>
-                      <svg class="absolute inset-x-0 bottom-0 w-full h-6 text-white pointer-events-none" viewBox="0 0 100 25" preserveAspectRatio="none" aria-hidden="true">
-                        <path :d="getCourseCardTheme(course.id).wavePath" fill="currentColor" opacity="0.22"/>
-                        <path :d="getCourseCardTheme(course.id).waveLine" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="0.9"/>
-                      </svg>
+                      <span class="font-semibold text-slate-900 dark:text-white">{{ course.rating.toFixed(1) }}</span>
+                      <span class="text-slate-400">({{ course.reviewsCount }})</span>
+                    </li>
+                  </ul>
+
+                  <div v-if="showsProgress(course)" class="mt-3 flex items-center gap-3 max-w-sm">
+                    <div
+                      class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#263449] overflow-hidden"
+                      role="progressbar"
+                      :aria-valuenow="courseProgress(course).pct"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-label="progressLabel(course)"
+                    >
+                      <div
+                        :class="['h-full rounded-full', course.cardState === 'completed' ? 'bg-emerald-500' : 'bg-[#6a3df0] dark:bg-[#8b6cf6]']"
+                        :style="{ width: courseProgress(course).pct + '%' }"
+                      ></div>
                     </div>
-                  </Link>
-
-                  <div class="min-w-0 space-y-1.5 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span
-                        v-if="localizedCourseCategory(course)"
-                        class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300"
-                      >
-                        {{ localizedCourseCategory(course) }}
-                      </span>
-                      <span
-                        v-if="course.cardState === 'coming_soon'"
-                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-900 dark:text-amber-100 dark:border-amber-700"
-                      >
-                        {{ t('browse_badge_coming_soon') }}
-                      </span>
-                      <span
-                        v-else-if="course.cardState === 'completed'"
-                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white"
-                      >
-                        {{ t('browse_badge_completed') }}
-                      </span>
-                      <span
-                        v-else-if="course.cardState === 'enrolled'"
-                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-600 text-white"
-                      >
-                        {{ currentLang === 'km' ? 'បានចុះឈ្មោះរួច' : 'Enrolled' }}
-                      </span>
-                    </div>
-
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white line-clamp-2">
-                      <Link
-                        :href="course.overviewHref"
-                        class="hover:text-purple-600 dark:hover:text-purple-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 rounded"
-                      >
-                        {{ localizedCourseTitle(course) }}
-                      </Link>
-                    </h3>
-
-                    <p v-if="localizedCourseDescription(course)" class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
-                      {{ localizedCourseDescription(course) }}
-                    </p>
-
-                    <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      <span v-if="localizedInstructorName(course.instructor)" class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
-                        <img
-                          v-if="course.instructor.avatar && !avatarErrors[course.id]"
-                          :src="course.instructor.avatar"
-                          :alt="localizedInstructorName(course.instructor)"
-                          @error="avatarErrors[course.id] = true"
-                          class="w-5 h-5 rounded-full object-cover border border-purple-200 dark:border-purple-700/50 shrink-0"
-                        />
-                        <span
-                          v-else
-                          class="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-200 text-[9px] font-bold flex items-center justify-center shrink-0"
-                          aria-hidden="true"
-                        >
-                          {{ getInitials(localizedInstructorName(course.instructor)) }}
-                        </span>
-                        <span>{{ localizedInstructorName(course.instructor) }}</span>
-                      </span>
-                      <template v-if="course.level">
-                        <span aria-hidden="true">·</span>
-                        <span>{{ localizedLevelLabel(course.level) }}</span>
-                      </template>
-                      <span aria-hidden="true">·</span>
-                      <span>{{ formatLessonsCount(course.lessonsCount) }}</span>
-                      <template v-if="course.duration">
-                        <span aria-hidden="true">·</span>
-                        <span>{{ localizedDuration(course.duration) }}</span>
-                      </template>
-                      <template v-if="course.reviewsCount >= 3 && course.rating !== null">
-                        <span aria-hidden="true">·</span>
-                        <span class="text-amber-500 font-semibold">★ {{ course.rating.toFixed(1) }} ({{ course.reviewsCount }})</span>
-                      </template>
-                      <template v-else>
-                        <span aria-hidden="true">·</span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300">
-                          {{ t('browse_badge_new') }}
-                        </span>
-                      </template>
-                    </div>
+                    <span class="text-[12px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ courseProgress(course).pct }}%</span>
                   </div>
                 </div>
 
-                <!-- Right Action Group -->
-                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-[#2b3a55]">
-                  <span
-                    :class="course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-purple-600 dark:text-purple-400'"
-                    class="text-sm font-black tabular-nums whitespace-nowrap shrink-0"
-                  >
-                    {{ course.isFree ? t('browse_price_free') : course.priceDisplay }}
-                  </span>
-
-                  <button
-                    @click="toggleWishlist(course)"
-                    type="button"
-                    :disabled="wishlistPending[course.id]"
-                    :aria-pressed="course.isWishlisted ? 'true' : 'false'"
-                    :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                    class="w-9 h-9 rounded-full bg-slate-50 dark:bg-[#263449] hover:bg-slate-100 dark:hover:bg-[#323538] border border-slate-200 dark:border-[#3b4a66] flex items-center justify-center shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                  >
-                    <svg
-                      class="w-4 h-4"
-                      :class="course.isWishlisted ? 'text-rose-500 fill-rose-500' : 'text-slate-500 dark:text-slate-300'"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
+                <!-- Price, heart, action -->
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 sm:w-44 shrink-0 pt-3 sm:pt-0.5 border-t sm:border-t-0 border-slate-100 dark:border-[#2b3a55]">
+                  <div class="flex items-center gap-2">
+                    <span
+                      :class="[course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white', 'text-[14px] font-semibold tabular-nums whitespace-nowrap']"
                     >
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
-                  </button>
-
-                  <div class="flex items-center gap-2 shrink-0">
-                    <Link
-                      :href="course.overviewHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:details`"
-                      class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] hover:bg-slate-200 dark:hover:bg-[#323538] active:scale-[0.98] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:details`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ t('browse_cta_view_details') }}</span>
-                    </Link>
-
+                      {{ course.isFree ? t('browse_price_free') : course.priceDisplay }}
+                    </span>
                     <button
-                      v-if="course.cardState === 'coming_soon'"
+                      @click.stop="toggleWishlist(course)"
                       type="button"
-                      disabled
-                      class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 text-xs font-bold cursor-not-allowed whitespace-nowrap shrink-0"
+                      :disabled="wishlistPending[course.id]"
+                      :aria-pressed="course.isWishlisted ? 'true' : 'false'"
+                      :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
+                      :title="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
+                      class="nav-motion relative z-[2] w-8 h-8 rounded-full border border-slate-200 dark:border-[#3b4a66] hover:bg-slate-50 dark:hover:bg-[#263449] flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
                     >
-                      {{ t('browse_cta_coming_soon') }}
-                    </button>
-
-                    <Link
-                      v-else-if="course.cardState === 'completed'"
-                      :href="course.overviewHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:review`"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:review`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      <svg
+                        :class="['w-4 h-4', course.isWishlisted ? 'text-rose-500 fill-rose-500' : 'text-slate-500 dark:text-slate-300']"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                      >
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                       </svg>
-                      <span>{{ t('browse_cta_review') }}</span>
-                    </Link>
-
-                    <Link
-                      v-else-if="course.cardState === 'enrolled'"
-                      :href="course.continueHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:continue`"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:continue`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ (course.lessonsDoneCount || 0) > 0 ? t('browse_cta_continue') : (currentLang === 'km' ? 'ចូលរៀន' : 'Start Learning') }}</span>
-                    </Link>
-
-                    <Link
-                      v-else-if="course.cardState === 'pending_payment'"
-                      :href="course.checkoutHref"
-                      prefetch
-                      cache-for="30s"
-                      @click="navigatingKey = `${course.id}:checkout`"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 active:scale-[0.98] text-white text-xs font-bold transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                    >
-                      <svg v-if="navigatingKey === `${course.id}:checkout`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ t('browse_cta_complete_payment') }}</span>
-                    </Link>
-
-                    <button
-                      v-else
-                      @click="handleEnroll(course)"
-                      type="button"
-                      :disabled="enrollingCourseId === course.id"
-                      class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-                    >
-                      <svg v-if="enrollingCourseId === course.id" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{{ enrollingCourseId === course.id ? t('browse_cta_enrolling') : t('browse_cta_enroll') }}</span>
                     </button>
                   </div>
+
+                  <Link
+                    v-if="cardCta(course).href"
+                    :href="cardCta(course).href!"
+                    prefetch
+                    cache-for="30s"
+                    @click="navigatingKey = `${course.id}:${cardCta(course).key}`"
+                    :class="[ctaBase, ctaTone[cardCta(course).tone], 'relative z-[2] sm:w-full']"
+                  >
+                    <svg v-if="navigatingKey === `${course.id}:${cardCta(course).key}`" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
+                    <span>{{ cardCta(course).label }}</span>
+                  </Link>
+                  <button
+                    v-else
+                    type="button"
+                    :disabled="cardCta(course).tone === 'disabled' || enrollingCourseId === course.id"
+                    @click="handleEnroll(course)"
+                    :class="[ctaBase, ctaTone[cardCta(course).tone], 'relative z-[2] sm:w-full']"
+                  >
+                    <svg v-if="enrollingCourseId === course.id" class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                    </svg>
+                    <span>{{ cardCta(course).label }}</span>
+                  </button>
                 </div>
               </article>
             </div>
 
-            <!-- REAL PAGINATOR -->
+            <!-- PAGINATION -->
             <nav
               v-if="courses.last_page > 1"
               aria-label="Pagination"
-              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-[#2b3a55] text-xs text-slate-600 dark:text-slate-400 tabular-nums"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 border-t border-slate-200/80 dark:border-[#2b3a55] text-[13px] text-slate-500 dark:text-slate-400 tabular-nums"
             >
-              <div>
+              <p>
                 {{ t('browse_showing') }}
-                <span class="font-bold text-slate-900 dark:text-white">{{ courses.from }}</span>
-                {{ t('browse_to') }}
-                <span class="font-bold text-slate-900 dark:text-white">{{ courses.to }}</span>
+                <span class="font-semibold text-slate-900 dark:text-white">{{ courses.from }}–{{ courses.to }}</span>
                 {{ t('browse_of') }}
-                <span class="font-bold text-slate-900 dark:text-white">{{ courses.total }}</span>
+                <span class="font-semibold text-slate-900 dark:text-white">{{ courses.total }}</span>
                 {{ t('browse_courses_unit') }}
-              </div>
+              </p>
 
               <div class="flex flex-wrap items-center gap-1.5">
                 <template v-for="(link, idx) in courses.links" :key="'pg-' + idx">
@@ -1644,17 +1375,15 @@ onUnmounted(() => {
                     :aria-current="link.active ? 'page' : undefined"
                     :aria-label="link.label.includes('Previous') ? t('browse_pagination_prev') : (link.label.includes('Next') ? t('browse_pagination_next') : link.label)"
                     :class="[
-                      link.active
-                        ? 'bg-purple-600 text-white font-bold border-transparent shadow-xs'
-                        : 'bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-300 border-[#dfe3e7] dark:border-[#2b3a55]',
-                      'min-w-[36px] min-h-[36px] px-3 py-1.5 rounded-xl border text-xs transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500'
+                      link.active ? chipActive : chipIdle,
+                      'nav-motion min-w-9 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                     ]"
                   >
                     {{ formatPaginationLabel(link.label) }}
                   </button>
                   <span
                     v-else
-                    class="min-w-[36px] min-h-[36px] px-2.5 py-1.5 inline-flex items-center justify-center rounded-xl bg-slate-50 dark:bg-[#1e293b]/60 border border-slate-200/70 dark:border-[#2b3a55] text-slate-400 cursor-not-allowed"
+                    class="min-w-9 h-9 px-3 inline-flex items-center justify-center rounded-lg border border-slate-200/70 dark:border-[#2b3a55] text-slate-300 dark:text-slate-600 cursor-not-allowed"
                   >
                     {{ formatPaginationLabel(link.label) }}
                   </span>
@@ -1663,47 +1392,35 @@ onUnmounted(() => {
             </nav>
           </template>
 
-          <!-- EMPTY STATE: NO MATCHING RESULTS -->
+          <!-- EMPTY: NO RESULTS FOR THESE FILTERS -->
           <div
             v-else-if="totalPublished > 0"
-            class="bg-white dark:bg-[#1e293b] border border-dashed border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] p-12 text-center space-y-4"
+            class="rounded-2xl border border-dashed border-slate-300/80 dark:border-[#3b4a66] bg-white/60 dark:bg-[#1e293b]/60 px-6 py-14 text-center"
           >
-            <div class="w-14 h-14 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300 flex items-center justify-center mx-auto">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </div>
-            <div class="space-y-1">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ t('browse_empty_filtered_title') }}</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                {{ t('browse_empty_filtered_desc') }}
-              </p>
-            </div>
-            <button
-              @click="clearAllFilters"
-              type="button"
-              class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
+            <h3 class="mt-4 text-[15px] font-semibold text-slate-900 dark:text-white">{{ t('browse_empty_filtered_title') }}</h3>
+            <p class="mt-1 text-[13px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+              {{ t('browse_empty_filtered_desc') }}
+            </p>
+            <button @click="clearAllFilters" type="button" :class="[ctaBase, ctaTone.secondary, 'mt-5']">
               {{ t('browse_clear_filters_btn') }}
             </button>
           </div>
 
-          <!-- EMPTY STATE: ZERO PUBLISHED COURSES IN SYSTEM -->
+          <!-- EMPTY: NO PUBLISHED COURSES AT ALL -->
           <div
             v-else
-            class="bg-white dark:bg-[#1e293b] border border-dashed border-[#dfe3e7] dark:border-[#2b3a55] rounded-[20px] p-12 text-center space-y-4"
+            class="rounded-2xl border border-dashed border-slate-300/80 dark:border-[#3b4a66] bg-white/60 dark:bg-[#1e293b]/60 px-6 py-14 text-center"
           >
-            <div class="w-14 h-14 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-              </svg>
+            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
             </div>
-            <div class="space-y-1">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ t('browse_empty_catalog_title') }}</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                {{ t('browse_empty_catalog_desc') }}
-              </p>
-            </div>
+            <h3 class="mt-4 text-[15px] font-semibold text-slate-900 dark:text-white">{{ t('browse_empty_catalog_title') }}</h3>
+            <p class="mt-1 text-[13px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+              {{ t('browse_empty_catalog_desc') }}
+            </p>
           </div>
         </main>
       </div>
@@ -1720,141 +1437,85 @@ onUnmounted(() => {
     >
       <div
         ref="filterDrawerSheetRef"
-        class="w-[min(22rem,85vw)] h-[100svh] bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-r border-[#dfe3e7] dark:border-[#2b3a55] shadow-2xl flex flex-col justify-between overflow-y-auto"
+        class="w-[min(22rem,85vw)] h-[100svh] bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-r border-slate-200 dark:border-[#2b3a55] shadow-2xl flex flex-col overflow-y-auto"
       >
-        <div class="p-5 space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2b3a55] pb-3">
-            <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-              {{ t('browse_filter_courses') }}
-            </h2>
-            <button
-              @click="closeFilterDrawer"
-              type="button"
-              autofocus
-              :aria-label="t('browse_close_filters')"
-              class="min-w-[36px] min-h-[36px] rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-            >
-              ✕
-            </button>
-          </div>
-
-          <!-- Categories -->
-          <fieldset class="space-y-2.5">
-            <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {{ t('browse_categories') }}
-            </legend>
-            <div class="space-y-2 pt-1">
-              <label
-                v-for="cat in categoriesList"
-                :key="'mob-cat-' + cat.id"
-                class="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 py-1 cursor-pointer"
-              >
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    :value="cat.id"
-                    v-model="selectedCategories"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500"
-                  />
-                  <span>{{ localizedCategoryName(cat) }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ cat.count }}</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <!-- Level -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
-            <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {{ t('browse_level') }}
-            </legend>
-            <div class="space-y-2 pt-1">
-              <label
-                v-for="lvl in levelsList"
-                :key="'mob-lvl-' + lvl.key"
-                class="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 py-1 cursor-pointer"
-              >
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    :value="lvl.key"
-                    v-model="selectedLevels"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500"
-                  />
-                  <span>{{ localizedLevelLabel(lvl.key) }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ lvl.count }}</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <!-- Price -->
-          <fieldset class="space-y-2.5 border-t border-slate-100 dark:border-[#2b3a55] pt-4">
-            <legend class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {{ t('browse_price') }}
-            </legend>
-            <div class="space-y-2 pt-1 text-xs text-slate-700 dark:text-slate-300">
-              <label class="flex items-center justify-between py-1 cursor-pointer">
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="mobile_price_filter"
-                    value="all"
-                    v-model="selectedPrice"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500"
-                  />
-                  <span>{{ t('browse_price_all') }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ priceCounts.all }}</span>
-              </label>
-              <label class="flex items-center justify-between py-1 cursor-pointer">
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="mobile_price_filter"
-                    value="free"
-                    v-model="selectedPrice"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500"
-                  />
-                  <span>{{ t('browse_price_free') }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ priceCounts.free }}</span>
-              </label>
-              <label class="flex items-center justify-between py-1 cursor-pointer">
-                <span class="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="mobile_price_filter"
-                    value="paid"
-                    v-model="selectedPrice"
-                    @change="onSidebarFilterChange"
-                    class="w-4 h-4 text-purple-600 focus-visible:ring-2 focus-visible:ring-purple-500"
-                  />
-                  <span>{{ t('browse_price_paid') }}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ priceCounts.paid }}</span>
-              </label>
-            </div>
-          </fieldset>
-        </div>
-
-        <div class="p-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center gap-2.5 bg-white dark:bg-[#1e293b] sticky bottom-0">
-          <button
-            @click="clearAllFilters"
-            type="button"
-            class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-[#263449] text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
-          >
-            {{ t('browse_clear_all') }}
-          </button>
+        <div class="flex items-center justify-between gap-2 h-14 px-5 border-b border-slate-100 dark:border-[#2b3a55] shrink-0">
+          <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
+            {{ t('browse_filter_courses') }}
+          </h2>
           <button
             @click="closeFilterDrawer"
             type="button"
-            class="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            autofocus
+            :aria-label="t('browse_close_filters')"
+            class="w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#263449] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
           >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="flex-1 px-3 py-2 divide-y divide-slate-100 dark:divide-[#2b3a55]">
+          <!-- Categories -->
+          <div class="py-3">
+            <fieldset>
+              <legend :class="filterLegend">{{ t('browse_categories') }}</legend>
+              <label
+                v-for="cat in categoriesList"
+                :key="'mob-cat-' + cat.id"
+                :class="[filterRow, 'h-10', cat.count === 0 && !selectedCategories.includes(cat.id) ? 'opacity-50' : '']"
+              >
+                <input type="checkbox" :value="cat.id" v-model="selectedCategories" @change="onSidebarFilterChange" :class="filterInput" />
+                <span class="truncate">{{ localizedCategoryName(cat) }}</span>
+                <span :class="filterCount">{{ cat.count }}</span>
+              </label>
+            </fieldset>
+          </div>
+
+          <!-- Level -->
+          <div class="py-3">
+            <fieldset>
+              <legend :class="filterLegend">{{ t('browse_level') }}</legend>
+              <label
+                v-for="lvl in levelsList"
+                :key="'mob-lvl-' + lvl.key"
+                :class="[filterRow, 'h-10', lvl.count === 0 && !selectedLevels.includes(lvl.key) ? 'opacity-50' : '']"
+              >
+                <input type="checkbox" :value="lvl.key" v-model="selectedLevels" @change="onSidebarFilterChange" :class="filterInput" />
+                <span>{{ localizedLevelLabel(lvl.key) }}</span>
+                <span :class="filterCount">{{ lvl.count }}</span>
+              </label>
+            </fieldset>
+          </div>
+
+          <!-- Price -->
+          <div class="py-3">
+            <fieldset>
+              <legend :class="filterLegend">{{ t('browse_price') }}</legend>
+              <label :class="[filterRow, 'h-10']">
+                <input type="radio" name="mobile_price_filter" value="all" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
+                <span>{{ t('browse_price_all') }}</span>
+                <span :class="filterCount">{{ priceCounts.all }}</span>
+              </label>
+              <label :class="[filterRow, 'h-10', priceCounts.free === 0 && selectedPrice !== 'free' ? 'opacity-50' : '']">
+                <input type="radio" name="mobile_price_filter" value="free" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
+                <span>{{ t('browse_price_free') }}</span>
+                <span :class="filterCount">{{ priceCounts.free }}</span>
+              </label>
+              <label :class="[filterRow, 'h-10', priceCounts.paid === 0 && selectedPrice !== 'paid' ? 'opacity-50' : '']">
+                <input type="radio" name="mobile_price_filter" value="paid" v-model="selectedPrice" @change="onSidebarFilterChange" :class="filterInput" />
+                <span>{{ t('browse_price_paid') }}</span>
+                <span :class="filterCount">{{ priceCounts.paid }}</span>
+              </label>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center gap-2.5 bg-white dark:bg-[#1e293b] sticky bottom-0">
+          <button @click="clearAllFilters" type="button" :class="[ctaBase, ctaTone.secondary, 'flex-1']">
+            {{ t('browse_clear_all') }}
+          </button>
+          <button @click="closeFilterDrawer" type="button" :class="[ctaBase, ctaTone.primary, 'flex-1']">
             {{ t('browse_apply_filters') }}
           </button>
         </div>
@@ -1878,17 +1539,17 @@ onUnmounted(() => {
 
 .browse-drawer::backdrop {
   background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(2px);
 }
 
+/* Cards rise in gently once, in order. With reduced motion they only fade. */
 .browse-card-enter {
-  animation: browseCardEnter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: browseCardEnter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes browseCardEnter {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -1896,32 +1557,15 @@ onUnmounted(() => {
   }
 }
 
-.shimmer-sweep {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.45) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  animation: shimmerSweep 1.6s infinite;
+@media (prefers-reduced-motion: reduce) {
+  .browse-card-enter {
+    animation-name: browseCardFade;
+    animation-duration: 240ms;
+  }
 }
 
-.shimmer-sweep-soft {
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0) 20%,
-    rgba(255, 255, 255, 0.16) 50%,
-    rgba(255, 255, 255, 0) 80%
-  );
-  animation: shimmerSweep 2.6s ease-in-out infinite;
-}
-
-@keyframes shimmerSweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
+@keyframes browseCardFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 </style>
