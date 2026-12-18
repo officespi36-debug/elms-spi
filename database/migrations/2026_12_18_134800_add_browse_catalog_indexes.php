@@ -69,6 +69,56 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Indexes are performance-only and intentionally remain on deployed databases.
+        if (Schema::hasTable('courses')) {
+            Schema::table('courses', function (Blueprint $table) {
+                foreach ([
+                    'courses_status_browse_idx',
+                    'courses_browse_major_idx',
+                    'courses_browse_level_idx',
+                    'courses_browse_price_idx',
+                    'courses_browse_newest_idx',
+                ] as $index) {
+                    if (Schema::hasIndex('courses', $index)) {
+                        $table->dropIndex($index);
+                    }
+                }
+            });
+        }
+
+        if (Schema::hasTable('lessons')) {
+            Schema::table('lessons', function (Blueprint $table) {
+                foreach (['lessons_course_duration_idx', 'lessons_module_course_idx'] as $index) {
+                    if (Schema::hasIndex('lessons', $index)) {
+                        $table->dropIndex($index);
+                    }
+                }
+            });
+        }
+
+        if (Schema::hasTable('modules')) {
+            Schema::table('modules', function (Blueprint $table) {
+                if (Schema::hasIndex('modules', 'modules_course_order_idx')) {
+                    $table->dropIndex('modules_course_order_idx');
+                }
+            });
+        }
+
+        if (Schema::hasTable('enrollments')) {
+            Schema::table('enrollments', function (Blueprint $table) {
+                foreach (['enrollments_course_status_idx', 'enrollments_student_course_idx'] as $index) {
+                    if (Schema::hasIndex('enrollments', $index)) {
+                        $table->dropIndex($index);
+                    }
+                }
+            });
+        }
+
+        if (Schema::hasTable('lesson_progress')) {
+            Schema::table('lesson_progress', function (Blueprint $table) {
+                if (Schema::hasIndex('lesson_progress', 'lesson_progress_user_lesson_idx')) {
+                    $table->dropIndex('lesson_progress_user_lesson_idx');
+                }
+            });
+        }
     }
 };
