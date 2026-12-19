@@ -820,13 +820,6 @@ const eventMeta = (item: any) => {
 const aiRecommendationsList = computed(() => {
   return props.aiRecommendations || []
 })
-
-// Three real next actions for the dashboard plan: continue an enrolled course,
-// follow the first available AI recommendation, and open the nearest teacher task.
-const firstPlanRecommendation = computed(() => aiRecommendationsList.value[0] || null)
-const nextPlanExercise = computed(() =>
-  upcomingEvents.value.find((event) => event.type === 'assignment' || event.type === 'quiz') || null
-)
 type KpiCardData = {
   key: DashIconName
   label: string
@@ -945,108 +938,6 @@ const quickActionsList = computed(() => {
           </button>
         </template>
       </WelcomeBanner>
-
-      <!-- A visible learning plan connects the student's next lesson, AI guidance, and teacher work. -->
-      <section
-        aria-labelledby="dashboard-learning-plan-title"
-        class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border-white/[0.08] dark:bg-[#1e293b] dark:shadow-none sm:p-5"
-      >
-        <div class="flex items-start gap-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-[#7045F5] dark:bg-violet-500/10 dark:text-violet-300">
-            <Target class="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div class="min-w-0">
-            <h2 id="dashboard-learning-plan-title" class="text-base font-bold text-slate-900 dark:text-white sm:text-lg">
-              {{ currentLang === 'km' ? 'ផែនការរៀនបន្ទាប់' : 'Your next learning plan' }}
-            </h2>
-            <p class="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              {{ currentLang === 'km'
-                ? 'បន្តមេរៀន ទទួលការណែនាំពី AI ហើយធ្វើលំហាត់ដែលគ្រូបានដាក់។'
-                : 'Continue a lesson, follow AI guidance, and complete your teacher-assigned work.' }}
-            </p>
-          </div>
-        </div>
-
-        <ol class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <li class="flex min-w-0 flex-col rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.035]">
-            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#7045F5]/10 text-[#7045F5] dark:text-violet-300">1</span>
-              {{ currentLang === 'km' ? 'បន្តការរៀន' : 'Continue learning' }}
-            </div>
-            <p class="mt-3 line-clamp-2 text-sm font-semibold text-slate-900 dark:text-white">
-              {{ continueCourseData
-                ? (currentLang === 'km' ? (continueCourseData.title_kh || continueCourseData.title) : continueCourseData.title)
-                : (currentLang === 'km' ? 'ជ្រើសរើសវគ្គសិក្សា' : 'Choose a course to start') }}
-            </p>
-            <p class="mt-1 min-h-10 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              {{ continueCourseData
-                ? `${currentLang === 'km' ? 'មេរៀនបន្ទាប់៖ ' : 'Next lesson: '}${currentLang === 'km' ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson}`
-                : (currentLang === 'km' ? 'ស្វែងរកវគ្គដែលត្រូវនឹងជំនាញរបស់អ្នក។' : 'Browse courses in your study area.') }}
-            </p>
-            <Link
-              :href="continueCourseData?.href || '/student/browse'"
-              class="mt-3 inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg px-2 text-xs font-semibold text-[#7045F5] transition-colors hover:bg-[#7045F5]/[0.08] focus-visible:outline-2 focus-visible:outline-[#7045F5] dark:text-violet-300"
-            >
-              {{ continueCourseData
-                ? (continueCourseData.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យវគ្គ' : 'Review course') : (currentLang === 'km' ? 'រៀនបន្ត' : 'Continue lesson'))
-                : (currentLang === 'km' ? 'រកវគ្គសិក្សា' : 'Browse courses') }}
-              <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </li>
-
-          <li class="flex min-w-0 flex-col rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.035]">
-            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">2</span>
-              {{ currentLang === 'km' ? 'ការណែនាំពី AI' : 'AI recommendation' }}
-            </div>
-            <p class="mt-3 line-clamp-2 text-sm font-semibold text-slate-900 dark:text-white">
-              {{ firstPlanRecommendation
-                ? (currentLang === 'km' ? (firstPlanRecommendation.title_km || firstPlanRecommendation.title) : firstPlanRecommendation.title)
-                : (currentLang === 'km' ? 'រកមើលជំហានសិក្សាបន្ទាប់' : 'Find your next study step') }}
-            </p>
-            <p class="mt-1 min-h-10 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              {{ firstPlanRecommendation
-                ? (currentLang === 'km' ? (firstPlanRecommendation.desc_km || firstPlanRecommendation.desc) : firstPlanRecommendation.desc)
-                : (currentLang === 'km' ? 'មើលការណែនាំតាមវឌ្ឍនភាព និងចំណុចដែលអ្នកត្រូវពង្រឹង។' : 'Get guidance based on your progress and topics to strengthen.') }}
-            </p>
-            <Link
-              :href="firstPlanRecommendation?.actionHref || '/student/ai-path/recommended'"
-              class="mt-3 inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg px-2 text-xs font-semibold text-[#7045F5] transition-colors hover:bg-[#7045F5]/[0.08] focus-visible:outline-2 focus-visible:outline-[#7045F5] dark:text-violet-300"
-            >
-              {{ firstPlanRecommendation
-                ? (currentLang === 'km' ? (firstPlanRecommendation.actionLabel_km || firstPlanRecommendation.actionLabel) : firstPlanRecommendation.actionLabel)
-                : (currentLang === 'km' ? 'មើលការណែនាំ AI' : 'View AI guidance') }}
-              <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </li>
-
-          <li class="flex min-w-0 flex-col rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.035]">
-            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">3</span>
-              {{ currentLang === 'km' ? 'លំហាត់ពីគ្រូ' : 'Teacher-assigned work' }}
-            </div>
-            <p class="mt-3 line-clamp-2 text-sm font-semibold text-slate-900 dark:text-white">
-              {{ nextPlanExercise
-                ? (currentLang === 'km' ? (nextPlanExercise.title_km || nextPlanExercise.title) : nextPlanExercise.title)
-                : (currentLang === 'km' ? 'ពិនិត្យលំហាត់របស់អ្នក' : 'Check your assigned work') }}
-            </p>
-            <p class="mt-1 min-h-10 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              {{ nextPlanExercise
-                ? `${currentLang === 'km' ? (nextPlanExercise.course_km || nextPlanExercise.course) : nextPlanExercise.course} · ${eventMeta(nextPlanExercise).when}`
-                : (currentLang === 'km' ? 'មើលលំហាត់ និង Quiz ដែលគ្រូបានដាក់។' : 'See assignments and quizzes set by your teachers.') }}
-            </p>
-            <Link
-              :href="nextPlanExercise?.href || '/student/quizzes/assignments'"
-              class="mt-3 inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg px-2 text-xs font-semibold text-[#7045F5] transition-colors hover:bg-[#7045F5]/[0.08] focus-visible:outline-2 focus-visible:outline-[#7045F5] dark:text-violet-300"
-            >
-              {{ nextPlanExercise
-                ? (currentLang === 'km' ? 'បើកលំហាត់' : 'Open exercise')
-                : (currentLang === 'km' ? 'មើលលំហាត់ទាំងអស់' : 'View all assignments') }}
-              <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </li>
-        </ol>
-      </section>
 
       <!-- ROW 1: eight flat-colour KPI cards -->
       <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 xl:gap-4">
