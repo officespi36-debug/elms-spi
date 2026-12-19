@@ -103,22 +103,7 @@ class CourseProgressService
      */
     public function calculate(User $user, Course $course): array
     {
-        $modules = $course->modules ?? collect();
-        $lessons = collect();
-
-        if ($modules->isNotEmpty()) {
-            foreach ($modules->sortBy('order') as $mod) {
-                if ($mod->lessons) {
-                    foreach ($mod->lessons->sortBy('order') as $l) {
-                        $lessons->push($l);
-                    }
-                }
-            }
-        }
-
-        if ($lessons->isEmpty()) {
-            $lessons = ($course->lessons ?? collect())->sortBy('order');
-        }
+        $lessons = $this->lessonsForCourse($course);
 
         $lessonIds = $lessons->pluck('id')->filter()->all();
         $totalLessons = count($lessonIds);
@@ -144,17 +129,7 @@ class CourseProgressService
         foreach ($enrollments as $enr) {
             $c = $enr->course;
             if (!$c) continue;
-
-            if ($c->modules && $c->modules->isNotEmpty()) {
-                foreach ($c->modules as $mod) {
-                    if ($mod->lessons) {
-                        $allLessonIds = $allLessonIds->merge($mod->lessons->pluck('id'));
-                    }
-                }
-            }
-            if ($c->lessons && $c->lessons->isNotEmpty()) {
-                $allLessonIds = $allLessonIds->merge($c->lessons->pluck('id'));
-            }
+            $allLessonIds = $allLessonIds->merge($this->lessonsForCourse($c)->pluck('id'));
         }
 
         $allLessonIds = $allLessonIds->unique()->filter()->values()->all();
@@ -172,25 +147,31 @@ class CourseProgressService
             $c = $enr->course;
             if (!$c) return null;
 
-            $modules = ($c->modules ?? collect())->sortBy('order')->values();
-            $lessons = collect();
-
-            if ($modules->isNotEmpty()) {
-                foreach ($modules as $mod) {
-                    if ($mod->lessons) {
-                        foreach ($mod->lessons->sortBy('order') as $l) {
-                            $lessons->push($l);
-                        }
-                    }
-                }
-            }
-            if ($lessons->isEmpty()) {
-                $lessons = ($c->lessons ?? collect())->sortBy('order')->values();
-            }
+            $lessons = $this->lessonsForCourse($c);
 
             $progressData = $this->buildProgressData($user, $c, $lessons, $progressRecords, $enr);
             return array_merge(['enrollment' => $enr], $progressData);
         })->filter()->values();
+    }
+
+    /**
+     * Combine lessons attached directly to a course with lessons attached through its modules.
+     * Keep module order first, then append standalone course lessons and remove any duplicates.
+     */
+    protected function lessonsForCourse(Course $course): Collection
+    {
+        $lessons = collect();
+
+        foreach (($course->modules ?? collect())->sortBy('order') as $module) {
+            if ($module->lessons) {
+                $lessons = $lessons->concat($module->lessons->sortBy('order'));
+            }
+        }
+
+        return $lessons
+            ->concat(($course->lessons ?? collect())->sortBy('order'))
+            ->unique('id')
+            ->values();
     }
 
     /**

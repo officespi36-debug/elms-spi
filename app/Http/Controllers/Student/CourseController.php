@@ -101,7 +101,7 @@ class CourseController extends Controller
             [$user->id, $user->id, $user->id, $user->id]
         );
         $stateStamp = ($meta->enr_cnt ?? 0) . ':' . ($meta->enr_upd ?? '') . ':' . ($meta->lp_cnt ?? 0) . ':' . ($meta->lp_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v9_" . md5($stateStamp);
+        $cacheKey = "student_enrolled_{$user->id}_v10_" . md5($stateStamp);
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }

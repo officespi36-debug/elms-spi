@@ -202,7 +202,7 @@ class BrowseController extends Controller
         // (the cache refuses objects), keyed by filters + sort + page + catalog version.
         $page = max(1, (int) ($validated['page'] ?? 1));
         $catalogPage = Cache::remember(
-            "browse_page_v1_{$filterHash}_{$sort}_{$page}",
+            "browse_page_v2_{$filterHash}_{$sort}_{$page}",
             60,
             fn () => $this->buildCatalogPage($q, $selectedCategories, $selectedLevels, $price, $sort, $page, $hasReviewsTable, $progressService)
         );
@@ -257,8 +257,6 @@ class BrowseController extends Controller
                 'teacher:id,name,name_kh,email,avatar,role',
                 'major:id,name,name_kh',
             ])
-            ->withCount('lessons')
-            ->withSum('lessons as duration_seconds_sum', 'duration_seconds')
             ->withCount([
                 'enrollments' => fn ($eq) => $eq->whereIn('status', ['active', 'completed']),
             ]);
@@ -273,7 +271,7 @@ class BrowseController extends Controller
         } elseif ($sort === 'title') {
             $query->orderBy('courses.title', 'asc')->orderByDesc('courses.id');
         } elseif ($sort === 'duration') {
-            $query->orderByRaw('COALESCE((SELECT SUM(l.duration_seconds) FROM lessons l LEFT JOIN modules m ON l.module_id = m.id WHERE l.course_id = courses.id OR m.course_id = courses.id), 0) DESC')->orderByDesc('courses.id');
+            $query->orderByRaw('COALESCE((SELECT SUM(l.duration_seconds) FROM lessons l LEFT JOIN modules m ON l.module_id = m.id WHERE l.course_id = courses.id OR (l.course_id IS NULL AND m.course_id = courses.id)), 0) DESC')->orderByDesc('courses.id');
         } else {
             // 'popular'
             $query->orderByDesc('enrollments_count')->orderByDesc('courses.id');
@@ -282,36 +280,36 @@ class BrowseController extends Controller
         $paginator = $query->paginate(self::PER_PAGE, ['*'], 'page', $page);
         $pageCourses = collect($paginator->items());
 
-        // Courses whose lessons hang off modules (lessons.course_id IS NULL): one batch query
-        $moduleLessonStatsByCourse = [];
-        $zeroDirectLessonCourseIds = $pageCourses
-            ->filter(fn (Course $c) => (int) ($c->lessons_count ?? 0) === 0)
-            ->pluck('id')
-            ->all();
+        // Resolve ownership for direct and module-linked lessons in one query.
+        $courseLessonStatsByCourse = [];
+        $pageCourseIds = $pageCourses->pluck('id')->all();
 
-        if (!empty($zeroDirectLessonCourseIds)) {
-            $modRows = DB::table('lessons')
-                ->join('modules', 'lessons.module_id', '=', 'modules.id')
-                ->whereIn('modules.course_id', $zeroDirectLessonCourseIds)
-                ->selectRaw('modules.course_id as cid, COUNT(DISTINCT lessons.id) as l_count, COALESCE(SUM(lessons.duration_seconds), 0) as dur_sum')
-                ->groupBy('modules.course_id')
+        if (!empty($pageCourseIds)) {
+            $lessonRows = DB::table('lessons')
+                ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
+                ->where(function ($ownership) use ($pageCourseIds) {
+                    $ownership->whereIn('lessons.course_id', $pageCourseIds)
+                        ->orWhere(function ($moduleOwnership) use ($pageCourseIds) {
+                            $moduleOwnership->whereNull('lessons.course_id')
+                                ->whereIn('modules.course_id', $pageCourseIds);
+                        });
+                })
+                ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as cid, COUNT(DISTINCT lessons.id) as l_count, COALESCE(SUM(lessons.duration_seconds), 0) as dur_sum')
+                ->groupByRaw('COALESCE(lessons.course_id, modules.course_id)')
                 ->get();
 
-            foreach ($modRows as $mr) {
-                $moduleLessonStatsByCourse[(int) $mr->cid] = [
-                    'count'    => (int) $mr->l_count,
-                    'duration' => (int) $mr->dur_sum,
+            foreach ($lessonRows as $row) {
+                $courseLessonStatsByCourse[(int) $row->cid] = [
+                    'count'    => (int) $row->l_count,
+                    'duration' => (int) $row->dur_sum,
                 ];
             }
         }
 
-        $items = $pageCourses->map(function (Course $c) use ($moduleLessonStatsByCourse, $progressService, $hasReviewsTable) {
-            $lessonsCount = (int) ($c->lessons_count ?? 0);
-            $durationSeconds = (int) ($c->duration_seconds_sum ?? 0);
-            if ($lessonsCount === 0 && isset($moduleLessonStatsByCourse[$c->id])) {
-                $lessonsCount = $moduleLessonStatsByCourse[$c->id]['count'];
-                $durationSeconds = $moduleLessonStatsByCourse[$c->id]['duration'];
-            }
+        $items = $pageCourses->map(function (Course $c) use ($courseLessonStatsByCourse, $progressService, $hasReviewsTable) {
+            $lessonStats = $courseLessonStatsByCourse[$c->id] ?? ['count' => 0, 'duration' => 0];
+            $lessonsCount = $lessonStats['count'];
+            $durationSeconds = $lessonStats['duration'];
 
             $reviewsCount = $hasReviewsTable ? (int) ($c->reviews_count ?? 0) : 0;
             $avgRating = ($hasReviewsTable && $reviewsCount >= 3 && $c->reviews_avg_rating !== null)
