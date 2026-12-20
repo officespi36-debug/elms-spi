@@ -29,7 +29,7 @@ class SyncController extends Controller
         $existing->percent = max($existing->percent ?? 0, $data['percent']);
         $existing->seconds_watched = max($existing->seconds_watched ?? 0, $data['seconds']);
         $existing->client_updated_at = Carbon::createFromTimestampMs($data['client_at']);
-        if ($existing->percent >= 90 && !$existing->completed_at) {
+        if ($existing->percent >= 100 && !$existing->completed_at) {
             $existing->completed_at = now();
         }
         $existing->save();

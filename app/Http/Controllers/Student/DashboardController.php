@@ -39,7 +39,7 @@ class DashboardController extends Controller
 {
     /** A stored dashboard payload younger than this is shown without rebuilding it. */
     private const DASHBOARD_FRESH_SECONDS = 300;
-    private const DASHBOARD_CACHE_VERSION = 'v13';
+    private const DASHBOARD_CACHE_VERSION = 'v14';
 
     /** How long a stored payload is kept to be shown (and refreshed) on the next visit. */
     private const DASHBOARD_KEEP_SECONDS = 86400;

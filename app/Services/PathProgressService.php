@@ -440,7 +440,7 @@ class PathProgressService
                     $rawDoneCount = 0;
                     foreach ($orderedLessons as $l) {
                         $lp = $progressByLesson->get($l->id);
-                        if ($lp && (!empty($lp->completed_at) || (int) $lp->percent >= 90)) {
+                        if ($lp && (!empty($lp->completed_at) || (int) $lp->percent >= 100)) {
                             $rawDoneCount++;
                         }
                     }

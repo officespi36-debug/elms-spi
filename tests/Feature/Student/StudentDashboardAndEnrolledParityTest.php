@@ -47,6 +47,26 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
         $this->assertSame(50, $resTwo['percent']);
     }
 
+    public function test_watching_90_percent_does_not_mark_lesson_completed(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $course = Course::create(['title' => 'Threshold Course', 'teacher_id' => $teacher->id, 'status' => 'published']);
+        $lesson = Lesson::create(['course_id' => $course->id, 'title' => 'Watched Lesson', 'order' => 1, 'duration_seconds' => 600]);
+
+        LessonProgress::create([
+            'user_id' => $student->id,
+            'lesson_id' => $lesson->id,
+            'percent' => 90,
+            'seconds_watched' => 540,
+        ]);
+
+        $progress = app(CourseProgressService::class)->calculate($student, $course);
+        $this->assertSame('in_progress', $progress['state']);
+        $this->assertSame(90, $progress['percent']);
+        $this->assertSame(0, $progress['lessons_done']);
+    }
+
     public function test_study_daily_clamp_and_analytics_parity(): void
     {
         $studentA = User::factory()->create(['role' => 'student']);

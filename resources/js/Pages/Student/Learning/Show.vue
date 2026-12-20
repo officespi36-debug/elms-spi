@@ -118,7 +118,7 @@ const localProgress = ref<Record<string | number, any>>({ ...props.progress })
 
 const isLessonCompleted = (lessonId: number | string) => {
   const p = localProgress.value[lessonId]
-  return p && (p.percent >= 90 || p.completed_at)
+  return p && (p.percent >= 100 || p.completed_at)
 }
 
 // Check if a lesson is locked in sequential mode
@@ -215,8 +215,8 @@ const onTimeUpdate = () => {
 
   const currentPercent = Math.round((currentTime.value / duration.value) * 100)
 
-  // Auto complete if >= 90% watched
-  if (currentPercent >= 90 && !isLessonCompleted(activeLesson.value.id)) {
+  // 100% watched is ready for explicit completion; never auto-complete merely by opening.
+  if (currentPercent >= 100 && !isLessonCompleted(activeLesson.value.id)) {
     updateProgressToServer(100, Math.round(currentTime.value), true)
   }
 }

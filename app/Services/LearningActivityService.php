@@ -218,7 +218,7 @@ class LearningActivityService
             // Use ONLY actual recorded seconds_watched (never fabricate from duration_seconds)
             $sec = max(0, (int) ($lp->seconds_watched ?? 0));
             $percent = (int) ($lp->percent ?? 0);
-            $isCompleted = !empty($lp->completed_at) || $percent >= 90;
+            $isCompleted = !empty($lp->completed_at) || $percent >= 100;
             if ($isCompleted) {
                 $totalCompletedLessonsAllTime++;
             }
@@ -768,8 +768,8 @@ class LearningActivityService
             foreach ($cLps as $lp) {
                 $lpSec = max(0, (int) ($lp->seconds_watched ?? 0));
                 $lpPct = (int) ($lp->percent ?? 0);
-                // Reuse official lesson completion rule: completed_at set OR >= 90%
-                $lpDone = !empty($lp->completed_at) || $lpPct >= 90;
+                // Completion requires an explicit completion or 100% watched.
+                $lpDone = !empty($lp->completed_at) || $lpPct >= 100;
 
                 if ($lpDone && ($totalLessonsCount === 0 || $courseLessonIds->contains($lp->lesson_id))) {
                     $completedLessonsCount++;

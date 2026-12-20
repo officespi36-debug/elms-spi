@@ -408,7 +408,7 @@ class LearningController extends Controller
         $totalLessonsCount = count($lessonIds);
         $completedLessonsCount = 0;
         foreach ($lessonIds as $lId) {
-            if (isset($progress[$lId]) && ($progress[$lId]->percent >= 90 || $progress[$lId]->completed_at)) {
+            if (isset($progress[$lId]) && ((int) $progress[$lId]->percent >= 100 || $progress[$lId]->completed_at)) {
                 $completedLessonsCount++;
             }
         }
@@ -433,7 +433,7 @@ class LearningController extends Controller
                 $initialLessonId = $lastWatched->lesson_id;
             } else {
                 $firstIncomplete = $allLessons->first(function ($l) use ($progress) {
-                    return !isset($progress[$l->id]) || ($progress[$l->id]->percent < 90 && !$progress[$l->id]->completed_at);
+                    return !isset($progress[$l->id]) || ((int) $progress[$l->id]->percent < 100 && !$progress[$l->id]->completed_at);
                 });
                 $initialLessonId = $firstIncomplete ? $firstIncomplete->id : $allLessons->first()?->id;
             }
@@ -544,7 +544,7 @@ class LearningController extends Controller
         $existingSeconds = (int) ($prog->seconds_watched ?? 0);
         $newPercent = max((int) ($prog->percent ?? 0), (int) $data['percent']);
         $newSeconds = max($existingSeconds, (int) $data['seconds']);
-        $isCompleted = ($newPercent >= 90) || !empty($data['is_completed']);
+        $isCompleted = ($newPercent >= 100) || !empty($data['is_completed']);
 
         if ($isCompleted) {
             $newPercent = 100;

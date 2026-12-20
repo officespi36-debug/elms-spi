@@ -2359,13 +2359,13 @@ onUnmounted(() => {
                   </span>
                 </div>
                 <span
-                  :class="watchedMilestonePercent >= 90 || isLessonCompletedLocally
+                  :class="watchedMilestonePercent >= 100 || isLessonCompletedLocally
                     ? 'bg-emerald-500/85 text-white border-emerald-300/40'
                     : 'bg-black/45 text-white/90 border-white/15'"
                   class="px-2.5 py-1 rounded-full backdrop-blur-md border text-[11px] font-bold tabular-nums shrink-0 inline-flex items-center gap-1"
                 >
-                  <CheckCircle2 v-if="watchedMilestonePercent >= 90 || isLessonCompletedLocally" class="w-3 h-3" />
-                  <span>{{ watchedMilestonePercent >= 90 || isLessonCompletedLocally
+                  <CheckCircle2 v-if="watchedMilestonePercent >= 100 || isLessonCompletedLocally" class="w-3 h-3" />
+                  <span>{{ watchedMilestonePercent >= 100 || isLessonCompletedLocally
                     ? (isKm ? 'បានទស្សនាគ្រប់' : 'Watched')
                     : `${watchedMilestonePercent}%` }}</span>
                 </span>

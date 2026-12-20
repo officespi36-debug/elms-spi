@@ -121,7 +121,7 @@ class StudentLearningService
      */
     public function getCourseCurriculum(User $user, Course $course): array
     {
-        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v8";
+        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v9";
 
         return Cache::remember($cacheKey, 60, function () use ($user, $course) {
             $course->load([
@@ -206,7 +206,7 @@ class StudentLearningService
 
             foreach ($orderedLessons as $idx => $l) {
                 $prog = $progressRecords->get($l->id);
-                $isCompleted = $prog && ($prog->percent >= 90 || !empty($prog->completed_at));
+                $isCompleted = $prog && ((int) $prog->percent >= 100 || !empty($prog->completed_at));
                 $watchedSecs = $prog ? (int)$prog->seconds_watched : 0;
                 $percent = $prog ? (int)$prog->percent : 0;
 
@@ -341,6 +341,7 @@ class StudentLearningService
      */
     public function invalidateCourseCache(int $userId, int $courseId): void
     {
+        Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v9");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v8");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v7");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v6");

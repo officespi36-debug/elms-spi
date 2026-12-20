@@ -40,6 +40,31 @@ use Inertia\Inertia;
 
 class CourseController extends Controller
 {
+    private function resolveLessonCourse(Lesson $lesson): ?Course
+    {
+        if ($lesson->course_id) {
+            return Course::find($lesson->course_id);
+        }
+
+        if ($lesson->module_id) {
+            $module = $lesson->module()->first();
+            return $module ? $module->course()->first() : null;
+        }
+
+        return null;
+    }
+
+    private function lessonBelongsToCourse(Lesson $lesson, Course $course): bool
+    {
+        if ($lesson->course_id) {
+            return (int) $lesson->course_id === (int) $course->id;
+        }
+
+        return $lesson->module_id
+            ? (int) ($lesson->module()->value('course_id') ?? 0) === (int) $course->id
+            : false;
+    }
+
     public function index(Request $request)
     {
         $tab = $request->query('tab', 'enrolled');
@@ -101,7 +126,7 @@ class CourseController extends Controller
             [$user->id, $user->id, $user->id, $user->id]
         );
         $stateStamp = ($meta->enr_cnt ?? 0) . ':' . ($meta->enr_upd ?? '') . ':' . ($meta->lp_cnt ?? 0) . ':' . ($meta->lp_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v10_" . md5($stateStamp);
+        $cacheKey = "student_enrolled_{$user->id}_v11_" . md5($stateStamp);
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }
@@ -1072,7 +1097,7 @@ class CourseController extends Controller
         $user = $request->user();
 
         // 1. Ownership & Spoofing Protection: Verify lesson belongs to this course
-        if ((int)$lesson->course_id !== (int)$course->id) {
+        if (!$this->lessonBelongsToCourse($lesson, $course)) {
             abort(404, 'Lesson does not belong to this course.');
         }
 
@@ -1547,7 +1572,7 @@ class CourseController extends Controller
     public function saveProgress(Request $request, Lesson $lesson, StudentLearningService $learningService)
     {
         $user = $request->user();
-        $course = $lesson->course ?: Course::find($lesson->course_id);
+        $course = $this->resolveLessonCourse($lesson);
 
         if (!$course) {
             return response()->json(['error' => 'Course not found'], 404);
@@ -1627,7 +1652,7 @@ class CourseController extends Controller
     public function completeLesson(Request $request, Lesson $lesson, StudentLearningService $learningService, CertificateService $certificateService)
     {
         $user = $request->user();
-        $course = $lesson->course ?: Course::find($lesson->course_id);
+        $course = $this->resolveLessonCourse($lesson);
 
         if (!$course) {
             return response()->json(['error' => 'Course not found'], 404);
@@ -2243,7 +2268,7 @@ class CourseController extends Controller
         try {
             $totalCompletedLessons = LessonProgress::where('user_id', $user->id)
                 ->where(function ($q) {
-                    $q->whereNotNull('completed_at')->orWhere('percent', '>=', 90);
+                    $q->whereNotNull('completed_at')->orWhere('percent', '>=', 100);
                 })
                 ->count();
         } catch (\Throwable $e) {
@@ -2459,7 +2484,7 @@ class CourseController extends Controller
                 ? LessonProgress::where('user_id', $user->id)
                     ->whereIn('lesson_id', $lessonIds)
                     ->where(function ($pq) {
-                        $pq->whereNotNull('completed_at')->orWhere('percent', '>=', 90);
+                        $pq->whereNotNull('completed_at')->orWhere('percent', '>=', 100);
                     })
                     ->pluck('lesson_id')
                     ->all()

@@ -688,7 +688,7 @@ class CertificateService
             foreach ($courseLessons as $lesson) {
                 $lp = $lessonProgressByLesson->get($lesson->id);
                 if ($lp) {
-                    $isDone = ((int) $lp->percent >= 90 || !empty($lp->completed_at));
+                    $isDone = ((int) $lp->percent >= 100 || !empty($lp->completed_at));
                     if ($isDone) {
                         $doneLessons++;
                         $watchedSum += 100;

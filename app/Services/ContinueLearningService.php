@@ -27,7 +27,7 @@ class ContinueLearningService
      * 3. First incomplete lesson:
      *    - Modules ordered by `order asc`, lessons ordered by `order asc`.
      *    - Skip unpublished courses.
-     *    - A lesson is incomplete if completed_at is null AND percent < 90.
+     *    - A lesson is incomplete if completed_at is null AND percent < 100.
      * 4. If all lessons are completed:
      *    - Returns 'all_completed' => true.
      */

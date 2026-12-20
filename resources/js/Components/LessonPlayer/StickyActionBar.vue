@@ -70,7 +70,7 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
               <span class="truncate">{{ lessonTitle || (hasVideo ? (isKm ? 'វឌ្ឍនភាពវីដេអូ' : 'Video progress') : (isKm ? 'វឌ្ឍនភាពអាន' : 'Reading progress')) }}</span>
             </span>
             <span
-              :class="clampedPercent >= 90 || isCompleted ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'"
+              :class="              clampedPercent >= 100 || isCompleted ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'"
               class="text-[11px] font-extrabold tabular-nums shrink-0"
             >
               {{ isCompleted ? 100 : clampedPercent }}%
@@ -79,7 +79,7 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
           <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
             <div
               class="h-full rounded-full transition-all duration-300 ease-out"
-              :class="clampedPercent >= 90 || isCompleted
+              :class="              clampedPercent >= 100 || isCompleted
                 ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
                 : 'bg-gradient-to-r from-[#6366f1] via-[#7c3aed] to-[#a855f7]'"
               :style="{ width: `${isCompleted ? 100 : clampedPercent}%` }"
@@ -92,7 +92,7 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
           <div class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#282a2c] overflow-hidden">
             <div
               class="h-full rounded-full transition-all duration-300"
-              :class="clampedPercent >= 90 || isCompleted
+              :class="clampedPercent >= 100 || isCompleted
                 ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
                 : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed]'"
               :style="{ width: `${isCompleted ? 100 : clampedPercent}%` }"
