@@ -177,11 +177,11 @@ const sendMessage = async () => {
     </Transition>
 
     <!-- FLOATING TOGGLE BUTTON (compact 48px circular FAB tucked cleanly in corner) -->
-    <div v-if="!isOpen" class="fixed bottom-4 right-4 z-50">
+    <div v-if="!isOpen" class="fixed bottom-5 right-5 z-50">
       <button
         @click="toggleWidget"
         type="button"
-        class="group relative flex items-center h-12 w-12 hover:w-auto hover:px-3.5 rounded-full bg-[#6a3df0] hover:bg-[#5a2fd8] text-white shadow-[0_2px_10px_rgba(15,23,42,0.28)] transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer p-1.5 overflow-hidden"
+        class="group relative flex items-center h-12 w-12 hover:w-auto hover:px-3.5 rounded-full bg-[#6a3df0] hover:bg-[#5a2fd8] text-white shadow-[0_8px_24px_rgba(79,70,229,0.36),0_2px_8px_rgba(15,23,42,0.2)] ring-1 ring-white/15 transition-all duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer p-1.5 overflow-hidden"
         :title="currentLang === 'km' ? 'បើក SPI AI Tutor 24/7' : 'Open 24/7 AI Tutor'"
         aria-label="SPI AI Tutor 24/7"
       >
