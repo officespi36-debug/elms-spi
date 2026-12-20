@@ -382,7 +382,7 @@ public function index(Request $request)
                 'course_id' => $cCourse->id,
                 'title'     => 'Module 1: C Programming Fundamentals',
             ], [
-                'kh_title'    => 'ម៉ូឌុល ១៖ មូលដ្ឋានគ្រឹះនៃភាសា C Programming',
+                'kh_title'    => 'ម៉ូឌុល ១៖ មូលដ្ឋានគ្រឹះនៃភាសាស៊ី',
                 'description' => 'ស្វែងយល់អំពីរចនាសម្ព័ន្ធ Compiler, Syntax, Data Types និង Memory Management',
                 'order'       => 1,
             ]);

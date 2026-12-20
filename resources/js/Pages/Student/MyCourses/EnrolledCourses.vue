@@ -28,6 +28,7 @@ interface EnrolledCourseItem {
   is_new?: boolean
   enrolled_by?: {
     name: string
+    name_kh?: string | null
     role?: string
     avatar?: string
   } | null
@@ -53,6 +54,7 @@ interface EnrolledCourseItem {
     role?: string
   }
   currentChapter: string
+  currentChapterKh?: string
   currentModuleIndex?: number
   totalChapters: number
   completedChapters: number
@@ -61,12 +63,14 @@ interface EnrolledCourseItem {
   completedLessons: number
   totalLessons: number
   remainingTime: string
+  remainingTimeKh?: string
   last_accessed_at?: string | null
   last_accessed_km?: string | null
   lastAccessed?: string | null
   lastAccessedTimeMs: number
   enrolledTimestampMs?: number
   enrolledDate: string
+  enrolledDateKh?: string
   overviewHref: string
   learningHref: string
   has_certificate?: boolean
@@ -306,6 +310,41 @@ const localizedTeacherName = (teacher?: { name: string; name_kh?: string } | nul
     return teacher.name_kh || teacher.name
   }
   return teacher.name
+}
+
+const khLessonTitleMap: Record<string, string> = {
+  'Unit 1: Introduction & Principles': 'មេរៀនទី១៖ ការណែនាំ និងគោលការណ៍គ្រឹះ',
+  'Unit 2: Core Methodologies': 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល',
+  'Unit 3: Practical Laboratory Case': 'មេរៀនទី៣៖ ករណីសិក្សាអនុវត្តជាក់ស្តែង',
+  'Lesson 1': 'មេរៀនទី១',
+}
+
+const localizedCurrentLesson = (course: EnrolledCourseItem): string => {
+  if (currentLang.value !== 'km') return course.currentLesson
+  const kh = course.currentLessonKh
+  if (kh && kh !== course.currentLesson) return kh
+  return khLessonTitleMap[course.currentLesson] || kh || course.currentLesson
+}
+
+const khMonthMap: Record<string, string> = {
+  Jan: 'មករា',
+  Feb: 'កុម្ភៈ',
+  Mar: 'មីនា',
+  Apr: 'មេសា',
+  May: 'ឧសភា',
+  Jun: 'មិថុនា',
+  Jul: 'កក្កដា',
+  Aug: 'សីហា',
+  Sep: 'កញ្ញា',
+  Oct: 'តុលា',
+  Nov: 'វិច្ឆិកា',
+  Dec: 'ធ្នូ',
+}
+
+const localizedEnrolledDate = (course: EnrolledCourseItem): string => {
+  if (currentLang.value !== 'km') return course.enrolledDate || ''
+  if (course.enrolledDateKh) return course.enrolledDateKh
+  return (course.enrolledDate || '').replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => khMonthMap[m] || m)
 }
 
 const localizedStatusLabel = (course: EnrolledCourseItem) => {
@@ -634,13 +673,16 @@ const formatEnrollmentMeta = (course: any) => {
   const relative = currentLang.value === 'km'
     ? (course.enrolled_relative_km || course.enrolled_relative || 'ថ្មីៗនេះ')
     : (course.enrolled_relative || 'Recently')
-  const date = course.enrolledDate || relative
+  const date = localizedEnrolledDate(course) || relative
 
   if (source === 'teacher' || source === 'admin') {
     if (enrolledBy?.name) {
+      const actorName = currentLang.value === 'km'
+        ? (enrolledBy.name_kh || enrolledBy.name)
+        : enrolledBy.name
       return currentLang.value === 'km'
-        ? `បញ្ចូលដោយ ${enrolledBy.name} · ${relative}`
-        : `Added by ${enrolledBy.name} · ${relative}`
+        ? `បញ្ចូលដោយ ${actorName} · ${relative}`
+        : `Added by ${actorName} · ${relative}`
     }
     const actorRole = source === 'teacher' ? t('គ្រូបង្រៀន', 'Instructor') : t('អ្នកគ្រប់គ្រង', 'Admin')
     return currentLang.value === 'km'
@@ -1066,7 +1108,7 @@ onUnmounted(() => {
                 <Play class="w-3 h-3 text-[#6a3df0] dark:text-[#b9a5ff] fill-current shrink-0" />
                 <span class="text-slate-500 dark:text-slate-400 shrink-0">{{ t('បន្ទាប់៖', 'Next:') }}</span>
                 <span class="text-slate-800 dark:text-slate-200 font-medium truncate">
-                  {{ currentLang === 'km' ? (course.currentLessonKh || course.currentLesson) : course.currentLesson }}
+                  {{ localizedCurrentLesson(course) }}
                 </span>
               </div>
               <div

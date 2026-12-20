@@ -84,7 +84,7 @@ class AcademicSeeder extends Seeder
         $subjectsData = [
             // 1. Information Technology
             ['major_id' => $mjrIT?->id, 'department_id' => $deptComputing?->id, 'code' => 'SUB-IT-101', 'name' => 'Web Development', 'name_kh' => 'ការអភិវឌ្ឍគេហទំព័រ', 'credits' => 3, 'prerequisite' => 'Computer Basics', 'difficulty' => 'Beginner', 'status' => 'active'],
-            ['major_id' => $mjrIT?->id, 'department_id' => $deptComputing?->id, 'code' => 'SUB-IT-102', 'name' => 'C Programming', 'name_kh' => 'ភាសា C Programming', 'credits' => 3, 'prerequisite' => 'None', 'difficulty' => 'Beginner', 'status' => 'active'],
+            ['major_id' => $mjrIT?->id, 'department_id' => $deptComputing?->id, 'code' => 'SUB-IT-102', 'name' => 'C Programming', 'name_kh' => 'ការសរសេរកម្មវិធីភាសាស៊ី', 'credits' => 3, 'prerequisite' => 'None', 'difficulty' => 'Beginner', 'status' => 'active'],
             ['major_id' => $mjrIT?->id, 'department_id' => $deptComputing?->id, 'code' => 'SUB-IT-103', 'name' => 'Database Systems & SQL', 'name_kh' => 'ប្រព័ន្ធទិន្នន័យ និង SQL', 'credits' => 3, 'prerequisite' => 'C Programming', 'difficulty' => 'Intermediate', 'status' => 'active'],
             ['major_id' => $mjrIT?->id, 'department_id' => $deptComputing?->id, 'code' => 'SUB-IT-104', 'name' => 'Networking Fundamentals', 'name_kh' => 'មូលដ្ឋានបណ្តាញកុំព្យូទ័រ', 'credits' => 3, 'prerequisite' => 'None', 'difficulty' => 'Beginner', 'status' => 'active'],
             ['major_id' => $mjrIT?->id, 'department_id' => $deptComputing?->id, 'code' => 'SUB-IT-105', 'name' => 'Data Structures & Algorithms', 'name_kh' => 'រចនាសម្ព័ន្ធទិន្នន័យ និងក្បួនដោះស្រាយ', 'credits' => 4, 'prerequisite' => 'C Programming', 'difficulty' => 'Advanced', 'status' => 'active'],

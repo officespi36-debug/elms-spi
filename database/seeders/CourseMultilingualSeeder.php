@@ -80,13 +80,13 @@ class CourseMultilingualSeeder extends Seeder
         // 2. Course catalog metadata: Khmer title/desc, accurate subject thumbnails, and levels
         $byCode = [
             'CRS-IT-WD101' => [
-                'title_kh'       => 'ការអភិវឌ្ឍគេហទំព័រជាមួយ Vue និង Laravel',
+                'title_kh'       => 'ការអភិវឌ្ឍគេហទំព័រជាមួយវូ និងឡារ៉ាវែល',
                 'description_kh' => 'ការអភិវឌ្ឍកម្មវិធីគេហទំព័រពេញលេញ (Fullstack) ចាប់ពីមូលដ្ឋាន JavaScript រហូតដល់ការតភ្ជាប់ប្រព័ន្ធ API ផ្លូវការ។',
                 'thumbnail'      => 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=600&q=80',
                 'level'          => 'intermediate',
             ],
             'CRS-IT-CP101' => [
-                'title_kh'       => 'មូលដ្ឋានគ្រឹះនៃការសរសេរកូដ C',
+                'title_kh'       => 'មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធីភាសាស៊ី',
                 'description_kh' => 'គោលការណ៍គ្រឹះនៃការសរសេរកម្មវិធី ការគ្រប់គ្រង Memory Pointer និងរចនាសម្ព័ន្ធម៉ូឌុលកូដ។',
                 'thumbnail'      => 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=600&q=80',
                 'level'          => 'beginner',

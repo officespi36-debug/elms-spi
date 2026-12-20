@@ -51,10 +51,13 @@ class CourseApprovalAndEnrollmentSeeder extends Seeder
 
             // Ensure lessons exist
             if ($c->lessons()->count() === 0) {
-                $mod = \App\Models\Module::firstOrCreate(['course_id' => $c->id, 'title' => 'Module 1: Fundamental Concepts'], ['order' => 1]);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 1: Introduction & Principles', 'order' => 1, 'duration_seconds' => 3000, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/sintel/trailer.mp4']);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 2: Core Methodologies', 'order' => 2, 'duration_seconds' => 3600, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/bunny/trailer.mp4']);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 3: Practical Laboratory Case', 'order' => 3, 'duration_seconds' => 4500, 'video_provider' => 'mp4', 'video_url' => 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4']);
+                $mod = \App\Models\Module::firstOrCreate(
+                    ['course_id' => $c->id, 'title' => 'Module 1: Fundamental Concepts'],
+                    ['order' => 1, 'kh_title' => 'ម៉ូឌុល ១៖ គោលគំនិតមូលដ្ឋាន']
+                );
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 1: Introduction & Principles', 'kh_title' => 'មេរៀនទី១៖ ការណែនាំ និងគោលការណ៍គ្រឹះ', 'order' => 1, 'duration_seconds' => 3000, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/sintel/trailer.mp4']);
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 2: Core Methodologies', 'kh_title' => 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល', 'order' => 2, 'duration_seconds' => 3600, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/bunny/trailer.mp4']);
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 3: Practical Laboratory Case', 'kh_title' => 'មេរៀនទី៣៖ ករណីសិក្សាអនុវត្តជាក់ស្តែង', 'order' => 3, 'duration_seconds' => 4500, 'video_provider' => 'mp4', 'video_url' => 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4']);
             }
 
             // Ensure materials exist

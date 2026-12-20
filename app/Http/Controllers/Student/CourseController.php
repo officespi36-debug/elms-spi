@@ -127,7 +127,7 @@ class CourseController extends Controller
             [$user->id, $user->id, $user->id, $user->id]
         );
         $stateStamp = ($meta->enr_cnt ?? 0) . ':' . ($meta->enr_upd ?? '') . ':' . ($meta->lp_cnt ?? 0) . ':' . ($meta->lp_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v11_" . md5($stateStamp);
+        $cacheKey = "student_enrolled_{$user->id}_v12_" . md5($stateStamp);
         if ($request->has('refresh') || $request->has('bust')) {
             Cache::forget($cacheKey);
         }
@@ -144,7 +144,7 @@ class CourseController extends Controller
             ];
             $hasEnrolledByCol = Cache::remember('schema_enrollments_has_enrolled_by', 3600, fn () => Schema::hasColumn('enrollments', 'enrolled_by'));
             if ($hasEnrolledByCol) {
-                $withRelations[] = 'enrolledBy:id,name,role,avatar';
+                $withRelations[] = 'enrolledBy:id,name,name_kh,role,avatar';
             }
 
             $enrollments = Enrollment::where('student_id', $user->id)
@@ -203,14 +203,23 @@ class CourseController extends Controller
                 }
 
                 $enrolledDateStr = '';
+                $enrolledDateKhStr = '';
+                $khMonths = [
+                    1 => 'មករា', 2 => 'កុម្ភៈ', 3 => 'មីនា', 4 => 'មេសា',
+                    5 => 'ឧសភា', 6 => 'មិថុនា', 7 => 'កក្កដា', 8 => 'សីហា',
+                    9 => 'កញ្ញា', 10 => 'តុលា', 11 => 'វិច្ឆិកា', 12 => 'ធ្នូ',
+                ];
                 try {
-                    if ($enr->enrolled_at) {
-                        $enrolledDateStr = Carbon::parse($enr->enrolled_at)->format('j M Y');
-                    } elseif ($enr->created_at) {
-                        $enrolledDateStr = Carbon::parse($enr->created_at)->format('j M Y');
+                    $enrolledDateSource = $enr->enrolled_at ?: $enr->created_at;
+                    if ($enrolledDateSource) {
+                        $parsedEnrolledDate = Carbon::parse($enrolledDateSource);
+                        $enrolledDateStr = $parsedEnrolledDate->format('j M Y');
+                        $monthKh = $khMonths[(int) $parsedEnrolledDate->format('n')] ?? $parsedEnrolledDate->format('M');
+                        $enrolledDateKhStr = $parsedEnrolledDate->format('j') . ' ' . $monthKh . ' ' . $parsedEnrolledDate->format('Y');
                     }
                 } catch (\Throwable $e) {
                     $enrolledDateStr = '';
+                    $enrolledDateKhStr = '';
                 }
 
                 $enrolledRelEn = 'Recently';
@@ -271,27 +280,60 @@ class CourseController extends Controller
                     $lastActivityKm = $lastActivityEn;
                 }
 
+                $khLessonTitles = [
+                    'Unit 1: Introduction & Principles' => 'មេរៀនទី១៖ ការណែនាំ និងគោលការណ៍គ្រឹះ',
+                    'Unit 2: Core Methodologies' => 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល',
+                    'Unit 3: Practical Laboratory Case' => 'មេរៀនទី៣៖ ករណីសិក្សាអនុវត្តជាក់ស្តែង',
+                    'Lesson 1' => 'មេរៀនទី១',
+                ];
+                $khModuleTitles = [
+                    'Module 1: Fundamental Concepts' => 'ម៉ូឌុល ១៖ គោលគំនិតមូលដ្ឋាន',
+                    'Module 1' => 'ម៉ូឌុល ១',
+                ];
+                $khCourseTitleByCode = [
+                    'CRS-IT-WD101' => 'ការអភិវឌ្ឍគេហទំព័រជាមួយវូ និងឡារ៉ាវែល',
+                    'CRS-IT-CP101' => 'មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធីភាសាស៊ី',
+                ];
+                $khSubjectByEn = [
+                    'c programming' => 'ការសរសេរកម្មវិធីភាសាស៊ី',
+                ];
+
+                $currentLessonTitle = (string) ($item['current_lesson_title'] ?? '');
+                $currentLessonTitleKh = $currentLesson?->kh_title ?: '';
+                if ($currentLessonTitleKh === '' || $currentLessonTitleKh === $currentLessonTitle) {
+                    $currentLessonTitleKh = $khLessonTitles[$currentLessonTitle] ?? $currentLessonTitle;
+                }
+                $currentChapterTitle = (string) ($item['current_module_title'] ?? '');
+                $currentChapterTitleKh = $khModuleTitles[$currentChapterTitle] ?? $currentChapterTitle;
+
+                $courseTitleKh = $khCourseTitleByCode[$c->code ?? ''] ?? ($c->title_kh ?: $c->title);
+                $subjectName = $c->subject?->name ?: null;
+                $subjectNameKh = $subjectName
+                    ? ($khSubjectByEn[mb_strtolower($subjectName, 'UTF-8')] ?? ($c->subject?->name_kh ?: $subjectName))
+                    : null;
+
                 return [
                     'id'                   => $c->id,
                     'enrollment_id'        => $enr->id,
                     'enrolledTimestampMs'  => $enrolledTimestampMs,
                     'is_new'               => array_key_exists('seen_at', $enr->getAttributes()) ? ($enr->seen_at === null) : false,
                     'enrolled_by'          => $hasEnrolledBy ? [
-                        'name'   => $enr->enrolledBy->name,
-                        'role'   => $enr->enrolledBy->role,
-                        'avatar' => $enr->enrolledBy->avatar,
+                        'name'    => $enr->enrolledBy->name,
+                        'name_kh' => $enr->enrolledBy->name_kh ?? null,
+                        'role'    => $enr->enrolledBy->role,
+                        'avatar'  => $enr->enrolledBy->avatar,
                     ] : null,
                     'enrolled_relative'    => $enrolledRelEn,
                     'enrolled_relative_km' => $enrolledRelKm,
                     'source'              => $enr->source ?: 'system',
                     'slug'                => $c->code ?: ('course-' . $c->id),
                     'title'               => $c->title,
-                    'titleKh'             => $c->title_kh ?: $c->title,
+                    'titleKh'             => $courseTitleKh,
                     'thumbnail'           => $thumb ?: null,
                     'category'            => $c->major?->name ?: 'Academic Studies',
                     'categoryKh'          => $c->major?->name_kh ?: ($c->major?->name ?: 'ការសិក្សាទូទៅ'),
-                    'subject'             => $c->subject?->name ?: null,
-                    'subjectKh'           => $c->subject?->name_kh ?: ($c->subject?->name ?: null),
+                    'subject'             => $subjectName,
+                    'subjectKh'           => $subjectNameKh,
                     'status'              => $item['state'],
                     'statusLabel'         => $item['state_label'],
                     'progress'            => $completionPercent,
@@ -302,20 +344,23 @@ class CourseController extends Controller
                         'avatar'  => $c->teacher?->avatar_url ?: null,
                         'role'    => 'SPI Instructor',
                     ],
-                    'currentChapter'      => $item['current_module_title'],
+                    'currentChapter'      => $currentChapterTitle,
+                    'currentChapterKh'    => $currentChapterTitleKh,
                     'currentModuleIndex'  => $item['current_module_index'],
                     'completedChapters'   => $item['completed_modules'],
                     'totalChapters'       => $item['total_chapters'] ?? $item['total_modules'],
-                    'currentLesson'       => $item['current_lesson_title'],
-                    'currentLessonKh'     => $currentLesson?->kh_title ?: $item['current_lesson_title'],
+                    'currentLesson'       => $currentLessonTitle,
+                    'currentLessonKh'     => $currentLessonTitleKh,
                     'completedLessons'    => $lessonsDone,
                     'totalLessons'        => $lessonsTotal,
                     'remainingTime'       => $completionPercent >= 100 ? 'Completed' : 'Study in progress',
+                    'remainingTimeKh'     => $completionPercent >= 100 ? 'បានបញ្ចប់' : 'កំពុងសិក្សា',
                     'last_accessed_at'    => $lastActivityEn,
                     'last_accessed_km'    => $lastActivityKm,
                     'lastAccessed'        => $lastActivityEn,
                     'lastAccessedTimeMs'  => $item['last_activity_ms'],
                     'enrolledDate'        => $enrolledDateStr,
+                    'enrolledDateKh'      => $enrolledDateKhStr,
                     'overviewHref'        => "/student/courses/{$c->id}/overview",
                     'learningHref'        => $learningHref,
                     'has_certificate'     => $hasCert,
