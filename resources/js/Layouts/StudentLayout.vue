@@ -1222,7 +1222,7 @@ const logout = () => {
   triggerLogout()
 }
 
-// SPI LMS Student Navigation - Official 10 Approved Sections (01-09 in nav, 10 in footer)
+// SPI LMS Student Navigation
 const studentNav: NavItem[] = [
   {
     key: 'dashboard',
@@ -1236,19 +1236,17 @@ const studentNav: NavItem[] = [
     khName: 'ការសិក្សារបស់ខ្ញុំ',
     children: [
       { name: 'Browse Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass' },
-      { name: 'Current Courses', khName: 'វគ្គសិក្សាបច្ចុប្បន្ន', href: '/student/my-courses/enrolled', icon: 'books' },
-      { name: 'Course Learning Room', khName: 'បន្ទប់រៀនវគ្គសិក្សា', href: '/student/my-courses/current', icon: 'monitor-play' },
+      { name: 'My Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books' },
       { name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up' },
-      { name: 'Learning Materials', khName: 'ឯកសារមេរៀន', href: '/student/content', icon: 'folder-open' },
     ]
   },
   {
     key: 'assessment',
-    name: 'Assessment',
-    khName: 'ការវាយតម្លៃ',
+    name: 'Assignments & Assessment',
+    khName: 'លំហាត់ និងការវាយតម្លៃ',
     children: [
+      { name: 'Assignments', khName: 'លំហាត់ និងកិច្ចការ', href: '/student/quizzes/assignments', icon: 'note-pencil' },
       { name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/student/quizzes/practice', icon: 'question' },
-      { name: 'Assignments', khName: 'កិច្ចការ', href: '/student/quizzes/assignments', icon: 'note-pencil' },
       { name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
     ]
   },
@@ -1257,18 +1255,15 @@ const studentNav: NavItem[] = [
     name: 'AI Learning',
     khName: 'ការរៀនជាមួយ AI',
     children: [
-      { name: 'AI Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
+      { name: 'AI Tutor', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'brain' },
+      { name: 'AI Recommendations', khName: 'ការណែនាំសិក្សា', href: '/student/ai-path/recommended', icon: 'lightbulb' },
     ]
   },
   {
     key: 'calendar',
     name: 'Calendar & Schedule',
     khName: 'កាលវិភាគ & ប្រតិទិន',
-    children: [
-      { name: 'Class Schedule', khName: 'កាលវិភាគរៀនផ្ទាល់', href: '/student/calendar/live-class', icon: 'video-camera' },
-      { name: 'Assignment Deadlines', khName: 'ថ្ងៃផុតកំណត់កិច្ចការ', href: '/student/calendar/assignment-due', icon: 'hourglass-medium' },
-      { name: 'Upcoming Activities', khName: 'សកម្មភាពខាងមុខ', href: '/student/calendar/upcoming-quiz', icon: 'flag' },
-    ]
+    href: '/student/calendar',
   },
   {
     key: 'notifications',
@@ -1281,7 +1276,7 @@ const studentNav: NavItem[] = [
     name: 'Communication',
     khName: 'ទំនាក់ទំនង',
     children: [
-      { name: 'Announcements', khName: 'សេចក្តីប្រកាស', href: '/student/notifications/announcements', icon: 'megaphone' },
+      { name: 'Announcements', khName: 'សេចក្ដីប្រកាស', href: '/student/notifications/announcements', icon: 'megaphone' },
       { name: 'Messages', khName: 'សារ', href: '/student/discussions', icon: 'chat-circle-dots' },
     ]
   },
