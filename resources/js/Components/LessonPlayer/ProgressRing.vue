@@ -26,10 +26,12 @@ const statusLabel = computed(() => {
     return isKm.value ? 'បានបញ្ចប់វគ្គសិក្សាដោយជោគជ័យ!' : 'Course completed!'
   }
   if (remainingCount.value === 1) {
-    return isKm.value ? 'នៅសល់តែ ១ មេរៀនទៀតប៉ុណ្ណោះ!' : 'Just 1 lesson left!'
+    return isKm.value ? 'នៅសល់ ១ មេរៀនទៀតដើម្បីបញ្ចប់វគ្គសិក្សា' : '1 lesson left to finish the course'
   }
   if (clampedPercent.value >= 50) {
-    return isKm.value ? `នៅសល់ ${remainingCount.value} មេរៀនទៀត — បន្តទៀត!` : `${remainingCount.value} lessons left — keep going!`
+    return isKm.value
+      ? `នៅសល់ ${remainingCount.value} មេរៀនទៀតដើម្បីបញ្ចប់វគ្គសិក្សា`
+      : `${remainingCount.value} lessons left to finish the course`
   }
   if (clampedPercent.value > 0) {
     return isKm.value ? 'រក្សាល្បឿនសិក្សាដ៏ល្អនេះបន្តទៀត' : 'Keep up the great momentum'
@@ -109,12 +111,12 @@ const statusLabel = computed(() => {
 
         <p
           :class="isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'"
-          class="text-[11px] font-semibold leading-relaxed flex items-center gap-1"
+          class="text-[11px] font-semibold leading-relaxed flex items-start gap-1"
         >
-          <CheckCircle2 v-if="isDone" class="w-3.5 h-3.5 shrink-0" />
-          <Flame v-else-if="clampedPercent >= 50" class="w-3.5 h-3.5 shrink-0" />
-          <Sparkles v-else class="w-3.5 h-3.5 shrink-0" />
-          <span class="truncate">{{ statusLabel }}</span>
+          <CheckCircle2 v-if="isDone" class="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <Flame v-else-if="clampedPercent >= 50" class="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <Sparkles v-else class="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span class="leading-snug">{{ statusLabel }}</span>
         </p>
       </div>
     </div>

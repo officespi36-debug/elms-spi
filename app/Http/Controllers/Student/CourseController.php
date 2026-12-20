@@ -1616,8 +1616,11 @@ class CourseController extends Controller
         // Monotonic: only accept greater values, no backward progress
         $newSeconds = max($existingSeconds, $incomingSeconds);
 
-        $percent = $duration > 0 ? min(100, (int) round(($newSeconds / $duration) * 100)) : 100;
-        $newPercent = max((int) ($prog->percent ?? 0), $percent);
+        $rawPercent = $duration > 0 ? min(100, (int) round(($newSeconds / $duration) * 100)) : 100;
+        $isCompleted = !empty($prog->completed_at);
+        $newPercent = $isCompleted
+            ? 100
+            : min(99, max((int) ($prog->percent ?? 0), $rawPercent));
 
         $prog->seconds_watched = $newSeconds;
         $prog->percent = $newPercent;
@@ -2267,9 +2270,7 @@ class CourseController extends Controller
 
         try {
             $totalCompletedLessons = LessonProgress::where('user_id', $user->id)
-                ->where(function ($q) {
-                    $q->whereNotNull('completed_at')->orWhere('percent', '>=', 100);
-                })
+                ->whereNotNull('completed_at')
                 ->count();
         } catch (\Throwable $e) {
         }
@@ -2483,9 +2484,7 @@ class CourseController extends Controller
             $completedLessonIds = ($user && !empty($lessonIds))
                 ? LessonProgress::where('user_id', $user->id)
                     ->whereIn('lesson_id', $lessonIds)
-                    ->where(function ($pq) {
-                        $pq->whereNotNull('completed_at')->orWhere('percent', '>=', 100);
-                    })
+                    ->whereNotNull('completed_at')
                     ->pluck('lesson_id')
                     ->all()
                 : [];

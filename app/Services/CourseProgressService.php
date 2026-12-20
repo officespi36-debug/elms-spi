@@ -196,7 +196,7 @@ class CourseProgressService
             /** @var LessonProgress|null $p */
             $p = $progressRecords->get($lid);
             if ($p) {
-                $isDone = ((int) $p->percent >= 100 || !empty($p->completed_at));
+                $isDone = !empty($p->completed_at);
                 if ($isDone) {
                     $doneCount++;
                     $watchedPercentSum += 100;
@@ -239,7 +239,7 @@ class CourseProgressService
         // Next / Current lesson resolution
         $nextLesson = $lessons->first(function ($l) use ($progressRecords) {
             $p = $progressRecords->get($l->id);
-            return !$p || ((int) $p->percent < 100 && empty($p->completed_at));
+            return !$p || empty($p->completed_at);
         }) ?: $lessons->first();
 
         // Current module determination

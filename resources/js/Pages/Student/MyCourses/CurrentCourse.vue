@@ -513,9 +513,11 @@ const toggleLessonLike = async () => {
   try {
     const res = await fetch(`/student/lessons/${props.currentLesson.id}/like`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
       body: JSON.stringify({}),
@@ -543,9 +545,11 @@ const toggleLessonBookmark = async () => {
   try {
     const res = await fetch(`/student/lessons/${props.currentLesson.id}/bookmark`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
       body: JSON.stringify({}),
@@ -666,9 +670,11 @@ const saveLessonThumbnail = async (remove = false) => {
   try {
     const res = await fetch(`/student/lessons/${props.currentLesson.id}/thumbnail`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
       body: JSON.stringify(bodyPayload),
@@ -719,20 +725,11 @@ const isSavingProgress = ref(false)
 const isCompleting = ref(false)
 const videoPlaybackError = ref(false)
 
-const FALLBACK_MP4_URLS = [
-  'https://media.w3.org/2010/05/sintel/trailer.mp4',
-  'https://media.w3.org/2010/05/bunny/trailer.mp4',
-]
-const fallbackVideoIndex = ref(-1)
+const actualDurationSeconds = ref(0)
 
 const normalizedPrimaryVideoUrl = computed(() => {
   const raw = (props.currentLesson?.video_url || '').trim()
   if (!raw) return ''
-  // Bypass deprecated HTTP 403 gtv-videos-bucket or silent flower.mp4 so lessons always have working video + clear audio
-  if (raw.includes('gtv-videos-bucket') || raw.includes('cc0-videos/flower.mp4')) {
-    const idx = Math.abs(Number(props.currentLesson?.id || 0)) % FALLBACK_MP4_URLS.length
-    return FALLBACK_MP4_URLS[idx]
-  }
   if (raw.startsWith('http://') && typeof window !== 'undefined' && window.location.protocol === 'https:') {
     return raw.replace(/^http:\/\//i, 'https://')
   }
@@ -745,31 +742,13 @@ const normalizedPrimaryVideoUrl = computed(() => {
   return `/storage/${raw}`
 })
 
-const activeMp4Url = computed(() => {
-  if (fallbackVideoIndex.value >= 0 && fallbackVideoIndex.value < FALLBACK_MP4_URLS.length) {
-    return FALLBACK_MP4_URLS[fallbackVideoIndex.value]
-  }
-  return normalizedPrimaryVideoUrl.value
-})
+const activeMp4Url = computed(() => normalizedPrimaryVideoUrl.value)
 
 const handleVideoError = () => {
-  // Automatically try verified fallback MP4 URLs before displaying the error state
-  const nextIdx = fallbackVideoIndex.value + 1
-  if (nextIdx < FALLBACK_MP4_URLS.length) {
-    fallbackVideoIndex.value = nextIdx
-    videoPlaybackError.value = false
-    nextTick(() => {
-      if (html5VideoRef.value) {
-        html5VideoRef.value.load()
-      }
-    })
-    return
-  }
   videoPlaybackError.value = true
 }
 
 const retryVideoPlayback = () => {
-  fallbackVideoIndex.value = 0
   videoPlaybackError.value = false
   nextTick(() => {
     if (html5VideoRef.value && activeMp4Url.value) {
@@ -789,13 +768,34 @@ const teacherDisplay = computed(() => {
 })
 
 // Chapters local reactive state (with auto-expand for active chapter)
-const localChapters = ref<ChapterItem[]>(
-  (props.chapters || []).map(c => ({
+const buildLocalChapters = (incoming: ChapterItem[], previous: ChapterItem[] = []): ChapterItem[] => {
+  const expandedMap = new Map(previous.map(c => [c.id, c.expanded]))
+  return (incoming || []).map(c => ({
     ...c,
     lessons: c.lessons || [],
-    expanded: Array.isArray(c.lessons) && props.currentLesson ? c.lessons.some(l => l.id === props.currentLesson?.id) : true
+    expanded: expandedMap.has(c.id)
+      ? Boolean(expandedMap.get(c.id))
+      : (Array.isArray(c.lessons) && !!props.currentLesson && c.lessons.some(l => l.id === props.currentLesson?.id))
   }))
-)
+}
+
+const localChapters = ref<ChapterItem[]>(buildLocalChapters(props.chapters || []))
+
+watch(() => props.chapters, (newChapters) => {
+  localChapters.value = buildLocalChapters(newChapters || [], localChapters.value)
+  if (props.currentLesson) {
+    const activeChapter = localChapters.value.find(c => (c.lessons || []).some(l => l.id === props.currentLesson?.id))
+    if (activeChapter) activeChapter.expanded = true
+  }
+}, { deep: false })
+
+watch(() => props.overallProgress, (val) => {
+  if (typeof val === 'number') localProgressPercent.value = val
+})
+
+watch(() => props.completedLessonsCount, (val) => {
+  if (typeof val === 'number') localCompletedCount.value = val
+})
 
 // Watch for prop updates when switching lessons via Inertia
 watch(() => props.currentLesson, (newLesson) => {
@@ -803,12 +803,13 @@ watch(() => props.currentLesson, (newLesson) => {
     currentDuration.value = newLesson.duration_seconds || 0
     currentSeconds.value = newLesson.watched_seconds || 0
     maxWatchedSeconds.value = newLesson.watched_seconds || 0
+    actualDurationSeconds.value = 0
     isLessonCompletedLocally.value = newLesson.is_completed || false
+    justCompleted.value = false
     isVideoPlaying.value = false
     isLockedPlay.value = false
     isPreviewMode.value = false
     videoPlaybackError.value = false
-    fallbackVideoIndex.value = -1
     hasStartedVideoOnce.value = false
     localLessonThumbnail.value = newLesson.thumbnail || null
 
@@ -841,6 +842,16 @@ const currentWatchedFormatted = computed(() => {
   return formatSeconds(safeSec)
 })
 const currentDurationFormatted = computed(() => formatSeconds(currentDuration.value))
+
+const displayDurationSeconds = computed(() => {
+  if (actualDurationSeconds.value > 0) return actualDurationSeconds.value
+  return Number(props.currentLesson?.duration_seconds || 0)
+})
+
+const displayDurationFormatted = computed(() => {
+  if (displayDurationSeconds.value > 0) return formatSeconds(displayDurationSeconds.value)
+  return props.currentLesson?.duration_formatted || ''
+})
 
 const progressFillPercentage = computed(() => {
   if (currentDuration.value <= 0) return 0
@@ -957,6 +968,7 @@ const saveVideoProgress = async (secondsToSend: number, isBeacon = false, isRetr
 
     let response = await fetch(endpoint, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': token,
@@ -975,6 +987,7 @@ const saveVideoProgress = async (secondsToSend: number, isBeacon = false, isRetr
 
       response = await fetch(endpoint, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRF-TOKEN': token,
@@ -1044,7 +1057,13 @@ const handleVideoLoadedMetadata = () => {
   const el = html5VideoRef.value
   if (!el) return
   if (el.duration && Number.isFinite(el.duration)) {
-    currentDuration.value = Math.round(el.duration)
+    const actualDuration = Math.max(1, Math.round(el.duration))
+    currentDuration.value = actualDuration
+    actualDurationSeconds.value = actualDuration
+    const currentItem = localChapters.value.flatMap(c => c.lessons || []).find(l => l.id === props.currentLesson?.id)
+    if (currentItem) {
+      currentItem.duration_formatted = formatSeconds(actualDuration)
+    }
   }
   const savedPos = Number(props.currentLesson?.watched_seconds || 0)
   const dur = currentDuration.value || Math.round(el.duration || 0)
@@ -1159,9 +1178,11 @@ const handleCompleteAndNext = async () => {
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json'
       },
       body: JSON.stringify({
@@ -1172,11 +1193,18 @@ const handleCompleteAndNext = async () => {
       })
     })
 
-    const data = await response.json()
+    let data: any = {}
+    try {
+      data = await response.json()
+    } catch {
+      data = {}
+    }
 
-    if (!response.ok) {
+    if (!response.ok || !data.ok) {
       toastType.value = 'warning'
-      toastMessage.value = data.error || 'សូមទស្សនាមេរៀនយ៉ាងហោចណាស់ 90% មុននឹងបញ្ចប់មេរៀន។'
+      toastMessage.value = data.error || (isKm.value
+        ? 'សូមទស្សនាមេរៀនយ៉ាងហោចណាស់ 90% មុននឹងបញ្ចប់មេរៀន។'
+        : 'Please watch at least 90% of the lesson before completing it.')
       showToast.value = true
       setTimeout(() => { showToast.value = false }, 5000)
       return
@@ -1203,25 +1231,40 @@ const handleCompleteAndNext = async () => {
       chap.progress = `${done}/${chap.lessons.length}`
     })
 
+    // Unlock the next lesson locally so navigation is immediate
+    const orderedAfterComplete = localChapters.value.flatMap(c => c.lessons || [])
+    const completedIdx = orderedAfterComplete.findIndex(l => l.id === props.currentLesson.id)
+    if (completedIdx >= 0 && completedIdx + 1 < orderedAfterComplete.length) {
+      orderedAfterComplete[completedIdx + 1].is_locked = false
+    }
+
     toastType.value = 'success'
     toastMessage.value = data.is_course_completed
-      ? '🎉 អបអរសាទរ! អ្នកបានបញ្ចប់វគ្គសិក្សាទាំងមូលដោយជោគជ័យ!'
-      : '✅ មេរៀនត្រូវបានបញ្ចប់! កំពុងប្តូរទៅមេរៀនបន្ទាប់...'
+      ? (isKm.value
+        ? '🎉 អបអរសាទរ! អ្នកបានបញ្ចប់វគ្គសិក្សាទាំងមូលដោយជោគជ័យ!'
+        : '🎉 Congratulations! You completed the entire course!')
+      : (isKm.value
+        ? '✅ មេរៀនត្រូវបានបញ្ចប់! កំពុងប្តូរទៅមេរៀនបន្ទាប់...'
+        : '✅ Lesson completed! Moving to the next lesson...')
     showToast.value = true
 
-    // Navigate to next lesson if available
+    // Navigate to next lesson, or to certificates when the whole course is finished
     setTimeout(() => {
       showToast.value = false
-      if (data.next_lesson_url) {
-        router.visit(data.next_lesson_url)
-      } else if (data.is_course_completed) {
+      if (data.is_course_completed) {
         router.visit('/student/certificates/my-certificates')
+      } else if (data.next_lesson_url) {
+        router.visit(data.next_lesson_url)
+      } else if (props.completionAction?.next_url) {
+        router.visit(props.completionAction.next_url)
       }
     }, 1200)
 
   } catch (error) {
     toastType.value = 'error'
-    toastMessage.value = 'ការរក្សាទុកបរាជ័យ សូមព្យាយាមម្តងទៀត។'
+    toastMessage.value = isKm.value
+      ? 'ការរក្សាទុកបរាជ័យ សូមព្យាយាមម្តងទៀត។'
+      : 'Could not save your progress. Please try again.'
     showToast.value = true
     setTimeout(() => { showToast.value = false }, 4000)
   } finally {
@@ -1252,9 +1295,19 @@ const nextLessonItem = computed(() => {
   return null
 })
 
+const goToLesson = async (lessonId?: number | string) => {
+  if (!lessonId) return
+  if (!isLessonCompletedLocally.value && !videoPlaybackError.value && currentSeconds.value > 0) {
+    try {
+      await saveVideoProgress(currentSeconds.value)
+    } catch {}
+  }
+  router.visit(`/student/my-courses/${props.course.id}/lessons/${lessonId}`)
+}
+
 const handlePreviousNav = () => {
   if (previousLessonItem.value) {
-    router.visit(`/student/my-courses/${props.course.id}/lessons/${previousLessonItem.value.id}`)
+    goToLesson(previousLessonItem.value.id)
   }
 }
 
@@ -1267,7 +1320,7 @@ const handleNextNav = () => {
       setTimeout(() => { showToast.value = false }, 4000)
       return
     }
-    router.visit(`/student/my-courses/${props.course.id}/lessons/${nextLessonItem.value.id}`)
+    goToLesson(nextLessonItem.value.id)
   }
 }
 
@@ -1441,9 +1494,11 @@ const fetchComments = async (page = 1, append = false) => {
     }
     const url = `/student/lessons/${props.currentLesson.id}/comments?sort=${discussionSort.value}&filter=${discussionFilter.value}&page=${page}`
     const res = await fetch(url, {
+      credentials: 'same-origin',
       headers: {
         'Accept': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
       }
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -1527,9 +1582,11 @@ const postComment = async (parentId: number | null = null) => {
     isPostingComment.value = true
     const res = await fetch(`/student/lessons/${props.currentLesson.id}/comments`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
       body: JSON.stringify({
@@ -1598,9 +1655,11 @@ const saveEditComment = async (comm: any) => {
     isSavingEdit.value = true
     const res = await fetch(`/student/comments/${comm.id}`, {
       method: 'PATCH',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
       body: JSON.stringify({ body: text }),
@@ -1638,8 +1697,10 @@ const deleteComment = async (commentId: number, parentId: number | null = null) 
     deletingCommentId.value = commentId
     const res = await fetch(`/student/comments/${commentId}`, {
       method: 'DELETE',
+      credentials: 'same-origin',
       headers: {
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
     })
@@ -1686,8 +1747,10 @@ const toggleLike = async (comm: any) => {
   try {
     const res = await fetch(`/student/comments/${comm.id}/like`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
     })
@@ -1706,8 +1769,10 @@ const toggleAnswer = async (parentQuestion: any, replyComm: any) => {
   try {
     const res = await fetch(`/student/comments/${replyComm.id}/answer`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
     })
@@ -1748,9 +1813,11 @@ const submitReport = async () => {
     isSubmittingReport.value = true
     const res = await fetch(`/student/comments/${reportingComment.value.id}/report`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',
       },
       body: JSON.stringify({ reason: reportReason.value.trim() }),
@@ -1798,7 +1865,13 @@ let discussionPollTimer: any = null
 const pollForNewComments = async () => {
   if (activeTab.value !== 'discussion' || !props.currentLesson?.id) return
   try {
-    const res = await fetch(`/student/lessons/${props.currentLesson.id}/comments?sort=newest&filter=all&page=1`)
+    const res = await fetch(`/student/lessons/${props.currentLesson.id}/comments?sort=newest&filter=all&page=1`, {
+      credentials: 'same-origin',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    })
     if (res.ok) {
       const data = await res.json()
       const serverTotal = data.total_questions_count || 0
@@ -1989,7 +2062,7 @@ const smartActionLabel = computed(() => {
     if (nextLessonItem.value) {
       return isKm.value ? 'មេរៀនបន្ទាប់' : 'Next Lesson'
     }
-    return isKm.value ? 'បញ្ចប់វគ្គសិក្សា' : 'Finish Course'
+    return isKm.value ? 'មើលវិញ្ញាបនបត្រ' : 'View Certificate'
   }
   if (!isEligibleToComplete.value) {
     const watched = Math.max(currentSeconds.value, maxWatchedSeconds.value, props.currentLesson?.watched_seconds || 0)
@@ -2018,7 +2091,7 @@ const handleSmartAction = () => {
       // Ensure final lesson explicitly persists completed_at, enrollment status, and certificate in DB
       handleCompleteAndNext()
     } else {
-      router.visit(props.completionAction?.next_url || `/student/courses/${props.course.id}/overview`)
+      router.visit('/student/certificates/my-certificates')
     }
   } else {
     if (!isEligibleToComplete.value) {
@@ -2203,7 +2276,7 @@ onUnmounted(() => {
             :lesson-type="videoProvider === 'none' ? (currentLesson.type === 'lab' ? 'lab' : 'reading') : 'video'"
             :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
             :total-count="allOrderedLessons.length || totalLessonsCount || 1"
-            :lesson-duration="currentLesson.duration_formatted || (currentLesson.duration_seconds ? formatSeconds(currentLesson.duration_seconds) : null)"
+            :lesson-duration="displayDurationFormatted || null"
             back-href="/student/my-courses/enrolled"
             :has-previous="!!previousLessonItem"
             :has-next="!!nextLessonItem"
@@ -2897,7 +2970,7 @@ onUnmounted(() => {
             :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
             :description="currentLesson.summary || course.description"
             :lesson-type="currentLesson.type === 'lab' ? 'lab' : 'reading'"
-            :duration-formatted="currentLesson.duration_formatted || formatSeconds(currentLesson.duration_seconds)"
+            :duration-formatted="displayDurationFormatted || formatSeconds(currentLesson.duration_seconds)"
             :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
             :total-lessons="allOrderedLessons.length || totalLessonsCount || 1"
             :resources-count="localResources?.length || 0"
@@ -2969,9 +3042,9 @@ onUnmounted(() => {
                     </p>
                   </div>
                 </div>
-                <span v-if="currentLesson.duration_formatted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                <span v-if="displayDurationFormatted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                   <Clock class="w-3.5 h-3.5 text-indigo-500" />
-                  {{ currentLesson.duration_formatted }}
+                  {{ displayDurationFormatted }}
                 </span>
               </div>
               <p v-if="course.description" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -3855,7 +3928,7 @@ onUnmounted(() => {
             :total-count="totalLessonsCount || allOrderedLessons.length"
             @toggle-chapter="toggleChapter"
             @toggle-expand-all="toggleExpandAll"
-            @select-lesson="(lsn) => router.visit(`/student/my-courses/${course.id}/lessons/${lsn.id}`)"
+            @select-lesson="(lsn) => goToLesson(lsn.id)"
             @prefetch-lesson="(lsn) => prefetchLessonById(lsn.id)"
           />
         </div>

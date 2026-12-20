@@ -177,7 +177,7 @@ class DashboardAnalyticsService
                     $lpSec = (int) ($lp->seconds_watched ?? 0);
                     if ($lpSec <= 0) {
                         $dur = max(600, (int) ($lp->lesson?->duration_seconds ?? 600));
-                        if (!empty($lp->completed_at) || (int) ($lp->percent ?? 0) >= 100) {
+                        if (!empty($lp->completed_at)) {
                             $lpSec = $dur;
                         } elseif (($lp->percent ?? 0) > 0) {
                             $lpSec = (int) round((($lp->percent ?? 0) / 100) * $dur);
