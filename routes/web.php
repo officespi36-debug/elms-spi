@@ -127,6 +127,50 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/courses/{course}/progress', [Student\CourseController::class, 'courseProgress'])->name('courses.progress');
         Route::post('/lessons/{lesson}/progress', [Student\CourseController::class, 'saveProgress'])->middleware('throttle:120,1')->name('lessons.progress');
         Route::post('/lessons/{lesson}/complete', [Student\CourseController::class, 'completeLesson'])->middleware('throttle:30,1')->name('lessons.complete');
+        Route::get('/diagnostics/progress-write', function (\Illuminate\Http\Request $request) {
+            $schema = \Illuminate\Support\Facades\Schema::class;
+            $db = \Illuminate\Support\Facades\DB::class;
+            $out = [
+                'driver' => $db::connection()->getDriverName(),
+                'lesson_progress_cols' => $schema::getColumnListing('lesson_progress'),
+                'quizzes_cols' => array_values(array_intersect($schema::getColumnListing('quizzes'), ['id', 'course_id', 'module_id', 'lesson_id', 'status'])),
+                'recent_migrations' => $db::table('migrations')->orderByDesc('id')->limit(8)->pluck('migration')->all(),
+            ];
+            try {
+                $db::beginTransaction();
+                $lp = \App\Models\LessonProgress::where('user_id', $request->user()->id)->first();
+                if ($lp) {
+                    $lp->status = $lp->status ?: 'in_progress';
+                    $lp->watch_percent = (float) ($lp->watch_percent ?? 0);
+                    $lp->save();
+                    $out['save_test'] = 'ok';
+                } else {
+                    $out['save_test'] = 'no_row';
+                }
+            } catch (\Throwable $e) {
+                $out['save_test'] = 'failed';
+                $out['save_error'] = get_class($e) . ': ' . $e->getMessage();
+            } finally {
+                try { $db::rollBack(); } catch (\Throwable $e) {}
+            }
+            try {
+                $log = storage_path('logs/laravel.log');
+                if (is_file($log)) {
+                    $tail = file_get_contents($log, false, null, max(0, filesize($log) - 200000));
+                    $lines = preg_split('/\r?\n/', $tail) ?: [];
+                    $errors = [];
+                    foreach ($lines as $line) {
+                        if (preg_match('/^\[\d{4}-\d{2}-\d{2}.*(ERROR|CRITICAL|ALERT)/', $line)) {
+                            $errors[] = mb_substr($line, 0, 1500);
+                        }
+                    }
+                    $out['log_errors'] = array_slice($errors, -4);
+                }
+            } catch (\Throwable $e) {
+                $out['log_error'] = $e->getMessage();
+            }
+            return response()->json($out);
+        })->name('diagnostics.progress-write');
     });
     Route::prefix('api/admin/dashboard')->group(function () {
         Route::get('/summary', [Admin\DashboardController::class, 'apiSummary']);
