@@ -4,7 +4,6 @@ import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
 import {
-  Activity,
   AlertCircle,
   ArrowRight,
   ArrowUpRight,
@@ -20,7 +19,6 @@ import {
   FileCheck2,
   Filter,
   Flame,
-  Layers,
   PieChart,
   Play,
   Printer,
@@ -304,6 +302,7 @@ const isReportModalOpen = ref(false)
 const showChartTable = ref(false)
 const hoveredChartIndex = ref<number | null>(null)
 const hoveredBreakdownKey = ref<string | null>(null)
+const selectedBreakdownKey = ref<string | null>(null)
 const hoveredHeatmapCell = ref<HeatmapCell | null>(null)
 const activityTypeFilter = ref<'all' | 'Lesson' | 'Quiz' | 'Practice'>('all')
 const showAllActivities = ref(false)
@@ -482,9 +481,14 @@ const donutSegments = computed(() => {
 })
 
 const activeDonutItem = computed(() => {
-  if (!hoveredBreakdownKey.value) return null
-  return activityBreakdown.value.find(a => (a.key || String(a.id)) === hoveredBreakdownKey.value) || null
+  const key = hoveredBreakdownKey.value || selectedBreakdownKey.value
+  if (!key) return null
+  return activityBreakdown.value.find(a => (a.key || String(a.id)) === key) || null
 })
+
+const toggleBreakdown = (key: string) => {
+  selectedBreakdownKey.value = selectedBreakdownKey.value === key ? null : key
+}
 
 // Filtered recent activities
 const filteredActivities = computed(() => {
@@ -589,7 +593,7 @@ const exportReportCsv = () => {
   link.href = url
   link.download = `learning-time-${selectedRange.value}-${selectedGranularity.value}.csv`
   link.click()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const printReport = () => {
@@ -599,7 +603,7 @@ const printReport = () => {
 
 <template>
   <StudentLayout :title="isKhmer ? 'ម៉ោងសិក្សា និងវឌ្ឍនភាព — Learning Time' : 'Learning Progress — Learning Time'">
-    <div class="progress-page space-y-4 max-w-7xl mx-auto pb-24 sm:pb-28">
+    <div class="progress-page space-y-4 max-w-7xl mx-auto pb-20">
 
       <!-- ================= 1. COMPACT HEADER: FOCAL TOTAL + BADGES + FILTERS ================= -->
       <div class="rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] p-4 sm:p-5 space-y-4">
@@ -608,9 +612,6 @@ const printReport = () => {
             <h1 class="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">
               {{ isKhmer ? 'ម៉ោងសិក្សា និងវឌ្ឍនភាព' : 'Learning Time & Progress' }}
             </h1>
-            <p class="text-[13px] text-slate-600 dark:text-slate-300 mt-2 leading-relaxed max-w-xl">
-              {{ isKhmer ? 'តាមដានម៉ោងសិក្សាពិត វឌ្ឍនភាពតាមវគ្គសិក្សា និងទម្លាប់សិក្សាប្រចាំថ្ងៃរបស់អ្នក។' : 'Track your real learning time, per-course progress, and daily study streak.' }}
-            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-x-6 gap-y-3 shrink-0">
@@ -693,6 +694,7 @@ const printReport = () => {
               type="button"
               @mouseenter="prefetchFilter(r.key, selectedGranularity)"
               @click="setRange(r.key)"
+              :aria-pressed="selectedRange.toLowerCase() === r.key"
               :class="[
                 selectedRange.toLowerCase() === r.key
                   ? 'bg-[#7045F5] text-white'
@@ -761,6 +763,7 @@ const printReport = () => {
                     type="button"
                     @mouseenter="prefetchFilter(selectedRange, g)"
                     @click="setGranularity(g)"
+                    :aria-pressed="selectedGranularity === g"
                     :class="[
                       selectedGranularity === g
                         ? 'bg-[#7045F5] text-white font-medium shadow-xs'
@@ -945,32 +948,42 @@ const printReport = () => {
                     r="15.915"
                     fill="none"
                     :stroke="seg.color"
-                    :stroke-width="hoveredBreakdownKey === (seg.key || String(seg.id)) ? '5.4' : '4.4'"
+                    :stroke-width="(hoveredBreakdownKey || selectedBreakdownKey) === (seg.key || String(seg.id)) ? '5.4' : '4.4'"
                     :stroke-dasharray="seg.dashArray"
                     :stroke-dashoffset="seg.dashOffset"
                     class="transition-all duration-300 cursor-pointer"
                     @mouseenter="hoveredBreakdownKey = seg.key || String(seg.id)"
                     @mouseleave="hoveredBreakdownKey = null"
+                    @click="toggleBreakdown(seg.key || String(seg.id))"
                   />
                 </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-3">
-                  <span class="text-xs font-semibold text-slate-900 dark:text-white font-sans tabular-nums leading-tight">
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-3" aria-live="polite">
+                  <span class="text-xs font-semibold text-slate-900 dark:text-white tabular-nums leading-tight">
                     {{ activeDonutItem ? activeDonutItem.duration : summary.total_study_time }}
                   </span>
-                  <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate max-w-[76px] mt-0.5">
-                    {{ activeDonutItem ? `${activeDonutItem.percentage}%` : (isKhmer ? 'ម៉ោងសរុប' : 'Total') }}
+                  <span class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                    {{ activeDonutItem
+                      ? `${activeDonutItem.percentage}%`
+                      : (isKhmer ? 'ម៉ោងសរុប' : 'Total') }}
                   </span>
                 </div>
               </div>
 
               <div class="w-full space-y-1.5">
-                <div
+                <button
                   v-for="act in activityBreakdown"
                   :key="act.id"
                   @mouseenter="hoveredBreakdownKey = act.key || String(act.id)"
                   @mouseleave="hoveredBreakdownKey = null"
-                  class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition-colors cursor-pointer"
-                  :class="hoveredBreakdownKey === (act.key || String(act.id)) ? 'bg-slate-50 dark:bg-[#25272a]' : 'hover:bg-slate-50/70 dark:hover:bg-[#25272a]/50'"
+                  @focus="hoveredBreakdownKey = act.key || String(act.id)"
+                  @blur="hoveredBreakdownKey = null"
+                  @keydown.esc="hoveredBreakdownKey = null"
+                  @click="toggleBreakdown(act.key || String(act.id))"
+                  :aria-label="`${isKhmer && act.name_kh ? act.name_kh : act.name}: ${act.duration} (${act.percentage}%)`"
+                  :aria-pressed="selectedBreakdownKey === (act.key || String(act.id))"
+                  type="button"
+                  class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-left transition-colors cursor-pointer"
+                  :class="(hoveredBreakdownKey || selectedBreakdownKey) === (act.key || String(act.id)) ? 'bg-slate-50 dark:bg-[#25272a]' : 'hover:bg-slate-50/70 dark:hover:bg-[#25272a]/50'"
                 >
                   <div class="flex items-center gap-1.5 min-w-0">
                     <span class="w-2 h-2 rounded-full shrink-0 shadow-2xs" :style="{ backgroundColor: act.color }"></span>
@@ -982,7 +995,7 @@ const printReport = () => {
                     <span class="text-xs text-slate-600 dark:text-slate-300">{{ act.duration }}</span>
                     <span class="text-xs font-medium text-slate-900 dark:text-white w-8 text-right">{{ act.percentage }}%</span>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -1003,24 +1016,18 @@ const printReport = () => {
               </span>
             </div>
 
-            <div class="min-h-[32px] px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#151618] border border-slate-200/70 dark:border-[#2d2f31] flex items-center justify-between gap-2 text-xs">
-              <template v-if="hoveredHeatmapCell">
-                <span class="font-semibold text-slate-700 dark:text-slate-200">{{ hoveredHeatmapCell.date }}</span>
-                <span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                  <span class="font-sans tabular-nums">{{ hoveredHeatmapCell.duration || `${hoveredHeatmapCell.hours}h` }}</span>
-                  <span class="text-slate-300 dark:text-slate-600">·</span>
-                  <span class="font-sans tabular-nums">{{ hoveredHeatmapCell.sessions }}</span>
-                  <span class="font-sans font-semibold">{{ isKhmer ? 'ដង' : 'sessions' }}</span>
+            <div class="relative space-y-2 flex-1" @mouseleave="hoveredHeatmapCell = null">
+              <div
+                v-if="hoveredHeatmapCell"
+                id="heatmap-detail"
+                role="status"
+                class="pointer-events-none absolute bottom-full left-0 right-0 z-10 mb-2 px-3 py-2 rounded-lg bg-slate-900 dark:bg-[#111214] text-white shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <span>{{ hoveredHeatmapCell.date }}</span>
+                <span class="tabular-nums">
+                  {{ hoveredHeatmapCell.duration || `${hoveredHeatmapCell.hours}h` }} · {{ hoveredHeatmapCell.sessions }} {{ isKhmer ? 'ដង' : 'sessions' }}
                 </span>
-              </template>
-              <template v-else>
-                <span class="text-slate-600 dark:text-slate-300">
-                  {{ isKhmer ? 'ដាក់ម៉ៅលើថ្ងៃណាមួយដើម្បីមើលម៉ោងសិក្សា' : 'Hover any day to inspect study time' }}
-                </span>
-              </template>
-            </div>
-
-            <div class="space-y-2 flex-1" @mouseleave="hoveredHeatmapCell = null">
+              </div>
               <div class="grid grid-cols-8 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
                 <span class="text-left">{{ isKhmer ? 'សប្តាហ៍' : 'Wk' }}</span>
                 <span v-for="d in calendarHeatmap.days" :key="d">{{ isKhmer ? (khDayMap[d] || d) : d }}</span>
@@ -1038,7 +1045,10 @@ const printReport = () => {
                   type="button"
                   @mouseenter="hoveredHeatmapCell = cell"
                   @focus="hoveredHeatmapCell = cell"
+                  @blur="hoveredHeatmapCell = null"
+                  @keydown.esc="hoveredHeatmapCell = null"
                   @click="hoveredHeatmapCell = hoveredHeatmapCell?.date === cell.date ? null : cell"
+                  :aria-describedby="hoveredHeatmapCell?.date === cell.date ? 'heatmap-detail' : undefined"
                   :aria-label="`${cell.date}: ${cell.duration || `${cell.hours}h`}`"
                   :class="[
                     getHeatmapColor(cell.level),
@@ -1073,11 +1083,6 @@ const printReport = () => {
                     ? (isKhmer ? 'វឌ្ឍនភាពតាមវគ្គសិក្សា' : 'Course Progress Breakdown')
                     : (isKhmer ? 'សកម្មភាពសិក្សាថ្មីៗ' : 'Recent Learning Activity') }}
                 </h2>
-                <p class="text-xs text-slate-600 dark:text-slate-300 truncate">
-                  {{ activeBottomTab === 'courses'
-                    ? (isKhmer ? 'ម៉ោងសិក្សា និងវឌ្ឍនភាពសម្រាប់វគ្គសិក្សាដែលអ្នកបានចុះឈ្មោះ' : 'Real learning time and progress for your enrolled courses')
-                    : (isKhmer ? 'មេរៀន និងតេស្តចុងក្រោយដែលអ្នកបានសិក្សាក្នុងរយៈពេលដែលបានជ្រើសរើស' : 'Latest lessons and quizzes studied in the selected period') }}
-                </p>
               </div>
             </div>
 
@@ -1100,7 +1105,6 @@ const printReport = () => {
                   'px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer inline-flex items-center gap-1.5'
                 ]"
               >
-                <Layers class="w-3.5 h-3.5" />
                 <span>{{ isKhmer ? 'វគ្គសិក្សា' : 'Courses' }}</span>
                 <span class="text-xs opacity-75 tabular-nums">{{ courseProgressList.length }}</span>
               </button>
@@ -1118,7 +1122,6 @@ const printReport = () => {
                   'px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer inline-flex items-center gap-1.5'
                 ]"
               >
-                <Activity class="w-3.5 h-3.5" />
                 <span>{{ isKhmer ? 'សកម្មភាពថ្មីៗ' : 'Recent Activity' }}</span>
                 <span class="text-xs opacity-75 tabular-nums">{{ recentActivities.length }}</span>
               </button>
@@ -1172,7 +1175,6 @@ const printReport = () => {
                   >
                     <td class="py-2.5 px-2.5">
                       <div class="flex items-center gap-2.5 min-w-0">
-                        <BookOpen class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <div class="min-w-0">
                           <Link
                             :href="c.href"
@@ -1184,11 +1186,6 @@ const printReport = () => {
                           >
                             {{ isKhmer && c.title_kh ? c.title_kh : c.title }}
                           </Link>
-                          <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-slate-600 dark:text-slate-300">
-                            <span v-if="c.code" class="font-sans">{{ c.code }}</span>
-                            <span v-if="c.code" class="text-slate-300 dark:text-slate-600">·</span>
-                            <span>{{ isKhmer && c.last_accessed_kh ? c.last_accessed_kh : c.last_accessed }}</span>
-                          </div>
                         </div>
                       </div>
                     </td>
@@ -1392,7 +1389,7 @@ const printReport = () => {
       @click="isReportModalOpen = false"
     >
         <div
-          class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl"
+          class="report-print-content bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl"
           @click.stop
         >
           <div class="border-b border-slate-100 dark:border-[#2d2f31] pb-3.5 flex items-center justify-between gap-3">
@@ -1451,7 +1448,7 @@ const printReport = () => {
             {{ isKhmer ? 'របាយការណ៍នេះគណនាដោយផ្ទាល់ពីទិន្នន័យសិក្សាពិតប្រាកដក្នុងប្រព័ន្ធ E-LMS។' : 'Calculated directly from your verified learning records in E-LMS.' }}
           </p>
 
-          <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31] text-xs">
+          <div class="report-print-actions flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31] text-xs">
             <button
               type="button"
               @click="exportReportCsv"
@@ -1519,5 +1516,28 @@ const printReport = () => {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+@media print {
+  :global(body *) {
+    visibility: hidden !important;
+  }
+  .report-print-content,
+  .report-print-content * {
+    visibility: visible !important;
+  }
+  .report-print-content {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111827 !important;
+  }
+  .report-print-actions {
+    display: none !important;
+  }
 }
 </style>
