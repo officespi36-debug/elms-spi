@@ -1385,7 +1385,7 @@ const printReport = () => {
     <!-- ================= MODAL: SUMMARY REPORT ================= -->
     <div
       v-if="isReportModalOpen"
-      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      class="report-print-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
       @click="isReportModalOpen = false"
     >
         <div
@@ -1518,18 +1518,36 @@ const printReport = () => {
   background: #94a3b8;
 }
 @media print {
-  :global(body *) {
-    visibility: hidden !important;
+  /* Remove the long dashboard from print flow while keeping the report's ancestor path. */
+  :global(body *:not(:has(.report-print-content)):not(.report-print-content *)) {
+    display: none !important;
   }
-  .report-print-content,
-  .report-print-content * {
-    visibility: visible !important;
+
+  :global(html),
+  :global(body) {
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
   }
-  .report-print-content {
+
+  .report-print-overlay {
     position: absolute !important;
     inset: 0 auto auto 0 !important;
+    display: block !important;
     width: 100% !important;
-    max-width: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  .report-print-content {
+    position: static !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 7.5in !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
