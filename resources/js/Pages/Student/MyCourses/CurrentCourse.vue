@@ -11,6 +11,7 @@ import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { useLanguage } from '@/Services/i18n'
 import {
+  AlertCircle,
   ArrowRight,
   Bookmark,
   BookmarkPlus,
@@ -19,6 +20,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Clock,
   Download,
   FileText,
@@ -139,8 +141,32 @@ const props = defineProps<{
     type: string
     label: string
     can_complete: boolean
+    reason_key?: string | null
     reason?: string
     next_url?: string
+  }
+  completionRequirements?: {
+    has_video: boolean
+    duration_seconds: number
+    watched_seconds: number
+    watched_percent: number
+    watch_required_percent: number
+    required_seconds: number
+    watch_satisfied: boolean
+    assessments: Array<{
+      id: number
+      quiz_id: number
+      title: string
+      type: string
+      is_assignment: boolean
+      passing_score: number
+      satisfied: boolean
+      href: string
+    }>
+    assessments_satisfied: boolean
+    can_complete: boolean
+    reason_key?: string | null
+    reason?: string | null
   }
   lessonEngagement?: {
     likes_count: number
@@ -312,6 +338,7 @@ const skipBySeconds = (delta: number) => {
   const dur = currentDuration.value || (el?.duration && Number.isFinite(el.duration) ? el.duration : 0)
   const base = el ? el.currentTime : currentSeconds.value
   const target = Math.max(0, Math.min(dur || base + delta, base + delta))
+  hasMediaActivity.value = true
   currentSeconds.value = target
   if (el) el.currentTime = target
   if (target > maxWatchedSeconds.value) maxWatchedSeconds.value = target
@@ -715,6 +742,9 @@ const maxWatchedSeconds = ref(props.currentLesson?.watched_seconds || 0)
 const localProgressPercent = ref(props.overallProgress ?? 0)
 const localCompletedCount = ref(props.completedLessonsCount ?? 0)
 const isLessonCompletedLocally = ref(props.currentLesson?.is_completed || false)
+const localRequirements = ref(props.completionRequirements || null)
+const completionError = ref<string | null>(null)
+const hasMediaActivity = ref(false)
 
 // Toast & Error State
 const showToast = ref(false)
@@ -797,6 +827,10 @@ watch(() => props.completedLessonsCount, (val) => {
   if (typeof val === 'number') localCompletedCount.value = val
 })
 
+watch(() => props.completionRequirements, (val) => {
+  localRequirements.value = val || null
+}, { deep: false })
+
 // Watch for prop updates when switching lessons via Inertia
 watch(() => props.currentLesson, (newLesson) => {
   if (newLesson) {
@@ -805,6 +839,9 @@ watch(() => props.currentLesson, (newLesson) => {
     maxWatchedSeconds.value = newLesson.watched_seconds || 0
     actualDurationSeconds.value = 0
     isLessonCompletedLocally.value = newLesson.is_completed || false
+    localRequirements.value = props.completionRequirements || null
+    completionError.value = null
+    hasMediaActivity.value = false
     justCompleted.value = false
     isVideoPlaying.value = false
     isLockedPlay.value = false
@@ -938,11 +975,16 @@ const saveVideoProgress = async (secondsToSend: number, isBeacon = false, isRetr
   // Client clamp position to [0, duration]
   const safeSeconds = Math.max(0, Math.min(Math.floor(secondsToSend), safeDuration))
 
+  // Merely opening a lesson must not create/update progress on the server.
+  if (!hasMediaActivity.value && safeSeconds <= Math.floor(Number(props.currentLesson?.watched_seconds || 0))) {
+    return
+  }
+
   if (safeSeconds > maxWatchedSeconds.value) {
     maxWatchedSeconds.value = safeSeconds
   }
 
-  const endpoint = `/student/lessons/${props.currentLesson.id}/progress`
+  const endpoint = `/api/student/lessons/${props.currentLesson.id}/progress`
   const payload = {
     seconds: safeSeconds,
     duration: safeDuration,
@@ -1081,6 +1123,7 @@ const handleHtml5TimeUpdate = () => {
   const el = html5VideoRef.value
   if (!el) return
   const pos = el.currentTime || 0
+  if (pos > 0) hasMediaActivity.value = true
   currentSeconds.value = pos
   if (pos > maxWatchedSeconds.value) {
     maxWatchedSeconds.value = pos
@@ -1101,6 +1144,7 @@ const startPlaybackSimulation = () => {
   progressTimer = setInterval(() => {
     if (isVideoPlaying.value) {
       if (currentSeconds.value < currentDuration.value) {
+        hasMediaActivity.value = true
         currentSeconds.value += 1
         if (currentSeconds.value > maxWatchedSeconds.value) {
           maxWatchedSeconds.value = currentSeconds.value
@@ -1121,6 +1165,7 @@ const startPlaybackSimulation = () => {
 const togglePlayPause = () => {
   if (!isVideoPlaying.value) {
     hasStartedVideoOnce.value = true
+    hasMediaActivity.value = true
     isVideoPlaying.value = true
     isLockedPlay.value = true
     isPreviewMode.value = false
@@ -1147,6 +1192,7 @@ const seekVideo = (event: MouseEvent) => {
   const rect = scrubBar.getBoundingClientRect()
   const clickX = event.clientX - rect.left
   const percentage = Math.max(0, Math.min(1, clickX / rect.width))
+  hasMediaActivity.value = true
   currentSeconds.value = Math.floor(percentage * currentDuration.value)
   if (html5VideoRef.value) {
     html5VideoRef.value.currentTime = currentSeconds.value
@@ -1169,14 +1215,23 @@ watch(isMuted, (muted) => {
   }
 })
 
-// ─── Complete & Next Lesson (Server validated >= 90%) ───
+// ─── Complete & Next Lesson (Server-authoritative) ───
 const handleCompleteAndNext = async () => {
-  if (isCompleting.value) return
+  if (isCompleting.value || !props.currentLesson?.id) return
   isCompleting.value = true
+  completionError.value = null
+  hasMediaActivity.value = true
 
-  const endpoint = `/student/lessons/${props.currentLesson.id}/complete`
+  const endpoint = `/api/student/lessons/${props.currentLesson.id}/complete`
+  const payload = {
+    seconds: videoProvider.value === 'none'
+      ? Math.max(Math.floor(maxWatchedSeconds.value), currentDuration.value || 100)
+      : Math.floor(Math.max(currentSeconds.value, maxWatchedSeconds.value)),
+    duration: Math.max(1, Math.floor(currentDuration.value || props.currentLesson?.duration_seconds || 100)),
+  }
+
   try {
-    const response = await fetch(endpoint, {
+    let response = await fetch(endpoint, {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -1185,13 +1240,25 @@ const handleCompleteAndNext = async () => {
         'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json'
       },
-      body: JSON.stringify({
-        seconds: videoProvider.value === 'none'
-          ? Math.max(Math.floor(maxWatchedSeconds.value), currentDuration.value || 100)
-          : Math.floor(maxWatchedSeconds.value),
-        duration: Math.max(1, Math.floor(currentDuration.value || 0)),
-      })
+      body: JSON.stringify(payload)
     })
+
+    if (response.status === 419) {
+      const freshMeta = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
+      if (freshMeta) {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': freshMeta,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        })
+      }
+    }
 
     let data: any = {}
     try {
@@ -1200,21 +1267,41 @@ const handleCompleteAndNext = async () => {
       data = {}
     }
 
-    if (!response.ok || !data.ok) {
+    if (response.status === 422) {
+      if (data.requirements) {
+        localRequirements.value = data.requirements
+      }
       toastType.value = 'warning'
       toastMessage.value = data.error || (isKm.value
-        ? 'សូមទស្សនាមេរៀនយ៉ាងហោចណាស់ 90% មុននឹងបញ្ចប់មេរៀន។'
-        : 'Please watch at least 90% of the lesson before completing it.')
+        ? 'សូមបំពេញលក្ខខណ្ឌបញ្ចប់មេរៀនជាមុនសិន។'
+        : 'Please satisfy the lesson completion requirements first.')
       showToast.value = true
       setTimeout(() => { showToast.value = false }, 5000)
       return
     }
 
-    // Success: Update local state & chapter progress
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${response.status}`)
+    }
+
+    // Success confirmed by server: update local state & chapter progress
     isLessonCompletedLocally.value = true
     justCompleted.value = true
-    if (data.course_progress_percent !== undefined) {
-      localProgressPercent.value = data.course_progress_percent
+    completionError.value = null
+    if (localRequirements.value) {
+      localRequirements.value = {
+        ...localRequirements.value,
+        watch_satisfied: true,
+        watched_percent: 100,
+        assessments_satisfied: true,
+        can_complete: true,
+        reason_key: null,
+        reason: null,
+      }
+    }
+    const newCourseProgress = data.course_progress ?? data.course_progress_percent
+    if (newCourseProgress !== undefined) {
+      localProgressPercent.value = newCourseProgress
     }
     if (data.completed_lessons_count !== undefined) {
       localCompletedCount.value = data.completed_lessons_count
@@ -1226,6 +1313,8 @@ const handleCompleteAndNext = async () => {
       if (match) {
         match.is_completed = true
         match.percent = 100
+        match.watched_seconds = Math.max(match.watched_seconds || 0, currentDuration.value || 0)
+        match.completed_at = data.completed_at || new Date().toISOString()
       }
       const done = chap.lessons.filter(l => l.is_completed).length
       chap.progress = `${done}/${chap.lessons.length}`
@@ -1261,10 +1350,12 @@ const handleCompleteAndNext = async () => {
     }, 1200)
 
   } catch (error) {
+    // Network/API failure: never navigate next; show persistent retry state.
+    completionError.value = isKm.value ? 'សូមព្យាយាមម្តងទៀត។' : 'Please try again.'
     toastType.value = 'error'
     toastMessage.value = isKm.value
-      ? 'ការរក្សាទុកបរាជ័យ សូមព្យាយាមម្តងទៀត។'
-      : 'Could not save your progress. Please try again.'
+      ? 'មិនអាចរក្សាទុកបាន — សូមព្យាយាមម្តងទៀត។'
+      : 'Could not save — please try again.'
     showToast.value = true
     setTimeout(() => { showToast.value = false }, 4000)
   } finally {
@@ -2047,43 +2138,124 @@ const handleContentClick = (e: MouseEvent) => {
 }
 
 // ─── Real-Time Completion Eligibility Computed Properties ───
+const reqHasVideo = computed(() => {
+  if (localRequirements.value) return Boolean(localRequirements.value.has_video)
+  return videoProvider.value !== 'none'
+})
+
+const reqWatchRequiredPercent = computed(() => {
+  return Number(localRequirements.value?.watch_required_percent || 90)
+})
+
+const reqAssessments = computed(() => localRequirements.value?.assessments || [])
+
+const reqAssessmentsSatisfied = computed(() => {
+  if (localRequirements.value?.assessments_satisfied === false) return false
+  return reqAssessments.value.every(a => Boolean(a.satisfied))
+})
+
+const reqEffectiveDuration = computed(() => {
+  const dbDur = Number(
+    localRequirements.value?.duration_seconds ||
+    props.currentLesson?.duration_seconds ||
+    currentDuration.value ||
+    0
+  )
+  const clientDur = Math.max(1, Math.floor(currentDuration.value || dbDur || 100))
+  return (clientDur > 0 && (dbDur <= 0 || clientDur < dbDur)) ? clientDur : dbDur
+})
+
+const reqWatchedSeconds = computed(() => {
+  return Math.max(
+    currentSeconds.value,
+    maxWatchedSeconds.value,
+    Number(props.currentLesson?.watched_seconds || 0),
+    Number(localRequirements.value?.watched_seconds || 0)
+  )
+})
+
+const reqWatchedPercent = computed(() => {
+  if (isLessonCompletedLocally.value) return 100
+  if (!reqHasVideo.value) return 100
+  if (localRequirements.value?.watch_satisfied) return 100
+  const dur = reqEffectiveDuration.value
+  if (!dur || dur <= 0) return 100
+  return Math.min(100, Math.floor((reqWatchedSeconds.value / dur) * 100))
+})
+
+const reqWatchSatisfied = computed(() => {
+  if (isLessonCompletedLocally.value) return true
+  if (!reqHasVideo.value) return true
+  if (localRequirements.value?.watch_satisfied) return true
+  const dur = reqEffectiveDuration.value
+  if (!dur || dur <= 0) return true
+  const requiredPct = reqWatchRequiredPercent.value
+  const requiredSec = Math.round(dur * (requiredPct / 100))
+  return reqWatchedSeconds.value >= requiredSec || reqWatchedPercent.value >= requiredPct
+})
+
 const isEligibleToComplete = computed(() => {
   if (isLessonCompletedLocally.value) return true
-  if (videoProvider.value === 'none' || videoPlaybackError.value) return true
-  if (!currentDuration.value || currentDuration.value <= 0) return true
-  const required = Math.round(currentDuration.value * 0.9)
-  const watched = Math.max(currentSeconds.value, maxWatchedSeconds.value, props.currentLesson?.watched_seconds || 0)
-  return watched >= required
+  if (!reqAssessmentsSatisfied.value) return false
+  return reqWatchSatisfied.value
+})
+
+const requirementReasonText = computed(() => {
+  if (isLessonCompletedLocally.value) return ''
+  if (!reqAssessmentsSatisfied.value) {
+    const pending = reqAssessments.value.filter(a => !a.satisfied).map(a => a.title).filter(Boolean)
+    if (isKm.value) {
+      return pending.length
+        ? `សូមបញ្ចប់ ឬដាក់ស្នើ ${pending.join(', ')} ជាមុនសិន។`
+        : 'សូមបញ្ចប់ ឬដាក់ស្នើ Quiz/Assignment ដែលត្រូវការជាមុនសិន។'
+    }
+    return pending.length
+      ? `Please submit or pass ${pending.join(', ')} first.`
+      : 'Please submit or pass the required quiz/assignment first.'
+  }
+  if (!reqWatchSatisfied.value) {
+    const pct = reqWatchRequiredPercent.value
+    return isKm.value
+      ? `ត្រូវមើលវីដេអូឱ្យចប់ ${pct}% ទើបអាចបញ្ចប់មេរៀននេះ`
+      : `Watch at least ${pct}% of the video to complete this lesson.`
+  }
+  return ''
 })
 
 const smartActionLabel = computed(() => {
-  if (isCompleting.value) return isKm.value ? 'កំពុងរក្សាទុក...' : 'Saving...'
+  if (isCompleting.value) return isKm.value ? 'កំពុងបញ្ចប់...' : 'Completing...'
   if (isLessonCompletedLocally.value) {
+    if (justCompleted.value) {
+      return isKm.value ? 'បានបញ្ចប់' : 'Completed'
+    }
     if (nextLessonItem.value) {
       return isKm.value ? 'មេរៀនបន្ទាប់' : 'Next Lesson'
     }
     return isKm.value ? 'មើលវិញ្ញាបនបត្រ' : 'View Certificate'
   }
-  if (!isEligibleToComplete.value) {
-    const watched = Math.max(currentSeconds.value, maxWatchedSeconds.value, props.currentLesson?.watched_seconds || 0)
-    const pct = Math.min(100, Math.floor((watched / (currentDuration.value || 1)) * 100))
+  if (!reqAssessmentsSatisfied.value) {
+    return isKm.value ? 'បំពេញ Quiz/Assignment ជាមុន' : 'Complete Quiz/Assignment first'
+  }
+  if (!reqWatchSatisfied.value) {
+    const requiredPct = reqWatchRequiredPercent.value
+    const pct = Math.min(100, Math.max(0, reqWatchedPercent.value))
     return isKm.value
-      ? `ទស្សនា 90% ដើម្បីបន្ត (${pct}% / 90%)`
-      : `Watch 90% to continue (${pct}% / 90%)`
+      ? `ទស្សនា ${requiredPct}% ដើម្បីបន្ត (${pct}% / ${requiredPct}%)`
+      : `Watch ${requiredPct}% to continue (${pct}% / ${requiredPct}%)`
   }
   if (nextLessonItem.value) {
-    return isKm.value ? 'បញ្ចប់មេរៀន និងបន្ត' : 'Mark Complete & Continue'
+    return isKm.value ? 'បញ្ចប់មេរៀន និងបន្ត' : 'Complete Lesson & Continue'
   }
-  return isKm.value ? 'បញ្ចប់មេរៀន និងវគ្គសិក្សា' : 'Complete & Finish Course'
+  return isKm.value ? 'បញ្ចប់ Course' : 'Complete Course'
 })
 
 const completionNotice = computed(() => {
-  // Empty to avoid duplicate cluttered text; progress is shown cleanly on the button
-  return ''
+  return requirementReasonText.value
 })
 
 // ─── Smart Completion Action Handler ───
 const handleSmartAction = () => {
+  if (isCompleting.value || justCompleted.value) return
   if (isLessonCompletedLocally.value) {
     if (nextLessonItem.value) {
       handleNextNav()
@@ -2096,7 +2268,9 @@ const handleSmartAction = () => {
   } else {
     if (!isEligibleToComplete.value) {
       toastType.value = 'warning'
-      toastMessage.value = completionNotice.value || 'សូមទស្សនាមេរៀនយ៉ាងហោចណាស់ 90% មុននឹងបញ្ចប់មេរៀន។'
+      toastMessage.value = completionNotice.value || (isKm.value
+        ? 'សូមបំពេញលក្ខខណ្ឌបញ្ចប់មេរៀនជាមុនសិន។'
+        : 'Please satisfy the lesson completion requirements first.')
       showToast.value = true
       setTimeout(() => { showToast.value = false }, 4000)
       return
@@ -2980,6 +3154,153 @@ onUnmounted(() => {
             @read-materials="() => { activeTab = 'resources'; scrollToLessonContent() }"
             @ask-ai="openAiAssistant()"
           />
+
+          <!-- Lesson Completion Requirements (Policy) -->
+          <div class="rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] shadow-[0_4px_24px_rgba(15,23,42,0.03)] p-4 sm:p-5 space-y-3">
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span
+                  class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                  :class="isLessonCompletedLocally
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300'"
+                >
+                  <CheckCircle2 v-if="isLessonCompletedLocally" class="w-4 h-4" />
+                  <Clock v-else class="w-4 h-4" />
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    {{ isKm ? 'លក្ខខណ្ឌបញ្ចប់មេរៀន' : 'Lesson Completion Requirements' }}
+                  </h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    {{ isKm
+                      ? 'ការបញ្ចប់ត្រូវបានផ្ទៀងផ្ទាត់ដោយ Server បន្ទាប់ពីអ្នកបំពេញសកម្មភាពដែលត្រូវការ។'
+                      : 'Completion is confirmed by the server after you complete the required activity.' }}
+                  </p>
+                </div>
+              </div>
+              <span
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border shrink-0"
+                :class="isLessonCompletedLocally
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
+                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/40'"
+              >
+                <CheckCircle2 v-if="isLessonCompletedLocally" class="w-3.5 h-3.5" />
+                <Circle v-else class="w-3.5 h-3.5" />
+                <span>{{ isLessonCompletedLocally ? (isKm ? 'បានបញ្ចប់' : 'Completed') : (isKm ? 'មិនទាន់បញ្ចប់' : 'Not completed') }}</span>
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              <!-- Completed success state with updated progress line -->
+              <div
+                v-if="isLessonCompletedLocally"
+                class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/40 px-3.5 py-2.5"
+              >
+                <div class="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 font-['Kantumruy_Pro',sans-serif]">
+                  <CheckCircle2 class="w-4 h-4 shrink-0" />
+                  <span>{{ isKm ? '✓ បានបញ្ចប់មេរៀននេះ' : '✓ Lesson completed' }}</span>
+                </div>
+                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                  {{ isKm ? 'វគ្គសិក្សា' : 'Course' }}: {{ localCompletedCount }}/{{ totalLessonsCount || allOrderedLessons.length }} • {{ localProgressPercent }}%
+                </span>
+              </div>
+
+              <template v-else>
+                <!-- Video rule -->
+                <div
+                  v-if="reqHasVideo"
+                  class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#151618] p-3.5 space-y-2"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
+                      {{ isKm
+                        ? `ត្រូវមើលវីដេអូឱ្យចប់ ${reqWatchRequiredPercent}% ទើបអាចបញ្ចប់មេរៀននេះ`
+                        : `Watch at least ${reqWatchRequiredPercent}% of the video to complete this lesson.` }}
+                    </p>
+                    <span
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0"
+                      :class="reqWatchSatisfied
+                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'"
+                    >
+                      <CheckCircle2 v-if="reqWatchSatisfied" class="w-3 h-3" />
+                      {{ reqWatchedPercent }}% / {{ reqWatchRequiredPercent }}%
+                    </span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden">
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      :class="reqWatchSatisfied ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed]'"
+                      :style="{ width: reqWatchedPercent + '%' }"
+                    ></div>
+                  </div>
+                </div>
+
+                <!-- Linked Quiz / Assignment rules -->
+                <div
+                  v-for="a in reqAssessments"
+                  :key="a.id"
+                  class="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2"
+                  :class="a.satisfied
+                    ? 'border-emerald-200/70 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20'
+                    : 'border-amber-200/70 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20'"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle2 v-if="a.satisfied" class="w-4 h-4 text-emerald-500 shrink-0" />
+                    <Circle v-else class="w-4 h-4 text-amber-500 shrink-0" />
+                    <div class="min-w-0">
+                      <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{{ a.title }}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ a.is_assignment ? (isKm ? 'កិច្ចការ' : 'Assignment') : (isKm ? 'កម្រងសំណួរ' : 'Quiz') }}
+                        <span v-if="Number(a.passing_score) > 0"> • {{ isKm ? 'ពិន្ទុជាប់' : 'Pass' }} {{ a.passing_score }}%</span>
+                        • {{ a.satisfied ? (isKm ? 'បានបំពេញ' : 'Satisfied') : (isKm ? 'ត្រូវបំពេញជាមុន' : 'Required first') }}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    v-if="a.satisfied"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0"
+                  >
+                    <CheckCircle2 class="w-3 h-3" />
+                    {{ isKm ? 'រួចរាល់' : 'Done' }}
+                  </span>
+                  <Link
+                    v-else
+                    :href="a.href"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-[11px] font-bold shadow-sm active:scale-95 transition-all shrink-0"
+                  >
+                    <span>{{ isKm ? 'បំពេញឥឡូវនេះ' : 'Complete now' }}</span>
+                    <ArrowRight class="w-3 h-3" />
+                  </Link>
+                </div>
+
+                <!-- Default click rule (reading / text lessons) -->
+                <div
+                  v-if="!reqHasVideo && reqAssessments.length === 0"
+                  class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#151618] p-3.5 flex items-center gap-2.5"
+                >
+                  <FileText class="w-4 h-4 text-indigo-500 shrink-0" />
+                  <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 font-['Kantumruy_Pro',sans-serif]">
+                    {{ isKm
+                      ? 'ចុច «បញ្ចប់មេរៀន និងបន្ត» ឬ «បញ្ចប់ Course» ដើម្បីបញ្ចប់មេរៀននេះ'
+                      : 'Click "Complete Lesson & Continue" or "Complete Course" to complete this lesson.' }}
+                  </p>
+                </div>
+                <div
+                  v-else-if="reqAssessments.length > 0"
+                  class="flex items-center gap-2 px-1 text-[11px] text-slate-500 dark:text-slate-400"
+                >
+                  <FileText class="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <span class="font-['Kantumruy_Pro',sans-serif]">
+                    {{ isKm
+                      ? 'បន្ទាប់ពីបំពេញ Quiz/Assignment សូមចុច «បញ្ចប់មេរៀន និងបន្ត» ឬ «បញ្ចប់ Course» ដើម្បីបញ្ជាក់ការបញ្ចប់។'
+                      : 'After finishing the quiz/assignment, click "Complete Lesson & Continue" or "Complete Course" to confirm completion.' }}
+                  </span>
+                </div>
+              </template>
+            </div>
+          </div>
 
           <!-- 3. UNIFIED SEAMLESS TABS + CONTENT CARD (Zero gap between tabs and panels) -->
           <div
@@ -3869,6 +4190,36 @@ onUnmounted(() => {
           </div>
           </div>
 
+          <!-- API Failure Banner (No navigation until retry succeeds) -->
+          <div
+            v-if="completionError"
+            role="alert"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-200/80 dark:border-rose-800/50 bg-rose-50/80 dark:bg-rose-950/25"
+          >
+            <div class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+                <AlertCircle class="w-4 h-4" />
+              </span>
+              <div>
+                <p class="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 font-['Kantumruy_Pro',sans-serif]">
+                  {{ isKm ? 'មិនអាចរក្សាទុកបាន' : 'Could not save' }}
+                </p>
+                <p class="text-[11px] text-rose-600/90 dark:text-rose-300/80 font-['Kantumruy_Pro',sans-serif]">
+                  {{ completionError }}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="handleCompleteAndNext"
+              :disabled="isCompleting"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+            >
+              <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isCompleting }" />
+              <span>{{ isCompleting ? (isKm ? 'កំពុងព្យាយាម...' : 'Retrying...') : (isKm ? 'ព្យាយាមម្តងទៀត' : 'Try Again') }}</span>
+            </button>
+          </div>
+
           <!-- Bottom Action Buttons: Previous Lesson & Smart Completion Action -->
           <div ref="inlineActionBarRef" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-[#2d2f31]">
             <button
@@ -3901,11 +4252,12 @@ onUnmounted(() => {
                   'w-full sm:w-auto px-6 py-2.5 rounded-full text-white font-bold text-xs flex items-center justify-center gap-2 transition-all'
                 ]"
               >
-                <CheckCircle2 v-if="isLessonCompletedLocally" class="w-4 h-4 text-emerald-300" />
+                <span v-if="isCompleting" class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+                <CheckCircle2 v-else-if="isLessonCompletedLocally" class="w-4 h-4 text-emerald-300" />
                 <GraduationCap v-else-if="!nextLessonItem" class="w-4 h-4" />
                 <Sparkles v-else class="w-4 h-4" />
-                <span>{{ isCompleting ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : smartActionLabel }}</span>
-                <ArrowRight v-if="nextLessonItem && !isCompleting" class="w-3.5 h-3.5" />
+                <span>{{ smartActionLabel }}</span>
+                <ArrowRight v-if="nextLessonItem && !isCompleting && !justCompleted" class="w-3.5 h-3.5" />
               </button>
               <span
                 v-if="completionNotice"

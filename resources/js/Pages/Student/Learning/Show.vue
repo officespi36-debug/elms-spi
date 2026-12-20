@@ -118,7 +118,7 @@ const localProgress = ref<Record<string | number, any>>({ ...props.progress })
 
 const isLessonCompleted = (lessonId: number | string) => {
   const p = localProgress.value[lessonId]
-  return p && (p.percent >= 100 || p.completed_at)
+  return !!(p && p.completed_at)
 }
 
 // Check if a lesson is locked in sequential mode
@@ -159,53 +159,92 @@ const setPlaybackSpeed = (spd: number) => {
   }
 }
 
-// Auto Progress Dispatch (Works Online and Offline)
-const updateProgressToServer = (percent: number, seconds: number, isComplete: boolean = false) => {
-  if (!activeLesson.value?.id) return
+const getCsrfHeader = () => ({
+  'Content-Type': 'application/json',
+  'X-CSRF-TOKEN': (document.head.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+  'X-Requested-With': 'XMLHttpRequest',
+  'Accept': 'application/json',
+})
+
+// Auto Progress Dispatch (Works Online and Offline). Completion only via official API.
+const updateProgressToServer = async (percent: number, seconds: number, isComplete: boolean = false) => {
+  if (!activeLesson.value?.id) return false
 
   const lessonId = activeLesson.value.id
   const courseId = Number(props.course?.id || 1)
 
-  // 1. Immediately save progress offline in IndexedDB
-  saveProgressOffline(courseId, Number(lessonId), isComplete)
+  if (isComplete) {
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      try {
+        const res = await fetch(`/api/student/lessons/${lessonId}/complete`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: getCsrfHeader(),
+          body: JSON.stringify({
+            seconds: Math.max(0, Math.floor(seconds)),
+            duration: Math.max(1, Math.floor(duration.value || 0)),
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (res.ok && data.ok) {
+          if (!localProgress.value[lessonId]) {
+            localProgress.value[lessonId] = {}
+          }
+          localProgress.value[lessonId].percent = 100
+          localProgress.value[lessonId].completed_at = data.completed_at || new Date().toISOString()
+          localProgress.value[lessonId].seconds_watched = Math.round(seconds)
+          saveProgressOffline(courseId, Number(lessonId), true)
+          return true
+        }
+      } catch (err) {
+        console.log('Lesson completion error:', err)
+      }
+    }
+    return false
+  }
 
+  // 1. Immediately save progress offline in IndexedDB
+  saveProgressOffline(courseId, Number(lessonId), false)
+
+  const safePercent = Math.min(99, Math.max(0, Math.round(percent)))
   if (!localProgress.value[lessonId]) {
     localProgress.value[lessonId] = {}
   }
-  localProgress.value[lessonId].percent = isComplete ? 100 : percent
-  if (isComplete) {
-    localProgress.value[lessonId].completed_at = new Date().toISOString()
+  if (!localProgress.value[lessonId].completed_at) {
+    localProgress.value[lessonId].percent = Math.max(localProgress.value[lessonId].percent || 0, safePercent)
   }
 
   // 2. If online, also send to server directly
   if (typeof navigator !== 'undefined' && navigator.onLine) {
-    fetch(`/student/learn/progress/${lessonId}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': (document.head.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        percent: isComplete ? 100 : percent,
-        seconds: seconds,
-        is_completed: isComplete
+    try {
+      const res = await fetch(`/student/learn/progress/${lessonId}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: getCsrfHeader(),
+        body: JSON.stringify({
+          percent: safePercent,
+          seconds: Math.max(0, Math.round(seconds)),
+          is_completed: false,
+        }),
       })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.ok) {
-          if (!localProgress.value[lessonId]) {
-            localProgress.value[lessonId] = {}
-          }
-          localProgress.value[lessonId].percent = data.percent
-          if (data.is_completed) {
-            localProgress.value[lessonId].completed_at = new Date().toISOString()
-          }
+      const data = await res.json().catch(() => ({}))
+      if (data.ok) {
+        if (!localProgress.value[lessonId]) {
+          localProgress.value[lessonId] = {}
         }
-      })
-      .catch(err => console.log('Progress tracking error:', err))
+        if (!localProgress.value[lessonId].completed_at) {
+          localProgress.value[lessonId].percent = data.percent
+        }
+        localProgress.value[lessonId].seconds_watched = data.seconds_watched
+        if (data.is_completed) {
+          localProgress.value[lessonId].completed_at = new Date().toISOString()
+        }
+      }
+    } catch (err) {
+      console.log('Progress tracking error:', err)
+    }
   }
+  return true
 }
 
 const onTimeUpdate = () => {
@@ -270,9 +309,9 @@ const goToNext = () => {
   }
 }
 
-const markCurrentCompleted = () => {
-  updateProgressToServer(100, Math.round(currentTime.value || 60), true)
-  if (hasNext.value) {
+const markCurrentCompleted = async () => {
+  const ok = await updateProgressToServer(100, Math.round(currentTime.value || 60), true)
+  if (ok && hasNext.value) {
     setTimeout(() => goToNext(), 600)
   }
 }

@@ -123,6 +123,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{course}/preview', [Student\BrowseController::class, 'apiPreview'])->name('api.student.courses.preview');
         Route::post('/{course}/enroll', [Student\BrowseController::class, 'apiEnroll'])->name('api.student.courses.enroll');
     });
+    Route::middleware('role:student')->prefix('api/student')->name('api.student.')->group(function () {
+        Route::get('/courses/{course}/progress', [Student\CourseController::class, 'courseProgress'])->name('courses.progress');
+        Route::post('/lessons/{lesson}/progress', [Student\CourseController::class, 'saveProgress'])->middleware('throttle:120,1')->name('lessons.progress');
+        Route::post('/lessons/{lesson}/complete', [Student\CourseController::class, 'completeLesson'])->middleware('throttle:30,1')->name('lessons.complete');
+    });
     Route::prefix('api/admin/dashboard')->group(function () {
         Route::get('/summary', [Admin\DashboardController::class, 'apiSummary']);
         Route::get('/kpis', [Admin\DashboardController::class, 'apiKpis']);

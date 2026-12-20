@@ -348,9 +348,7 @@ class DashboardController extends Controller
         $completedLessonsCount = 0;
         try {
             $completedLessonsCount = LessonProgress::where('user_id', $user->id)
-                ->where(function ($q) {
-                    $q->where('percent', '>=', 90)->orWhereNotNull('completed_at');
-                })
+                ->whereNotNull('completed_at')
                 ->count();
         } catch (\Throwable $e) {
             $completedLessonsCount = 0;
@@ -857,10 +855,7 @@ class DashboardController extends Controller
                     ? (int) $item['completed_lessons']
                     : (!empty($item['doneCount'])
                         ? (int) $item['doneCount']
-                        : ($progress >= 100 ? $lessonsTotal : 0)));
-            if ($progress >= 100 && $lessonsDone < $lessonsTotal) {
-                $lessonsDone = $lessonsTotal;
-            }
+                        : 0));
 
             $lastActivityEn = 'Recently';
             $lastActivityKm = 'ថ្មីៗនេះ';

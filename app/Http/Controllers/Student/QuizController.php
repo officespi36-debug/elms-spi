@@ -393,8 +393,7 @@ class QuizController extends Controller
             if ($course) {
                 $course->loadMissing(['modules.lessons', 'lessons']);
                 $progressInfo = app(CourseProgressService::class)->calculate($user, $course);
-                $allLessonsCompleted = ($progressInfo['lessons_total'] > 0 && $progressInfo['lessons_done'] >= $progressInfo['lessons_total'])
-                    || (int) ($progressInfo['percent'] ?? 0) >= 100;
+                $allLessonsCompleted = ($progressInfo['lessons_total'] > 0 && $progressInfo['lessons_done'] >= $progressInfo['lessons_total']);
 
                 if ($allLessonsCompleted) {
                     Enrollment::where('student_id', $user->id)

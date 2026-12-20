@@ -227,7 +227,7 @@ class ProgressController extends Controller
                 'progress'     => $pct,
                 'icon'         => mb_strtoupper(mb_substr($course->code ?: $title, 0, 2)),
                 'iconBg'       => $palette[$idx % count($palette)],
-                'status'       => $pct >= 100 ? 'completed' : 'in_progress',
+                'status'       => (($item['state'] ?? '') === 'completed' || ($item['enrollment']->status ?? '') === 'completed') ? 'completed' : 'in_progress',
                 'href'         => "/student/courses/{$course->id}/learn",
             ];
         }
@@ -352,7 +352,7 @@ class ProgressController extends Controller
             $completedUpToDay = $totalLessons > 0
                 ? $allLessonProgress->filter(function ($lp) use ($currentDay) {
                     $ts = $lp->completed_at ?? $lp->updated_at;
-                    return $ts && $ts->lte($currentDay->endOfDay()) && ((int) $lp->percent >= 100 || $lp->completed_at !== null);
+                    return $ts && $ts->lte($currentDay->endOfDay()) && $lp->completed_at !== null;
                 })->count()
                 : 0;
             $dayCoursePct = $totalLessons > 0 ? (int) round(($completedUpToDay / $totalLessons) * 100) : 0;

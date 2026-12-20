@@ -100,9 +100,7 @@ class LearningController extends Controller
             ? []
             : LessonProgress::where('user_id', $user->id)
                 ->whereIn('lesson_id', $lessonIds)
-                ->where(function ($pq) {
-                    $pq->whereNotNull('completed_at')->orWhere('percent', '>=', 90);
-                })
+                ->whereNotNull('completed_at')
                 ->pluck('lesson_id')
                 ->map(fn ($id) => (int) $id)
                 ->flip()
@@ -408,7 +406,7 @@ class LearningController extends Controller
         $totalLessonsCount = count($lessonIds);
         $completedLessonsCount = 0;
         foreach ($lessonIds as $lId) {
-            if (isset($progress[$lId]) && ((int) $progress[$lId]->percent >= 100 || $progress[$lId]->completed_at)) {
+            if (isset($progress[$lId]) && !empty($progress[$lId]->completed_at)) {
                 $completedLessonsCount++;
             }
         }
@@ -433,7 +431,7 @@ class LearningController extends Controller
                 $initialLessonId = $lastWatched->lesson_id;
             } else {
                 $firstIncomplete = $allLessons->first(function ($l) use ($progress) {
-                    return !isset($progress[$l->id]) || ((int) $progress[$l->id]->percent < 100 && !$progress[$l->id]->completed_at);
+                    return !isset($progress[$l->id]) || empty($progress[$l->id]->completed_at);
                 });
                 $initialLessonId = $firstIncomplete ? $firstIncomplete->id : $allLessons->first()?->id;
             }
@@ -542,18 +540,17 @@ class LearningController extends Controller
         ]);
 
         $existingSeconds = (int) ($prog->seconds_watched ?? 0);
-        $newPercent = max((int) ($prog->percent ?? 0), (int) $data['percent']);
+        $newPercent = min(99, max((int) ($prog->percent ?? 0), (int) $data['percent']));
         $newSeconds = max($existingSeconds, (int) $data['seconds']);
-        $isCompleted = ($newPercent >= 100) || !empty($data['is_completed']);
+        $isCompleted = !empty($prog->completed_at);
 
         if ($isCompleted) {
             $newPercent = 100;
-            if (!$prog->completed_at) {
-                $prog->completed_at = now();
-            }
         }
 
         $prog->percent = $newPercent;
+        $prog->watch_percent = max((float) ($prog->watch_percent ?? 0), (float) $data['percent']);
+        $prog->status = $isCompleted ? 'completed' : 'in_progress';
         $prog->seconds_watched = $newSeconds;
         $prog->client_updated_at = now();
         $prog->save();
@@ -581,15 +578,13 @@ class LearningController extends Controller
             if ($totalCount > 0) {
                 $completedCount = LessonProgress::where('user_id', $user->id)
                     ->whereIn('lesson_id', $courseLessonIds)
-                    ->where(function ($q) {
-                        $q->where('percent', '>=', 90)->orWhereNotNull('completed_at');
-                    })
+                    ->whereNotNull('completed_at')
                     ->count();
 
                 $courseProgress = (int) round(($completedCount / $totalCount) * 100);
 
-                if ($courseProgress >= 100) {
-                    $allComplete = true;
+                $allComplete = $completedCount >= $totalCount;
+                if ($allComplete) {
                     Enrollment::where('student_id', $user->id)
                         ->where('course_id', $course->id)
                         ->update(['status' => 'completed']);

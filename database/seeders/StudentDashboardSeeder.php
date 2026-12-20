@@ -180,6 +180,8 @@ class StudentDashboardSeeder extends Seeder
                             'lesson_id' => $lesson->id,
                         ], [
                             'percent'         => 100,
+                            'watch_percent'   => 100,
+                            'status'          => 'completed',
                             'seconds_watched' => $lesson->duration_seconds ?: 3600,
                             'completed_at'    => now()->subDays(10 - $idx),
                         ]);
@@ -193,6 +195,8 @@ class StudentDashboardSeeder extends Seeder
                             'lesson_id' => $lesson->id,
                         ], [
                             'percent'           => 45,
+                            'watch_percent'     => 45,
+                            'status'            => 'in_progress',
                             'seconds_watched'   => $watched,
                             'completed_at'      => null,
                             'client_updated_at' => now(),

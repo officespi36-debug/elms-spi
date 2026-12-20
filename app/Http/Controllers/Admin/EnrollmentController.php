@@ -42,7 +42,7 @@ class EnrollmentController extends Controller
                 $lessonIds = $course->lessons->pluck('id')->toArray();
                 $completedLessons = LessonProgress::where('user_id', $student->id)
                     ->whereIn('lesson_id', $lessonIds)
-                    ->where('percent', '>=', 100)
+                    ->whereNotNull('completed_at')
                     ->count();
             }
 

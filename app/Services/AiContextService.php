@@ -298,7 +298,7 @@ class AiContextService
 
             foreach ($recentLessons as $lp) {
                 $lessonTitle = $lp->lesson?->kh_title ?: ($lp->lesson?->title ?? 'Lesson');
-                $isDone = $lp->completed_at !== null || (int) $lp->percent >= 100;
+                $isDone = $lp->completed_at !== null;
                 $items[] = [
                     'type'     => 'lesson',
                     'title_km' => ($isDone ? 'បានបញ្ចប់មេរៀន៖ ' : 'បានមើលមេរៀន៖ ') . $lessonTitle,
@@ -363,7 +363,7 @@ class AiContextService
                 $sec = (int) ($lp->seconds_watched ?? 0);
                 if ($sec <= 0 && ($lp->completed_at !== null || (int) $lp->percent > 0)) {
                     $dur = max(300, (int) ($lp->lesson?->duration_seconds ?? 600));
-                    $sec = ($lp->completed_at !== null || (int) $lp->percent >= 100)
+                    $sec = $lp->completed_at !== null
                         ? $dur
                         : (int) round(((int) $lp->percent / 100) * $dur);
                 }

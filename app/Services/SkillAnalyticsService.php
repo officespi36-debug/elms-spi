@@ -72,7 +72,7 @@ class SkillAnalyticsService
             $completedLessons = 0;
             foreach ($lessonIds as $lid) {
                 $lp = $progressRows->get($lid);
-                if ($lp && ($lp->completed_at !== null || (int) $lp->percent >= 100)) {
+                if ($lp && $lp->completed_at !== null) {
                     $completedLessons++;
                 }
             }
@@ -219,7 +219,7 @@ class SkillAnalyticsService
             ];
         }
 
-        $completedTotalCount = $progressRows->filter(fn ($lp) => $lp->completed_at !== null || (int) $lp->percent >= 100)->count();
+        $completedTotalCount = $progressRows->filter(fn ($lp) => $lp->completed_at !== null)->count();
         $skillPoints = ($completedTotalCount * 50) + ($masteredCount * 200);
 
         $weakest = collect($allSkills)->sortBy('progress')->first();

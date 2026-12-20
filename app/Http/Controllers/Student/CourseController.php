@@ -26,6 +26,7 @@ use App\Services\ContinueLearningService;
 use App\Services\CourseProgressService;
 use App\Services\DashboardAnalyticsService;
 use App\Services\EnrollmentService;
+use App\Services\LessonCompletionPolicyService;
 use App\Services\StudentLearningService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -581,10 +582,7 @@ class CourseController extends Controller
                     : (!empty($item['total_lessons']) ? (int) $item['total_lessons'] : 3);
                 $lessonsDone = !empty($item['lessons_done'])
                     ? (int) $item['lessons_done']
-                    : ($percent >= 100 ? $lessonsTotal : 0);
-                if ($percent >= 100 && $lessonsDone < $lessonsTotal) {
-                    $lessonsDone = $lessonsTotal;
-                }
+                    : 0;
 
                 return [
                     'id'                 => (int) $c->id,
@@ -1092,7 +1090,7 @@ class CourseController extends Controller
     /**
      * Show Lesson Player connected to real course and database.
      */
-    public function showLesson(Request $request, Course $course, Lesson $lesson, StudentLearningService $learningService, ContinueLearningService $continueService)
+    public function showLesson(Request $request, Course $course, Lesson $lesson, StudentLearningService $learningService, ContinueLearningService $continueService, LessonCompletionPolicyService $policyService)
     {
         $user = $request->user();
 
@@ -1291,19 +1289,18 @@ class CourseController extends Controller
         $isCurrentCompleted = (bool) $lessonItem['is_completed'];
         $watchedSeconds = (int) ($lessonItem['watched_seconds'] ?? 0);
         $watchedPercent = (int) ($lessonItem['percent'] ?? 0);
-        $durationSeconds = (int) ($lessonItem['duration_seconds'] ?? 600);
+        $durationSeconds = max(0, (int) ($lessonItem['duration_seconds'] ?? 0));
         $hasVideo = !empty($lessonItem['video_url']);
 
-        $canComplete = true;
-        $cannotCompleteReason = null;
-
-        if ($hasVideo && !$isCurrentCompleted && $watchedPercent < 90) {
-            $requiredSeconds = (int) round($durationSeconds * 0.9);
-            if ($watchedSeconds < $requiredSeconds) {
-                $canComplete = false;
-                $cannotCompleteReason = 'សូមទស្សនាវីដេអូយ៉ាងតិច 90% សិនមុននឹងចុចបញ្ចប់ (Please watch at least 90% of the video).';
-            }
-        }
+        $completionRequirements = $policyService->evaluate($user, $course, $lesson, [
+            'has_video'        => $hasVideo,
+            'duration_seconds' => $durationSeconds,
+            'watched_seconds'  => $watchedSeconds,
+            'watched_percent'  => $watchedPercent,
+            'is_completed'     => $isCurrentCompleted,
+        ]);
+        $canComplete = (bool) $completionRequirements['can_complete'];
+        $cannotCompleteReason = $completionRequirements['reason'];
 
         if ($isCurrentCompleted) {
             if ($nextLesson) {
@@ -1325,16 +1322,18 @@ class CourseController extends Controller
             if ($nextLesson) {
                 $completionAction = [
                     'type'         => 'complete_and_next',
-                    'label'        => 'Completed & Next Lesson →',
+                    'label'        => 'Complete Lesson & Continue →',
                     'can_complete' => $canComplete,
+                    'reason_key'   => $completionRequirements['reason_key'],
                     'reason'       => $cannotCompleteReason,
                     'next_url'     => "/student/my-courses/{$course->id}/lessons/{$nextLesson['id']}",
                 ];
             } else {
                 $completionAction = [
                     'type'         => 'complete_and_finish',
-                    'label'        => 'Complete & Finish Course 🎓',
+                    'label'        => 'Complete Course 🎓',
                     'can_complete' => $canComplete,
+                    'reason_key'   => $completionRequirements['reason_key'],
                     'reason'       => $cannotCompleteReason,
                     'next_url'     => "/student/courses/{$course->id}/overview",
                 ];
@@ -1391,6 +1390,7 @@ class CourseController extends Controller
             'discussionCounts'      => $discussionCounts,
             'courseTeacherId'       => $course->teacher_id,
             'completionAction'      => $completionAction,
+            'completionRequirements'=> $completionRequirements,
             'lessonEngagement'      => $lessonEngagement,
             'canManageThumbnail'    => $canManageThumbnail,
             'currentUserId'         => $user->id,
@@ -1581,6 +1581,7 @@ class CourseController extends Controller
         // Authorization check
         $isEnrolled = Enrollment::where('student_id', $user->id)
             ->where('course_id', $course->id)
+            ->whereIn('status', ['active', 'completed'])
             ->exists();
 
         if (!$isEnrolled) {
@@ -1592,15 +1593,18 @@ class CourseController extends Controller
             'duration' => 'nullable|integer|min:0',
         ]);
 
-        $duration = (int) ($data['duration'] ?: ($lesson->duration_seconds ?: 600));
+        $dbDuration = (int) ($lesson->duration_seconds ?: 0);
+        $clientDuration = (int) ($data['duration'] ?? 0);
+        $duration = ($clientDuration > 0 && ($dbDuration <= 0 || $clientDuration < $dbDuration))
+            ? $clientDuration
+            : $dbDuration;
+        if ($duration <= 0) {
+            $duration = 600;
+        }
         $incomingSeconds = (int) $data['seconds'];
 
         // Server clamp position to [0, duration_seconds] instead of throwing 422
-        if ($duration > 0) {
-            $incomingSeconds = max(0, min($incomingSeconds, $duration));
-        } else {
-            $incomingSeconds = max(0, $incomingSeconds);
-        }
+        $incomingSeconds = max(0, min($incomingSeconds, $duration));
 
         $prog = LessonProgress::firstOrNew([
             'user_id'   => $user->id,
@@ -1608,15 +1612,27 @@ class CourseController extends Controller
         ]);
 
         $existingSeconds = (int) ($prog->seconds_watched ?? 0);
-        // Clamp legacy over-duration seconds if present
-        if ($duration > 0 && $existingSeconds > $duration) {
+        if ($existingSeconds > $duration) {
             $existingSeconds = $duration;
+        }
+
+        // Opening a lesson without watching/saving must not create or mutate progress rows.
+        if ($incomingSeconds <= $existingSeconds) {
+            return response()->json([
+                'ok'              => true,
+                'lesson_id'       => $lesson->id,
+                'seconds_watched' => $existingSeconds,
+                'percent'         => (int) ($prog->percent ?? 0),
+                'watch_percent'   => (float) ($prog->watch_percent ?? ($prog->percent ?? 0)),
+                'status'          => !empty($prog->completed_at) ? 'completed' : 'in_progress',
+                'is_completed'    => !empty($prog->completed_at),
+            ]);
         }
 
         // Monotonic: only accept greater values, no backward progress
         $newSeconds = max($existingSeconds, $incomingSeconds);
 
-        $rawPercent = $duration > 0 ? min(100, (int) round(($newSeconds / $duration) * 100)) : 100;
+        $rawPercent = min(100, (int) round(($newSeconds / $duration) * 100));
         $isCompleted = !empty($prog->completed_at);
         $newPercent = $isCompleted
             ? 100
@@ -1624,6 +1640,8 @@ class CourseController extends Controller
 
         $prog->seconds_watched = $newSeconds;
         $prog->percent = $newPercent;
+        $prog->watch_percent = $rawPercent;
+        $prog->status = $isCompleted ? 'completed' : 'in_progress';
         $prog->client_updated_at = now();
         $prog->save();
 
@@ -1645,20 +1663,30 @@ class CourseController extends Controller
             'lesson_id'       => $lesson->id,
             'seconds_watched' => $newSeconds,
             'percent'         => $newPercent,
-            'is_completed'    => !empty($prog->completed_at),
+            'watch_percent'   => $rawPercent,
+            'status'          => $isCompleted ? 'completed' : 'in_progress',
+            'is_completed'    => $isCompleted,
         ]);
     }
 
     /**
-     * Complete a lesson and unlock the next lesson.
+     * Complete a lesson and unlock the next lesson (server-authoritative).
      */
-    public function completeLesson(Request $request, Lesson $lesson, StudentLearningService $learningService, CertificateService $certificateService)
+    public function completeLesson(Request $request, Lesson $lesson, StudentLearningService $learningService, CertificateService $certificateService, LessonCompletionPolicyService $policyService)
     {
         $user = $request->user();
         $course = $this->resolveLessonCourse($lesson);
 
         if (!$course) {
-            return response()->json(['error' => 'Course not found'], 404);
+            return response()->json(['ok' => false, 'error' => 'Course not found'], 404);
+        }
+
+        if (!$this->lessonBelongsToCourse($lesson, $course)) {
+            return response()->json(['ok' => false, 'error' => 'Lesson does not belong to this course.'], 404);
+        }
+
+        if ($course->status !== 'published') {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized access to unpublished course.'], 403);
         }
 
         $enrollment = Enrollment::where('student_id', $user->id)
@@ -1666,89 +1694,162 @@ class CourseController extends Controller
             ->first();
 
         if (!$enrollment) {
-            return response()->json(['error' => 'Unauthorized'], 403);
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 403);
         }
 
-        $dbDuration = (int) ($lesson->duration_seconds ?: 1100);
-        $clientDuration = (int) $request->input('duration', 0);
-        // Use actual playable media duration when smaller than seeded nominal duration
-        $duration = ($clientDuration > 0 && ($dbDuration <= 0 || $clientDuration < $dbDuration))
-            ? $clientDuration
-            : $dbDuration;
-        $hasVideo = !empty(trim((string) ($lesson->video_url ?? '')));
+        if (!in_array($enrollment->status, ['active', 'completed'], true)) {
+            return response()->json(['ok' => false, 'error' => 'Your enrollment in this course is not active.'], 403);
+        }
+
+        $curriculum = $learningService->getCourseCurriculum($user, $course);
+        $allLessons = collect($curriculum['lessons']);
+        $lessonItem = $allLessons->firstWhere('id', $lesson->id);
+
+        if (!$lessonItem) {
+            return response()->json(['ok' => false, 'error' => 'Lesson not found in curriculum.'], 404);
+        }
+
+        $alreadyCompleted = !empty($lessonItem['is_completed']);
+
+        if (!empty($lessonItem['is_locked']) && !$alreadyCompleted) {
+            return response()->json([
+                'ok'          => false,
+                'lesson_id'   => $lesson->id,
+                'status'      => 'in_progress',
+                'code'        => 'lesson_locked',
+                'error'       => 'សូមបញ្ចប់មេរៀនមុនសិន (Complete the previous lesson first).',
+                'reason_key'  => 'locked',
+                'reason'      => 'សូមបញ្ចប់មេរៀនមុនសិន (Complete the previous lesson first).',
+            ], 422);
+        }
+
         $prog = LessonProgress::firstOrNew([
             'user_id'   => $user->id,
             'lesson_id' => $lesson->id,
         ]);
 
-        $watchedSeconds = (int) ($prog->seconds_watched ?? 0);
+        $dbDuration = (int) ($lessonItem['duration_seconds'] ?? $lesson->duration_seconds ?? 0);
+        $clientDuration = (int) $request->input('duration', 0);
+        // Use actual playable media duration when smaller than seeded nominal duration
+        $duration = ($clientDuration > 0 && ($dbDuration <= 0 || $clientDuration < $dbDuration))
+            ? $clientDuration
+            : $dbDuration;
+
+        $hasVideo = !empty($lessonItem['video_url']) || trim((string) ($lesson->video_url ?? '')) !== '';
+
+        $storedSeconds = (int) ($prog->seconds_watched ?? 0);
+        $watchedSeconds = $storedSeconds;
         if ($request->has('seconds')) {
-            $incoming = (int) $request->input('seconds');
+            $incoming = max(0, (int) $request->input('seconds'));
             $watchedSeconds = max($watchedSeconds, $incoming);
         }
+        if ($duration > 0) {
+            $watchedSeconds = min($watchedSeconds, max($duration, $storedSeconds));
+        }
 
-        $threshold = (int) round(0.9 * $duration);
-        $alreadyReachedThreshold = ((int) ($prog->percent ?? 0)) >= 90;
+        $requirements = $policyService->evaluate($user, $course, $lesson, [
+            'has_video'        => $hasVideo,
+            'duration_seconds' => $duration,
+            'watched_seconds'  => $duration > 0 ? min($watchedSeconds, $duration) : $watchedSeconds,
+            'is_completed'     => !empty($prog->completed_at),
+        ]);
 
-        // Verification: Enforce 90% watch threshold only when the lesson actually has a video.
-        // Reading/non-video lessons can be completed directly once studied.
-        if ($hasVideo && $duration > 0 && !$alreadyReachedThreshold && $watchedSeconds < $threshold) {
+        if (!$requirements['can_complete']) {
             return response()->json([
-                'error' => "សូមទស្សនាមេរៀនយ៉ាងហោចណាស់ 90% (យ៉ាងតិច {$threshold} វិនាទី) មុននឹងបញ្ចប់មេរៀន។ (Please watch at least 90% of the lesson before completing)",
-                'watched_seconds' => $watchedSeconds,
-                'required_seconds' => $threshold,
+                'ok'               => false,
+                'lesson_id'        => $lesson->id,
+                'status'           => 'in_progress',
+                'code'             => 'completion_requirements_not_met',
+                'reason_key'       => $requirements['reason_key'],
+                'error'            => $requirements['reason'],
+                'reason'           => $requirements['reason'],
+                'watched_seconds'  => $requirements['watched_seconds'],
+                'required_seconds' => $requirements['required_seconds'],
+                'requirements'     => $requirements,
             ], 422);
         }
 
-        // Idempotent completion
-        $previousSavedSeconds = (int) ($prog->seconds_watched ?? 0);
-        if (!$prog->completed_at) {
-            $prog->completed_at = now();
-        }
-        $prog->percent = 100;
-        $prog->seconds_watched = max($watchedSeconds, $duration);
-        $prog->client_updated_at = now();
-        $prog->save();
+        if (empty($prog->completed_at)) {
+            // Race-safe idempotent create against the unique (user_id, lesson_id) index
+            if (!$prog->exists) {
+                try {
+                    $prog = LessonProgress::firstOrCreate(
+                        ['user_id' => $user->id, 'lesson_id' => $lesson->id],
+                        ['percent' => 0, 'watch_percent' => 0, 'seconds_watched' => 0, 'status' => 'in_progress']
+                    );
+                } catch (\Illuminate\Database\QueryException $e) {
+                    $prog = LessonProgress::where('user_id', $user->id)
+                        ->where('lesson_id', $lesson->id)
+                        ->first();
+                    if (!$prog) {
+                        throw $e;
+                    }
+                }
+            }
 
-        $deltaSeconds = max(0, min(40, (int) $prog->seconds_watched - $previousSavedSeconds));
-        if ($deltaSeconds > 0) {
-            app(DashboardAnalyticsService::class)->recordDailyDelta($user->id, 'lesson', $deltaSeconds);
+            if (empty($prog->completed_at)) {
+                $previousSavedSeconds = (int) ($prog->seconds_watched ?? 0);
+                $prog->completed_at = now();
+                $prog->status = 'completed';
+                $prog->percent = 100;
+                $prog->watch_percent = 100;
+                $prog->seconds_watched = max($watchedSeconds, $duration, $previousSavedSeconds);
+                $prog->client_updated_at = now();
+                $prog->save();
+
+                $deltaSeconds = max(0, min(40, (int) $prog->seconds_watched - $previousSavedSeconds));
+                if ($deltaSeconds > 0) {
+                    app(DashboardAnalyticsService::class)->recordDailyDelta($user->id, 'lesson', $deltaSeconds);
+                }
+
+                $learningService->invalidateCourseCache($user->id, $course->id);
+                app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
+            }
         }
 
+        // Always bust cached curriculum before recomputing so concurrent/retry calls stay consistent
         $learningService->invalidateCourseCache($user->id, $course->id);
-        app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
 
-        // Compute updated progress
+        // Compute updated progress using the single server-side formula
         $curriculum = $learningService->getCourseCurriculum($user, $course);
         $allLessons = collect($curriculum['lessons']);
-        $totalCount = $curriculum['total_lessons_count'];
-        $completedCount = $curriculum['completed_lessons_count'];
-        $courseProgressPercent = $curriculum['overall_progress_percent'];
+        $totalCount = (int) $curriculum['total_lessons_count'];
+        $completedCount = (int) $curriculum['completed_lessons_count'];
+        $courseProgressPercent = (int) $curriculum['overall_progress_percent'];
 
         $isCourseCompleted = ($completedCount >= $totalCount && $totalCount > 0);
         if ($isCourseCompleted) {
-            $enrollment->update(['status' => 'completed', 'updated_at' => now()]);
+            if ($enrollment->status !== 'completed') {
+                $enrollment->update(['status' => 'completed', 'updated_at' => now()]);
+            }
             try {
                 $certificateService->issue($user, $course);
             } catch (\Throwable $e) {
                 // Ignore certificate error if template not configured
             }
-        } else {
+        } elseif (!$alreadyCompleted) {
             $enrollment->touch();
         }
 
         // Find next lesson URL
-        $currentIndex = $allLessons->search(fn($item) => (int)$item['id'] === (int)$lesson->id);
+        $currentIndex = $allLessons->search(fn ($item) => (int) $item['id'] === (int) $lesson->id);
         $nextLessonItem = ($currentIndex !== false && $currentIndex + 1 < $allLessons->count())
             ? $allLessons[$currentIndex + 1]
             : null;
 
         $finishUrl = "/student/courses/{$course->id}/overview";
 
+        $completedAt = $prog->completed_at
+            ? Carbon::parse($prog->completed_at)->toIso8601String()
+            : ($lessonItem['completed_at'] ?? now()->toIso8601String());
+
         return response()->json([
             'ok'                      => true,
             'lesson_id'               => $lesson->id,
+            'status'                  => 'completed',
             'is_completed'            => true,
+            'completed_at'            => $completedAt,
+            'course_progress'         => $courseProgressPercent,
             'course_progress_percent' => $courseProgressPercent,
             'completed_lessons_count' => $completedCount,
             'total_lessons_count'     => $totalCount,
@@ -1756,6 +1857,64 @@ class CourseController extends Controller
             'next_lesson_url'         => $nextLessonItem ? "/student/my-courses/{$course->id}/lessons/{$nextLessonItem['id']}" : $finishUrl,
             'next_lesson_id'          => $nextLessonItem['id'] ?? null,
             'message'                 => $isCourseCompleted ? 'អបអរសាទរ! អ្នកបានបញ្ចប់វគ្គសិក្សាទាំងមូលដោយជោគជ័យ! (Congratulations! You have completed the entire course!)' : 'មេរៀនត្រូវបានបញ្ចប់ដោយជោគជ័យ! (Lesson completed successfully)',
+        ]);
+    }
+
+    /**
+     * Read-only course progress endpoint for the official student progress API.
+     */
+    public function courseProgress(Request $request, Course $course, StudentLearningService $learningService)
+    {
+        $user = $request->user();
+
+        $enrollment = Enrollment::where('student_id', $user->id)
+            ->where('course_id', $course->id)
+            ->first();
+
+        if (!$enrollment) {
+            return response()->json(['ok' => false, 'error' => 'Unauthorized'], 403);
+        }
+
+        if (!in_array($enrollment->status, ['active', 'completed'], true)) {
+            return response()->json(['ok' => false, 'error' => 'Your enrollment in this course is not active.'], 403);
+        }
+
+        $curriculum = $learningService->getCourseCurriculum($user, $course);
+        $totalCount = (int) $curriculum['total_lessons_count'];
+        $completedCount = (int) $curriculum['completed_lessons_count'];
+        $progressPercent = (int) $curriculum['overall_progress_percent'];
+
+        $lessons = collect($curriculum['lessons'])->map(function ($l) {
+            $isCompleted = !empty($l['is_completed']);
+
+            return [
+                'lesson_id'        => (int) $l['id'],
+                'title'            => $l['title'],
+                'kh_title'         => $l['kh_title'] ?? null,
+                'type'             => $l['type'] ?? 'video',
+                'status'           => $isCompleted ? 'completed' : 'in_progress',
+                'is_completed'     => $isCompleted,
+                'completed_at'     => $l['completed_at'] ?? null,
+                'percent'          => $isCompleted ? 100 : (int) ($l['percent'] ?? 0),
+                'watch_percent'    => $isCompleted ? 100 : (int) ($l['percent'] ?? 0),
+                'seconds_watched'  => (int) ($l['watched_seconds'] ?? 0),
+                'duration_seconds' => (int) ($l['duration_seconds'] ?? 0),
+                'is_locked'        => (bool) ($l['is_locked'] ?? false),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'ok'                      => true,
+            'course_id'               => $course->id,
+            'status'                  => ($totalCount > 0 && $completedCount >= $totalCount) ? 'completed' : 'in_progress',
+            'course_progress'         => $progressPercent,
+            'progress_percent'        => $progressPercent,
+            'completed_lessons_count' => $completedCount,
+            'total_lessons_count'     => $totalCount,
+            'completed_at'            => $enrollment->status === 'completed' && $enrollment->updated_at
+                ? Carbon::parse($enrollment->updated_at)->toIso8601String()
+                : null,
+            'lessons'                 => $lessons,
         ]);
     }
 
@@ -1808,11 +1967,10 @@ class CourseController extends Controller
 
         $computedCollection = $progressService->calculateForEnrollments($user, $enrollments);
 
-        // Filter to courses that are either explicitly marked 'completed' or have 100% progress
+        // Filter to courses explicitly marked completed or with state completed (single server formula)
         $completedItems = $computedCollection->filter(function ($item) {
             $enr = $item['enrollment'];
-            $pct = (int) ($item['progress_percentage'] ?? $item['percent'] ?? 0);
-            return $enr->status === 'completed' || ($item['state'] ?? '') === 'completed' || $pct >= 100;
+            return $enr->status === 'completed' || ($item['state'] ?? '') === 'completed';
         })->values();
 
         // Sync active enrollments that reached 100% progress to status = 'completed'

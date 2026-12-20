@@ -947,7 +947,7 @@ class ProfileController extends Controller
                 $course = $lesson?->course ?? $lesson?->module?->course;
                 $ts = $lp->completed_at ?? $lp->updated_at ?? $lp->created_at;
                 $parsed = $ts ? Carbon::parse($ts) : null;
-                $isCompleted = $lp->completed_at !== null || (int) $lp->percent >= 100;
+                $isCompleted = $lp->completed_at !== null;
 
                 $lessonTitle = $lesson?->title ?? 'Lesson';
                 $lessonTitleKh = $lesson?->kh_title ?: $lessonTitle;

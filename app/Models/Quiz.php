@@ -21,9 +21,14 @@ use Illuminate\Database\Eloquent\Model;
 class Quiz extends Model
 {
     protected $fillable = [
-        'course_id', 'module_id', 'title', 'type', 'time_limit_minutes',
+        'course_id', 'module_id', 'lesson_id', 'title', 'type', 'time_limit_minutes',
         'passing_score', 'max_attempts', 'status'
     ];
+
+    public function lesson()
+    {
+        return $this->belongsTo(Lesson::class);
+    }
 
     public function course()
     {

@@ -626,7 +626,7 @@ class AiPathController extends Controller
                     ->keyBy('lesson_id');
 
             $completedLessonIds = $progressRecords
-                ->filter(fn (LessonProgress $lp) => !empty($lp->completed_at) || (int) $lp->percent >= 100)
+                ->filter(fn (LessonProgress $lp) => !empty($lp->completed_at))
                 ->keys()
                 ->all();
 
@@ -952,7 +952,7 @@ class AiPathController extends Controller
                     if ($chapLessons->isNotEmpty()) {
                         $allDone = $chapLessons->every(function (Lesson $l) use ($progressRecords) {
                             $lp = $progressRecords->get($l->id);
-                            return $lp && (!empty($lp->completed_at) || (int) $lp->percent >= 100);
+                            return $lp && !empty($lp->completed_at);
                         });
                         if ($allDone) {
                             $doneChapters++;
@@ -1167,7 +1167,7 @@ class AiPathController extends Controller
                     /** @var LessonProgress|null $lp */
                     $lp = $progressRecords->get($lesson->id);
                     $isCourseCompleted = ($item['state'] ?? '') === 'completed';
-                    if ($isCourseCompleted || ($lp && (!empty($lp->completed_at) || (int) $lp->percent >= 100))) {
+                    if ($isCourseCompleted || ($lp && !empty($lp->completed_at))) {
                         $lPct = 100;
                     } else {
                         $lPct = min(99, max(0, (int) ($lp?->percent ?? 0)));
@@ -1348,7 +1348,7 @@ class AiPathController extends Controller
             $totalSecs += (int) ($lesson->duration_seconds ?? 0);
             /** @var LessonProgress|null $lp */
             $lp = $progressRecords->get($lesson->id);
-            $isDone = $lp && (!empty($lp->completed_at) || (int) $lp->percent >= 100);
+            $isDone = $lp && !empty($lp->completed_at);
             if ($isDone) {
                 $doneCount++;
                 $pctSum += 100;
@@ -2107,7 +2107,7 @@ class AiPathController extends Controller
                     $sec = (int) ($lp->seconds_watched ?? 0);
                     if ($sec <= 0 && ($lp->completed_at !== null || (int) $lp->percent > 0)) {
                         $dur = max(300, (int) ($lp->lesson?->duration_seconds ?? 600));
-                        $sec = ($lp->completed_at !== null || (int) $lp->percent >= 100)
+                        $sec = $lp->completed_at !== null
                             ? $dur
                             : (int) round(((int) $lp->percent / 100) * $dur);
                     }

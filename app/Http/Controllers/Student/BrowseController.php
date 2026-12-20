@@ -330,7 +330,7 @@ class BrowseController extends Controller
             $lessonsCount = count($lessonIds);
             $completedCount = collect($lessonIds)->filter(function ($lessonId) use ($progressByLesson) {
                 $progress = $progressByLesson->get($lessonId);
-                return $progress && (!empty($progress->completed_at) || (int) $progress->percent >= 100);
+                return $progress && !empty($progress->completed_at);
             })->count();
             $enrollment = $enrollments->get($course->id);
             $status = $enrollment?->status;
@@ -695,10 +695,7 @@ class BrowseController extends Controller
                     $cq->whereIn('lessons.course_id', $activeCourseIds)
                         ->orWhereIn('modules.course_id', $activeCourseIds);
                 })
-                ->where(function ($pq) {
-                    $pq->whereNotNull('lesson_progress.completed_at')
-                        ->orWhere('lesson_progress.percent', '>=', 100);
-                })
+                ->whereNotNull('lesson_progress.completed_at')
                 ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id as lesson_id')
                 ->distinct()
                 ->get();

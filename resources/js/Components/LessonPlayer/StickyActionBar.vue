@@ -114,11 +114,15 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
               ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-[0_4px_14px_rgba(16,185,129,0.3)]'
               : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] shadow-[0_4px_16px_rgba(99,102,241,0.35)] hover:-translate-y-0.5'"
           >
-            <CheckCircle2 v-if="justCompleted || isCompleted" class="w-4 h-4 text-white" :class="justCompleted ? 'animate-bounce' : ''" />
+            <span
+              v-if="isCompleting"
+              class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"
+            ></span>
+            <CheckCircle2 v-else-if="justCompleted || isCompleted" class="w-4 h-4 text-white" :class="justCompleted ? 'animate-bounce' : ''" />
             <GraduationCap v-else-if="!hasNext" class="w-4 h-4" />
             <Sparkles v-else class="w-4 h-4" />
-            <span>{{ isCompleting ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : actionLabel }}</span>
-            <ArrowRight v-if="hasNext && !isCompleting" class="w-3.5 h-3.5" />
+            <span>{{ isCompleting ? (isKm ? 'កំពុងបញ្ចប់...' : 'Completing...') : actionLabel }}</span>
+            <ArrowRight v-if="hasNext && !isCompleting && !justCompleted" class="w-3.5 h-3.5" />
           </button>
 
           <!-- Lightweight CSS confetti burst on completion -->

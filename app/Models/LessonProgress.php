@@ -9,12 +9,13 @@ class LessonProgress extends Model
     protected $table = 'lesson_progress';
 
     protected $fillable = [
-        'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'client_updated_at'
+        'user_id', 'lesson_id', 'status', 'percent', 'watch_percent', 'seconds_watched', 'completed_at', 'client_updated_at'
     ];
 
     protected $casts = [
         'completed_at' => 'datetime',
         'client_updated_at' => 'datetime',
+        'watch_percent' => 'float',
     ];
 
     public function user()

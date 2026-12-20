@@ -445,6 +445,8 @@ public function index(Request $request)
                 ], [
                     'seconds_watched'   => $lessons[0]->duration_seconds ?: 900,
                     'percent'           => 100,
+                    'watch_percent'     => 100,
+                    'status'            => 'completed',
                     'completed_at'      => now()->subDays(2),
                     'client_updated_at' => now()->subDays(2),
                 ]);
@@ -456,6 +458,8 @@ public function index(Request $request)
                 ], [
                     'seconds_watched'   => 450,
                     'percent'           => 38,
+                    'watch_percent'     => 38,
+                    'status'            => 'in_progress',
                     'completed_at'      => null,
                     'client_updated_at' => now(),
                     'updated_at'        => now(),

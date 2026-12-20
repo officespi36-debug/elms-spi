@@ -25,13 +25,15 @@ class SyncController extends Controller
             'user_id' => $request->user()->id, 'lesson_id' => $data['lesson_id'],
         ]);
 
-        // Conflict resolution: យក percent ធំបំផុត
-        $existing->percent = max($existing->percent ?? 0, $data['percent']);
-        $existing->seconds_watched = max($existing->seconds_watched ?? 0, $data['seconds']);
+        // Conflict resolution: keep the greatest watch position; completion only via official API.
+        $isCompleted = !empty($existing->completed_at);
+        $existing->percent = $isCompleted
+            ? 100
+            : min(99, max((int) ($existing->percent ?? 0), (int) $data['percent']));
+        $existing->watch_percent = max((float) ($existing->watch_percent ?? 0), (float) $data['percent']);
+        $existing->seconds_watched = max((int) ($existing->seconds_watched ?? 0), (int) $data['seconds']);
+        $existing->status = $isCompleted ? 'completed' : 'in_progress';
         $existing->client_updated_at = Carbon::createFromTimestampMs($data['client_at']);
-        if ($existing->percent >= 100 && !$existing->completed_at) {
-            $existing->completed_at = now();
-        }
         $existing->save();
 
         return response()->json(['synced' => true]);
