@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Cache;
  * @property string|null $level
  * @property bool $is_paid
  * @property float|null $price
+ * @property bool $is_open
+ * @property int|null $max_students
  * @property string $status
  * @property string|null $thumbnail
  * @property \Illuminate\Support\Carbon|null $submitted_at
@@ -41,12 +43,13 @@ class Course extends Model
 
     protected $fillable = [
         'major_id', 'subject_id', 'teacher_id', 'title', 'title_kh', 'code', 'description', 'description_kh',
-        'academic_year', 'semester', 'semester_id', 'learning_mode', 'level', 'is_paid', 'price', 'status', 'thumbnail',
+        'academic_year', 'semester', 'semester_id', 'learning_mode', 'level', 'is_paid', 'price', 'status', 'thumbnail', 'is_open', 'max_students',
         'submitted_at', 'reviewed_at', 'rejection_note'
     ];
 
     protected $casts = [
         'is_paid' => 'boolean',
+        'is_open' => 'boolean',
         'price' => 'decimal:2',
         'submitted_at' => 'datetime',
         'reviewed_at' => 'datetime',

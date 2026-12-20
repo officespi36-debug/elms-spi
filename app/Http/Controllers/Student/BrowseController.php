@@ -243,6 +243,223 @@ class BrowseController extends Controller
         ]);
     }
 
+    public function apiBrowse(Request $request)
+    {
+        $search = trim((string) $request->query('search', $request->query('q', '')));
+        $major = trim((string) $request->query('major', ''));
+        $level = strtolower(trim((string) $request->query('level', '')));
+        $price = strtolower(trim((string) $request->query('price', 'all')));
+        $sort = strtolower(trim((string) $request->query('sort', 'newest')));
+        $perPage = min(50, max(1, (int) $request->query('per_page', 12)));
+
+        $query = Course::query()->where('courses.status', 'published');
+        if ($search !== '') {
+            $query->where(function (Builder $sub) use ($search) {
+                $sub->whereRaw('LOWER(courses.title) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                    ->orWhereRaw('LOWER(courses.title_kh) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                    ->orWhereHas('teacher', fn (Builder $t) => $t->whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                        ->orWhereRaw('LOWER(name_kh) LIKE ?', ['%' . mb_strtolower($search) . '%']))
+                    ->orWhereHas('major', fn (Builder $m) => $m->whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($search) . '%'])
+                        ->orWhereRaw('LOWER(name_kh) LIKE ?', ['%' . mb_strtolower($search) . '%']));
+            });
+        }
+        if ($major !== '' && $major !== 'all') {
+            if (is_numeric($major)) {
+                $query->where('major_id', (int) $major);
+            } else {
+                $majorLike = '%' . mb_strtolower($major) . '%';
+                $query->whereHas('major', fn (Builder $m) => $m->whereRaw('LOWER(name) LIKE ?', [$majorLike])
+                    ->orWhereRaw('LOWER(name_kh) LIKE ?', [$majorLike]));
+            }
+        }
+        if (in_array($level, ['beginner', 'intermediate', 'advanced'], true)) {
+            $query->whereRaw('LOWER(courses.level) = ?', [$level]);
+        }
+        if ($price === 'free') {
+            $query->where(fn (Builder $q) => $q->whereNull('price')->orWhere('price', '<=', 0));
+        } elseif ($price === 'paid') {
+            $query->where(fn (Builder $q) => $q->whereNotNull('price')->where('price', '>', 0));
+        }
+
+        $query->with(['major:id,name,name_kh', 'teacher:id,name,name_kh']);
+        if ($sort === 'title') {
+            $query->orderBy('courses.title');
+        } else {
+            $query->orderByDesc('courses.created_at');
+        }
+
+        $paginator = $query->paginate($perPage);
+        $user = $request->user();
+        $courseIds = collect($paginator->items())->pluck('id');
+        $enrollments = Enrollment::where('student_id', $user->id)
+            ->whereIn('course_id', $courseIds)
+            ->get(['course_id', 'status'])
+            ->keyBy('course_id');
+
+        $data = collect($paginator->items())->map(function (Course $course) use ($enrollments) {
+            $directCount = (int) $course->lessons()->count();
+            $moduleCount = (int) $course->modules()->withCount('lessons')->get()->sum('lessons_count');
+            $lessonsCount = $directCount > 0 ? $directCount : $moduleCount;
+            $enrollment = $enrollments->get($course->id);
+            $status = $enrollment?->status;
+            $enrollmentStatus = $status === 'completed'
+                ? 'completed'
+                : (in_array($status, ['active', 'completed'], true) ? 'enrolled' : 'not_enrolled');
+
+            return [
+                'id' => (int) $course->id,
+                'title' => $course->title,
+                'title_kh' => $course->title_kh,
+                'thumbnail' => $course->thumbnail,
+                'major' => $course->major?->name,
+                'level' => $course->level,
+                'price' => (float) ($course->price ?? 0),
+                'instructor_name' => $course->teacher?->name,
+                'lessons_count' => $lessonsCount,
+                'is_open' => (bool) ($course->is_open ?? true),
+                'enrollment_status' => $enrollmentStatus,
+                'progress_percent' => $enrollmentStatus === 'completed' ? 100 : 0,
+            ];
+        });
+
+        return response()->json([
+            'data' => $data->values(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+                'per_page' => $paginator->perPage(),
+            ],
+        ]);
+    }
+
+    public function apiPreview(Request $request, Course $course)
+    {
+        if ($course->status !== 'published') {
+            return response()->json(['message' => 'Course is not published.'], 404);
+        }
+
+        $course->load(['teacher:id,name,name_kh,avatar,role', 'major:id,name,name_kh']);
+        $modules = $course->modules()
+            ->with(['lessons:id,module_id,title,kh_title,order,is_free_preview'])
+            ->orderBy('order')
+            ->get()
+            ->map(fn ($module) => [
+                'id' => (int) $module->id,
+                'title' => $module->title,
+                'title_kh' => $module->kh_title,
+                'lessons' => $module->lessons->map(fn ($lesson) => [
+                    'id' => (int) $lesson->id,
+                    'title' => $lesson->title,
+                    'title_kh' => $lesson->kh_title,
+                    'order' => (int) ($lesson->order ?? 0),
+                    'is_preview' => (bool) $lesson->is_free_preview,
+                ]),
+            ]);
+
+        $standaloneLessons = $course->lessons()
+            ->whereNull('module_id')
+            ->orderBy('order')
+            ->get(['id', 'title', 'kh_title', 'order', 'is_free_preview'])
+            ->map(fn ($lesson) => [
+                'id' => (int) $lesson->id,
+                'title' => $lesson->title,
+                'title_kh' => $lesson->kh_title,
+                'order' => (int) ($lesson->order ?? 0),
+                'is_preview' => (bool) $lesson->is_free_preview,
+            ]);
+
+        $isEnrolled = Enrollment::where('student_id', $request->user()->id)
+            ->where('course_id', $course->id)
+            ->whereIn('status', ['active', 'completed'])
+            ->exists();
+
+        return response()->json([
+            'id' => (int) $course->id,
+            'title' => $course->title,
+            'title_kh' => $course->title_kh,
+            'description' => $course->description,
+            'description_kh' => $course->description_kh,
+            'thumbnail' => $course->thumbnail,
+            'level' => $course->level,
+            'price' => (float) ($course->price ?? 0),
+            'is_open' => (bool) ($course->is_open ?? true),
+            'max_students' => $course->max_students,
+            'instructor' => [
+                'name' => $course->teacher?->name,
+                'name_kh' => $course->teacher?->name_kh,
+                'avatar' => $course->teacher?->avatar_url,
+            ],
+            'major' => [
+                'name' => $course->major?->name,
+                'name_kh' => $course->major?->name_kh,
+            ],
+            'modules' => $modules->values(),
+            'standalone_lessons' => $standaloneLessons->values(),
+            'is_enrolled' => $isEnrolled,
+        ]);
+    }
+
+    public function apiEnroll(Request $request, Course $course)
+    {
+        $user = $request->user();
+        if ($course->status !== 'published') {
+            return response()->json(['message' => 'Course is not published.'], 404);
+        }
+        if (Schema::hasColumn('courses', 'is_open') && !$course->is_open) {
+            return response()->json(['message' => 'Enrollment is closed for this course.'], 422);
+        }
+        if (Schema::hasColumn('courses', 'max_students') && $course->max_students !== null) {
+            $count = Enrollment::where('course_id', $course->id)
+                ->whereIn('status', ['active', 'completed'])
+                ->count();
+            if ($count >= (int) $course->max_students) {
+                return response()->json(['message' => 'This course has reached its maximum enrollment.'], 422);
+            }
+        }
+
+        $existing = Enrollment::where('student_id', $user->id)
+            ->where('course_id', $course->id)
+            ->first();
+
+        if ($existing && in_array($existing->status, ['active', 'completed'], true)) {
+            return response()->json([
+                'ok' => true,
+                'already_enrolled' => true,
+                'status' => $existing->status,
+                'course_id' => $course->id,
+            ], 200);
+        }
+
+        try {
+            $enrollment = app(\App\Services\EnrollmentService::class)
+                ->enroll($user, $course, 'self', $user);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['message' => 'Could not enroll in this course.'], 500);
+        }
+
+        if ($enrollment->status === 'pending_payment') {
+            return response()->json([
+                'ok' => false,
+                'status' => 'pending_payment',
+                'checkout_href' => "/student/payments/{$course->id}/upload",
+                'message' => 'Payment is required before enrollment can be activated.',
+            ], 422);
+        }
+
+        Cache::forget("browse_student_state_v1_{$user->id}");
+        app(\App\Services\DashboardAnalyticsService::class)->invalidateUserCache($user->id);
+
+        return response()->json([
+            'ok' => true,
+            'already_enrolled' => false,
+            'status' => 'active',
+            'course_id' => $course->id,
+            'continue_href' => "/student/my-courses/{$course->id}/continue",
+        ], 201);
+    }
+
     /**
      * One page of published courses with everything that is the same for every student.
      *
@@ -364,6 +581,8 @@ class BrowseController extends Controller
                 'reviewsCount'      => $reviewsCount,
                 'isWishlisted'      => false,
                 'isComingSoon'      => $lessonsCount === 0,
+                'isOpen'            => Schema::hasColumn('courses', 'is_open') ? (bool) ($c->is_open ?? true) : true,
+                'maxStudents'       => Schema::hasColumn('courses', 'max_students') ? ($c->max_students !== null ? (int) $c->max_students : null) : null,
                 'cardState'         => $lessonsCount === 0 ? 'coming_soon' : 'not_enrolled',
                 'enrollmentStatus'  => 'not_enrolled',
                 'instructor'        => [
@@ -442,7 +661,7 @@ class BrowseController extends Controller
                 })
                 ->where(function ($pq) {
                     $pq->whereNotNull('lesson_progress.completed_at')
-                        ->orWhere('lesson_progress.percent', '>=', 90);
+                        ->orWhere('lesson_progress.percent', '>=', 100);
                 })
                 ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id as lesson_id')
                 ->distinct()
@@ -542,9 +761,22 @@ class BrowseController extends Controller
 
         $course['lessonsDoneCount'] = $lessonsDoneCount;
         $course['isWishlisted'] = !empty($state['wish'][$cid]);
+        $isClosed = !$course['isOpen'];
+        if ($isClosed === false && $course['maxStudents'] !== null) {
+            $activeEnrollmentCount = Enrollment::where('course_id', $cid)
+                ->whereIn('status', ['active', 'completed'])
+                ->count();
+            $isClosed = $activeEnrollmentCount >= (int) $course['maxStudents'];
+        }
         $course['cardState'] = $isComingSoon
             ? 'coming_soon'
-            : ($isCompleted ? 'completed' : ($isEnrolled ? 'enrolled' : ($isPendingPayment ? 'pending_payment' : 'not_enrolled')));
+            : ($isCompleted
+                ? 'completed'
+                : ($isEnrolled
+                    ? 'enrolled'
+                    : ($isPendingPayment
+                        ? 'pending_payment'
+                        : ($isClosed ? 'closed' : 'not_enrolled'))));
         $course['enrollmentStatus'] = $isCompleted ? 'completed' : ($isEnrolled ? 'enrolled' : ($isPendingPayment ? 'pending_payment' : 'not_enrolled'));
         if (!empty($state['next'][$cid])) {
             $course['continueHref'] = "/student/my-courses/{$cid}/lessons/{$state['next'][$cid]}";

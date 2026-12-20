@@ -118,6 +118,11 @@ Route::middleware(['auth'])->group(function () {
 
     // Dashboard Direct API Endpoints
     Route::get('/api/student/dashboard', [Student\DashboardController::class, 'apiStats'])->name('api.student.dashboard');
+    Route::middleware('role:student')->prefix('api/student/courses')->group(function () {
+        Route::get('/browse', [Student\BrowseController::class, 'apiBrowse'])->name('api.student.courses.browse');
+        Route::get('/{course}/preview', [Student\BrowseController::class, 'apiPreview'])->name('api.student.courses.preview');
+        Route::post('/{course}/enroll', [Student\BrowseController::class, 'apiEnroll'])->name('api.student.courses.enroll');
+    });
     Route::prefix('api/admin/dashboard')->group(function () {
         Route::get('/summary', [Admin\DashboardController::class, 'apiSummary']);
         Route::get('/kpis', [Admin\DashboardController::class, 'apiKpis']);

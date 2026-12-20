@@ -37,7 +37,9 @@ interface CatalogCourse {
   reviewsCount: number
   isWishlisted: boolean
   isComingSoon: boolean
-  cardState: 'not_enrolled' | 'enrolled' | 'completed' | 'coming_soon' | 'pending_payment'
+  isOpen?: boolean
+  maxStudents?: number | null
+  cardState: 'not_enrolled' | 'enrolled' | 'completed' | 'coming_soon' | 'pending_payment' | 'closed'
   enrollmentStatus: string
   instructor: CatalogInstructor
   overviewHref: string
@@ -156,6 +158,7 @@ const enrolledOverrides = ref<Record<number, CatalogCourse['cardState']>>({})
 const wishlistPending = ref<Record<number, boolean>>({})
 const wishlistOverrides = ref<Record<number, boolean>>({})
 const wishlistErrorMsg = ref<string | null>(null)
+const successMessage = ref<string | null>(null)
 const thumbErrors = ref<Record<number, boolean>>({})
 const thumbLoaded = ref<Record<number, boolean>>({})
 const avatarErrors = ref<Record<number, boolean>>({})
@@ -203,6 +206,8 @@ interface CardCta {
 // The one action a card offers; the card itself opens the course details.
 const cardCta = (course: CatalogCourse): CardCta => {
   switch (course.cardState) {
+    case 'closed':
+      return { key: 'closed', label: currentLang.value === 'km' ? 'មិនអាចចុះឈ្មោះ' : 'Enrollment Closed', tone: 'disabled' }
     case 'coming_soon':
       return { key: 'soon', label: t('browse_cta_coming_soon'), tone: 'disabled' }
     case 'completed':
@@ -230,6 +235,11 @@ const cardCta = (course: CatalogCourse): CardCta => {
 // Small white status label on the picture, with a coloured dot.
 const statusBadge = (course: CatalogCourse): { label: string; dot: string } | null => {
   switch (course.cardState) {
+    case 'closed':
+      return {
+        label: currentLang.value === 'km' ? 'បិទការចុះឈ្មោះ' : 'Enrollment Closed',
+        dot: 'bg-slate-500',
+      }
     case 'enrolled':
       return { label: currentLang.value === 'km' ? 'បានចុះឈ្មោះរួច' : 'Enrolled', dot: 'bg-[#6a3df0]' }
     case 'completed':
@@ -560,7 +570,7 @@ const onSearchInput = () => {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
     fetchCatalog(1)
-  }, 120)
+  }, 400)
 }
 
 const clearSearch = () => {
@@ -674,8 +684,14 @@ const toggleWishlist = async (course: CatalogCourse) => {
 }
 
 // Enroll action (Free -> POST enroll, Paid -> Checkout redirect)
-const handleEnroll = (course: CatalogCourse) => {
+const handleEnroll = async (course: CatalogCourse) => {
   if (course.isComingSoon || enrollingCourseId.value === course.id) return
+  if (course.isOpen === false) {
+    wishlistErrorMsg.value = currentLang.value === 'km'
+      ? 'ការចុះឈ្មោះសម្រាប់វគ្គនេះត្រូវបានបិទ។'
+      : 'Enrollment is closed for this course.'
+    return
+  }
 
   if (!course.isFree && course.price > 0) {
     router.visit(course.checkoutHref)
@@ -683,24 +699,43 @@ const handleEnroll = (course: CatalogCourse) => {
   }
 
   wishlistErrorMsg.value = null
+  successMessage.value = null
   enrollingCourseId.value = course.id
-  router.post(course.enrollHref, {}, {
-    preserveScroll: true,
-    onSuccess: () => {
-      enrolledOverrides.value[course.id] = 'enrolled'
-    },
-    onError: (errors) => {
-      const firstErr = errors && Object.values(errors)[0]
-      wishlistErrorMsg.value = typeof firstErr === 'string' && firstErr.trim()
-        ? firstErr
-        : (currentLang.value === 'km'
-          ? 'មិនអាចចុះឈ្មោះចូលរៀនបានទេ សូមព្យាយាមម្តងទៀត។'
-          : 'Could not enroll right now. Please try again.')
-    },
-    onFinish: () => {
-      enrollingCourseId.value = null
-    },
-  })
+
+  try {
+    const res = await fetch(`/api/student/courses/${course.id}/enroll`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({}),
+    })
+    const payload = await res.json().catch(() => null)
+    if (!res.ok) throw new Error(payload?.message || 'Could not enroll right now.')
+    if (payload?.status === 'pending_payment') {
+      router.visit(payload.checkout_href || course.checkoutHref)
+      return
+    }
+
+    enrolledOverrides.value[course.id] = 'enrolled'
+    successMessage.value = currentLang.value === 'km'
+      ? 'បានចុះឈ្មោះចូលរៀនដោយជោគជ័យ!'
+      : 'Enrolled successfully!'
+    setTimeout(() => { successMessage.value = null }, 4000)
+    fetchCatalog(1)
+  } catch (error: unknown) {
+    wishlistErrorMsg.value = error instanceof Error
+      ? error.message
+      : (currentLang.value === 'km'
+        ? 'មិនអាចចុះឈ្មោះចូលរៀនបានទេ សូមព្យាយាមម្តងទៀត។'
+        : 'Could not enroll right now. Please try again.')
+  } finally {
+    enrollingCourseId.value = null
+  }
 }
 
 // Mobile Filter Drawer (<dialog>.showModal() per modern-web-guidance)
@@ -878,6 +913,17 @@ onUnmounted(() => {
           class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-rose-100 dark:hover:bg-rose-900 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           :aria-label="t('browse_close_filters')"
         >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div
+        v-if="successMessage"
+        role="status"
+        class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200 text-[13px] font-medium"
+      >
+        <span>{{ successMessage }}</span>
+        <button @click="successMessage = null" type="button" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900 cursor-pointer" aria-label="Close">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
