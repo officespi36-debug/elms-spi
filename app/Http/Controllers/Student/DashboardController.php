@@ -177,6 +177,7 @@ class DashboardController extends Controller
         try {
             $enrollments = Enrollment::where('student_id', $user->id)
                 ->whereIn('status', ['active', 'completed'])
+                ->whereHas('course', fn ($q) => $q->where('status', 'published'))
                 ->select(['id', 'student_id', 'course_id', 'status', 'enrolled_at', 'updated_at'])
                 ->with([
                     'course:id,title,title_kh,code,teacher_id,major_id,thumbnail',
@@ -219,6 +220,7 @@ class DashboardController extends Controller
                 // Re-query enrollments
                 $enrollments = Enrollment::where('student_id', $user->id)
                     ->whereIn('status', ['active', 'completed'])
+                    ->whereHas('course', fn ($q) => $q->where('status', 'published'))
                     ->select(['id', 'student_id', 'course_id', 'status', 'enrolled_at', 'updated_at'])
                     ->with([
                         'course:id,title,title_kh,code,teacher_id,major_id,thumbnail',
@@ -589,6 +591,7 @@ class DashboardController extends Controller
                 if ($enrollments === null) {
                     $enrollments = Enrollment::where('student_id', $user->id)
                         ->whereIn('status', ['active', 'completed'])
+                        ->whereHas('course', fn ($q) => $q->where('status', 'published'))
                         ->with([
                             'course:id,title,teacher_id,major_id',
                             'course.lessons:id,module_id,course_id,title,order,duration_seconds',

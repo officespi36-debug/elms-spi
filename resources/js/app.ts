@@ -62,20 +62,37 @@ createInertiaApp({
   title: (t) => t ? `${t} | E-LMS` : 'E-LMS',
   resolve: async (name) => {
     try {
-      return await resolvePageComponent(
+      const page = await resolvePageComponent(
         `./Pages/${name}.vue`,
         import.meta.glob<DefineComponent>('./Pages/**/*.vue')
       )
+      try {
+        sessionStorage.removeItem('chunk_reload_attempted')
+      } catch (e) { }
+      return page
     } catch (err: any) {
       console.error('Failed to load page chunk:', err)
       if (typeof window !== 'undefined') {
+        let shouldReload = false
         try {
           if (!sessionStorage.getItem('chunk_reload_attempted')) {
             sessionStorage.setItem('chunk_reload_attempted', '1')
-            window.location.reload()
+            shouldReload = true
           }
         } catch (e) {
-          window.location.reload()
+          shouldReload = true
+        }
+        if (shouldReload) {
+          void (async () => {
+            try {
+              if ('caches' in window) {
+                const keys = await caches.keys()
+                await Promise.all(keys.map((key) => caches.delete(key)))
+              }
+            } catch (e) { }
+            window.location.reload()
+          })()
+          return new Promise<DefineComponent>(() => {})
         }
       }
       throw err

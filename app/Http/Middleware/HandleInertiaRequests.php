@@ -100,6 +100,7 @@ class HandleInertiaRequests extends Middleware
                     try {
                         return \App\Models\Enrollment::where('student_id', $user->id)
                             ->whereIn('status', ['active', 'completed'])
+                            ->whereHas('course', fn ($q) => $q->where('status', 'published'))
                             ->count();
                     } catch (\Throwable $e) {
                         return 0;

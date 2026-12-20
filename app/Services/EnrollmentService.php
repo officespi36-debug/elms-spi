@@ -66,6 +66,7 @@ class EnrollmentService
                     $existing->save();
 
                     Cache::forget("student.{$student->id}.new_enrollments");
+                    Cache::forget("student.{$student->id}.enrolled_count");
                     app(DashboardAnalyticsService::class)->invalidateUserCache($student->id);
                     if ($source !== 'self') {
                         $this->sendNotification($student, $course, $source, $actor, $semesterVal);
@@ -102,6 +103,7 @@ class EnrollmentService
             ]);
 
             Cache::forget("student.{$student->id}.new_enrollments");
+            Cache::forget("student.{$student->id}.enrolled_count");
             app(DashboardAnalyticsService::class)->invalidateUserCache($student->id);
 
             // Send notification for third-party enrollments
