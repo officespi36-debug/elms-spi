@@ -492,14 +492,14 @@ onMounted(() => {
                 v-if="course.status === 'coming_soon'"
                 type="button"
                 disabled
-                class="w-full py-3 rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-400 font-bold text-xs cursor-not-allowed"
+                class="w-full py-3 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-400 font-bold text-xs cursor-not-allowed"
               >
                 {{ t('overview_coming_soon') }}
               </button>
               <Link
                 v-else-if="course.isPendingPayment"
                 :href="course.checkoutHref"
-                class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.28)] transition-all active:scale-[0.985]"
+                class="w-full py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(245,158,11,0.28)] transition-all active:scale-[0.985]"
               >
                 <span>{{ t('overview_complete_payment') }}</span>
               </Link>
@@ -508,7 +508,7 @@ onMounted(() => {
                 :href="course.continueHref"
                 prefetch="hover"
                 cache-for="3m"
-                class="w-full py-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(99,102,241,0.28)] transition-all active:scale-[0.985]"
+                class="w-full py-3 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(99,102,241,0.28)] transition-all active:scale-[0.985]"
               >
                 <Eye class="w-4 h-4" />
                 <span>{{ t('overview_review_course') }}</span>
@@ -518,7 +518,7 @@ onMounted(() => {
                 :href="course.continueHref"
                 prefetch="hover"
                 cache-for="3m"
-                class="w-full py-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(99,102,241,0.28)] transition-all active:scale-[0.985]"
+                class="w-full py-3 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(99,102,241,0.28)] transition-all active:scale-[0.985]"
               >
                 <Play class="w-3.5 h-3.5 fill-white" />
                 <span>{{ course.completedLessons > 0 ? t('overview_continue_learning') : t('overview_start_learning') }}</span>
@@ -528,7 +528,7 @@ onMounted(() => {
                 @click="handleEnroll"
                 type="button"
                 :disabled="enrolling"
-                class="w-full py-3 rounded-xl bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(99,102,241,0.28)] transition-all active:scale-[0.985] cursor-pointer disabled:opacity-60"
+                class="w-full py-3 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(99,102,241,0.28)] transition-all active:scale-[0.985] cursor-pointer disabled:opacity-60"
               >
                 <Sparkles class="w-4 h-4" />
                 <span>{{ enrolling ? t('browse_cta_enrolling') : (course.isFree ? t('overview_enroll_free') : t('overview_enroll_paid')) }}</span>

@@ -188,7 +188,7 @@ const filterLegend = 'px-2 mb-1 text-[12px] font-semibold text-slate-500 dark:te
 
 const surface = 'bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-[#2b3a55] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none'
 
-const ctaBase = 'nav-motion inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e293b]'
+const ctaBase = 'nav-motion inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e293b]'
 const ctaTone: Record<'primary' | 'secondary' | 'warning' | 'disabled', string> = {
   primary: 'bg-[#6a3df0] hover:bg-[#5b30de] active:bg-[#4f27c8] text-white focus-visible:ring-[#6a3df0] cursor-pointer disabled:opacity-60 disabled:cursor-wait',
   secondary: 'bg-white dark:bg-transparent border border-slate-200 dark:border-[#3b4a66] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#4b5b78] text-slate-700 dark:text-slate-200 focus-visible:ring-slate-400 cursor-pointer',
@@ -842,7 +842,7 @@ onUnmounted(() => {
         <!-- Search (shortcut '/') -->
         <div class="relative w-full md:w-80 shrink-0">
           <label for="browse-catalog-search" class="sr-only">{{ t('browse_search_placeholder') }}</label>
-          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
           </svg>
           <input
@@ -853,20 +853,20 @@ onUnmounted(() => {
             type="search"
             maxlength="100"
             :placeholder="t('browse_search_placeholder')"
-            class="nav-motion w-full h-10 pl-10 pr-11 rounded-xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-4 focus:ring-[#6a3df0]/10 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 [&::-webkit-search-cancel-button]:hidden"
+            class="nav-motion w-full h-10 pl-11 pr-11 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-4 focus:ring-[#6a3df0]/10 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 [&::-webkit-search-cancel-button]:hidden"
           />
           <button
             v-if="searchQuery"
             @click="clearSearch"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#263449] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#263449] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
             :aria-label="t('browse_clear_search')"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
           <kbd
             v-else
-            class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-[#3b4a66] rounded-[5px] pointer-events-none"
+            class="hidden sm:flex absolute right-3.5 top-1/2 -translate-y-1/2 items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-[#3b4a66] rounded-full pointer-events-none"
             :title="t('browse_search_shortcut_title')"
             aria-hidden="true"
           >/</kbd>
@@ -1023,7 +1023,7 @@ onUnmounted(() => {
                 type="button"
                 aria-controls="browse-filter-drawer"
                 :aria-expanded="isDrawerOpen ? 'true' : 'false'"
-                class="nav-motion lg:hidden inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+                class="nav-motion lg:hidden inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
               >
                 <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
                 <span>{{ t('browse_filters_btn') }}</span>
@@ -1053,18 +1053,18 @@ onUnmounted(() => {
                   id="browse-sort-select"
                   v-model="selectedSort"
                   @change="fetchCatalog(1)"
-                  class="nav-motion appearance-none h-9 pl-3 pr-9 rounded-lg bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+                  class="nav-motion appearance-none h-9 pl-4 pr-9 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
                 >
                   <option value="popular">{{ t('browse_sort_popular') }}</option>
                   <option value="newest">{{ t('browse_sort_newest') }}</option>
                   <option value="title">{{ t('browse_sort_title') }}</option>
                   <option value="duration">{{ t('browse_sort_duration') }}</option>
                 </select>
-                <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <svg class="absolute right-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </div>
 
               <!-- Grid / list switch -->
-              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#162033] border border-slate-200 dark:border-[#2b3a55] shrink-0">
+              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-slate-100 dark:bg-[#162033] border border-slate-200 dark:border-[#2b3a55] shrink-0">
                 <button
                   @click="setViewMode('grid')"
                   @mouseup="($event.currentTarget as HTMLElement)?.blur()"
@@ -1076,7 +1076,7 @@ onUnmounted(() => {
                     viewMode === 'grid'
                       ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
                       : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
-                    'nav-motion w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+                    'nav-motion w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                   ]"
                 >
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -1094,7 +1094,7 @@ onUnmounted(() => {
                     viewMode === 'list'
                       ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
                       : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
-                    'nav-motion w-8 h-8 rounded-md flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+                    'nav-motion w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                   ]"
                 >
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -1165,7 +1165,7 @@ onUnmounted(() => {
               :key="'skel-' + n"
               :class="[surface, 'rounded-2xl overflow-hidden']"
             >
-              <div class="aspect-video bg-slate-100 dark:bg-[#223047] animate-pulse"></div>
+              <div class="m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-[#223047] animate-pulse"></div>
               <div class="p-5 animate-pulse">
                 <div class="h-3 w-20 rounded bg-slate-200 dark:bg-[#263449]"></div>
                 <div class="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-[#263449]"></div>
@@ -1173,7 +1173,7 @@ onUnmounted(() => {
                 <div class="mt-2 h-3 w-2/3 rounded bg-slate-100 dark:bg-[#223047]"></div>
                 <div class="mt-5 pt-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center justify-between">
                   <div class="h-4 w-16 rounded bg-slate-200 dark:bg-[#263449]"></div>
-                  <div class="h-9 w-28 rounded-lg bg-slate-200 dark:bg-[#263449]"></div>
+                  <div class="h-9 w-28 rounded-full bg-slate-200 dark:bg-[#263449]"></div>
                 </div>
               </div>
             </div>
@@ -1191,7 +1191,7 @@ onUnmounted(() => {
                 :class="[surface, 'browse-card-enter nav-motion group relative flex flex-col rounded-2xl overflow-hidden transition-[box-shadow,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_14px_30px_-16px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_18px_36px_-20px_rgba(0,0,0,0.75)]']"
               >
                 <!-- Picture -->
-                <div class="relative aspect-video bg-slate-100 dark:bg-[#162033] overflow-hidden">
+                <div class="relative m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
                   <template v-if="course.thumbnail && !thumbErrors[course.id]">
                     <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-[#223047] animate-pulse"></div>
                     <img
@@ -1558,14 +1558,14 @@ onUnmounted(() => {
                     :aria-label="link.label.includes('Previous') ? t('browse_pagination_prev') : (link.label.includes('Next') ? t('browse_pagination_next') : link.label)"
                     :class="[
                       link.active ? chipActive : chipIdle,
-                      'nav-motion min-w-9 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+                      'nav-motion min-w-9 h-9 px-3 rounded-full border text-[13px] font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                     ]"
                   >
                     {{ formatPaginationLabel(link.label) }}
                   </button>
                   <span
                     v-else
-                    class="min-w-9 h-9 px-3 inline-flex items-center justify-center rounded-lg border border-slate-200/70 dark:border-[#2b3a55] text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                    class="min-w-9 h-9 px-3 inline-flex items-center justify-center rounded-full border border-slate-200/70 dark:border-[#2b3a55] text-slate-300 dark:text-slate-600 cursor-not-allowed"
                   >
                     {{ formatPaginationLabel(link.label) }}
                   </span>
@@ -1631,7 +1631,7 @@ onUnmounted(() => {
             type="button"
             autofocus
             :aria-label="t('browse_close_filters')"
-            class="w-9 h-9 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#263449] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+            class="w-9 h-9 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#263449] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
           >
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>

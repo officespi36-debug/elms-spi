@@ -801,7 +801,7 @@ const skillBarColor = (item: SkillProgressItem) => {
           <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
             <Link
               :href="pathState.aiBanner.primaryHref"
-              class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors shadow-sm"
+              class="px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors shadow-sm"
             >
               <span>{{ isKm ? pathState.aiBanner.primaryLabel_km : pathState.aiBanner.primaryLabel_en }}</span>
               <ArrowRight class="w-3.5 h-3.5" />
@@ -970,7 +970,7 @@ const skillBarColor = (item: SkillProgressItem) => {
               <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-[#2d2f31]">
                 <Link
                   :href="step.learnUrl"
-                  class="px-3 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                  class="px-3 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
                   :class="step.status === 'COMPLETED'
                     ? 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300'
                     : (step.status === 'CURRENT'
@@ -1099,7 +1099,7 @@ const skillBarColor = (item: SkillProgressItem) => {
           <div v-if="pathState.currentFocus" class="flex items-center gap-2.5 flex-wrap">
             <Link
               :href="pathState.currentFocus.learnUrl"
-              class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              class="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>{{ labels.resumeLesson }}</span>
               <ArrowRight class="w-3.5 h-3.5" />
@@ -1114,7 +1114,7 @@ const skillBarColor = (item: SkillProgressItem) => {
           <div v-else>
             <Link
               href="/student/browse"
-              class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              class="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>{{ labels.browseCourses }}</span>
               <ArrowRight class="w-3.5 h-3.5" />
@@ -1460,7 +1460,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             </Link>
             <Link
               :href="selectedStep.learnUrl"
-              class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
+              class="px-4 py-2 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
               <span>{{ labels.resumeLesson }}</span>
               <ArrowRight class="w-3.5 h-3.5" />

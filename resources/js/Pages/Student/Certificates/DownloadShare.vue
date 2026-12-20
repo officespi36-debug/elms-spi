@@ -872,7 +872,7 @@ const resetFilters = () => {
 
           <Link
             :href="selectedCertForModal.course_url || '/student/browse'"
-            class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-md flex items-center gap-1.5 cursor-pointer"
+            class="px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-md flex items-center gap-1.5 cursor-pointer"
           >
             <span>▶</span>
             <span>{{ selectedCertForModal.is_enrolled ? t('បន្តការសិក្សា', 'Continue Course') : t('មើលវគ្គសិក្សា', 'View Course') }}</span>

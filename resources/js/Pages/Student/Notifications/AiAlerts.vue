@@ -143,13 +143,13 @@ const dismissAlert = (id: number) => {
                 <Link
                   v-if="alert.secondaryActionHref"
                   :href="alert.secondaryActionHref"
-                  class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition-colors"
+                  class="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition-colors"
                 >
                   {{ alert.secondaryActionLabel }}
                 </Link>
                 <Link
                   :href="alert.actionHref"
-                  class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30 transition-all hover:scale-105 active:scale-95"
+                  class="px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30 transition-all hover:scale-105 active:scale-95"
                 >
                   {{ alert.actionLabel }} →
                 </Link>

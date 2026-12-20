@@ -214,11 +214,11 @@ const addNote = () => {
 
           <!-- Lesson Navigation Bar -->
           <div class="flex items-center justify-between">
-            <button class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700">
+            <button class="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700">
               ← Previous Lesson
             </button>
             <span class="text-[10px] text-slate-400 font-semibold">Watched 85% = ✅ Marked Completed</span>
-            <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md">
+            <button class="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md">
               Next Lesson →
             </button>
           </div>

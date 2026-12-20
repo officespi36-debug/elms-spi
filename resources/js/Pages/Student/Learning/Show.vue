@@ -776,14 +776,14 @@ onUnmounted(() => {
         </div>
 
         <!-- Prev / Next Lesson Navigation Buttons -->
-        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl p-0.5 shadow-sm">
+        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-full p-0.5 shadow-sm">
           <button
             @click="goToPrevious"
             :disabled="!hasPrevious"
             title="Previous Lesson (Ctrl + ←)"
             :class="[
               hasPrevious ? 'text-slate-200 hover:text-white hover:bg-slate-700 cursor-pointer' : 'text-slate-600 cursor-not-allowed',
-              'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1'
+              'px-2.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1'
             ]"
           >
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -800,7 +800,7 @@ onUnmounted(() => {
             title="Next Lesson (Ctrl + →)"
             :class="[
               hasNext ? 'text-slate-200 hover:text-white hover:bg-slate-700 cursor-pointer' : 'text-slate-600 cursor-not-allowed',
-              'px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1'
+              'px-2.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1'
             ]"
           >
             <span class="hidden md:inline">Next</span>
@@ -973,7 +973,7 @@ onUnmounted(() => {
                 isLessonCompleted(activeLesson?.id) 
                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
                   : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-600/30',
-                'px-4 py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer'
+                'px-4 py-2 rounded-full text-xs font-bold border transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer'
               ]"
             >
               <svg v-if="isLessonCompleted(activeLesson?.id)" class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

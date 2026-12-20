@@ -110,7 +110,7 @@ const enrollCourse = (course: WishlistCourse) => {
         <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">{{ t('wishlist_empty_desc') }}</p>
         <Link
           href="/student/browse"
-          class="inline-block px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+          class="inline-block px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
         >
           {{ t('wishlist_browse_btn') }}
         </Link>
@@ -158,7 +158,7 @@ const enrollCourse = (course: WishlistCourse) => {
             <Link
               v-if="course.isEnrolled && !course.isComingSoon"
               :href="course.continueHref"
-              class="flex-1 text-center px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs"
+              class="flex-1 text-center px-3.5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs"
             >
               {{ t('browse_cta_continue') }}
             </Link>
@@ -166,7 +166,7 @@ const enrollCourse = (course: WishlistCourse) => {
               v-else-if="course.isComingSoon"
               type="button"
               disabled
-              class="flex-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-500 font-bold text-xs cursor-not-allowed"
+              class="flex-1 px-3.5 py-2 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-500 font-bold text-xs cursor-not-allowed"
             >
               {{ t('browse_cta_coming_soon') }}
             </button>
@@ -174,14 +174,14 @@ const enrollCourse = (course: WishlistCourse) => {
               v-else
               @click="enrollCourse(course)"
               type="button"
-              class="flex-1 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer"
+              class="flex-1 px-3.5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer"
             >
               {{ t('browse_cta_enroll') }}
             </button>
 
             <Link
               :href="course.overviewHref"
-              class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs"
+              class="px-3.5 py-2 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs"
             >
               {{ t('browse_cta_view_details') }}
             </Link>
@@ -190,7 +190,7 @@ const enrollCourse = (course: WishlistCourse) => {
               @click="removeItem(course.id)"
               type="button"
               :disabled="removingId === course.id"
-              class="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 font-bold text-xs cursor-pointer"
+              class="px-3 py-2 rounded-full bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 font-bold text-xs cursor-pointer"
             >
               {{ t('wishlist_remove_btn') }}
             </button>

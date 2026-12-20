@@ -40,7 +40,7 @@
       <!-- Bottom action skeleton -->
       <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
         <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div>
-        <div class="h-9 bg-slate-200 dark:bg-slate-700 rounded-xl w-32"></div>
+        <div class="h-9 bg-slate-200 dark:bg-slate-700 rounded-full w-32"></div>
       </div>
     </div>
   </div>

@@ -129,7 +129,7 @@ const fallbackThumb = computed(() => {
 <template>
   <div class="group bg-white dark:bg-[#1e1f20] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_28px_-6px_rgba(112,69,245,0.14)] transition-all duration-300 hover:-translate-y-1 flex flex-col overflow-hidden relative">
     <!-- Top Cover Media (16:9) -->
-    <div class="aspect-video w-full relative overflow-hidden bg-slate-900 select-none">
+    <div class="m-2 mb-0 aspect-video rounded-xl relative overflow-hidden bg-slate-900 select-none">
       <img
         v-if="course.thumbnail && !imageLoadError"
         :src="course.thumbnail"
@@ -259,7 +259,7 @@ const fallbackThumb = computed(() => {
         <template v-if="isCompleted">
           <Link
             :href="course.overview_url"
-            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border-2 border-[#7045F5]/40 hover:border-[#7045F5] text-[#7045F5] dark:text-[#a78bfa] hover:bg-[#7045F5]/5 font-bold text-xs sm:text-sm shadow-xs transition-all duration-200"
+            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-white dark:bg-slate-900 border-2 border-[#7045F5]/40 hover:border-[#7045F5] text-[#7045F5] dark:text-[#a78bfa] hover:bg-[#7045F5]/5 font-bold text-xs sm:text-sm shadow-xs transition-all duration-200"
           >
             <Eye class="w-4 h-4 shrink-0" />
             <span>{{ isKm ? 'ពិនិត្យវគ្គសិក្សាឡើងវិញ' : 'Review Course' }}</span>
@@ -270,7 +270,7 @@ const fallbackThumb = computed(() => {
         <template v-else>
           <Link
             :href="course.continue_url"
-            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5f35e0] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#7045F5]/25 hover:shadow-lg hover:shadow-[#7045F5]/35 active:scale-[0.99] transition-all duration-200"
+            class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#7045F5] hover:bg-[#5f35e0] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#7045F5]/25 hover:shadow-lg hover:shadow-[#7045F5]/35 active:scale-[0.99] transition-all duration-200"
           >
             <Play class="w-4 h-4 fill-white shrink-0" />
             <span>{{ isKm ? 'បន្តការសិក្សា' : 'Continue Learning' }}</span>

@@ -930,7 +930,7 @@ onUnmounted(() => {
       <!-- LOADING SKELETON (same shape as the cards) -->
       <div v-else-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" aria-busy="true">
         <div v-for="n in 6" :key="n" :class="[surface, 'rounded-2xl overflow-hidden']">
-          <div class="aspect-video bg-slate-100 dark:bg-[#223047] animate-pulse"></div>
+          <div class="m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-[#223047] animate-pulse"></div>
           <div class="p-5 animate-pulse">
             <div class="h-3 w-24 rounded bg-slate-200 dark:bg-[#263449]"></div>
             <div class="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-[#263449]"></div>
@@ -957,7 +957,7 @@ onUnmounted(() => {
             :class="[surface, 'course-card nav-motion group relative flex flex-col rounded-2xl transition-[border-color,box-shadow] duration-200 ease-out hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_8px_22px_-14px_rgba(15,23,42,0.24)] dark:hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.58)]', activeDropdownId === course.id ? 'z-30' : '']"
           >
             <!-- Picture -->
-            <div class="relative aspect-[2/1] rounded-t-2xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
+            <div class="relative m-2 mb-0 aspect-[2/1] rounded-xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
               <img
                 v-if="course.thumbnail && !thumbErrors[course.id]"
                 :src="course.thumbnail"
@@ -1169,7 +1169,7 @@ onUnmounted(() => {
             :class="[surface, 'course-card nav-motion group relative flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl transition-[box-shadow,border-color] duration-200 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_8px_22px_-14px_rgba(15,23,42,0.24)] dark:hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.58)]']"
           >
             <!-- Picture -->
-            <div class="relative w-full sm:w-52 aspect-video rounded-2xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0">
+            <div class="relative w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0">
               <img
                 v-if="course.thumbnail && !thumbErrors[course.id]"
                 :src="course.thumbnail"

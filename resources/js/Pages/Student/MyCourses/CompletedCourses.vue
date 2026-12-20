@@ -743,7 +743,7 @@ onUnmounted(() => {
                 class="bg-white dark:bg-[#0e1424] border border-slate-200/90 dark:border-slate-800 hover:border-purple-400 dark:hover:border-purple-500/40 rounded-3xl overflow-hidden shadow-sm dark:shadow-2xl transition-all duration-200 hover:-translate-y-1 group flex flex-col justify-between cursor-pointer"
               >
                 <!-- TOP CARD HEADER / THUMBNAIL OR 3D ILLUSTRATION BOX -->
-                <div class="relative w-full h-44 bg-slate-900 dark:bg-slate-950 flex items-center justify-center overflow-hidden border-b border-slate-100 dark:border-slate-800/80">
+                <div class="relative m-2 mb-0 h-44 rounded-xl bg-slate-900 dark:bg-slate-950 flex items-center justify-center overflow-hidden border border-slate-100 dark:border-slate-800/80">
                   
                   <img
                     v-if="course.thumbnail && !thumbErrors[course.id]"
@@ -1027,21 +1027,21 @@ onUnmounted(() => {
                 <div class="flex items-center gap-2 shrink-0 flex-wrap" @click.stop>
                   <Link
                     :href="course.reviewHref || course.overviewHref"
-                    class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-xs whitespace-nowrap"
+                    class="px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-xs whitespace-nowrap"
                   >
                     {{ currentLang === 'km' ? 'រំលឹកមេរៀនឡើងវិញ' : 'Review Lessons' }}
                   </Link>
                   <a
                     v-if="course.hasCertificate && course.certificateDownloadHref"
                     :href="course.certificateDownloadHref"
-                    class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs inline-flex items-center gap-1 whitespace-nowrap"
+                    class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <span>{{ currentLang === 'km' ? 'ទាញយកវិញ្ញាបនបត្រ' : 'Download Certificate' }}</span>
                   </a>
                   <button
                     @click="handleCertificateClick(course, $event)"
                     type="button"
-                    class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer shadow-xs whitespace-nowrap"
+                    class="px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer shadow-xs whitespace-nowrap"
                   >
                     {{ course.hasCertificate ? (currentLang === 'km' ? 'មើល' : 'Preview') : (currentLang === 'km' ? 'លក្ខខណ្ឌ' : 'Eligibility') }}
                   </button>

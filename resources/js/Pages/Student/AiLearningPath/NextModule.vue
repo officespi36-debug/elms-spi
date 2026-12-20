@@ -145,7 +145,7 @@ const simulateUnlock = () => {
           </button>
           <Link
             href="/student/learning-content/videos"
-            class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-lg transition-all hover:scale-105"
+            class="px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-lg transition-all hover:scale-105"
           >
             ▶ Continue Learning →
           </Link>

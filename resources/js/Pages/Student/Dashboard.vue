@@ -1029,7 +1029,7 @@ const quickActionsList = computed(() => {
                 <span class="text-[13px] text-slate-500 dark:text-slate-400">
                   {{ currentLang === 'km' ? 'ចូលរៀនចុងក្រោយ ' : 'Last opened ' }}{{ currentLang === 'km' ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed || 'ថ្មីៗនេះ') : (continueCourseData.last_accessed || 'recently') }}
                 </span>
-                <Link :href="continueCourseData.href" class="nav-motion inline-flex items-center justify-center h-11 px-6 w-full sm:w-auto rounded-[10px] bg-[#6a3df0] hover:bg-[#5a2fd8] active:bg-[#4c25bd] text-white text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]">
+                <Link :href="continueCourseData.href" class="nav-motion inline-flex items-center justify-center h-11 px-6 w-full sm:w-auto rounded-full bg-[#6a3df0] hover:bg-[#5a2fd8] active:bg-[#4c25bd] text-white text-sm font-semibold transition-colors duration-200 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]">
                   {{ continueCourseData.progress === 100 ? (currentLang === 'km' ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : (currentLang === 'km' ? 'រៀនបន្ត' : 'Continue') }}
                 </Link>
               </div>
@@ -1042,7 +1042,7 @@ const quickActionsList = computed(() => {
             <p class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
               {{ currentLang === 'km' ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}
             </p>
-            <Link href="/student/browse" prefetch cache-for="30s" class="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-semibold transition-colors">
+            <Link href="/student/browse" prefetch cache-for="30s" class="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#7045F5] hover:bg-[#5b32e6] text-white text-xs font-semibold transition-colors">
               {{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}
               <ArrowRight class="w-3.5 h-3.5" />
             </Link>
