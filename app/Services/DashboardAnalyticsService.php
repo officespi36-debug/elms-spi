@@ -110,7 +110,6 @@ class DashboardAnalyticsService
         } catch (\Throwable $e) {
             foreach (['7d', '30d', '90d', '6m', '1y', 'this_month', 'all'] as $r) {
                 foreach (['daily', 'weekly', 'monthly'] as $g) {
-                    Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v4");
                     Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v3");
                     Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v2");
                     Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v1");

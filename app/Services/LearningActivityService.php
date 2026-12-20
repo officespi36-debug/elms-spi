@@ -6,6 +6,7 @@ use App\Models\Certificate;
 use App\Models\Enrollment;
 use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
+use App\Models\StudyDaily;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -46,7 +47,7 @@ class LearningActivityService
             return $this->computeStudentLearningActivity($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, $courseId, $tz);
         }
 
-        $cacheKey = "student_learning_activity_{$user->id}_{$normalizedRange}_{$normalizedGranularity}_v4";
+        $cacheKey = "student_learning_activity_{$user->id}_{$normalizedRange}_{$normalizedGranularity}_v3";
 
         return Cache::remember($cacheKey, 120, function () use ($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, $tz) {
             return $this->computeStudentLearningActivity($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, null, $tz);
@@ -62,7 +63,6 @@ class LearningActivityService
         $granularities = ['daily', 'weekly', 'monthly'];
         foreach ($ranges as $r) {
             foreach ($granularities as $g) {
-                Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v4");
                 Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v3");
                 Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v2");
                 Cache::forget("student_learning_activity_{$userId}_{$r}_{$g}_v1");
@@ -82,10 +82,13 @@ class LearningActivityService
         ?int $courseId = null,
         string $tz = self::TIMEZONE
     ): array {
+        $studyDailyRows = collect();
         $lessonProgresses = collect();
         $quizAttempts = collect();
         $enrollments = collect();
         $certsCount = 0;
+
+        $hasStudyDaily = Cache::remember('schema_has_study_daily', 3600, fn () => Schema::hasTable('study_daily'));
 
         // Eager load student's own active/completed enrollments with courses, modules & lessons (no N+1)
         try {
@@ -93,9 +96,9 @@ class LearningActivityService
                 ->whereIn('status', ['active', 'completed'])
                 ->with([
                     'course:id,title,title_kh,code,status,thumbnail',
-                    'course.modules:id,course_id,title,kh_title,order',
-                    'course.modules.lessons:id,course_id,module_id,title,kh_title,order',
-                    'course.lessons:id,course_id,module_id,title,kh_title,order',
+                    'course.modules:id,course_id',
+                    'course.modules.lessons:id,course_id,module_id',
+                    'course.lessons:id,course_id,module_id',
                 ])
                 ->latest('updated_at')
                 ->get();
@@ -103,11 +106,8 @@ class LearningActivityService
             $enrollments = collect();
         }
 
-        $enrolledCourseIds = $enrollments->pluck('course_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
-        $includedCourseIds = $courseId !== null
-            ? array_values(array_intersect($enrolledCourseIds, [$courseId]))
-            : $enrolledCourseIds;
-        $includedCourseMap = array_fill_keys($includedCourseIds, true);
+        $enrolledCourseIds = $enrollments->pluck('course_id')->filter()->unique()->values()->all();
+        $enrolledCount = count($enrolledCourseIds);
 
         // Course filter dropdown options (always all of the student's enrolled courses)
         $courseOptions = $enrollments
@@ -122,35 +122,56 @@ class LearningActivityService
             ->values()
             ->all();
 
-        // Study time is attributed from lesson_progress + quiz_attempts only, so the period total,
-        // the daily chart, and the per-course table always add up to the exact same number.
+        // Only pull study_daily when viewing all courses (study_daily has no course_id column)
         try {
-            if (!empty($includedCourseIds)) {
-                $lessonProgresses = LessonProgress::where('user_id', $user->id)
-                    ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'created_at', 'updated_at'])
-                    ->whereHas('lesson', function ($q) use ($includedCourseIds) {
-                        $q->whereIn('course_id', $includedCourseIds)
-                          ->orWhereHas('module', fn ($mq) => $mq->whereIn('course_id', $includedCourseIds));
-                    })
-                    ->with([
-                        'lesson:id,course_id,module_id,title,kh_title,duration_seconds',
-                        'lesson.course:id,title,title_kh',
-                        'lesson.module:id,course_id',
-                        'lesson.module.course:id,title,title_kh',
-                    ])
-                    ->get();
+            if ($hasStudyDaily && $courseId === null) {
+                $studyDailyRows = StudyDaily::where('user_id', $user->id)
+                    ->get(['study_date', 'kind', 'seconds']);
             }
+        } catch (\Throwable $e) {
+            $studyDailyRows = collect();
+        }
+
+        try {
+            $lpQuery = LessonProgress::where('user_id', $user->id)
+                ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'created_at', 'updated_at'])
+                ->with([
+                    'lesson:id,course_id,module_id,title,kh_title,duration_seconds',
+                    'lesson.course:id,title,title_kh',
+                    'lesson.module:id,course_id',
+                    'lesson.module.course:id,title,title_kh',
+                ]);
+
+            if ($courseId !== null) {
+                $lpQuery->whereHas('lesson', function ($q) use ($courseId) {
+                    $q->where('course_id', $courseId)
+                      ->orWhereHas('module', fn ($mq) => $mq->where('course_id', $courseId));
+                });
+            } elseif (!empty($enrolledCourseIds)) {
+                $lpQuery->whereHas('lesson', function ($q) use ($enrolledCourseIds) {
+                    $q->whereIn('course_id', $enrolledCourseIds)
+                      ->orWhereHas('module', fn ($mq) => $mq->whereIn('course_id', $enrolledCourseIds));
+                });
+            }
+
+            $lessonProgresses = $lpQuery->get();
         } catch (\Throwable $e) {
             $lessonProgresses = collect();
         }
 
         try {
-            if (!empty($includedCourseIds) && Schema::hasTable('quiz_attempts')) {
-                $quizAttempts = QuizAttempt::where('user_id', $user->id)
+            if (Schema::hasTable('quiz_attempts')) {
+                $qaQuery = QuizAttempt::where('user_id', $user->id)
                     ->select(['id', 'user_id', 'quiz_id', 'score', 'passed', 'started_at', 'submitted_at', 'created_at', 'updated_at'])
-                    ->with(['quiz:id,course_id,title,type,time_limit_minutes', 'quiz.course:id,title,title_kh'])
-                    ->whereHas('quiz', fn ($q) => $q->whereIn('course_id', $includedCourseIds))
-                    ->get();
+                    ->with(['quiz:id,course_id,title,type,time_limit_minutes', 'quiz.course:id,title,title_kh']);
+
+                if ($courseId !== null) {
+                    $qaQuery->whereHas('quiz', fn ($q) => $q->where('course_id', $courseId));
+                } elseif (!empty($enrolledCourseIds)) {
+                    $qaQuery->whereHas('quiz', fn ($q) => $q->whereIn('course_id', $enrolledCourseIds));
+                }
+
+                $quizAttempts = $qaQuery->get();
             }
         } catch (\Throwable $e) {
             $quizAttempts = collect();
@@ -169,14 +190,24 @@ class LearningActivityService
 
         // If range is 'all', tighten windowStart to earliest real activity if any exists
         if ($normalizedRange === 'all') {
-            $earliest = $this->findEarliestActivityDate($lessonProgresses, $quizAttempts, $today, $tz);
+            $earliest = $this->findEarliestActivityDate($studyDailyRows, $lessonProgresses, $quizAttempts, $today, $tz);
             if ($earliest && $earliest->lt($windowStart)) {
                 $windowStart = $earliest->copy()->startOfDay();
                 $windowDays = max(1, (int) $windowStart->diffInDays($windowEnd) + 1);
             }
         }
 
-        // Index recorded seconds & sessions by Y-m-d across all time so window, previous window, heatmap, week overview, and streak are consistent
+        // Index all daily seconds & sessions by Y-m-d across all time so window, previous window, heatmap, week overview, and streak are consistent
+        $sdByDateKind = [];
+        foreach ($studyDailyRows as $row) {
+            $dKey = $row->study_date instanceof Carbon
+                ? $row->study_date->format('Y-m-d')
+                : Carbon::parse($row->study_date)->format('Y-m-d');
+            $kind = in_array($row->kind, ['lesson', 'practice', 'quiz'], true) ? $row->kind : 'lesson';
+            $secs = min(self::MAX_DAILY_SECONDS, max(0, (int) $row->seconds));
+            $sdByDateKind[$dKey][$kind] = ($sdByDateKind[$dKey][$kind] ?? 0) + $secs;
+        }
+
         $lpByDate = [];
         $lpSessionsByDate = [];
         $completedLessonsByDate = [];
@@ -184,11 +215,6 @@ class LearningActivityService
         $activityFeed = [];
 
         foreach ($lessonProgresses as $lp) {
-            $courseIdItem = (int) ($lp->lesson?->course_id ?: $lp->lesson?->module?->course_id ?: 0);
-            if (!isset($includedCourseMap[$courseIdItem])) {
-                continue;
-            }
-
             // Use ONLY actual recorded seconds_watched (never fabricate from duration_seconds)
             $sec = max(0, (int) ($lp->seconds_watched ?? 0));
             $percent = (int) ($lp->percent ?? 0);
@@ -219,6 +245,7 @@ class LearningActivityService
             $lessonTitle = $lp->lesson?->title ?? 'Course Lesson';
             $resolvedCourse = $lp->lesson?->course ?: $lp->lesson?->module?->course;
             $courseTitle = $resolvedCourse?->title ?? 'Enrolled Course';
+            $courseIdItem = $lp->lesson?->course_id ?: $lp->lesson?->module?->course_id;
             $lessonId = $lp->lesson_id;
 
             // Respect selected date window for recent activity feed when filtering
@@ -226,7 +253,7 @@ class LearningActivityService
                 $activityFeed[] = [
                     'id'             => 'lp_' . $lp->id,
                     'timestamp'      => $dt->getTimestamp(),
-                    'course_id'      => $courseIdItem ?: null,
+                    'course_id'      => $courseIdItem ? (int) $courseIdItem : null,
                     'title'          => $lessonTitle,
                     'title_kh'       => $lp->lesson?->kh_title ?: $lessonTitle,
                     'description'    => $isCompleted ? 'Completed lesson' : 'Watched lesson content',
@@ -234,7 +261,6 @@ class LearningActivityService
                     'course'         => $courseTitle,
                     'course_kh'      => $resolvedCourse?->title_kh ?: $courseTitle,
                     'type'           => 'Lesson',
-                    'seconds'        => $sec,
                     'duration'       => $this->formatShortDuration($sec),
                     'time'           => $this->formatActivityTimestamp($dt, $today),
                     'time_kh'        => $this->formatActivityTimestampKh($dt, $today),
@@ -254,11 +280,6 @@ class LearningActivityService
         $maxQuizScore = 0;
 
         foreach ($quizAttempts as $qa) {
-            $qaCourseId = (int) ($qa->quiz?->course_id ?? 0);
-            if (!isset($includedCourseMap[$qaCourseId])) {
-                continue;
-            }
-
             if ($qa->score === null && empty($qa->submitted_at)) {
                 continue;
             }
@@ -291,12 +312,13 @@ class LearningActivityService
 
             $quizTitle = $qa->quiz?->title ?? 'Course Quiz';
             $courseTitle = $qa->quiz?->course?->title ?? 'Enrolled Course';
+            $qaCourseId = $qa->quiz?->course_id;
 
             if ($dt->copy()->startOfDay()->betweenIncluded($windowStart, $windowEnd)) {
                 $activityFeed[] = [
                     'id'             => 'qa_' . $qa->id,
                     'timestamp'      => $dt->getTimestamp(),
-                    'course_id'      => $qaCourseId ?: null,
+                    'course_id'      => $qaCourseId ? (int) $qaCourseId : null,
                     'title'          => $quizTitle,
                     'title_kh'       => $quizTitle,
                     'description'    => "Scored {$scoreVal}% on " . ($isPractice ? 'practice drill' : 'quiz assessment'),
@@ -304,7 +326,6 @@ class LearningActivityService
                     'course'         => $courseTitle,
                     'course_kh'      => $qa->quiz?->course?->title_kh ?: $courseTitle,
                     'type'           => $isPractice ? 'Practice' : 'Quiz',
-                    'seconds'        => $qaSec,
                     'duration'       => $this->formatShortDuration($qaSec),
                     'time'           => $this->formatActivityTimestamp($dt, $today),
                     'time_kh'        => $this->formatActivityTimestampKh($dt, $today),
@@ -317,13 +338,29 @@ class LearningActivityService
             }
         }
 
-        // Helper closure to compute daily study seconds from the same records used by the course table
-        $getDayMetrics = function (string $dKey) use ($lpByDate, $qaByDateKind, $lpSessionsByDate, $qaSessionsByDate): array {
-            $lessonSec = (int) ($lpByDate[$dKey] ?? 0);
-            $practiceSec = (int) ($qaByDateKind[$dKey]['practice'] ?? 0);
-            $quizSec = (int) ($qaByDateKind[$dKey]['quiz'] ?? 0);
-            $totalSec = $lessonSec + $practiceSec + $quizSec;
+        // Helper closure to compute merged daily stats for any date key
+        $getDayMetrics = function (string $dKey) use ($sdByDateKind, $lpByDate, $qaByDateKind, $lpSessionsByDate, $qaSessionsByDate): array {
+            $lessonSec = max($sdByDateKind[$dKey]['lesson'] ?? 0, $lpByDate[$dKey] ?? 0);
+            $practiceSec = max($sdByDateKind[$dKey]['practice'] ?? 0, $qaByDateKind[$dKey]['practice'] ?? 0);
+            $quizSec = max($sdByDateKind[$dKey]['quiz'] ?? 0, $qaByDateKind[$dKey]['quiz'] ?? 0);
+
+            $totalSec = min(self::MAX_DAILY_SECONDS, $lessonSec + $practiceSec + $quizSec);
+            if ($lessonSec + $practiceSec + $quizSec > self::MAX_DAILY_SECONDS && ($lessonSec + $practiceSec + $quizSec) > 0) {
+                $scale = self::MAX_DAILY_SECONDS / ($lessonSec + $practiceSec + $quizSec);
+                $lessonSec = (int) round($lessonSec * $scale);
+                $practiceSec = (int) round($practiceSec * $scale);
+                $quizSec = max(0, self::MAX_DAILY_SECONDS - $lessonSec - $practiceSec);
+            }
+
             $sessions = ($lpSessionsByDate[$dKey] ?? 0) + ($qaSessionsByDate[$dKey] ?? 0);
+            if ($sessions === 0 && $totalSec > 0) {
+                // StudyDaily rows existed without a matching timestamp in lp/qa on that exact day
+                $sessions = count(array_filter([
+                    $sdByDateKind[$dKey]['lesson'] ?? 0,
+                    $sdByDateKind[$dKey]['practice'] ?? 0,
+                    $sdByDateKind[$dKey]['quiz'] ?? 0,
+                ], fn ($v) => $v > 0));
+            }
 
             return [
                 'seconds'  => $totalSec,
@@ -438,7 +475,7 @@ class LearningActivityService
             'longest_session_date'  => $peakDayDate ? $peakDayDate->format('M j, Y') : '—',
             'completed_lessons'     => $windowCompletedLessons,
             'quizzes_taken'         => $windowQuizzesTaken,
-            'enrolled_courses'      => count($enrolledCourseIds),
+            'enrolled_courses'      => $enrolledCount,
         ];
 
         // 2. Trend Chart (Daily / Weekly / Monthly buckets)
@@ -532,7 +569,6 @@ class LearningActivityService
                     'iso_date' => $cKey,
                     'is_today' => $cellDate->isSameDay($today),
                     'hours'    => $hours,
-                    'seconds'  => (int) $cm['seconds'],
                     'duration' => $this->formatDuration($cm['seconds']),
                     'level'    => $this->resolveHeatmapLevel($cm['seconds']),
                     'sessions' => $cm['sessions'],
@@ -549,9 +585,9 @@ class LearningActivityService
             'weeks' => $weeks,
         ];
 
-        // 5. Recent Learning Activity Table (all activities in the selected period, newest first)
+        // 5. Recent Learning Activity Table
         usort($activityFeed, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
-        $recentActivities = array_slice($activityFeed, 0, 200);
+        $recentActivities = array_slice($activityFeed, 0, 10);
 
         // 6. This Week Overview (Mon - Sun of current week vs previous week)
         $thisWeekStart = $today->copy()->startOfWeek(Carbon::MONDAY);
@@ -656,7 +692,7 @@ class LearningActivityService
         ];
 
         // 7. Learning Streak (Current streak, Best streak, Last 7 days array)
-        $learningStreak = $this->computeLearningStreak($lpByDate, $qaByDateKind, $today, $tz);
+        $learningStreak = $this->computeLearningStreak($sdByDateKind, $lpByDate, $qaByDateKind, $today, $tz);
 
         // 8. Recent Achievements & All-Time / Today / This-Week Totals
         $todayKey = $today->format('Y-m-d');
@@ -665,6 +701,7 @@ class LearningActivityService
 
         $allTimeSeconds = 0;
         $allDateKeys = array_unique(array_merge(
+            array_keys($sdByDateKind),
             array_keys($lpByDate),
             array_keys($qaByDateKind)
         ));
@@ -704,28 +741,19 @@ class LearningActivityService
             }
             $seenCourseIds[$cId] = true;
 
-            // Gather ordered lessons belonging to this course (module lessons first, then direct lessons)
-            $sortedModules = ($c->modules ?? collect())->sortBy('order')->values();
-            $moduleInfoById = [];
-            $orderedLessons = collect();
-            $unitCounter = 0;
-            foreach ($sortedModules as $mod) {
-                $unitCounter++;
-                $moduleInfoById[$mod->id] = [
-                    'index'    => $unitCounter,
-                    'title'    => $mod->title ?: "Module {$unitCounter}",
-                    'title_kh' => $mod->kh_title ?: ($mod->title ?: "ម៉ូឌុល {$unitCounter}"),
-                ];
-                foreach (($mod->lessons ?? collect())->sortBy('order') as $lesson) {
-                    $orderedLessons->push($lesson);
+            // Gather unique lesson IDs belonging to this course (via modules or direct lessons)
+            $courseLessonIds = collect();
+            if ($c->modules && $c->modules->isNotEmpty()) {
+                foreach ($c->modules as $mod) {
+                    if ($mod->lessons) {
+                        $courseLessonIds = $courseLessonIds->merge($mod->lessons->pluck('id'));
+                    }
                 }
             }
-            foreach (($c->lessons ?? collect())->sortBy('order') as $lesson) {
-                $orderedLessons->push($lesson);
+            if ($c->lessons && $c->lessons->isNotEmpty()) {
+                $courseLessonIds = $courseLessonIds->merge($c->lessons->pluck('id'));
             }
-            $orderedLessons = $orderedLessons->unique('id')->values();
-
-            $courseLessonIds = $orderedLessons->pluck('id')->filter()->values();
+            $courseLessonIds = $courseLessonIds->unique()->values();
             $totalLessonsCount = $courseLessonIds->count();
 
             $cLps = $lpByCourse->get($cId, collect())->keyBy('lesson_id');
@@ -801,84 +829,33 @@ class LearningActivityService
                 $courseStatus = 'not_started';
             }
 
-            $currentLesson = null;
-            if ($courseStatus !== 'completed') {
-                $currentLesson = $orderedLessons->first(function ($l) use ($cLps) {
-                    $p = $cLps->get($l->id);
-                    return !$p || empty($p->completed_at);
-                });
-            }
-            $firstLesson = $orderedLessons->first();
-            $unitInfo = ($currentLesson && !empty($currentLesson->module_id))
-                ? ($moduleInfoById[$currentLesson->module_id] ?? null)
-                : null;
-
-            $continueHref = $currentLesson
-                ? "/student/my-courses/{$cId}/lessons/{$currentLesson->id}"
-                : "/student/my-courses/{$cId}/continue";
-            $startHref = $firstLesson
-                ? "/student/my-courses/{$cId}/lessons/{$firstLesson->id}"
-                : "/student/my-courses/{$cId}/continue";
-            $reviewHref = "/student/courses/{$cId}/overview";
-
             $courseProgress[] = [
-                'course_id'              => $cId,
-                'title'                  => $c->title,
-                'title_kh'               => $c->title_kh ?: $c->title,
-                'code'                   => $c->code,
-                'learning_seconds'       => $courseRangeSeconds,
-                'learning_time'          => $this->formatDuration($courseRangeSeconds),
-                'all_time_seconds'       => $courseAllTimeSeconds,
-                'all_time_formatted'     => $this->formatDuration($courseAllTimeSeconds),
-                'completed_lessons'      => $completedLessonsCount,
-                'total_lessons'          => $totalLessonsCount,
-                'progress_percent'       => $progressPct,
-                'last_accessed'          => $lastAccessedDt ? $this->formatActivityTimestamp($lastAccessedDt, $today) : '—',
-                'last_accessed_kh'       => $lastAccessedDt ? $this->formatActivityTimestampKh($lastAccessedDt, $today) : '—',
-                'last_accessed_ts'       => $lastAccessedDt ? $lastAccessedDt->getTimestamp() : 0,
-                'status'                 => $courseStatus,
-                'href'                   => $continueHref,
-                'continue_href'          => $continueHref,
-                'start_href'             => $startHref,
-                'review_href'            => $reviewHref,
-                'current_lesson_id'      => $currentLesson?->id,
-                'current_lesson_title'   => $currentLesson?->title,
-                'current_lesson_title_kh'=> $currentLesson ? ($currentLesson->title_kh ?: $currentLesson->title) : null,
-                'current_unit_index'     => $unitInfo['index'] ?? null,
-                'current_unit_title'     => $unitInfo['title'] ?? null,
-                'current_unit_title_kh'  => $unitInfo['title_kh'] ?? null,
+                'course_id'          => $cId,
+                'title'              => $c->title,
+                'title_kh'           => $c->title_kh ?: $c->title,
+                'code'               => $c->code,
+                'learning_seconds'   => $courseRangeSeconds,
+                'learning_time'      => $this->formatDuration($courseRangeSeconds),
+                'all_time_seconds'   => $courseAllTimeSeconds,
+                'all_time_formatted' => $this->formatDuration($courseAllTimeSeconds),
+                'completed_lessons'  => $completedLessonsCount,
+                'total_lessons'      => $totalLessonsCount,
+                'progress_percent'   => $progressPct,
+                'last_accessed'      => $lastAccessedDt ? $this->formatActivityTimestamp($lastAccessedDt, $today) : '—',
+                'last_accessed_kh'   => $lastAccessedDt ? $this->formatActivityTimestampKh($lastAccessedDt, $today) : '—',
+                'last_accessed_ts'   => $lastAccessedDt ? $lastAccessedDt->getTimestamp() : 0,
+                'status'             => $courseStatus,
+                'href'               => "/student/my-courses/{$cId}/continue",
             ];
         }
 
-        // Order: in-progress first, then not-started, then completed; newest activity first within each group
-        $statusRank = ['in_progress' => 0, 'not_started' => 1, 'completed' => 2];
-        usort($courseProgress, function ($a, $b) use ($statusRank) {
-            $ra = $statusRank[$a['status']] ?? 3;
-            $rb = $statusRank[$b['status']] ?? 3;
-            if ($ra !== $rb) {
-                return $ra <=> $rb;
-            }
+        // Order courses by most recently accessed first, then highest progress
+        usort($courseProgress, function ($a, $b) {
             if ($b['last_accessed_ts'] !== $a['last_accessed_ts']) {
                 return $b['last_accessed_ts'] <=> $a['last_accessed_ts'];
             }
             return $b['progress_percent'] <=> $a['progress_percent'];
         });
-
-        // Overall learning progress: independent of the selected period, respects the course filter only
-        $overall = [
-            'completed_lessons' => 0,
-            'total_lessons'     => 0,
-            'completed_courses' => 0,
-            'enrolled_courses'  => 0,
-        ];
-        foreach ($courseProgress as $cp) {
-            $overall['completed_lessons'] += (int) $cp['completed_lessons'];
-            $overall['total_lessons'] += (int) $cp['total_lessons'];
-            $overall['enrolled_courses']++;
-            if ($cp['status'] === 'completed') {
-                $overall['completed_courses']++;
-            }
-        }
 
         $recentAchievements = $this->buildRealAchievements(
             $totalCompletedLessonsAllTime,
@@ -892,7 +869,6 @@ class LearningActivityService
 
         return [
             'summary'             => $summary,
-            'overall'             => $overall,
             'trend_chart'         => $trendChart,
             'activity_breakdown'  => $activityBreakdown,
             'calendar_heatmap'    => $calendarHeatmap,
@@ -933,10 +909,16 @@ class LearningActivityService
         };
     }
 
-    protected function findEarliestActivityDate($lessonProgresses, $quizAttempts, Carbon $today, string $tz = self::TIMEZONE): ?Carbon
+    protected function findEarliestActivityDate($studyDailyRows, $lessonProgresses, $quizAttempts, Carbon $today, string $tz = self::TIMEZONE): ?Carbon
     {
         $earliest = null;
 
+        foreach ($studyDailyRows as $r) {
+            $d = Carbon::parse($r->study_date, $tz)->startOfDay();
+            if (!$earliest || $d->lt($earliest)) {
+                $earliest = $d;
+            }
+        }
         foreach ($lessonProgresses as $lp) {
             $ref = $lp->created_at ?? $lp->updated_at;
             if ($ref) {
@@ -1017,10 +999,15 @@ class LearningActivityService
         return $points;
     }
 
-    protected function computeLearningStreak(array $lpByDate, array $qaByDateKind, Carbon $today, string $tz = self::TIMEZONE): array
+    protected function computeLearningStreak(array $sdByDateKind, array $lpByDate, array $qaByDateKind, Carbon $today, string $tz = self::TIMEZONE): array
     {
         $activeDatesMap = [];
 
+        foreach ($sdByDateKind as $dKey => $kinds) {
+            if (array_sum($kinds) > 0) {
+                $activeDatesMap[$dKey] = true;
+            }
+        }
         foreach ($lpByDate as $dKey => $sec) {
             if ($sec > 0) {
                 $activeDatesMap[$dKey] = true;
@@ -1298,7 +1285,6 @@ class LearningActivityService
                     'date'     => $cd->format('M j'),
                     'iso_date' => $cd->format('Y-m-d'),
                     'hours'    => 0.0,
-                    'seconds'  => 0,
                     'duration' => '0h 00m',
                     'level'    => 0,
                     'sessions' => 0,
@@ -1372,12 +1358,6 @@ class LearningActivityService
                 'weeks' => $weeks,
             ],
             'course_progress'    => [],
-            'overall'            => [
-                'completed_lessons' => 0,
-                'total_lessons'     => 0,
-                'completed_courses' => 0,
-                'enrolled_courses'  => 0,
-            ],
             'course_options'     => [],
             'recent_activities'  => [],
             'this_week_overview' => [
