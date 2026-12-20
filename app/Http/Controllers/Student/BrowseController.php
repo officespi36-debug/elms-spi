@@ -281,11 +281,18 @@ class BrowseController extends Controller
             $query->where(fn (Builder $q) => $q->whereNotNull('price')->where('price', '>', 0));
         }
 
-        $query->with(['major:id,name,name_kh', 'teacher:id,name,name_kh']);
+        $query->with(['major:id,name,name_kh', 'teacher:id,name,name_kh'])
+            ->withCount([
+                'enrollments' => fn (Builder $e) => $e->whereIn('status', ['active', 'completed']),
+            ]);
         if ($sort === 'title') {
             $query->orderBy('courses.title');
-        } else {
+        } elseif ($sort === 'popular') {
+            $query->orderByDesc('enrollments_count')->orderByDesc('courses.id');
+        } elseif ($sort === 'duration') {
             $query->orderByDesc('courses.created_at');
+        } else {
+            $query->orderByDesc('courses.created_at')->orderByDesc('courses.id');
         }
 
         $paginator = $query->paginate($perPage);
@@ -296,15 +303,43 @@ class BrowseController extends Controller
             ->get(['course_id', 'status'])
             ->keyBy('course_id');
 
-        $data = collect($paginator->items())->map(function (Course $course) use ($enrollments) {
-            $directCount = (int) $course->lessons()->count();
-            $moduleCount = (int) $course->modules()->withCount('lessons')->get()->sum('lessons_count');
-            $lessonsCount = $directCount > 0 ? $directCount : $moduleCount;
+        $lessonRows = DB::table('lessons')
+            ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
+            ->where(function ($ownership) use ($courseIds) {
+                $ownership->whereIn('lessons.course_id', $courseIds)
+                    ->orWhere(function ($moduleOwnership) use ($courseIds) {
+                        $moduleOwnership->whereNull('lessons.course_id')
+                            ->whereIn('modules.course_id', $courseIds);
+                    });
+            })
+            ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id')
+            ->get();
+
+        $lessonIdsByCourse = [];
+        foreach ($lessonRows as $row) {
+            $lessonIdsByCourse[(int) $row->resolved_course_id][] = (int) $row->id;
+        }
+
+        $progressRows = LessonProgress::where('user_id', $user->id)
+            ->whereIn('lesson_id', $lessonRows->pluck('id'))
+            ->get(['lesson_id', 'percent', 'completed_at']);
+        $progressByLesson = $progressRows->keyBy('lesson_id');
+
+        $data = collect($paginator->items())->map(function (Course $course) use ($enrollments, $lessonIdsByCourse, $progressByLesson) {
+            $lessonIds = array_values(array_unique($lessonIdsByCourse[(int) $course->id] ?? []));
+            $lessonsCount = count($lessonIds);
+            $completedCount = collect($lessonIds)->filter(function ($lessonId) use ($progressByLesson) {
+                $progress = $progressByLesson->get($lessonId);
+                return $progress && (!empty($progress->completed_at) || (int) $progress->percent >= 100);
+            })->count();
             $enrollment = $enrollments->get($course->id);
             $status = $enrollment?->status;
             $enrollmentStatus = $status === 'completed'
                 ? 'completed'
                 : (in_array($status, ['active', 'completed'], true) ? 'enrolled' : 'not_enrolled');
+            $progressPercent = $lessonsCount > 0
+                ? (int) round(($completedCount / $lessonsCount) * 100)
+                : 0;
 
             return [
                 'id' => (int) $course->id,
@@ -318,7 +353,7 @@ class BrowseController extends Controller
                 'lessons_count' => $lessonsCount,
                 'is_open' => (bool) ($course->is_open ?? true),
                 'enrollment_status' => $enrollmentStatus,
-                'progress_percent' => $enrollmentStatus === 'completed' ? 100 : 0,
+                'progress_percent' => $enrollmentStatus === 'completed' ? 100 : $progressPercent,
             ];
         });
 
@@ -406,17 +441,6 @@ class BrowseController extends Controller
         if ($course->status !== 'published') {
             return response()->json(['message' => 'Course is not published.'], 404);
         }
-        if (Schema::hasColumn('courses', 'is_open') && !$course->is_open) {
-            return response()->json(['message' => 'Enrollment is closed for this course.'], 422);
-        }
-        if (Schema::hasColumn('courses', 'max_students') && $course->max_students !== null) {
-            $count = Enrollment::where('course_id', $course->id)
-                ->whereIn('status', ['active', 'completed'])
-                ->count();
-            if ($count >= (int) $course->max_students) {
-                return response()->json(['message' => 'This course has reached its maximum enrollment.'], 422);
-            }
-        }
 
         $existing = Enrollment::where('student_id', $user->id)
             ->where('course_id', $course->id)
@@ -429,6 +453,18 @@ class BrowseController extends Controller
                 'status' => $existing->status,
                 'course_id' => $course->id,
             ], 200);
+        }
+
+        if (Schema::hasColumn('courses', 'is_open') && !$course->is_open) {
+            return response()->json(['message' => 'Enrollment is closed for this course.'], 422);
+        }
+        if (Schema::hasColumn('courses', 'max_students') && $course->max_students !== null) {
+            $count = Enrollment::where('course_id', $course->id)
+                ->whereIn('status', ['active', 'completed'])
+                ->count();
+            if ($count >= (int) $course->max_students) {
+                return response()->json(['message' => 'This course has reached its maximum enrollment.'], 422);
+            }
         }
 
         try {
