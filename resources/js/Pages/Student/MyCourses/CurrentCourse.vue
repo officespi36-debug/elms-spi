@@ -20,7 +20,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Circle,
   Clock,
   Download,
   FileText,
@@ -2194,6 +2193,10 @@ const reqWatchSatisfied = computed(() => {
   return reqWatchedSeconds.value >= requiredSec || reqWatchedPercent.value >= requiredPct
 })
 
+const reqWatchRemainingPercent = computed(() => {
+  return Math.max(0, reqWatchRequiredPercent.value - Math.min(reqWatchedPercent.value, reqWatchRequiredPercent.value))
+})
+
 const isEligibleToComplete = computed(() => {
   if (isLessonCompletedLocally.value) return true
   if (!reqAssessmentsSatisfied.value) return false
@@ -3156,143 +3159,225 @@ onUnmounted(() => {
           />
 
           <!-- Lesson Completion Requirements (Policy) -->
-          <div class="rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] shadow-[0_4px_24px_rgba(15,23,42,0.03)] p-4 sm:p-5 space-y-3">
-            <div class="flex items-start justify-between gap-3 flex-wrap">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span
-                  class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                  :class="isLessonCompletedLocally
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300'"
-                >
-                  <CheckCircle2 v-if="isLessonCompletedLocally" class="w-4 h-4" />
-                  <Clock v-else class="w-4 h-4" />
-                </span>
-                <div class="min-w-0">
-                  <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                    {{ isKm ? 'លក្ខខណ្ឌបញ្ចប់មេរៀន' : 'Lesson Completion Requirements' }}
-                  </h3>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                    {{ isKm
-                      ? 'ការបញ្ចប់ត្រូវបានផ្ទៀងផ្ទាត់ដោយ Server បន្ទាប់ពីអ្នកបំពេញសកម្មភាពដែលត្រូវការ។'
-                      : 'Completion is confirmed by the server after you complete the required activity.' }}
-                  </p>
-                </div>
-              </div>
-              <span
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border shrink-0"
-                :class="isLessonCompletedLocally
-                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
-                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/40'"
-              >
-                <CheckCircle2 v-if="isLessonCompletedLocally" class="w-3.5 h-3.5" />
-                <Circle v-else class="w-3.5 h-3.5" />
-                <span>{{ isLessonCompletedLocally ? (isKm ? 'បានបញ្ចប់' : 'Completed') : (isKm ? 'មិនទាន់បញ្ចប់' : 'Not completed') }}</span>
-              </span>
-            </div>
+          <div
+            class="relative overflow-hidden rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_4px_24px_rgba(15,23,42,0.03)] transition-colors"
+            :class="isLessonCompletedLocally
+              ? 'bg-gradient-to-br from-white via-white to-emerald-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-[#182620]'
+              : 'bg-gradient-to-br from-white via-white to-indigo-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-[#221f36]'"
+          >
+            <div
+              class="absolute inset-x-0 top-0 h-[2px]"
+              :class="isLessonCompletedLocally
+                ? 'bg-gradient-to-r from-emerald-400/0 via-emerald-400/70 to-emerald-400/0'
+                : 'bg-gradient-to-r from-indigo-400/0 via-indigo-500/60 to-violet-400/0'"
+            ></div>
 
-            <div class="space-y-2">
+            <div class="p-4 sm:p-5 space-y-4">
+              <!-- Header -->
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span
+                    class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ring-1"
+                    :class="isLessonCompletedLocally
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 ring-emerald-200/70 dark:ring-emerald-800/50'
+                      : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 ring-indigo-200/70 dark:ring-indigo-800/50'"
+                  >
+                    <CheckCircle2 v-if="isLessonCompletedLocally" class="w-[18px] h-[18px]" />
+                    <Clock v-else class="w-[18px] h-[18px]" />
+                  </span>
+                  <div class="min-w-0">
+                    <h3 class="text-[13px] sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white font-['Kantumruy_Pro',sans-serif]">
+                      {{ isKm ? 'លក្ខខណ្ឌបញ្ចប់មេរៀន' : 'Lesson Completion Requirements' }}
+                    </h3>
+                    <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug font-['Kantumruy_Pro',sans-serif]">
+                      {{ isKm
+                        ? 'បញ្ចប់សកម្មភាពខាងក្រោម រួច Server នឹងបញ្ជាក់ការបញ្ចប់មេរៀន។'
+                        : 'Complete the activities below and the server will confirm this lesson.' }}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border shrink-0"
+                  :class="isLessonCompletedLocally
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/40'
+                    : 'bg-amber-50/90 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/40'"
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    :class="isLessonCompletedLocally ? 'bg-emerald-500' : 'bg-amber-500'"
+                  ></span>
+                  <span class="font-['Kantumruy_Pro',sans-serif]">
+                    {{ isLessonCompletedLocally ? (isKm ? 'បានបញ្ចប់' : 'Completed') : (isKm ? 'មិនទាន់បញ្ចប់' : 'Not completed') }}
+                  </span>
+                </span>
+              </div>
+
               <!-- Completed success state with updated progress line -->
               <div
                 v-if="isLessonCompletedLocally"
-                class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/40 px-3.5 py-2.5"
+                class="rounded-2xl border border-emerald-200/70 dark:border-emerald-800/40 bg-emerald-50/70 dark:bg-emerald-950/25 p-3.5 sm:p-4 space-y-3"
               >
-                <div class="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 font-['Kantumruy_Pro',sans-serif]">
-                  <CheckCircle2 class="w-4 h-4 shrink-0" />
-                  <span>{{ isKm ? '✓ បានបញ្ចប់មេរៀននេះ' : '✓ Lesson completed' }}</span>
-                </div>
-                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                  {{ isKm ? 'វគ្គសិក្សា' : 'Course' }}: {{ localCompletedCount }}/{{ totalLessonsCount || allOrderedLessons.length }} • {{ localProgressPercent }}%
-                </span>
-              </div>
-
-              <template v-else>
-                <!-- Video rule -->
-                <div
-                  v-if="reqHasVideo"
-                  class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#151618] p-3.5 space-y-2"
-                >
-                  <div class="flex items-start justify-between gap-3">
-                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
-                      {{ isKm
-                        ? `ត្រូវមើលវីដេអូឱ្យចប់ ${reqWatchRequiredPercent}% ទើបអាចបញ្ចប់មេរៀននេះ`
-                        : `Watch at least ${reqWatchRequiredPercent}% of the video to complete this lesson.` }}
-                    </p>
-                    <span
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0"
-                      :class="reqWatchSatisfied
-                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'"
-                    >
-                      <CheckCircle2 v-if="reqWatchSatisfied" class="w-3 h-3" />
-                      {{ reqWatchedPercent }}% / {{ reqWatchRequiredPercent }}%
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(16,185,129,0.3)] shrink-0">
+                      <CheckCircle2 class="w-[18px] h-[18px]" />
                     </span>
-                  </div>
-                  <div class="h-1.5 rounded-full bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden">
-                    <div
-                      class="h-full rounded-full transition-all duration-300"
-                      :class="reqWatchSatisfied ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed]'"
-                      :style="{ width: reqWatchedPercent + '%' }"
-                    ></div>
-                  </div>
-                </div>
-
-                <!-- Linked Quiz / Assignment rules -->
-                <div
-                  v-for="a in reqAssessments"
-                  :key="a.id"
-                  class="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2"
-                  :class="a.satisfied
-                    ? 'border-emerald-200/70 dark:border-emerald-800/40 bg-emerald-50/50 dark:bg-emerald-950/20'
-                    : 'border-amber-200/70 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20'"
-                >
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <CheckCircle2 v-if="a.satisfied" class="w-4 h-4 text-emerald-500 shrink-0" />
-                    <Circle v-else class="w-4 h-4 text-amber-500 shrink-0" />
                     <div class="min-w-0">
-                      <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{{ a.title }}</p>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                        {{ a.is_assignment ? (isKm ? 'កិច្ចការ' : 'Assignment') : (isKm ? 'កម្រងសំណួរ' : 'Quiz') }}
-                        <span v-if="Number(a.passing_score) > 0"> • {{ isKm ? 'ពិន្ទុជាប់' : 'Pass' }} {{ a.passing_score }}%</span>
-                        • {{ a.satisfied ? (isKm ? 'បានបំពេញ' : 'Satisfied') : (isKm ? 'ត្រូវបំពេញជាមុន' : 'Required first') }}
+                      <p class="text-xs sm:text-[13px] font-bold text-emerald-800 dark:text-emerald-200 font-['Kantumruy_Pro',sans-serif]">
+                        ✓ {{ isKm ? 'បានបញ្ចប់មេរៀននេះ' : 'Lesson completed' }}
+                      </p>
+                      <p class="mt-0.5 text-[11px] text-emerald-600/90 dark:text-emerald-300/80 font-['Kantumruy_Pro',sans-serif]">
+                        {{ isKm ? 'វឌ្ឍនភាពវគ្គសិក្សាត្រូវបានធ្វើបច្ចុប្បន្នភាពដោយ Server' : 'Course progress was updated by the server' }}
                       </p>
                     </div>
                   </div>
-                  <span
-                    v-if="a.satisfied"
-                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0"
-                  >
-                    <CheckCircle2 class="w-3 h-3" />
-                    {{ isKm ? 'រួចរាល់' : 'Done' }}
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/40 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums shrink-0">
+                    <span>{{ isKm ? 'វគ្គសិក្សា' : 'Course' }}</span>
+                    <span class="opacity-40">•</span>
+                    <span>{{ localCompletedCount }}/{{ totalLessonsCount || allOrderedLessons.length }} • {{ localProgressPercent }}%</span>
                   </span>
-                  <Link
-                    v-else
-                    :href="a.href"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-[11px] font-bold shadow-sm active:scale-95 transition-all shrink-0"
+                </div>
+                <div class="h-1.5 rounded-full bg-emerald-200/70 dark:bg-emerald-900/50 overflow-hidden">
+                  <div
+                    class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500"
+                    :style="{ width: localProgressPercent + '%' }"
+                  ></div>
+                </div>
+              </div>
+
+              <template v-else>
+                <div class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-white/70 dark:bg-[#18191b] overflow-hidden divide-y divide-slate-200/70 dark:divide-[#2d2f31]">
+                  <!-- Video rule -->
+                  <div v-if="reqHasVideo" class="p-3.5 sm:p-4 space-y-3">
+                    <div class="flex items-start gap-3">
+                      <span
+                        class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                        :class="reqWatchSatisfied
+                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300'"
+                      >
+                        <CheckCircle2 v-if="reqWatchSatisfied" class="w-4 h-4" />
+                        <Play v-else class="w-4 h-4 fill-current" />
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-start justify-between gap-2">
+                          <p class="text-xs sm:text-[13px] font-bold text-slate-800 dark:text-slate-100 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
+                            {{ isKm
+                              ? `ត្រូវមើលវីដេអូឱ្យចប់ ${reqWatchRequiredPercent}% ទើបអាចបញ្ចប់មេរៀននេះ`
+                              : `Watch at least ${reqWatchRequiredPercent}% of the video to complete this lesson.` }}
+                          </p>
+                          <span
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums shrink-0"
+                            :class="reqWatchSatisfied
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'"
+                          >
+                            {{ reqWatchedPercent }}% <span class="opacity-40">/</span> {{ reqWatchRequiredPercent }}%
+                          </span>
+                        </div>
+                        <p class="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 font-['Kantumruy_Pro',sans-serif]">
+                          {{ reqWatchSatisfied
+                            ? (isKm ? 'អ្នកបានមើលគ្រប់គ្រាន់ហើយ អាចចុចបញ្ចប់មេរៀនបាន។' : 'You have watched enough — you can complete the lesson now.')
+                            : (isKm
+                              ? `មើលរួច ${reqWatchedPercent}% — ត្រូវការបន្ថែម ${reqWatchRemainingPercent}% ទៀត។`
+                              : `Watched ${reqWatchedPercent}% — ${reqWatchRemainingPercent}% more needed.`) }}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="relative h-2 rounded-full bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden">
+                      <div
+                        class="h-full rounded-full transition-all duration-500 ease-out"
+                        :class="reqWatchSatisfied
+                          ? 'bg-gradient-to-r from-emerald-400 to-emerald-500'
+                          : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed]'"
+                        :style="{ width: reqWatchedPercent + '%' }"
+                      ></div>
+                      <span
+                        v-if="reqWatchRequiredPercent < 100"
+                        class="absolute top-0 bottom-0 w-[2px] -translate-x-full bg-white/90 dark:bg-[#18191b]"
+                        :style="{ left: reqWatchRequiredPercent + '%' }"
+                      ></span>
+                    </div>
+                  </div>
+
+                  <!-- Linked Quiz / Assignment rules -->
+                  <div
+                    v-for="a in reqAssessments"
+                    :key="a.id"
+                    class="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
                   >
-                    <span>{{ isKm ? 'បំពេញឥឡូវនេះ' : 'Complete now' }}</span>
-                    <ArrowRight class="w-3 h-3" />
-                  </Link>
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      <span
+                        class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                        :class="a.satisfied
+                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-amber-100/80 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'"
+                      >
+                        <CheckCircle2 v-if="a.satisfied" class="w-4 h-4" />
+                        <FileText v-else class="w-4 h-4" />
+                      </span>
+                      <div class="min-w-0">
+                        <p class="text-xs sm:text-[13px] font-bold text-slate-800 dark:text-slate-100 truncate">{{ a.title }}</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-['Kantumruy_Pro',sans-serif]">
+                          <span>{{ a.is_assignment ? (isKm ? 'កិច្ចការ' : 'Assignment') : (isKm ? 'កម្រងសំណួរ' : 'Quiz') }}</span>
+                          <template v-if="Number(a.passing_score) > 0">
+                            <span class="opacity-40">•</span>
+                            <span>{{ isKm ? 'ពិន្ទុជាប់' : 'Pass' }} {{ a.passing_score }}%</span>
+                          </template>
+                          <span class="opacity-40">•</span>
+                          <span
+                            class="font-semibold"
+                            :class="a.satisfied ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'"
+                          >
+                            {{ a.satisfied ? (isKm ? 'បានបំពេញ' : 'Satisfied') : (isKm ? 'ត្រូវបំពេញជាមុន' : 'Required first') }}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      v-if="a.satisfied"
+                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold shrink-0"
+                    >
+                      <CheckCircle2 class="w-3.5 h-3.5" />
+                      {{ isKm ? 'រួចរាល់' : 'Done' }}
+                    </span>
+                    <Link
+                      v-else
+                      :href="a.href"
+                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-[11px] font-bold shadow-[0_4px_12px_rgba(99,102,241,0.25)] active:scale-95 transition-all shrink-0"
+                    >
+                      <span>{{ isKm ? 'បំពេញឥឡូវនេះ' : 'Complete now' }}</span>
+                      <ArrowRight class="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+
+                  <!-- Default click rule (reading / text lessons) -->
+                  <div
+                    v-if="!reqHasVideo && reqAssessments.length === 0"
+                    class="p-3.5 sm:p-4 flex items-center gap-3"
+                  >
+                    <span class="w-9 h-9 rounded-xl bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                      <FileText class="w-4 h-4" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs sm:text-[13px] font-bold text-slate-800 dark:text-slate-100 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
+                        {{ isKm ? 'មេរៀនអាននេះអាចបញ្ចប់បានដោយចុចប៊ូតុងខាងក្រោម។' : 'This reading lesson can be completed by clicking the button below.' }}
+                      </p>
+                      <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug font-['Kantumruy_Pro',sans-serif]">
+                        {{ isKm
+                          ? 'ចុច «បញ្ចប់មេរៀន និងបន្ត» ឬ «បញ្ចប់ Course» ដើម្បីបញ្ជាក់ការបញ្ចប់។'
+                          : 'Click "Complete Lesson & Continue" or "Complete Course" to confirm completion.' }}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Default click rule (reading / text lessons) -->
                 <div
-                  v-if="!reqHasVideo && reqAssessments.length === 0"
-                  class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#151618] p-3.5 flex items-center gap-2.5"
+                  v-if="reqAssessments.length > 0"
+                  class="flex items-start gap-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/40 px-3 py-2 text-[11px] leading-relaxed text-indigo-700 dark:text-indigo-300 font-['Kantumruy_Pro',sans-serif]"
                 >
-                  <FileText class="w-4 h-4 text-indigo-500 shrink-0" />
-                  <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 font-['Kantumruy_Pro',sans-serif]">
-                    {{ isKm
-                      ? 'ចុច «បញ្ចប់មេរៀន និងបន្ត» ឬ «បញ្ចប់ Course» ដើម្បីបញ្ចប់មេរៀននេះ'
-                      : 'Click "Complete Lesson & Continue" or "Complete Course" to complete this lesson.' }}
-                  </p>
-                </div>
-                <div
-                  v-else-if="reqAssessments.length > 0"
-                  class="flex items-center gap-2 px-1 text-[11px] text-slate-500 dark:text-slate-400"
-                >
-                  <FileText class="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  <span class="font-['Kantumruy_Pro',sans-serif]">
+                  <Sparkles class="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                  <span>
                     {{ isKm
                       ? 'បន្ទាប់ពីបំពេញ Quiz/Assignment សូមចុច «បញ្ចប់មេរៀន និងបន្ត» ឬ «បញ្ចប់ Course» ដើម្បីបញ្ជាក់ការបញ្ចប់។'
                       : 'After finishing the quiz/assignment, click "Complete Lesson & Continue" or "Complete Course" to confirm completion.' }}
