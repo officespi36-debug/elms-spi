@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-student-canvas: #101827;
-  --color-student-inset: #162033;
-  --color-student-panel: #1e293b;
-  --color-student-raised: #293750;
-  --color-student-line: #394961;
+  --color-student-canvas: #0e1729;
+  --color-student-inset: #142038;
+  --color-student-panel: #1a2740;
+  --color-student-raised: #283957;
+  --color-student-line: #394e70;
   --font-sans: 'Kantumruy Pro', 'Plus Jakarta Sans', 'Koh Santepheap', 'Noto Sans Khmer', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-inter: 'Plus Jakarta Sans', 'Inter', sans-serif;
   --font-khmer: 'Kantumruy Pro', 'Koh Santepheap', 'Noto Sans Khmer', sans-serif;
@@ -31,6 +31,18 @@
 }
 
 @media screen {
+  html.dark[data-student-portal] :where(.rounded-2xl, .rounded-3xl)[class~="dark:bg-student-panel"]:not([class*="gradient"], [class*="bg-linear"]) {
+    background-image: linear-gradient(145deg, #97b7ff08, transparent 60%);
+    box-shadow: inset 0 1px #ffffff09, 0 8px 24px -15px #02081799;
+  }
+  html.dark[data-student-portal] :is(input, textarea, select)[class~="dark:border-student-line"]:focus {
+    border-color: #ae98ff;
+    box-shadow: 0 0 0 3px #987aff22;
+  }
+  html.dark[data-student-portal] ::selection {
+    background: #7754d8;
+    color: white;
+  }
   html.dark .student-receipt {
     background-color: var(--color-student-panel);
     color: #f1f5f9;

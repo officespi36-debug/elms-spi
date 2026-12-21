@@ -93,7 +93,7 @@ defineExpose({ handleBrowseCourses })
 </script>
 
 <template>
-  <section :class="currentLang === 'km' ? 'font-khmer' : 'font-sans'">
+  <section class="student-welcome" :class="currentLang === 'km' ? 'font-khmer' : 'font-sans'">
     <!-- Loading skeleton -->
     <div v-if="isLoading" class="flex items-center gap-3.5 animate-pulse" aria-busy="true">
       <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-200 dark:bg-white/10 shrink-0"></div>
@@ -166,3 +166,23 @@ defineExpose({ handleBrowseCourses })
     </div>
   </section>
 </template>
+
+<style scoped>
+html.dark .student-welcome {
+  padding: clamp(14px, 1.5vw, 22px);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 50% 180% at 100% 0%, #3297ca26, transparent),
+    radial-gradient(ellipse 55% 200% at 0 100%, #8056ef33, transparent),
+    linear-gradient(115deg, #202b47, #18243b);
+  box-shadow: inset 0 0 0 1px #abc2ff29, inset 0 1px #ffffff08;
+}
+html.dark .student-welcome .rounded-full.overflow-hidden {
+  box-shadow: 0 0 0 3px #202a44, 0 0 0 5px #b79cff99;
+}
+html.dark .student-welcome :is(a, button) {
+  background-color: #0d172b70;
+  border-color: #adbeef40;
+}
+html.dark .student-welcome :is(a, button):hover { background-color: #493c80; }
+</style>

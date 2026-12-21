@@ -420,7 +420,7 @@ const topbarPill = 'h-10 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1
 // Icon buttons inside the grouped tool capsule (no own background until hovered).
 const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Dropdown panels under the top bar: white in Light Mode, navy card in Dark Mode.
-const topbarPanel = 'rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(2,6,23,0.65)] overflow-hidden z-50'
+const topbarPanel = 'portal-panel rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(2,6,23,0.65)] overflow-hidden z-50'
 
 // "December 2026" / "ខែធ្នូ ២០២៦" for the calendar pill.
 const topbarMonthLabel = computed(() => {
@@ -1741,7 +1741,7 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#162033] bg-[#f3f5f9] dark:bg-[#101827] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#162033] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       class="student-rail"
@@ -1861,14 +1861,14 @@ const onIconError = (e: Event) => {
 
     <!-- TOP BAR: navy in both themes. Menu + tool capsule on the left, search in the middle,
          shortcuts, language, notifications and profile on the right. -->
-    <header
+    <header class="portal-bar"
       style="view-transition-name: student-topbar;"
       :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
 
         <!-- Left: menu and tools grouped in one round capsule -->
-        <div class="flex items-center p-[3px] rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
+        <div class="portal-tools flex items-center p-[3px] rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
           <!-- Menu: collapses/expands the sidebar on desktop, opens the side menu on phones and tablets -->
           <button
             type="button"
@@ -2298,7 +2298,7 @@ const onIconError = (e: Event) => {
                     <span class="flex-1 min-w-0">
                       <span class="flex items-start justify-between gap-2">
                         <span :class="[item.read ? 'font-medium text-slate-600 dark:text-slate-300' : 'font-semibold text-slate-900 dark:text-white', 'text-[12.5px] leading-snug line-clamp-1']">{{ getNotifTitle(item) }}</span>
-                        <span class="text-[10.5px] text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 mt-px">{{ getNotifTime(item) }}</span>
+                        <span class="text-[10.5px] text-slate-400 dark:text-slate-400 whitespace-nowrap shrink-0 mt-px">{{ getNotifTime(item) }}</span>
                       </span>
                       <span class="block text-[11.5px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ getNotifDesc(item) }}</span>
                     </span>
@@ -2306,7 +2306,7 @@ const onIconError = (e: Event) => {
                   </button>
 
                   <div v-if="filteredNotifications.length === 0" class="py-8 flex flex-col items-center text-center">
-                    <span class="w-11 h-11 rounded-xl flex items-center justify-center bg-slate-100 text-slate-400 dark:bg-white/[0.05] dark:text-slate-500"><Bell class="w-5 h-5" /></span>
+                    <span class="w-11 h-11 rounded-xl flex items-center justify-center bg-slate-100 text-slate-400 dark:bg-white/[0.05] dark:text-slate-400"><Bell class="w-5 h-5" /></span>
                     <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'មិនមានការជូនដំណឹងទេ' : 'No notifications' }}</p>
                   </div>
                 </div>
@@ -2421,12 +2421,12 @@ const onIconError = (e: Event) => {
     <!-- Global Command Search Modal (Ctrl+K) -->
     <div
       v-if="isSearchOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/55 dark:bg-slate-950/75 backdrop-blur-[10px] transition-opacity"
+      class="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6 bg-slate-950/55 dark:bg-slate-950/75 backdrop-blur-[10px] transition-opacity"
       @click.self="isSearchOpen = false"
     >
       <div
         @click.stop
-        class="nav-dropdown-scope w-full max-w-[680px] max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-80px)] flex flex-col rounded-[22px] bg-white/95 dark:bg-[#171a21]/95 border border-white/80 dark:border-white/[0.10] shadow-[0_28px_80px_-28px_rgba(15,23,42,0.55)] dark:shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden animate-[searchPaletteIn_180ms_cubic-bezier(.16,1,.3,1)]"
+        role="dialog" aria-modal="true" :aria-label="currentLang === 'km' ? 'ស្វែងរក' : 'Search'" class="portal-search nav-dropdown-scope w-full max-w-[680px] max-h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-80px)] flex flex-col rounded-[22px] bg-white/95 dark:bg-student-inset border border-white/80 dark:border-white/[0.10] shadow-[0_28px_80px_-28px_rgba(15,23,42,0.55)] dark:shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden animate-[searchPaletteIn_180ms_cubic-bezier(.16,1,.3,1)]"
       >
         <div class="px-4 sm:px-5 h-[68px] shrink-0 border-b border-slate-200/80 dark:border-white/[0.07] flex items-center gap-3">
           <span class="w-9 h-9 rounded-xl bg-[#7045F5]/10 dark:bg-violet-400/10 text-[#7045F5] dark:text-violet-300 flex items-center justify-center shrink-0">
@@ -2439,14 +2439,14 @@ const onIconError = (e: Event) => {
             @keydown="handleSearchKeydown"
             :placeholder="currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឯកសារ និង AI...' : 'Search courses, lessons, materials and AI...'"
             autocomplete="off"
-            class="w-full min-w-0 bg-transparent text-[15px] sm:text-base text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+            class="w-full min-w-0 bg-transparent text-[15px] sm:text-base text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none"
           />
           <button
             v-if="searchQuery"
             type="button"
             @click="searchQuery = ''; searchInputRef?.focus()"
             :aria-label="currentLang === 'km' ? 'សម្អាតការស្វែងរក' : 'Clear search'"
-            class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.07] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.07] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           >
             <X class="w-4 h-4" />
           </button>
@@ -2465,7 +2465,7 @@ const onIconError = (e: Event) => {
               ? (currentLang === 'km' ? `លទ្ធផល ${filteredSearchLinks.length}` : `${filteredSearchLinks.length} result${filteredSearchLinks.length === 1 ? '' : 's'}`)
               : (currentLang === 'km' ? 'ទំព័រដែលបានណែនាំ' : 'Suggested pages') }}
           </span>
-          <span class="text-[10.5px] text-slate-400 dark:text-slate-500">
+          <span class="text-[10.5px] text-slate-400 dark:text-slate-400">
             {{ currentLang === 'km' ? 'ប្រើ ↑ ↓ ដើម្បីប្ដូរ' : 'Use ↑ ↓ to navigate' }}
           </span>
         </div>
@@ -2478,7 +2478,7 @@ const onIconError = (e: Event) => {
             v-for="(link, index) in filteredSearchLinks"
             :key="link.name"
             :href="link.href"
-            :data-search-index="index"
+            :data-search-index="index" :data-selected="activeSearchIndex === index"
             @click="isSearchOpen = false"
             @mouseenter="activeSearchIndex = index"
             :class="[
@@ -2492,20 +2492,20 @@ const onIconError = (e: Event) => {
               <component :is="getSearchLinkIcon(link.href)" class="w-5 h-5" :stroke-width="2" aria-hidden="true" />
             </span>
             <div class="min-w-0 flex-1">
-              <p class="text-[13.5px] sm:text-sm font-semibold leading-snug truncate">{{ link.name }}</p>
-              <p class="mt-0.5 text-[10.5px] text-slate-400 dark:text-slate-500 truncate">{{ link.category }}</p>
+              <p class="text-[13.5px] sm:text-sm font-semibold leading-6 break-words">{{ link.name }}</p>
+              <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-400 truncate">{{ link.category }}</p>
             </div>
             <ChevronRight :class="[activeSearchIndex === index ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1', 'w-4 h-4 text-[#7045F5] dark:text-violet-300 shrink-0 transition-all duration-150']" />
           </Link>
 
           <div v-if="filteredSearchLinks.length === 0" class="py-8 px-4 flex flex-col items-center text-center">
-            <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.05] text-slate-400 dark:text-slate-500 flex items-center justify-center">
+            <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.05] text-slate-400 dark:text-slate-400 flex items-center justify-center">
               <Search class="w-5 h-5" />
             </span>
             <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
               {{ currentLang === 'km' ? 'រកមិនឃើញទំព័រត្រូវគ្នា' : 'No matching pages' }}
             </p>
-            <p class="mt-1 max-w-sm text-[11.5px] leading-relaxed text-slate-400 dark:text-slate-500">
+            <p class="mt-1 max-w-sm text-[11.5px] leading-relaxed text-slate-400 dark:text-slate-400">
               {{ currentLang === 'km' ? 'សូមសាកពាក្យផ្សេង ឬស្វែងរកវគ្គសិក្សាខាងក្រោម' : 'Try another keyword or search the course catalogue below' }}
             </p>
           </div>
@@ -2539,11 +2539,11 @@ const onIconError = (e: Event) => {
         </div>
 
         <div class="h-11 shrink-0 px-4 sm:px-5 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between">
-          <div class="flex items-center gap-3 text-[10.5px] text-slate-400 dark:text-slate-500">
+          <div class="flex items-center gap-3 text-[10.5px] text-slate-400 dark:text-slate-400">
             <span class="inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">↵</kbd> {{ currentLang === 'km' ? 'បើក' : 'Open' }}</span>
             <span class="hidden sm:inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">ESC</kbd> {{ currentLang === 'km' ? 'បិទ' : 'Close' }}</span>
           </div>
-          <span class="hidden sm:inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-400 dark:text-slate-500">
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-400 dark:text-slate-400">
             <Sparkles class="w-3.5 h-3.5 text-violet-500" />
             SPI AI Search
           </span>
@@ -2578,6 +2578,53 @@ const onIconError = (e: Event) => {
 </template>
 
 <style scoped>
+html.dark .portal-bar {
+  background: linear-gradient(110deg, #1c2540, #131e33 55%, #19243b);
+  border-color: #a7bfff26;
+  box-shadow: 0 5px 24px #050c1c40;
+}
+html.dark .portal-bar :is(.portal-tools, [data-topbar="search"], .h-10.rounded-full) {
+  background: linear-gradient(135deg, #adbeff12, #94aff508);
+  border-color: #b5caff29;
+  box-shadow: inset 0 1px #ffffff08;
+}
+html.dark .portal-bar :is(button, a).rounded-full:hover {
+  background-color: #a399ff24;
+  border-color: #b4a5ff70;
+}
+html.dark [data-topbar="search"] {
+  color: #c4b5fd;
+}
+html.dark [data-topbar="search"] span { color: #bdcbe2; }
+html.dark .portal-bar kbd {
+  color: #ddd6fe;
+  background-color: #a78bfa1c;
+  border-color: #b298ff42;
+}
+html.dark .portal-panel,
+html.dark .portal-search {
+  background: radial-gradient(ellipse 90% 220px at 5% 0%, #7766ef22, transparent),
+              linear-gradient(145deg, #1a2740, #111c30);
+  border-color: #a2b8ff40;
+  box-shadow: inset 0 1px #ffffff10, 0 22px 64px -18px #020713bf;
+}
+html.dark .portal-search > div:first-child:focus-within {
+  border-color: #a78bfa80;
+  box-shadow: 0 1px 18px #8b5cf612;
+}
+html.dark .portal-search input { caret-color: #c4b5fd; }
+html.dark .portal-search input::placeholder { color: #b9c7e0; }
+html.dark .portal-search [data-selected="true"] {
+  background: linear-gradient(110deg, #8058e548, #566bea23);
+  box-shadow: inset 0 0 0 1px #b39aff59;
+  color: #fff;
+}
+html.dark .portal-search [data-selected="true"] p + p { color: #d5ceff; }
+html.dark .portal-search .custom-scrollbar { scrollbar-color: #536990 transparent; }
+html.dark main {
+  background-image: radial-gradient(ellipse 65% 480px at 28% 0%, #7462e516, transparent),
+                    radial-gradient(ellipse 45% 440px at 100% 0%, #27c7d50d, transparent);
+}
 html.dark .student-rail {
   background-image: radial-gradient(ellipse 125% 45% at 0 0, #7868eb1c, transparent),
                     linear-gradient(180deg, transparent, #101a2b);
