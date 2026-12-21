@@ -68,18 +68,15 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
-        if ($request->boolean('refresh') || $request->boolean('bust')) {
-            Cache::forget($cacheKey);
+        $forceFresh = $request->boolean('refresh') || $request->boolean('bust');
+        if ($forceFresh) {
             app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
-            $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
-            Cache::forget($cacheKey);
         }
 
         try {
             [$payload, $stale] = $this->resolveDashboardPayload(
                 $user,
-                $request->boolean('refresh') || $request->boolean('bust')
+                $forceFresh
             );
 
             // Time-of-day greeting, name and photo always reflect this request, not the stored copy.
@@ -98,7 +95,8 @@ class DashboardController extends Controller
             $payload['dashboardStale'] = $stale;
 
             $response = Inertia::render('Student/Dashboard', $payload);
-            if ($request->boolean('refresh') || $request->boolean('bust')) {
+            if ($forceFresh) {
+                $response = $response->toResponse($request);
                 $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate');
                 $response->headers->set('Pragma', 'no-cache');
             }
