@@ -412,7 +412,7 @@ class NotificationController extends Controller
                     'feedback'         => $sub->feedback,
                     'question'         => $sub->notes,
                     'status'           => $sub->status ?: 'graded',
-                    'action_href'      => '/student/quizzes/assignments',
+                    'action_href'      => '/student/assignments',
                     'created_at'       => $parsedTs ? $parsedTs->toIso8601String() : '',
                     'date_label'       => $parsedTs ? $parsedTs->format('d M Y · h:i A') : '—',
                 ];
@@ -537,7 +537,7 @@ class NotificationController extends Controller
                 $rawTs = $n->created_at ?? $n->updated_at;
                 $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
 
-                $actionHref = '/student/quizzes/assignments';
+                $actionHref = '/student/assignments';
                 $messageText = (string) $n->message;
                 if (preg_match('/\[url:(.*?)\]/', $messageText, $matches)) {
                     $actionHref = $matches[1];

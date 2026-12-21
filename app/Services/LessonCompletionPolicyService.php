@@ -163,7 +163,7 @@ class LessonCompletionPolicyService
                     'is_assignment' => $isAssignment,
                     'passing_score' => $passingScore,
                     'satisfied' => $satisfied,
-                    'href' => $isAssignment ? '/student/quizzes/assignments' : "/student/quiz/{$quiz->id}",
+                    'href' => $isAssignment ? '/student/assignments' : "/student/quiz/{$quiz->id}",
                 ];
             })->values()->all();
         } catch (\Throwable $e) {

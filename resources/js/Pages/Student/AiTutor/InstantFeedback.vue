@@ -26,7 +26,7 @@ const recentAssessments = ref([
     strengths: ['Node insertion at head and tail', 'Memory leak prevention with free()'],
     weaknesses: ['Corner case handling: Deletion on empty list'],
     aiRecommendation: 'Great job! Add defensive null-check guards at the top of delete_node() function.',
-    reviewLink: '/student/quizzes/assignments'
+    reviewLink: '/student/assignments'
   }
 ])
 </script>

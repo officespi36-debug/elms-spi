@@ -70,10 +70,10 @@ const hideItem = (item: any) => {
 
             <!-- Actions -->
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/60 text-xs">
-              <Link href="/student/quizzes/assignments" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-md">
+              <Link href="/student/assignments" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-md">
                 👁 View Feedback
               </Link>
-              <Link v-if="item.allowResubmit" href="/student/quizzes/assignments" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md">
+              <Link v-if="item.allowResubmit" href="/student/assignments" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md">
                 ▶ Improve &amp; Re-submit
               </Link>
               <button @click="hideItem(item)" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 font-bold">

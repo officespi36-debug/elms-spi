@@ -655,11 +655,11 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Quiz Results' }
     ]
   }
-  if (url.startsWith('/student/quizzes/assignments')) {
+  if (url.startsWith('/student/assignments')) {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'Quiz & Assessment', href: '/student/quizzes/practice' },
-      { label: 'My Assessments' }
+      { label: 'កិច្ចការសិក្សា' }
     ]
   }
   if (url.startsWith('/student/quizzes')) {
@@ -1245,7 +1245,7 @@ const studentNav: NavItem[] = [
     name: 'Assignments & Assessment',
     khName: 'លំហាត់ និងការវាយតម្លៃ',
     children: [
-      { name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/quizzes/assignments', icon: 'note-pencil' },
+      { name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/assignments', icon: 'note-pencil' },
       { name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/student/quizzes/practice', icon: 'question' },
       { name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
     ]
@@ -1466,8 +1466,8 @@ const isSubActive = (subHref: string) => {
   }
 
   // Assignments
-  if (subHref === '/student/quizzes/assignments') {
-    return currentPath.startsWith('/student/quizzes/assignments') ||
+  if (subHref === '/student/assignments') {
+    return currentPath.startsWith('/student/assignments') ||
            currentPath.startsWith('/student/assignments') ||
            currentPath.startsWith('/student/simulations') ||
            currentPath.startsWith('/student/practice-lab')

@@ -323,7 +323,7 @@ class StudentAiAgent
         return [
             'reply' => implode("\n", $parts),
             'actions' => [
-                $this->action('កិច្ចការ', 'Assignments', '/student/quizzes/assignments'),
+                $this->action('កិច្ចការ', 'Assignments', '/student/assignments'),
                 $this->action('ថ្ងៃផុតកំណត់', 'Deadlines', '/student/calendar/assignment-due'),
             ],
             'suggestions' => $this->suggest(['deadlines', 'plan', 'teacher']),

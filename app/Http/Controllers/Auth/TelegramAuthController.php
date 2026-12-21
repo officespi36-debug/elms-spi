@@ -1069,7 +1069,7 @@ class TelegramAuthController extends Controller
 
         $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
             TelegramService::button('🗓 មើលប្រតិទិន', ['web_app' => ['url' => TelegramService::SITE . '/student/calendar']], 'primary'),
-            TelegramService::button('📝 ធ្វើកិច្ចការ', ['web_app' => ['url' => TelegramService::SITE . '/student/quizzes/assignments']], 'success'),
+            TelegramService::button('📝 ធ្វើកិច្ចការ', ['web_app' => ['url' => TelegramService::SITE . '/student/assignments']], 'success'),
         ]]]);
 
         return response()->json(['ok' => true]);

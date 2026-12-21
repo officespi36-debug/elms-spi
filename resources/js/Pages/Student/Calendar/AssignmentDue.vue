@@ -216,7 +216,7 @@ onMounted(() => {
             </button>
 
             <Link
-              :href="a.action_href || '/student/quizzes/assignments'"
+              :href="a.action_href || '/student/assignments'"
               class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition"
             >
               {{ a.is_overdue ? (isKm ? 'បញ្ជូនយឺត' : 'Submit Late') : (isKm ? 'បើកកិច្ចការ' : 'Open Assignment') }}

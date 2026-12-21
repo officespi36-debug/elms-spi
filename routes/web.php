@@ -651,7 +651,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/skill-practice/attempts/{attempt}/submit', [Student\SkillPracticeController::class, 'submit'])->name('skill-practice.submit');
 
         // Friendly assessment aliases
-        Route::get('/assignments', fn () => redirect('/student/quizzes/assignments'));
+        Route::get('/assignments', [Student\AssignmentController::class, 'index'])->name('assignments');
+        Route::get('/assignments/{assignment}', [Student\AssignmentController::class, 'show'])->name('assignments.show');
+        Route::post('/assignments/{assignment}/submit', [Student\AssignmentController::class, 'submit'])
+            ->middleware('throttle:20,1')
+            ->name('assignments.submit');
         Route::get('/results', fn () => redirect('/student/quizzes/scores'));
 
         Route::get('/quizzes', [Student\QuizController::class, 'index'])->name('quizzes');
@@ -659,8 +663,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/pre-test', [Student\QuizController::class, 'preTest'])->name('pre-test');
             Route::get('/practice', [Student\QuizController::class, 'practice'])->name('practice');
             Route::get('/post-test', [Student\QuizController::class, 'postTest'])->name('post-test');
-            Route::get('/assignments', [Student\QuizController::class, 'assignments'])->name('assignments');
-            Route::post('/assignments/{quiz}/submit', [Student\QuizController::class, 'submitAssignment'])->name('assignments.submit');
+            Route::get('/assignments', fn () => redirect('/student/assignments'))->name('assignments');
+            Route::post('/assignments/{quiz}/submit', [Student\AssignmentController::class, 'submit'])->name('assignments.submit');
             Route::get('/history', [Student\QuizController::class, 'history'])->name('history');
             Route::get('/scores', [Student\QuizController::class, 'scores'])->name('scores');
         });
@@ -804,7 +808,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/profile/history/export-csv', [Student\ProfileController::class, 'exportHistoryCsv'])->name('profile.history.export-csv');
 
         // Route Aliases for Direct Dashboard Links
-        Route::get('/assignments', [Student\QuizController::class, 'assignments'])->name('assignments');
         Route::get('/materials', [Student\LearningController::class, 'content'])->name('materials');
         Route::get('/learning-content/resources', [Student\LearningController::class, 'notes'])->name('learning-content.resources');
         Route::get('/certificates/achievements', [Student\ProgressController::class, 'achievementsBadges'])->name('certificates.achievements');
@@ -831,6 +834,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{contentKey}/view', [Student\StudentContentApiController::class, 'markViewed'])->middleware('throttle:60,1')->name('view');
         Route::post('/{contentKey}/bookmark', [Student\StudentContentApiController::class, 'toggleBookmark'])->middleware('throttle:60,1')->name('bookmark');
         Route::get('/{contentKey}/download', [Student\StudentContentApiController::class, 'download'])->name('download');
+    });
+
+    Route::middleware(['role:student'])->prefix('api/student/assignments')->name('api.student.assignments.')->group(function () {
+        Route::get('/summary', [Student\AssignmentController::class, 'apiSummary'])->name('summary');
+        Route::get('/', [Student\AssignmentController::class, 'apiIndex'])->name('index');
+        Route::get('/{assignment}', [Student\AssignmentController::class, 'apiShow'])->name('show');
+        Route::post('/{assignment}/submit', [Student\AssignmentController::class, 'apiSubmit'])
+            ->middleware('throttle:20,1')
+            ->name('submit');
     });
 });
 

@@ -433,7 +433,7 @@ class CalendarController extends Controller
                         'message_en'         => $linkedDl?->message_en,
                         'submission_status'  => $submission ? ($submission->status ?: 'submitted') : ($isOverdue ? 'overdue' : 'pending'),
                         'submitted_score'    => $submission && $submission->score !== null ? (float) $submission->score : null,
-                        'action_href'        => '/student/quizzes/assignments',
+                        'action_href'        => '/student/assignments',
                     ];
 
                     if ($dueAt) {
@@ -447,7 +447,7 @@ class CalendarController extends Controller
                             'course_title_kh' => ($quiz->course?->title_kh ?? null) ?: $quiz->course?->title,
                             'time'            => $dueAt->format('h:i A'),
                             'status'          => $isSubmitted ? 'completed' : 'upcoming',
-                            'href'            => '/student/quizzes/assignments',
+                            'href'            => '/student/assignments',
                         ];
                     }
 
@@ -585,7 +585,7 @@ class CalendarController extends Controller
                         'message_en'         => $dl->message_en ?? null,
                         'submission_status'  => $isOverdue ? 'overdue' : 'pending',
                         'submitted_score'    => null,
-                        'action_href'        => $dlType === 'payment' ? '/student/payments' : '/student/quizzes/assignments',
+                        'action_href'        => $dlType === 'payment' ? '/student/payments' : '/student/assignments',
                     ];
 
                     if ($dueAt) {
@@ -599,7 +599,7 @@ class CalendarController extends Controller
                             'course_title_kh' => ($dl->course?->title_kh ?? null) ?: $dl->course?->title,
                             'time'            => $dueAt->format('h:i A'),
                             'status'          => $isOverdue ? 'overdue' : 'upcoming',
-                            'href'            => $dlType === 'payment' ? '/student/payments' : '/student/quizzes/assignments',
+                            'href'            => $dlType === 'payment' ? '/student/payments' : '/student/assignments',
                         ];
                     }
                 }

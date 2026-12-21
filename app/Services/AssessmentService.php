@@ -41,12 +41,23 @@ class AssessmentService
                 ->all();
         }
 
+        if (!empty($user->major_id)) {
+            $enrolledCourseIds = Course::whereIn('id', $enrolledCourseIds)
+                ->where('major_id', $user->major_id)
+                ->pluck('id')
+                ->all();
+        }
+
         // If the student has no active enrollments yet (e.g. newly registered, or admin inspecting portal),
         // fallback to all published courses so they can explore available assignments
         if (empty($enrolledCourseIds)) {
-            $enrolledCourseIds = Schema::hasTable('courses')
-                ? Course::where('status', 'published')->pluck('id')->all()
-                : [];
+            $courseQuery = Schema::hasTable('courses')
+                ? Course::where('status', 'published')
+                : null;
+            if ($courseQuery && !empty($user->major_id)) {
+                $courseQuery->where('major_id', $user->major_id);
+            }
+            $enrolledCourseIds = $courseQuery ? $courseQuery->pluck('id')->all() : [];
         }
 
         $submissions = collect();
@@ -57,6 +68,15 @@ class AssessmentService
                 ->with(['quiz.course', 'course'])
                 ->latest('submitted_at')
                 ->get();
+        }
+
+        if (!empty($user->major_id)) {
+            $submissions = $submissions->filter(function ($submission) use ($user) {
+                $submissionMajorId = $submission->quiz?->course?->major_id
+                    ?? $submission->course?->major_id;
+
+                return $submissionMajorId !== null && (int) $submissionMajorId === (int) $user->major_id;
+            })->values();
         }
 
         if ($submissions->isNotEmpty()) {

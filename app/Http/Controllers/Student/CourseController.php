@@ -1221,7 +1221,7 @@ class CourseController extends Controller
                         'type'               => $q->type ?: 'quiz',
                         'time_limit_minutes' => $q->time_limit_minutes,
                         'passing_score'      => $q->passing_score,
-                        'href'               => $isAssignment ? '/student/quizzes/assignments' : "/student/quiz/{$q->id}",
+                        'href'               => $isAssignment ? '/student/assignments' : "/student/quiz/{$q->id}",
                     ];
                 })->values()->all();
             } catch (\Throwable $e) {

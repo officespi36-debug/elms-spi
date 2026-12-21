@@ -337,7 +337,7 @@ class StudentNotificationService
                         'type'        => 'quiz',
                         'defaultRead' => false,
                         'read'        => false,
-                        'link'        => $q->type === 'assignment' ? '/student/quizzes/assignments' : "/student/quiz/{$q->id}",
+                        'link'        => $q->type === 'assignment' ? '/student/assignments' : "/student/quiz/{$q->id}",
                         'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
                     ];
                 }

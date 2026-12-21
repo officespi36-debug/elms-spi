@@ -1031,7 +1031,7 @@ class TelegramService
             $keyboard = [
                 'inline_keyboard' => [[
                     self::openSiteButton('🗓 មើលប្រតិទិន', '/student/calendar'),
-                    self::button('📝 ធ្វើកិច្ចការ', ['url' => self::SITE . '/student/quizzes/assignments'], 'success'),
+                    self::button('📝 ធ្វើកិច្ចការ', ['url' => self::SITE . '/student/assignments'], 'success'),
                 ]],
             ];
 
