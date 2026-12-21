@@ -10,6 +10,7 @@ use App\Models\Quiz;
 use App\Models\User;
 use App\Support\LocalTime;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class AssessmentService
 {
@@ -29,24 +30,34 @@ class AssessmentService
             return $this->emptyPayload($page, $perPage);
         }
 
-        $enrolledCourseIds = Enrollment::where('student_id', $user->id)
-            ->whereIn('status', ['active', 'completed'])
-            ->pluck('course_id')
-            ->unique()
-            ->filter()
-            ->values()
-            ->all();
+        $enrolledCourseIds = [];
+        if (Schema::hasTable('enrollments') && Schema::hasColumn('enrollments', 'student_id')) {
+            $enrolledCourseIds = Enrollment::where('student_id', $user->id)
+                ->whereIn('status', ['active', 'completed'])
+                ->pluck('course_id')
+                ->unique()
+                ->filter()
+                ->values()
+                ->all();
+        }
 
         // If the student has no active enrollments yet (e.g. newly registered, or admin inspecting portal),
         // fallback to all published courses so they can explore available assignments
         if (empty($enrolledCourseIds)) {
-            $enrolledCourseIds = Course::where('status', 'published')->pluck('id')->all();
+            $enrolledCourseIds = Schema::hasTable('courses')
+                ? Course::where('status', 'published')->pluck('id')->all()
+                : [];
         }
 
-        $submissions = AssignmentSubmission::where('user_id', $user->id)
-            ->with(['quiz.course', 'course'])
-            ->latest('submitted_at')
-            ->get();
+        $submissions = collect();
+        if (Schema::hasTable('assignment_submissions')
+            && Schema::hasColumn('assignment_submissions', 'user_id')
+            && Schema::hasColumn('assignment_submissions', 'submitted_at')) {
+            $submissions = AssignmentSubmission::where('user_id', $user->id)
+                ->with(['quiz.course', 'course'])
+                ->latest('submitted_at')
+                ->get();
+        }
 
         if ($submissions->isNotEmpty()) {
             $enrolledCourseIds = array_values(array_unique(array_merge(
@@ -60,7 +71,7 @@ class AssessmentService
             return $this->emptyPayload($page, $perPage);
         }
 
-        $assignmentQuizzes = empty($enrolledCourseIds)
+        $assignmentQuizzes = (!Schema::hasTable('quizzes') || empty($enrolledCourseIds))
             ? collect()
             : Quiz::whereIn('course_id', $enrolledCourseIds)
                 ->where('type', 'assignment')
@@ -71,16 +82,21 @@ class AssessmentService
                 ->latest()
                 ->get();
 
-        $deadlines = empty($enrolledCourseIds)
+        $deadlines = (!Schema::hasTable('deadlines') || empty($enrolledCourseIds))
             ? collect()
             : Deadline::whereIn('course_id', $enrolledCourseIds)
                 ->with('course:id,title')
                 ->orderBy('due_at')
                 ->get();
 
-        $deadlinesByQuiz = $deadlines
-            ->where('linked_type', 'quiz')
-            ->keyBy('linked_id');
+        $deadlinesByQuiz = collect();
+        if ($deadlines->isNotEmpty()
+            && Schema::hasColumn('deadlines', 'linked_type')
+            && Schema::hasColumn('deadlines', 'linked_id')) {
+            $deadlinesByQuiz = $deadlines
+                ->where('linked_type', 'quiz')
+                ->keyBy('linked_id');
+        }
 
         $submissionsByQuiz = $submissions->whereNotNull('quiz_id')->keyBy('quiz_id');
 
@@ -148,6 +164,7 @@ class AssessmentService
             $allRows[] = [
                 'id'           => $quiz->id,
                 'quiz_id'      => $quiz->id,
+                'course_id'    => $quiz->course_id,
                 'submission_id'=> $sub?->id,
                 'title'        => $quiz->title,
                 'subtitle'     => $quiz->module?->title ?: $courseTitle,
