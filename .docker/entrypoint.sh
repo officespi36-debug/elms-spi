@@ -1,6 +1,14 @@
 #!/bin/sh
 set -e
 
+# Expose only HTTP to Render. FastCGI stays on loopback.
+PORT=${PORT:-10000}
+case "$PORT" in
+    *[!0-9]*|9000) echo "Invalid HTTP port" >&2; exit 1 ;;
+esac
+sed -i "s/__HTTP_PORT__/$PORT/g" /etc/nginx/http.d/default.conf
+nginx -t
+
 # Ensure SQLite database exists with proper permissions
 mkdir -p /var/www/html/database
 if [ ! -f /var/www/html/database/database.sqlite ]; then
@@ -14,7 +22,6 @@ php artisan package:discover --ansi || true
 php artisan config:clear || true
 php artisan route:clear || true
 php artisan view:clear || true
-php artisan cache:clear || true
 
 # Run database migrations with retry (handles transient DB connection limits on rolling deploy), seeding, and storage link
 for attempt in 1 2 3 4 5; do
@@ -22,13 +29,16 @@ for attempt in 1 2 3 4 5; do
     echo "Migration attempt $attempt failed; retrying in 3s..."
     sleep 3
 done
-php artisan db:seed --force || true
+# Persistent databases already contain student data. Full seeding can take
+# longer than Render's port scan and must be explicitly requested.
+if [ "${RUN_DB_SEED:-false}" = true ]; then
+    php artisan db:seed --force
+fi
 php artisan storage:link || true
 
 # Cache fresh config, routes, views, and events
 php artisan config:cache || true
 php artisan route:cache || true
-php artisan view:cache || true
 php artisan event:cache || true
 
 # Re-ensure proper permissions for www-data after root artisan commands
@@ -39,6 +49,7 @@ chmod -R 775 /var/www/html/database /var/www/html/storage /var/www/html/bootstra
 chmod 666 /var/www/html/storage/logs/laravel.log || true
 
 # Start php-fpm in background and nginx in foreground
+echo "Starting HTTP on port $PORT"
 php-fpm -D
 exec nginx -g "daemon off;"
 

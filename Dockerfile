@@ -14,7 +14,8 @@ RUN apk add --no-cache \
     icu-dev \
     oniguruma-dev \
     sqlite-dev \
-    && docker-php-ext-install -j$(nproc) pdo_mysql pdo_sqlite mbstring gd zip bcmath intl opcache pcntl posix
+    libpq-dev \
+    && docker-php-ext-install -j$(nproc) pdo_mysql pdo_pgsql pdo_sqlite mbstring gd zip bcmath intl opcache pcntl posix
 
 # Get Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -54,12 +55,13 @@ COPY .docker/php.ini /usr/local/etc/php/conf.d/custom.ini
 
 # Copy Nginx configuration
 COPY .docker/nginx.conf /etc/nginx/http.d/default.conf
+RUN printf '[www]\nlisten = 127.0.0.1:9000\n' > /usr/local/etc/php-fpm.d/zzz-local.conf
 
 # Copy entrypoint script
 COPY .docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-EXPOSE 80
+EXPOSE 10000
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
