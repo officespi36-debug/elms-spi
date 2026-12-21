@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
@@ -9,26 +9,21 @@ import KpiCard from '@/Components/Student/KpiCard.vue'
 import DashIcon from '@/Components/Student/DashIcon.vue'
 import StudyTimePanel from '@/Components/Student/StudyTimePanel.vue'
 import type { DashIconName } from '@/Components/Student/dashIcons'
-import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { i18n } from '@/Services/i18n'
 import {
   Play,
   BookOpen,
   Clock,
   ArrowRight,
-  Target,
-  Loader2,
-  Lightbulb,
-  PenLine,
   NotebookPen,
   RefreshCw,
   Check,
-  RotateCcw,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
   // true when the server showed its stored copy and is rebuilding it in the background
   dashboardStale?: boolean
+  dashboardUnavailable?: boolean
   studentProfile?: {
     id: number
     student_id?: string | number
@@ -214,35 +209,6 @@ const props = defineProps<{
     highestScore: string | null
     trend: string | null
   }
-  aiRecommendations?: Array<{
-    id: number
-    type: string
-    title: string
-    title_km?: string
-    badge: string
-    badge_km?: string
-    desc: string
-    desc_km?: string
-    actionLabel: string
-    actionLabel_km?: string
-    actionHref: string
-  }>
-  achievements?: Array<{
-    id: string
-    title: string
-    title_km?: string
-    desc: string
-    desc_km?: string
-    type: string
-    color: string
-    shadowColor?: string
-    progress?: string
-    progress_km?: string
-    metric?: number
-    bestScore?: number
-    href: string
-    unlocked?: boolean
-  }>
 }>()
 
 const page = usePage<any>()
@@ -303,6 +269,11 @@ const refreshDashboard = () => {
     preserveScroll: true,
     replace: true,
     only: [
+      'dashboardUnavailable',
+      'dashboardStale',
+      'studentProfile',
+      'enrollments',
+      'hasStudiedBefore',
       'stats',
       'continueCourse',
       'dbCourses',
@@ -312,13 +283,12 @@ const refreshDashboard = () => {
       'studyTimeBreakdown',
       'skillPractice',
       'quizPerformance',
-      'aiRecommendations',
-      'achievements',
       'unreadAnnouncementsCount',
       'announcements',
       'academicTerm',
     ],
     onSuccess: () => {
+      if (props.dashboardUnavailable) return
       justSynced.value = true
       if (syncedTimer) clearTimeout(syncedTimer)
       syncedTimer = setTimeout(() => {
@@ -620,170 +590,6 @@ const avgCourseProgress = computed(() => {
   return Math.round(list.reduce((sum, c) => sum + (Number(c.progress) || 0), 0) / list.length)
 })
 
-// AI Study Assistant (inline chat). Replies come only from the real tutor endpoint; when it fails
-// the student sees an error with a retry button, never a made-up answer.
-type AiChatMessage = { role: 'ai' | 'user' | 'error'; text: string; html?: string; retry?: string }
-const isAiChatExpanded = ref(false)
-const aiPromptInput = ref('')
-const isAiTyping = ref(false)
-const aiChatStreamRef = ref<HTMLElement | null>(null)
-const aiMessages = ref<AiChatMessage[]>([])
-
-// Greeting follows the current language, so switching km/en updates it.
-const aiGreeting = computed(() => {
-  const km = currentLang.value === 'km'
-  const name = km
-    ? (props.studentProfile?.name_kh || props.studentProfile?.name || user.value?.name || 'សិស្ស')
-    : (props.studentProfile?.name || user.value?.name || 'Student')
-  const course = continueCourseData.value
-  const courseTitle = course ? (km ? (course.title_kh || course.title) : course.title) : ''
-  if (courseTitle) {
-    return km
-      ? `សួស្តី ${name}! ខ្ញុំជា AI Tutor របស់អ្នក។ សួរខ្ញុំអំពីវគ្គ «${courseTitle}» ឬសុំឱ្យខ្ញុំរៀបចំផែនការរៀនថ្ងៃនេះ។`
-      : `Hi ${name}! I'm your AI Tutor. Ask me about "${courseTitle}" or for a study plan for today.`
-  }
-  return km
-    ? `សួស្តី ${name}! ខ្ញុំជា AI Tutor របស់អ្នក។ តើអ្នកចង់ឱ្យខ្ញុំជួយពន្យល់ ឬរៀបចំផែនការរៀនអ្វីថ្ងៃនេះ?`
-    : `Hi ${name}! I'm your AI Tutor. What would you like me to explain or plan for today?`
-})
-
-// Quick prompts name the real course/lesson, so "this lesson" means something to the tutor.
-const aiQuickPrompts = computed(() => {
-  const km = currentLang.value === 'km'
-  const c = continueCourseData.value
-  const lesson = c && c.progress < 100 ? (km ? (c.lastLesson_kh || c.lastLesson) : c.lastLesson) : ''
-  const course = c ? (km ? (c.title_kh || c.title) : c.title) : ''
-  return [
-    {
-      key: 'explain',
-      icon: Lightbulb,
-      iconClass: 'text-amber-500',
-      label: km ? 'ពន្យល់មេរៀននេះ' : 'Explain lesson',
-      prompt: lesson
-        ? (km ? `សូមពន្យល់មេរៀន «${lesson}» ឱ្យងាយយល់` : `Explain the lesson "${lesson}" in simple terms`)
-        : (km ? `សូមពន្យល់ចំណុចសំខាន់ៗនៃវគ្គ «${course || 'នេះ'}»` : `Explain the key ideas of ${course ? `"${course}"` : 'my course'}`),
-    },
-    {
-      key: 'example',
-      icon: PenLine,
-      iconClass: 'text-[#7045F5]',
-      label: km ? 'ផ្តល់ឧទាហរណ៍' : 'Give example',
-      prompt: lesson
-        ? (km ? `សូមផ្តល់ឧទាហរណ៍ជាក់ស្តែងសម្រាប់មេរៀន «${lesson}»` : `Give me a practical example for "${lesson}"`)
-        : (km ? 'សូមផ្តល់ឧទាហរណ៍ជាក់ស្តែងមួយ' : 'Give me a practical example'),
-    },
-    {
-      key: 'plan',
-      icon: Target,
-      iconClass: 'text-emerald-500',
-      label: km ? 'ផែនការរៀនថ្ងៃនេះ' : 'Study plan',
-      prompt: km
-        ? `សូមរៀបចំផែនការរៀនសម្រាប់ថ្ងៃនេះ${course ? ` សម្រាប់វគ្គ «${course}»` : ''}`
-        : `Make me a short study plan for today${course ? ` for "${course}"` : ''}`,
-    },
-  ]
-})
-
-const scrollAiChatToBottom = async () => {
-  await nextTick()
-  if (aiChatStreamRef.value) {
-    aiChatStreamRef.value.scrollTop = aiChatStreamRef.value.scrollHeight
-  }
-}
-
-const handleSendAiPrompt = async (promptText: string) => {
-  const text = promptText.trim()
-  if (text.length < 2 || isAiTyping.value) return
-  const isKm = currentLang.value === 'km'
-
-  // Earlier successful turns go along as history (errors are left out).
-  const history = aiMessages.value
-    .filter(m => m.role === 'user' || m.role === 'ai')
-    .slice(-10)
-    .map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', body: m.text.slice(0, 4000) }))
-
-  aiMessages.value = aiMessages.value.filter(m => m.role !== 'error')
-  aiMessages.value.push({ role: 'user', text })
-  isAiTyping.value = true
-  isAiChatExpanded.value = true
-  scrollAiChatToBottom()
-
-  const c = continueCourseData.value
-  let errorText = isKm
-    ? 'AI Tutor មិនអាចឆ្លើយតបបានទេនៅពេលនេះ។ សូមព្យាយាមម្ដងទៀត។'
-    : 'The AI Tutor could not answer right now. Please try again.'
-
-  try {
-    const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
-    const response = await fetch('/student/api/ai-tutor/chat', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-CSRF-TOKEN': csrfToken,
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-      body: JSON.stringify({
-        message: text.slice(0, 2000),
-        context_course: c?.title?.slice(0, 255) || null,
-        major: (c?.major_name || c?.chapter || '').slice(0, 100) || null,
-        lesson: c && c.progress < 100 ? (c.lastLesson || '').slice(0, 255) || null : null,
-        progress: c ? Math.max(0, Math.min(100, Math.round(Number(c.progress) || 0))) : null,
-        history,
-      }),
-    })
-
-    const data = await response.json().catch(() => null)
-    if (response.ok && data?.reply) {
-      aiMessages.value.push({ role: 'ai', text: String(data.reply), html: typeof data.html === 'string' ? data.html : undefined })
-      return
-    }
-    if (response.status === 419 || response.status === 401) {
-      errorText = isKm
-        ? 'សម័យចូលប្រើបានផុតកំណត់។ សូមផ្ទុកទំព័រឡើងវិញ ហើយព្យាយាមម្ដងទៀត។'
-        : 'Your session has expired. Please reload the page and try again.'
-    } else if (response.status === 429) {
-      errorText = isKm
-        ? 'អ្នកបានសួរច្រើនពេកក្នុងពេលខ្លី។ សូមរង់ចាំបន្តិច ហើយព្យាយាមម្ដងទៀត។'
-        : 'Too many questions in a short time. Please wait a moment and try again.'
-    } else if (response.status === 503 && isKm && data?.message) {
-      errorText = String(data.message)
-    }
-  } catch (err) {
-    console.warn('AI Tutor request failed:', err)
-    errorText = isKm
-      ? 'មិនអាចភ្ជាប់ទៅ AI Tutor បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្ដងទៀត។'
-      : 'Could not reach the AI Tutor. Check your connection and try again.'
-  } finally {
-    isAiTyping.value = false
-  }
-
-  // Failed: take the question back out of history and offer a retry.
-  const last = aiMessages.value[aiMessages.value.length - 1]
-  if (last?.role === 'user' && last.text === text) aiMessages.value.pop()
-  aiMessages.value.push({ role: 'error', text: errorText, retry: text })
-  scrollAiChatToBottom()
-}
-
-watch(aiMessages, () => scrollAiChatToBottom(), { deep: true })
-
-const toggleAiTutor = () => {
-  isAiChatExpanded.value = !isAiChatExpanded.value
-}
-
-const sendUserCustomAi = () => {
-  const text = aiPromptInput.value.trim()
-  if (text.length < 2 || isAiTyping.value) return
-  aiPromptInput.value = ''
-  handleSendAiPrompt(text)
-}
-
-const resetAiChat = () => {
-  aiMessages.value = []
-}
-
-// Recent Activities Filter & Formatting
 const allRecentActivities = computed(() => {
   if (!props.recentActivities || props.recentActivities.length === 0) {
     return []
@@ -838,10 +644,6 @@ const eventMeta = (item: any) => {
   return { when, course }
 }
 
-// AI Learning Recommendations
-const aiRecommendationsList = computed(() => {
-  return props.aiRecommendations || []
-})
 type KpiCardData = {
   key: DashIconName
   label: string
@@ -852,18 +654,10 @@ type KpiCardData = {
   alert?: string | null
 }
 
-// Eight KPI cards. The first four reuse statsCards so the count-up animation still applies.
+// Reuse statsCards so the count-up animation still applies.
 const kpiCards = computed<KpiCardData[]>(() => {
   const km = currentLang.value === 'km'
   const base: Record<string, any> = Object.fromEntries(statsCards.value.map(c => [c.type, c]))
-  const s: any = liveStats.value || props.stats || {}
-  const qp = props.quizPerformance
-  const attempts = Number(qp?.attemptsCount) || 0
-  const streakAch = props.achievements?.find(a => a.id === 'streak')
-  const streakDays = typeof streakAch?.metric === 'number' ? streakAch.metric : 0
-  const upcoming = upcomingEvents.value
-  const urgent = upcoming.filter(e => e.status === 'urgent' || e.status === 'due_soon').length
-  const certs = Number(s.certificatesCount) || 0
   const daily = props.studyTimeBreakdown?.dailyAverage
   const share = (pct: number) => (km ? `${pct}% នៃវគ្គដែលបានចុះឈ្មោះ` : `${pct}% of enrolled courses`)
   return [
@@ -875,36 +669,6 @@ const kpiCards = computed<KpiCardData[]>(() => {
       caption: share(statShare.value.completed), href: base.completed.href },
     { key: 'study_time', label: base.study_time.title, value: base.study_time.value, trend: shortTrend(props.studyTimeBreakdown?.trend),
       caption: daily ? (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`) : (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded'), href: base.study_time.href },
-    { key: 'quiz', label: km ? 'ពិន្ទុមធ្យម Quiz' : 'Avg Quiz Score', value: qp?.averageScore || '—', trend: shortTrend(qp?.trend),
-      caption: attempts > 0
-        ? (km ? `ខ្ពស់បំផុត ${qp?.highestScore || '—'} ក្នុង ${attempts} ដង` : `Best ${qp?.highestScore || '—'} in ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'}`)
-        : (km ? 'មិនទាន់មានពិន្ទុ' : 'No attempts yet'),
-      href: '/student/quizzes/scores' },
-    { key: 'certificates', label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates', value: String(certs),
-      caption: certs > 0 ? (km ? 'វិញ្ញាបនបត្រផ្លូវការ SPI' : 'Verified SPI certificates') : (km ? 'បញ្ចប់វគ្គដើម្បីទទួល' : 'Finish a course to earn one'),
-      href: '/student/certificates/my-certificates' },
-    { key: 'streak', label: km ? 'សន្ទុះសិក្សា' : 'Learning Streak', value: km ? `${streakDays} ថ្ងៃ` : `${streakDays} ${streakDays === 1 ? 'day' : 'days'}`,
-      caption: streakDays >= 7
-        ? (km ? 'បានដល់គោលដៅ 7 ថ្ងៃជាប់គ្នា' : 'Reached the 7-day goal')
-        : (km ? 'គោលដៅ 7 ថ្ងៃជាប់គ្នា' : 'Goal: 7 days in a row'),
-      href: '/student/progress/achievements' },
-    { key: 'upcoming', label: km ? 'កិច្ចការជិតដល់' : 'Upcoming', value: String(upcoming.length),
-      alert: urgent ? (km ? `${urgent} បន្ទាន់` : `${urgent} urgent`) : null,
-      caption: km ? 'Quiz និងកិច្ចការខាងមុខ' : 'Quizzes & assignments', href: '/student/calendar' },
-  ]
-})
-
-// Shortcut list for the Quick Actions card.
-const quickActionsList = computed(() => {
-  const km = currentLang.value === 'km'
-  return [
-    { href: continueCourseData.value?.href || '/student/my-courses/current', icon: 'in_progress' as DashIconName, label: km ? 'បន្តមេរៀន' : 'Resume lesson' },
-    { href: '/student/browse', icon: 'enrolled' as DashIconName, label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' },
-    { href: '/student/quizzes/practice', icon: 'quiz' as DashIconName, label: km ? 'អនុវត្ត Quiz' : 'Practice quiz' },
-    { href: '/student/skill-practice', icon: 'quiz' as DashIconName, label: km ? 'បន្តអនុវត្តជំនាញ' : 'Continue skill practice' },
-    { href: '/student/content', icon: 'materials' as DashIconName, label: km ? 'ឯកសារមេរៀន' : 'Learning materials' },
-    { href: '/student/ai-tutor/chat', icon: 'tutor' as DashIconName, label: 'AI Tutor 24/7' },
-    { href: '/student/certificates/my-certificates', icon: 'certificates' as DashIconName, label: km ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My certificates' },
   ]
 })
 </script>
@@ -962,10 +726,14 @@ const quickActionsList = computed(() => {
         </template>
       </WelcomeBanner>
 
-      <!-- ROW 1: eight flat-colour KPI cards -->
+      <p v-if="dashboardUnavailable" role="alert" class="rounded-2xl border border-amber-400/40 bg-amber-50 p-5 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
+        {{ currentLang === 'km' ? 'មិនអាចទាញទិន្នន័យសិក្សាបានទេ។ សូមចុច «ផ្ទុកឡើងវិញ»។' : 'Your learning data could not be loaded. Please select Refresh.' }}
+      </p>
+      <template v-else>
+      <!-- ROW 1: learning summary -->
       <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 xl:gap-4">
         <template v-if="loading && loadingStep === 'skeleton'">
-          <div v-for="n in 8" :key="n" class="h-[116px] sm:h-[124px] rounded-2xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
+          <div v-for="n in 4" :key="n" class="h-[116px] sm:h-[124px] rounded-2xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
         <template v-else>
           <KpiCard
@@ -1082,6 +850,7 @@ const quickActionsList = computed(() => {
       </div>
 
       <Link
+        v-if="props.skillPractice?.total"
         :href="props.skillPractice?.href || '/student/skill-practice'"
         class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-white/10 dark:bg-none dark:bg-student-panel dark:hover:border-violet-400/60 dark:focus-visible:outline-violet-300"
       >
@@ -1099,7 +868,6 @@ const quickActionsList = computed(() => {
             </div>
             <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
               {{ currentLang === 'km' ? (props.skillPractice?.majorNameKh || props.skillPractice?.majorName || 'ព័ត៌មានវិទ្យា') : (props.skillPractice?.majorNameEn || 'Information Technology') }}
-              <span v-if="!props.skillPractice?.total" class="block lg:inline"><span class="mx-2 hidden text-violet-400 lg:inline">·</span>{{ currentLang === 'km' ? 'មិនទាន់មានលំហាត់ទេ' : 'No exercises available yet' }}</span>
             </p>
           </div>
         </div>
@@ -1158,8 +926,8 @@ const quickActionsList = computed(() => {
         <StudyTimePanel class="xl:col-span-2" :breakdown="props.studyTimeBreakdown" :lang="currentLang" />
       </div>
 
-      <!-- ROW 4: recent activity, upcoming, quick actions -->
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+      <!-- ROW 4: recent activity and upcoming events -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
         <DashCard
           dash-icon="recent"
           :title="currentLang === 'km' ? 'សកម្មភាពថ្មីៗ' : 'Recent activity'"
@@ -1197,7 +965,7 @@ const quickActionsList = computed(() => {
 
         <DashCard
           dash-icon="upcoming"
-          :title="currentLang === 'km' ? 'កិច្ចការជិតដល់' : 'Upcoming'"
+          :title="currentLang === 'km' ? 'កាលកំណត់ និងថ្នាក់រៀនខាងមុខ' : 'Upcoming deadlines and classes'"
           href="/student/calendar"
           :href-label="currentLang === 'km' ? 'បើកប្រតិទិន' : 'Open calendar'"
           body-class="pt-2"
@@ -1226,168 +994,17 @@ const quickActionsList = computed(() => {
             </li>
           </ul>
           <p v-else class="flex-1 flex items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400 py-12">
-            {{ currentLang === 'km' ? 'គ្មាន Quiz ឬកិច្ចការខាងមុខទេ។' : 'No upcoming quizzes or assignments.' }}
+            {{ currentLang === 'km' ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.' }}
           </p>
         </DashCard>
 
-        <DashCard
-          class="md:col-span-2 xl:col-span-1"
-          dash-icon="shortcuts"
-          :title="currentLang === 'km' ? 'ផ្លូវកាត់' : 'Shortcuts'"
-          body-class="pt-2"
-        >
-          <ul class="flex-1 -mx-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 auto-rows-fr">
-            <li v-for="qa in quickActionsList" :key="qa.href + qa.label" class="flex">
-              <Link
-                :href="qa.href"
-                :prefetch="canPrefetch(qa.href)"
-                cache-for="30s"
-                class="nav-motion flex-1 flex items-center gap-3.5 px-3 min-h-12 rounded-[10px] text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#7045F5]"
-              >
-                <DashIcon :name="qa.icon" class="w-6 h-6 shrink-0" />
-                {{ qa.label }}
-              </Link>
-            </li>
-          </ul>
-        </DashCard>
       </div>
-
-      <!-- ROW 5: AI recommendations + AI tutor -->
-      <DashCard
-        dash-icon="tutor"
-        :title="currentLang === 'km' ? 'ការណែនាំពី AI' : 'AI recommendations'"
-        href="/student/ai-tutor/chat"
-        :href-label="currentLang === 'km' ? 'បើកពេញទំព័រ' : 'Open full page'"
-      >
-        <template #actions>
-          <button
-            @click="toggleAiTutor"
-            type="button"
-            :aria-expanded="isAiChatExpanded"
-            class="nav-motion hidden sm:inline-flex items-center h-9 px-4 rounded-full border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-100 text-[13px] font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
-          >
-            {{ isAiChatExpanded ? (currentLang === 'km' ? 'បិទការសន្ទនា' : 'Close chat') : (currentLang === 'km' ? 'សួរ AI Tutor' : 'Ask AI Tutor') }}
-          </button>
-        </template>
-
-        <ul v-if="aiRecommendationsList.length" class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-white/10">
-          <li v-for="rec in aiRecommendationsList" :key="rec.id" class="flex flex-col items-start py-5 first:pt-0 last:pb-0 md:py-0 md:px-6 md:first:pl-0 md:last:pr-0">
-            <h4 class="text-[15px] font-semibold text-slate-900 dark:text-white leading-relaxed">
-              {{ currentLang === 'km' ? (rec.title_km || rec.title) : rec.title }}
-            </h4>
-            <p class="mt-1 text-[13.5px] text-slate-600 dark:text-slate-300 leading-[1.75] line-clamp-3">
-              {{ currentLang === 'km' ? (rec.desc_km || rec.desc) : rec.desc }}
-            </p>
-            <Link
-              :href="rec.actionHref || '/student/my-courses/current'"
-              class="nav-motion mt-auto -ml-2 pt-px h-9 px-2 rounded-lg inline-flex items-center text-sm font-semibold text-[#6a3df0] dark:text-[#b9a5ff] hover:bg-[#7045F5]/[0.08] dark:hover:bg-white/[0.07] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#7045F5]"
-            >
-              {{ currentLang === 'km' ? (rec.actionLabel_km || rec.actionLabel) : rec.actionLabel }}
-            </Link>
-          </li>
-        </ul>
-        <p v-else class="text-sm text-slate-500 dark:text-slate-400">
-          {{ currentLang === 'km' ? 'មិនទាន់មានការណែនាំនៅឡើយទេ។ សូមសួរ AI Tutor ដើម្បីចាប់ផ្តើម។' : 'No recommendations yet. Ask the AI Tutor to get started.' }}
-        </p>
-
-        <!-- Phones: the title row has no room for the chat button, so it sits under the list. -->
-        <button
-          @click="toggleAiTutor"
-          type="button"
-          :aria-expanded="isAiChatExpanded"
-          class="nav-motion sm:hidden mt-5 h-11 w-full rounded-full border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
-        >
-          {{ isAiChatExpanded ? (currentLang === 'km' ? 'បិទការសន្ទនា' : 'Close chat') : (currentLang === 'km' ? 'សួរ AI Tutor' : 'Ask AI Tutor') }}
-        </button>
-
-        <!-- Inline AI tutor chat -->
-        <div v-if="isAiChatExpanded" class="mt-5 pt-5 border-t border-slate-200 dark:border-white/10 space-y-3 max-w-3xl">
-          <div v-if="aiMessages.length" class="flex justify-end">
-            <button @click="resetAiChat" :disabled="isAiTyping" type="button" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#7045F5] dark:hover:text-purple-300 disabled:opacity-50 transition-colors cursor-pointer">
-              <RotateCcw class="w-3 h-3" />
-              {{ currentLang === 'km' ? 'សម្អាតសារ' : 'Clear chat' }}
-            </button>
-          </div>
-          <div ref="aiChatStreamRef" class="space-y-2 max-h-80 overflow-y-auto pr-1 text-xs" aria-live="polite">
-            <div class="bg-slate-50 dark:bg-white/[0.05] text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-md mr-10 p-3 border border-slate-200/60 dark:border-white/5 leading-relaxed">
-              <p class="whitespace-pre-wrap">{{ aiGreeting }}</p>
-            </div>
-            <template v-for="(msg, idx) in aiMessages" :key="idx">
-              <div v-if="msg.role === 'user'" class="bg-[#7045F5] text-white rounded-2xl rounded-tr-md ml-10 p-2.5 leading-relaxed">
-                <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
-              </div>
-              <div
-                v-else-if="msg.role === 'error'"
-                role="alert"
-                class="mr-10 p-3 rounded-2xl rounded-tl-md border bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/25 dark:text-rose-300 leading-relaxed"
-              >
-                <p>{{ msg.text }}</p>
-                <button
-                  v-if="msg.retry"
-                  @click="handleSendAiPrompt(msg.retry)"
-                  :disabled="isAiTyping"
-                  type="button"
-                  class="mt-2 inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white dark:bg-white/5 border border-rose-200 dark:border-rose-500/30 text-[11px] font-semibold hover:bg-rose-100 dark:hover:bg-rose-500/15 disabled:opacity-60 transition-colors cursor-pointer"
-                >
-                  <RefreshCw class="w-3 h-3" />
-                  {{ currentLang === 'km' ? 'ព្យាយាមម្ដងទៀត' : 'Retry' }}
-                </button>
-              </div>
-              <div v-else class="ai-reply bg-slate-50 dark:bg-white/[0.05] text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-md mr-10 p-3 border border-slate-200/60 dark:border-white/5 leading-relaxed break-words">
-                <div v-if="msg.html" v-html="msg.html"></div>
-                <p v-else class="whitespace-pre-wrap">{{ msg.text }}</p>
-              </div>
-            </template>
-            <div v-if="isAiTyping" class="p-2.5 rounded-2xl bg-violet-50 dark:bg-violet-500/10 text-[#7045F5] dark:text-purple-300 text-xs flex items-center gap-2 mr-10">
-              <Loader2 class="w-3.5 h-3.5 animate-spin shrink-0" />
-              {{ currentLang === 'km' ? 'AI Tutor កំពុងវិភាគចម្លើយ...' : 'AI Tutor is thinking...' }}
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-1.5 text-[11px]">
-            <button
-              v-for="qp in aiQuickPrompts"
-              :key="qp.key"
-              @click="handleSendAiPrompt(qp.prompt)"
-              :disabled="isAiTyping"
-              :title="qp.prompt"
-              type="button"
-              class="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-50 dark:hover:bg-violet-500/10 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 inline-flex items-center gap-1.5 font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-            >
-              <component :is="qp.icon" :class="['w-3.5 h-3.5 shrink-0', qp.iconClass]" />
-              {{ qp.label }}
-            </button>
-          </div>
-          <MessengerPillInput
-            v-model="aiPromptInput"
-            :placeholder="currentLang === 'km' ? 'Aa  សួរសំណួរទៅកាន់ AI Tutor...' : 'Aa  Ask AI Tutor a question...'"
-            :loading="isAiTyping"
-            :send-label="currentLang === 'km' ? 'ផ្ញើ' : 'Send'"
-            @submit="sendUserCustomAi"
-          />
-        </div>
-      </DashCard>
+      </template>
     </div>
   </StudentLayout>
 </template>
 
 <style scoped>
-/* Markdown from the AI Tutor (sanitized on the server). */
-.ai-reply :deep(p) { margin: 0 0 0.5rem; }
-.ai-reply :deep(p:last-child) { margin-bottom: 0; }
-.ai-reply :deep(ul), .ai-reply :deep(ol) { margin: 0.25rem 0 0.5rem; padding-left: 1.1rem; }
-.ai-reply :deep(ul) { list-style: disc; }
-.ai-reply :deep(ol) { list-style: decimal; }
-.ai-reply :deep(li) { margin: 0.15rem 0; }
-.ai-reply :deep(strong) { font-weight: 700; }
-.ai-reply :deep(h1), .ai-reply :deep(h2), .ai-reply :deep(h3), .ai-reply :deep(h4) { font-weight: 700; margin: 0.5rem 0 0.25rem; }
-.ai-reply :deep(code) { font-size: 0.7rem; padding: 0.05rem 0.3rem; border-radius: 0.25rem; background: rgb(112 69 245 / 0.1); }
-.ai-reply :deep(pre) { margin: 0.4rem 0; padding: 0.5rem 0.6rem; border-radius: 0.5rem; overflow-x: auto; background: rgb(127 127 127 / 0.12); }
-.ai-reply :deep(pre code) { padding: 0; background: transparent; }
-.ai-reply :deep(a) { color: #7045F5; text-decoration: underline; }
-.ai-reply :deep(table) { display: block; max-width: 100%; overflow-x: auto; margin: 0.4rem 0; border-collapse: collapse; }
-.ai-reply :deep(th), .ai-reply :deep(td) { padding: 0.3rem 0.55rem; border: 1px solid rgb(127 127 127 / 0.25); text-align: left; vertical-align: top; }
-.ai-reply :deep(th) { font-weight: 700; background: rgb(127 127 127 / 0.08); }
-
 @media (prefers-reduced-motion: reduce) {
   .student-dashboard :deep(*:not(.nav-motion)) {
     transition-duration: 0.01ms !important;

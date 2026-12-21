@@ -16,6 +16,7 @@ use App\Services\CourseProgressService;
 use App\Services\DashboardAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class StudentDashboardAndEnrolledParityTest extends TestCase
@@ -41,6 +42,17 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
         [$initial] = $dashboard->resolveDashboardPayload($student);
         $this->assertSame(1, $initial['stats']['enrolledCount']);
         $this->assertSame(0, $initial['stats']['inProgressCount']);
+
+        $keys = ['teacher_id' => $teacher->id, 'course_id' => $course->id];
+        foreach ([2, 3, 4, 5] as $hours) {
+            DB::table('deadlines')->insert($keys + ['title' => 'Due', 'due_at' => now()->addHours($hours)]);
+        }
+        DB::table('teacher_schedules')->insert($keys + [
+            'title' => 'First class', 'start_at' => now()->addHour(), 'end_at' => now()->addMinutes(90),
+        ]);
+        [$scheduled] = $dashboard->resolveDashboardPayload($student, true);
+        $this->assertCount(4, $scheduled['upcomingEvents']);
+        $this->assertSame('live', $scheduled['upcomingEvents'][0]['type']);
 
         $progress = LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'percent' => 50, 'seconds_watched' => 300]);
         $progress->updated_at = now()->subDays(12);
