@@ -22,10 +22,15 @@ interface AssessmentRow {
   title: string
   subtitle?: string
   course: string
+  teacher?: string
+  description?: string
+  max_points?: number
+  attachment_count?: number
+  allowed_types?: string[]
   due_date: string
   due_at_raw?: string | null
   status: string
-  status_type: 'graded' | 'submitted' | 'pending' | 'returned' | 'overdue'
+  status_type: 'graded' | 'submitted' | 'pending' | 'returned' | 'overdue' | 'draft'
   score: string
   score_points: string
   submitted_on: string
@@ -44,8 +49,8 @@ const props = defineProps<{
     }
     assessments: AssessmentRow[]
     total_count: number
-    upcoming_deadlines: Array<{ id: number; title: string; due_text: string; due_date: string }>
-    recent_feedback: Array<{ id: number; title: string; score: number; feedback: string }>
+    upcoming_deadlines: Array<{ id: number; quiz_id?: number | null; title: string; due_text: string; due_date: string }>
+    recent_feedback: Array<{ id: number; quiz_id?: number | null; title: string; score: number; feedback: string }>
     courses?: string[]
   }
   filters: {
@@ -91,15 +96,21 @@ const overdueCount = computed(() => rows.value.filter(row =>
   row.status_type === 'overdue',
 ).length)
 
-const statusTabs = [
-  { value: 'all', label: 'ទាំងអស់' },
-  { value: 'pending', label: 'មិនទាន់ធ្វើ' },
-  { value: 'submitted', label: 'បានដាក់' },
-  { value: 'overdue', label: 'ហួសពេល' },
-  { value: 'graded', label: 'បានកែ ✓' },
-]
+const statusTabs = computed(() => [
+  { value: 'all', label: 'ទាំងអស់', count: props.analytics.total_count },
+  { value: 'pending', label: 'មិនទាន់ធ្វើ', count: rows.value.filter(row => row.status_type === 'pending').length },
+  { value: 'submitted', label: 'បានដាក់រួច', count: rows.value.filter(row => row.status_type === 'submitted').length },
+  { value: 'graded', label: 'បានដាក់ពិន្ទុ', count: rows.value.filter(row => row.status_type === 'graded').length },
+  { value: 'overdue', label: 'ហួសកំណត់', count: rows.value.filter(row => row.status_type === 'overdue').length },
+])
 
 const statusMeta = (type: AssessmentRow['status_type']) => ({
+  draft: {
+    label: 'រក្សាទុកជាព្រាង',
+    card: 'border-slate-300 dark:border-slate-600',
+    badge: 'bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300',
+    icon: FileText,
+  },
   pending: {
     label: 'មិនទាន់ធ្វើ',
     card: 'border-violet-200 dark:border-violet-500/30',
@@ -113,7 +124,7 @@ const statusMeta = (type: AssessmentRow['status_type']) => ({
     icon: CheckCircle2,
   },
   overdue: {
-    label: 'ហួសពេល',
+    label: 'ហួសកំណត់',
     card: 'border-red-200 dark:border-red-500/30',
     badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
     icon: AlertTriangle,
@@ -146,6 +157,18 @@ function setStatus(value: string) {
   status.value = value
   applyFilters()
 }
+
+function remainingText(row: AssessmentRow) {
+  if (!row.due_at_raw) return ''
+  const due = new Date(row.due_at_raw).getTime()
+  const diff = due - Date.now()
+  if (diff <= 0) return 'ហួសកំណត់'
+  const hours = Math.ceil(diff / 36e5)
+  if (hours < 24) return `នៅសល់ ${hours} ម៉ោងទៀត`
+  const days = Math.ceil(hours / 24)
+  if (days < 7) return `នៅសល់ ${days} ថ្ងៃទៀត`
+  return `នៅសល់ ${Math.ceil(days / 7)} សប្តាហ៍`
+}
 </script>
 
 <template>
@@ -153,7 +176,7 @@ function setStatus(value: string) {
     <div class="min-h-full px-3 py-5 sm:px-5 lg:px-8">
       <div class="mx-auto max-w-[1500px]">
         <div class="mb-5">
-          <p class="text-xs font-bold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-400">Quiz & Assessment</p>
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-400">លំហាត់ និងការវាយតម្លៃ</p>
           <h1 class="mt-1 text-2xl font-extrabold text-slate-950 dark:text-white">កិច្ចការសិក្សា</h1>
         </div>
 
@@ -171,7 +194,7 @@ function setStatus(value: string) {
             <p class="mt-2 text-2xl font-extrabold text-violet-700 dark:text-violet-300">{{ pendingCount }}</p>
           </div>
           <div class="rounded-2xl border border-red-200 bg-white p-4 dark:border-red-500/20 dark:bg-[#1e1f20]">
-            <div class="flex items-center gap-2 text-red-600"><AlertTriangle :size="17" /> ហួសពេលកំណត់</div>
+            <div class="flex items-center gap-2 text-red-600"><AlertTriangle :size="17" /> ហួសកំណត់</div>
             <p class="mt-2 text-2xl font-extrabold text-red-700 dark:text-red-300">{{ overdueCount }}</p>
           </div>
           <div class="col-span-2 rounded-2xl border border-emerald-200 bg-white p-4 lg:col-span-1 dark:border-emerald-500/20 dark:bg-[#1e1f20]">
@@ -180,8 +203,8 @@ function setStatus(value: string) {
           </div>
         </div>
 
-        <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2d2f31] dark:bg-[#1e1f20]">
-          <div class="grid gap-3 md:grid-cols-[minmax(220px,1fr)_180px_230px_180px]">
+        <div class="mt-5 space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2d2f31] dark:bg-[#1e1f20]">
+          <div class="grid gap-3 md:grid-cols-[minmax(220px,1fr)_220px_220px]">
             <label class="relative">
               <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" :size="17" />
               <input v-model="search" @keydown.enter="applyFilters" type="search" placeholder="ស្វែងរកកិច្ចការ..." class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950/40 dark:text-white" />
@@ -190,16 +213,16 @@ function setStatus(value: string) {
               <option value="all">មុខវិជ្ជាទាំងអស់</option>
               <option v-for="name in (props.analytics.courses || [])" :key="name" :value="name">{{ name }}</option>
             </select>
-            <div class="flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 p-1 dark:border-zinc-700">
-              <button v-for="tab in statusTabs" :key="tab.value" type="button" @click="setStatus(tab.value)" :class="status === tab.value ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800'" class="h-9 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition">
-                {{ tab.label }}
-              </button>
-            </div>
             <select v-model="sort" @change="applyFilters" class="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950/40 dark:text-white">
               <option value="due_date">តម្រៀប៖ ថ្ងៃផុតកំណត់</option>
               <option value="newest">ថ្មីបំផុត</option>
               <option value="title">តាមឈ្មោះ</option>
             </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 p-1 sm:grid-cols-3 lg:grid-cols-5 dark:border-zinc-700">
+            <button v-for="tab in statusTabs" :key="tab.value" type="button" @click="setStatus(tab.value)" :class="status === tab.value ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800'" class="min-h-10 rounded-lg px-2 py-2 text-xs font-bold transition">
+              {{ tab.label }} ({{ tab.count }})
+            </button>
           </div>
         </div>
 
@@ -212,21 +235,28 @@ function setStatus(value: string) {
 
             <article v-for="row in sortedRows" :key="row.id" :class="statusMeta(row.status_type).card" class="rounded-2xl border bg-white p-4 shadow-sm dark:bg-[#1e1f20] sm:p-5">
               <div class="flex items-start justify-between gap-3">
-                <span :class="statusMeta(row.status_type).badge" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold">
-                  <component :is="statusMeta(row.status_type).icon" :size="14" />
-                  {{ statusMeta(row.status_type).label }}
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span :class="statusMeta(row.status_type).badge" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold">
+                    <component :is="statusMeta(row.status_type).icon" :size="14" />
+                    {{ statusMeta(row.status_type).label }}
+                  </span>
+                  <span class="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">🌐 {{ row.course }}</span>
+                </div>
                 <div class="text-right text-xs text-slate-500 dark:text-zinc-400">
                   <span class="block">ផុតកំណត់</span>
                   <span class="font-bold text-slate-700 dark:text-zinc-200">{{ row.due_date }}</span>
+                  <span :class="row.status_type === 'overdue' ? 'text-red-600' : 'text-sky-600'" class="mt-1 block font-bold">{{ remainingText(row) }}</span>
                 </div>
               </div>
 
               <h2 class="mt-4 text-lg font-extrabold text-slate-950 dark:text-white">{{ row.title }}</h2>
-              <p class="mt-1 text-sm text-slate-600 dark:text-zinc-400">មុខវិជ្ជា៖ {{ row.course }}</p>
-              <div class="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-slate-500 dark:text-zinc-400">
-                <span v-if="row.score_points !== '-'">ពិន្ទុ៖ {{ row.score_points }}</span>
-                <span v-if="row.file_name" class="inline-flex items-center gap-1"><FileText :size="14" /> {{ row.file_name }}</span>
+              <p class="mt-2 line-clamp-1 text-sm text-slate-600 dark:text-zinc-400">{{ row.description || 'សិក្សាសេចក្តីណែនាំ និងដាក់ចម្លើយរបស់អ្នក។' }}</p>
+              <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                <span>👨‍🏫 {{ row.teacher || '-' }}</span>
+                <span v-if="row.status_type === 'graded'">🏆 ពិន្ទុ៖ {{ row.score_points }}</span>
+                <span v-else>🏆 {{ row.max_points || 100 }} ពិន្ទុ</span>
+                <span>📎 Upload File / Link / Text</span>
+                <span v-if="row.attachment_count">📄 ឯកសារណែនាំ {{ row.attachment_count }}</span>
               </div>
               <p v-if="row.status_type === 'graded' && row.feedback" class="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
                 មតិគ្រូ៖ {{ row.feedback }}
@@ -239,8 +269,11 @@ function setStatus(value: string) {
                 <Link v-else-if="row.status_type === 'submitted' || row.status_type === 'returned'" :href="`/student/assignments/${row.quiz_id || row.id}`" class="inline-flex h-10 items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-bold text-white hover:bg-sky-500">
                   {{ row.status_type === 'returned' ? 'មើល និងដាក់ឡើងវិញ' : 'មើលចម្លើយរបស់ខ្ញុំ' }} <Eye :size="16" />
                 </Link>
+                <Link v-else-if="row.status_type === 'draft'" :href="`/student/assignments/${row.quiz_id || row.id}`" class="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-600 px-4 text-sm font-bold text-white hover:bg-slate-500">
+                  បន្តកែសម្រួល <RotateCcw :size="16" />
+                </Link>
                 <Link v-else :href="`/student/assignments/${row.quiz_id || row.id}`" :class="row.status_type === 'overdue' ? 'bg-red-600 hover:bg-red-500' : 'bg-violet-600 hover:bg-violet-500'" class="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-bold text-white">
-                  {{ row.status_type === 'pending' ? 'ចាប់ផ្តើមធ្វើ' : 'ដាក់ទាន់' }} <span aria-hidden="true">→</span>
+                  {{ row.status_type === 'pending' ? 'ចាប់ផ្តើមធ្វើ' : row.status_type === 'overdue' ? 'ប្រគល់យឺត' : 'មើលលម្អិត' }} <span aria-hidden="true">→</span>
                 </Link>
               </div>
             </article>
@@ -248,24 +281,26 @@ function setStatus(value: string) {
 
           <aside class="space-y-4">
             <section class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#2d2f31] dark:bg-[#1e1f20]">
-              <h3 class="font-extrabold text-slate-900 dark:text-white">កាលបរិច្ឆេទខ្លាំងក្រោម</h3>
+              <h3 class="font-extrabold text-slate-900 dark:text-white">ជិតផុតកំណត់</h3>
               <div class="mt-3 space-y-3">
-                <div v-for="item in (props.analytics.upcoming_deadlines || [])" :key="item.id" class="border-b border-slate-100 pb-3 last:border-0 dark:border-zinc-800">
+                <Link v-for="item in (props.analytics.upcoming_deadlines || [])" :key="item.id" :href="`/student/assignments/${item.quiz_id || item.id}`" class="block border-b border-slate-100 pb-3 last:border-0 hover:text-violet-600 dark:border-zinc-800">
                   <p class="text-sm font-bold text-slate-800 dark:text-zinc-200">{{ item.title }}</p>
                   <p class="mt-1 text-xs text-red-600">{{ item.due_text }}</p>
-                </div>
+                </Link>
                 <p v-if="!(props.analytics.upcoming_deadlines || []).length" class="text-sm text-slate-400">គ្មានកិច្ចការនឹងផុតកំណត់</p>
               </div>
             </section>
             <section class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#2d2f31] dark:bg-[#1e1f20]">
               <h3 class="font-extrabold text-slate-900 dark:text-white">ពិន្ទុថ្មីៗ</h3>
               <div class="mt-3 space-y-3">
-                <div v-for="item in (props.analytics.recent_feedback || [])" :key="item.id" class="border-b border-slate-100 pb-3 last:border-0 dark:border-zinc-800">
+                <Link v-for="item in (props.analytics.recent_feedback || [])" :key="item.id" :href="`/student/assignments/${item.quiz_id || item.id}`" class="block border-b border-slate-100 pb-3 last:border-0 dark:border-zinc-800">
                   <div class="flex items-center justify-between gap-2">
                     <p class="text-sm font-bold text-slate-800 dark:text-zinc-200">{{ item.title }}</p>
-                    <span class="text-sm font-extrabold text-emerald-600">{{ item.score }}%</span>
+                    <span class="text-sm font-extrabold text-emerald-600">{{ item.score }}/100</span>
                   </div>
-                </div>
+                  <p v-if="item.feedback" class="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-zinc-400">{{ item.feedback }}</p>
+                  <p class="mt-1 text-xs font-bold text-violet-600">មើលលម្អិត →</p>
+                </Link>
                 <p v-if="!(props.analytics.recent_feedback || []).length" class="text-sm text-slate-400">មិនទាន់មានពិន្ទុថ្មី</p>
               </div>
             </section>

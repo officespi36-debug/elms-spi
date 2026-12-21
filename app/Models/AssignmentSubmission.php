@@ -13,6 +13,8 @@ class AssignmentSubmission extends Model
         'course_id',
         'title',
         'notes',
+        'link_url',
+        'teacher_message',
         'file_path',
         'file_name',
         'file_size',

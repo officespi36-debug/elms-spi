@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\AssignmentSubmission;
 use App\Models\Course;
+use App\Models\CourseMaterial;
 use App\Models\Deadline;
 use App\Models\Enrollment;
+use App\Models\LessonResource;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Support\LocalTime;
@@ -169,6 +171,7 @@ class AssessmentService
                     ];
                     $gradedRows[] = [
                         'id'       => $sub->id,
+                        'quiz_id'  => $quiz->id,
                         'title'    => $quiz->title,
                         'score'    => $scoreNumeric,
                         'feedback' => $sub->feedback,
@@ -181,6 +184,32 @@ class AssessmentService
                 $statusLabel = 'Overdue';
             }
 
+            $teacherName = $quiz->course?->teacher?->name_kh
+                ?? $quiz->course?->teacher?->name
+                ?? '-';
+            $description = $quiz->module?->description_kh
+                ?: $quiz->module?->description
+                ?: $quiz->course?->description_kh
+                ?: $quiz->course?->description
+                ?: 'សិក្សាសេចក្តីណែនាំ និងដាក់ចម្លើយរបស់អ្នក។';
+
+            $attachmentCount = 0;
+            if (Schema::hasTable('lesson_resources') && $quiz->lesson_id) {
+                $attachmentCount += LessonResource::where('lesson_id', $quiz->lesson_id)->count();
+            }
+            if (Schema::hasTable('course_materials')) {
+                $attachmentCount += CourseMaterial::where('course_id', $quiz->course_id)
+                    ->where(function ($query) use ($quiz) {
+                        $query->where('lesson_id', $quiz->lesson_id)->orWhereNull('lesson_id');
+                    })
+                    ->count();
+            }
+
+            $maxPoints = (int) $quiz->questions()->sum('points');
+            if ($maxPoints <= 0) {
+                $maxPoints = 100;
+            }
+
             $allRows[] = [
                 'id'           => $quiz->id,
                 'quiz_id'      => $quiz->id,
@@ -189,6 +218,11 @@ class AssessmentService
                 'title'        => $quiz->title,
                 'subtitle'     => $quiz->module?->title ?: $courseTitle,
                 'course'       => $courseTitle,
+                'teacher'      => $teacherName,
+                'description'  => $description,
+                'max_points'   => $maxPoints,
+                'attachment_count' => $attachmentCount,
+                'allowed_types'=> ['file', 'link', 'text'],
                 'due_date'     => $dueDateStr,
                 'due_at_raw'   => $dueAt?->toIso8601String(),
                 'status'       => $statusLabel,
@@ -303,6 +337,7 @@ class AssessmentService
             ->take(4)
             ->map(fn ($r) => [
                 'id'       => $r['id'],
+                'quiz_id'  => $r['quiz_id'] ?? null,
                 'title'    => $r['title'],
                 'score'    => $r['score'],
                 'feedback' => $r['feedback'],
@@ -322,8 +357,9 @@ class AssessmentService
             ->take(4)
             ->map(fn (Deadline $d) => [
                 'id'       => $d->id,
+                'quiz_id'  => (strtolower((string) $d->linked_type) === 'quiz') ? $d->linked_id : null,
                 'title'    => $d->title,
-                'due_text' => 'Due ' . $d->due_at->diffForHumans(),
+                'due_text' => $this->remainingKhmerText($d->due_at),
                 'due_date' => LocalTime::fromUtc($d->due_at)->format('M j, Y'),
                 'icon_bg'  => 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
             ])
@@ -400,6 +436,28 @@ class AssessmentService
             'per_page'             => $perPage,
             'courses'              => $coursesList,
         ];
+    }
+
+    protected function remainingKhmerText($dueAt): string
+    {
+        $now = Carbon::now(LocalTime::TIMEZONE);
+        $due = $dueAt instanceof Carbon ? $dueAt : Carbon::parse($dueAt);
+        $hours = max(0, (int) $now->diffInHours($due, false));
+
+        if ($hours < 24) {
+            $text = 'នៅសល់ ' . max(1, $hours) . ' ម៉ោងទៀត';
+        } elseif ($hours < 24 * 7) {
+            $days = max(1, (int) ceil($hours / 24));
+            $text = 'នៅសល់ ' . $days . ' ថ្ងៃទៀត';
+        } else {
+            $weeks = max(1, (int) ceil($hours / (24 * 7)));
+            $text = 'នៅសល់ ' . $weeks . ' សប្តាហ៍';
+        }
+
+        return strtr($text, [
+            '0' => '០', '1' => '១', '2' => '២', '3' => '៣', '4' => '៤',
+            '5' => '៥', '6' => '៦', '7' => '៧', '8' => '៨', '9' => '៩',
+        ]);
     }
 
     protected function emptyPayload(int $page = 1, int $perPage = 8): array

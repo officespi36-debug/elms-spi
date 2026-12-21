@@ -19,8 +19,27 @@ class AssignmentSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Get or pick published course (e.g. Course 55 or first published course)
-        $course = Course::where('status', 'published')->first();
+        // 1. Keep demo assignments attached to a Tourism course, not a first random course.
+        $course = Course::where('status', 'published')
+            ->where(function ($query) {
+                $query->where('title', 'like', '%Tourism%')
+                    ->orWhere('title', 'like', '%Hotel%')
+                    ->orWhere('title', 'like', '%Front%')
+                    ->orWhere('title', 'like', '%Restaurant%');
+            })
+            ->with('major')
+            ->first();
+        if (!$course) {
+            $course = Course::where('status', 'published')
+                ->whereHas('major', function ($query) {
+                    $query->where('code', 'like', '%TUM%')
+                        ->orWhere('name', 'like', '%Tourism%');
+                })
+                ->first();
+        }
+        if (!$course) {
+            $course = Course::where('status', 'published')->first();
+        }
         if (!$course) {
             $course = Course::first();
         }

@@ -58,6 +58,9 @@ class AssignmentController extends Controller
 
         $validated = $request->validate([
             'answer' => ['nullable', 'string', 'max:50000'],
+            'link_url' => ['nullable', 'url', 'max:2048'],
+            'teacher_message' => ['nullable', 'string', 'max:2000'],
+            'action' => ['nullable', 'string', 'in:draft,submit'],
             'file' => ['nullable', 'file', 'max:10240', 'mimes:pdf,zip,doc,docx,cpp,c,h,txt'],
         ]);
 
@@ -92,20 +95,24 @@ class AssignmentController extends Controller
             ? trim((string) $validated['answer'])
             : ($existing?->notes ?? '');
 
+        $isDraft = ($validated['action'] ?? 'submit') === 'draft';
+
         $submission = AssignmentSubmission::updateOrCreate(
             ['user_id' => $user->id, 'quiz_id' => $assignment->id],
             [
                 'course_id' => $assignment->course_id,
                 'title' => $assignment->title,
                 'notes' => $answer,
+                'link_url' => $validated['link_url'] ?? $existing?->link_url,
+                'teacher_message' => $validated['teacher_message'] ?? $existing?->teacher_message,
                 'file_path' => $filePath,
                 'file_name' => $fileName,
                 'file_size' => $fileSize,
-                'status' => 'submitted',
+                'status' => $isDraft ? 'draft' : 'submitted',
                 'score' => null,
                 'feedback' => null,
-                'submitted_at' => now(),
-                'graded_at' => null,
+                'submitted_at' => $isDraft ? null : now(),
+                'graded_at' => $isDraft ? null : null,
             ]
         );
 
@@ -236,16 +243,19 @@ class AssignmentController extends Controller
         $dueAt = LocalTime::fromUtc($deadline?->due_at);
         $statusType = 'pending';
         if ($submission) {
-            $statusType = $submission->status === 'returned'
-                ? 'returned'
-                : (($submission->status === 'graded' || $submission->graded_at !== null || $submission->score !== null) ? 'graded' : 'submitted');
+            $statusType = match ($submission->status) {
+                'draft' => 'draft',
+                'returned' => 'returned',
+                'graded' => 'graded',
+                default => ($submission->graded_at !== null || $submission->score !== null) ? 'graded' : 'submitted',
+            };
         } elseif ($dueAt && $dueAt->isPast()) {
             $statusType = 'overdue';
         }
 
         $points = (int) $assignment->questions->sum('points');
         if ($points <= 0) {
-            $points = (int) ($assignment->passing_score ?: 20);
+            $points = 100;
         }
 
         $canSubmit = $statusType !== 'graded'
@@ -274,6 +284,8 @@ class AssignmentController extends Controller
             'submission' => $submission ? [
                 'id' => $submission->id,
                 'answer' => $submission->notes,
+                'link_url' => $submission->link_url,
+                'teacher_message' => $submission->teacher_message,
                 'file_name' => $submission->file_name,
                 'file_path' => $submission->file_path,
                 'file_size' => $submission->file_size,
