@@ -119,10 +119,12 @@ export function useTheme() {
       return
     }
 
-    // Symmetrical Center Point Reveal (Starts in center and smoothly expands outwards in a circle)
-    const x = window.innerWidth / 2
-    const y = window.innerHeight / 2
-    const endRadius = Math.hypot(x, y)
+    const trigger = event?.currentTarget
+    const rect = trigger instanceof Element && trigger.matches('[data-topbar="theme"]')
+      ? trigger.getBoundingClientRect() : null
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2
+    const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2
+    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
 
     const transition = (document as any).startViewTransition(() => {
       applyThemeChange()
@@ -130,8 +132,8 @@ export function useTheme() {
 
     transition.ready.then(() => {
       const clipPath = [
-        `circle(0px at 50% 50%)`,
-        `circle(${endRadius}px at 50% 50%)`
+        `circle(0px at ${x}px ${y}px)`,
+        `circle(${endRadius}px at ${x}px ${y}px)`
       ]
       document.documentElement.animate(
         {
@@ -143,7 +145,7 @@ export function useTheme() {
           pseudoElement: '::view-transition-new(root)'
         }
       )
-    })
+    }, () => { /* A second toggle can skip the previous animation. */ })
   }
 
   const setTheme = (theme: 'dark' | 'light') => {

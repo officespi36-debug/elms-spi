@@ -1887,11 +1887,11 @@ const onIconError = (e: Event) => {
               type="button"
               data-topbar="theme"
               @click="handleThemeToggle($event)"
-              :class="[topbarToolBtn, 'flex']"
+              :class="[topbarToolBtn, 'flex dark:bg-amber-300/10 dark:hover:bg-amber-300/20']"
               :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
               :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             >
-              <Sun v-if="isDark" class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
+              <Sun v-if="isDark" class="size-[18px] text-amber-200" :stroke-width="2.1" />
               <Moon v-else class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
             </button>
 

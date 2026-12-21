@@ -34,6 +34,7 @@ const parts = computed(() => {
     :href="href"
     :prefetch="prefetch"
     cache-for="3m"
+    data-dashboard-stat
     :style="{ '--kpi-light': DASH_HUES[name].light, '--kpi-ink': DASH_HUES[name].dark }"
     class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white [--kpi:var(--kpi-light)] dark:[--kpi:#1e293b] dark:ring-1 dark:ring-inset dark:ring-white/10 dark:hover:ring-[color:var(--kpi-ink)] dark:focus-visible:outline-violet-300 bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_12%)] active:bg-[color-mix(in_oklab,var(--kpi),black_20%)] dark:hover:bg-[color-mix(in_oklab,var(--kpi),white_7%)] dark:active:bg-[color-mix(in_oklab,var(--kpi),white_3%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
   >
@@ -60,3 +61,18 @@ const parts = computed(() => {
     <p class="mt-1.5 text-[11.5px] sm:text-[12.5px] leading-[1.55] text-white/95 dark:text-slate-300 line-clamp-2 sm:line-clamp-1">{{ caption }}</p>
   </Link>
 </template>
+
+<style scoped>
+:global(html.dark [data-dashboard-stat]) {
+  background-image:
+    radial-gradient(ellipse at 96% 0%, color-mix(in srgb, var(--kpi-ink) 17%, transparent), transparent 72%),
+    linear-gradient(115deg, color-mix(in srgb, var(--kpi-light) 14%, transparent), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi-ink) 22%, transparent),
+              0 4px 12px rgb(4 10 24 / 12%);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+:global(html.dark [data-dashboard-stat]:hover) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi-ink) 60%, transparent),
+              0 6px 16px rgb(4 10 24 / 22%);
+}
+</style>
