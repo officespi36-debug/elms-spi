@@ -482,6 +482,7 @@ class StudentNotificationService
         );
 
         Cache::forget("student_notif_payload_{$user->id}");
+        Cache::forget("student.{$user->id}.notifications");
     }
 
     /**
@@ -499,6 +500,7 @@ class StudentNotificationService
             ->delete();
 
         Cache::forget("student_notif_payload_{$user->id}");
+        Cache::forget("student.{$user->id}.notifications");
     }
 
     /**
@@ -551,6 +553,7 @@ class StudentNotificationService
         );
 
         Cache::forget("student_notif_payload_{$user->id}");
+        Cache::forget("student.{$user->id}.notifications");
     }
 
     /**

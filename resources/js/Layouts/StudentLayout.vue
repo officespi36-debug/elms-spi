@@ -4,6 +4,7 @@ import { Head, Link, usePage, router } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/composables/useTheme'
 import { useLoading } from '@/composables/useLoading'
+import { useAppToast } from '@/composables/useAppToast'
 import GlobalToast from '@/Components/GlobalToast.vue'
 import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import AiTutorFloatingWidget from '@/Components/AiTutorFloatingWidget.vue'
@@ -154,30 +155,30 @@ const readSidebarCollapsed = (): boolean => {
 const isSidebarCollapsed = ref(readSidebarCollapsed())
 const sidebarOpen = ref(false)
 
-let prefDebounceTimer: any = null
-const saveUserPreferences = (newPrefs: Record<string, any>) => {
-  if (typeof window === 'undefined') return
-  if (newPrefs.sidebar_collapsed !== undefined) {
-    localStorage.setItem('elms_student_sidebar_collapsed', String(newPrefs.sidebar_collapsed))
+const toast = useAppToast()
+const jsonHeaders = () => ({
+  'Content-Type': 'application/json',
+  'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '',
+  Accept: 'application/json',
+})
+
+// The server merges each patch into the previous preferences. Keep rapid changes in order.
+let preferenceQueue = Promise.resolve()
+const saveUserPreferences = (changes: Record<string, unknown>) => {
+  if (changes.sidebar_collapsed !== undefined) {
+    try { localStorage.setItem('elms_student_sidebar_collapsed', String(changes.sidebar_collapsed)) } catch {}
   }
-  clearTimeout(prefDebounceTimer)
-  prefDebounceTimer = setTimeout(async () => {
-    try {
-      const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
-      await fetch('/student/preferences', {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': csrf,
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(newPrefs)
-      })
-    } catch (e) {
-      // offline fallback
-    }
-  }, 300)
+  preferenceQueue = preferenceQueue.then(async () => {
+    const response = await fetch('/student/preferences', {
+      method: 'PATCH', credentials: 'same-origin', headers: jsonHeaders(),
+      body: JSON.stringify(changes), keepalive: true,
+    })
+    if (!response.ok || response.redirected) throw new Error('Preferences')
+  }).catch(() => {
+    const km = currentLang.value === 'km'
+    toast.warn(km ? 'មិនអាចរក្សាទុកការកំណត់លើម៉ាស៊ីនមេបានទេ' : 'Could not save preferences to the server.', km ? 'ការកំណត់' : 'Settings')
+  })
+  return preferenceQueue
 }
 
 const toggleSidebarCollapse = () => {
@@ -186,8 +187,9 @@ const toggleSidebarCollapse = () => {
 }
 
 const handleThemeToggle = (e?: MouseEvent) => {
+  const theme = isDark.value ? 'light' : 'dark'
   toggleTheme(e)
-  saveUserPreferences({ theme: isDark.value ? 'dark' : 'light' })
+  saveUserPreferences({ theme })
 }
 
 // --- Top Navbar State & Dropdown Logic ---
@@ -278,12 +280,12 @@ const playTopBarSound = async () => {
   return
 }
 
-const toggleLanguage = () => {
+const toggleLanguage = async () => {
   playTopBarSound()
   const nextLang = currentLang.value === 'km' ? 'en' : 'km'
   showLoading(nextLang === 'km' ? 'សូមរង់ចាំ កំពុងដំណើរការ...' : 'Please wait while loading')
   i18n.setLanguage(nextLang)
-  saveUserPreferences({ locale: nextLang })
+  await saveUserPreferences({ locale: nextLang })
   try {
     router.reload({
       onFinish: () => hideLoading(150),
@@ -315,10 +317,11 @@ const checkConnection = async () => {
     const res = await fetch(`/health?t=${Date.now()}`, {
       cache: 'no-store',
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers: jsonHeaders(),
       signal: ctrl.signal,
     })
-    connection.value = { checking: false, ok: res.ok, ms: res.ok ? Math.round(performance.now() - started) : null, at: new Date() }
+    const ok = res.ok && (await res.json()).status === 'active'
+    connection.value = { checking: false, ok, ms: ok ? Math.round(performance.now() - started) : null, at: new Date() }
   } catch {
     connection.value = { checking: false, ok: false, ms: null, at: new Date() }
   } finally {
@@ -468,7 +471,10 @@ const isRefreshingPage = ref(false)
 const refreshPageData = () => {
   if (isRefreshingPage.value) return
   isRefreshingPage.value = true
-  router.reload({ onFinish: () => { isRefreshingPage.value = false } })
+  router.reload({
+    headers: window.location.pathname === '/student/dashboard' ? { 'X-Dashboard-Refresh': '1' } : {},
+    onFinish: () => { isRefreshingPage.value = false },
+  })
 }
 
 // Smart Menu: the pages students open most, as a grid of shortcuts.
@@ -878,45 +884,10 @@ interface NotificationItem {
   created_at?: string
 }
 
-const NOTIF_STORAGE_KEY = computed(() => `elms_student_read_notif_ids_v2_${user.value?.id || 'guest'}`)
-
-// Base notifications from Inertia DB shared props
-const dbNotifications = computed<NotificationItem[]>(() => {
-  return (page.props.student_notifications as any)?.items || []
-})
-
 const notifications = ref<NotificationItem[]>([])
-
-const syncNotificationsWithStorage = () => {
-  const source = dbNotifications.value
-  let readIds: number[] = []
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = localStorage.getItem(NOTIF_STORAGE_KEY.value)
-      if (raw) readIds = JSON.parse(raw)
-    } catch {}
-  }
-  notifications.value = source.map(n => ({
-    ...n,
-    read: n.read || readIds.includes(n.id)
-  }))
-}
-
-watch(dbNotifications, () => {
-  syncNotificationsWithStorage()
+watch(() => page.props.student_notifications?.items, (items: NotificationItem[] = []) => {
+  notifications.value = items.map(item => ({ ...item }))
 }, { immediate: true })
-
-const loadPersistedNotifications = () => {
-  syncNotificationsWithStorage()
-}
-
-const savePersistedReadIds = () => {
-  if (typeof window === 'undefined') return
-  try {
-    const readIds = notifications.value.filter(n => n.read).map(n => n.id)
-    localStorage.setItem(NOTIF_STORAGE_KEY.value, JSON.stringify(readIds))
-  } catch {}
-}
 
 const notifTab = ref<'all' | 'unread'>('all')
 
@@ -936,55 +907,33 @@ const handleNotificationToggle = () => {
   toggleDropdown('notification')
 }
 
-const markAllAsRead = async () => {
-  playClickSound()
-  const allIds = notifications.value.map(n => n.id)
-  const allKeys = notifications.value.map(n => n.key).filter(Boolean)
-  notifications.value.forEach(n => { n.read = true })
-  savePersistedReadIds()
+const markRead = async (item?: NotificationItem) => {
+  const targets = (item ? [item] : notifications.value).filter(n => !n.read)
+  if (!targets.length) return
+  const body = item ? { id: item.id, key: item.key } : { keys: targets.map(n => n.key || n.id) }
   try {
-    const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
-    await fetch('/student/api/notifications/read-all', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': token,
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({ ids: allIds, keys: allKeys })
+    const response = await fetch(item ? '/student/api/notifications/read' : '/student/api/notifications/read-all', {
+      method: 'POST', credentials: 'same-origin', headers: jsonHeaders(), body: JSON.stringify(body),
     })
-  } catch {}
-}
-
-const markNotificationRead = async (id: number) => {
-  const item = notifications.value.find(n => n.id === id)
-  if (item && !item.read) {
-    item.read = true
-    savePersistedReadIds()
-    try {
-      const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
-      await fetch('/student/api/notifications/read', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': token,
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ id, key: item.key })
-      })
-    } catch {}
+    if (!response.ok || !(await response.json()).success) throw new Error('Notifications')
+    targets.forEach(n => { n.read = true })
+    router.flushAll()
+  } catch {
+    const km = currentLang.value === 'km'
+    toast.error(km ? 'មិនអាចសម្គាល់ថាបានអានទេ' : 'Could not mark as read.', km ? 'ការជូនដំណឹង' : 'Notifications')
   }
 }
 
-const handleNotificationItemClick = (notif: NotificationItem) => {
+const markAllAsRead = () => {
   playClickSound()
-  markNotificationRead(notif.id)
+  return markRead()
+}
+
+const handleNotificationItemClick = async (notif: NotificationItem) => {
+  playClickSound()
   isNotificationOpen.value = false
-  if (notif.link) {
-    router.visit(notif.link)
-  }
+  await markRead(notif)
+  if (notif.link) router.visit(notif.link)
 }
 
 const getNotifTitle = (n: NotificationItem) => currentLang.value === 'km' ? n.title_km : n.title_en
@@ -1143,7 +1092,7 @@ const courseSearchHref = computed(() => {
 
 const filteredSearchLinks = computed(() => {
   if (!searchQuery.value.trim()) return searchableLinks.value
-  const q = searchQuery.value.toLowerCase()
+  const q = searchQuery.value.trim().toLowerCase()
   return searchableLinks.value.filter(l =>
     l.name.toLowerCase().includes(q) ||
     l.nameEn.toLowerCase().includes(q) ||
@@ -1716,7 +1665,6 @@ onMounted(() => {
     }
   }
 
-  loadPersistedNotifications()
   warmupPrimaryStudentRoutes()
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('online', updateOnlineStatus)
@@ -2326,7 +2274,7 @@ const onIconError = (e: Event) => {
                 <div class="max-h-[22rem] overflow-y-auto custom-scrollbar px-2 pb-2 space-y-0.5">
                   <button
                     v-for="item in filteredNotifications"
-                    :key="item.id"
+                    :key="item.key || item.id"
                     type="button"
                     @click="handleNotificationItemClick(item)"
                     :class="[item.read ? 'opacity-70 hover:opacity-100' : '', 'w-full flex items-start gap-3 p-2.5 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-[background-color,opacity] cursor-pointer select-none']"

@@ -68,7 +68,8 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        $forceFresh = $request->boolean('refresh') || $request->boolean('bust');
+        $forceFresh = $request->boolean('refresh') || $request->boolean('bust')
+            || $request->header('X-Dashboard-Refresh') === '1';
         if ($forceFresh) {
             app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
         }
