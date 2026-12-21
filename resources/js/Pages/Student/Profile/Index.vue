@@ -512,8 +512,8 @@ const historyFilters = computed(() => {
 
 // 8. Shared form styling (one look for every field on the page)
 const fieldBase = 'w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors'
-const inputClass = `${fieldBase} bg-white dark:bg-[#131314] border-slate-200 dark:border-[#2d2f31] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7045F5] focus:ring-2 focus:ring-[#7045F5]/15`
-const readonlyClass = `${fieldBase} bg-slate-50 dark:bg-[#131314] border-slate-200 dark:border-[#2d2f31] text-slate-500 dark:text-slate-400 cursor-default`
+const inputClass = `${fieldBase} bg-white dark:bg-student-canvas border-slate-200 dark:border-student-line text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7045F5] focus:ring-2 focus:ring-[#7045F5]/15`
+const readonlyClass = `${fieldBase} bg-slate-50 dark:bg-student-canvas border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 cursor-default`
 const modalCancelClass = 'h-10 px-4 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[13px] font-semibold transition-colors cursor-pointer'
 const modalDangerClass = 'h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60'
 
@@ -718,7 +718,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
       <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-center gap-4 min-w-0">
           <div class="relative shrink-0 group">
-            <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl overflow-hidden bg-violet-100 dark:bg-violet-500/15 text-[#7045F5] dark:text-violet-300 border-2 border-white dark:border-[#2d2f31] shadow-[0_1px_3px_rgba(15,23,42,0.12)] flex items-center justify-center text-2xl font-bold font-inter">
+            <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl overflow-hidden bg-violet-100 dark:bg-violet-500/15 text-[#7045F5] dark:text-violet-300 border-2 border-white dark:border-student-line shadow-[0_1px_3px_rgba(15,23,42,0.12)] flex items-center justify-center text-2xl font-bold font-inter">
               <img v-if="avatarPreview" :src="avatarPreview" :alt="profile.name" class="w-full h-full object-cover" />
               <span v-else>{{ profile.name ? profile.name.charAt(0).toUpperCase() : 'S' }}</span>
             </div>
@@ -751,11 +751,11 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-2 h-10 pl-1.5 pr-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[13px] font-semibold text-slate-700 dark:text-slate-200 max-w-full">
+          <span class="inline-flex items-center gap-2 h-10 pl-1.5 pr-3 rounded-xl bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line text-[13px] font-semibold text-slate-700 dark:text-slate-200 max-w-full">
             <img :src="cardLogoUrl" alt="" class="w-7 h-7 rounded-lg object-cover shrink-0" />
             <span class="truncate">{{ currentLang === 'km' ? (idCard.institution_kh || idCard.institution) : idCard.institution }}</span>
           </span>
-          <span class="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[13px] font-semibold text-slate-700 dark:text-slate-200 max-w-full">
+          <span class="inline-flex items-center gap-2 h-10 px-3 rounded-xl bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line text-[13px] font-semibold text-slate-700 dark:text-slate-200 max-w-full">
             <CalendarDays class="w-4 h-4 text-slate-400 shrink-0" />
             <span class="truncate">{{ currentLang === 'km' ? (academic.term_kh || academic.term) : academic.term }}</span>
           </span>
@@ -796,7 +796,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
       <div
         role="tablist"
         :aria-label="currentLang === 'km' ? 'ផ្នែកប្រវត្តិរូប' : 'Profile sections'"
-        class="flex items-center gap-1 p-1.5 overflow-x-auto max-w-full bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] custom-scrollbar select-none"
+        class="flex items-center gap-1 p-1.5 overflow-x-auto max-w-full bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] custom-scrollbar select-none"
       >
         <button
           v-for="(tab, index) in profileTabs"
@@ -828,7 +828,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
 
       <!-- TAB 1: DIGITAL STUDENT ID -->
       <div v-show="currentTab === 'id-card'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-        <section class="lg:col-span-7 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col items-center">
+        <section class="lg:col-span-7 bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col items-center">
           <StudentIdCard
             :profile="profile"
             :idCard="idCard"
@@ -842,7 +842,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
           />
         </section>
 
-        <section class="lg:col-span-5 bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col">
+        <section class="lg:col-span-5 bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.05)] p-4 sm:p-6 flex flex-col">
           <StudentIdCardVerification
             :profile="profile"
             :idCard="idCard"
@@ -893,7 +893,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
               <div
                 v-for="field in lockedFields"
                 :key="field.key"
-                class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131314] border border-slate-200/80 dark:border-[#2d2f31] flex flex-col min-w-0"
+                class="p-3.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line flex flex-col min-w-0"
               >
                 <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   <span class="truncate">{{ field.label }}</span>
@@ -927,7 +927,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
             />
 
             <!-- Photo row -->
-            <div class="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-[#131314] border border-slate-200/80 dark:border-[#2d2f31]">
+            <div class="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line">
               <div class="w-14 h-14 rounded-xl overflow-hidden bg-violet-100 dark:bg-violet-500/15 text-[#7045F5] dark:text-violet-300 flex items-center justify-center text-xl font-bold font-inter shrink-0">
                 <img v-if="avatarPreview" :src="avatarPreview" :alt="profile.name" class="w-full h-full object-cover" />
                 <span v-else>{{ profile.name ? profile.name.charAt(0).toUpperCase() : 'S' }}</span>
@@ -942,7 +942,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
               <button
                 type="button"
                 @click="triggerAvatarPick"
-                class="h-9 px-3.5 rounded-lg bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="h-9 px-3.5 rounded-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Camera class="w-4 h-4" />
                 {{ currentLang === 'km' ? 'ប្តូររូប' : 'Change photo' }}
@@ -1046,7 +1046,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
                 <button
                   type="button"
                   @click="focusMissingField(mf)"
-                  class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
+                  class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200/80 dark:border-student-line hover:bg-slate-50 dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
                 >
                   <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
                   <span class="flex-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200 truncate">{{ currentLang === 'km' ? mf.label_km : mf.label_en }}</span>
@@ -1219,7 +1219,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
               <li
                 v-for="sess in security.active_sessions"
                 :key="sess.id"
-                class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/80 dark:border-[#2d2f31]"
+                class="flex items-center gap-3 p-3 rounded-xl border border-slate-200/80 dark:border-student-line"
               >
                 <span class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                   <component :is="deviceIcon(sess)" class="w-[18px] h-[18px]" />
@@ -1280,7 +1280,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
         <template #actions>
           <a
             href="/student/profile/history/export-csv"
-            class="h-7 px-2.5 rounded-md border border-slate-200 dark:border-[#2d2f31] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            class="h-7 px-2.5 rounded-md border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <Download class="w-3.5 h-3.5" />
             <span class="hidden sm:inline">{{ currentLang === 'km' ? 'នាំចេញ CSV' : 'Export CSV' }}</span>
@@ -1321,7 +1321,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
           </li>
         </ul>
 
-        <div v-else class="mt-3 flex flex-col items-center justify-center text-center py-10 rounded-xl border border-dashed border-slate-200 dark:border-[#2d2f31]">
+        <div v-else class="mt-3 flex flex-col items-center justify-center text-center py-10 rounded-xl border border-dashed border-slate-200 dark:border-student-line">
           <span class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center">
             <Inbox class="w-5 h-5" />
           </span>
@@ -1334,7 +1334,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
 
     <!-- MODAL: regenerate QR -->
     <div v-if="isRegenerateModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isRegenerateModalOpen = false">
-      <div role="dialog" aria-modal="true" aria-labelledby="regenerate-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+      <div role="dialog" aria-modal="true" aria-labelledby="regenerate-dialog-title" class="w-full max-w-md bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
         <div class="flex items-start gap-3">
           <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
             <AlertTriangle class="w-5 h-5" />
@@ -1344,7 +1344,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'សកម្មភាពនេះមិនអាចត្រឡប់ថយក្រោយបានឡើយ' : 'This action cannot be undone' }}</p>
           </div>
         </div>
-        <p class="mt-4 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#131314] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#2d2f31]">
+        <p class="mt-4 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-student-canvas p-3.5 rounded-xl border border-slate-200/80 dark:border-student-line">
           {{ currentLang === 'km' ? 'តើអ្នកពិតជាចង់បង្កើតកូដ QR ថ្មីមែនទេ? តំណភ្ជាប់ផ្ទៀងផ្ទាត់ និងកូដ QR ចាស់ទាំងអស់នឹងលែងដំណើរការជារៀងរហូត។' : 'Are you sure you want to regenerate your digital ID QR code? The previous QR code and public verification link will permanently stop working.' }}
         </p>
         <div class="flex items-center justify-end gap-2 mt-5">
@@ -1359,7 +1359,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
 
     <!-- MODAL: report lost card -->
     <div v-if="isReportLostModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isReportLostModalOpen = false">
-      <div role="dialog" aria-modal="true" aria-labelledby="report-lost-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+      <div role="dialog" aria-modal="true" aria-labelledby="report-lost-dialog-title" class="w-full max-w-md bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
         <div class="flex items-start gap-3">
           <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
             <AlertTriangle class="w-5 h-5" />
@@ -1369,7 +1369,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ currentLang === 'km' ? 'កាតរបស់អ្នកនឹងត្រូវបានដកហូតភ្លាមៗ' : 'Your card will be revoked immediately' }}</p>
           </div>
         </div>
-        <p class="mt-4 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#131314] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#2d2f31]">
+        <p class="mt-4 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-student-canvas p-3.5 rounded-xl border border-slate-200/80 dark:border-student-line">
           {{ currentLang === 'km' ? 'តើអ្នកពិតជាបានបាត់កាតសម្គាល់ខ្លួនមែនទេ? នៅពេលរាយការណ៍ កាតឌីជីថល និងកូដ QR ទាំងអស់នឹងត្រូវបានបិទដំណើរការ (Revoked) ភ្លាមៗ ហើយដំណឹងនឹងត្រូវបញ្ជូនទៅកាន់ការិយាល័យសិក្សា។' : 'Are you sure your ID card is lost? Once reported, this digital card and its QR code will be revoked immediately for security, and the registrar will be notified.' }}
         </p>
         <div class="flex items-center justify-end gap-2 mt-5">
@@ -1384,7 +1384,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
 
     <!-- MODAL: request correction for a locked field -->
     <div v-if="isCorrectionModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isCorrectionModalOpen = false">
-      <div role="dialog" aria-modal="true" aria-labelledby="correction-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+      <div role="dialog" aria-modal="true" aria-labelledby="correction-dialog-title" class="w-full max-w-md bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
         <div class="flex items-start gap-3">
           <span class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-500/10 text-[#7045F5] dark:text-violet-300 flex items-center justify-center shrink-0">
             <PenLine class="w-5 h-5" />
@@ -1440,7 +1440,7 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
 
     <!-- MODAL: sign out other devices -->
     <div v-if="isLogoutOthersModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50" @click.self="isLogoutOthersModalOpen = false">
-      <div role="dialog" aria-modal="true" aria-labelledby="logout-others-dialog-title" class="w-full max-w-md bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
+      <div role="dialog" aria-modal="true" aria-labelledby="logout-others-dialog-title" class="w-full max-w-md bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-2xl p-5 sm:p-6 shadow-xl font-khmer">
         <div class="flex items-start gap-3">
           <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
             <LogOut class="w-5 h-5" />

@@ -15,10 +15,10 @@ const emit = defineEmits<{
 
 <template>
   <div
-    class="rounded-[22px] bg-white dark:bg-[#1e1f20] border border-dashed p-10 sm:p-12 text-center space-y-4"
+    class="rounded-[22px] bg-white dark:bg-student-panel border border-dashed p-10 sm:p-12 text-center space-y-4"
     :class="variant === 'error'
       ? 'border-rose-300 dark:border-rose-800/70'
-      : 'border-slate-300 dark:border-[#34373a]'"
+      : 'border-slate-300 dark:border-student-line'"
   >
     <!-- Icon -->
     <div

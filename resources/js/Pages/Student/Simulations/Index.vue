@@ -37,30 +37,30 @@
 
         <!-- Metric KPI Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-student-line shadow-2xs">
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'សេណារីយ៉ូសរុប' : 'Total Scenarios' }}</p>
             <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ counts.total }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{{ isKm ? 'សម្រាប់វគ្គសិក្សារបស់អ្នក' : 'Available for you' }}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 mt-0.5">{{ isKm ? 'សម្រាប់វគ្គសិក្សារបស់អ្នក' : 'Available for you' }}</p>
           </div>
-          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-student-line shadow-2xs">
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'បានឆ្លងផុត' : 'Passed' }}</p>
             <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ counts.passed }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{{ isKm ? 'សម្រេចពិន្ទុគោលដៅ' : 'Target score met' }}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 mt-0.5">{{ isKm ? 'សម្រេចពិន្ទុគោលដៅ' : 'Target score met' }}</p>
           </div>
-          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-student-line shadow-2xs">
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'កំពុងអនុវត្ត' : 'In Progress' }}</p>
             <p class="text-2xl font-bold text-amber-500 dark:text-amber-400 mt-1">{{ counts.in_progress }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{{ isKm ? 'Attempt កំពុងដំណើរការ' : 'Active attempts' }}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 mt-0.5">{{ isKm ? 'Attempt កំពុងដំណើរការ' : 'Active attempts' }}</p>
           </div>
-          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+          <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-student-line shadow-2xs">
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'បានបញ្ចប់' : 'Completed' }}</p>
             <p class="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">{{ counts.completed }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{{ isKm ? 'បញ្ចប់យ៉ាងតិច ១ ដង' : 'Done at least once' }}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 mt-0.5">{{ isKm ? 'បញ្ចប់យ៉ាងតិច ១ ដង' : 'Done at least once' }}</p>
           </div>
         </div>
 
         <!-- Filter Chips (Skill & Status) -->
-        <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
+        <div class="bg-white dark:bg-[#1E293B] p-4 rounded-2xl border border-slate-200/80 dark:border-student-line shadow-2xs space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
               {{ isKm ? 'ចម្រោះតាមជំនាញ៖' : 'Filter by Skill:' }}
@@ -74,7 +74,7 @@
                 :class="[
                   currentSkill === s.value
                     ? 'bg-purple-600 text-white font-semibold shadow-xs'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium',
+                    : 'bg-slate-100 text-slate-600 dark:bg-student-raised dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium',
                   'px-3 py-1 rounded-xl text-xs transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500'
                 ]"
               >
@@ -83,7 +83,7 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+          <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-student-line/80">
             <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
               {{ isKm ? 'ស្ថានភាព៖' : 'Status:' }}
             </span>
@@ -96,7 +96,7 @@
                 :class="[
                   currentStatus === st.value
                     ? 'bg-purple-600 text-white font-semibold shadow-xs'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium',
+                    : 'bg-slate-100 text-slate-600 dark:bg-student-raised dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium',
                   'px-3 py-1 rounded-xl text-xs transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500'
                 ]"
               >
@@ -111,7 +111,7 @@
           <div
             v-for="sim in simulations"
             :key="sim.id"
-            class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden group"
+            class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-student-line shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden group"
           >
             <!-- Card Body -->
             <div class="p-5 space-y-3.5">
@@ -145,7 +145,7 @@
                 </span>
                 <span
                   v-else
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-student-raised dark:text-slate-400"
                 >
                   {{ isKm ? 'មិនទាន់ចាប់ផ្តើម' : 'Not Started' }}
                 </span>
@@ -163,29 +163,29 @@
               </div>
 
               <!-- Instructions preview -->
-              <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed bg-slate-50 dark:bg-student-raised/50 p-2.5 rounded-xl border border-slate-100 dark:border-student-line">
                 {{ isKm ? (sim.instructions_kh || sim.instructions || 'សេណារីយ៉ូអនុវត្តការសម្រេចចិត្តប្រកបដោយវិជ្ជាជីវៈ។') : (sim.instructions || sim.instructions_kh || 'Professional decision-making scenario.') }}
               </p>
 
               <!-- Meta specs -->
-              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-student-line text-[11px]">
                 <div>
-                  <span class="text-slate-400 dark:text-slate-500 block">{{ isKm ? 'រយៈពេល' : 'Duration' }}</span>
+                  <span class="text-slate-400 dark:text-slate-400 block">{{ isKm ? 'រយៈពេល' : 'Duration' }}</span>
                   <span class="font-semibold text-slate-700 dark:text-slate-200">~{{ sim.estimated_minutes }} {{ isKm ? 'នាទី' : 'min' }}</span>
                 </div>
                 <div>
-                  <span class="text-slate-400 dark:text-slate-500 block">{{ isKm ? 'ពិន្ទុជាប់' : 'Pass Score' }}</span>
+                  <span class="text-slate-400 dark:text-slate-400 block">{{ isKm ? 'ពិន្ទុជាប់' : 'Pass Score' }}</span>
                   <span class="font-semibold text-slate-700 dark:text-slate-200">≥ {{ sim.pass_score }}%</span>
                 </div>
                 <div>
-                  <span class="text-slate-400 dark:text-slate-500 block">{{ isKm ? 'Attempt' : 'Attempts' }}</span>
+                  <span class="text-slate-400 dark:text-slate-400 block">{{ isKm ? 'Attempt' : 'Attempts' }}</span>
                   <span class="font-semibold text-slate-700 dark:text-slate-200">{{ sim.attempts_count }} / {{ sim.max_attempts }}</span>
                 </div>
               </div>
             </div>
 
             <!-- Card Actions -->
-            <div class="p-4 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+            <div class="p-4 bg-slate-50/70 dark:bg-student-raised/40 border-t border-slate-100 dark:border-student-line flex items-center gap-2">
               <button
                 v-if="sim.status === 'in_progress'"
                 @click="startOrResume(sim)"
@@ -224,7 +224,7 @@
 
               <span
                 v-else
-                class="w-full text-center py-2.5 text-xs text-slate-400 dark:text-slate-500 font-medium"
+                class="w-full text-center py-2.5 text-xs text-slate-400 dark:text-slate-400 font-medium"
               >
                 {{ isKm ? 'មិនទាន់ចុះឈ្មោះវគ្គសិក្សា' : 'Course Enrollment Required' }}
               </span>
@@ -235,7 +235,7 @@
         <!-- Empty State -->
         <div
           v-else
-          class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-12 text-center max-w-lg mx-auto space-y-4"
+          class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-student-line p-12 text-center max-w-lg mx-auto space-y-4"
         >
           <div class="w-16 h-16 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto text-2xl">
             🎮

@@ -84,7 +84,7 @@ const copyCardNumber = () => {
     </div>
 
     <!-- Soft Panel Rows with Metrics -->
-    <div class="p-4.5 bg-[#f8fafc] dark:bg-[#131314] rounded-2xl border border-[#dfe3e7] dark:border-[#2d2f31] space-y-3.5 text-xs shadow-2xs">
+    <div class="p-4.5 bg-[#f8fafc] dark:bg-student-canvas rounded-2xl border border-[#dfe3e7] dark:border-student-line space-y-3.5 text-xs shadow-2xs">
 
       <!-- Card No with Copy Button (Deduplicated Student ID removed) -->
       <div class="flex items-center justify-between">
@@ -92,7 +92,7 @@ const copyCardNumber = () => {
           {{ currentLang === 'km' ? 'លេខកាត:' : 'Card Number:' }}
         </span>
         <div class="flex items-center gap-2">
-          <span class="font-mono font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+          <span class="font-mono font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-student-raised/80 px-2 py-0.5 rounded border border-slate-200 dark:border-student-line">
             {{ idCard.card_no }}
           </span>
           <button
@@ -196,7 +196,7 @@ const copyCardNumber = () => {
       <button
         type="button"
         @click="emit('copyLink')"
-        class="w-full py-3 px-4 rounded-2xl bg-[#f0f4f9] dark:bg-[#131314] hover:bg-slate-200 dark:hover:bg-[#282a2c] text-slate-800 dark:text-slate-200 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border border-[#dfe3e7] dark:border-[#2d2f31] shadow-2xs hover:shadow-xs active:scale-[0.99] font-khmer"
+        class="w-full py-3 px-4 rounded-2xl bg-[#f0f4f9] dark:bg-student-canvas hover:bg-slate-200 dark:hover:bg-student-raised text-slate-800 dark:text-slate-200 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border border-[#dfe3e7] dark:border-student-line shadow-2xs hover:shadow-xs active:scale-[0.99] font-khmer"
       >
         <svg class="w-4 h-4 text-[#1459D9] dark:text-[#16C8F5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />

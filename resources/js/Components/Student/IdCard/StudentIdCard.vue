@@ -74,7 +74,7 @@ const handleFlip = () => {
         type="button"
         :aria-pressed="isFlipped"
         @click="handleFlip"
-        class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#131314] hover:bg-slate-200 dark:hover:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-bold font-khmer text-xs transition-all cursor-pointer inline-flex items-center gap-2 border border-slate-200 dark:border-[#2d2f31] shadow-2xs hover:shadow-xs active:scale-95"
+        class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-student-canvas hover:bg-slate-200 dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 font-bold font-khmer text-xs transition-all cursor-pointer inline-flex items-center gap-2 border border-slate-200 dark:border-student-line shadow-2xs hover:shadow-xs active:scale-95"
       >
         <svg
           class="w-4 h-4 text-indigo-600 dark:text-[#7045F5] transition-transform duration-500"
@@ -128,7 +128,7 @@ const handleFlip = () => {
     </button>
 
     <!-- Caption / Hint below card -->
-    <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center flex items-center justify-center gap-1.5">
+    <p class="text-[11px] text-slate-400 dark:text-slate-400 text-center flex items-center justify-center gap-1.5">
       <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
       </svg>

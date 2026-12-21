@@ -82,7 +82,7 @@ const enrollCourse = (course: WishlistCourse) => {
     ]"
   >
     <div class="space-y-6 pb-24 font-['Inter','Kantumruy_Pro',sans-serif]">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#2d2f31] pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-student-line pb-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
             {{ t('wishlist_title') }}
@@ -99,7 +99,7 @@ const enrollCourse = (course: WishlistCourse) => {
 
       <div
         v-if="items.length === 0"
-        class="p-12 text-center bg-white dark:bg-[#1e1f20] rounded-[20px] border border-dashed border-[#dfe3e7] dark:border-[#2d2f31] space-y-4"
+        class="p-12 text-center bg-white dark:bg-student-panel rounded-[20px] border border-dashed border-[#dfe3e7] dark:border-student-line space-y-4"
       >
         <div class="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center mx-auto">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -120,7 +120,7 @@ const enrollCourse = (course: WishlistCourse) => {
         <article
           v-for="course in items"
           :key="course.id"
-          class="bg-white dark:bg-[#1e1f20] border border-[#dfe3e7] dark:border-[#2d2f31] rounded-[20px] p-5 shadow-xs space-y-4 flex flex-col justify-between"
+          class="bg-white dark:bg-student-panel border border-[#dfe3e7] dark:border-student-line rounded-[20px] p-5 shadow-xs space-y-4 flex flex-col justify-between"
         >
           <div class="space-y-2.5">
             <div class="flex items-start justify-between gap-3">
@@ -154,7 +154,7 @@ const enrollCourse = (course: WishlistCourse) => {
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+          <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-student-line">
             <Link
               v-if="course.isEnrolled && !course.isComingSoon"
               :href="course.continueHref"
@@ -166,7 +166,7 @@ const enrollCourse = (course: WishlistCourse) => {
               v-else-if="course.isComingSoon"
               type="button"
               disabled
-              class="flex-1 px-3.5 py-2 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-500 font-bold text-xs cursor-not-allowed"
+              class="flex-1 px-3.5 py-2 rounded-full bg-slate-100 dark:bg-student-raised text-slate-500 font-bold text-xs cursor-not-allowed"
             >
               {{ t('browse_cta_coming_soon') }}
             </button>
@@ -181,7 +181,7 @@ const enrollCourse = (course: WishlistCourse) => {
 
             <Link
               :href="course.overviewHref"
-              class="px-3.5 py-2 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-700 dark:text-slate-200 font-semibold text-xs"
+              class="px-3.5 py-2 rounded-full bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-200 font-semibold text-xs"
             >
               {{ t('browse_cta_view_details') }}
             </Link>

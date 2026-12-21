@@ -587,7 +587,7 @@ onMounted(() => {
           class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl border shadow-xl flex items-center gap-3 max-w-md"
           :class="toastIsError
             ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950 dark:border-rose-500/40 dark:text-rose-200'
-            : 'bg-white border-purple-200 text-slate-800 dark:bg-[#1e1f20] dark:border-purple-500/40 dark:text-slate-100'"
+            : 'bg-white border-purple-200 text-slate-800 dark:bg-student-panel dark:border-purple-500/40 dark:text-slate-100'"
         >
           <CheckCircle2 class="w-5 h-5 shrink-0" :class="toastIsError ? 'text-rose-500' : 'text-emerald-500'" />
           <p class="text-xs font-medium">{{ toastMessage }}</p>
@@ -638,17 +638,17 @@ onMounted(() => {
 
       <!-- Loading Skeleton -->
       <div v-if="isLoadingRoadmap" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse motion-reduce:animate-none">
-        <div class="lg:col-span-8 h-52 rounded-[20px] bg-slate-200 dark:bg-[#252729]"></div>
-        <div class="lg:col-span-4 h-52 rounded-[20px] bg-slate-200 dark:bg-[#252729]"></div>
-        <div class="lg:col-span-12 h-40 rounded-[20px] bg-slate-200 dark:bg-[#252729]"></div>
+        <div class="lg:col-span-8 h-52 rounded-[20px] bg-slate-200 dark:bg-student-raised"></div>
+        <div class="lg:col-span-4 h-52 rounded-[20px] bg-slate-200 dark:bg-student-raised"></div>
+        <div class="lg:col-span-12 h-40 rounded-[20px] bg-slate-200 dark:bg-student-raised"></div>
       </div>
 
       <!-- EMPTY STATE 1: No published learning paths in catalog -->
       <section
         v-else-if="!roadmapState.hasPublishedPaths"
-        class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-8 sm:p-12 text-center space-y-4 shadow-xs"
+        class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-8 sm:p-12 text-center space-y-4 shadow-xs"
       >
-        <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-[#252729] text-slate-500 dark:text-slate-300 flex items-center justify-center mx-auto">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-student-raised text-slate-500 dark:text-slate-300 flex items-center justify-center mx-auto">
           <Compass class="w-7 h-7" />
         </div>
         <div class="max-w-md mx-auto space-y-1.5">
@@ -665,7 +665,7 @@ onMounted(() => {
           </Link>
           <Link
             href="/student/ai-tutor"
-            class="min-h-12 sm:min-h-10 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white hover:bg-slate-50 dark:bg-[#252729] dark:hover:bg-[#2d2f31] text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+            class="min-h-12 sm:min-h-10 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-student-line bg-white hover:bg-slate-50 dark:bg-student-raised dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             <img :src="'/images/ai-robot-avatar.png'" alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
             <span>{{ labels.askAi }}</span>
@@ -676,9 +676,9 @@ onMounted(() => {
       <!-- EMPTY STATE 2: Student has not selected a Learning Goal yet (ZERO fake 58%) -->
       <section
         v-else-if="!roadmapState.hasGoal"
-        class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-6 sm:p-8 shadow-xs space-y-6"
+        class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 sm:p-8 shadow-xs space-y-6"
       >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-[#2d2f31] pb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-student-line pb-5">
           <div class="flex items-start gap-3.5">
             <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 flex items-center justify-center shrink-0">
               <Target class="w-6 h-6" />
@@ -702,7 +702,7 @@ onMounted(() => {
           <div
             v-for="pathOpt in roadmapState.publishedPaths"
             :key="pathOpt.id"
-            class="rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#141517] p-4 flex flex-col justify-between gap-4"
+            class="rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-4 flex flex-col justify-between gap-4"
           >
             <div class="space-y-1.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white">
@@ -733,7 +733,7 @@ onMounted(() => {
         <!-- 2. TOP SECTION: YOUR LEARNING GOAL (8 cols) & WHY THIS ROADMAP? (4 cols) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <!-- Goal Summary Card -->
-          <div class="lg:col-span-8 rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-7 shadow-xs flex flex-col justify-between gap-6">
+          <div class="lg:col-span-8 rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-7 shadow-xs flex flex-col justify-between gap-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div class="space-y-3 min-w-0">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
@@ -766,7 +766,7 @@ onMounted(() => {
                 <button
                   type="button"
                   @click="openGoalModal()"
-                  class="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 hover:bg-slate-100 dark:bg-[#252729] dark:hover:bg-[#2d2f31] text-purple-700 dark:text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                  class="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 hover:bg-slate-100 dark:bg-student-raised dark:hover:bg-student-raised text-purple-700 dark:text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
                 >
                   <Pencil class="w-3.5 h-3.5" />
                   <span>{{ labels.editGoal }}</span>
@@ -817,7 +817,7 @@ onMounted(() => {
             </div>
 
             <!-- Single-Source Counts Breakdown (Completed + In Progress + Upcoming === Total) -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-200/80 dark:border-[#2d2f31]">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-200/80 dark:border-student-line">
               <div class="flex items-center gap-2.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
                 <div>
@@ -861,7 +861,7 @@ onMounted(() => {
           </div>
 
           <!-- Why this roadmap? (Real factors only + compact non-overlapping robot icon) -->
-          <div class="lg:col-span-4 rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
+          <div class="lg:col-span-4 rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-3">
                 <div>
@@ -892,7 +892,7 @@ onMounted(() => {
         <!-- Path has 0 published courses -->
         <section
           v-if="roadmapState.stages.length === 0"
-          class="rounded-[20px] border border-dashed border-slate-200 dark:border-[#323539] bg-white dark:bg-[#1e1f20] p-8 text-center space-y-3"
+          class="rounded-[20px] border border-dashed border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-8 text-center space-y-3"
         >
           <p class="text-sm font-bold text-slate-900 dark:text-white">{{ labels.emptyCoursesTitle }}</p>
           <p class="text-xs text-slate-500 dark:text-slate-400">{{ labels.emptyCoursesDesc }}</p>
@@ -908,7 +908,7 @@ onMounted(() => {
 
         <template v-else>
           <!-- 3. ROADMAP STAGES + VIEW MODE SWITCHER -->
-          <section class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-5">
+          <section class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 {{ labels.roadmapTitle }}
@@ -916,7 +916,7 @@ onMounted(() => {
 
               <div class="flex items-center gap-2">
                 <span class="text-xs text-slate-500 dark:text-slate-400">{{ labels.viewBy }}</span>
-                <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-[#141517] border border-slate-200 dark:border-[#2d2f31] p-1">
+                <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-student-canvas border border-slate-200 dark:border-student-line p-1">
                   <button
                     type="button"
                     @click="setViewMode('roadmap')"
@@ -958,7 +958,7 @@ onMounted(() => {
                     ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/25 dark:border-emerald-500/40'
                     : (stg.status === 'CURRENT'
                       ? 'bg-purple-50/80 border-purple-300 dark:bg-purple-950/30 dark:border-purple-500/60'
-                      : 'bg-slate-50/80 border-slate-200 dark:bg-[#141517] dark:border-[#2d2f31]'),
+                      : 'bg-slate-50/80 border-slate-200 dark:bg-student-canvas dark:border-student-line'),
                   index === selectedStageIndex ? 'ring-2 ring-purple-500 shadow-sm' : 'hover:border-purple-300 dark:hover:border-purple-500/40'
                 ]"
               >
@@ -1007,7 +1007,7 @@ onMounted(() => {
                   </span>
                   <span
                     v-else
-                    class="w-6 h-6 rounded-full bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400 inline-flex items-center justify-center"
+                    class="w-6 h-6 rounded-full bg-slate-200/80 text-slate-500 dark:bg-student-raised dark:text-slate-400 inline-flex items-center justify-center"
                   >
                     <Compass class="w-3.5 h-3.5" />
                   </span>
@@ -1023,9 +1023,9 @@ onMounted(() => {
               <!-- VIEW MODE = ROADMAP (Active Stage Courses) -->
               <div
                 v-if="viewMode === 'roadmap' && activeStage"
-                class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-5"
+                class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5"
               >
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-[#2d2f31] pb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-student-line pb-4">
                   <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">
                       {{ labels.stagePrefix }} {{ activeStage.stageNumber }}: {{ isKm ? activeStage.title_km : activeStage.title_en }}
@@ -1037,7 +1037,7 @@ onMounted(() => {
 
                   <div class="flex items-center gap-2.5 shrink-0">
                     <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ labels.stageProgress }}</span>
-                    <div class="w-24 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="w-24 h-2 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
                       <div
                         class="h-full rounded-full bg-gradient-to-r from-purple-600 to-indigo-500 transition-all duration-300 motion-reduce:transition-none"
                         :style="{ width: `${activeStage.progress}%` }"
@@ -1052,14 +1052,14 @@ onMounted(() => {
                   <div
                     v-for="crs in activeStage.courses"
                     :key="crs.id"
-                    class="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#141517] hover:border-purple-300 dark:hover:border-purple-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
+                    class="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas hover:border-purple-300 dark:hover:border-purple-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
                   >
                     <div class="flex items-start gap-3.5 min-w-0">
                       <img
                         v-if="crs.thumbnail"
                         :src="crs.thumbnail"
                         :alt="isKm ? crs.title_km : crs.title_en"
-                        class="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-[#2d2f31] shrink-0"
+                        class="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-student-line shrink-0"
                       />
                       <div
                         v-else
@@ -1085,12 +1085,12 @@ onMounted(() => {
                       </div>
                     </div>
 
-                    <div class="flex items-center gap-4 shrink-0 justify-between sm:justify-end border-t sm:border-t-0 border-slate-200/70 dark:border-[#2d2f31] pt-3 sm:pt-0">
+                    <div class="flex items-center gap-4 shrink-0 justify-between sm:justify-end border-t sm:border-t-0 border-slate-200/70 dark:border-student-line pt-3 sm:pt-0">
                       <div class="w-24 space-y-1">
                         <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                           <span>{{ crs.progress }}%</span>
                         </div>
-                        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
                           <div
                             class="h-full rounded-full transition-all duration-300 motion-reduce:transition-none"
                             :class="crs.state === 'completed' ? 'bg-emerald-500' : 'bg-purple-600'"
@@ -1103,7 +1103,7 @@ onMounted(() => {
                         v-if="crs.actionType === 'coming_soon' || !crs.actionHref"
                         type="button"
                         disabled
-                        class="min-h-11 px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 text-xs font-bold cursor-not-allowed"
+                        class="min-h-11 px-4 py-2 rounded-full bg-slate-100 dark:bg-student-raised border border-slate-200 dark:border-student-line text-slate-400 text-xs font-bold cursor-not-allowed"
                       >
                         {{ actionLabel(crs.actionType) }}
                       </button>
@@ -1116,7 +1116,7 @@ onMounted(() => {
                           ? 'bg-purple-600 hover:bg-purple-700 text-white shadow-xs'
                           : (crs.actionType === 'review'
                             ? 'bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
-                            : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 dark:bg-[#252729] dark:hover:bg-[#2d2f31] dark:text-white dark:border-[#3c4043]')"
+                            : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 dark:bg-student-raised dark:hover:bg-student-raised dark:text-white dark:border-student-line')"
                       >
                         <Play v-if="crs.actionType === 'continue' || crs.actionType === 'start'" class="w-3.5 h-3.5" />
                         <Eye v-else class="w-3.5 h-3.5" />
@@ -1127,7 +1127,7 @@ onMounted(() => {
                 </div>
 
                 <!-- Recommended Stage Resources (shown ONLY when real resources exist in DB) -->
-                <div v-if="activeStage.resources.length > 0" class="pt-3 border-t border-slate-200/80 dark:border-[#2d2f31]">
+                <div v-if="activeStage.resources.length > 0" class="pt-3 border-t border-slate-200/80 dark:border-student-line">
                   <button
                     type="button"
                     @click="isResourcesOpen = !isResourcesOpen"
@@ -1144,7 +1144,7 @@ onMounted(() => {
                       :href="res.url"
                       :target="res.external ? '_blank' : undefined"
                       :rel="res.external ? 'noopener noreferrer' : undefined"
-                      class="p-3 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#141517] hover:border-purple-300 dark:hover:border-purple-500/40 text-xs flex items-center justify-between text-slate-700 dark:text-slate-200 transition-colors"
+                      class="p-3 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas hover:border-purple-300 dark:hover:border-purple-500/40 text-xs flex items-center justify-between text-slate-700 dark:text-slate-200 transition-colors"
                     >
                       <div class="flex items-center gap-2.5 min-w-0">
                         <FileText class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
@@ -1164,9 +1164,9 @@ onMounted(() => {
                 <div
                   v-for="stg in roadmapState.stages"
                   :key="stg.id"
-                  class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-4"
+                  class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-4"
                 >
-                  <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-[#2d2f31] pb-3">
+                  <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-student-line pb-3">
                     <div>
                       <span class="text-[10px] font-bold uppercase text-purple-600 dark:text-purple-400">
                         {{ labels.stagePrefix }} {{ stg.stageNumber }}
@@ -1184,7 +1184,7 @@ onMounted(() => {
                     <div
                       v-for="crs in stg.courses"
                       :key="crs.id"
-                      class="p-3.5 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#141517] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      class="p-3.5 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div class="min-w-0">
                         <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
@@ -1201,7 +1201,7 @@ onMounted(() => {
                         class="min-h-10 px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                         :class="crs.actionType === 'continue'
                           ? 'bg-purple-600 text-white hover:bg-purple-700'
-                          : 'border border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#252729] text-slate-800 dark:text-white'"
+                          : 'border border-slate-200 dark:border-student-line bg-white dark:bg-student-raised text-slate-800 dark:text-white'"
                       >
                         <span>{{ actionLabel(crs.actionType) }}</span>
                         <ArrowRight class="w-3.5 h-3.5" />
@@ -1210,7 +1210,7 @@ onMounted(() => {
                         v-else
                         type="button"
                         disabled
-                        class="min-h-10 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-bold cursor-not-allowed shrink-0"
+                        class="min-h-10 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-student-raised text-slate-400 text-xs font-bold cursor-not-allowed shrink-0"
                       >
                         {{ actionLabel(crs.actionType) }}
                       </button>
@@ -1258,13 +1258,13 @@ onMounted(() => {
               <!-- NEXT UP -->
               <div
                 v-if="roadmapState.nextUp"
-                class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-xs space-y-3.5"
+                class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3.5"
               >
-                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-[#2d2f31] pb-3">
+                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-student-line pb-3">
                   {{ labels.nextUpTitle }}
                 </h3>
 
-                <div class="p-4 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#141517] space-y-3">
+                <div class="p-4 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas space-y-3">
                   <div class="flex items-center gap-3">
                     <img
                       v-if="roadmapState.nextUp.thumbnail"
@@ -1306,9 +1306,9 @@ onMounted(() => {
               <!-- SKILLS YOU WILL GAIN (Hidden cleanly when `skills.length === 0`) -->
               <div
                 v-if="roadmapState.skills.length > 0"
-                class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-xs space-y-3"
+                class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3"
               >
-                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-[#2d2f31] pb-3">
+                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-student-line pb-3">
                   {{ labels.skillsTitle }}
                 </h3>
 
@@ -1316,7 +1316,7 @@ onMounted(() => {
                   <span
                     v-for="skill in visibleSkills"
                     :key="skill.id"
-                    class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#141517] border border-slate-200 dark:border-[#2d2f31] text-slate-700 dark:text-slate-300 text-xs font-medium"
+                    class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-canvas border border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-300 text-xs font-medium"
                   >
                     {{ isKm ? skill.name_km : skill.name_en }}
                   </span>
@@ -1334,14 +1334,14 @@ onMounted(() => {
               </div>
 
               <!-- ROADMAP TIPS (Monochrome Lucide icons, zero colorful emojis) -->
-              <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-xs space-y-3.5">
-                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-[#2d2f31] pb-3">
+              <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3.5">
+                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-student-line pb-3">
                   {{ labels.tipsTitle }}
                 </h3>
 
                 <div class="space-y-3 text-xs">
                   <div class="flex items-start gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#252729] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                       <Clock class="w-4 h-4" />
                     </div>
                     <div>
@@ -1351,7 +1351,7 @@ onMounted(() => {
                   </div>
 
                   <div class="flex items-start gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#252729] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                       <CheckSquare class="w-4 h-4" />
                     </div>
                     <div>
@@ -1361,7 +1361,7 @@ onMounted(() => {
                   </div>
 
                   <div class="flex items-start gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#252729] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                       <HelpCircle class="w-4 h-4" />
                     </div>
                     <div>
@@ -1371,7 +1371,7 @@ onMounted(() => {
                   </div>
 
                   <div class="flex items-start gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#252729] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                       <TrendingUp class="w-4 h-4" />
                     </div>
                     <div>
@@ -1394,7 +1394,7 @@ onMounted(() => {
       @click.self="isEditGoalOpen = false"
     >
       <form
-        class="relative w-full max-w-md rounded-[22px] border border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-2xl space-y-5"
+        class="relative w-full max-w-md rounded-[22px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 shadow-2xl space-y-5"
         @submit.prevent="saveGoal"
       >
         <div class="flex items-start justify-between gap-3">
@@ -1429,7 +1429,7 @@ onMounted(() => {
             <select
               v-model.number="editGoalForm.path_id"
               required
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 dark:bg-[#141517] text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
               <option
                 v-for="pathOpt in roadmapState.publishedPaths"
@@ -1450,7 +1450,7 @@ onMounted(() => {
                 min="1"
                 max="36"
                 required
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 dark:bg-[#141517] text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               />
             </div>
 
@@ -1462,17 +1462,17 @@ onMounted(() => {
                 min="1"
                 max="60"
                 required
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 dark:bg-[#141517] text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               />
             </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-[#2d2f31]">
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-student-line">
           <button
             type="button"
             @click="isEditGoalOpen = false"
-            class="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white hover:bg-slate-50 dark:bg-[#252729] text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+            class="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-white hover:bg-slate-50 dark:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
           >
             {{ labels.cancel }}
           </button>

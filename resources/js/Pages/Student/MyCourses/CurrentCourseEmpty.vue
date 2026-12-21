@@ -414,7 +414,7 @@ const retryLoading = () => {
       <!-- 2. FOUR STATISTIC CARDS (Directly below Header as shown in Reference Image) -->
       <section aria-label="Course Statistics" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <!-- Card 1: វគ្គសិក្សាសរុប (Total Courses) -->
-        <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
+        <div class="bg-white dark:bg-student-panel rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
           <div class="w-12 h-12 rounded-full bg-[#7045F5] text-white flex items-center justify-center shrink-0 shadow-sm">
             <BookCopy class="w-6 h-6" />
           </div>
@@ -432,7 +432,7 @@ const retryLoading = () => {
         </div>
 
         <!-- Card 2: កំពុងសិក្សា (In Progress) -->
-        <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
+        <div class="bg-white dark:bg-student-panel rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
           <div class="w-12 h-12 rounded-full bg-[#10B981] text-white flex items-center justify-center shrink-0 shadow-sm">
             <Play class="w-6 h-6 fill-current translate-x-0.5" />
           </div>
@@ -450,7 +450,7 @@ const retryLoading = () => {
         </div>
 
         <!-- Card 3: បានបញ្ចប់ (Completed) -->
-        <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
+        <div class="bg-white dark:bg-student-panel rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
           <div class="w-12 h-12 rounded-full bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-sm">
             <Check class="w-6 h-6 stroke-[3]" />
           </div>
@@ -468,7 +468,7 @@ const retryLoading = () => {
         </div>
 
         <!-- Card 4: ម៉ោងសិក្សាសរុប (Total Study Time) -->
-        <div class="bg-white dark:bg-[#1e1f20] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
+        <div class="bg-white dark:bg-student-panel rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md transition-all duration-200">
           <div class="w-12 h-12 rounded-full bg-[#F59E0B] text-white flex items-center justify-center shrink-0 shadow-sm">
             <Clock class="w-6 h-6" />
           </div>
@@ -515,7 +515,7 @@ const retryLoading = () => {
             tabindex="0"
             @click="router.visit(act.href)"
             @keydown.enter="router.visit(act.href)"
-            class="group bg-white dark:bg-[#1e1f20] rounded-2xl p-3.5 border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:border-[#7045F5]/40 transition-all duration-200 flex items-center gap-3.5 cursor-pointer"
+            class="group bg-white dark:bg-student-panel rounded-2xl p-3.5 border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:border-[#7045F5]/40 transition-all duration-200 flex items-center gap-3.5 cursor-pointer"
           >
             <!-- 16:9 Thumbnail with Overlay Play Circle -->
             <div class="w-28 sm:w-32 aspect-video rounded-xl relative overflow-hidden bg-slate-900 shrink-0">
@@ -570,7 +570,7 @@ const retryLoading = () => {
       </section>
 
       <!-- 4. Course Search and Filter Toolbar matching Reference Image -->
-      <section aria-label="Course Filters" class="bg-white dark:bg-[#1e1f20] rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+      <section aria-label="Course Filters" class="bg-white dark:bg-student-panel rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3.5">
         <!-- Left: Status Filter Tabs with Pill Badges -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           <!-- ទាំងអស់ (All) -->
@@ -581,7 +581,7 @@ const retryLoading = () => {
               'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shrink-0 select-none cursor-pointer',
               selectedStatus === 'all'
                 ? 'bg-[#7045F5] text-white shadow-md shadow-[#7045F5]/25'
-                : 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                : 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-student-raised/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
             ]"
           >
             <span>{{ isKm ? 'ទាំងអស់' : 'All Courses' }}</span>
@@ -603,7 +603,7 @@ const retryLoading = () => {
               'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shrink-0 select-none cursor-pointer',
               selectedStatus === 'in_progress'
                 ? 'bg-[#7045F5] text-white shadow-md shadow-[#7045F5]/25'
-                : 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                : 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-student-raised/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
             ]"
           >
             <Play class="w-3.5 h-3.5 fill-current" />
@@ -626,7 +626,7 @@ const retryLoading = () => {
               'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shrink-0 select-none cursor-pointer',
               selectedStatus === 'completed'
                 ? 'bg-[#7045F5] text-white shadow-md shadow-[#7045F5]/25'
-                : 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                : 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-student-raised/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
             ]"
           >
             <CheckCircle2 class="w-3.5 h-3.5 text-emerald-500" />
@@ -651,7 +651,7 @@ const retryLoading = () => {
               v-model="searchQuery"
               type="text"
               :placeholder="isKm ? 'ស្វែងរកវគ្គសិក្សា...' : 'Search courses...'"
-              class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/30 focus:border-[#7045F5] transition-all"
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-student-panel/60 border border-slate-200/90 dark:border-student-line text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/30 focus:border-[#7045F5] transition-all"
             />
             <button
               v-if="searchQuery"
@@ -668,7 +668,7 @@ const retryLoading = () => {
             <button
               type="button"
               @click="isMajorOpen = !isMajorOpen; isSortOpen = false"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium hover:border-[#7045F5]/40 transition-colors cursor-pointer select-none"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-student-panel/60 border border-slate-200/90 dark:border-student-line text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium hover:border-[#7045F5]/40 transition-colors cursor-pointer select-none"
             >
               <GraduationCap class="w-4 h-4 text-slate-500" />
               <span>{{ selectedMajorLabel }}</span>
@@ -678,7 +678,7 @@ const retryLoading = () => {
             <!-- Major Dropdown Menu -->
             <div
               v-if="isMajorOpen"
-              class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-slate-800 shadow-xl z-30 py-1 overflow-hidden"
+              class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line shadow-xl z-30 py-1 overflow-hidden"
             >
               <button
                 type="button"
@@ -713,7 +713,7 @@ const retryLoading = () => {
             <button
               type="button"
               @click="isSortOpen = !isSortOpen; isMajorOpen = false"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium hover:border-[#7045F5]/40 transition-colors cursor-pointer select-none"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-student-panel/60 border border-slate-200/90 dark:border-student-line text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium hover:border-[#7045F5]/40 transition-colors cursor-pointer select-none"
             >
               <Filter class="w-3.5 h-3.5 text-slate-500" />
               <span>{{ selectedSortLabel }}</span>
@@ -723,7 +723,7 @@ const retryLoading = () => {
             <!-- Sort Dropdown Menu -->
             <div
               v-if="isSortOpen"
-              class="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-slate-800 shadow-xl z-30 py-1 overflow-hidden"
+              class="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line shadow-xl z-30 py-1 overflow-hidden"
             >
               <button
                 type="button"
@@ -791,7 +791,7 @@ const retryLoading = () => {
         <!-- Empty Filter State (Courses exist, but none match search/filter) -->
         <div
           v-else-if="courses && courses.length > 0"
-          class="bg-white dark:bg-[#1e1f20] rounded-2xl p-8 sm:p-12 border border-slate-200/90 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] text-center space-y-4 max-w-lg mx-auto"
+          class="bg-white dark:bg-student-panel rounded-2xl p-8 sm:p-12 border border-slate-200/90 dark:border-student-line shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] text-center space-y-4 max-w-lg mx-auto"
         >
           <div class="w-16 h-16 rounded-2xl bg-purple-50 dark:bg-purple-900/20 text-[#7045F5] flex items-center justify-center mx-auto border border-purple-100 dark:border-purple-800/40">
             <Search class="w-8 h-8" />
@@ -817,7 +817,7 @@ const retryLoading = () => {
         <!-- Empty Enrolled Courses State (No courses enrolled yet) -->
         <div
           v-else
-          class="bg-white dark:bg-[#1e1f20] rounded-2xl p-8 sm:p-12 border border-slate-200/90 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] text-center space-y-4 max-w-lg mx-auto"
+          class="bg-white dark:bg-student-panel rounded-2xl p-8 sm:p-12 border border-slate-200/90 dark:border-student-line shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] text-center space-y-4 max-w-lg mx-auto"
         >
           <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] text-[#7045F5] flex items-center justify-center mx-auto border border-purple-200">
             <BookOpen class="w-8 h-8" />

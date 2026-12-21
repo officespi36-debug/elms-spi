@@ -50,7 +50,7 @@ const props = defineProps<{
     <div class="absolute inset-0 bg-[radial-gradient(#2563EB_1px,transparent_1px)] dark:bg-[radial-gradient(#16C8F5_1px,transparent_1px)] [background-size:18px_18px] opacity-[0.04] pointer-events-none"></div>
 
     <!-- Top: Magnetic Security Stripe -->
-    <div class="w-full h-7 bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 dark:from-[#030816] dark:via-[#0f172a] dark:to-[#030816] rounded-lg border border-slate-700/60 dark:border-slate-800 -mx-0.5 flex items-center justify-between px-3 shadow-inner relative z-10 text-white">
+    <div class="w-full h-7 bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 dark:from-[#030816] dark:via-[#0f172a] dark:to-[#030816] rounded-lg border border-slate-700/60 dark:border-student-line -mx-0.5 flex items-center justify-between px-3 shadow-inner relative z-10 text-white">
       <span
         class="text-[8.5px] text-slate-200 font-bold"
         :class="currentLang === 'km' ? 'font-khmer leading-none' : 'font-mono tracking-widest uppercase'"
@@ -65,7 +65,7 @@ const props = defineProps<{
       
       <!-- Left Section: Large Clearly Scannable QR Code with "Scan to Verify" label -->
       <div class="flex flex-col items-center shrink-0">
-        <div class="bg-white p-2 rounded-xl shadow-md border border-slate-200 dark:border-slate-700 shrink-0">
+        <div class="bg-white p-2 rounded-xl shadow-md border border-slate-200 dark:border-student-line shrink-0">
           <img
             v-if="qrDataUrl"
             :src="qrDataUrl"

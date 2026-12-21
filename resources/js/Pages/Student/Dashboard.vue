@@ -945,7 +945,7 @@ const quickActionsList = computed(() => {
             class="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-3.5 rounded-full border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
             :class="justSynced
               ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-              : 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none'"
+              : 'bg-white dark:bg-student-panel border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none'"
             :title="currentLang === 'km' ? 'ផ្ទុកទិន្នន័យថ្មីពី Database' : 'Refresh live data'"
             :aria-label="currentLang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Refresh'"
           >
@@ -996,7 +996,7 @@ const quickActionsList = computed(() => {
             <Link
               :href="continueCourseData.href"
               :aria-label="currentLang === 'km' ? (continueCourseData.title_kh || continueCourseData.title) : continueCourseData.title"
-              class="group relative block w-full sm:w-[17.5rem] aspect-[16/10] sm:aspect-auto sm:min-h-[15rem] rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+              class="group relative block w-full sm:w-[17.5rem] aspect-[16/10] sm:aspect-auto sm:min-h-[15rem] rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-student-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
             >
               <img
                 :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
@@ -1083,7 +1083,7 @@ const quickActionsList = computed(() => {
 
       <Link
         :href="props.skillPractice?.href || '/student/skill-practice'"
-        class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-white/10 dark:bg-none dark:bg-[#1e293b] dark:hover:border-violet-400/60 dark:focus-visible:outline-violet-300"
+        class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-white/10 dark:bg-none dark:bg-student-panel dark:hover:border-violet-400/60 dark:focus-visible:outline-violet-300"
       >
         <span aria-hidden="true" class="absolute inset-y-0 right-0 -z-10 w-60 opacity-15 [background-image:radial-gradient(#8b5cf6_1px,transparent_1px)] [background-size:12px_12px] [mask-image:linear-gradient(to_left,black,transparent)]"></span>
         <div class="flex min-w-0 flex-1 items-center gap-4">

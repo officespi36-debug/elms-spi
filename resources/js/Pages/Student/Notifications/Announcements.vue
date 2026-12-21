@@ -256,7 +256,7 @@ const savePreferences = () => {
         <div class="flex items-center gap-2 self-start sm:self-auto">
           <button
             @click="isMarkAllConfirmModalOpen = true"
-            class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95"
+            class="px-3.5 py-2 rounded-xl bg-white dark:bg-student-panel hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-student-line/80 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95"
           >
             <span>✓✓</span>
             <span>Mark All as Read</span>
@@ -277,7 +277,7 @@ const savePreferences = () => {
               :class="[
                 activeSourceTab === 'all'
                   ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-950/20'
-                  : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800/80 font-medium shadow-xs',
+                  : 'bg-white dark:bg-student-panel/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-student-line/80 font-medium shadow-xs',
                 'px-4 py-2 rounded-xl text-xs transition-all cursor-pointer whitespace-nowrap active:scale-95'
               ]"
             >
@@ -289,7 +289,7 @@ const savePreferences = () => {
               :class="[
                 activeSourceTab === 'system'
                   ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-950/20'
-                  : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800/80 font-medium shadow-xs',
+                  : 'bg-white dark:bg-student-panel/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-student-line/80 font-medium shadow-xs',
                 'px-4 py-2 rounded-xl text-xs transition-all cursor-pointer whitespace-nowrap active:scale-95'
               ]"
             >
@@ -301,7 +301,7 @@ const savePreferences = () => {
               :class="[
                 activeSourceTab === 'teacher'
                   ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-950/20'
-                  : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800/80 font-medium shadow-xs',
+                  : 'bg-white dark:bg-student-panel/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-student-line/80 font-medium shadow-xs',
                 'px-4 py-2 rounded-xl text-xs transition-all cursor-pointer whitespace-nowrap active:scale-95'
               ]"
             >
@@ -310,16 +310,16 @@ const savePreferences = () => {
           </div>
 
           <!-- 2.2 FILTER & SEARCH BAR -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-3 shadow-sm dark:shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-3 shadow-sm dark:shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             
             <!-- Search Input -->
             <div class="relative flex-1 min-w-[200px]">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-xs">🔍</span>
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 text-xs">🔍</span>
               <input
                 v-model="searchQuery"
                 type="text"
                 placeholder="Search announcement..."
-                class="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
+                class="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
 
@@ -330,7 +330,7 @@ const savePreferences = () => {
                 <select
                   v-model="selectedCategory"
                   @change="currentPage = 1"
-                  class="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
+                  class="bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
                 >
                   <option value="All Categories">⊞ All Categories</option>
                   <option value="General">General</option>
@@ -347,7 +347,7 @@ const savePreferences = () => {
               <div class="relative">
                 <select
                   v-model="selectedSort"
-                  class="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
+                  class="bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
                 >
                   <option value="newest">⇅ Newest First</option>
                   <option value="oldest">⇅ Oldest First</option>
@@ -359,7 +359,7 @@ const savePreferences = () => {
               <!-- Filter reset button -->
               <button
                 @click="searchQuery = ''; selectedCategory = 'All Categories'; selectedSort = 'newest'; activeSourceTab = 'all'"
-                class="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl px-3 py-1.5 flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl px-3 py-1.5 flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Reset filters"
               >
                 <span>☡</span>
@@ -377,8 +377,8 @@ const savePreferences = () => {
               @click="openAnnouncementDetail(announcement)"
               :class="[
                 announcement.isUnread
-                  ? 'bg-white dark:bg-slate-900/90 border-purple-500/30 dark:border-purple-500/30 hover:border-purple-500/60 shadow-md shadow-purple-500/5 dark:shadow-purple-950/20'
-                  : 'bg-white/80 dark:bg-[#0F172A]/70 border-slate-200/90 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 text-slate-600 dark:text-slate-400',
+                  ? 'bg-white dark:bg-student-panel/90 border-purple-500/30 dark:border-purple-500/30 hover:border-purple-500/60 shadow-md shadow-purple-500/5 dark:shadow-purple-950/20'
+                  : 'bg-white/80 dark:bg-[#0F172A]/70 border-slate-200/90 dark:border-student-line/80 hover:border-slate-300 dark:hover:border-slate-700 text-slate-600 dark:text-slate-400',
                 'border rounded-3xl p-4 sm:p-5 transition-all cursor-pointer group relative overflow-hidden'
               ]"
             >
@@ -501,7 +501,7 @@ const savePreferences = () => {
                   
                   <div class="space-y-0.5">
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono font-medium">{{ announcement.date }}</p>
-                    <p v-if="announcement.time" class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{{ announcement.time }}</p>
+                    <p v-if="announcement.time" class="text-[10px] text-slate-400 dark:text-slate-400 font-mono">{{ announcement.time }}</p>
                   </div>
 
                   <!-- Status Badge -->
@@ -516,7 +516,7 @@ const savePreferences = () => {
 
                     <span
                       v-else
-                      class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-[10px] font-medium flex items-center gap-1"
+                      class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-student-line text-[10px] font-medium flex items-center gap-1"
                     >
                       <span>👁</span>
                       <span>Read</span>
@@ -532,7 +532,7 @@ const savePreferences = () => {
             <!-- Empty State -->
             <div
               v-if="paginatedAnnouncements.length === 0"
-              class="p-12 text-center bg-white dark:bg-[#0F172A]/70 border border-slate-200 dark:border-slate-800/80 rounded-3xl space-y-3 shadow-xs"
+              class="p-12 text-center bg-white dark:bg-[#0F172A]/70 border border-slate-200 dark:border-student-line/80 rounded-3xl space-y-3 shadow-xs"
             >
               <div class="w-12 h-12 rounded-full bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center text-2xl mx-auto">
                 📢
@@ -558,7 +558,7 @@ const savePreferences = () => {
               <button
                 @click="currentPage = Math.max(1, currentPage - 1)"
                 :disabled="currentPage === 1"
-                class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white disabled:opacity-40 flex items-center justify-center font-bold cursor-pointer shadow-xs"
+                class="w-7 h-7 rounded-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white disabled:opacity-40 flex items-center justify-center font-bold cursor-pointer shadow-xs"
               >
                 «
               </button>
@@ -570,7 +570,7 @@ const savePreferences = () => {
                 :class="[
                   currentPage === p
                     ? 'bg-purple-600 text-white font-bold'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
+                    : 'bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
                   'w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors cursor-pointer shadow-xs'
                 ]"
               >
@@ -580,7 +580,7 @@ const savePreferences = () => {
               <button
                 @click="currentPage = Math.min(totalPages, currentPage + 1)"
                 :disabled="currentPage === totalPages"
-                class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white disabled:opacity-40 flex items-center justify-center font-bold cursor-pointer shadow-xs"
+                class="w-7 h-7 rounded-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white disabled:opacity-40 flex items-center justify-center font-bold cursor-pointer shadow-xs"
               >
                 »
               </button>
@@ -593,8 +593,8 @@ const savePreferences = () => {
         <div class="lg:col-span-4 space-y-6">
 
           <!-- CARD 1: ANNOUNCEMENT SUMMARY -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
-            <div class="border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+            <div class="border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Announcement Summary</h3>
             </div>
 
@@ -640,8 +640,8 @@ const savePreferences = () => {
           </div>
 
           <!-- CARD 2: IMPORTANT ANNOUNCEMENTS -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Important Announcements</h3>
               <button
                 @click="selectedSort = 'important'"
@@ -656,7 +656,7 @@ const savePreferences = () => {
                 v-for="item in importantList"
                 :key="item.id"
                 @click="openAnnouncementDetail(item)"
-                class="p-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/60 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-1 cursor-pointer transition-all hover:border-purple-500/40 group shadow-xs"
+                class="p-3 bg-slate-50 hover:bg-slate-100 dark:bg-student-panel/60 dark:hover:bg-slate-900 border border-slate-200 dark:border-student-line rounded-2xl space-y-1 cursor-pointer transition-all hover:border-purple-500/40 group shadow-xs"
               >
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
@@ -684,8 +684,8 @@ const savePreferences = () => {
           </div>
 
           <!-- CARD 3: ANNOUNCEMENT CATEGORIES -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Announcement Categories</h3>
               <button
                 @click="selectedCategory = 'All Categories'"
@@ -709,7 +709,7 @@ const savePreferences = () => {
                 :class="[
                   selectedCategory === cat.name
                     ? 'bg-purple-50 dark:bg-purple-600/20 border-purple-500/40 text-purple-900 dark:text-white font-bold'
-                    : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 hover:text-slate-950 dark:hover:text-white',
+                    : 'bg-slate-50 dark:bg-student-panel/60 border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 hover:text-slate-950 dark:hover:text-white',
                   'flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer shadow-xs'
                 ]"
               >
@@ -717,7 +717,7 @@ const savePreferences = () => {
                   <span :class="cat.color">{{ cat.icon }}</span>
                   <span class="font-semibold text-xs">{{ cat.name }}</span>
                 </div>
-                <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-950 font-bold font-mono text-[10px] text-slate-700 dark:text-slate-400">
+                <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-student-canvas font-bold font-mono text-[10px] text-slate-700 dark:text-slate-400">
                   {{ cat.count }}
                 </span>
               </div>
@@ -749,12 +749,12 @@ const savePreferences = () => {
     <!-- ================= MODAL 1: ANNOUNCEMENT DETAIL MODAL ================= -->
     <div
       v-if="isDetailModalOpen && selectedAnnouncement"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-2xl w-full p-6 sm:p-7 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-2xl w-full p-6 sm:p-7 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         
         <!-- Header -->
-        <div class="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-4 gap-3">
+        <div class="flex items-start justify-between border-b border-slate-100 dark:border-student-line pb-4 gap-3">
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <span
@@ -765,7 +765,7 @@ const savePreferences = () => {
               >
                 {{ selectedAnnouncement.source }}
               </span>
-              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-student-line text-[10px] font-medium">
                 {{ selectedAnnouncement.category }}
               </span>
               <span v-if="selectedAnnouncement.isPinned" class="text-rose-500 dark:text-rose-400 text-xs font-semibold">📌 Pinned</span>
@@ -781,7 +781,7 @@ const savePreferences = () => {
 
           <button
             @click="isDetailModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-sm shrink-0 cursor-pointer transition-colors"
+            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-sm shrink-0 cursor-pointer transition-colors"
           >
             ✕
           </button>
@@ -790,7 +790,7 @@ const savePreferences = () => {
         <!-- Teacher / Author Info if applicable -->
         <div
           v-if="selectedAnnouncement.teacherName"
-          class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs"
+          class="p-3 rounded-2xl bg-slate-50 dark:bg-student-canvas/80 border border-slate-200 dark:border-student-line flex items-center justify-between text-xs"
         >
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-emerald-600/10 dark:bg-emerald-600/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm">
@@ -801,13 +801,13 @@ const savePreferences = () => {
               <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ selectedAnnouncement.courseName }}</p>
             </div>
           </div>
-          <span class="px-2.5 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] text-slate-700 dark:text-slate-300 font-medium">
+          <span class="px-2.5 py-0.5 rounded-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-[10px] text-slate-700 dark:text-slate-300 font-medium">
             Course Instructor
           </span>
         </div>
 
         <!-- Full Content Body -->
-        <div class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-800/60">
+        <div class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal bg-slate-50 dark:bg-student-canvas/40 p-4 rounded-2xl border border-slate-200 dark:border-student-line/60">
           <p>{{ selectedAnnouncement.content || selectedAnnouncement.description }}</p>
         </div>
 
@@ -823,7 +823,7 @@ const savePreferences = () => {
               v-for="att in selectedAnnouncement.attachments"
               :key="att.name"
               @click="downloadAttachment(att)"
-              class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 flex items-center justify-between transition-colors cursor-pointer group shadow-xs"
+              class="p-2.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex items-center justify-between transition-colors cursor-pointer group shadow-xs"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-purple-600 dark:text-purple-400 text-sm">📄</span>
@@ -838,10 +838,10 @@ const savePreferences = () => {
         </div>
 
         <!-- Modal Footer Actions (Phase 4 Cross-Module Linking) -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             @click="toggleReadStatus(selectedAnnouncement)"
-            class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+            class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <span>{{ selectedAnnouncement.isUnread ? '✓ Mark as Read' : '✉ Mark as Unread' }}</span>
           </button>
@@ -858,7 +858,7 @@ const savePreferences = () => {
 
             <button
               @click="isDetailModalOpen = false"
-              class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:text-white font-bold cursor-pointer transition-colors"
+              class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:text-white font-bold cursor-pointer transition-colors"
             >
               Close
             </button>
@@ -871,24 +871,24 @@ const savePreferences = () => {
     <!-- ================= MODAL 2: NOTIFICATION PREFERENCES MODAL ================= -->
     <div
       v-if="isPreferencesModalOpen"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white">Notification Preferences</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Choose channels and types of announcements</p>
           </div>
           <button
             @click="isPreferencesModalOpen = false"
-            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer"
+            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         <div class="space-y-3 text-xs">
-          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <div>
               <p class="font-bold text-slate-900 dark:text-white">Email Notifications</p>
               <p class="text-[10px] text-slate-500 dark:text-slate-400">Send copies to student email</p>
@@ -896,7 +896,7 @@ const savePreferences = () => {
             <input v-model="preferences.email" type="checkbox" class="w-4 h-4 accent-purple-600 rounded cursor-pointer" />
           </div>
 
-          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <div>
               <p class="font-bold text-slate-900 dark:text-white">Push &amp; In-App Notifications</p>
               <p class="text-[10px] text-slate-500 dark:text-slate-400">Real-time alerts on platform</p>
@@ -904,7 +904,7 @@ const savePreferences = () => {
             <input v-model="preferences.push" type="checkbox" class="w-4 h-4 accent-purple-600 rounded cursor-pointer" />
           </div>
 
-          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <div>
               <p class="font-bold text-slate-900 dark:text-white">System Announcements</p>
               <p class="text-[10px] text-slate-500 dark:text-slate-400">University-wide notices</p>
@@ -912,7 +912,7 @@ const savePreferences = () => {
             <input v-model="preferences.systemAlerts" type="checkbox" class="w-4 h-4 accent-purple-600 rounded cursor-pointer" />
           </div>
 
-          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <div>
               <p class="font-bold text-slate-900 dark:text-white">Teacher &amp; Course Alerts</p>
               <p class="text-[10px] text-slate-500 dark:text-slate-400">Instructor messages &amp; assignments</p>
@@ -921,10 +921,10 @@ const savePreferences = () => {
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             @click="isPreferencesModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 cursor-pointer"
+            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 cursor-pointer"
           >
             Cancel
           </button>
@@ -941,9 +941,9 @@ const savePreferences = () => {
     <!-- ================= MODAL 3: MARK ALL AS READ CONFIRMATION ================= -->
     <div
       v-if="isMarkAllConfirmModalOpen"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
         <div class="w-12 h-12 rounded-full bg-purple-600/10 dark:bg-purple-600/20 text-purple-600 dark:text-purple-400 flex items-center justify-center text-2xl mx-auto">
           ✓✓
         </div>
@@ -956,7 +956,7 @@ const savePreferences = () => {
         <div class="flex items-center justify-center gap-2 pt-2 text-xs">
           <button
             @click="isMarkAllConfirmModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold cursor-pointer hover:bg-slate-200"
+            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 font-bold cursor-pointer hover:bg-slate-200"
           >
             Cancel
           </button>

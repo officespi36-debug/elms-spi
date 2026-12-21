@@ -146,7 +146,7 @@ const filteredLabs = computed(() => {
       <!-- ================= 1. BREADCRUMB & HERO BANNER ================= -->
       <div class="space-y-3">
         <!-- Breadcrumb -->
-        <nav class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 font-medium">
+        <nav class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-400 font-medium">
           <Link href="/student/dashboard" class="hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
             {{ isKm ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard' }}
           </Link>
@@ -196,7 +196,7 @@ const filteredLabs = computed(() => {
       </div>
 
       <!-- ================= 2. FILTER & SEARCH BAR ================= -->
-      <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-3.5 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
         <!-- Major Tabs -->
         <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 md:pb-0">
           <button
@@ -205,7 +205,7 @@ const filteredLabs = computed(() => {
             :class="[
               selectedMajor === 'all'
                 ? 'bg-cyan-600 text-white shadow-sm'
-                : 'bg-slate-100 dark:bg-slate-900/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                : 'bg-slate-100 dark:bg-student-panel/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             ]"
           >
             {{ isKm ? 'ជំនាញទាំងអស់ (5)' : 'All Majors (5)' }}
@@ -218,7 +218,7 @@ const filteredLabs = computed(() => {
             :class="[
               selectedMajor === lab.id
                 ? 'bg-cyan-600 text-white shadow-sm'
-                : 'bg-slate-100 dark:bg-slate-900/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                : 'bg-slate-100 dark:bg-student-panel/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             ]"
           >
             <span>{{ lab.icon }}</span>
@@ -232,7 +232,7 @@ const filteredLabs = computed(() => {
             v-model="searchQuery"
             type="text"
             :placeholder="isKm ? 'ស្វែងរកបន្ទប់អនុវត្ត ឬម៉ូឌុល...' : 'Search labs or modules...'"
-            class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 text-xs placeholder-slate-400 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+            class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-student-panel/80 border border-slate-300 dark:border-student-line/80 text-slate-700 dark:text-slate-300 text-xs placeholder-slate-400 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
           />
           <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
           <button
@@ -246,7 +246,7 @@ const filteredLabs = computed(() => {
       </div>
 
       <!-- ================= 3. 5 MAJORS GRID ================= -->
-      <div v-if="filteredLabs.length === 0" class="py-16 text-center space-y-3 bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-slate-800">
+      <div v-if="filteredLabs.length === 0" class="py-16 text-center space-y-3 bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-student-line">
         <span class="text-3xl">🔍</span>
         <h3 class="text-base font-bold text-slate-900 dark:text-white">
           {{ isKm ? 'រកមិនឃើញបន្ទប់អនុវត្តដែលត្រូវនឹងពាក្យស្វែងរកទេ' : 'No matching practice labs found' }}
@@ -266,13 +266,13 @@ const filteredLabs = computed(() => {
         <div
           v-for="lab in filteredLabs"
           :key="lab.id"
-          class="bg-white dark:bg-[#1E293B] border border-slate-200/90 dark:border-slate-800/80 hover:border-cyan-500/50 dark:hover:border-cyan-500/50 rounded-3xl p-6 flex flex-col justify-between shadow-sm dark:shadow-xl transition-all hover:-translate-y-1 group"
+          class="bg-white dark:bg-[#1E293B] border border-slate-200/90 dark:border-student-line/80 hover:border-cyan-500/50 dark:hover:border-cyan-500/50 rounded-3xl p-6 flex flex-col justify-between shadow-sm dark:shadow-xl transition-all hover:-translate-y-1 group"
         >
           <div class="space-y-4">
             
             <!-- Top Icon & Badge -->
             <div class="flex items-center justify-between">
-              <span class="text-3xl p-3 bg-slate-50 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-700/80 group-hover:scale-110 transition-transform shadow-2xs">
+              <span class="text-3xl p-3 bg-slate-50 dark:bg-student-panel/80 rounded-2xl border border-slate-200 dark:border-student-line/80 group-hover:scale-110 transition-transform shadow-2xs">
                 {{ lab.icon }}
               </span>
               <span
@@ -293,7 +293,7 @@ const filteredLabs = computed(() => {
                 {{ isKm ? lab.titleKm : lab.title }}
               </h3>
               
-              <p class="text-xs text-slate-400 dark:text-slate-500 font-medium mt-0.5">
+              <p class="text-xs text-slate-400 dark:text-slate-400 font-medium mt-0.5">
                 {{ isKm ? lab.title : lab.titleKm }}
               </p>
               
@@ -303,8 +303,8 @@ const filteredLabs = computed(() => {
             </div>
 
             <!-- Modules List -->
-            <div class="space-y-2 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-              <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+            <div class="space-y-2 pt-3.5 border-t border-slate-100 dark:border-student-line/80 text-xs">
+              <p class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
                 {{ isKm ? 'ម៉ូឌុលអនុវត្តជាក់ស្តែង៖' : 'Lab Modules:' }}
               </p>
               <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 text-[11px]">
@@ -322,7 +322,7 @@ const filteredLabs = computed(() => {
           </div>
 
           <!-- Bottom Action Button -->
-          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80">
+          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-student-line/80">
             <Link
               :href="lab.href"
               class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"

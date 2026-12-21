@@ -188,32 +188,32 @@ const goNext = () => {
 <template>
   <StudentLayout :title="exercise.title">
     <div class="max-w-5xl mx-auto space-y-5">
-      <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <div class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <p class="text-xs font-bold text-violet-600 dark:text-violet-300">{{ exercise.major.code }} • {{ exercise.major.name }}</p>
             <h1 class="mt-1 text-xl font-black text-slate-900 dark:text-white">{{ exercise.title }}</h1>
             <p v-if="exercise.description" class="mt-1 text-sm text-slate-500">{{ exercise.description }}</p>
           </div>
-          <button type="button" @click="router.visit('/student/skill-practice')" class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-bold text-slate-600 dark:text-slate-300">
+          <button type="button" @click="router.visit('/student/skill-practice')" class="rounded-xl border border-slate-200 dark:border-student-line px-4 py-2 text-sm font-bold text-slate-600 dark:text-slate-300">
             {{ isKm ? 'ចាកចេញ' : 'Exit practice' }}
           </button>
         </div>
         <template v-if="items.length">
-          <div class="mt-4 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="mt-4 h-2 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
             <div class="h-full rounded-full bg-violet-600 transition-all" :style="{ width: `${progress}%` }"></div>
           </div>
           <p class="mt-2 text-xs text-slate-500">{{ isKm ? `សំណួរទី ${currentIndex + 1} / ${items.length}` : `Question ${currentIndex + 1} / ${items.length}` }}</p>
         </template>
       </div>
 
-      <div v-if="current" class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6">
+      <div v-if="current" class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 md:p-6">
         <div class="flex items-start justify-between gap-3">
           <h2 class="text-lg font-black text-slate-900 dark:text-white">{{ current.prompt }}</h2>
           <span class="shrink-0 rounded-full bg-sky-50 dark:bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-700 dark:text-sky-300">{{ current.points }} {{ isKm ? 'ពិន្ទុ' : 'points' }}</span>
         </div>
 
-        <img v-if="current.media_url" :src="current.media_url" :alt="isKm ? 'រូបភាពលំហាត់' : 'Exercise image'" class="mt-4 max-h-96 w-full rounded-2xl object-contain bg-slate-100 dark:bg-slate-950" />
+        <img v-if="current.media_url" :src="current.media_url" :alt="isKm ? 'រូបភាពលំហាត់' : 'Exercise image'" class="mt-4 max-h-96 w-full rounded-2xl object-contain bg-slate-100 dark:bg-student-canvas" />
 
         <div v-if="inputKind === 'options'" class="mt-5 grid gap-2">
           <button
@@ -223,14 +223,14 @@ const goNext = () => {
             :disabled="submitted"
             @click="answers[current.id] = option"
             class="rounded-xl border px-4 py-3 text-left text-sm font-bold transition disabled:cursor-default"
-            :class="answers[current.id] === option ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'"
+            :class="answers[current.id] === option ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-300'"
           >{{ option }}</button>
         </div>
 
         <div v-else-if="inputKind === 'matching'" class="mt-5 space-y-3">
           <div v-for="pair in current.payload.pairs" :key="pair[0]" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr] gap-2 items-center">
-            <span class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm font-bold text-slate-800 dark:text-slate-200">{{ pair[0] }}</span>
-            <select :value="(answers[current.id] || {})[pair[0]]" :disabled="submitted" @change="setMatching(current.id, pair[0], ($event.target as HTMLSelectElement).value)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white disabled:opacity-60">
+            <span class="rounded-xl border border-slate-200 dark:border-student-line px-3 py-2 text-sm font-bold text-slate-800 dark:text-slate-200">{{ pair[0] }}</span>
+            <select :value="(answers[current.id] || {})[pair[0]]" :disabled="submitted" @change="setMatching(current.id, pair[0], ($event.target as HTMLSelectElement).value)" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white disabled:opacity-60">
               <option value="">{{ isKm ? 'ជ្រើសរើស' : 'Choose an answer' }}</option>
               <option v-for="option in current.payload.pairs.map((p: string[]) => p[1])" :key="option" :value="option">{{ option }}</option>
             </select>
@@ -238,7 +238,7 @@ const goNext = () => {
         </div>
 
         <div v-else-if="inputKind === 'code'" class="mt-5">
-          <textarea v-model="answers[current.id]" :disabled="submitted" rows="12" :placeholder="current.payload.placeholder || '// SQL ឬកូដរបស់អ្នក...'" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-950 px-4 py-3 font-mono text-sm text-slate-100 disabled:opacity-60"></textarea>
+          <textarea v-model="answers[current.id]" :disabled="submitted" rows="12" :placeholder="current.payload.placeholder || '// SQL ឬកូដរបស់អ្នក...'" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-950 px-4 py-3 font-mono text-sm text-slate-100 disabled:opacity-60"></textarea>
           <div v-if="current.payload.run_enabled" class="mt-3 space-y-3">
             <button type="button" :disabled="running || submitted" @click="runCode" class="rounded-xl bg-slate-900 dark:bg-white px-4 py-2 text-sm font-bold text-white dark:text-slate-900 disabled:opacity-60">
               {{ running ? (isKm ? 'កំពុងរត់...' : 'Running...') : (isKm ? 'រត់កូដ' : 'Run code') }}
@@ -262,8 +262,8 @@ const goNext = () => {
         </div>
 
         <div v-else class="mt-5">
-          <input v-if="current.payload.placeholder" v-model="answers[current.id]" :disabled="submitted" type="text" :placeholder="current.payload.placeholder" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" />
-          <textarea v-else v-model="answers[current.id]" :disabled="submitted" rows="6" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" :placeholder="isKm ? 'សរសេរចម្លើយ...' : 'Type your answer...'" />
+          <input v-if="current.payload.placeholder" v-model="answers[current.id]" :disabled="submitted" type="text" :placeholder="current.payload.placeholder" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" />
+          <textarea v-else v-model="answers[current.id]" :disabled="submitted" rows="6" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" :placeholder="isKm ? 'សរសេរចម្លើយ...' : 'Type your answer...'" />
         </div>
 
         <div class="mt-5 flex flex-wrap items-center gap-2">
@@ -276,7 +276,7 @@ const goNext = () => {
         </div>
 
         <div v-if="hintVisible && current.hint" class="mt-3 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">{{ current.hint }}</div>
-        <div v-if="resultItems[current.id]" class="mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-sm text-slate-700 dark:text-slate-300">
+        <div v-if="resultItems[current.id]" class="mt-3 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas p-3 text-sm text-slate-700 dark:text-slate-300">
           <span class="font-black" :class="resultItems[current.id].correct ? 'text-emerald-600' : 'text-rose-600'">{{ resultItems[current.id].correct ? (isKm ? 'ចម្លើយត្រឹមត្រូវ' : 'Correct answer') : (isKm ? 'ចម្លើយមិនត្រឹមត្រូវ' : 'Incorrect answer') }}</span>
           <p v-if="resultItems[current.id].explanation" class="mt-1">{{ resultItems[current.id].explanation }}</p>
         </div>
@@ -285,7 +285,7 @@ const goNext = () => {
       <div v-if="errorMessage" role="alert" class="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">{{ errorMessage }}</div>
 
       <div v-if="items.length" class="flex items-center justify-between gap-3">
-        <button type="button" :disabled="currentIndex === 0" @click="goBack" class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-bold disabled:opacity-40">{{ isKm ? '← មុន' : '← Previous' }}</button>
+        <button type="button" :disabled="currentIndex === 0" @click="goBack" class="rounded-xl border border-slate-200 dark:border-student-line px-4 py-2 text-sm font-bold disabled:opacity-40">{{ isKm ? '← មុន' : '← Previous' }}</button>
         <button v-if="currentIndex < items.length - 1" type="button" @click="goNext" class="rounded-xl bg-slate-900 dark:bg-white px-5 py-2 text-sm font-bold text-white dark:text-slate-900">{{ isKm ? 'បន្ទាប់ →' : 'Next →' }}</button>
         <button v-else-if="!submitted" type="button" :disabled="submitting" @click="submit" class="rounded-xl bg-violet-600 hover:bg-violet-500 px-5 py-2 text-sm font-black text-white disabled:opacity-60">
           {{ submitting ? (isKm ? 'កំពុងបញ្ជូន...' : 'Submitting...') : (isKm ? 'បញ្ជូនលំហាត់' : 'Submit exercise') }}

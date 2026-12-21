@@ -352,7 +352,7 @@ const handleOpenTask = (task: GoalItem) => {
           maxlength="120"
           :aria-label="currentLang === 'km' ? 'គោលដៅថ្មី' : 'New goal'"
           :placeholder="currentLang === 'km' ? 'ថ្ងៃនេះអ្នកចង់រៀនអ្វី?' : 'What do you want to study today?'"
-          class="w-full h-11 px-3.5 rounded-[10px] bg-white dark:bg-[#162033] border border-slate-300 dark:border-white/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#7045F5] focus:ring-1 focus:ring-[#7045F5]"
+          class="w-full h-11 px-3.5 rounded-[10px] bg-white dark:bg-student-inset border border-slate-300 dark:border-white/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#7045F5] focus:ring-1 focus:ring-[#7045F5]"
           @keydown.esc.prevent="cancelAddGoal"
         />
         <div class="flex items-center justify-end gap-2">

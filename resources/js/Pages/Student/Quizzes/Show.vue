@@ -72,7 +72,7 @@ const submitQuiz = () => {
   <StudentLayout :title="quiz.title">
     <div class="max-w-4xl mx-auto p-6">
       
-      <div v-if="result" class="bg-white dark:bg-gray-800 rounded-xl shadow p-8 text-center border border-gray-100 dark:border-gray-700">
+      <div v-if="result" class="bg-white dark:bg-student-raised rounded-xl shadow p-8 text-center border border-gray-100 dark:border-student-line">
         <i v-if="result.passed" class="pi pi-check-circle text-6xl text-green-500 mb-4"></i>
         <i v-else class="pi pi-times-circle text-6xl text-red-500 mb-4"></i>
         
@@ -103,14 +103,14 @@ const submitQuiz = () => {
           </div>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-6 md:p-8 border border-gray-100 dark:border-gray-700">
+        <div class="bg-white dark:bg-student-raised rounded-xl shadow p-6 md:p-8 border border-gray-100 dark:border-student-line">
           
           <div v-if="currentQuestion">
             <h3 class="text-xl font-bold mb-6">{{ currentQuestion.question }}</h3>
             
             <div v-if="currentQuestion.type === 'multiple_choice'" class="space-y-3">
               <label v-for="(opt, idx) in currentQuestion.options" :key="idx" 
-                class="flex items-center p-4 border dark:border-gray-700 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                class="flex items-center p-4 border dark:border-student-line rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 :class="{'bg-primary/5 border-primary': answers[currentQuestion.id] === opt}">
                 <input type="radio" :name="`q_${currentQuestion.id}`" :value="opt" v-model="answers[currentQuestion.id]" class="w-5 h-5 text-primary border-gray-300 focus:ring-primary" />
                 <span class="ml-3">{{ opt }}</span>
@@ -118,12 +118,12 @@ const submitQuiz = () => {
             </div>
             
             <div v-else-if="currentQuestion.type === 'true_false'" class="space-y-3">
-              <label class="flex items-center p-4 border dark:border-gray-700 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              <label class="flex items-center p-4 border dark:border-student-line rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 :class="{'bg-primary/5 border-primary': answers[currentQuestion.id] === 'true'}">
                 <input type="radio" :name="`q_${currentQuestion.id}`" value="true" v-model="answers[currentQuestion.id]" class="w-5 h-5 text-primary border-gray-300 focus:ring-primary" />
                 <span class="ml-3">True</span>
               </label>
-              <label class="flex items-center p-4 border dark:border-gray-700 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              <label class="flex items-center p-4 border dark:border-student-line rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 :class="{'bg-primary/5 border-primary': answers[currentQuestion.id] === 'false'}">
                 <input type="radio" :name="`q_${currentQuestion.id}`" value="false" v-model="answers[currentQuestion.id]" class="w-5 h-5 text-primary border-gray-300 focus:ring-primary" />
                 <span class="ml-3">False</span>
@@ -131,11 +131,11 @@ const submitQuiz = () => {
             </div>
             
             <div v-else-if="currentQuestion.type === 'fill_blank'">
-              <input type="text" v-model="answers[currentQuestion.id]" class="w-full px-4 py-3 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900" placeholder="Type your answer here..." />
+              <input type="text" v-model="answers[currentQuestion.id]" class="w-full px-4 py-3 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-student-line bg-white dark:bg-student-panel" placeholder="Type your answer here..." />
             </div>
 
             <div v-else-if="currentQuestion.type === 'essay'">
-              <textarea v-model="answers[currentQuestion.id]" rows="5" class="w-full px-4 py-3 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900" placeholder="Write your essay answer here..."></textarea>
+              <textarea v-model="answers[currentQuestion.id]" rows="5" class="w-full px-4 py-3 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-student-line bg-white dark:bg-student-panel" placeholder="Write your essay answer here..."></textarea>
             </div>
           </div>
           <div v-else class="text-center text-gray-500 py-8">
@@ -143,7 +143,7 @@ const submitQuiz = () => {
           </div>
 
           <!-- Controls -->
-          <div class="mt-8 pt-6 border-t dark:border-gray-700 flex justify-between items-center">
+          <div class="mt-8 pt-6 border-t dark:border-student-line flex justify-between items-center">
             <button @click="prevQuestion" :disabled="currentQuestionIndex === 0" class="px-6 py-2 rounded-lg font-bold border dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
               Previous
             </button>

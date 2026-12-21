@@ -46,9 +46,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
       class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
       @click.self="emit('close')"
     >
-      <div class="w-full max-w-4xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] rounded-[24px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="w-full max-w-4xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-[24px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <!-- Modal Header -->
-        <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-[#2d2f31]">
+        <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-student-line">
           <div class="min-w-0">
             <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
               {{ item.title }}
@@ -83,7 +83,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
               type="button"
               @click="emit('close')"
               aria-label="បិទផ្ទាំងមើលជាមុន"
-              class="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#282a2c] hover:bg-slate-200 dark:hover:bg-[#34373a] text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              class="w-9 h-9 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-student-raised text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
               <X class="w-4 h-4" aria-hidden="true" />
             </button>
@@ -91,7 +91,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
         </div>
 
         <!-- Modal Body -->
-        <div class="flex-1 bg-slate-100 dark:bg-[#131314] min-h-[55vh] flex items-center justify-center overflow-auto">
+        <div class="flex-1 bg-slate-100 dark:bg-student-canvas min-h-[55vh] flex items-center justify-center overflow-auto">
           <iframe
             v-if="item.type === 'pdf'"
             :src="item.fileUrl"

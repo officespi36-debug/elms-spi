@@ -144,7 +144,7 @@ defineExpose({ handleBrowseCourses })
           href="/student/calendar/academic-events"
           prefetch="hover"
           cache-for="3m"
-          class="min-w-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-full bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+          class="min-w-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-full bg-white dark:bg-student-panel hover:bg-slate-50 dark:hover:bg-student-raised border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           :title="currentLang === 'km' ? 'មើលប្រតិទិនឆ្នាំសិក្សា និងឆមាស' : 'View academic calendar'"
         >
           <CalendarDays class="w-4 h-4 text-[#7045F5] dark:text-purple-300 shrink-0" />
@@ -155,7 +155,7 @@ defineExpose({ handleBrowseCourses })
           @click="handleOpenAnnouncements"
           type="button"
           :aria-label="`${unreadAnnouncementsCount} ${currentLang === 'km' ? 'សេចក្តីប្រកាសថ្មី' : 'new notices'}`"
-          class="shrink-0 inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-full bg-white dark:bg-[#1e293b] hover:bg-slate-50 dark:hover:bg-[#263449] border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+          class="shrink-0 inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-full bg-white dark:bg-student-panel hover:bg-slate-50 dark:hover:bg-student-raised border border-slate-200 dark:border-white/10 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none hover:border-[#7045F5]/40 text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
         >
           <Bell class="w-4 h-4 shrink-0 text-[#7045F5] dark:text-purple-300" />
           <span class="font-inter font-semibold text-slate-900 dark:text-white">{{ unreadAnnouncementsCount }}</span>

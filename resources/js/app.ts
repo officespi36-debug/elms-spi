@@ -99,6 +99,11 @@ createInertiaApp({
     }
   },
   setup({ el, App, props, plugin }) {
+    const syncStudentPortal = (component: string) => {
+      document.documentElement.toggleAttribute('data-student-portal', component.startsWith('Student/'))
+    }
+    syncStudentPortal(props.initialPage.component)
+    router.on('navigate', ({ detail }) => syncStudentPortal(detail.page.component))
     const vueApp = createApp({ render: () => h(App, props) })
       .use(plugin)
       .use(createPinia())

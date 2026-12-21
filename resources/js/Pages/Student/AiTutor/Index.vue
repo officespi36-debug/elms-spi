@@ -689,7 +689,7 @@ onUnmounted(() => {
   >
     <div class="space-y-6 pb-24 motion-reduce:transition-none">
       <!-- Short Hero Header (Light + Dark theme aware, zero white-on-white headings) -->
-      <section class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs">
+      <section class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-start sm:items-center gap-4">
             <img
@@ -712,7 +712,7 @@ onUnmounted(() => {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#282a2c] border border-slate-200 dark:border-[#3c4043] text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-student-raised border border-slate-200 dark:border-student-line text-xs font-semibold text-slate-700 dark:text-slate-200">
               {{ labels.quotaText }}
             </span>
             <button
@@ -730,9 +730,9 @@ onUnmounted(() => {
       <!-- Main 2-Column Layout: Chat (Main) | Context + Quick Actions + Recent Conversations (340px Right) -->
       <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <!-- MAIN CHAT CARD -->
-        <section class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] shadow-xs overflow-hidden flex flex-col">
+        <section class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel shadow-xs overflow-hidden flex flex-col">
           <!-- Chat Header -->
-          <div class="px-5 py-4 border-b border-slate-200 dark:border-[#2d2f31] flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#18191b]">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-student-line flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-student-panel">
             <div class="flex items-center gap-2.5 min-w-0">
               <img
                 :src="'/images/ai-robot-avatar.png'"
@@ -753,7 +753,7 @@ onUnmounted(() => {
               @click="startNewChat"
               type="button"
               :disabled="isSending"
-              class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#282a2c] hover:bg-slate-100 dark:hover:bg-[#323437] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:opacity-50 cursor-pointer"
+              class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-raised hover:bg-slate-100 dark:hover:bg-[#323437] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:opacity-50 cursor-pointer"
             >
               <Plus class="w-4 h-4 shrink-0" />
               <span>{{ labels.newChat }}</span>
@@ -763,13 +763,13 @@ onUnmounted(() => {
           <!-- Messages Viewport -->
           <div
             ref="chatContainerRef"
-            class="p-4 sm:p-6 space-y-5 min-h-[380px] max-h-[60vh] overflow-y-auto bg-slate-50/40 dark:bg-[#131314]/60"
+            class="p-4 sm:p-6 space-y-5 min-h-[380px] max-h-[60vh] overflow-y-auto bg-slate-50/40 dark:bg-student-canvas/60"
           >
             <!-- Loading Skeleton -->
             <div v-if="isLoadingConv" class="space-y-4 animate-pulse motion-reduce:animate-none">
               <div class="flex gap-3">
-                <div class="w-8 h-8 rounded-xl bg-slate-200 dark:bg-[#282a2c] shrink-0"></div>
-                <div class="h-16 w-2/3 rounded-2xl bg-slate-200 dark:bg-[#282a2c]"></div>
+                <div class="w-8 h-8 rounded-xl bg-slate-200 dark:bg-student-raised shrink-0"></div>
+                <div class="h-16 w-2/3 rounded-2xl bg-slate-200 dark:bg-student-raised"></div>
               </div>
               <div class="flex justify-end gap-3">
                 <div class="h-12 w-1/2 rounded-2xl bg-purple-200/70 dark:bg-purple-900/30"></div>
@@ -799,7 +799,7 @@ onUnmounted(() => {
                   @click="handleQuickAction(qa.key)"
                   type="button"
                   :disabled="isSending || quotaState.remaining <= 0"
-                  class="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] hover:border-purple-400 dark:hover:border-purple-500/50 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  class="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel hover:border-purple-400 dark:hover:border-purple-500/50 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <component :is="qa.icon" class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
                   <div class="min-w-0">
@@ -830,7 +830,7 @@ onUnmounted(() => {
                   :class="[
                     msg.role === 'user'
                       ? 'bg-purple-600 text-white rounded-2xl rounded-tr-xs max-w-xl'
-                      : 'bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-xs max-w-2xl shadow-2xs',
+                      : 'bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-800 dark:text-slate-100 rounded-2xl rounded-tl-xs max-w-2xl shadow-2xs',
                     'p-4 space-y-3 text-sm leading-relaxed'
                   ]"
                 >
@@ -856,7 +856,7 @@ onUnmounted(() => {
 
                       <div
                         v-else
-                        class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-900 text-slate-100 overflow-hidden text-xs font-mono"
+                        class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-900 text-slate-100 overflow-hidden text-xs font-mono"
                       >
                         <div class="px-3.5 py-2 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
                           <span class="text-[11px] font-semibold text-slate-300 uppercase">{{ seg.language }}</span>
@@ -886,7 +886,7 @@ onUnmounted(() => {
                         :class="[
                           msg.my_rating === 'up'
                             ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40'
-                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#282a2c] border-transparent',
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-student-raised border-transparent',
                           'inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer'
                         ]"
                       >
@@ -900,7 +900,7 @@ onUnmounted(() => {
                         :class="[
                           msg.my_rating === 'down'
                             ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/40'
-                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#282a2c] border-transparent',
+                            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-student-raised border-transparent',
                           'inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-lg border transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer'
                         ]"
                       >
@@ -911,7 +911,7 @@ onUnmounted(() => {
                         @click="copyText(msg.body, `msg-${msg.id}`)"
                         type="button"
                         :aria-label="labels.copy"
-                        class="inline-flex items-center gap-1 min-h-[36px] px-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#282a2c] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                        class="inline-flex items-center gap-1 min-h-[36px] px-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-student-raised transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                       >
                         <Check v-if="copiedKey === `msg-${msg.id}`" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         <Copy v-else class="w-3.5 h-3.5" />
@@ -945,7 +945,7 @@ onUnmounted(() => {
                 alt="AI"
                 class="w-8 h-8 rounded-xl object-contain shrink-0 select-none"
               />
-              <div class="rounded-2xl rounded-tl-xs border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] px-4 py-3 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+              <div class="rounded-2xl rounded-tl-xs border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel px-4 py-3 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                 <span class="flex items-center gap-1" aria-hidden="true">
                   <span class="w-2 h-2 rounded-full bg-purple-500 animate-bounce motion-reduce:animate-none"></span>
                   <span class="w-2 h-2 rounded-full bg-purple-500 animate-bounce [animation-delay:0.15s] motion-reduce:animate-none"></span>
@@ -978,7 +978,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Composer Footer (No attachment button; clean contrast disclaimer) -->
-          <div class="p-4 border-t border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] space-y-2.5">
+          <div class="p-4 border-t border-slate-200 dark:border-student-line bg-white dark:bg-student-panel space-y-2.5">
             <div
               v-if="quotaState.remaining <= 0"
               role="status"
@@ -996,7 +996,7 @@ onUnmounted(() => {
                 maxlength="1000"
                 :disabled="isSending || quotaState.remaining <= 0"
                 :placeholder="labels.placeholder"
-                class="flex-1 resize-none rounded-2xl border border-slate-300 dark:border-[#3c4043] bg-slate-50 dark:bg-[#131314] px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus:border-purple-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                class="flex-1 resize-none rounded-2xl border border-slate-300 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus:border-purple-500 disabled:opacity-60 disabled:cursor-not-allowed"
               ></textarea>
 
               <button
@@ -1018,8 +1018,8 @@ onUnmounted(() => {
         <!-- RIGHT SIDEBAR (Desktop 340px) -->
         <aside class="hidden lg:flex lg:flex-col gap-5 w-full">
           <!-- 1. LEARNING CONTEXT CARD -->
-          <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-xs space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+          <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
                 {{ labels.contextTitle }}
               </h3>
@@ -1034,7 +1034,7 @@ onUnmounted(() => {
                 <select
                   :value="selectedCourse.id"
                   @change="selectCourseById(Number(($event.target as HTMLSelectElement).value))"
-                  class="w-full rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 dark:bg-[#131314] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                  class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                 >
                   <option v-for="c in context.enrolled_courses" :key="c.id" :value="c.id">
                     {{ isKm ? (c.title_kh || c.title) : (c.title || c.title_kh) }} ({{ c.progress_percent }}%)
@@ -1048,7 +1048,7 @@ onUnmounted(() => {
                 </label>
                 <select
                   v-model.number="selectedLessonId"
-                  class="w-full rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 dark:bg-[#131314] px-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
+                  class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 cursor-pointer"
                 >
                   <option v-for="l in availableLessons" :key="l.id" :value="l.id">
                     {{ isKm ? (l.title_kh || l.title) : (l.title || l.title_kh) }}{{ l.chapter_title ? ` — ${l.chapter_title}` : '' }}
@@ -1056,7 +1056,7 @@ onUnmounted(() => {
                 </select>
               </div>
 
-              <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#131314] space-y-2.5">
+              <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas space-y-2.5">
                 <div class="flex items-start gap-3">
                   <div class="w-10 h-10 rounded-xl bg-purple-600/15 text-purple-700 dark:text-purple-300 font-bold text-xs flex items-center justify-center shrink-0">
                     <BookOpen class="w-5 h-5" />
@@ -1079,7 +1079,7 @@ onUnmounted(() => {
                     <span class="text-slate-600 dark:text-slate-400">{{ labels.progress }}</span>
                     <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ selectedCourse.progress_percent }}%</span>
                   </div>
-                  <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-[#282a2c] overflow-hidden">
+                  <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
                     <div
                       class="h-full bg-purple-600 dark:bg-purple-500 rounded-full transition-all duration-300 motion-reduce:transition-none"
                       :style="{ width: `${selectedCourse.progress_percent}%` }"
@@ -1090,8 +1090,8 @@ onUnmounted(() => {
             </div>
 
             <!-- Honest Empty Course State -->
-            <div v-else class="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-[#3c4043] bg-slate-50 dark:bg-[#131314] text-center space-y-2.5">
-              <Compass class="w-6 h-6 mx-auto text-slate-400 dark:text-slate-500" />
+            <div v-else class="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-center space-y-2.5">
+              <Compass class="w-6 h-6 mx-auto text-slate-400 dark:text-slate-400" />
               <h4 class="text-xs font-bold text-slate-900 dark:text-white">{{ labels.noCourseTitle }}</h4>
               <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">{{ labels.noCourseDesc }}</p>
               <Link
@@ -1103,7 +1103,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Real Recent Activity -->
-            <div class="pt-3 border-t border-slate-100 dark:border-[#2d2f31] space-y-2">
+            <div class="pt-3 border-t border-slate-100 dark:border-student-line space-y-2">
               <p class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
                 {{ labels.recentActivity }}
               </p>
@@ -1127,8 +1127,8 @@ onUnmounted(() => {
           </div>
 
           <!-- 2. QUICK ACTIONS CARD -->
-          <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-xs space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+          <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-student-line pb-3">
               {{ labels.quickActionsTitle }}
             </h3>
             <div class="space-y-2">
@@ -1138,7 +1138,7 @@ onUnmounted(() => {
                 @click="handleQuickAction(qa.key)"
                 type="button"
                 :disabled="isSending || !context.has_course || quotaState.remaining <= 0"
-                class="w-full min-h-[48px] p-3 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#131314] hover:border-purple-400 dark:hover:border-purple-500/50 text-left flex items-center gap-3 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                class="w-full min-h-[48px] p-3 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas hover:border-purple-400 dark:hover:border-purple-500/50 text-left flex items-center gap-3 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <component :is="qa.icon" class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
                 <div class="min-w-0">
@@ -1150,8 +1150,8 @@ onUnmounted(() => {
           </div>
 
           <!-- 3. RECENT CONVERSATIONS CARD -->
-          <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+          <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
                 {{ labels.recentConversations }}
               </h3>
@@ -1176,7 +1176,7 @@ onUnmounted(() => {
                 :class="[
                   activeConversation?.id === conv.id
                     ? 'bg-purple-50 dark:bg-purple-500/15 border-purple-300 dark:border-purple-500/50'
-                    : 'bg-slate-50/70 dark:bg-[#131314] border-slate-200 dark:border-[#2d2f31] hover:border-purple-300 dark:hover:border-purple-500/30',
+                    : 'bg-slate-50/70 dark:bg-student-canvas border-slate-200 dark:border-student-line hover:border-purple-300 dark:hover:border-purple-500/30',
                   'rounded-2xl border flex items-center justify-between gap-2 px-3 py-2.5 transition-colors motion-reduce:transition-none'
                 ]"
               >
@@ -1210,14 +1210,14 @@ onUnmounted(() => {
       class="fixed inset-0 z-50 lg:hidden bg-slate-950/70 backdrop-blur-xs flex justify-end"
       @click.self="isMobileDrawerOpen = false"
     >
-      <div class="w-full max-w-sm h-full bg-white dark:bg-[#1e1f20] border-l border-slate-200 dark:border-[#2d2f31] p-5 overflow-y-auto space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#2d2f31] pb-3">
+      <div class="w-full max-w-sm h-full bg-white dark:bg-student-panel border-l border-slate-200 dark:border-student-line p-5 overflow-y-auto space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line pb-3">
           <h3 class="text-sm font-bold text-slate-900 dark:text-white">{{ labels.contextBtn }}</h3>
           <button
             @click="isMobileDrawerOpen = false"
             type="button"
             aria-label="Close"
-            class="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#282a2c] cursor-pointer"
+            class="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-student-raised cursor-pointer"
           >
             <X class="w-5 h-5" />
           </button>
@@ -1230,7 +1230,7 @@ onUnmounted(() => {
             <select
               :value="selectedCourse.id"
               @change="selectCourseById(Number(($event.target as HTMLSelectElement).value))"
-              class="w-full text-xs rounded-xl border border-slate-300 dark:border-[#3c4043] bg-slate-50 dark:bg-[#131314] px-3 py-2 font-semibold text-slate-900 dark:text-white"
+              class="w-full text-xs rounded-xl border border-slate-300 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 font-semibold text-slate-900 dark:text-white"
             >
               <option v-for="c in context.enrolled_courses" :key="c.id" :value="c.id">
                 {{ isKm ? (c.title_kh || c.title) : c.title }} ({{ c.progress_percent }}%)
@@ -1242,7 +1242,7 @@ onUnmounted(() => {
             <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">{{ labels.selectLessonLabel }}</label>
             <select
               v-model.number="selectedLessonId"
-              class="w-full text-xs rounded-xl border border-slate-300 dark:border-[#3c4043] bg-slate-50 dark:bg-[#131314] px-3 py-2 text-slate-900 dark:text-white"
+              class="w-full text-xs rounded-xl border border-slate-300 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-slate-900 dark:text-white"
             >
               <option v-for="l in availableLessons" :key="l.id" :value="l.id">
                 {{ isKm ? (l.title_kh || l.title) : (l.title || l.title_kh) }}{{ l.chapter_title ? ` — ${l.chapter_title}` : '' }}
@@ -1250,17 +1250,17 @@ onUnmounted(() => {
             </select>
           </div>
 
-          <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#131314] space-y-2">
+          <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas space-y-2">
             <p class="text-xs font-bold text-slate-900 dark:text-white">{{ displayedCourseTitle }}</p>
             <p v-if="displayedChapterTitle" class="text-[11px] font-medium text-purple-700 dark:text-purple-300">{{ displayedChapterTitle }}</p>
             <p v-if="displayedLessonTitle" class="text-[11px] text-slate-600 dark:text-slate-400">{{ displayedLessonTitle }}</p>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-[#282a2c] overflow-hidden">
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
               <div class="h-full bg-purple-600 rounded-full" :style="{ width: `${selectedCourse.progress_percent}%` }"></div>
             </div>
           </div>
         </div>
 
-        <div v-else class="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-[#3c4043] text-center space-y-2">
+        <div v-else class="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-student-line text-center space-y-2">
           <p class="text-xs font-bold text-slate-900 dark:text-white">{{ labels.noCourseTitle }}</p>
           <Link
             href="/student/browse"
@@ -1288,7 +1288,7 @@ onUnmounted(() => {
             @click="handleQuickAction(qa.key)"
             type="button"
             :disabled="isSending || !context.has_course || quotaState.remaining <= 0"
-            class="w-full min-h-[48px] p-3 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#131314] text-left flex items-center gap-3 text-xs font-bold text-slate-900 dark:text-white disabled:opacity-50"
+            class="w-full min-h-[48px] p-3 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-left flex items-center gap-3 text-xs font-bold text-slate-900 dark:text-white disabled:opacity-50"
           >
             <component :is="qa.icon" class="w-4 h-4 text-purple-600 shrink-0" />
             <span>{{ qa.title }}</span>
@@ -1309,7 +1309,7 @@ onUnmounted(() => {
               <button
                 @click="selectConversation(conv)"
                 type="button"
-                class="flex-1 min-h-[48px] px-3 py-2 rounded-2xl border border-slate-200 dark:border-[#2d2f31] text-left text-xs font-bold text-slate-900 dark:text-white truncate"
+                class="flex-1 min-h-[48px] px-3 py-2 rounded-2xl border border-slate-200 dark:border-student-line text-left text-xs font-bold text-slate-900 dark:text-white truncate"
               >
                 {{ conv.title }}
               </button>
@@ -1317,7 +1317,7 @@ onUnmounted(() => {
                 @click="deleteTarget = conv"
                 type="button"
                 :aria-label="labels.confirmDelete"
-                class="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-2xl border border-slate-200 dark:border-[#2d2f31] text-rose-500"
+                class="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-2xl border border-slate-200 dark:border-student-line text-rose-500"
               >
                 <Trash2 class="w-4 h-4" />
               </button>
@@ -1333,14 +1333,14 @@ onUnmounted(() => {
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
       @click.self="deleteTarget = null"
     >
-      <div class="w-full max-w-sm rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-6 shadow-2xl space-y-4">
+      <div class="w-full max-w-sm rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 shadow-2xl space-y-4">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ labels.deleteTitle }}</h3>
         <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ labels.deleteDesc }}</p>
         <div class="flex items-center justify-end gap-2.5 pt-2">
           <button
             @click="deleteTarget = null"
             type="button"
-            class="min-h-[40px] px-4 rounded-xl border border-slate-300 dark:border-[#3c4043] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#282a2c] cursor-pointer"
+            class="min-h-[40px] px-4 rounded-xl border border-slate-300 dark:border-student-line text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-student-raised cursor-pointer"
           >
             {{ labels.cancel }}
           </button>

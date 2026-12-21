@@ -199,7 +199,7 @@ const saveGoal = () => {
       >
         <div
           v-if="showToast"
-          class="fixed bottom-6 right-6 z-50 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-purple-500/50 shadow-2xl text-slate-900 dark:text-white flex items-center gap-3 max-w-md"
+          class="fixed bottom-6 right-6 z-50 p-4 rounded-2xl bg-white dark:bg-student-panel border border-purple-500/50 shadow-2xl text-slate-900 dark:text-white flex items-center gap-3 max-w-md"
         >
           <span class="text-xl text-purple-500">✨</span>
           <p class="text-xs text-slate-700 dark:text-slate-200 font-medium">{{ toastMessage }}</p>
@@ -230,10 +230,10 @@ const saveGoal = () => {
               v-model="searchQuery"
               type="text"
               :placeholder="isKm ? 'ស្វែងរកវគ្គសិក្សា ជំនាញ ប្រធានបទ...' : 'Search courses, skills, topics...'"
-              class="w-full pl-10 pr-16 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500/50 shadow-sm transition-all"
+              class="w-full pl-10 pr-16 py-2.5 rounded-xl bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line focus:border-purple-500 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-purple-500/50 shadow-sm transition-all"
             />
             <div class="absolute right-2.5 flex items-center gap-1">
-              <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-xs">Ctrl K</kbd>
+              <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-student-raised border border-slate-200 dark:border-student-line rounded shadow-xs">Ctrl K</kbd>
             </div>
           </div>
         </div>
@@ -243,7 +243,7 @@ const saveGoal = () => {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         
         <!-- CARD 1: Overall Progress -->
-        <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
+        <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
           <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ isKm ? 'វឌ្ឍនភាពសរុប' : 'Overall Progress' }}</span>
           
           <div class="flex items-center gap-3">
@@ -285,7 +285,7 @@ const saveGoal = () => {
         </div>
 
         <!-- CARD 2: Courses Enrolled -->
-        <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
+        <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
           <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ isKm ? 'វគ្គសិក្សាដែលបានចុះឈ្មោះ' : 'Courses Enrolled' }}</span>
 
           <div class="flex items-center gap-3">
@@ -304,7 +304,7 @@ const saveGoal = () => {
         </div>
 
         <!-- CARD 3: Study Time -->
-        <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
+        <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
           <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ isKm ? 'ម៉ោងសិក្សា' : 'Study Time' }}</span>
 
           <div class="flex items-center gap-3">
@@ -324,7 +324,7 @@ const saveGoal = () => {
         </div>
 
         <!-- CARD 4: Certifications -->
-        <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
+        <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
           <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ isKm ? 'វិញ្ញាបនបត្រ' : 'Certifications' }}</span>
 
           <div class="flex items-center gap-3">
@@ -343,7 +343,7 @@ const saveGoal = () => {
         </div>
 
         <!-- CARD 5: Learning Goal -->
-        <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
+        <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-3 transition-colors">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <span class="text-xs">🎯</span>
@@ -369,7 +369,7 @@ const saveGoal = () => {
                 <span>{{ isKm ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
                 <span class="font-bold text-slate-900 dark:text-white">{{ learningGoal.progress }}%</span>
               </div>
-              <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-900 overflow-hidden">
+              <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-student-panel overflow-hidden">
                 <div
                   class="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full"
                   :style="{ width: `${learningGoal.progress}%` }"
@@ -378,7 +378,7 @@ const saveGoal = () => {
             </div>
           </div>
 
-          <div class="flex items-center justify-between text-[9px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800/80">
+          <div class="flex items-center justify-between text-[9px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-student-line/80">
             <span>{{ isKm ? 'គោលដៅ:' : 'Target:' }} <strong class="text-slate-700 dark:text-slate-300">{{ learningGoal.targetDate }}</strong></span>
             <span>{{ isKm ? 'នៅសល់:' : 'Rem:' }} <strong class="text-slate-700 dark:text-slate-300">{{ learningGoal.timeRemaining }}</strong></span>
           </div>
@@ -390,7 +390,7 @@ const saveGoal = () => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         
         <!-- LEARNING PROGRESS MULTI-LINE CHART (Col 5) -->
-        <div class="lg:col-span-5 bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4">
+        <div class="lg:col-span-5 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
@@ -405,7 +405,7 @@ const saveGoal = () => {
             <div class="flex items-center gap-2">
               <select
                 v-model="timeRangeFilter"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none focus:border-purple-500 cursor-pointer"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none focus:border-purple-500 cursor-pointer"
               >
                 <option value="month">{{ isKm ? 'ខែនេះ' : 'This Month' }}</option>
                 <option value="quarter">{{ isKm ? 'ត្រីមាសនេះ' : 'This Quarter' }}</option>
@@ -414,7 +414,7 @@ const saveGoal = () => {
 
               <select
                 v-model="frequencyFilter"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none focus:border-purple-500 cursor-pointer"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none focus:border-purple-500 cursor-pointer"
               >
                 <option value="daily">{{ isKm ? 'ប្រចាំថ្ងៃ' : 'Daily' }}</option>
                 <option value="weekly">{{ isKm ? 'ប្រចាំសប្តាហ៍' : 'Weekly' }}</option>
@@ -425,12 +425,12 @@ const saveGoal = () => {
           <!-- Multi-line SVG Line Chart -->
           <div class="relative w-full h-52 flex flex-col justify-between py-2">
             <!-- Grid Lines & Y-axis -->
-            <div class="absolute inset-0 flex flex-col justify-between pointer-events-none text-[9px] text-slate-400 dark:text-slate-500 font-mono">
-              <div class="border-b border-slate-200/80 dark:border-slate-800/60 pb-0.5">100%</div>
-              <div class="border-b border-slate-200/80 dark:border-slate-800/60 pb-0.5">75%</div>
-              <div class="border-b border-slate-200/80 dark:border-slate-800/60 pb-0.5">50%</div>
-              <div class="border-b border-slate-200/80 dark:border-slate-800/60 pb-0.5">25%</div>
-              <div class="border-b border-slate-200/80 dark:border-slate-800/60 pb-0.5">0%</div>
+            <div class="absolute inset-0 flex flex-col justify-between pointer-events-none text-[9px] text-slate-400 dark:text-slate-400 font-mono">
+              <div class="border-b border-slate-200/80 dark:border-student-line/60 pb-0.5">100%</div>
+              <div class="border-b border-slate-200/80 dark:border-student-line/60 pb-0.5">75%</div>
+              <div class="border-b border-slate-200/80 dark:border-student-line/60 pb-0.5">50%</div>
+              <div class="border-b border-slate-200/80 dark:border-student-line/60 pb-0.5">25%</div>
+              <div class="border-b border-slate-200/80 dark:border-student-line/60 pb-0.5">0%</div>
             </div>
 
             <!-- Dynamic SVG Curves -->
@@ -516,7 +516,7 @@ const saveGoal = () => {
           </div>
 
           <!-- Chart Legend -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-[10px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-student-line/80 text-[10px]">
             <div class="flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
               <span class="text-slate-600 dark:text-slate-300">{{ isKm ? 'វឌ្ឍនភាពសរុប' : 'Overall Progress' }}</span>
@@ -537,7 +537,7 @@ const saveGoal = () => {
         </div>
 
         <!-- PROGRESS BY CATEGORY (Col 3.5 / 4) -->
-        <div class="lg:col-span-3 bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4">
+        <div class="lg:col-span-3 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4">
           <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
             {{ isKm ? 'វឌ្ឍនភាពតាមប្រភេទ' : 'Progress by Category' }}
           </h3>
@@ -600,7 +600,7 @@ const saveGoal = () => {
           </div>
 
           <!-- Category Legend List -->
-          <div class="space-y-2 text-xs border-t border-slate-200 dark:border-slate-800/80 pt-3">
+          <div class="space-y-2 text-xs border-t border-slate-200 dark:border-student-line/80 pt-3">
             <div
               v-for="cat in categories"
               :key="cat.name"
@@ -619,8 +619,8 @@ const saveGoal = () => {
         <div class="lg:col-span-4 space-y-4 flex flex-col justify-between">
           
           <!-- WEEKLY GOAL CARD -->
-          <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+          <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-2.5">
               <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'គោលដៅប្រចាំសប្តាហ៍' : 'Weekly Goal' }}</h3>
               <Link href="/student/progress/learning-time" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
                 {{ isKm ? 'មើលលម្អិត' : 'View All' }}
@@ -652,7 +652,7 @@ const saveGoal = () => {
                 <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                   <span>{{ weeklyGoal.currentHours }} / {{ weeklyGoal.targetHours }}</span>
                 </div>
-                <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-900 overflow-hidden">
+                <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-student-panel overflow-hidden">
                   <div
                     class="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full"
                     :style="{ width: `${weeklyGoal.percent}%` }"
@@ -663,8 +663,8 @@ const saveGoal = () => {
           </div>
 
           <!-- RECENT ACTIVITY CARD -->
-          <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3 flex-1">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+          <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3 flex-1">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-2.5">
               <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'សកម្មភាពថ្មីៗ' : 'Recent Activity' }}</h3>
               <Link href="/student/progress/learning-time" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
                 {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
@@ -707,8 +707,8 @@ const saveGoal = () => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         
         <!-- COURSE PROGRESS (4 Cols) -->
-        <div class="lg:col-span-4 bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
+        <div class="lg:col-span-4 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-3">
             <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'វឌ្ឍនភាពវគ្គសិក្សា' : 'Course Progress' }}</h3>
             <Link href="/student/my-courses/enrolled" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
               {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
@@ -746,7 +746,7 @@ const saveGoal = () => {
               </div>
 
               <!-- Bar -->
-              <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-900 overflow-hidden">
+              <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-student-panel overflow-hidden">
                 <div
                   :class="[
                     crs.status === 'completed' ? 'bg-emerald-500' : 'bg-gradient-to-r from-purple-500 to-indigo-500',
@@ -769,8 +769,8 @@ const saveGoal = () => {
         </div>
 
         <!-- SKILLS PROGRESS (4 Cols) -->
-        <div class="lg:col-span-4 bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
+        <div class="lg:col-span-4 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-3">
             <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'វឌ្ឍនភាពជំនាញ' : 'Skills Progress' }}</h3>
             <Link href="/student/progress/achievements" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
               {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
@@ -801,7 +801,7 @@ const saveGoal = () => {
                   :class="[
                     sIdx <= skl.activeSegments
                       ? 'bg-gradient-to-r from-purple-500 to-indigo-500'
-                      : 'bg-slate-100 dark:bg-slate-900',
+                      : 'bg-slate-100 dark:bg-student-panel',
                     'h-2 flex-1 rounded-sm'
                   ]"
                 ></div>
@@ -818,8 +818,8 @@ const saveGoal = () => {
         </div>
 
         <!-- ACHIEVEMENTS (4 Cols) -->
-        <div class="lg:col-span-4 bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4 flex flex-col justify-between">
-          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
+        <div class="lg:col-span-4 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-3">
             <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'សមិទ្ធផល' : 'Achievements' }}</h3>
             <Link href="/student/progress/achievements" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
               {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
@@ -854,7 +854,7 @@ const saveGoal = () => {
       </div>
 
       <!-- 5. BOTTOM ROW: QUIZ PERFORMANCE OVERVIEW -->
-      <div class="bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
+      <div class="bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
         <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
           {{ isKm ? 'ទិដ្ឋភាពទូទៅនៃលទ្ធផល Quiz' : 'Quiz Performance Overview' }}
         </h3>
@@ -865,28 +865,28 @@ const saveGoal = () => {
           <div class="lg:col-span-5 grid grid-cols-2 gap-4">
             
             <!-- Average Score -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line space-y-1">
               <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average Score' }}</span>
               <div class="text-2xl font-black text-slate-900 dark:text-white">{{ quizStats.averageScore }}%</div>
               <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">▲ {{ quizStats.averageTrend }}</p>
             </div>
 
             <!-- Quizzes Taken -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line space-y-1">
               <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{{ isKm ? 'Quiz បានធ្វើ' : 'Quizzes Taken' }}</span>
               <div class="text-2xl font-black text-slate-900 dark:text-white">{{ quizStats.quizzesTaken }}</div>
               <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">▲ {{ quizStats.quizzesTrend }}</p>
             </div>
 
             <!-- Highest Score -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line space-y-1">
               <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{{ isKm ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest Score' }}</span>
               <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ quizStats.highestScore }}%</div>
               <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ quizStats.highestScoreQuiz }}</p>
             </div>
 
             <!-- Lowest Score -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line space-y-1">
               <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">{{ isKm ? 'ពិន្ទុទាបបំផុត' : 'Lowest Score' }}</span>
               <div class="text-2xl font-black text-rose-500">{{ quizStats.lowestScore }}%</div>
               <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ quizStats.lowestScoreQuiz }}</p>
@@ -899,12 +899,12 @@ const saveGoal = () => {
             <div class="relative w-full h-36 flex flex-col justify-between py-1">
               
               <!-- Grid lines & Y-axis -->
-              <div class="absolute inset-0 flex flex-col justify-between pointer-events-none text-[8px] text-slate-400 dark:text-slate-500 font-mono">
-                <div class="border-b border-slate-200/80 dark:border-slate-800/40 pb-0.5">100%</div>
-                <div class="border-b border-slate-200/80 dark:border-slate-800/40 pb-0.5">75%</div>
-                <div class="border-b border-slate-200/80 dark:border-slate-800/40 pb-0.5">50%</div>
-                <div class="border-b border-slate-200/80 dark:border-slate-800/40 pb-0.5">25%</div>
-                <div class="border-b border-slate-200/80 dark:border-slate-800/40 pb-0.5">0%</div>
+              <div class="absolute inset-0 flex flex-col justify-between pointer-events-none text-[8px] text-slate-400 dark:text-slate-400 font-mono">
+                <div class="border-b border-slate-200/80 dark:border-student-line/40 pb-0.5">100%</div>
+                <div class="border-b border-slate-200/80 dark:border-student-line/40 pb-0.5">75%</div>
+                <div class="border-b border-slate-200/80 dark:border-student-line/40 pb-0.5">50%</div>
+                <div class="border-b border-slate-200/80 dark:border-student-line/40 pb-0.5">25%</div>
+                <div class="border-b border-slate-200/80 dark:border-student-line/40 pb-0.5">0%</div>
               </div>
 
               <!-- 31 Vertical Bars with Real Calendar Dates -->
@@ -941,7 +941,7 @@ const saveGoal = () => {
       @click="isEditGoalOpen = false"
     >
       <div
-        class="relative w-full max-w-md bg-white dark:bg-[#0e1424] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5"
+        class="relative w-full max-w-md bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5"
         @click.stop
       >
         <button
@@ -967,7 +967,7 @@ const saveGoal = () => {
             <input
               v-model="editGoalForm.title"
               type="text"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 text-xs"
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 text-xs"
             />
           </div>
 
@@ -978,7 +978,7 @@ const saveGoal = () => {
               type="number"
               min="1"
               max="50"
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 text-xs"
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 text-xs"
             />
           </div>
         </div>
@@ -987,7 +987,7 @@ const saveGoal = () => {
           <button
             @click="isEditGoalOpen = false"
             type="button"
-            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-800 cursor-pointer transition-colors"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-student-panel dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-student-line cursor-pointer transition-colors"
           >
             {{ isKm ? 'បោះបង់' : 'Cancel' }}
           </button>

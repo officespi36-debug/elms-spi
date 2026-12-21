@@ -175,25 +175,25 @@ watch(() => props.courses?.data, () => {
 // smooth even when Windows animation effects are off (see app.css).
 const chipBase = 'nav-motion h-9 px-4 rounded-full border text-[13px] font-medium inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-[background-color,border-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#162033]'
 const chipActive = 'bg-[#132247] border-[#132247] text-white dark:bg-white dark:border-white dark:text-[#132247]'
-const chipIdle = 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-[#2b3a55] text-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#3b4a66]'
+const chipIdle = 'bg-white dark:bg-student-panel border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-300 hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-student-raised dark:hover:border-[#3b4a66]'
 const chipCountActive = 'text-white/65 dark:text-[#132247]/60'
-const chipCountIdle = 'text-slate-400 dark:text-slate-500'
+const chipCountIdle = 'text-slate-400 dark:text-slate-400'
 
-const filterChip = 'nav-motion inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full text-[12px] font-medium bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#3b4a66] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
+const filterChip = 'nav-motion inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full text-[12px] font-medium bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#3b4a66] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
 
-const filterRow = 'nav-motion flex items-center gap-3 px-2 h-9 rounded-lg text-[13px] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#263449] transition-colors duration-150 cursor-pointer select-none'
+const filterRow = 'nav-motion flex items-center gap-3 px-2 h-9 rounded-lg text-[13px] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-student-raised transition-colors duration-150 cursor-pointer select-none'
 const filterInput = 'w-4 h-4 shrink-0 accent-[#6a3df0] dark:accent-[#8b6cf6] dark:[color-scheme:dark] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50 focus-visible:ring-offset-1 rounded-[4px]'
-const filterCount = 'ml-auto text-[12px] text-slate-400 dark:text-slate-500 tabular-nums'
+const filterCount = 'ml-auto text-[12px] text-slate-400 dark:text-slate-400 tabular-nums'
 const filterLegend = 'px-2 mb-1 text-[12px] font-semibold text-slate-500 dark:text-slate-400'
 
-const surface = 'bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-[#2b3a55] shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none'
+const surface = 'bg-white dark:bg-student-panel border border-slate-200/90 dark:border-student-line shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none'
 
 const ctaBase = 'nav-motion inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1e293b]'
 const ctaTone: Record<'primary' | 'secondary' | 'warning' | 'disabled', string> = {
   primary: 'bg-[#6a3df0] hover:bg-[#5b30de] active:bg-[#4f27c8] text-white focus-visible:ring-[#6a3df0] cursor-pointer disabled:opacity-60 disabled:cursor-wait',
-  secondary: 'bg-white dark:bg-transparent border border-slate-200 dark:border-[#3b4a66] hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-[#263449] dark:hover:border-[#4b5b78] text-slate-700 dark:text-slate-200 focus-visible:ring-slate-400 cursor-pointer',
+  secondary: 'bg-white dark:bg-transparent border border-slate-200 dark:border-student-line hover:bg-slate-50 hover:border-slate-300 dark:hover:bg-student-raised dark:hover:border-[#4b5b78] text-slate-700 dark:text-slate-200 focus-visible:ring-slate-400 cursor-pointer',
   warning: 'bg-amber-600 hover:bg-amber-500 text-white focus-visible:ring-amber-500 cursor-pointer',
-  disabled: 'bg-slate-100 dark:bg-[#263449] text-slate-400 dark:text-slate-500 cursor-not-allowed',
+  disabled: 'bg-slate-100 dark:bg-student-raised text-slate-400 dark:text-slate-400 cursor-not-allowed',
 }
 
 interface CardCta {
@@ -853,20 +853,20 @@ onUnmounted(() => {
             type="search"
             maxlength="100"
             :placeholder="t('browse_search_placeholder')"
-            class="nav-motion w-full h-10 pl-11 pr-11 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-4 focus:ring-[#6a3df0]/10 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 [&::-webkit-search-cancel-button]:hidden"
+            class="nav-motion w-full h-10 pl-11 pr-11 rounded-full bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-slate-300 dark:hover:border-[#3b4a66] focus:border-[#6a3df0] dark:focus:border-[#8b6cf6] focus:ring-4 focus:ring-[#6a3df0]/10 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 [&::-webkit-search-cancel-button]:hidden"
           />
           <button
             v-if="searchQuery"
             @click="clearSearch"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#263449] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-student-raised cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
             :aria-label="t('browse_clear_search')"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
           <kbd
             v-else
-            class="hidden sm:flex absolute right-3.5 top-1/2 -translate-y-1/2 items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-[#162033] border border-slate-200 dark:border-[#3b4a66] rounded-full pointer-events-none"
+            class="hidden sm:flex absolute right-3.5 top-1/2 -translate-y-1/2 items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-400 bg-slate-50 dark:bg-student-inset border border-slate-200 dark:border-student-line rounded-full pointer-events-none"
             :title="t('browse_search_shortcut_title')"
             aria-hidden="true"
           >/</kbd>
@@ -935,7 +935,7 @@ onUnmounted(() => {
           aria-label="Course filters"
           :class="[surface, 'hidden lg:block w-[264px] shrink-0 sticky top-20 rounded-2xl overflow-hidden']"
         >
-          <div class="flex items-center justify-between gap-2 h-14 px-5 border-b border-slate-100 dark:border-[#2b3a55]">
+          <div class="flex items-center justify-between gap-2 h-14 px-5 border-b border-slate-100 dark:border-student-line">
             <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
               <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
               {{ t('browse_filter_courses') }}
@@ -950,7 +950,7 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <div class="px-3 py-2 divide-y divide-slate-100 dark:divide-[#2b3a55]">
+          <div class="px-3 py-2 divide-y divide-slate-100 dark:divide-student-line">
             <!-- Categories -->
             <div class="py-3">
               <fieldset>
@@ -1023,7 +1023,7 @@ onUnmounted(() => {
                 type="button"
                 aria-controls="browse-filter-drawer"
                 :aria-expanded="isDrawerOpen ? 'true' : 'false'"
-                class="nav-motion lg:hidden inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+                class="nav-motion lg:hidden inline-flex items-center gap-2 h-9 px-4 rounded-full bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-700 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
               >
                 <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
                 <span>{{ t('browse_filters_btn') }}</span>
@@ -1053,7 +1053,7 @@ onUnmounted(() => {
                   id="browse-sort-select"
                   v-model="selectedSort"
                   @change="fetchCatalog(1)"
-                  class="nav-motion appearance-none h-9 pl-4 pr-9 rounded-full bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-[#2b3a55] hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+                  class="nav-motion appearance-none h-9 pl-4 pr-9 rounded-full bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-slate-300 dark:hover:border-[#3b4a66] text-[13px] font-medium text-slate-800 dark:text-slate-200 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
                 >
                   <option value="popular">{{ t('browse_sort_popular') }}</option>
                   <option value="newest">{{ t('browse_sort_newest') }}</option>
@@ -1064,7 +1064,7 @@ onUnmounted(() => {
               </div>
 
               <!-- Grid / list switch -->
-              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-slate-100 dark:bg-[#162033] border border-slate-200 dark:border-[#2b3a55] shrink-0">
+              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-slate-100 dark:bg-student-inset border border-slate-200 dark:border-student-line shrink-0">
                 <button
                   @click="setViewMode('grid')"
                   @mouseup="($event.currentTarget as HTMLElement)?.blur()"
@@ -1074,8 +1074,8 @@ onUnmounted(() => {
                   :title="t('browse_grid_view')"
                   :class="[
                     viewMode === 'grid'
-                      ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
-                      : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
+                      ? 'bg-white dark:bg-student-raised text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
+                      : 'text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
                     'nav-motion w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                   ]"
                 >
@@ -1092,8 +1092,8 @@ onUnmounted(() => {
                   :title="t('browse_list_view')"
                   :class="[
                     viewMode === 'list'
-                      ? 'bg-white dark:bg-[#2b3a55] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
-                      : 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200',
+                      ? 'bg-white dark:bg-student-raised text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
+                      : 'text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
                     'nav-motion w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50'
                   ]"
                 >
@@ -1165,15 +1165,15 @@ onUnmounted(() => {
               :key="'skel-' + n"
               :class="[surface, 'rounded-2xl overflow-hidden']"
             >
-              <div class="m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-[#223047] animate-pulse"></div>
+              <div class="m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-student-raised animate-pulse"></div>
               <div class="p-5 animate-pulse">
-                <div class="h-3 w-20 rounded bg-slate-200 dark:bg-[#263449]"></div>
-                <div class="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-[#263449]"></div>
-                <div class="mt-3 h-3 w-full rounded bg-slate-100 dark:bg-[#223047]"></div>
-                <div class="mt-2 h-3 w-2/3 rounded bg-slate-100 dark:bg-[#223047]"></div>
-                <div class="mt-5 pt-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center justify-between">
-                  <div class="h-4 w-16 rounded bg-slate-200 dark:bg-[#263449]"></div>
-                  <div class="h-9 w-28 rounded-full bg-slate-200 dark:bg-[#263449]"></div>
+                <div class="h-3 w-20 rounded bg-slate-200 dark:bg-student-raised"></div>
+                <div class="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-student-raised"></div>
+                <div class="mt-3 h-3 w-full rounded bg-slate-100 dark:bg-student-raised"></div>
+                <div class="mt-2 h-3 w-2/3 rounded bg-slate-100 dark:bg-student-raised"></div>
+                <div class="mt-5 pt-4 border-t border-slate-100 dark:border-student-line flex items-center justify-between">
+                  <div class="h-4 w-16 rounded bg-slate-200 dark:bg-student-raised"></div>
+                  <div class="h-9 w-28 rounded-full bg-slate-200 dark:bg-student-raised"></div>
                 </div>
               </div>
             </div>
@@ -1191,9 +1191,9 @@ onUnmounted(() => {
                 :class="[surface, 'browse-card-enter nav-motion group relative flex flex-col rounded-2xl overflow-hidden transition-[box-shadow,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_14px_30px_-16px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_18px_36px_-20px_rgba(0,0,0,0.75)]']"
               >
                 <!-- Picture -->
-                <div class="relative m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-[#162033] overflow-hidden">
+                <div class="relative m-2 mb-0 aspect-video rounded-xl bg-slate-100 dark:bg-student-inset overflow-hidden">
                   <template v-if="course.thumbnail && !thumbErrors[course.id]">
-                    <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-[#223047] animate-pulse"></div>
+                    <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-student-raised animate-pulse"></div>
                     <img
                       :src="course.thumbnail"
                       :alt="localizedCourseTitle(course)"
@@ -1206,7 +1206,7 @@ onUnmounted(() => {
                       ]"
                     />
                   </template>
-                  <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-500 select-none">
+                  <div v-else class="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-400 select-none">
                     <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
                     </svg>
@@ -1216,7 +1216,7 @@ onUnmounted(() => {
                   <!-- Status -->
                   <span
                     v-if="statusBadge(course)"
-                    class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-[#0f172a]/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)] pointer-events-none"
+                    class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-student-inset/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)] pointer-events-none"
                   >
                     <span :class="['w-1.5 h-1.5 rounded-full', statusBadge(course)!.dot]" aria-hidden="true"></span>
                     {{ statusBadge(course)!.label }}
@@ -1230,7 +1230,7 @@ onUnmounted(() => {
                     :aria-pressed="course.isWishlisted ? 'true' : 'false'"
                     :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
                     :title="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                    class="nav-motion absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-white/95 dark:bg-[#0f172a]/90 hover:bg-white dark:hover:bg-[#0f172a] shadow-[0_1px_3px_rgba(15,23,42,0.20)] flex items-center justify-center transition-[background-color,transform] duration-150 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
+                    class="nav-motion absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-white/95 dark:bg-student-inset/90 hover:bg-white dark:hover:bg-[#0f172a] shadow-[0_1px_3px_rgba(15,23,42,0.20)] flex items-center justify-center transition-[background-color,transform] duration-150 active:scale-90 motion-reduce:active:scale-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
                   >
                     <svg
                       :class="['nav-motion w-4 h-4 transition-colors duration-150', course.isWishlisted ? 'text-rose-500 fill-rose-500' : 'text-slate-600 dark:text-slate-300']"
@@ -1274,7 +1274,7 @@ onUnmounted(() => {
                       />
                       <span
                         v-else
-                        class="w-6 h-6 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 text-[10px] font-semibold flex items-center justify-center shrink-0"
+                        class="w-6 h-6 rounded-full bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-300 text-[10px] font-semibold flex items-center justify-center shrink-0"
                         aria-hidden="true"
                       >
                         {{ getInitials(localizedInstructorName(course.instructor)) }}
@@ -1294,15 +1294,15 @@ onUnmounted(() => {
                   <!-- Level · lessons · length -->
                   <ul class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
                     <li v-if="course.level" class="inline-flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-4M12 20v-9M18 20V5" /></svg>
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-4M12 20v-9M18 20V5" /></svg>
                       {{ localizedLevelLabel(course.level) }}
                     </li>
                     <li class="inline-flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
                       {{ formatLessonsCount(course.lessonsCount) }}
                     </li>
                     <li v-if="course.duration" class="inline-flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
                       {{ localizedDuration(course.duration) }}
                     </li>
                   </ul>
@@ -1314,7 +1314,7 @@ onUnmounted(() => {
                       <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ courseProgress(course).pct }}%</span>
                     </div>
                     <div
-                      class="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-[#263449] overflow-hidden"
+                      class="mt-1.5 h-1.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden"
                       role="progressbar"
                       :aria-valuenow="courseProgress(course).pct"
                       aria-valuemin="0"
@@ -1330,7 +1330,7 @@ onUnmounted(() => {
 
                   <!-- Price + the one action -->
                   <div class="mt-auto pt-4">
-                    <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-[#2b3a55]">
+                    <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-student-line">
                       <span
                         :class="[course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white', 'text-[14px] font-semibold tabular-nums whitespace-nowrap']"
                       >
@@ -1378,9 +1378,9 @@ onUnmounted(() => {
                 :class="[surface, 'nav-motion group relative flex flex-col sm:flex-row gap-4 sm:gap-5 p-3 sm:p-4 rounded-2xl transition-[box-shadow,border-color] duration-200 hover:border-slate-300 dark:hover:border-[#3b4a66] hover:shadow-[0_12px_28px_-18px_rgba(15,23,42,0.30)] dark:hover:shadow-[0_16px_32px_-20px_rgba(0,0,0,0.75)]']"
               >
                 <!-- Picture -->
-                <div class="relative w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-[#162033] shrink-0">
+                <div class="relative w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-100 dark:bg-student-inset shrink-0">
                   <template v-if="course.thumbnail && !thumbErrors[course.id]">
-                    <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-[#223047] animate-pulse"></div>
+                    <div v-if="!thumbLoaded[course.id]" class="absolute inset-0 bg-slate-200/70 dark:bg-student-raised animate-pulse"></div>
                     <img
                       :src="course.thumbnail"
                       :alt="localizedCourseTitle(course)"
@@ -1390,14 +1390,14 @@ onUnmounted(() => {
                       :class="['nav-motion w-full h-full object-cover transition-opacity duration-300', thumbLoaded[course.id] ? 'opacity-100' : 'opacity-0']"
                     />
                   </template>
-                  <div v-else class="w-full h-full flex items-center justify-center text-slate-400 dark:text-slate-500">
+                  <div v-else class="w-full h-full flex items-center justify-center text-slate-400 dark:text-slate-400">
                     <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
                     </svg>
                   </div>
                   <span
                     v-if="statusBadge(course)"
-                    class="absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-[#0f172a]/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)] pointer-events-none"
+                    class="absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 h-6 pl-2 pr-2.5 rounded-full bg-white/95 dark:bg-student-inset/90 text-[11px] font-semibold text-slate-800 dark:text-slate-100 shadow-[0_1px_3px_rgba(15,23,42,0.20)] pointer-events-none"
                   >
                     <span :class="['w-1.5 h-1.5 rounded-full', statusBadge(course)!.dot]" aria-hidden="true"></span>
                     {{ statusBadge(course)!.label }}
@@ -1432,21 +1432,21 @@ onUnmounted(() => {
                         @error="avatarErrors[course.id] = true"
                         class="w-5 h-5 rounded-full object-cover ring-1 ring-slate-200 dark:ring-[#3b4a66] shrink-0"
                       />
-                      <span v-else class="w-5 h-5 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-600 dark:text-slate-300 text-[9px] font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                      <span v-else class="w-5 h-5 rounded-full bg-slate-100 dark:bg-student-raised text-slate-600 dark:text-slate-300 text-[9px] font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                         {{ getInitials(localizedInstructorName(course.instructor)) }}
                       </span>
                       {{ localizedInstructorName(course.instructor) }}
                     </li>
                     <li v-if="course.level" class="inline-flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-4M12 20v-9M18 20V5" /></svg>
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-4M12 20v-9M18 20V5" /></svg>
                       {{ localizedLevelLabel(course.level) }}
                     </li>
                     <li class="inline-flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
                       {{ formatLessonsCount(course.lessonsCount) }}
                     </li>
                     <li v-if="course.duration" class="inline-flex items-center gap-1.5">
-                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                      <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
                       {{ localizedDuration(course.duration) }}
                     </li>
                     <li v-if="course.reviewsCount >= 3 && course.rating !== null" class="inline-flex items-center gap-1">
@@ -1460,7 +1460,7 @@ onUnmounted(() => {
 
                   <div v-if="showsProgress(course)" class="mt-3 flex items-center gap-3 max-w-sm">
                     <div
-                      class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#263449] overflow-hidden"
+                      class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden"
                       role="progressbar"
                       :aria-valuenow="courseProgress(course).pct"
                       aria-valuemin="0"
@@ -1477,7 +1477,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Price, heart, action -->
-                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 sm:w-44 shrink-0 pt-3 sm:pt-0.5 border-t sm:border-t-0 border-slate-100 dark:border-[#2b3a55]">
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-3 sm:w-44 shrink-0 pt-3 sm:pt-0.5 border-t sm:border-t-0 border-slate-100 dark:border-student-line">
                   <div class="flex items-center gap-2">
                     <span
                       :class="[course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white', 'text-[14px] font-semibold tabular-nums whitespace-nowrap']"
@@ -1491,7 +1491,7 @@ onUnmounted(() => {
                       :aria-pressed="course.isWishlisted ? 'true' : 'false'"
                       :aria-label="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
                       :title="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                      class="nav-motion relative z-[2] w-8 h-8 rounded-full border border-slate-200 dark:border-[#3b4a66] hover:bg-slate-50 dark:hover:bg-[#263449] flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
+                      class="nav-motion relative z-[2] w-8 h-8 rounded-full border border-slate-200 dark:border-student-line hover:bg-slate-50 dark:hover:bg-student-raised flex items-center justify-center transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]"
                     >
                       <svg
                         :class="['w-4 h-4', course.isWishlisted ? 'text-rose-500 fill-rose-500' : 'text-slate-500 dark:text-slate-300']"
@@ -1537,7 +1537,7 @@ onUnmounted(() => {
             <nav
               v-if="courses.last_page > 1"
               aria-label="Pagination"
-              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 border-t border-slate-200/80 dark:border-[#2b3a55] text-[13px] text-slate-500 dark:text-slate-400 tabular-nums"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 border-t border-slate-200/80 dark:border-student-line text-[13px] text-slate-500 dark:text-slate-400 tabular-nums"
             >
               <p>
                 {{ t('browse_showing') }}
@@ -1565,7 +1565,7 @@ onUnmounted(() => {
                   </button>
                   <span
                     v-else
-                    class="min-w-9 h-9 px-3 inline-flex items-center justify-center rounded-full border border-slate-200/70 dark:border-[#2b3a55] text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                    class="min-w-9 h-9 px-3 inline-flex items-center justify-center rounded-full border border-slate-200/70 dark:border-student-line text-slate-300 dark:text-slate-600 cursor-not-allowed"
                   >
                     {{ formatPaginationLabel(link.label) }}
                   </span>
@@ -1577,9 +1577,9 @@ onUnmounted(() => {
           <!-- EMPTY: NO RESULTS FOR THESE FILTERS -->
           <div
             v-else-if="totalPublished > 0"
-            class="rounded-2xl border border-dashed border-slate-300/80 dark:border-[#3b4a66] bg-white/60 dark:bg-[#1e293b]/60 px-6 py-14 text-center"
+            class="rounded-2xl border border-dashed border-slate-300/80 dark:border-student-line bg-white/60 dark:bg-student-panel/60 px-6 py-14 text-center"
           >
-            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
+            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-student-raised text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </div>
             <h3 class="mt-4 text-[15px] font-semibold text-slate-900 dark:text-white">{{ t('browse_empty_filtered_title') }}</h3>
@@ -1594,9 +1594,9 @@ onUnmounted(() => {
           <!-- EMPTY: NO PUBLISHED COURSES AT ALL -->
           <div
             v-else
-            class="rounded-2xl border border-dashed border-slate-300/80 dark:border-[#3b4a66] bg-white/60 dark:bg-[#1e293b]/60 px-6 py-14 text-center"
+            class="rounded-2xl border border-dashed border-slate-300/80 dark:border-student-line bg-white/60 dark:bg-student-panel/60 px-6 py-14 text-center"
           >
-            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#263449] text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
+            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-student-raised text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" /></svg>
             </div>
             <h3 class="mt-4 text-[15px] font-semibold text-slate-900 dark:text-white">{{ t('browse_empty_catalog_title') }}</h3>
@@ -1619,9 +1619,9 @@ onUnmounted(() => {
     >
       <div
         ref="filterDrawerSheetRef"
-        class="w-[min(22rem,85vw)] h-[100svh] bg-white dark:bg-[#1e293b] text-slate-900 dark:text-white border-r border-slate-200 dark:border-[#2b3a55] shadow-2xl flex flex-col overflow-y-auto"
+        class="w-[min(22rem,85vw)] h-[100svh] bg-white dark:bg-student-panel text-slate-900 dark:text-white border-r border-slate-200 dark:border-student-line shadow-2xl flex flex-col overflow-y-auto"
       >
-        <div class="flex items-center justify-between gap-2 h-14 px-5 border-b border-slate-100 dark:border-[#2b3a55] shrink-0">
+        <div class="flex items-center justify-between gap-2 h-14 px-5 border-b border-slate-100 dark:border-student-line shrink-0">
           <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
             <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4" /></svg>
             {{ t('browse_filter_courses') }}
@@ -1631,13 +1631,13 @@ onUnmounted(() => {
             type="button"
             autofocus
             :aria-label="t('browse_close_filters')"
-            class="w-9 h-9 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#263449] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
+            class="w-9 h-9 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-student-raised flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6a3df0]/50"
           >
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </div>
 
-        <div class="flex-1 px-3 py-2 divide-y divide-slate-100 dark:divide-[#2b3a55]">
+        <div class="flex-1 px-3 py-2 divide-y divide-slate-100 dark:divide-student-line">
           <!-- Categories -->
           <div class="py-3">
             <fieldset>
@@ -1695,7 +1695,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="p-4 border-t border-slate-100 dark:border-[#2b3a55] flex items-center gap-2.5 bg-white dark:bg-[#1e293b] sticky bottom-0">
+        <div class="p-4 border-t border-slate-100 dark:border-student-line flex items-center gap-2.5 bg-white dark:bg-student-panel sticky bottom-0">
           <button @click="clearAllFilters" v-on="catalogIntent(() => ({ q: '', categories: [], levels: [], price: 'all' }))" type="button" :class="[ctaBase, ctaTone.secondary, 'flex-1']">
             {{ t('browse_clear_all') }}
           </button>

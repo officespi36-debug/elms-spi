@@ -4,7 +4,7 @@
       <div class="max-w-4xl mx-auto space-y-6">
         
         <!-- Header & Breadcrumb -->
-        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-student-line">
           <div>
             <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
               <Link href="/student/simulations" class="hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
@@ -22,14 +22,14 @@
 
           <div class="flex items-center gap-3">
             <div class="text-right">
-              <span class="text-[11px] text-slate-400 dark:text-slate-500 block">
+              <span class="text-[11px] text-slate-400 dark:text-slate-400 block">
                 {{ isKm ? 'ពិន្ទុបច្ចុប្បន្ន' : 'Current Score' }}
               </span>
               <span class="text-lg font-extrabold text-purple-600 dark:text-purple-400">{{ currentScore }} pts</span>
             </div>
             <Link
               href="/student/simulations"
-              class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-200/80 dark:bg-student-raised hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
             >
               {{ isKm ? 'ចាកចេញ' : 'Exit' }}
             </Link>
@@ -46,7 +46,7 @@
               {{ isKm ? `ជំហានទី ${stepIndex}` : `Step ${stepIndex}` }}
             </span>
           </div>
-          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
             <div
               class="h-full bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full transition-all duration-300"
               :style="{ width: `${progressPercent}%` }"
@@ -55,7 +55,7 @@
         </div>
 
         <!-- Scenario Card Container -->
-        <div v-if="currentNode" class="bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden transition-all duration-200">
+        <div v-if="currentNode" class="bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-student-line shadow-sm overflow-hidden transition-all duration-200">
           
           <!-- Scenario Scene Header -->
           <div class="p-6 sm:p-8 space-y-4">
@@ -71,7 +71,7 @@
             </div>
 
             <!-- Optional Media -->
-            <div v-if="currentNode.media_path" class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 max-h-80">
+            <div v-if="currentNode.media_path" class="rounded-2xl overflow-hidden border border-slate-200 dark:border-student-line max-h-80">
               <img :src="currentNode.media_path" alt="Scenario context" class="w-full h-full object-cover" />
             </div>
           </div>
@@ -130,7 +130,7 @@
                 @click="submitChoice(choice.id)"
                 type="button"
                 :disabled="isSubmitting"
-                class="w-full min-h-[52px] p-4 rounded-2xl border text-left flex items-center gap-3.5 transition-all duration-150 cursor-pointer group bg-slate-50/70 hover:bg-white dark:bg-slate-800/50 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700 hover:border-purple-400 dark:hover:border-purple-500 hover:shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                class="w-full min-h-[52px] p-4 rounded-2xl border text-left flex items-center gap-3.5 transition-all duration-150 cursor-pointer group bg-slate-50/70 hover:bg-white dark:bg-student-raised/50 dark:hover:bg-slate-800 border-slate-200/80 dark:border-student-line hover:border-purple-400 dark:hover:border-purple-500 hover:shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
               >
                 <!-- Key shortcut pill -->
                 <span class="w-8 h-8 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-600 transition-colors">
@@ -152,7 +152,7 @@
         </div>
 
         <!-- End of Simulation State (Redirecting) -->
-        <div v-else class="bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-12 text-center space-y-4">
+        <div v-else class="bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-student-line p-12 text-center space-y-4">
           <div class="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-2xl">
             🎉
           </div>

@@ -640,7 +640,7 @@ const stepBadgeClass = (status: JourneyStep['status']) => {
     case 'AI_RECOMMENDED':
       return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
     default:
-      return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+      return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-student-raised dark:text-slate-300 dark:border-student-line'
   }
 }
 
@@ -653,7 +653,7 @@ const stepCardBorderClass = (status: JourneyStep['status']) => {
     case 'AI_RECOMMENDED':
       return 'border-amber-200 hover:border-amber-300 dark:border-amber-500/30 dark:hover:border-amber-500/50'
     default:
-      return 'border-slate-200 hover:border-slate-300 dark:border-[#2d2f31] dark:hover:border-slate-600'
+      return 'border-slate-200 hover:border-slate-300 dark:border-student-line dark:hover:border-slate-600'
   }
 }
 
@@ -679,7 +679,7 @@ const pacingBadgeClass = computed(() => {
     case 'amber':
       return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
     default:
-      return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+      return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-student-raised dark:text-slate-300 dark:border-student-line'
   }
 })
 
@@ -716,7 +716,7 @@ const skillBarColor = (item: SkillProgressItem) => {
           class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl border shadow-xl flex items-center gap-3 max-w-md"
           :class="toastType === 'error'
             ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950 dark:border-rose-500/40 dark:text-rose-200'
-            : 'bg-white border-purple-200 text-slate-800 dark:bg-[#1e1f20] dark:border-purple-500/40 dark:text-slate-100'"
+            : 'bg-white border-purple-200 text-slate-800 dark:bg-student-panel dark:border-purple-500/40 dark:text-slate-100'"
         >
           <img
             :src="'/images/ai-robot-avatar.png'"
@@ -808,7 +808,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             </Link>
             <Link
               :href="pathState.aiBanner.askAiUrl"
-              class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-[#252729] dark:hover:bg-[#2d2f31] dark:text-slate-200 dark:border-[#3c4043] text-xs font-bold inline-flex items-center gap-2 transition-colors"
+              class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-student-raised dark:hover:bg-student-raised dark:text-slate-200 dark:border-student-line text-xs font-bold inline-flex items-center gap-2 transition-colors"
             >
               <img :src="'/images/ai-robot-avatar.png'" alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
               <span>{{ labels.askAi }}</span>
@@ -820,7 +820,7 @@ const skillBarColor = (item: SkillProgressItem) => {
       <!-- 3. REAL KPI SUMMARY CARDS -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Card 1: Track & Active Academic Year -->
-        <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
+        <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>{{ labels.targetGoalCard }}</span>
             <Target class="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -842,12 +842,12 @@ const skillBarColor = (item: SkillProgressItem) => {
         </div>
 
         <!-- Card 2: Overall Progress -->
-        <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
+        <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>{{ labels.overallProgressCard }}</span>
             <span class="text-sm font-black text-purple-600 dark:text-purple-400">{{ pathState.metrics.overallProgress }}%</span>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
             <div
               class="h-full rounded-full bg-gradient-to-r from-purple-600 via-indigo-500 to-emerald-500 transition-all duration-500"
               :style="{ width: `${pathState.metrics.overallProgress}%` }"
@@ -859,7 +859,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         </div>
 
         <!-- Card 3: Milestones -->
-        <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
+        <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>{{ labels.milestonesCard }}</span>
             <Award class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -878,7 +878,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         </div>
 
         <!-- Card 4: Study Time This Week -->
-        <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
+        <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>{{ labels.studyTimeCard }}</span>
             <Clock class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
@@ -894,7 +894,7 @@ const skillBarColor = (item: SkillProgressItem) => {
       </section>
 
       <!-- 4. YOUR LEARNING JOURNEY ROADMAP -->
-      <section class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-5">
+      <section class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
@@ -926,12 +926,12 @@ const skillBarColor = (item: SkillProgressItem) => {
           <div
             v-for="(step, idx) in pathState.journeySteps"
             :key="step.id"
-            class="rounded-2xl border bg-slate-50/70 dark:bg-[#141517] p-4 transition-all flex flex-col justify-between gap-3.5"
+            class="rounded-2xl border bg-slate-50/70 dark:bg-student-canvas p-4 transition-all flex flex-col justify-between gap-3.5"
             :class="stepCardBorderClass(step.status)"
           >
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
                   {{ labels.stepPrefix }} {{ idx + 1 }}
                 </span>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border" :class="stepBadgeClass(step.status)">
@@ -958,7 +958,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                   <span>{{ labels.progressLabel }}: <strong class="text-slate-800 dark:text-slate-200">{{ step.progress }}%</strong></span>
                   <span>{{ step.duration }}</span>
                 </div>
-                <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
                   <div
                     class="h-full rounded-full transition-all duration-300"
                     :class="step.status === 'COMPLETED' ? 'bg-emerald-500' : (step.status === 'CURRENT' ? 'bg-purple-600' : 'bg-amber-500')"
@@ -967,7 +967,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                 </div>
               </div>
 
-              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-[#2d2f31]">
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-student-line">
                 <Link
                   :href="step.learnUrl"
                   class="px-3 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
@@ -977,7 +977,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                       ? 'bg-purple-600 text-white hover:bg-purple-700 shadow-xs'
                       : (step.status === 'AI_RECOMMENDED'
                         ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-xs'
-                        : 'bg-slate-200/80 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200'))"
+                        : 'bg-slate-200/80 text-slate-700 hover:bg-slate-200 dark:bg-student-raised dark:text-slate-200'))"
                 >
                   <span>
                     {{ step.status === 'COMPLETED'
@@ -1002,7 +1002,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         </div>
 
         <!-- Honest Unenrolled Empty State (+ optional published catalog courses) -->
-        <div v-else class="rounded-2xl border border-dashed border-slate-200 dark:border-[#323539] bg-slate-50/70 dark:bg-[#141517] p-6 sm:p-8 text-center space-y-4">
+        <div v-else class="rounded-2xl border border-dashed border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-6 sm:p-8 text-center space-y-4">
           <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 flex items-center justify-center mx-auto">
             <Compass class="w-6 h-6" />
           </div>
@@ -1024,14 +1024,14 @@ const skillBarColor = (item: SkillProgressItem) => {
             </Link>
           </div>
 
-          <div v-if="pathState.suggestedCourses.length > 0" class="pt-4 border-t border-slate-200/80 dark:border-[#2d2f31] text-left space-y-2.5">
+          <div v-if="pathState.suggestedCourses.length > 0" class="pt-4 border-t border-slate-200/80 dark:border-student-line text-left space-y-2.5">
             <p class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ labels.suggestedCoursesLabel }}</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Link
                 v-for="course in pathState.suggestedCourses"
                 :key="course.id"
                 :href="course.url"
-                class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-3.5 hover:border-purple-300 dark:hover:border-purple-500/40 transition-colors flex flex-col justify-between gap-2"
+                class="rounded-xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-3.5 hover:border-purple-300 dark:hover:border-purple-500/40 transition-colors flex flex-col justify-between gap-2"
               >
                 <div>
                   <span class="text-[10px] font-bold uppercase text-purple-600 dark:text-purple-400">
@@ -1054,7 +1054,7 @@ const skillBarColor = (item: SkillProgressItem) => {
       <!-- 5. CURRENT LEARNING FOCUS & AI RECOMMENDED NEXT STEP -->
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Current Learning Focus -->
-        <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
+        <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
           <div class="space-y-3">
             <h2 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
               <PlayCircle class="w-5 h-5 text-purple-600 dark:text-purple-400" />
@@ -1062,7 +1062,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             </h2>
 
             <template v-if="pathState.currentFocus">
-              <div class="rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#141517] p-4 space-y-2.5">
+              <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas p-4 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-semibold text-purple-700 dark:text-purple-300">
                     {{ isKm ? pathState.currentFocus.courseTitle_km : pathState.currentFocus.courseTitle_en }}
@@ -1077,7 +1077,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                 <p class="text-xs text-slate-500 dark:text-slate-400">
                   {{ isKm ? pathState.currentFocus.moduleTitle_km : pathState.currentFocus.moduleTitle_en }} • {{ pathState.currentFocus.lessonsDone }}/{{ pathState.currentFocus.lessonsTotal }} {{ labels.lessonsUnit }}
                 </p>
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
                   <div
                     class="h-full rounded-full bg-purple-600 transition-all duration-300"
                     :style="{ width: `${pathState.currentFocus.progress}%` }"
@@ -1090,7 +1090,7 @@ const skillBarColor = (item: SkillProgressItem) => {
               </div>
             </template>
 
-            <div v-else class="rounded-2xl border border-dashed border-slate-200 dark:border-[#323539] bg-slate-50/70 dark:bg-[#141517] p-5 space-y-2">
+            <div v-else class="rounded-2xl border border-dashed border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-5 space-y-2">
               <p class="text-sm font-bold text-slate-900 dark:text-white">{{ labels.noFocusTitle }}</p>
               <p class="text-xs text-slate-500 dark:text-slate-400">{{ labels.noFocusDesc }}</p>
             </div>
@@ -1106,7 +1106,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             </Link>
             <Link
               :href="pathState.currentFocus.overviewUrl"
-              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white hover:bg-slate-50 dark:bg-[#252729] dark:hover:bg-[#2d2f31] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-white hover:bg-slate-50 dark:bg-student-raised dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
             >
               {{ labels.courseOverview }}
             </Link>
@@ -1123,7 +1123,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         </div>
 
         <!-- AI Recommended Next Step -->
-        <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
+        <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
           <div class="space-y-3">
             <h2 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
               <Sparkles class="w-5 h-5 text-amber-500" />
@@ -1144,7 +1144,7 @@ const skillBarColor = (item: SkillProgressItem) => {
               </div>
             </template>
 
-            <div v-else class="rounded-2xl border border-dashed border-slate-200 dark:border-[#323539] bg-slate-50/70 dark:bg-[#141517] p-5 space-y-2">
+            <div v-else class="rounded-2xl border border-dashed border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-5 space-y-2">
               <p class="text-xs text-slate-500 dark:text-slate-400">{{ labels.noNextStepDesc }}</p>
             </div>
           </div>
@@ -1169,7 +1169,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             </Link>
             <Link
               :href="pathState.aiNextStep.askAiUrl"
-              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white hover:bg-slate-50 dark:bg-[#252729] dark:hover:bg-[#2d2f31] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-white hover:bg-slate-50 dark:bg-student-raised dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <img :src="'/images/ai-robot-avatar.png'" alt="" class="w-3.5 h-3.5 rounded-xs object-contain" />
               <span>{{ labels.askAi }}</span>
@@ -1178,7 +1178,7 @@ const skillBarColor = (item: SkillProgressItem) => {
           <div v-else>
             <Link
               href="/student/ai-tutor"
-              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white hover:bg-slate-50 dark:bg-[#252729] dark:hover:bg-[#2d2f31] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-white hover:bg-slate-50 dark:bg-student-raised dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
             >
               <img :src="'/images/ai-robot-avatar.png'" alt="" class="w-3.5 h-3.5 rounded-xs object-contain" />
               <span>{{ labels.askAi }}</span>
@@ -1192,7 +1192,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         <!-- Left Column: Skill Progress + Weak Topics -->
         <div class="lg:col-span-6 space-y-6">
           <!-- Skill Progress -->
-          <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-4">
             <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ labels.skillProgressTitle }}</h2>
 
             <div v-if="pathState.skillProgress.length > 0" class="space-y-3">
@@ -1200,7 +1200,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                 v-for="skill in pathState.skillProgress"
                 :key="skill.courseId"
                 :href="skill.href"
-                class="block rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#141517] p-3.5 hover:border-purple-300 dark:hover:border-purple-500/40 transition-colors space-y-2"
+                class="block rounded-xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-3.5 hover:border-purple-300 dark:hover:border-purple-500/40 transition-colors space-y-2"
               >
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
@@ -1216,7 +1216,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                     <strong class="text-slate-900 dark:text-white">{{ skill.level }}%</strong>
                   </div>
                 </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
                   <div
                     class="h-full rounded-full bg-gradient-to-r transition-all duration-300"
                     :class="skillBarColor(skill)"
@@ -1226,13 +1226,13 @@ const skillBarColor = (item: SkillProgressItem) => {
               </Link>
             </div>
 
-            <div v-else class="rounded-xl border border-dashed border-slate-200 dark:border-[#323539] bg-slate-50/70 dark:bg-[#141517] p-5 text-center">
+            <div v-else class="rounded-xl border border-dashed border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-5 text-center">
               <p class="text-xs text-slate-500 dark:text-slate-400">{{ labels.noSkillsDesc }}</p>
             </div>
           </div>
 
           <!-- Weak Topics Detected -->
-          <div class="rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-4">
             <h2 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
               <AlertTriangle class="w-4 h-4 text-rose-500" />
               <span>{{ labels.weakTopicsTitle }}</span>
@@ -1287,7 +1287,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         </div>
 
         <!-- Right Column: Today's AI Study Plan (Real student_goals DB CRUD) -->
-        <div class="lg:col-span-6 rounded-[20px] border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="lg:col-span-6 rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ labels.todayPlanTitle }}</h2>
@@ -1300,7 +1300,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             </span>
           </div>
 
-          <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
             <div
               class="h-full rounded-full bg-purple-600 transition-all duration-300"
               :style="{ width: `${pathState.todayGoals.percentage}%` }"
@@ -1314,7 +1314,7 @@ const skillBarColor = (item: SkillProgressItem) => {
               type="text"
               maxlength="255"
               :placeholder="labels.addGoalPlaceholder"
-              class="flex-1 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-slate-50 dark:bg-[#141517] px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/40"
+              class="flex-1 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/40"
             />
             <button
               type="submit"
@@ -1331,7 +1331,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             <div
               v-for="goal in pathState.todayGoals.items"
               :key="goal.id"
-              class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50/70 dark:bg-[#141517] px-3.5 py-3 flex items-center justify-between gap-3"
+              class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas px-3.5 py-3 flex items-center justify-between gap-3"
             >
               <button
                 type="button"
@@ -1343,7 +1343,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                 <span
                   class="text-xs font-medium truncate"
                   :class="goal.isCompleted
-                    ? 'line-through text-slate-400 dark:text-slate-500'
+                    ? 'line-through text-slate-400 dark:text-slate-400'
                     : 'text-slate-900 dark:text-white'"
                 >
                   {{ isKm ? goal.titleKm : goal.titleEn }}
@@ -1372,7 +1372,7 @@ const skillBarColor = (item: SkillProgressItem) => {
           </div>
 
           <!-- Honest Empty Goals State + Starter Suggestions -->
-          <div v-else class="rounded-xl border border-dashed border-slate-200 dark:border-[#323539] bg-slate-50/70 dark:bg-[#141517] p-5 space-y-3">
+          <div v-else class="rounded-xl border border-dashed border-slate-200 dark:border-student-line bg-slate-50/70 dark:bg-student-canvas p-5 space-y-3">
             <div class="space-y-1">
               <p class="text-xs font-bold text-slate-900 dark:text-white">{{ labels.noGoalsTitle }}</p>
               <p class="text-xs text-slate-500 dark:text-slate-400">{{ labels.noGoalsDesc }}</p>
@@ -1383,7 +1383,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                 :key="sIdx"
                 type="button"
                 @click="addGoal(sugg.title, sugg.title_km, sugg.target_route)"
-                class="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-500/30 bg-white dark:bg-[#1e1f20] hover:bg-purple-50 dark:hover:bg-purple-500/15 text-xs font-medium text-purple-700 dark:text-purple-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-500/30 bg-white dark:bg-student-panel hover:bg-purple-50 dark:hover:bg-purple-500/15 text-xs font-medium text-purple-700 dark:text-purple-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus class="w-3 h-3 shrink-0" />
                 <span>{{ isKm ? sugg.title_km : sugg.title }}</span>
@@ -1399,7 +1399,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
         @click.self="isStepModalOpen = false"
       >
-        <div class="w-full max-w-lg rounded-[22px] border border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-2xl space-y-4">
+        <div class="w-full max-w-lg rounded-[22px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 shadow-2xl space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div class="space-y-1">
               <span class="px-2 py-0.5 rounded text-[10px] font-bold border inline-block" :class="stepBadgeClass(selectedStep.status)">
@@ -1425,7 +1425,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             {{ isKm ? selectedStep.desc_km : selectedStep.desc_en }}
           </p>
 
-          <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-[#141517] rounded-xl p-3 border border-slate-200/80 dark:border-[#2d2f31]">
+          <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-student-canvas rounded-xl p-3 border border-slate-200/80 dark:border-student-line">
             <div>
               <span class="text-slate-500 dark:text-slate-400 block">{{ labels.modalDuration }}</span>
               <strong class="text-slate-900 dark:text-white">{{ selectedStep.duration }}</strong>
@@ -1444,17 +1444,17 @@ const skillBarColor = (item: SkillProgressItem) => {
               <span
                 v-for="(skillName, idx) in (isKm ? selectedStep.skills_km : selectedStep.skills_en)"
                 :key="idx"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#252729] text-xs font-medium text-slate-700 dark:text-slate-200"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-raised text-xs font-medium text-slate-700 dark:text-slate-200"
               >
                 {{ skillName }}
               </span>
             </div>
           </div>
 
-          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-[#2d2f31]">
+          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-student-line">
             <Link
               :href="selectedStep.askAiUrl"
-              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#3c4043] bg-white hover:bg-slate-50 dark:bg-[#252729] text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
+              class="px-4 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-white hover:bg-slate-50 dark:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
             >
               <span>{{ labels.askAi }}</span>
             </Link>
@@ -1475,7 +1475,7 @@ const skillBarColor = (item: SkillProgressItem) => {
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
         @click.self="isPracticeModalOpen = false"
       >
-        <div class="w-full max-w-lg rounded-[22px] border border-slate-200 dark:border-[#3c4043] bg-white dark:bg-[#1e1f20] p-6 shadow-2xl space-y-4">
+        <div class="w-full max-w-lg rounded-[22px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 shadow-2xl space-y-4">
           <div class="flex items-center justify-between gap-3">
             <div>
               <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
@@ -1511,15 +1511,15 @@ const skillBarColor = (item: SkillProgressItem) => {
                   ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
                   : (optIdx === practiceSelectedAnswer
                     ? 'border-rose-500 bg-rose-50 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200'
-                    : 'border-slate-200 dark:border-[#2d2f31] text-slate-500 dark:text-slate-400'))
-                : 'border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#141517] text-slate-800 dark:text-slate-100 hover:border-purple-400'"
+                    : 'border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400'))
+                : 'border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-slate-800 dark:text-slate-100 hover:border-purple-400'"
             >
               <span>{{ option }}</span>
               <Check v-if="practiceSubmitted && optIdx === currentQuestion.correctIndex" class="w-4 h-4 text-emerald-600 shrink-0" />
             </button>
           </div>
 
-          <div v-if="practiceSubmitted" class="space-y-3 pt-2 border-t border-slate-200 dark:border-[#2d2f31]">
+          <div v-if="practiceSubmitted" class="space-y-3 pt-2 border-t border-slate-200 dark:border-student-line">
             <p
               class="text-xs font-semibold"
               :class="practiceSelectedAnswer === currentQuestion.correctIndex ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"

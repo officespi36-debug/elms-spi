@@ -384,7 +384,7 @@ const togglePlanItem = async (itemId: number) => {
       >
         <div
           v-if="showToast"
-          class="fixed bottom-6 right-6 z-50 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-purple-500/50 shadow-2xl text-slate-900 dark:text-white flex items-center gap-3 max-w-md"
+          class="fixed bottom-6 right-6 z-50 p-4 rounded-2xl bg-white dark:bg-student-panel border border-purple-500/50 shadow-2xl text-slate-900 dark:text-white flex items-center gap-3 max-w-md"
         >
           <Sparkles class="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
           <p class="text-xs text-slate-700 dark:text-slate-200 font-medium">{{ toastMessage }}</p>
@@ -409,7 +409,7 @@ const togglePlanItem = async (itemId: number) => {
         <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
           
           <!-- Metric 1: Overall Weak Topics -->
-          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">{{ isKm ? 'ប្រធានបទខ្សោយសរុប' : 'Overall Weak Topics' }}</span>
               <div class="w-8 h-8 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center border border-rose-500/20">
@@ -428,7 +428,7 @@ const togglePlanItem = async (itemId: number) => {
           </div>
 
           <!-- Metric 2: Average Score -->
-          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">{{ isKm ? 'ពិន្ទុមធ្យមភាគ' : 'Average Score' }}</span>
               <div class="w-8 h-8 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/20">
@@ -440,7 +440,7 @@ const togglePlanItem = async (itemId: number) => {
                 {{ dataState.hasData && dataState.summary.avgScore !== null ? `${dataState.summary.avgScore}%` : '—' }}
               </div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ isKm ? 'ក្នុងចំណោមចំណុចខ្សោយ' : 'Across weak topics' }}</p>
-              <div class="w-full h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mt-2">
+              <div class="w-full h-1 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden mt-2">
                 <div
                   class="h-full bg-rose-500 rounded-full"
                   :style="{ width: `${dataState.summary.avgScore || 0}%` }"
@@ -450,7 +450,7 @@ const togglePlanItem = async (itemId: number) => {
           </div>
 
           <!-- Metric 3: Recommended Focus Time -->
-          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">{{ isKm ? 'ពេលវេលាត្រូវផ្តោត' : 'Recommended Focus' }}</span>
               <div class="w-8 h-8 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20">
@@ -466,7 +466,7 @@ const togglePlanItem = async (itemId: number) => {
           </div>
 
           <!-- Metric 4: Gap to Pass (No fake prophecy) -->
-          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
+          <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">{{ isKm ? 'គម្លាតដល់ជាប់ (70%)' : 'Gap to Pass (70%)' }}</span>
               <div class="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center border border-emerald-500/20">
@@ -484,7 +484,7 @@ const togglePlanItem = async (itemId: number) => {
         </div>
 
         <!-- RIGHT 4 COLS: AI RECOMMENDATION CARD -->
-        <div class="lg:col-span-4 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col justify-between relative overflow-hidden">
+        <div class="lg:col-span-4 bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm flex flex-col justify-between relative overflow-hidden">
           <div class="space-y-3 z-10">
             <div class="flex items-center justify-between">
               <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'ការណែនាំពី AI' : 'AI Recommendation' }}</h3>
@@ -537,7 +537,7 @@ const togglePlanItem = async (itemId: number) => {
             :class="[
               activeTab === 'all'
                 ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/30'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800',
+                : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-student-line',
               'px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap'
             ]"
           >
@@ -551,12 +551,12 @@ const togglePlanItem = async (itemId: number) => {
             :class="[
               activeTab === 'quiz'
                 ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/30'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800',
+                : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-student-line',
               'px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap'
             ]"
           >
             <span>{{ isKm ? 'កម្រងសំណួរ (Quiz)' : 'Quiz Based' }}</span>
-            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold">{{ dataState.chips.quiz }}</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold">{{ dataState.chips.quiz }}</span>
           </button>
 
           <button
@@ -565,12 +565,12 @@ const togglePlanItem = async (itemId: number) => {
             :class="[
               activeTab === 'assessment'
                 ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/30'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800',
+                : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-student-line',
               'px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap'
             ]"
           >
             <span>{{ isKm ? 'ការវាយតម្លៃ (Assessment)' : 'Assessment Based' }}</span>
-            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold">{{ dataState.chips.assessment }}</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold">{{ dataState.chips.assessment }}</span>
           </button>
 
           <button
@@ -579,12 +579,12 @@ const togglePlanItem = async (itemId: number) => {
             :class="[
               activeTab === 'course_content'
                 ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/30'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800',
+                : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-student-line',
               'px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap'
             ]"
           >
             <span>{{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}</span>
-            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold">{{ dataState.chips.course }}</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold">{{ dataState.chips.course }}</span>
           </button>
         </div>
 
@@ -593,7 +593,7 @@ const togglePlanItem = async (itemId: number) => {
           <span class="text-xs text-slate-500 dark:text-slate-400">{{ isKm ? 'តម្រៀបតាម៖' : 'Sort by:' }}</span>
           <select
             v-model="sortBy"
-            class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500 cursor-pointer"
+            class="px-3 py-1.5 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500 cursor-pointer"
           >
             <option value="score_asc">{{ isKm ? 'ពិន្ទុ (ទាប ទៅ ខ្ពស់)' : 'Score (Low to High)' }}</option>
             <option value="score_desc">{{ isKm ? 'ពិន្ទុ (ខ្ពស់ ទៅ ទាប)' : 'Score (High to Low)' }}</option>
@@ -608,7 +608,7 @@ const togglePlanItem = async (itemId: number) => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         <!-- LEFT 8 COLS: WEAK TOPICS TABLE -->
-        <div class="lg:col-span-8 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="lg:col-span-8 bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm space-y-4">
           
           <div class="flex items-center justify-between">
             <div>
@@ -647,7 +647,7 @@ const togglePlanItem = async (itemId: number) => {
           <div v-else class="space-y-3">
             
             <!-- Table Header (Desktop) -->
-            <div class="hidden sm:grid grid-cols-12 gap-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 pb-2 px-3">
+            <div class="hidden sm:grid grid-cols-12 gap-4 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-student-line pb-2 px-3">
               <div class="col-span-4">{{ isKm ? 'ប្រធានបទ' : 'Topic' }}</div>
               <div class="col-span-3">{{ isKm ? 'ទាក់ទងនឹង' : 'Related To' }}</div>
               <div class="col-span-2">{{ isKm ? 'ពិន្ទុ' : 'Your Score' }}</div>
@@ -660,7 +660,7 @@ const togglePlanItem = async (itemId: number) => {
             <div
               v-for="(tp, idx) in visibleTopics"
               :key="tp.id"
-              class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 flex flex-col sm:grid sm:grid-cols-12 gap-4 items-start sm:items-center transition-all group"
+              class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex flex-col sm:grid sm:grid-cols-12 gap-4 items-start sm:items-center transition-all group"
             >
               <!-- Topic Column -->
               <div class="sm:col-span-4 flex items-center gap-3 min-w-0">
@@ -693,7 +693,7 @@ const togglePlanItem = async (itemId: number) => {
                 >
                   {{ tp.score }}%
                 </span>
-                <div class="w-full sm:w-20 h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="w-full sm:w-20 h-1 rounded-full bg-slate-200 dark:bg-student-raised overflow-hidden">
                   <div
                     :class="[
                       tp.score < 40 ? 'bg-rose-500' : tp.score < 60 ? 'bg-amber-500' : 'bg-emerald-500',
@@ -717,7 +717,7 @@ const togglePlanItem = async (itemId: number) => {
                       ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30'
                       : tp.priority === 'medium'
                       ? 'bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-500/30'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
+                      : 'bg-slate-200 dark:bg-student-raised text-slate-700 dark:text-slate-300 border-slate-300 dark:border-student-line',
                     'px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize'
                   ]"
                 >
@@ -733,7 +733,7 @@ const togglePlanItem = async (itemId: number) => {
                   :class="[
                     idx === 0
                       ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-md shadow-purple-600/30'
-                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-white border border-slate-200 dark:border-slate-700',
+                      : 'bg-white dark:bg-student-raised text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-white border border-slate-200 dark:border-student-line',
                     'px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap min-h-[44px] sm:min-h-0'
                   ]"
                 >
@@ -762,8 +762,8 @@ const togglePlanItem = async (itemId: number) => {
         <div class="lg:col-span-4 space-y-6">
           
           <!-- CARD 1: FOCUS THIS WEEK -->
-          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-4">
-            <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm space-y-4">
+            <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-student-line pb-3">
               {{ isKm ? 'ការផ្តោតក្នុងសប្តាហ៍នេះ' : 'Focus This Week' }}
             </h3>
 
@@ -820,7 +820,7 @@ const togglePlanItem = async (itemId: number) => {
             </div>
 
             <!-- Priority Breakdown (Single Source of Truth) -->
-            <div class="space-y-2 text-xs pt-1 border-t border-slate-200 dark:border-slate-800">
+            <div class="space-y-2 text-xs pt-1 border-t border-slate-200 dark:border-student-line">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
@@ -854,8 +854,8 @@ const togglePlanItem = async (itemId: number) => {
           </div>
 
           <!-- CARD 2: QUICK ACTIONS -->
-          <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-3">
-            <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm space-y-3">
+            <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200 dark:border-student-line pb-3">
               {{ isKm ? 'សកម្មភាពរហ័ស' : 'Quick Actions' }}
             </h3>
 
@@ -864,7 +864,7 @@ const togglePlanItem = async (itemId: number) => {
               <button
                 @click="startPracticeQuiz()"
                 type="button"
-                class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 flex items-center justify-between transition-all cursor-pointer group text-left"
+                class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-student-canvas hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex items-center justify-between transition-all cursor-pointer group text-left"
               >
                 <div class="flex items-center gap-3">
                   <div class="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
@@ -885,7 +885,7 @@ const togglePlanItem = async (itemId: number) => {
               <!-- Action 2: AI Explain Topics -->
               <Link
                 href="/student/ai-tutor?prompt=Explain+the+most+common+mistakes+in+my+weak+topics+with+examples"
-                class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 flex items-center justify-between transition-all group"
+                class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-student-canvas hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex items-center justify-between transition-all group"
               >
                 <div class="flex items-center gap-3">
                   <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
@@ -907,7 +907,7 @@ const togglePlanItem = async (itemId: number) => {
               <button
                 @click="openResourcesModal()"
                 type="button"
-                class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 flex items-center justify-between transition-all cursor-pointer group text-left"
+                class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-student-canvas hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex items-center justify-between transition-all cursor-pointer group text-left"
               >
                 <div class="flex items-center gap-3">
                   <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -928,8 +928,8 @@ const togglePlanItem = async (itemId: number) => {
           </div>
 
           <!-- CARD 3: RECENT IMPROVEMENT (Hidden if no real 2-attempt improvements) -->
-          <div v-if="dataState.recentImprovements.length > 0" class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div v-if="dataState.recentImprovements.length > 0" class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line pb-3">
               <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 {{ isKm ? 'ការរីកចម្រើនថ្មីៗ' : 'Recent Improvement' }}
               </h3>
@@ -939,7 +939,7 @@ const togglePlanItem = async (itemId: number) => {
               <div
                 v-for="imp in dataState.recentImprovements"
                 :key="imp.topic_id"
-                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-xs shrink-0">
@@ -964,7 +964,7 @@ const togglePlanItem = async (itemId: number) => {
       </div>
 
       <!-- 5. BOTTOM CARD: STUDY PLAN FOR YOU -->
-      <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5">
+      <div class="bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm space-y-5">
         
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3">
@@ -1005,7 +1005,7 @@ const togglePlanItem = async (itemId: number) => {
             :class="[
               item.is_done
                 ? 'border-emerald-500/50 bg-emerald-500/5'
-                : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950',
+                : 'border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas',
               'p-4 rounded-2xl border space-y-2 cursor-pointer transition-all hover:border-purple-500/50'
             ]"
           >
@@ -1042,7 +1042,7 @@ const togglePlanItem = async (itemId: number) => {
       @click="isReviewModalOpen = false"
     >
       <div
-        class="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5"
+        class="relative w-full max-w-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-2xl space-y-5"
         @click.stop
       >
         <button
@@ -1074,7 +1074,7 @@ const togglePlanItem = async (itemId: number) => {
           </div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-3 text-center">
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line grid grid-cols-3 gap-3 text-center">
           <div>
             <span class="text-[10px] text-slate-400 uppercase">{{ isKm ? 'ពិន្ទុបច្ចុប្បន្ន' : 'Current Score' }}</span>
             <p class="text-base font-black text-rose-500 font-mono">{{ selectedTopicForReview.score }}%</p>
@@ -1100,7 +1100,7 @@ const togglePlanItem = async (itemId: number) => {
           <button
             @click="isReviewModalOpen = false; startPracticeQuiz(selectedTopicForReview)"
             type="button"
-            class="w-full sm:flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-purple-600 dark:text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            class="w-full sm:flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-student-raised text-purple-600 dark:text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <span>{{ isKm ? 'អនុវត្តតេស្ត (Practice)' : 'Practice Drill' }}</span>
           </button>
@@ -1115,7 +1115,7 @@ const togglePlanItem = async (itemId: number) => {
       @click="isPracticeModalOpen = false"
     >
       <div
-        class="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5"
+        class="relative w-full max-w-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-2xl space-y-5"
         @click.stop
       >
         <button
@@ -1130,7 +1130,7 @@ const togglePlanItem = async (itemId: number) => {
         </div>
 
         <div v-else-if="practiceQuestions.length > 0" class="space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line pb-3">
             <span class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               {{ isKm ? 'កម្រងសំណួរអនុវត្ត' : 'Practice Drill' }} ({{ practiceQuestionIndex + 1 }}/{{ practiceQuestions.length }})
             </span>
@@ -1153,7 +1153,7 @@ const togglePlanItem = async (itemId: number) => {
                 :class="[
                   practiceSelectedAnswer === oIdx
                     ? 'border-purple-500 bg-purple-500/10 text-purple-600 dark:text-purple-300'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300',
+                    : 'border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas text-slate-700 dark:text-slate-300',
                   'w-full p-3 rounded-xl border text-left text-xs font-semibold flex items-center justify-between cursor-pointer'
                 ]"
               >
@@ -1192,7 +1192,7 @@ const togglePlanItem = async (itemId: number) => {
       @click="isResourcesModalOpen = false"
     >
       <div
-        class="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5"
+        class="relative w-full max-w-md bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-2xl space-y-5"
         @click.stop
       >
         <button
@@ -1222,7 +1222,7 @@ const togglePlanItem = async (itemId: number) => {
             :key="res.id"
             :href="res.url || '#'"
             target="_blank"
-            class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 flex items-center justify-between text-slate-700 dark:text-slate-300 hover:text-purple-600 transition-all"
+            class="p-3 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex items-center justify-between text-slate-700 dark:text-slate-300 hover:text-purple-600 transition-all"
           >
             <div class="flex items-center gap-2.5 truncate">
               <span class="text-purple-500">📄</span>

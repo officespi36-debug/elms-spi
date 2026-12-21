@@ -4,7 +4,7 @@
       <div class="max-w-4xl mx-auto space-y-6">
         
         <!-- Breadcrumb & Header -->
-        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-student-line">
           <div>
             <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
               <Link href="/student/simulations" class="hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
@@ -22,7 +22,7 @@
 
           <Link
             href="/student/simulations"
-            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-student-raised border border-slate-200 dark:border-student-line hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
           >
             {{ isKm ? '← បញ្ជីស៊ីមុយឡាទ័រ' : '← Back to Simulations' }}
           </Link>
@@ -68,8 +68,8 @@
           </div>
 
           <!-- Score Circle KPI -->
-          <div class="flex flex-col items-center justify-center p-5 rounded-2xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-xs border border-slate-200/80 dark:border-slate-700 min-w-[160px] text-center shadow-xs">
-            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500">
+          <div class="flex flex-col items-center justify-center p-5 rounded-2xl bg-white/80 dark:bg-student-raised/80 backdrop-blur-xs border border-slate-200/80 dark:border-student-line min-w-[160px] text-center shadow-xs">
+            <span class="text-xs font-semibold text-slate-400 dark:text-slate-400">
               {{ isKm ? 'ពិន្ទុសម្រេចបាន' : 'Score Achieved' }}
             </span>
             <span
@@ -93,7 +93,7 @@
               <span>🧭</span>
               <span>{{ isKm ? 'ប្រវត្តិការសម្រេចចិត្តតាមជំហាន (Decision Path)' : 'Decision Path History' }}</span>
             </h3>
-            <span class="text-xs text-slate-400 dark:text-slate-500">
+            <span class="text-xs text-slate-400 dark:text-slate-400">
               {{ isKm ? `សរុប ${steps.length} ជំហាន` : `Total ${steps.length} Steps` }}
             </span>
           </div>
@@ -102,10 +102,10 @@
             <div
               v-for="(step, idx) in steps"
               :key="step.step_id"
-              class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 space-y-3.5 shadow-2xs"
+              class="bg-white dark:bg-[#1E293B] rounded-2xl border border-slate-200/80 dark:border-student-line p-5 space-y-3.5 shadow-2xs"
             >
               <!-- Step Header -->
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-student-line">
                 <span class="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/40 px-2.5 py-1 rounded-lg">
                   {{ isKm 
                     ? `ជំហានទី ${idx + 1}: ${step.node_title_kh || step.node_title || 'ការសម្រេចចិត្ត'}` 
@@ -132,8 +132,8 @@
               </p>
 
               <!-- What student chose -->
-              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 space-y-1">
-                <span class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-student-raised/60 border border-slate-100 dark:border-student-line space-y-1">
+                <span class="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider block">
                   {{ isKm ? 'ចម្លើយដែលអ្នកបានជ្រើសរើស៖' : 'Your Selected Response:' }}
                 </span>
                 <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -177,7 +177,7 @@
 
             <Link
               href="/student/simulations"
-              class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors text-center"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-student-raised dark:hover:bg-slate-700 transition-colors text-center"
             >
               {{ isKm ? 'បញ្ចប់ & ត្រឡប់ក្រោយ' : 'Finish & Return' }}
             </Link>

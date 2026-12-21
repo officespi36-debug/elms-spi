@@ -2033,7 +2033,7 @@ const markdownRenderer = {
     const text = tokens.map((t: any) => t.raw || t.text).join('')
     const classes = [
       '',
-      'text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-6 mb-3 tracking-tight pb-2 border-b border-slate-200 dark:border-slate-800',
+      'text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-6 mb-3 tracking-tight pb-2 border-b border-slate-200 dark:border-student-line',
       'text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-5 mb-2.5',
       'text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-4 mb-2',
       'text-xs font-semibold text-slate-800 dark:text-slate-200 mt-3 mb-1.5',
@@ -2055,20 +2055,20 @@ const markdownRenderer = {
   table({ header, rows }: { header: any[]; rows: any[][] }) {
     let headerHtml = '<tr>'
     for (const h of header) {
-      headerHtml += `<th class="p-2.5 text-left text-xs font-bold bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">${h.tokens?.map((t: any) => t.raw || t.text).join('') || h.text}</th>`
+      headerHtml += `<th class="p-2.5 text-left text-xs font-bold bg-slate-100 dark:bg-student-raised/80 border-b border-slate-200 dark:border-student-line text-slate-900 dark:text-white">${h.tokens?.map((t: any) => t.raw || t.text).join('') || h.text}</th>`
     }
     headerHtml += '</tr>'
 
     let rowsHtml = ''
     for (const r of rows) {
-      rowsHtml += '<tr class="border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">'
+      rowsHtml += '<tr class="border-b border-slate-100 dark:border-student-line/60 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">'
       for (const cell of r) {
         rowsHtml += `<td class="p-2.5 text-xs text-slate-700 dark:text-slate-300">${cell.tokens?.map((t: any) => t.raw || t.text).join('') || cell.text}</td>`
       }
       rowsHtml += '</tr>'
     }
 
-    return `<div class="overflow-x-auto my-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs"><table class="w-full text-left border-collapse"><thead>${headerHtml}</thead><tbody>${rowsHtml}</tbody></table></div>`
+    return `<div class="overflow-x-auto my-4 rounded-xl border border-slate-200 dark:border-student-line shadow-2xs"><table class="w-full text-left border-collapse"><thead>${headerHtml}</thead><tbody>${rowsHtml}</tbody></table></div>`
   },
   codespan({ text }: { text: string }) {
     return `<code class="px-1.5 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/40 font-mono text-[11px] font-semibold">${text}</code>`
@@ -2486,7 +2486,7 @@ onUnmounted(() => {
             <div
               v-if="isMiniPlayer"
               :class="isTheaterMode ? 'aspect-[21/9] max-h-[72vh]' : 'aspect-video'"
-              class="w-full rounded-[22px] bg-slate-900/95 dark:bg-[#141518] border border-slate-200/80 dark:border-[#2d2f31] flex flex-col items-center justify-center gap-3 text-center p-6"
+              class="w-full rounded-[22px] bg-slate-900/95 dark:bg-[#141518] border border-slate-200/80 dark:border-student-line flex flex-col items-center justify-center gap-3 text-center p-6"
             >
               <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-400 flex items-center justify-center">
                 <PictureInPicture2 class="w-6 h-6" />
@@ -2511,7 +2511,7 @@ onUnmounted(() => {
               :class="[
                 isMiniPlayer
                   ? 'fixed bottom-5 right-5 z-50 w-[300px] sm:w-[390px] aspect-video rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.55)] ring-1 ring-indigo-400/50'
-                  : (isTheaterMode ? 'relative w-full aspect-[21/9] max-h-[72vh] rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_12px_40px_rgba(15,23,42,0.14)]' : 'relative w-full aspect-video rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_12px_40px_rgba(15,23,42,0.14)]'),
+                  : (isTheaterMode ? 'relative w-full aspect-[21/9] max-h-[72vh] rounded-[22px] border border-slate-200/80 dark:border-student-line shadow-[0_12px_40px_rgba(15,23,42,0.14)]' : 'relative w-full aspect-video rounded-[22px] border border-slate-200/80 dark:border-student-line shadow-[0_12px_40px_rgba(15,23,42,0.14)]'),
                 'overflow-hidden bg-[#0c0e14] group select-none'
               ]"
             >
@@ -2868,7 +2868,7 @@ onUnmounted(() => {
           <!-- 2b. YOUTUBE-STYLE ACTION BAR (Instructor + Thumbnail + Like + Share + Ask AI + Bookmark + More) -->
           <div
             v-if="videoProvider !== 'none'"
-            class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[20px] px-4 sm:px-5 py-3 shadow-[0_2px_14px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3"
+            class="bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-[20px] px-4 sm:px-5 py-3 shadow-[0_2px_14px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3"
           >
             <!-- Left: Instructor Channel Identity + Add Thumbnail Pill -->
             <div class="flex items-center gap-3 min-w-0">
@@ -2900,7 +2900,7 @@ onUnmounted(() => {
                 v-if="canManageThumbnail"
                 type="button"
                 @click="openThumbnailModal"
-                class="ml-1 h-9 px-3.5 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/80 dark:border-[#34373a] hover:border-indigo-200 dark:hover:border-indigo-700/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
+                class="ml-1 h-9 px-3.5 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/80 dark:border-student-line hover:border-indigo-200 dark:hover:border-indigo-700/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
               >
                 <ImagePlus class="w-3.5 h-3.5 text-indigo-500" />
                 <span>{{ isKm ? 'ដាក់ Thumbnail' : 'Thumbnail' }}</span>
@@ -2917,7 +2917,7 @@ onUnmounted(() => {
                 :aria-pressed="localLikedByMe ? 'true' : 'false'"
                 :class="localLikedByMe
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50'
-                  : 'bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
+                  : 'bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
                 class="h-9 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer tabular-nums"
               >
                 <ThumbsUp class="w-3.5 h-3.5 transition-transform" :class="localLikedByMe ? 'fill-indigo-600 dark:fill-indigo-400 scale-110' : ''" />
@@ -2929,7 +2929,7 @@ onUnmounted(() => {
                 type="button"
                 @click="shareCurrentLesson"
                 :title="isKm ? 'ចែករំលែកមេរៀន' : 'Share lesson'"
-                class="h-9 px-3 sm:px-3.5 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                class="h-9 px-3 sm:px-3.5 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
               >
                 <Share2 class="w-3.5 h-3.5" />
                 <span class="hidden sm:inline">{{ isKm ? 'ចែករំលែក' : 'Share' }}</span>
@@ -2955,7 +2955,7 @@ onUnmounted(() => {
                 :title="localBookmarkedByMe ? (isKm ? 'បានរក្សាទុក' : 'Saved') : (isKm ? 'រក្សាទុកមេរៀន' : 'Save lesson')"
                 :class="localBookmarkedByMe
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50'
-                  : 'bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
+                  : 'bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
                 class="h-9 w-9 rounded-full border inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
               >
                 <Bookmark class="w-3.5 h-3.5" :class="localBookmarkedByMe ? 'fill-indigo-600 dark:fill-indigo-400' : ''" />
@@ -2967,7 +2967,7 @@ onUnmounted(() => {
                   type="button"
                   @click.stop="showMoreActionsMenu = !showMoreActionsMenu"
                   :aria-label="isKm ? 'មុខងារបន្ថែម' : 'More actions'"
-                  class="h-9 w-9 rounded-full bg-slate-100/90 dark:bg-[#282a2c] hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                  class="h-9 w-9 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                 >
                   <MoreHorizontal class="w-4 h-4" />
                 </button>
@@ -2982,12 +2982,12 @@ onUnmounted(() => {
                 >
                   <div
                     v-if="showMoreActionsMenu"
-                    class="absolute right-0 top-11 w-52 py-1.5 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] shadow-xl z-40"
+                    class="absolute right-0 top-11 w-52 py-1.5 rounded-2xl bg-white dark:bg-student-panel border border-slate-200/90 dark:border-student-line shadow-xl z-40"
                   >
                     <button
                       type="button"
                       @click="showMoreActionsMenu = false; jumpToNoteAtCurrentTime()"
-                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2 cursor-pointer"
+                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised flex items-center gap-2 cursor-pointer"
                     >
                       <BookmarkPlus class="w-3.5 h-3.5 text-indigo-500" />
                       <span>{{ isKm ? 'កត់ត្រានៅនាទីបច្ចុប្បន្ន' : 'Note at current time' }}</span>
@@ -2995,7 +2995,7 @@ onUnmounted(() => {
                     <button
                       type="button"
                       @click="showMoreActionsMenu = false; activeTab = 'resources'; scrollToLessonContent()"
-                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2 cursor-pointer"
+                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised flex items-center gap-2 cursor-pointer"
                     >
                       <FileText class="w-3.5 h-3.5 text-emerald-500" />
                       <span>{{ isKm ? 'ឯកសារសិក្សា' : 'Study Materials' }}</span>
@@ -3005,7 +3005,7 @@ onUnmounted(() => {
                       prefetch="hover"
                       cache-for="3m"
                       @click="showMoreActionsMenu = false"
-                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2"
+                      class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised flex items-center gap-2"
                     >
                       <BookOpen class="w-3.5 h-3.5 text-violet-500" />
                       <span>{{ isKm ? 'ព័ត៌មានវគ្គសិក្សា' : 'Course Overview' }}</span>
@@ -3030,8 +3030,8 @@ onUnmounted(() => {
               class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
               @click.self="showThumbnailModal = false"
             >
-              <div class="w-full max-w-lg rounded-[24px] bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] shadow-2xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-[#2d2f31] flex items-center justify-between">
+              <div class="w-full max-w-lg rounded-[24px] bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-student-line flex items-center justify-between">
                   <div class="flex items-center gap-2">
                     <ImagePlus class="w-4 h-4 text-indigo-500" />
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">
@@ -3041,7 +3041,7 @@ onUnmounted(() => {
                   <button
                     type="button"
                     @click="showThumbnailModal = false"
-                    class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-[#282a2c] text-slate-500 flex items-center justify-center cursor-pointer"
+                    class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-student-raised text-slate-500 flex items-center justify-center cursor-pointer"
                   >
                     <X class="w-4 h-4" />
                   </button>
@@ -3049,12 +3049,12 @@ onUnmounted(() => {
 
                 <div class="p-5 space-y-4">
                   <!-- Mode Switcher -->
-                  <div class="flex items-center gap-2 p-1 rounded-full bg-slate-100 dark:bg-[#151618]">
+                  <div class="flex items-center gap-2 p-1 rounded-full bg-slate-100 dark:bg-student-canvas">
                     <button
                       type="button"
                       @click="thumbnailInputMode = 'upload'"
                       :class="thumbnailInputMode === 'upload'
-                        ? 'bg-white dark:bg-[#282a2c] text-indigo-600 dark:text-indigo-300 font-bold shadow-xs'
+                        ? 'bg-white dark:bg-student-raised text-indigo-600 dark:text-indigo-300 font-bold shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 font-medium'"
                       class="flex-1 py-2 rounded-full text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
@@ -3065,7 +3065,7 @@ onUnmounted(() => {
                       type="button"
                       @click="thumbnailInputMode = 'url'"
                       :class="thumbnailInputMode === 'url'
-                        ? 'bg-white dark:bg-[#282a2c] text-indigo-600 dark:text-indigo-300 font-bold shadow-xs'
+                        ? 'bg-white dark:bg-student-raised text-indigo-600 dark:text-indigo-300 font-bold shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 font-medium'"
                       class="flex-1 py-2 rounded-full text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
@@ -3075,7 +3075,7 @@ onUnmounted(() => {
                   </div>
 
                   <!-- Live 16:9 Preview -->
-                  <div class="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] flex items-center justify-center">
+                  <div class="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line flex items-center justify-center">
                     <img
                       v-if="(thumbnailInputMode === 'url' ? thumbnailUrlInput : thumbnailPreviewData) || activePosterUrl"
                       :src="(thumbnailInputMode === 'url' ? thumbnailUrlInput : thumbnailPreviewData) || activePosterUrl || ''"
@@ -3113,7 +3113,7 @@ onUnmounted(() => {
                       v-model="thumbnailUrlInput"
                       type="url"
                       :placeholder="isKm ? 'https://example.com/thumbnail.jpg' : 'https://example.com/thumbnail.jpg'"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#151618] border border-slate-200 dark:border-[#2d2f31] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
                     />
                   </div>
 
@@ -3122,7 +3122,7 @@ onUnmounted(() => {
                   </p>
                 </div>
 
-                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-[#151618] border-t border-slate-100 dark:border-[#2d2f31] flex items-center justify-between gap-2">
+                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-student-canvas border-t border-slate-100 dark:border-student-line flex items-center justify-between gap-2">
                   <button
                     v-if="localLessonThumbnail"
                     type="button"
@@ -3139,7 +3139,7 @@ onUnmounted(() => {
                     <button
                       type="button"
                       @click="showThumbnailModal = false"
-                      class="px-4 py-2 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#282a2c] cursor-pointer"
+                      class="px-4 py-2 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised cursor-pointer"
                     >
                       {{ isKm ? 'បោះបង់' : 'Cancel' }}
                     </button>
@@ -3176,7 +3176,7 @@ onUnmounted(() => {
 
           <!-- Lesson Completion Requirements (Policy) -->
           <div
-            class="relative overflow-hidden rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] shadow-[0_4px_24px_rgba(15,23,42,0.03)] transition-colors"
+            class="relative overflow-hidden rounded-[22px] border border-slate-200/80 dark:border-student-line shadow-[0_4px_24px_rgba(15,23,42,0.03)] transition-colors"
             :class="isLessonCompletedLocally
               ? 'bg-gradient-to-br from-white via-white to-emerald-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-[#182620]'
               : 'bg-gradient-to-br from-white via-white to-indigo-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-[#221f36]'"
@@ -3262,7 +3262,7 @@ onUnmounted(() => {
               </div>
 
               <template v-else>
-                <div class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-white/70 dark:bg-[#18191b] overflow-hidden divide-y divide-slate-200/70 dark:divide-[#2d2f31]">
+                <div class="rounded-2xl border border-slate-200/80 dark:border-student-line bg-white/70 dark:bg-student-panel overflow-hidden divide-y divide-slate-200/70 dark:divide-student-line">
                   <!-- Video rule -->
                   <div v-if="reqHasVideo" class="p-3.5 sm:p-4 space-y-3">
                     <div class="flex items-start gap-3">
@@ -3310,7 +3310,7 @@ onUnmounted(() => {
                       ></div>
                       <span
                         v-if="reqWatchRequiredPercent < 100"
-                        class="absolute top-0 bottom-0 w-[2px] -translate-x-full bg-white/90 dark:bg-[#18191b]"
+                        class="absolute top-0 bottom-0 w-[2px] -translate-x-full bg-white/90 dark:bg-student-panel"
                         :style="{ left: reqWatchRequiredPercent + '%' }"
                       ></span>
                     </div>
@@ -3406,7 +3406,7 @@ onUnmounted(() => {
           <!-- 3. UNIFIED SEAMLESS TABS + CONTENT CARD (Zero gap between tabs and panels) -->
           <div
             id="lesson-content-section"
-            class="scroll-mt-24 rounded-[22px] border border-slate-200/80 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] shadow-[0_4px_24px_rgba(15,23,42,0.03)] overflow-hidden"
+            class="scroll-mt-24 rounded-[22px] border border-slate-200/80 dark:border-student-line bg-white dark:bg-student-panel shadow-[0_4px_24px_rgba(15,23,42,0.03)] overflow-hidden"
           >
             <LessonTabs
               v-model="activeTab"
@@ -3449,7 +3449,7 @@ onUnmounted(() => {
             <!-- Structured Fallback Overview if lesson summary & objectives are empty -->
             <div
               v-if="!currentLesson.summary && (!currentLesson.objectives || currentLesson.objectives.length === 0)"
-              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-[#151618] rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] space-y-3"
+              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-student-canvas rounded-2xl border border-slate-200/80 dark:border-student-line space-y-3"
             >
               <div class="flex items-center justify-between gap-3 flex-wrap">
                 <div class="flex items-center gap-3">
@@ -3464,7 +3464,7 @@ onUnmounted(() => {
                     </p>
                   </div>
                 </div>
-                <span v-if="displayDurationFormatted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                <span v-if="displayDurationFormatted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                   <Clock class="w-3.5 h-3.5 text-indigo-500" />
                   {{ displayDurationFormatted }}
                 </span>
@@ -3515,9 +3515,9 @@ onUnmounted(() => {
           >
             <div
               v-if="currentLesson.content && currentLesson.content.trim()"
-              class="bg-white dark:bg-[#18191b] border border-slate-200/80 dark:border-[#2d2f31] p-5 sm:p-6 rounded-2xl space-y-4"
+              class="bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line p-5 sm:p-6 rounded-2xl space-y-4"
             >
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#2d2f31]">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-student-line">
                 <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <BookOpen class="w-4 h-4 text-indigo-500" />
                   <span>{{ isKm ? 'ខ្លឹមសារមេរៀន និងកំណត់ត្រា' : 'Lesson Content & Notes' }}</span>
@@ -3532,7 +3532,7 @@ onUnmounted(() => {
 
             <div
               v-else
-              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl space-y-4"
+              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line rounded-2xl space-y-4"
             >
               <div class="flex items-start justify-between gap-3 flex-wrap">
                 <div class="space-y-1.5">
@@ -3573,7 +3573,7 @@ onUnmounted(() => {
               <div
                 v-for="res in localResources"
                 :key="res.id"
-                class="group p-4 bg-slate-50/70 dark:bg-[#151618] hover:bg-emerald-50/35 dark:hover:bg-emerald-950/20 border border-slate-200/80 dark:border-[#2d2f31] hover:border-emerald-200/80 dark:hover:border-emerald-800/40 rounded-2xl flex items-center justify-between gap-3 text-xs transition-all"
+                class="group p-4 bg-slate-50/70 dark:bg-student-canvas hover:bg-emerald-50/35 dark:hover:bg-emerald-950/20 border border-slate-200/80 dark:border-student-line hover:border-emerald-200/80 dark:hover:border-emerald-800/40 rounded-2xl flex items-center justify-between gap-3 text-xs transition-all"
               >
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex flex-col items-center justify-center shrink-0">
@@ -3602,7 +3602,7 @@ onUnmounted(() => {
 
             <div
               v-else
-              class="p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#151618] border border-dashed border-slate-200 dark:border-[#2d2f31] rounded-2xl space-y-2"
+              class="p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-student-canvas border border-dashed border-slate-200 dark:border-student-line rounded-2xl space-y-2"
             >
               <FolderOpen class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
               <p class="font-semibold text-slate-700 dark:text-slate-200">
@@ -3627,7 +3627,7 @@ onUnmounted(() => {
                 :href="item.href"
                 prefetch="hover"
                 cache-for="3m"
-                class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50/70 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all group"
+                class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50/70 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all group"
               >
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
@@ -3689,13 +3689,13 @@ onUnmounted(() => {
                   :class="[
                     discussionFilter === 'all'
                       ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'ទាំងអស់' : 'All' }}</span>
                   <span
-                    :class="discussionFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    :class="discussionFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
                     class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.all }}
@@ -3708,13 +3708,13 @@ onUnmounted(() => {
                   :class="[
                     discussionFilter === 'unanswered'
                       ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'មិនទាន់ឆ្លើយ' : 'Unanswered' }}</span>
                   <span
-                    :class="discussionFilter === 'unanswered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    :class="discussionFilter === 'unanswered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
                     class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.unanswered }}
@@ -3727,13 +3727,13 @@ onUnmounted(() => {
                   :class="[
                     discussionFilter === 'answered'
                       ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'បានឆ្លើយរួច' : 'Answered' }}</span>
                   <span
-                    :class="discussionFilter === 'answered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    :class="discussionFilter === 'answered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
                     class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.answered }}
@@ -3746,13 +3746,13 @@ onUnmounted(() => {
                   :class="[
                     discussionFilter === 'mine'
                       ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-[#282a2c] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'សំណួររបស់ខ្ញុំ' : 'My Questions' }}</span>
                   <span
-                    :class="discussionFilter === 'mine' ? 'bg-white/20 text-white' : 'bg-white dark:bg-[#1e1f20] text-slate-600 dark:text-slate-300'"
+                    :class="discussionFilter === 'mine' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
                     class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.mine }}
@@ -3768,7 +3768,7 @@ onUnmounted(() => {
                 <div class="relative">
                   <select
                     v-model="discussionSort"
-                    class="appearance-none text-xs bg-white dark:bg-[#232528] border border-slate-200/90 dark:border-[#2d2f31] rounded-full pl-3.5 pr-8 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
+                    class="appearance-none text-xs bg-white dark:bg-student-raised border border-slate-200/90 dark:border-student-line rounded-full pl-3.5 pr-8 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
                   >
                     <option value="newest">{{ isKm ? 'ថ្មីបំផុត' : 'Newest First' }}</option>
                     <option value="oldest">{{ isKm ? 'ចាស់បំផុត' : 'Oldest First' }}</option>
@@ -3780,7 +3780,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Question Composer Card -->
-            <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl space-y-3 transition-all">
+            <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line rounded-2xl space-y-3 transition-all">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <MessageSquare class="w-4 h-4 text-indigo-500" />
@@ -3831,16 +3831,16 @@ onUnmounted(() => {
 
             <!-- Shimmer Loading Skeletons -->
             <div v-if="isFetchingComments" class="space-y-4">
-              <div v-for="i in 3" :key="i" class="p-4 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl animate-pulse space-y-3">
+              <div v-for="i in 3" :key="i" class="p-4 bg-white dark:bg-student-panel/70 border border-slate-200 dark:border-student-line rounded-2xl animate-pulse space-y-3">
                 <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+                  <div class="w-9 h-9 rounded-full bg-slate-200 dark:bg-student-raised"></div>
                   <div class="space-y-1.5 flex-1">
-                    <div class="h-3.5 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                    <div class="h-2.5 w-20 bg-slate-100 dark:bg-slate-800/60 rounded"></div>
+                    <div class="h-3.5 w-32 bg-slate-200 dark:bg-student-raised rounded"></div>
+                    <div class="h-2.5 w-20 bg-slate-100 dark:bg-student-raised/60 rounded"></div>
                   </div>
                 </div>
-                <div class="h-3 w-3/4 bg-slate-100 dark:bg-slate-800/60 rounded ml-12"></div>
-                <div class="h-3 w-1/2 bg-slate-100 dark:bg-slate-800/60 rounded ml-12"></div>
+                <div class="h-3 w-3/4 bg-slate-100 dark:bg-student-raised/60 rounded ml-12"></div>
+                <div class="h-3 w-1/2 bg-slate-100 dark:bg-student-raised/60 rounded ml-12"></div>
               </div>
             </div>
 
@@ -3853,8 +3853,8 @@ onUnmounted(() => {
                 :class="[
                   highlightedCommentId === comm.id
                     ? 'ring-2 ring-purple-500 shadow-lg shadow-purple-500/20'
-                    : 'border-slate-200 dark:border-slate-800',
-                  'p-4 sm:p-5 bg-white dark:bg-slate-900/70 border rounded-2xl shadow-2xs space-y-3 transition-all duration-300'
+                    : 'border-slate-200 dark:border-student-line',
+                  'p-4 sm:p-5 bg-white dark:bg-student-panel/70 border rounded-2xl shadow-2xs space-y-3 transition-all duration-300'
                 ]"
               >
                 <!-- Question Header -->
@@ -3863,7 +3863,7 @@ onUnmounted(() => {
                     <img
                       :src="comm.user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(comm.user?.name || 'User')}&background=8b5cf6&color=fff`"
                       :alt="comm.user?.name"
-                      class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-student-line shrink-0"
                     />
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
@@ -3925,13 +3925,13 @@ onUnmounted(() => {
                     <!-- Dropdown Content -->
                     <div
                       v-if="activeMenuCommentId === comm.id"
-                      class="absolute right-0 mt-1 w-40 rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200/90 dark:border-[#2d2f31] shadow-xl py-1.5 z-30 text-xs"
+                      class="absolute right-0 mt-1 w-40 rounded-2xl bg-white dark:bg-student-panel border border-slate-200/90 dark:border-student-line shadow-xl py-1.5 z-30 text-xs"
                     >
                       <button
                         v-if="canEditComment(comm)"
                         type="button"
                         @click="startEditComment(comm)"
-                        class="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] flex items-center gap-2 cursor-pointer"
+                        class="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised flex items-center gap-2 cursor-pointer"
                       >
                         <Pencil class="w-3.5 h-3.5 text-indigo-500" />
                         <span>{{ isKm ? 'កែសម្រួល' : 'Edit (15m)' }}</span>
@@ -3982,7 +3982,7 @@ onUnmounted(() => {
                     <textarea
                       v-model="editCommentText"
                       rows="3"
-                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#151618] border border-indigo-300 dark:border-indigo-700 text-xs text-slate-900 dark:text-white focus:outline-none font-['Kantumruy_Pro',sans-serif]"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-student-canvas border border-indigo-300 dark:border-indigo-700 text-xs text-slate-900 dark:text-white focus:outline-none font-['Kantumruy_Pro',sans-serif]"
                     ></textarea>
                     <div class="flex items-center gap-2 justify-end">
                       <button
@@ -4068,7 +4068,7 @@ onUnmounted(() => {
 
                 <!-- Inline Reply Form -->
                 <div v-if="replyingToId === comm.id" class="pl-12 pt-2">
-                  <div class="bg-slate-50/80 dark:bg-[#151618] p-2 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/40">
+                  <div class="bg-slate-50/80 dark:bg-student-canvas p-2 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/40">
                     <MessengerPillInput
                       v-model="replyText"
                       :placeholder="isKm ? 'Aa  សរសេរចម្លើយ ឬមតិយោបល់របស់អ្នក...' : 'Aa  Write a clear reply or solution...'"
@@ -4084,7 +4084,7 @@ onUnmounted(() => {
                 <!-- 1-Level Replies Thread (Auto-expanded when reply is posted or toggled) -->
                 <div
                   v-if="comm.replies && comm.replies.length > 0 && (expandedReplies[comm.id] ?? true)"
-                  class="pl-12 pt-2 space-y-2.5 border-t border-slate-100 dark:border-slate-800/60 mt-3"
+                  class="pl-12 pt-2 space-y-2.5 border-t border-slate-100 dark:border-student-line/60 mt-3"
                 >
                   <div
                     v-for="rep in comm.replies"
@@ -4094,7 +4094,7 @@ onUnmounted(() => {
                       highlightedCommentId === rep.id ? 'ring-2 ring-purple-500' : '',
                       (rep.role_label === 'instructor' || rep.user_id === (courseTeacherId || course?.teacher_id))
                         ? 'border-l-4 border-purple-600 bg-purple-50/60 dark:bg-purple-950/20 rounded-xl p-3.5 space-y-2'
-                        : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-xl p-3 space-y-2'
+                        : 'bg-slate-50 dark:bg-student-raised/40 border border-slate-100 dark:border-student-line rounded-xl p-3 space-y-2'
                     ]"
                   >
                     <!-- Reply Header -->
@@ -4192,7 +4192,7 @@ onUnmounted(() => {
                   type="button"
                   @click="fetchComments(currentCommentsPage + 1, true)"
                   :disabled="isLoadingMoreComments"
-                  class="px-5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer"
+                  class="px-5 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <svg v-if="isLoadingMoreComments" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -4206,7 +4206,7 @@ onUnmounted(() => {
             <!-- Empty State for Discussion -->
             <div
               v-else
-              class="p-10 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#151618] border border-dashed border-slate-200 dark:border-[#2d2f31] rounded-2xl space-y-3"
+              class="p-10 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-student-canvas border border-dashed border-slate-200 dark:border-student-line rounded-2xl space-y-3"
             >
               <MessageSquare class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
               <div>
@@ -4234,7 +4234,7 @@ onUnmounted(() => {
               class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
               @click.self="reportModalOpen = false"
             >
-              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
+              <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
                 <div class="flex items-center justify-between">
                   <h3 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                     <span>🚩</span>
@@ -4257,7 +4257,7 @@ onUnmounted(() => {
                   <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Reason</label>
                   <select
                     v-model="reportReason"
-                    class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
+                    class="w-full text-xs bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   >
                     <option value="">Select a reason...</option>
                     <option value="Inappropriate or offensive language">Inappropriate or offensive language</option>
@@ -4322,7 +4322,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Bottom Action Buttons: Previous Lesson & Smart Completion Action -->
-          <div ref="inlineActionBarRef" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-[#2d2f31]">
+          <div ref="inlineActionBarRef" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-student-line">
             <button
               @click="handlePreviousNav"
               @mouseenter="previousLessonItem && prefetchLessonById(previousLessonItem.id)"
@@ -4330,8 +4330,8 @@ onUnmounted(() => {
               :aria-label="isKm ? 'មេរៀនមុន' : 'Previous lesson'"
               type="button"
               :class="[
-                !previousLessonItem ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-100 dark:hover:bg-[#282a2c] hover:border-indigo-200 dark:hover:border-indigo-700/50 cursor-pointer active:scale-95',
-                'w-full sm:w-auto px-4 py-2.5 rounded-full bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/90 dark:border-[#2d2f31] flex items-center justify-center gap-1.5 transition-all'
+                !previousLessonItem ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-100 dark:hover:bg-student-raised hover:border-indigo-200 dark:hover:border-indigo-700/50 cursor-pointer active:scale-95',
+                'w-full sm:w-auto px-4 py-2.5 rounded-full bg-white dark:bg-student-panel text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/90 dark:border-student-line flex items-center justify-center gap-1.5 transition-all'
               ]"
             >
               <ChevronLeft class="w-4 h-4" />

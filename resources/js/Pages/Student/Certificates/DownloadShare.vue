@@ -258,11 +258,11 @@ const resetFilters = () => {
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
 
         <!-- Card 1: Total Available -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ t('វិញ្ញាបនបត្រអាចទទួលបាន', 'Total Available') }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.total_available }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ summary.total_note }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium">{{ summary.total_note }}</p>
           </div>
           <div class="w-10 h-10 rounded-2xl bg-purple-500/10 dark:bg-purple-600/20 border border-purple-500/20 dark:border-purple-500/30 text-purple-600 dark:text-purple-300 flex items-center justify-center text-base shadow-inner shrink-0 group-hover:scale-110 transition-transform">
             🛡️
@@ -270,7 +270,7 @@ const resetFilters = () => {
         </div>
 
         <!-- Card 2: In Progress -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-blue-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-blue-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ t('កំពុងសិក្សា', 'In Progress') }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.in_progress }}</p>
@@ -282,7 +282,7 @@ const resetFilters = () => {
         </div>
 
         <!-- Card 3: Almost There -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ t('ជិតបញ្ចប់', 'Almost There') }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.almost_there }}</p>
@@ -294,11 +294,11 @@ const resetFilters = () => {
         </div>
 
         <!-- Card 4: Not Started -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-amber-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-amber-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ t('មិនទាន់ចាប់ផ្តើម', 'Not Started') }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.not_started }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ summary.not_started_note }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium">{{ summary.not_started_note }}</p>
           </div>
           <div class="w-10 h-10 rounded-2xl bg-amber-500/10 dark:bg-amber-600/20 border border-amber-500/20 dark:border-amber-500/30 text-amber-600 dark:text-amber-300 flex items-center justify-center text-base shadow-inner shrink-0 group-hover:scale-110 transition-transform">
             ⭐
@@ -306,7 +306,7 @@ const resetFilters = () => {
         </div>
 
         <!-- Card 5: Earned This Year -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ t('ទទួលបានក្នុងឆ្នាំនេះ', 'Earned This Year') }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.earned_this_year }}</p>
@@ -326,7 +326,7 @@ const resetFilters = () => {
         <div class="lg:col-span-8 space-y-6">
 
           <!-- SEARCH & FILTER CONTROLS BAR -->
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0F172A]/80 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-3 shadow-sm dark:shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0F172A]/80 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-3 shadow-sm dark:shadow-lg">
 
             <!-- Search Input -->
             <div class="relative flex-1 min-w-[180px]">
@@ -335,9 +335,9 @@ const resetFilters = () => {
                 v-model="searchQuery"
                 @keyup.enter="handleFilterChange()"
                 :placeholder="t('ស្វែងរកវគ្គសិក្សា...', 'Search certificates...')"
-                class="w-full bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 shadow-xs"
+                class="w-full bg-slate-50 dark:bg-student-panel/90 border border-slate-200 dark:border-student-line/80 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 shadow-xs"
               />
-              <span class="absolute left-3 top-2 text-xs text-slate-400 dark:text-slate-500">🔍</span>
+              <span class="absolute left-3 top-2 text-xs text-slate-400 dark:text-slate-400">🔍</span>
             </div>
 
             <!-- Filter Dropdowns -->
@@ -345,7 +345,7 @@ const resetFilters = () => {
               <select
                 v-model="selectedCategory"
                 @change="handleFilterChange()"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
                 <option value="all">{{ t('គ្រប់ជំនាញទាំងអស់', 'All Categories') }}</option>
                 <option v-for="cat in categoryOptions" :key="cat" :value="cat">{{ cat }}</option>
@@ -354,7 +354,7 @@ const resetFilters = () => {
               <select
                 v-model="selectedCourse"
                 @change="handleFilterChange()"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
                 <option value="all">{{ t('គ្រប់វគ្គសិក្សាទាំងអស់', 'All Courses') }}</option>
                 <option v-for="c in courseOptions" :key="c.id" :value="String(c.id)">{{ c.title }}</option>
@@ -363,7 +363,7 @@ const resetFilters = () => {
               <select
                 v-model="selectedLevel"
                 @change="handleFilterChange()"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
                 <option value="all">{{ t('គ្រប់កម្រិតសិក្សា', 'All Levels') }}</option>
                 <option v-for="lvl in levelOptions" :key="lvl" :value="lvl">{{ lvl }}</option>
@@ -372,14 +372,14 @@ const resetFilters = () => {
               <select
                 v-model="selectedSort"
                 @change="handleFilterChange()"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
                 <option value="progress">{{ t('តម្រៀបតាមវឌ្ឍនភាព', 'Sort by Progress') }}</option>
                 <option value="title">{{ t('តម្រៀបតាមឈ្មោះ', 'Sort by Name') }}</option>
               </select>
 
               <!-- View Switch -->
-              <div class="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-0.5 shadow-xs">
+              <div class="flex items-center bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 rounded-xl p-0.5 shadow-xs">
                 <button
                   @click="isGridView = true"
                   :class="[isGridView ? 'bg-purple-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white', 'p-1 rounded-lg text-xs transition-colors cursor-pointer']"
@@ -400,7 +400,7 @@ const resetFilters = () => {
           </div>
 
           <!-- STATUS TABS -->
-          <div class="flex items-center gap-1.5 bg-white dark:bg-[#0F172A]/80 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-1.5 shadow-sm dark:shadow-lg overflow-x-auto custom-scrollbar">
+          <div class="flex items-center gap-1.5 bg-white dark:bg-[#0F172A]/80 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-1.5 shadow-sm dark:shadow-lg overflow-x-auto custom-scrollbar">
             <button
               v-for="tab in [
                 { key: 'all', label: t('ទាំងអស់', 'All Certificates') },
@@ -424,7 +424,7 @@ const resetFilters = () => {
           <!-- BILINGUAL EMPTY STATE -->
           <div
             v-if="certificates.length === 0"
-            class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-10 text-center space-y-4 shadow-sm dark:shadow-xl"
+            class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-10 text-center space-y-4 shadow-sm dark:shadow-xl"
           >
             <div class="w-16 h-16 rounded-2xl bg-purple-500/10 dark:bg-purple-600/20 border border-purple-500/30 text-purple-600 dark:text-purple-300 flex items-center justify-center text-3xl mx-auto shadow-inner">
               📄
@@ -447,7 +447,7 @@ const resetFilters = () => {
               <button
                 v-if="hasActiveFilters"
                 @click="resetFilters"
-                class="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                class="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-student-line transition-colors cursor-pointer"
               >
                 {{ t('កំណត់តម្រងឡើងវិញ', 'Reset Filters') }}
               </button>
@@ -466,7 +466,7 @@ const resetFilters = () => {
             <div
               v-for="cert in certificates"
               :key="cert.id"
-              class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 hover:border-purple-500/40 rounded-3xl p-4 shadow-sm dark:shadow-xl flex flex-col justify-between group transition-all cursor-pointer relative"
+              class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 hover:border-purple-500/40 rounded-3xl p-4 shadow-sm dark:shadow-xl flex flex-col justify-between group transition-all cursor-pointer relative"
               @click="openRequirementsModal(cert)"
             >
               <!-- TOP: MINI CERTIFICATE PREVIEW CANVAS + PROGRESS BADGE -->
@@ -523,7 +523,7 @@ const resetFilters = () => {
                     <span class="text-slate-500 dark:text-slate-400 font-medium">{{ t('វឌ្ឍនភាព', 'Progress') }}</span>
                     <span class="font-bold text-slate-900 dark:text-white font-mono">{{ cert.progress }}%</span>
                   </div>
-                  <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden">
+                  <div class="w-full h-1.5 bg-slate-100 dark:bg-student-canvas rounded-full overflow-hidden">
                     <div
                       class="h-full rounded-full"
                       :class="cert.bar_color"
@@ -534,7 +534,7 @@ const resetFilters = () => {
               </div>
 
               <!-- CARD FOOTER BADGES -->
-              <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-500 dark:text-slate-400">
+              <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-student-line/80 text-[10px] text-slate-500 dark:text-slate-400">
                 <span class="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
                   <span>◈</span>
                   <span>{{ cert.level }}</span>
@@ -551,7 +551,7 @@ const resetFilters = () => {
           <!-- DYNAMIC PAGINATION -->
           <div
             v-if="totalCount > 0"
-            class="p-4 bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shadow-xs dark:shadow-md"
+            class="p-4 bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shadow-xs dark:shadow-md"
           >
             <span class="text-slate-500 dark:text-slate-400 text-[11px]">
               Showing {{ showingFrom }} to {{ showingTo }} of {{ totalCount }} certificates
@@ -561,14 +561,14 @@ const resetFilters = () => {
               <button
                 @click="goToPage(1)"
                 :disabled="currentPage <= 1"
-                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 «
               </button>
               <button
                 @click="goToPage(currentPage - 1)"
                 :disabled="currentPage <= 1"
-                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 ‹
               </button>
@@ -579,7 +579,7 @@ const resetFilters = () => {
                 :class="[
                   p === currentPage
                     ? 'bg-purple-600 text-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white cursor-pointer',
+                    : 'bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white cursor-pointer',
                   'w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center'
                 ]"
               >
@@ -588,14 +588,14 @@ const resetFilters = () => {
               <button
                 @click="goToPage(currentPage + 1)"
                 :disabled="currentPage >= lastPage"
-                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 ›
               </button>
               <button
                 @click="goToPage(lastPage)"
                 :disabled="currentPage >= lastPage"
-                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                class="w-7 h-7 rounded-lg bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 »
               </button>
@@ -608,8 +608,8 @@ const resetFilters = () => {
         <div class="lg:col-span-4 space-y-6">
 
           <!-- WIDGET 1: Certificate Progress Overview Donut Chart -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-3">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-3">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">{{ t('ទិដ្ឋភាពវឌ្ឍនភាពវិញ្ញាបនបត្រ', 'Certificate Progress Overview') }}</h3>
             </div>
 
@@ -656,8 +656,8 @@ const resetFilters = () => {
           </div>
 
           <!-- WIDGET 2: Popular Certificate Categories -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">{{ t('ជំនាញដែលមានវិញ្ញាបនបត្រ', 'Certificate Categories') }}</h3>
             </div>
 
@@ -676,7 +676,7 @@ const resetFilters = () => {
                 v-for="cat in popularCategories"
                 :key="cat.id"
                 @click="selectedCategory = cat.name; handleFilterChange()"
-                class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-3 hover:border-purple-500/30 transition-all cursor-pointer group shadow-xs"
+                class="p-2.5 rounded-2xl bg-slate-50 dark:bg-student-panel/70 border border-slate-200 dark:border-student-line/60 flex items-center justify-between gap-3 hover:border-purple-500/30 transition-all cursor-pointer group shadow-xs"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div
@@ -792,7 +792,7 @@ const resetFilters = () => {
 
         <Link
           href="/student/browse"
-          class="px-5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-500/50 text-slate-900 dark:text-white font-bold text-xs shadow-xs whitespace-nowrap transition-colors"
+          class="px-5 py-2 rounded-2xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-blue-500/50 text-slate-900 dark:text-white font-bold text-xs shadow-xs whitespace-nowrap transition-colors"
         >
           {{ t('ស្វែងរកវគ្គសិក្សា', 'Browse Courses') }}
         </Link>
@@ -803,10 +803,10 @@ const resetFilters = () => {
     <!-- ================= MODAL: COURSE REQUIREMENTS & PROGRESS ================= -->
     <div
       v-if="isRequirementsModalOpen && selectedCertForModal"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
+        <div class="border-b border-slate-100 dark:border-student-line pb-3 flex items-center justify-between">
           <div class="flex items-center gap-3">
             <span class="text-2xl">🎓</span>
             <div>
@@ -816,18 +816,18 @@ const resetFilters = () => {
           </div>
           <button
             @click="isRequirementsModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         <!-- Overall Progress Ring -->
-        <div class="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="p-4 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line flex items-center justify-between">
           <div>
             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ t('វឌ្ឍនភាពវគ្គសិក្សាសរុប', 'Overall Course Progress') }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono mt-0.5">{{ selectedCertForModal.progress }}%</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500">{{ t('សម្រេចឱ្យបាន 100% ដើម្បីទទួលបានវិញ្ញាបនបត្រផ្លូវការ', 'Reach 100% to unlock official certificate') }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400">{{ t('សម្រេចឱ្យបាន 100% ដើម្បីទទួលបានវិញ្ញាបនបត្រផ្លូវការ', 'Reach 100% to unlock official certificate') }}</p>
           </div>
 
           <div class="w-12 h-12 rounded-2xl bg-purple-500/10 dark:bg-purple-600/20 border border-purple-500/20 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 flex items-center justify-center text-lg font-mono font-bold shrink-0">
@@ -842,12 +842,12 @@ const resetFilters = () => {
           <div
             v-for="(req, idx) in selectedCertForModal.requirements"
             :key="idx"
-            class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between"
+            class="p-3 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line flex items-center justify-between"
           >
             <div class="flex items-center gap-2.5">
               <span
                 :class="[
-                  req.done ? 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700',
+                  req.done ? 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40' : 'bg-slate-100 dark:bg-student-raised text-slate-400 dark:text-slate-400 border-slate-200 dark:border-student-line',
                   'w-5 h-5 rounded-md border flex items-center justify-center text-[10px] font-bold shrink-0'
                 ]"
               >
@@ -862,10 +862,10 @@ const resetFilters = () => {
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             @click="isRequirementsModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:text-white cursor-pointer"
+            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:text-white cursor-pointer"
           >
             {{ t('បិទ', 'Close') }}
           </button>

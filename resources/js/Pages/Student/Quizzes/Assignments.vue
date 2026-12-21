@@ -417,7 +417,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <!-- Breadcrumb -->
-          <nav class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 mb-1.5 font-medium">
+          <nav class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-400 mb-1.5 font-medium">
             <Link href="/student/dashboard" class="hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
               {{ isKm ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard' }}
             </Link>
@@ -455,11 +455,11 @@ const statusText = (statusType: string, defaultLabel: string) => {
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         
         <!-- Card 1: Total Assignments -->
-        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/40 transition-all">
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/40 transition-all">
           <div class="space-y-0.5">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'កិច្ចការសរុប' : 'Total Assignments' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.total_assignments }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium truncate max-w-[110px]">
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium truncate max-w-[110px]">
               {{ summary.total_assignments > 0 ? (isKm ? 'កិច្ចការក្នុងវគ្គសិក្សា' : 'Enrolled assignments') : (isKm ? 'មិនទាន់មានកិច្ចការ' : 'No assignments yet') }}
             </p>
           </div>
@@ -469,7 +469,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
         </div>
 
         <!-- Card 2: Submitted -->
-        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-blue-500/40 transition-all">
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-blue-500/40 transition-all">
           <div class="space-y-0.5">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'បានដាក់ស្នើ' : 'Submitted' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.submitted }}</p>
@@ -481,7 +481,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
         </div>
 
         <!-- Card 3: Graded -->
-        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/40 transition-all">
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/40 transition-all">
           <div class="space-y-0.5">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'បានដាក់ពិន្ទុ' : 'Graded' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.graded }}</p>
@@ -493,11 +493,11 @@ const statusText = (statusType: string, defaultLabel: string) => {
         </div>
 
         <!-- Card 4: Average Score -->
-        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-amber-500/40 transition-all">
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-amber-500/40 transition-all">
           <div class="space-y-0.5">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average Score' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.average_score }}%</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium truncate max-w-[110px]">
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium truncate max-w-[110px]">
               {{ summary.graded > 0 ? (summary.average_score >= 70 ? (isKm ? 'លទ្ធផលល្អប្រសើរ!' : 'Good job!') : (isKm ? 'ត្រូវខិតខំបន្ថែម' : 'Keep practicing')) : (isKm ? 'មិនទាន់មានពិន្ទុ' : 'No graded yet') }}
             </p>
           </div>
@@ -507,11 +507,11 @@ const statusText = (statusType: string, defaultLabel: string) => {
         </div>
 
         <!-- Card 5: Highest Score -->
-        <div class="col-span-2 sm:col-span-1 bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/40 transition-all">
+        <div class="col-span-2 sm:col-span-1 bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/40 transition-all">
           <div class="space-y-0.5 min-w-0">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest Score' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.highest_score }}%</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium truncate max-w-[110px]">{{ summary.highest_title }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium truncate max-w-[110px]">{{ summary.highest_title }}</p>
           </div>
           <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-base shrink-0 group-hover:scale-110 transition-transform">
             🏆
@@ -527,7 +527,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
         <div class="lg:col-span-8 space-y-5">
 
           <!-- FILTER BAR (Status Tabs, Date Filter, Course Dropdown & Search) -->
-          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-3.5 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-3.5 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
             
             <!-- Status Tabs -->
             <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 md:pb-0">
@@ -539,7 +539,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                 :class="[
                   activeStatusTab === tab.value
                     ? 'bg-purple-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-900/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'bg-slate-100 dark:bg-student-panel/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 ]"
               >
                 {{ tab.label }}
@@ -554,7 +554,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                 v-if="coursesList.length > 0"
                 v-model="selectedCourse"
                 @change="handleFilterChange()"
-                class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 text-xs font-medium focus:ring-1 focus:ring-purple-500 focus:outline-none cursor-pointer max-w-[140px] truncate"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-student-panel/80 border border-slate-300 dark:border-student-line/80 text-slate-700 dark:text-slate-300 text-xs font-medium focus:ring-1 focus:ring-purple-500 focus:outline-none cursor-pointer max-w-[140px] truncate"
               >
                 <option value="all">{{ isKm ? 'គ្រប់វគ្គសិក្សា' : 'All Courses' }}</option>
                 <option v-for="c in coursesList" :key="c" :value="c">{{ c }}</option>
@@ -564,7 +564,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
               <select
                 v-model="selectedDateRange"
                 @change="handleFilterChange()"
-                class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 text-xs font-medium focus:ring-1 focus:ring-purple-500 focus:outline-none cursor-pointer"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-student-panel/80 border border-slate-300 dark:border-student-line/80 text-slate-700 dark:text-slate-300 text-xs font-medium focus:ring-1 focus:ring-purple-500 focus:outline-none cursor-pointer"
               >
                 <option v-for="d in dateRanges" :key="d.value" :value="d.value">{{ d.label }}</option>
               </select>
@@ -576,7 +576,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                   @keyup.enter="handleFilterChange()"
                   type="text"
                   :placeholder="isKm ? 'ស្វែងរកកិច្ចការ...' : 'Search assignments...'"
-                  class="w-full pl-7 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 text-xs placeholder-slate-400 focus:ring-1 focus:ring-purple-500 focus:outline-none"
+                  class="w-full pl-7 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-student-panel/80 border border-slate-300 dark:border-student-line/80 text-slate-700 dark:text-slate-300 text-xs placeholder-slate-400 focus:ring-1 focus:ring-purple-500 focus:outline-none"
                 />
                 <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
               </div>
@@ -586,8 +586,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
           </div>
 
           <!-- ASSIGNMENTS TABLE -->
-          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-sm dark:shadow-xl overflow-hidden">
-            <div class="p-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl shadow-sm dark:shadow-xl overflow-hidden">
+            <div class="p-4 border-b border-slate-100 dark:border-student-line/80 flex items-center justify-between">
               <h2 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                 <span>{{ isKm ? 'បញ្ជីកិច្ចការ & ការវាយតម្លៃ' : 'Assessments & Assignments List' }}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400">
@@ -619,7 +619,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
             <!-- Table with Real Data -->
             <div v-else class="overflow-x-auto custom-scrollbar">
               <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                <thead class="bg-slate-50 dark:bg-slate-950/80 text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 dark:border-slate-800/80">
+                <thead class="bg-slate-50 dark:bg-student-canvas/80 text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200 dark:border-student-line/80">
                   <tr>
                     <th class="p-3.5 pl-5">{{ isKm ? 'ចំណងជើងកិច្ចការ' : 'Assignment Title' }}</th>
                     <th class="p-3.5">{{ isKm ? 'វគ្គសិក្សា' : 'Course' }}</th>
@@ -653,7 +653,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                           <p class="font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors truncate text-xs">
                             {{ row.title }}
                           </p>
-                          <p class="text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                          <p class="text-[10px] text-slate-400 dark:text-slate-400 truncate">
                             {{ row.subtitle || row.course }}
                           </p>
                         </div>
@@ -723,7 +723,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                         <!-- View Details Button -->
                         <button
                           @click="openDetailModal(row)"
-                          class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:border-purple-500/40 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
+                          class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 hover:border-purple-500/40 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
                           :title="isKm ? 'មើលព័ត៌មានលម្អិត' : 'View Details'"
                         >
                           👁
@@ -734,7 +734,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                           v-if="row.file_path"
                           :href="row.file_path"
                           target="_blank"
-                          class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:border-purple-500/40 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
+                          class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 hover:border-purple-500/40 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
                           :title="isKm ? 'ទាញយកឯកសារ' : 'Download File'"
                         >
                           ⬇
@@ -747,7 +747,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
             </div>
 
             <!-- TABLE FOOTER & DYNAMIC PAGINATION -->
-            <div class="p-4 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div class="p-4 border-t border-slate-100 dark:border-student-line/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <span class="text-slate-500 dark:text-slate-400 text-[11px] font-medium">
                 {{ paginationInfo }}
               </span>
@@ -756,7 +756,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                 <button
                   @click="goToPage(currentPage - 1)"
                   :disabled="currentPage <= 1"
-                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer"
+                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer"
                 >
                   «
                 </button>
@@ -768,7 +768,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                   :class="[
                     currentPage === p
                       ? 'bg-purple-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      : 'bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   ]"
                 >
                   {{ p }}
@@ -776,7 +776,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                 <button
                   @click="goToPage(currentPage + 1)"
                   :disabled="currentPage >= totalPages"
-                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer"
+                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 cursor-pointer"
                 >
                   »
                 </button>
@@ -789,8 +789,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             
             <!-- Card 1: Score by Course -->
-            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 shadow-sm dark:shadow-xl space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2">
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-4 shadow-sm dark:shadow-xl space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2">
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'ពិន្ទុតាមវគ្គសិក្សា' : 'Score by Course' }}</h3>
               </div>
 
@@ -803,7 +803,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                     <span class="text-slate-600 dark:text-slate-300 font-medium truncate max-w-[130px]">{{ sc.course }}</span>
                     <span class="font-bold text-slate-900 dark:text-white font-mono">{{ sc.percentage }}%</span>
                   </div>
-                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
                     <div
                       class="h-full rounded-full bg-gradient-to-r"
                       :class="sc.color || 'from-purple-500 to-indigo-600'"
@@ -815,8 +815,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
             </div>
 
             <!-- Card 2: Submission Status Donut -->
-            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 shadow-sm dark:shadow-xl space-y-3">
-              <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2">
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-4 shadow-sm dark:shadow-xl space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2">
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'ស្ថានភាពដាក់ស្នើ' : 'Submission Status' }}</h3>
               </div>
 
@@ -860,8 +860,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
             </div>
 
             <!-- Card 3: Recent Feedback -->
-            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 shadow-sm dark:shadow-xl space-y-2.5">
-              <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2">
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-4 shadow-sm dark:shadow-xl space-y-2.5">
+              <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2">
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'មតិយោបល់គ្រូ' : 'Recent Feedback' }}</h3>
               </div>
 
@@ -872,7 +872,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
                 <div
                   v-for="fb in recentFeedback"
                   :key="fb.id"
-                  class="p-2 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800/60 flex items-start gap-2.5"
+                  class="p-2 rounded-2xl bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/60 flex items-start gap-2.5"
                 >
                   <div
                     :class="[
@@ -901,8 +901,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
         <div class="lg:col-span-4 space-y-6">
 
           <!-- WIDGET 1: Assessment Performance Donut -->
-          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-3">
+          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-3">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'ប្រសិទ្ធភាពវាយតម្លៃ' : 'Assessment Performance' }}</h3>
               <span class="text-[10px] font-semibold text-slate-500 font-mono">{{ isKm ? 'ពិន្ទុសរុប' : 'All Time' }}</span>
             </div>
@@ -948,8 +948,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
           </div>
 
           <!-- WIDGET 2: Score Trend Line Chart -->
-          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'និន្នាការនៃពិន្ទុ' : 'Score Trend' }}</h3>
               <span class="text-[10px] text-slate-400 font-mono">{{ isKm ? 'ថ្មីៗ' : 'Recent' }}</span>
             </div>
@@ -1021,8 +1021,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
           </div>
 
           <!-- WIDGET 3: Upcoming Deadlines -->
-          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'កាលបរិច្ឆេទផុតកំណត់ខាងមុខ' : 'Upcoming Deadlines' }}</h3>
               <Link href="/student/calendar/schedule" class="text-xs text-purple-600 dark:text-purple-400 font-bold hover:underline">
                 {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
@@ -1036,7 +1036,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
               <div
                 v-for="dl in upcomingDeadlines"
                 :key="dl.id"
-                class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-3 hover:border-purple-500/40 transition-all cursor-pointer"
+                class="p-2.5 rounded-2xl bg-slate-50 dark:bg-student-panel/70 border border-slate-200 dark:border-student-line/60 flex items-center justify-between gap-3 hover:border-purple-500/40 transition-all cursor-pointer"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div
@@ -1074,7 +1074,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
               <span
                 v-for="topic in weakTopics"
                 :key="topic"
-                class="px-2.5 py-1 rounded-xl bg-purple-100/70 dark:bg-slate-900/80 border border-purple-200 dark:border-slate-700/80 text-xs font-medium text-purple-900 dark:text-slate-200"
+                class="px-2.5 py-1 rounded-xl bg-purple-100/70 dark:bg-student-panel/80 border border-purple-200 dark:border-student-line/80 text-xs font-medium text-purple-900 dark:text-slate-200"
               >
                 {{ topic }}
               </span>
@@ -1103,9 +1103,9 @@ const statusText = (statusType: string, defaultLabel: string) => {
       v-if="isDetailModalOpen && selectedAssessmentForModal"
       class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl relative text-slate-800 dark:text-slate-200">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl relative text-slate-800 dark:text-slate-200">
         
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
+        <div class="border-b border-slate-100 dark:border-student-line pb-3 flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-300 flex items-center justify-center text-sm font-bold">
               📄
@@ -1117,14 +1117,14 @@ const statusText = (statusType: string, defaultLabel: string) => {
           </div>
           <button
             @click="isDetailModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+            class="w-8 h-8 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         <!-- Metrics Overview Bar -->
-        <div class="grid grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-950 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-xs">
+        <div class="grid grid-cols-4 gap-2 bg-slate-50 dark:bg-student-canvas p-3 rounded-2xl border border-slate-200 dark:border-student-line text-center text-xs">
           <div>
             <p class="text-[10px] text-slate-500 font-medium">{{ isKm ? 'ពិន្ទុ' : 'Score' }}</p>
             <p class="font-mono font-bold text-slate-900 dark:text-white">{{ selectedAssessmentForModal.score }}</p>
@@ -1149,7 +1149,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
         </div>
 
         <!-- Student Submitted Notes or File -->
-        <div v-if="selectedAssessmentForModal.notes || selectedAssessmentForModal.file_name" class="p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-2 text-xs">
+        <div v-if="selectedAssessmentForModal.notes || selectedAssessmentForModal.file_name" class="p-4 bg-slate-50 dark:bg-student-canvas/60 border border-slate-200 dark:border-student-line rounded-2xl space-y-2 text-xs">
           <p class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
             <span>📝</span>
             <span>{{ isKm ? 'ការដាក់ស្នើរបស់អ្នក' : 'Your Submission' }}</span>
@@ -1179,10 +1179,10 @@ const statusText = (statusType: string, defaultLabel: string) => {
           <p class="text-slate-700 dark:text-slate-200 italic leading-relaxed">{{ selectedAssessmentForModal.feedback }}</p>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             @click="isDetailModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
+            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
           >
             {{ isKm ? 'បិទ' : 'Close' }}
           </button>
@@ -1204,9 +1204,9 @@ const statusText = (statusType: string, defaultLabel: string) => {
       v-if="isUploadModalOpen && selectedAssessmentForModal"
       class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative text-slate-800 dark:text-slate-200">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative text-slate-800 dark:text-slate-200">
         
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
+        <div class="border-b border-slate-100 dark:border-student-line pb-3 flex items-center justify-between">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
               <span>📤</span>
@@ -1238,7 +1238,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
         <div
           @dragover.prevent
           @drop="handleFileDrop"
-          class="p-6 bg-slate-50 dark:bg-slate-950 rounded-2xl border-2 border-dashed border-purple-500/40 text-center space-y-2.5 transition-colors"
+          class="p-6 bg-slate-50 dark:bg-student-canvas rounded-2xl border-2 border-dashed border-purple-500/40 text-center space-y-2.5 transition-colors"
         >
           <input
             ref="uploadFileInput"
@@ -1262,14 +1262,14 @@ const statusText = (statusType: string, defaultLabel: string) => {
             <button
               type="button"
               @click="uploadFileInput?.click()"
-              class="mt-2.5 px-4 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-purple-600 dark:text-purple-300 text-xs font-bold border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer"
+              class="mt-2.5 px-4 py-1.5 rounded-xl bg-white dark:bg-student-raised hover:bg-slate-100 dark:hover:bg-slate-700 text-purple-600 dark:text-purple-300 text-xs font-bold border border-slate-200 dark:border-student-line shadow-2xs cursor-pointer"
             >
               {{ isKm ? 'រុករកឯកសារ (Browse)' : 'Browse Files' }}
             </button>
           </div>
 
           <!-- Selected File Details -->
-          <div v-else class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-purple-500/30 flex items-center justify-between gap-3 text-left">
+          <div v-else class="p-3 rounded-xl bg-white dark:bg-student-panel border border-purple-500/30 flex items-center justify-between gap-3 text-left">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base">📄</span>
               <div class="min-w-0">
@@ -1297,17 +1297,17 @@ const statusText = (statusType: string, defaultLabel: string) => {
             v-model="submissionForm.notes"
             rows="3"
             :placeholder="isKm ? 'ពិពណ៌នាអំពីកិច្ចការរបស់អ្នក ឬបញ្ចូលតំណភ្ជាប់ (GitHub, Drive, Figma)...' : 'Describe your implementation, key points, or paste project links (GitHub, Google Drive, Figma)...'"
-            class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-1 focus:ring-purple-500 focus:outline-none"
+            class="w-full bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl p-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-1 focus:ring-purple-500 focus:outline-none"
           ></textarea>
         </div>
 
         <!-- Modal Actions -->
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             type="button"
             @click="isUploadModalOpen = false"
             :disabled="submissionForm.processing"
-            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
+            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
           >
             {{ isKm ? 'បោះបង់' : 'Cancel' }}
           </button>
@@ -1329,8 +1329,8 @@ const statusText = (statusType: string, defaultLabel: string) => {
       v-if="isAiPlanModalOpen"
       class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative text-slate-800 dark:text-slate-200">
-        <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative text-slate-800 dark:text-slate-200">
+        <div class="border-b border-slate-100 dark:border-student-line pb-3 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center text-lg">
               ✨
@@ -1346,7 +1346,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
           </div>
           <button
             @click="isAiPlanModalOpen = false"
-            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center text-xs font-bold"
+            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-student-raised text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center text-xs font-bold"
           >
             ✕
           </button>
@@ -1374,7 +1374,7 @@ const statusText = (statusType: string, defaultLabel: string) => {
           </div>
         </div>
 
-        <div class="flex items-center justify-end pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-end pt-2 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             @click="isAiPlanModalOpen = false"
             class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold cursor-pointer"

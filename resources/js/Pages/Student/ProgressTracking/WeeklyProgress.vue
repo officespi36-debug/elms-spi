@@ -401,7 +401,7 @@ const onFilterChange = () => {
         <button
           type="button"
           @click="isReportModalOpen = true"
-          class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-purple-500/40 text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-white text-xs font-bold transition-all shadow-sm self-start sm:self-auto flex items-center gap-2 group cursor-pointer"
+          class="px-4 py-2.5 rounded-xl bg-white dark:bg-student-panel/90 border border-slate-200 dark:border-student-line hover:border-purple-500/40 text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-white text-xs font-bold transition-all shadow-sm self-start sm:self-auto flex items-center gap-2 group cursor-pointer"
         >
           <span class="text-purple-500 dark:text-purple-400 group-hover:rotate-12 transition-transform">📊</span>
           <span>{{ isKm ? 'របាយការណ៍លម្អិត' : 'Full Analytics Summary' }}</span>
@@ -412,7 +412,7 @@ const onFilterChange = () => {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 
         <!-- CARD 1: Average Score -->
-        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-purple-500/30 transition-all flex items-center justify-between group">
+        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-purple-500/30 transition-all flex items-center justify-between group">
           <div class="space-y-1 z-10">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average Score' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
@@ -421,7 +421,7 @@ const onFilterChange = () => {
             <p class="text-[11px] font-bold" :class="hasQuizzesTaken ? 'text-emerald-500' : 'text-slate-400'">
               {{ scoreStatus }}
             </p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium pt-0.5">
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 font-medium pt-0.5">
               {{ scoreTrend }}
             </p>
           </div>
@@ -452,12 +452,12 @@ const onFilterChange = () => {
         </div>
 
         <!-- CARD 2: Quizzes Taken -->
-        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-blue-500/30 transition-all flex items-center justify-between group">
+        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-blue-500/30 transition-all flex items-center justify-between group">
           <div class="space-y-1 z-10">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'តេស្តបានធ្វើ' : 'Quizzes Taken' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.quizzes_taken }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">{{ quizzesStatus }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium pt-0.5">
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 font-medium">{{ quizzesStatus }}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 font-medium pt-0.5">
               {{ quizzesTrend }}
             </p>
           </div>
@@ -467,12 +467,12 @@ const onFilterChange = () => {
         </div>
 
         <!-- CARD 3: Highest Score -->
-        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-amber-500/30 transition-all flex items-center justify-between group">
+        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-amber-500/30 transition-all flex items-center justify-between group">
           <div class="space-y-1 z-10 min-w-0 pr-2">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest Score' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.highest_score.score }}%</p>
             <p class="text-[11px] text-slate-600 dark:text-slate-300 font-medium truncate" :title="summary.highest_score.quiz">{{ summary.highest_score.quiz }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ summary.highest_score.date }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium">{{ summary.highest_score.date }}</p>
           </div>
           <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 text-lg shadow-sm shrink-0 group-hover:scale-110 transition-transform">
             🛡️
@@ -480,12 +480,12 @@ const onFilterChange = () => {
         </div>
 
         <!-- CARD 4: Lowest Score -->
-        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-rose-500/30 transition-all flex items-center justify-between group">
+        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-rose-500/30 transition-all flex items-center justify-between group">
           <div class="space-y-1 z-10 min-w-0 pr-2">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពិន្ទុទាបបំផុត' : 'Lowest Score' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.lowest_score.score }}%</p>
             <p class="text-[11px] text-slate-600 dark:text-slate-300 font-medium truncate" :title="summary.lowest_score.quiz">{{ summary.lowest_score.quiz }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ summary.lowest_score.date }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium">{{ summary.lowest_score.date }}</p>
           </div>
           <div class="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400 text-lg shadow-sm shrink-0 group-hover:scale-110 transition-transform">
             📉
@@ -493,12 +493,12 @@ const onFilterChange = () => {
         </div>
 
         <!-- CARD 5: Accuracy -->
-        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-emerald-500/30 transition-all flex items-center justify-between group">
+        <div class="relative overflow-hidden bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-2xl p-4.5 shadow-sm dark:shadow-xl hover:border-emerald-500/30 transition-all flex items-center justify-between group">
           <div class="space-y-1 z-10">
             <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ភាពត្រឹមត្រូវ' : 'Accuracy' }}</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">{{ summary.accuracy }}%</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium">{{ accuracyStatus }}</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 font-medium pt-0.5">
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 font-medium">{{ accuracyStatus }}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-400 font-medium pt-0.5">
               {{ accuracyTrend }}
             </p>
           </div>
@@ -513,10 +513,10 @@ const onFilterChange = () => {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- LEFT (2/3): Quiz Performance Over Time Chart -->
-        <div class="lg:col-span-2 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 relative transition-colors">
+        <div class="lg:col-span-2 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 relative transition-colors">
 
           <!-- Chart Header & Filters -->
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800/60 pb-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-student-line/60 pb-3">
             <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
               <span>{{ isKm ? 'និន្នាការពិន្ទុប្រឡងតាមពេលវេលា' : 'Quiz Performance Over Time' }}</span>
             </h2>
@@ -525,7 +525,7 @@ const onFilterChange = () => {
               <select
                 v-model="selectedPeriod"
                 @change="onFilterChange"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
               >
                 <option value="this_month">{{ isKm ? 'ខែនេះ' : 'This Month' }}</option>
                 <option value="this_week">{{ isKm ? 'សប្តាហ៍នេះ' : 'This Week' }}</option>
@@ -537,7 +537,7 @@ const onFilterChange = () => {
               <select
                 v-model="selectedGranularity"
                 @change="onFilterChange"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
               >
                 <option value="daily">{{ isKm ? 'ប្រចាំថ្ងៃ' : 'Daily' }}</option>
                 <option value="weekly">{{ isKm ? 'ប្រចាំសប្តាហ៍' : 'Weekly' }}</option>
@@ -548,7 +548,7 @@ const onFilterChange = () => {
 
           <!-- Empty State when 0 quizzes -->
           <div v-if="trendPoints.length === 0" class="h-56 flex flex-col items-center justify-center text-center px-4 space-y-2.5">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line flex items-center justify-center text-2xl">
               📝
             </div>
             <p class="text-sm font-bold text-slate-900 dark:text-white">
@@ -566,7 +566,7 @@ const onFilterChange = () => {
               </Link>
               <Link
                 href="/student/courses"
-                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all"
+                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-student-panel dark:hover:bg-slate-800 border border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-200 text-xs font-bold transition-all"
               >
                 {{ isKm ? 'រកវគ្គសិក្សា' : 'Browse Courses' }}
               </Link>
@@ -576,7 +576,7 @@ const onFilterChange = () => {
           <!-- Interactive SVG Line Chart Container -->
           <div v-else class="relative w-full h-56 pt-2">
             <!-- Left Y-Axis Labels -->
-            <div class="absolute left-0 inset-y-2 flex flex-col justify-between text-[10px] text-slate-400 dark:text-slate-500 font-mono select-none pointer-events-none pr-2">
+            <div class="absolute left-0 inset-y-2 flex flex-col justify-between text-[10px] text-slate-400 dark:text-slate-400 font-mono select-none pointer-events-none pr-2">
               <span>100%</span>
               <span>75%</span>
               <span>50%</span>
@@ -586,11 +586,11 @@ const onFilterChange = () => {
 
             <div class="ml-8 h-full relative">
               <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
-                <div class="w-full border-b border-slate-200 dark:border-slate-800/50"></div>
-                <div class="w-full border-b border-slate-200 dark:border-slate-800/40"></div>
-                <div class="w-full border-b border-slate-200 dark:border-slate-800/40"></div>
-                <div class="w-full border-b border-slate-200 dark:border-slate-800/40"></div>
-                <div class="w-full border-b border-slate-200 dark:border-slate-800/60"></div>
+                <div class="w-full border-b border-slate-200 dark:border-student-line/50"></div>
+                <div class="w-full border-b border-slate-200 dark:border-student-line/40"></div>
+                <div class="w-full border-b border-slate-200 dark:border-student-line/40"></div>
+                <div class="w-full border-b border-slate-200 dark:border-student-line/40"></div>
+                <div class="w-full border-b border-slate-200 dark:border-student-line/60"></div>
               </div>
 
               <svg class="w-full h-[180px] overflow-visible" viewBox="0 0 640 180" preserveAspectRatio="none">
@@ -634,7 +634,7 @@ const onFilterChange = () => {
             <!-- Floating Tooltip Box on Hover -->
             <div
               v-if="hoveredPoint"
-              class="absolute z-30 pointer-events-none top-2 right-2 bg-white dark:bg-slate-900 border border-purple-500/50 rounded-xl px-3 py-2 shadow-xl text-xs space-y-1 text-slate-700 dark:text-slate-200"
+              class="absolute z-30 pointer-events-none top-2 right-2 bg-white dark:bg-student-panel border border-purple-500/50 rounded-xl px-3 py-2 shadow-xl text-xs space-y-1 text-slate-700 dark:text-slate-200"
             >
               <p class="font-bold text-slate-900 dark:text-white text-[11px] flex items-center justify-between gap-3">
                 <span>{{ hoveredPoint.date }}</span>
@@ -650,9 +650,9 @@ const onFilterChange = () => {
         </div>
 
         <!-- RIGHT (1/3): Weekly Summary Card -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4 transition-colors">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl flex flex-col justify-between space-y-4 transition-colors">
           <div>
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/60 pb-3">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/60 pb-3">
               <div>
                 <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">{{ isKm ? 'សង្ខេបប្រចាំសប្តាហ៍' : 'Weekly Summary' }}</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ weeklySummary.date_range }}</p>
@@ -664,7 +664,7 @@ const onFilterChange = () => {
 
             <!-- 2x2 Stats Grid -->
             <div class="grid grid-cols-2 gap-3 mt-4">
-              <div class="p-3 bg-slate-50 dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 space-y-1">
+              <div class="p-3 bg-slate-50 dark:bg-student-panel/90 rounded-2xl border border-slate-200/80 dark:border-student-line/80 space-y-1">
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average Score' }}</p>
                 <div class="flex items-baseline gap-1.5">
                   <span class="text-xl font-black text-slate-900 dark:text-white font-mono">{{ weeklySummary.avg_score }}%</span>
@@ -672,7 +672,7 @@ const onFilterChange = () => {
                 </div>
               </div>
 
-              <div class="p-3 bg-slate-50 dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 space-y-1">
+              <div class="p-3 bg-slate-50 dark:bg-student-panel/90 rounded-2xl border border-slate-200/80 dark:border-student-line/80 space-y-1">
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'តេស្តបានធ្វើ' : 'Quizzes Taken' }}</p>
                 <div class="flex items-baseline gap-1.5">
                   <span class="text-xl font-black text-slate-900 dark:text-white font-mono">{{ weeklySummary.quizzes_taken }}</span>
@@ -680,7 +680,7 @@ const onFilterChange = () => {
                 </div>
               </div>
 
-              <div class="p-3 bg-slate-50 dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 space-y-1">
+              <div class="p-3 bg-slate-50 dark:bg-student-panel/90 rounded-2xl border border-slate-200/80 dark:border-student-line/80 space-y-1">
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ភាពត្រឹមត្រូវ' : 'Accuracy' }}</p>
                 <div class="flex items-baseline gap-1.5">
                   <span class="text-xl font-black text-slate-900 dark:text-white font-mono">{{ weeklySummary.correct_answers }}%</span>
@@ -688,7 +688,7 @@ const onFilterChange = () => {
                 </div>
               </div>
 
-              <div class="p-3 bg-slate-50 dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 space-y-1">
+              <div class="p-3 bg-slate-50 dark:bg-student-panel/90 rounded-2xl border border-slate-200/80 dark:border-student-line/80 space-y-1">
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ isKm ? 'ពេលវេលាចំណាយ' : 'Time Spent' }}</p>
                 <div class="flex items-baseline gap-1.5">
                   <span class="text-base font-black text-slate-900 dark:text-white font-mono">{{ weeklySummary.time_spent }}</span>
@@ -715,8 +715,8 @@ const onFilterChange = () => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- LEFT (5/12): Performance by Difficulty -->
-        <div class="lg:col-span-5 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-          <div class="border-b border-slate-200 dark:border-slate-800/60 pb-3 flex items-center justify-between">
+        <div class="lg:col-span-5 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
+          <div class="border-b border-slate-200 dark:border-student-line/60 pb-3 flex items-center justify-between">
             <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               {{ isKm ? 'លទ្ធផលតាមកម្រិតលំបាក' : 'Performance by Difficulty' }}
             </h2>
@@ -786,8 +786,8 @@ const onFilterChange = () => {
         </div>
 
         <!-- RIGHT (7/12): Weak Topics -->
-        <div class="lg:col-span-7 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-          <div class="border-b border-slate-200 dark:border-slate-800/60 pb-3 flex items-center justify-between">
+        <div class="lg:col-span-7 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
+          <div class="border-b border-slate-200 dark:border-student-line/60 pb-3 flex items-center justify-between">
             <div class="flex items-center gap-2">
               <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
                 {{ isKm ? 'ប្រធានបទដែលត្រូវពង្រឹង' : 'Weak Topics' }}
@@ -808,7 +808,7 @@ const onFilterChange = () => {
 
           <!-- Empty Weak Topics State -->
           <div v-if="weakTopics.length === 0" class="py-8 text-center space-y-2">
-            <div class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-lg mx-auto">
+            <div class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line flex items-center justify-center text-lg mx-auto">
               {{ hasQuizzesTaken ? '🎉' : '🧭' }}
             </div>
             <p class="text-xs font-bold text-slate-900 dark:text-white">
@@ -833,10 +833,10 @@ const onFilterChange = () => {
               v-for="item in weakTopics"
               :key="item.id"
               @click="openTopicDrill(item)"
-              class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800/60 hover:border-purple-500/40 transition-all flex items-center justify-between gap-4 cursor-pointer group"
+              class="p-2.5 rounded-xl bg-slate-50 dark:bg-student-panel/60 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-student-line/60 hover:border-purple-500/40 transition-all flex items-center justify-between gap-4 cursor-pointer group"
             >
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700/80 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0 font-mono">
+                <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-student-raised border border-slate-300 dark:border-student-line/80 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0 font-mono">
                   {{ item.code || 'QZ' }}
                 </div>
                 <div class="min-w-0">
@@ -848,7 +848,7 @@ const onFilterChange = () => {
               </div>
 
               <div class="flex items-center gap-3 w-40 sm:w-48 shrink-0">
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-950 overflow-hidden border border-slate-300 dark:border-slate-800">
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-canvas overflow-hidden border border-slate-300 dark:border-student-line">
                   <div
                     :class="[
                       item.color === 'rose' ? 'bg-rose-500' : (item.color === 'blue' ? 'bg-blue-500' : 'bg-purple-500'),
@@ -869,8 +869,8 @@ const onFilterChange = () => {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- LEFT (2/3): Recent Quiz Results Table -->
-        <div class="lg:col-span-2 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800/60 pb-3">
+        <div class="lg:col-span-2 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-student-line/60 pb-3">
             <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               {{ isKm ? 'លទ្ធផលប្រឡងថ្មីៗ' : 'Recent Quiz Results' }}
             </h2>
@@ -880,7 +880,7 @@ const onFilterChange = () => {
                 v-model="searchResultQuery"
                 type="text"
                 :placeholder="isKm ? 'ស្វែងរកតេស្ត ឬវគ្គសិក្សា...' : 'Search quiz or course...'"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-900 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 w-44 shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs text-slate-900 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 w-44 shadow-xs"
               />
             </div>
           </div>
@@ -898,7 +898,7 @@ const onFilterChange = () => {
           <!-- Table Container -->
           <div v-else class="overflow-x-auto custom-scrollbar">
             <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead class="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800/80">
+              <thead class="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-student-line/80">
                 <tr>
                   <th class="py-2.5 px-3">Quiz Title</th>
                   <th class="py-2.5 px-3">Course</th>
@@ -918,7 +918,7 @@ const onFilterChange = () => {
                 >
                   <td class="py-3 px-3">
                     <div class="flex items-center gap-2.5">
-                      <div class="w-6 h-6 rounded-md bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200 shrink-0 font-mono">
+                      <div class="w-6 h-6 rounded-md bg-slate-200 dark:bg-student-raised border border-slate-300 dark:border-student-line flex items-center justify-center text-[10px] font-bold text-slate-700 dark:text-slate-200 shrink-0 font-mono">
                         {{ row.icon || 'QZ' }}
                       </div>
                       <span class="font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors">{{ row.title }}</span>
@@ -955,7 +955,7 @@ const onFilterChange = () => {
             </table>
           </div>
 
-          <div class="pt-2 text-center border-t border-slate-200 dark:border-slate-800/60">
+          <div class="pt-2 text-center border-t border-slate-200 dark:border-student-line/60">
             <Link
               href="/student/quizzes/history"
               class="text-xs font-bold text-slate-500 hover:text-purple-600 dark:text-slate-400 dark:hover:text-purple-400 transition-colors inline-flex items-center gap-1"
@@ -966,8 +966,8 @@ const onFilterChange = () => {
         </div>
 
         <!-- RIGHT (1/3): Recent Quizzes Card -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-          <div class="border-b border-slate-200 dark:border-slate-800/60 pb-3 flex items-center justify-between">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
+          <div class="border-b border-slate-200 dark:border-student-line/60 pb-3 flex items-center justify-between">
             <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               {{ isKm ? 'តេស្តចុងក្រោយ' : 'Recent Quizzes' }}
             </h2>
@@ -992,10 +992,10 @@ const onFilterChange = () => {
             <div
               v-for="item in recentQuizzes"
               :key="item.id"
-              class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800/60 transition-all flex items-center justify-between gap-3 group"
+              class="p-2.5 rounded-2xl bg-slate-50 dark:bg-student-panel/60 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-student-line/60 transition-all flex items-center justify-between gap-3 group"
             >
               <div class="flex items-center gap-3 min-w-0">
-                <div class="px-2 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-center shrink-0">
+                <div class="px-2 py-1.5 rounded-xl bg-slate-200 dark:bg-student-raised border border-slate-300 dark:border-student-line text-center shrink-0">
                   <p class="text-[8px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
                     {{ splitDateBadge(item.date_badge).month }}
                   </p>
@@ -1025,8 +1025,8 @@ const onFilterChange = () => {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- LEFT (2/3): Performance by Topic -->
-        <div class="lg:col-span-2 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
-          <div class="border-b border-slate-200 dark:border-slate-800/60 pb-3 flex items-center justify-between">
+        <div class="lg:col-span-2 bg-white dark:bg-[#0F172A]/90 border border-slate-200/80 dark:border-student-line/80 rounded-3xl p-5 md:p-6 shadow-sm dark:shadow-xl space-y-4 transition-colors">
+          <div class="border-b border-slate-200 dark:border-student-line/60 pb-3 flex items-center justify-between">
             <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               {{ isKm ? 'លទ្ធផលតាមមុខវិជ្ជា / វគ្គសិក្សា' : 'Performance by Course / Topic' }}
             </h2>
@@ -1051,10 +1051,10 @@ const onFilterChange = () => {
             <div
               v-for="t in topics"
               :key="t.name"
-              class="p-3.5 bg-slate-50 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl space-y-2.5 transition-all shadow-sm group relative overflow-hidden"
+              class="p-3.5 bg-slate-50 dark:bg-student-panel/80 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200/80 dark:border-student-line/80 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl space-y-2.5 transition-all shadow-sm group relative overflow-hidden"
             >
               <div class="flex items-center justify-between">
-                <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-800 dark:text-white font-mono">
+                <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-student-raised border border-slate-300 dark:border-student-line flex items-center justify-center text-[10px] font-bold text-slate-800 dark:text-white font-mono">
                   {{ t.code }}
                 </div>
                 <span class="text-xs font-mono font-black text-slate-900 dark:text-white">{{ t.score }}%</span>
@@ -1064,7 +1064,7 @@ const onFilterChange = () => {
                 {{ t.name }}
               </p>
 
-              <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-950 overflow-hidden border border-slate-300 dark:border-slate-800/80">
+              <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-student-canvas overflow-hidden border border-slate-300 dark:border-student-line/80">
                 <div
                   class="h-full rounded-full transition-all duration-500"
                   :style="{ width: `${t.score}%`, backgroundColor: t.color }"
@@ -1101,7 +1101,7 @@ const onFilterChange = () => {
                 <p>{{ aiPrimary }}</p>
               </div>
 
-              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 flex items-start gap-2">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-student-panel/80 border border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-300 flex items-start gap-2">
                 <span class="text-amber-500 font-bold shrink-0">💡</span>
                 <p>{{ aiSecondary }}</p>
               </div>
@@ -1128,10 +1128,10 @@ const onFilterChange = () => {
       @click="isStudyPlanModalOpen = false"
     >
       <div
-        class="bg-white dark:bg-slate-900 border border-purple-500/30 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl relative"
+        class="bg-white dark:bg-student-panel border border-purple-500/30 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl relative"
         @click.stop
       >
-        <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+        <div class="border-b border-slate-200 dark:border-student-line pb-3 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl">🤖</span>
             <div>
@@ -1146,7 +1146,7 @@ const onFilterChange = () => {
           <button
             type="button"
             @click="isStudyPlanModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
           >
             ✕
           </button>
@@ -1173,7 +1173,7 @@ const onFilterChange = () => {
           <div
             v-for="(plan, idx) in aiInsight.study_plan"
             :key="idx"
-            class="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs"
+            class="p-3 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line flex items-center justify-between gap-3 text-xs"
           >
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-xl bg-purple-600/10 dark:bg-purple-600/20 text-purple-600 dark:text-purple-300 border border-purple-500/20 dark:border-purple-500/30 flex items-center justify-center font-bold font-mono text-xs shrink-0">
@@ -1184,13 +1184,13 @@ const onFilterChange = () => {
                 <p class="text-[10px] text-slate-500 dark:text-slate-400">{{ plan.type }}</p>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-purple-600 dark:text-purple-300 font-mono text-[10px] font-bold shrink-0">
+            <span class="px-2.5 py-1 rounded-full bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-purple-600 dark:text-purple-300 font-mono text-[10px] font-bold shrink-0">
               {{ plan.duration }}
             </span>
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-student-line text-xs">
           <Link
             href="/student/ai-tutor"
             class="text-purple-600 dark:text-purple-400 hover:text-purple-500 font-bold flex items-center gap-1"
@@ -1203,7 +1203,7 @@ const onFilterChange = () => {
             <button
               type="button"
               @click="isStudyPlanModalOpen = false"
-              class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
+              class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
             >
               {{ isKm ? 'បិទ' : 'Close' }}
             </button>
@@ -1225,10 +1225,10 @@ const onFilterChange = () => {
       @click="isReportModalOpen = false"
     >
       <div
-        class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl relative"
+        class="bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl relative"
         @click.stop
       >
-        <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+        <div class="border-b border-slate-200 dark:border-student-line pb-3 flex items-center justify-between">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
               <span>📊</span>
@@ -1241,26 +1241,26 @@ const onFilterChange = () => {
           <button
             type="button"
             @click="isReportModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
           >
             ✕
           </button>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
-          <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <p class="text-slate-500 dark:text-slate-400 text-[10px]">Average Score</p>
             <p class="text-lg font-black text-slate-900 dark:text-white font-mono mt-1">{{ summary.average_score }}%</p>
           </div>
-          <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <p class="text-slate-500 dark:text-slate-400 text-[10px]">Total Quizzes</p>
             <p class="text-lg font-black text-slate-900 dark:text-white font-mono mt-1">{{ summary.quizzes_taken }}</p>
           </div>
-          <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <p class="text-slate-500 dark:text-slate-400 text-[10px]">Accuracy Rate</p>
             <p class="text-lg font-black text-emerald-500 font-mono mt-1">{{ summary.accuracy }}%</p>
           </div>
-          <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line">
             <p class="text-slate-500 dark:text-slate-400 text-[10px]">Weekly Change</p>
             <p class="text-lg font-black text-purple-600 dark:text-purple-400 font-mono mt-1">{{ weeklySummary.score_change }}</p>
           </div>
@@ -1273,7 +1273,7 @@ const onFilterChange = () => {
               <span>Easy Questions ({{ difficulty.easy }}%)</span>
               <span class="text-emerald-500 font-bold">{{ difficulty.easy }}%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 overflow-hidden">
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-canvas border border-slate-300 dark:border-student-line overflow-hidden">
               <div class="h-full bg-emerald-500 rounded-full" :style="{ width: `${difficulty.easy}%` }"></div>
             </div>
 
@@ -1281,7 +1281,7 @@ const onFilterChange = () => {
               <span>Medium Questions ({{ difficulty.medium }}%)</span>
               <span class="text-blue-500 font-bold">{{ difficulty.medium }}%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 overflow-hidden">
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-canvas border border-slate-300 dark:border-student-line overflow-hidden">
               <div class="h-full bg-blue-500 rounded-full" :style="{ width: `${difficulty.medium}%` }"></div>
             </div>
 
@@ -1289,7 +1289,7 @@ const onFilterChange = () => {
               <span>Hard Questions ({{ difficulty.hard }}%)</span>
               <span class="text-purple-500 font-bold">{{ difficulty.hard }}%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 overflow-hidden">
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-canvas border border-slate-300 dark:border-student-line overflow-hidden">
               <div class="h-full bg-purple-500 rounded-full" :style="{ width: `${difficulty.hard}%` }"></div>
             </div>
 
@@ -1297,17 +1297,17 @@ const onFilterChange = () => {
               <span>Expert Questions ({{ difficulty.expert }}%)</span>
               <span class="text-rose-500 font-bold">{{ difficulty.expert }}%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 overflow-hidden">
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-student-canvas border border-slate-300 dark:border-student-line overflow-hidden">
               <div class="h-full bg-rose-500 rounded-full" :style="{ width: `${difficulty.expert}%` }"></div>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-student-line">
           <button
             type="button"
             @click="isReportModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer transition-colors"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer transition-colors"
           >
             {{ isKm ? 'បិទ' : 'Close' }}
           </button>
@@ -1328,10 +1328,10 @@ const onFilterChange = () => {
       @click="isAttemptDetailModalOpen = false"
     >
       <div
-        class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative"
+        class="bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative"
         @click.stop
       >
-        <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+        <div class="border-b border-slate-200 dark:border-student-line pb-3 flex items-center justify-between">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white">{{ selectedAttempt.title }}</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ selectedAttempt.course }} • {{ selectedAttempt.date }}</p>
@@ -1339,13 +1339,13 @@ const onFilterChange = () => {
           <button
             type="button"
             @click="isAttemptDetailModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-mono">
+        <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line flex items-center justify-between text-xs font-mono">
           <div>
             <p class="text-slate-500 dark:text-slate-400 text-[10px]">Score Achieved</p>
             <p class="text-lg font-black text-emerald-500">{{ selectedAttempt.score }}%</p>
@@ -1374,7 +1374,7 @@ const onFilterChange = () => {
 
           <div
             v-if="!selectedAttempt.question_log || selectedAttempt.question_log.length === 0"
-            class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-center"
+            class="p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line text-slate-500 dark:text-slate-400 text-center"
           >
             {{ isKm ? 'មិនមានកំណត់ត្រាសំណួរលម្អិតសម្រាប់តេស្តនេះទេ។' : 'No per-question log available for this attempt.' }}
           </div>
@@ -1382,7 +1382,7 @@ const onFilterChange = () => {
           <div
             v-for="qItem in selectedAttempt.question_log"
             :key="qItem.index"
-            class="p-2.5 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-0.5"
+            class="p-2.5 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line space-y-0.5"
           >
             <p
               class="font-bold"
@@ -1396,11 +1396,11 @@ const onFilterChange = () => {
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-student-line">
           <button
             type="button"
             @click="isAttemptDetailModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer transition-colors"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer transition-colors"
           >
             {{ isKm ? 'បិទ' : 'Close' }}
           </button>
@@ -1421,10 +1421,10 @@ const onFilterChange = () => {
       @click="isTopicDrillModalOpen = false"
     >
       <div
-        class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative"
+        class="bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative"
         @click.stop
       >
-        <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+        <div class="border-b border-slate-200 dark:border-student-line pb-3 flex items-center justify-between">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white">Target Topic Review</h3>
             <p class="text-[11px] text-purple-600 dark:text-purple-300">{{ selectedTopicDrill.title }}</p>
@@ -1432,13 +1432,13 @@ const onFilterChange = () => {
           <button
             type="button"
             @click="isTopicDrillModalOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-student-raised dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white flex items-center justify-center font-bold text-sm cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+        <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line space-y-2 text-xs">
           <div class="flex items-center justify-between">
             <span class="text-slate-500 dark:text-slate-400">Current Score:</span>
             <span class="font-mono font-bold text-rose-500">{{ selectedTopicDrill.score }}%</span>
@@ -1452,11 +1452,11 @@ const onFilterChange = () => {
           </p>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-student-line text-xs">
           <button
             type="button"
             @click="isTopicDrillModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold cursor-pointer transition-colors"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-student-raised text-slate-700 dark:text-slate-300 font-bold cursor-pointer transition-colors"
           >
             {{ isKm ? 'បិទ' : 'Close' }}
           </button>

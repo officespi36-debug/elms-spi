@@ -199,7 +199,7 @@ const toggleListening = () => {
           role="dialog"
           aria-modal="true"
           :aria-label="km ? 'ជំនួយ AI' : 'AI Support'"
-          class="ai-support-panel w-full sm:max-w-3xl h-[88vh] sm:h-[min(640px,88vh)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl"
+          class="ai-support-panel w-full sm:max-w-3xl h-[88vh] sm:h-[min(640px,88vh)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line shadow-2xl"
         >
           <!-- Header -->
           <div class="flex items-center justify-between gap-3 px-5 h-14 shrink-0 bg-[#0f1b3d] text-white">
@@ -315,7 +315,7 @@ const toggleListening = () => {
           <div class="px-4 sm:px-6 pb-3 pt-2 shrink-0 border-t border-slate-100 dark:border-white/[0.06]">
             <form
               @submit.prevent="send()"
-              class="flex items-center gap-2 h-12 pl-3 pr-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#131314] focus-within:border-[#0f1b3d] dark:focus-within:border-slate-400 transition-colors"
+              class="flex items-center gap-2 h-12 pl-3 pr-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-student-canvas focus-within:border-[#0f1b3d] dark:focus-within:border-slate-400 transition-colors"
             >
               <Bot class="w-4.5 h-4.5 shrink-0 text-slate-500 dark:text-slate-400" />
               <input
@@ -343,7 +343,7 @@ const toggleListening = () => {
                 <Send class="w-4 h-4" />
               </button>
             </form>
-            <p class="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">
+            <p class="mt-1.5 text-[11px] text-slate-400 dark:text-slate-400">
               {{ km ? 'AI អាចឆ្លើយខុសបាន។ សូមពិនិត្យចម្លើយម្តងទៀត។' : 'AI Support can make mistakes. Double-check replies.' }}
             </p>
           </div>

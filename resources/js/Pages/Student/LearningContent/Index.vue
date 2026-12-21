@@ -268,7 +268,7 @@ onUnmounted(() => {
         </div>
 
         <span
-          class="inline-flex items-center self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-purple-50 dark:bg-[#1e1f20] border border-purple-200/80 dark:border-[#2d2f31] text-xs font-bold text-purple-700 dark:text-slate-200 tabular-nums shrink-0"
+          class="inline-flex items-center self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-purple-50 dark:bg-student-panel border border-purple-200/80 dark:border-student-line text-xs font-bold text-purple-700 dark:text-slate-200 tabular-nums shrink-0"
         >
           សរុប {{ toKhmerNumber(payload.total) }} ឯកសារ
         </span>
@@ -299,22 +299,22 @@ onUnmounted(() => {
         aria-label="កំពុងផ្ទុកឯកសារមេរៀន..."
         class="space-y-3 pt-1 animate-pulse"
       >
-        <div class="h-5 w-48 rounded-lg bg-slate-200 dark:bg-[#25272a]"></div>
+        <div class="h-5 w-48 rounded-lg bg-slate-200 dark:bg-student-raised"></div>
         <div
           v-for="n in 4"
           :key="n"
-          class="rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] p-4 flex items-center justify-between gap-4"
+          class="rounded-2xl bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line p-4 flex items-center justify-between gap-4"
         >
           <div class="flex items-center gap-3.5 flex-1 min-w-0">
-            <div class="w-11 h-11 rounded-xl bg-slate-200 dark:bg-[#282a2c] shrink-0"></div>
+            <div class="w-11 h-11 rounded-xl bg-slate-200 dark:bg-student-raised shrink-0"></div>
             <div class="space-y-2 flex-1 max-w-md">
-              <div class="h-4 w-3/4 rounded bg-slate-200 dark:bg-[#282a2c]"></div>
-              <div class="h-3 w-1/2 rounded bg-slate-100 dark:bg-[#25272a]"></div>
+              <div class="h-4 w-3/4 rounded bg-slate-200 dark:bg-student-raised"></div>
+              <div class="h-3 w-1/2 rounded bg-slate-100 dark:bg-student-raised"></div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#282a2c]"></div>
-            <div class="w-20 h-9 rounded-xl bg-slate-200 dark:bg-[#282a2c]"></div>
+            <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-student-raised"></div>
+            <div class="w-20 h-9 rounded-xl bg-slate-200 dark:bg-student-raised"></div>
           </div>
         </div>
       </div>

@@ -161,10 +161,10 @@ const resetSearch = () => {
         <div class="lg:col-span-8 space-y-6">
 
           <!-- CARD 1: VERIFICATION METHODS & FORM (Hidden on Print) -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-sm dark:shadow-xl space-y-5 print:hidden">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 sm:p-6 shadow-sm dark:shadow-xl space-y-5 print:hidden">
             
             <!-- 3 Tabs -->
-            <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3 overflow-x-auto">
+            <div class="flex items-center gap-2 border-b border-slate-100 dark:border-student-line/80 pb-3 overflow-x-auto">
               <button
                 @click="activeTab = 'id'"
                 :class="[
@@ -216,7 +216,7 @@ const resetSearch = () => {
                     v-model="certificateIdInput"
                     @keyup.enter="handleVerify(certificateIdInput)"
                     placeholder="e.g., SPI-CERT-2025-00124"
-                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl px-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors shadow-xs"
+                    class="w-full bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 rounded-2xl px-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors shadow-xs"
                   />
                 </div>
 
@@ -231,7 +231,7 @@ const resetSearch = () => {
                 </button>
               </div>
 
-              <p class="text-[11px] text-slate-500 dark:text-slate-500 flex items-center gap-1">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                 <span>Certificate ID format: SPI-CERT-YYYY-XXXXXX</span>
                 <span class="cursor-help" title="Format standard">ⓘ</span>
               </p>
@@ -251,7 +251,7 @@ const resetSearch = () => {
                     v-model="verificationLinkInput"
                     @keyup.enter="handleVerify(verificationLinkInput)"
                     placeholder="https://spilms.tech/verify/SPI-CERT-2025-00124"
-                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl px-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors shadow-xs"
+                    class="w-full bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 rounded-2xl px-4 py-2.5 text-xs text-slate-900 dark:text-white font-mono placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors shadow-xs"
                   />
                 </div>
 
@@ -274,7 +274,7 @@ const resetSearch = () => {
                 <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Upload or scan the QR code from a certificate to verify its authenticity</p>
               </div>
 
-              <div class="border-2 border-dashed border-slate-200 dark:border-slate-700/80 hover:border-purple-500/50 rounded-2xl p-6 text-center space-y-3 bg-slate-50 dark:bg-slate-900/50 transition-colors">
+              <div class="border-2 border-dashed border-slate-200 dark:border-student-line/80 hover:border-purple-500/50 rounded-2xl p-6 text-center space-y-3 bg-slate-50 dark:bg-student-panel/50 transition-colors">
                 <div class="w-12 h-12 rounded-2xl bg-purple-500/10 dark:bg-purple-600/20 border border-purple-500/20 dark:border-purple-500/30 text-purple-600 dark:text-purple-300 flex items-center justify-center text-xl mx-auto">
                   📷
                 </div>
@@ -302,7 +302,7 @@ const resetSearch = () => {
           </div>
 
           <!-- IDLE STATE: AWAITING INPUT -->
-          <div v-else-if="currentResult.status === 'idle'" class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-10 text-center space-y-3 shadow-sm dark:shadow-xl">
+          <div v-else-if="currentResult.status === 'idle'" class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-10 text-center space-y-3 shadow-sm dark:shadow-xl">
             <div class="w-14 h-14 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-400 flex items-center justify-center text-2xl mx-auto">
               🛡️
             </div>
@@ -337,7 +337,7 @@ const resetSearch = () => {
               </button>
               <a
                 href="mailto:support@spilms.tech"
-                class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 cursor-pointer"
+                class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-student-line cursor-pointer"
               >
                 Contact Support
               </a>
@@ -433,7 +433,7 @@ const resetSearch = () => {
             <div class="flex flex-wrap items-center justify-center gap-3 pt-2 print:hidden">
               <button
                 @click="downloadCertificate"
-                class="px-5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-slate-700 flex items-center gap-2 shadow-xs dark:shadow-md transition-colors cursor-pointer"
+                class="px-5 py-2.5 rounded-2xl bg-white dark:bg-student-panel hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-student-line flex items-center gap-2 shadow-xs dark:shadow-md transition-colors cursor-pointer"
               >
                 <span>📥</span>
                 <span>Download Certificate</span>
@@ -441,7 +441,7 @@ const resetSearch = () => {
 
               <button
                 @click="isShareModalOpen = true"
-                class="px-5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-slate-700 flex items-center gap-2 shadow-xs dark:shadow-md transition-colors cursor-pointer"
+                class="px-5 py-2.5 rounded-2xl bg-white dark:bg-student-panel hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-student-line flex items-center gap-2 shadow-xs dark:shadow-md transition-colors cursor-pointer"
               >
                 <span>🔗</span>
                 <span>Share Certificate</span>
@@ -449,7 +449,7 @@ const resetSearch = () => {
 
               <button
                 @click="printCertificate"
-                class="px-5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-slate-700 flex items-center gap-2 shadow-xs dark:shadow-md transition-colors cursor-pointer"
+                class="px-5 py-2.5 rounded-2xl bg-white dark:bg-student-panel hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-student-line flex items-center gap-2 shadow-xs dark:shadow-md transition-colors cursor-pointer"
               >
                 <span>🖨️</span>
                 <span>Print Certificate</span>
@@ -459,7 +459,7 @@ const resetSearch = () => {
           </div>
 
           <!-- CARD 3: NEED HELP? (BOTTOM LEFT) -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-2 print:hidden">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-2 print:hidden">
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Need Help?</h3>
             <p class="text-xs text-slate-600 dark:text-slate-400">
               If you have any questions about certificate verification, please contact our support team.
@@ -479,7 +479,7 @@ const resetSearch = () => {
           <div class="bg-white dark:bg-[#0F172A]/90 border border-emerald-500/40 rounded-3xl p-6 shadow-sm dark:shadow-2xl space-y-3 relative overflow-hidden">
             <div class="absolute -right-8 -top-8 w-28 h-28 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
-            <div class="border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+            <div class="border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Verification Status</h3>
             </div>
 
@@ -500,8 +500,8 @@ const resetSearch = () => {
           </div>
 
           <!-- WIDGET 2: CERTIFICATE INFORMATION -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Certificate Information</h3>
             </div>
 
@@ -577,8 +577,8 @@ const resetSearch = () => {
           </div>
 
           <!-- WIDGET 3: VERIFICATION FEATURES -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Verification Features</h3>
             </div>
 
@@ -640,17 +640,17 @@ const resetSearch = () => {
     <!-- ================= MODAL: SHARE CERTIFICATE ================= -->
     <div
       v-if="isShareModalOpen"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
           <div class="flex items-center gap-2">
             <span class="text-xl">📢</span>
             <h3 class="text-base font-bold text-slate-900 dark:text-white">Share Certificate</h3>
           </div>
           <button
             @click="isShareModalOpen = false"
-            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer"
+            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer"
           >
             ✕
           </button>
@@ -675,7 +675,7 @@ const resetSearch = () => {
                 type="text"
                 readonly
                 :value="currentResult.verification_url"
-                class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-700 dark:text-slate-300 font-mono"
+                class="flex-1 bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-[11px] text-slate-700 dark:text-slate-300 font-mono"
               />
               <button
                 @click="copyVerificationLink"
@@ -712,10 +712,10 @@ const resetSearch = () => {
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+        <div class="pt-2 border-t border-slate-100 dark:border-student-line flex justify-end">
           <button
             @click="isShareModalOpen = false"
-            class="px-5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+            class="px-5 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
           >
             Close
           </button>

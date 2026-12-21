@@ -249,11 +249,11 @@ const confirmPayment = () => {
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         
         <!-- Card 1: Total Due -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-purple-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Total Due</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.total_due }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ summary.total_due_note }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium">{{ summary.total_due_note }}</p>
           </div>
           <div class="w-10 h-10 rounded-2xl bg-purple-500/10 dark:bg-purple-600/20 border border-purple-500/20 dark:border-purple-500/30 text-purple-600 dark:text-purple-300 flex items-center justify-center text-base shadow-inner shrink-0 group-hover:scale-110 transition-transform">
             📄
@@ -261,7 +261,7 @@ const confirmPayment = () => {
         </div>
 
         <!-- Card 2: Paid Amount -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-blue-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-blue-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Paid Amount</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.paid_amount }}</p>
@@ -273,11 +273,11 @@ const confirmPayment = () => {
         </div>
 
         <!-- Card 3: Total Invoices -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Total Invoices</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.total_invoices }}</p>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ summary.total_inv_note }}</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-400 font-medium">{{ summary.total_inv_note }}</p>
           </div>
           <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 dark:bg-emerald-600/20 border border-emerald-500/20 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-base shadow-inner shrink-0 group-hover:scale-110 transition-transform">
             📑
@@ -285,7 +285,7 @@ const confirmPayment = () => {
         </div>
 
         <!-- Card 4: Paid Invoices (Paid successfully) -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-emerald-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Paid Invoices</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.paid_invoices }}</p>
@@ -297,7 +297,7 @@ const confirmPayment = () => {
         </div>
 
         <!-- Card 5: Pending Invoices -->
-        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-amber-500/30 transition-all">
+        <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl flex items-center justify-between group hover:border-amber-500/30 transition-all">
           <div class="space-y-0.5">
             <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Pending Invoices</p>
             <p class="text-2xl font-black text-slate-900 dark:text-white font-mono">{{ summary.pending_invoices }}</p>
@@ -317,7 +317,7 @@ const confirmPayment = () => {
         <div class="lg:col-span-8 space-y-6">
 
           <!-- STATUS TABS & FILTER CONTROLS BAR -->
-          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0F172A]/80 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-2.5 shadow-sm dark:shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0F172A]/80 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-2.5 shadow-sm dark:shadow-lg">
             
             <!-- Status Tabs -->
             <div class="flex items-center gap-1 overflow-x-auto">
@@ -347,7 +347,7 @@ const confirmPayment = () => {
               <select
                 v-model="selectedCourse"
                 @change="handleFilterChange()"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
                 <option value="all">All Courses</option>
                 <option value="Web Development Fundamentals">Web Development Fundamentals</option>
@@ -362,7 +362,7 @@ const confirmPayment = () => {
               <select
                 v-model="selectedStatus"
                 @change="handleFilterChange(selectedStatus)"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
                 <option value="all">All Status</option>
                 <option value="paid">Paid</option>
@@ -371,7 +371,7 @@ const confirmPayment = () => {
               </select>
 
               <button
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 hover:text-slate-950 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 hover:text-slate-950 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
               >
                 <span>📅</span>
                 <span>Date Range ▾</span>
@@ -379,7 +379,7 @@ const confirmPayment = () => {
 
               <button
                 @click="handleExport"
-                class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 hover:text-slate-950 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 hover:text-slate-950 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
               >
                 <span>⤓</span>
                 <span>Export</span>
@@ -389,12 +389,12 @@ const confirmPayment = () => {
           </div>
 
           <!-- INVOICES TABLE CARD -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
             <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Invoices</h3>
 
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-slate-900/90 text-slate-600 dark:text-slate-400 text-[10px] uppercase font-bold border-b border-slate-200 dark:border-slate-800">
+                <thead class="bg-slate-50 dark:bg-student-panel/90 text-slate-600 dark:text-slate-400 text-[10px] uppercase font-bold border-b border-slate-200 dark:border-student-line">
                   <tr>
                     <th class="p-3">Invoice #</th>
                     <th class="p-3">Course</th>
@@ -455,9 +455,9 @@ const confirmPayment = () => {
                     <td class="p-3 text-slate-700 dark:text-slate-300 text-[11px]">
                       <div v-if="inv.payment_method !== '—'">
                         <span>{{ inv.payment_method }}</span>
-                        <span v-if="inv.payment_method_sub" class="text-slate-400 dark:text-slate-500 font-mono block text-[9.5px]">{{ inv.payment_method_sub }}</span>
+                        <span v-if="inv.payment_method_sub" class="text-slate-400 dark:text-slate-400 font-mono block text-[9.5px]">{{ inv.payment_method_sub }}</span>
                       </div>
-                      <span v-else class="text-slate-400 dark:text-slate-500">—</span>
+                      <span v-else class="text-slate-400 dark:text-slate-400">—</span>
                     </td>
 
                     <!-- Action -->
@@ -465,14 +465,14 @@ const confirmPayment = () => {
                       <div v-if="inv.status_type === 'paid'" class="flex items-center justify-end gap-1.5">
                         <button
                           @click="openInvoiceModal(inv)"
-                          class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-colors shadow-xs"
+                          class="p-1.5 rounded-lg bg-slate-100 dark:bg-student-panel hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-student-line transition-colors shadow-xs"
                           title="View Invoice"
                         >
                           👁
                         </button>
                         <button
                           @click="openReceiptModal(inv)"
-                          class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 transition-colors shadow-xs"
+                          class="p-1.5 rounded-lg bg-slate-100 dark:bg-student-panel hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-student-line transition-colors shadow-xs"
                           title="Download Receipt"
                         >
                           ⤓
@@ -506,28 +506,28 @@ const confirmPayment = () => {
             </div>
 
             <!-- Table Pagination -->
-            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div class="pt-3 border-t border-slate-100 dark:border-student-line/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <span class="text-slate-500 dark:text-slate-400 text-[11px]">
                 Showing 1 to 10 of 12 invoices
               </span>
 
               <div class="flex items-center gap-1.5">
-                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 shadow-xs">
+                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-40 shadow-xs">
                   «
                 </button>
-                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   ‹
                 </button>
                 <button class="w-7 h-7 rounded-lg bg-purple-600 text-white font-bold text-xs shadow-sm">
                   1
                 </button>
-                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   2
                 </button>
-                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   ›
                 </button>
-                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <button class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs shadow-xs">
                   »
                 </button>
               </div>
@@ -588,8 +588,8 @@ const confirmPayment = () => {
         <div class="lg:col-span-4 space-y-6">
 
           <!-- WIDGET 1: PAYMENT SUMMARY DONUT CHART -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-3">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-3">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Payment Summary</h3>
             </div>
 
@@ -630,8 +630,8 @@ const confirmPayment = () => {
           </div>
 
           <!-- WIDGET 2: UPCOMING PAYMENTS -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Upcoming Payments</h3>
               <Link href="/student/payments/my-payments?status=pending" class="text-xs text-purple-600 dark:text-purple-400 font-bold hover:underline">
                 View All
@@ -642,7 +642,7 @@ const confirmPayment = () => {
               <div
                 v-for="item in upcomingPayments"
                 :key="item.id"
-                class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-3 hover:border-purple-500/30 transition-all shadow-xs"
+                class="p-3 rounded-2xl bg-slate-50 dark:bg-student-panel/70 border border-slate-200 dark:border-student-line/60 flex items-center justify-between gap-3 hover:border-purple-500/30 transition-all shadow-xs"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div
@@ -675,8 +675,8 @@ const confirmPayment = () => {
           </div>
 
           <!-- WIDGET 3: RECENT TRANSACTIONS -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/60 pb-2.5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line/60 pb-2.5">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white tracking-tight">Recent Transactions</h3>
               <Link href="/student/payments/transactions" class="text-xs text-purple-600 dark:text-purple-400 font-bold hover:underline">
                 View All
@@ -687,7 +687,7 @@ const confirmPayment = () => {
               <div
                 v-for="tx in recentTransactions"
                 :key="tx.id"
-                class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-3 shadow-xs"
+                class="p-2.5 rounded-2xl bg-slate-50 dark:bg-student-panel/70 border border-slate-200 dark:border-student-line/60 flex items-center justify-between gap-3 shadow-xs"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div
@@ -713,7 +713,7 @@ const confirmPayment = () => {
                   >
                     {{ tx.amount }}
                   </p>
-                  <p class="text-[9.5px] text-slate-400 dark:text-slate-500 font-mono">{{ tx.invoice_number }}</p>
+                  <p class="text-[9.5px] text-slate-400 dark:text-slate-400 font-mono">{{ tx.invoice_number }}</p>
                 </div>
               </div>
             </div>
@@ -749,36 +749,36 @@ const confirmPayment = () => {
     <!-- ================= MODAL 1: VIEW INVOICE DETAILS ================= -->
     <div
       v-if="isInvoiceModalOpen && selectedInvoice"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white">Invoice Details</h3>
             <p class="text-xs font-mono text-purple-600 dark:text-purple-300">{{ selectedInvoice.invoice_number }}</p>
           </div>
           <button
             @click="isInvoiceModalOpen = false"
-            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
+            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
           >
             ✕
           </button>
         </div>
 
-        <div class="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2">
+        <div class="p-4 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line space-y-3 text-xs">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-2">
             <span class="text-slate-600 dark:text-slate-400">Course / Program:</span>
             <span class="font-bold text-slate-900 dark:text-white">{{ selectedInvoice.course_name }}</span>
           </div>
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-2">
             <span class="text-slate-600 dark:text-slate-400">Invoice Date:</span>
             <span class="font-mono text-slate-700 dark:text-slate-300">{{ selectedInvoice.invoice_date }}</span>
           </div>
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-2">
             <span class="text-slate-600 dark:text-slate-400">Due Date:</span>
             <span class="font-mono text-slate-700 dark:text-slate-300">{{ selectedInvoice.due_date }}</span>
           </div>
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-2">
             <span class="text-slate-600 dark:text-slate-400">Status:</span>
             <span
               :class="[
@@ -795,10 +795,10 @@ const confirmPayment = () => {
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-student-line text-xs">
           <button
             @click="isInvoiceModalOpen = false"
-            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 cursor-pointer"
+            class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 cursor-pointer"
           >
             Close
           </button>
@@ -806,7 +806,7 @@ const confirmPayment = () => {
             <button
               v-if="selectedInvoice.status_type === 'paid'"
               @click="openReceiptModal(selectedInvoice); isInvoiceModalOpen = false"
-              class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold border border-slate-200 dark:border-slate-700 cursor-pointer"
+              class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold border border-slate-200 dark:border-student-line cursor-pointer"
             >
               Download Receipt
             </button>
@@ -825,9 +825,9 @@ const confirmPayment = () => {
     <!-- ================= MODAL 2: DOWNLOAD RECEIPT PREVIEW ================= -->
     <div
       v-if="isReceiptModalOpen && selectedInvoice"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative border border-slate-200">
+      <div class="student-receipt bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative border border-slate-200">
         <div class="flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
             <h3 class="text-base font-black font-serif uppercase tracking-wider text-slate-900">Official e-Receipt</h3>
@@ -889,12 +889,12 @@ const confirmPayment = () => {
     <!-- ================= MODAL 3: PAY NOW PAYMENT GATEWAY ================= -->
     <div
       v-if="isPaymentModalOpen && selectedInvoice"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+      <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
         
         <!-- Modal Header -->
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
           <div>
             <h3 class="text-base font-black text-slate-900 dark:text-white">Complete Your Payment</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ selectedInvoice.invoice_number }} • {{ selectedInvoice.amount }}</p>
@@ -902,7 +902,7 @@ const confirmPayment = () => {
           <button
             v-if="!isPaymentProcessing"
             @click="isPaymentModalOpen = false"
-            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
+            class="w-7 h-7 rounded-full bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white flex items-center justify-center font-bold text-xs cursor-pointer transition-colors"
           >
             ✕
           </button>
@@ -925,7 +925,7 @@ const confirmPayment = () => {
             <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Your payment of {{ selectedInvoice.amount }} has been completed.</p>
           </div>
 
-          <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-mono text-left space-y-1">
+          <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-xl border border-slate-200 dark:border-student-line text-xs font-mono text-left space-y-1">
             <div class="flex justify-between"><span class="text-slate-500">Method:</span><span class="text-slate-700 dark:text-slate-300">{{ selectedInvoice.payment_method }}</span></div>
             <div class="flex justify-between"><span class="text-slate-500">TXN ID:</span><span class="text-slate-700 dark:text-slate-300">{{ selectedInvoice.transaction_id }}</span></div>
           </div>
@@ -941,7 +941,7 @@ const confirmPayment = () => {
         <!-- STATE C: SELECT PAYMENT METHOD & CONFIRM -->
         <div v-else class="space-y-4">
           
-          <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+          <div class="p-3 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line text-xs space-y-1">
             <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Course:</span><span class="font-bold text-slate-900 dark:text-white">{{ selectedInvoice.course_name }}</span></div>
             <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">Amount Due:</span><span class="font-bold text-slate-900 dark:text-white font-mono">{{ selectedInvoice.amount }}</span></div>
           </div>
@@ -956,7 +956,7 @@ const confirmPayment = () => {
                 :class="[
                   selectedPaymentMethod === 'aba'
                     ? 'bg-purple-50 dark:bg-purple-600/20 border-purple-500 text-purple-900 dark:text-white shadow-md font-bold'
-                    : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
+                    : 'bg-slate-50 dark:bg-student-canvas border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
                   'p-3 rounded-2xl border flex flex-col items-center text-center gap-1 transition-all cursor-pointer'
                 ]"
               >
@@ -970,7 +970,7 @@ const confirmPayment = () => {
                 :class="[
                   selectedPaymentMethod === 'wing'
                     ? 'bg-purple-50 dark:bg-purple-600/20 border-purple-500 text-purple-900 dark:text-white shadow-md font-bold'
-                    : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
+                    : 'bg-slate-50 dark:bg-student-canvas border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
                   'p-3 rounded-2xl border flex flex-col items-center text-center gap-1 transition-all cursor-pointer'
                 ]"
               >
@@ -984,7 +984,7 @@ const confirmPayment = () => {
                 :class="[
                   selectedPaymentMethod === 'card'
                     ? 'bg-purple-50 dark:bg-purple-600/20 border-purple-500 text-purple-900 dark:text-white shadow-md font-bold'
-                    : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
+                    : 'bg-slate-50 dark:bg-student-canvas border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
                   'p-3 rounded-2xl border flex flex-col items-center text-center gap-1 transition-all cursor-pointer'
                 ]"
               >
@@ -998,7 +998,7 @@ const confirmPayment = () => {
                 :class="[
                   selectedPaymentMethod === 'bank'
                     ? 'bg-purple-50 dark:bg-purple-600/20 border-purple-500 text-purple-900 dark:text-white shadow-md font-bold'
-                    : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
+                    : 'bg-slate-50 dark:bg-student-canvas border-slate-200 dark:border-student-line text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white',
                   'p-3 rounded-2xl border flex flex-col items-center text-center gap-1 transition-all cursor-pointer'
                 ]"
               >
@@ -1010,7 +1010,7 @@ const confirmPayment = () => {
           </div>
 
           <!-- Dynamic KHQR Preview for ABA -->
-          <div v-if="selectedPaymentMethod === 'aba'" class="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+          <div v-if="selectedPaymentMethod === 'aba'" class="p-3 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line text-center space-y-2">
             <div class="w-28 h-28 bg-white rounded-xl p-1.5 mx-auto border-2 border-emerald-500 shadow-md">
               <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=ABA-PAYWAY-ELMS-SPI-2025" alt="ABA KHQR" class="w-full h-full object-contain" />
             </div>

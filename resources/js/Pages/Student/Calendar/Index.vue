@@ -460,8 +460,8 @@ watch(() => props.activeTab, (newTab) => {
           type="button"
           @click="currentTab = 'live-class'"
           :class="[
-            currentTab === 'live-class' ? 'border-blue-500 ring-1 ring-blue-500/30' : 'border-slate-200 dark:border-[#2d2f31]',
-            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-blue-500/60 transition flex items-center justify-between gap-3',
+            currentTab === 'live-class' ? 'border-blue-500 ring-1 ring-blue-500/30' : 'border-slate-200 dark:border-student-line',
+            'rounded-2xl border bg-white dark:bg-student-panel p-4 text-left shadow-sm hover:border-blue-500/60 transition flex items-center justify-between gap-3',
           ]"
         >
           <div>
@@ -477,8 +477,8 @@ watch(() => props.activeTab, (newTab) => {
           type="button"
           @click="currentTab = 'upcoming-quiz'"
           :class="[
-            currentTab === 'upcoming-quiz' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-slate-200 dark:border-[#2d2f31]',
-            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-emerald-500/60 transition flex items-center justify-between gap-3',
+            currentTab === 'upcoming-quiz' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-slate-200 dark:border-student-line',
+            'rounded-2xl border bg-white dark:bg-student-panel p-4 text-left shadow-sm hover:border-emerald-500/60 transition flex items-center justify-between gap-3',
           ]"
         >
           <div>
@@ -494,8 +494,8 @@ watch(() => props.activeTab, (newTab) => {
           type="button"
           @click="currentTab = 'assignment-due'"
           :class="[
-            currentTab === 'assignment-due' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-slate-200 dark:border-[#2d2f31]',
-            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-amber-500/60 transition flex items-center justify-between gap-3',
+            currentTab === 'assignment-due' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-slate-200 dark:border-student-line',
+            'rounded-2xl border bg-white dark:bg-student-panel p-4 text-left shadow-sm hover:border-amber-500/60 transition flex items-center justify-between gap-3',
           ]"
         >
           <div>
@@ -511,8 +511,8 @@ watch(() => props.activeTab, (newTab) => {
           type="button"
           @click="currentTab = 'academic-events'"
           :class="[
-            currentTab === 'academic-events' ? 'border-[#7045F5] ring-1 ring-[#7045F5]/30' : 'border-slate-200 dark:border-[#2d2f31]',
-            'rounded-2xl border bg-white dark:bg-[#1e1f20] p-4 text-left shadow-sm hover:border-[#7045F5]/60 transition flex items-center justify-between gap-3',
+            currentTab === 'academic-events' ? 'border-[#7045F5] ring-1 ring-[#7045F5]/30' : 'border-slate-200 dark:border-student-line',
+            'rounded-2xl border bg-white dark:bg-student-panel p-4 text-left shadow-sm hover:border-[#7045F5]/60 transition flex items-center justify-between gap-3',
           ]"
         >
           <div>
@@ -526,8 +526,8 @@ watch(() => props.activeTab, (newTab) => {
       </div>
 
       <!-- HEADER & CONTROLS CARD -->
-      <div class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 md:p-6 shadow-sm space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-[#2d2f31] pb-4">
+      <div class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 md:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-student-line pb-4">
           <div class="flex items-start gap-3.5">
             <div class="w-11 h-11 rounded-2xl bg-[#7045F5]/12 dark:bg-[#7045F5]/20 text-[#7045F5] dark:text-[#a88bff] flex items-center justify-center shrink-0">
               <CalendarDays class="w-6 h-6" />
@@ -544,7 +544,7 @@ watch(() => props.activeTab, (newTab) => {
 
           <!-- View Switcher + Month Nav + Export -->
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] p-0.5">
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised p-0.5">
               <button
                 type="button"
                 @click="viewMode = 'month'"
@@ -575,7 +575,7 @@ watch(() => props.activeTab, (newTab) => {
               <button
                 type="button"
                 @click="prevPeriod"
-                class="p-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
+                class="p-2 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
                 :aria-label="isKm ? 'មុន' : 'Previous'"
               >
                 <ChevronLeft class="w-4 h-4" />
@@ -586,7 +586,7 @@ watch(() => props.activeTab, (newTab) => {
               <button
                 type="button"
                 @click="nextPeriod"
-                class="p-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
+                class="p-2 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] transition"
                 :aria-label="isKm ? 'បន្ទាប់' : 'Next'"
               >
                 <ChevronRight class="w-4 h-4" />
@@ -603,7 +603,7 @@ watch(() => props.activeTab, (newTab) => {
             <button
               type="button"
               @click="exportIcs"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] text-xs font-semibold transition"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#313338] text-xs font-semibold transition"
               :title="isKm ? 'ទាញយកឯកសារប្រតិទិន .ics' : 'Export .ics calendar'"
             >
               <Download class="w-3.5 h-3.5" />
@@ -621,13 +621,13 @@ watch(() => props.activeTab, (newTab) => {
                 v-model="searchQuery"
                 type="text"
                 :placeholder="isKm ? 'ស្វែងរកព្រឹត្តិការណ៍...' : 'Search events...'"
-                class="pl-8 pr-3 py-2 w-44 sm:w-56 rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
+                class="pl-8 pr-3 py-2 w-44 sm:w-56 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
               />
             </div>
 
             <select
               v-model="selectedCourseId"
-              class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
+              class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
             >
               <option value="all">{{ isKm ? 'វគ្គសិក្សាទាំងអស់' : 'All Courses' }}</option>
               <option v-for="c in enrolledCourses" :key="c.id" :value="String(c.id)">
@@ -637,7 +637,7 @@ watch(() => props.activeTab, (newTab) => {
 
             <select
               v-model="selectedStatus"
-              class="rounded-xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
+              class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
             >
               <option value="all">{{ isKm ? 'ស្ថានភាព៖ ទាំងអស់' : 'Status: All' }}</option>
               <option value="upcoming">{{ isKm ? 'ខាងមុខ' : 'Upcoming' }}</option>
@@ -664,7 +664,7 @@ watch(() => props.activeTab, (newTab) => {
       </div>
 
       <!-- CALENDAR DISPLAY: MONTH / WEEK / LIST -->
-      <div class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-4 md:p-6 shadow-sm">
+      <div class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4 md:p-6 shadow-sm">
         <!-- MONTH VIEW -->
         <template v-if="viewMode === 'month'">
           <div class="grid grid-cols-7 gap-1.5 md:gap-2 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
@@ -684,7 +684,7 @@ watch(() => props.activeTab, (newTab) => {
                     ? 'border-[#7045F5] bg-[#7045F5]/8 dark:bg-[#7045F5]/15 cursor-pointer ring-1 ring-[#7045F5]/40'
                     : cell.dateKey === todayKey
                       ? 'border-[#7045F5]/50 bg-[#7045F5]/5 dark:bg-[#7045F5]/10 cursor-pointer'
-                      : 'border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#17181a] hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer',
+                      : 'border-slate-200/80 dark:border-student-line bg-slate-50/60 dark:bg-student-panel hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer',
               ]"
             >
               <div v-if="cell.day" class="flex items-center justify-between">
@@ -733,10 +733,10 @@ watch(() => props.activeTab, (newTab) => {
                   ? 'border-[#7045F5] bg-[#7045F5]/8 dark:bg-[#7045F5]/15'
                   : day.dateKey === todayKey
                     ? 'border-[#7045F5]/50 bg-[#7045F5]/5 dark:bg-[#7045F5]/10'
-                    : 'border-slate-200 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#17181a]',
+                    : 'border-slate-200 dark:border-student-line bg-slate-50/60 dark:bg-student-panel',
               ]"
             >
-              <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-[#2d2f31] pb-2">
+              <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-student-line pb-2">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ day.label }}</span>
                 <span
                   :class="[
@@ -772,15 +772,15 @@ watch(() => props.activeTab, (newTab) => {
           <div v-if="sortedListEvents.length === 0" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
             {{ isKm ? 'មិនមានព្រឹត្តិការណ៍ត្រូវនឹងការស្វែងរកទេ។' : 'No calendar events match your filters.' }}
           </div>
-          <div v-else class="divide-y divide-slate-100 dark:divide-[#2d2f31]">
+          <div v-else class="divide-y divide-slate-100 dark:divide-student-line">
             <Link
               v-for="ev in sortedListEvents"
               :key="ev.id"
               :href="ev.href || '/student/calendar'"
-              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#26282b] transition"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-student-raised transition"
             >
               <div class="flex items-center gap-3 min-w-0">
-                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#26282b] text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-raised text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 shrink-0">
                   {{ ev.date }}
                 </span>
                 <div class="min-w-0">
@@ -800,7 +800,7 @@ watch(() => props.activeTab, (newTab) => {
         <!-- Selected Day Detail Strip -->
         <div
           v-if="selectedDateKey && viewMode !== 'list'"
-          class="mt-4 pt-4 border-t border-slate-200 dark:border-[#2d2f31] space-y-2"
+          class="mt-4 pt-4 border-t border-slate-200 dark:border-student-line space-y-2"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -820,7 +820,7 @@ watch(() => props.activeTab, (newTab) => {
               v-for="ev in selectedDayEvents"
               :key="ev.id"
               :href="ev.href || '/student/calendar'"
-              class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 dark:border-[#2d2f31] bg-slate-50 dark:bg-[#26282b] hover:border-[#7045F5]/50 transition"
+              class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised hover:border-[#7045F5]/50 transition"
             >
               <div class="min-w-0">
                 <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ ev.title }}</p>
@@ -845,7 +845,7 @@ watch(() => props.activeTab, (newTab) => {
             :class="[
               currentTab === 'live-class'
                 ? 'bg-[#7045F5] text-white shadow-sm'
-                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+                : 'bg-white dark:bg-student-panel text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-student-line hover:bg-slate-50 dark:hover:bg-student-raised',
               'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
             ]"
           >
@@ -860,7 +860,7 @@ watch(() => props.activeTab, (newTab) => {
             :class="[
               currentTab === 'upcoming-quiz'
                 ? 'bg-[#7045F5] text-white shadow-sm'
-                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+                : 'bg-white dark:bg-student-panel text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-student-line hover:bg-slate-50 dark:hover:bg-student-raised',
               'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
             ]"
           >
@@ -875,7 +875,7 @@ watch(() => props.activeTab, (newTab) => {
             :class="[
               currentTab === 'assignment-due'
                 ? 'bg-[#7045F5] text-white shadow-sm'
-                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+                : 'bg-white dark:bg-student-panel text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-student-line hover:bg-slate-50 dark:hover:bg-student-raised',
               'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
             ]"
           >
@@ -890,7 +890,7 @@ watch(() => props.activeTab, (newTab) => {
             :class="[
               currentTab === 'academic-events'
                 ? 'bg-[#7045F5] text-white shadow-sm'
-                : 'bg-white dark:bg-[#1e1f20] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#2d2f31] hover:bg-slate-50 dark:hover:bg-[#26282b]',
+                : 'bg-white dark:bg-student-panel text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-student-line hover:bg-slate-50 dark:hover:bg-student-raised',
               'inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold transition',
             ]"
           >
@@ -913,7 +913,7 @@ watch(() => props.activeTab, (newTab) => {
       <div v-if="currentTab === 'live-class'" class="space-y-3">
         <div
           v-if="filteredLiveSchedules.length === 0"
-          class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-10 text-center"
+          class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-10 text-center"
         >
           <Video class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -925,7 +925,7 @@ watch(() => props.activeTab, (newTab) => {
           <div
             v-for="sched in filteredLiveSchedules"
             :key="sched.id"
-            class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-sm flex flex-col justify-between gap-4"
+            class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-sm flex flex-col justify-between gap-4"
           >
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -945,14 +945,14 @@ watch(() => props.activeTab, (newTab) => {
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-student-line">
               <button
                 type="button"
                 @click="toggleReminder('sched_' + sched.id)"
                 :class="[
                   reminders['sched_' + sched.id]
                     ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
-                    : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                    : 'bg-slate-50 dark:bg-student-raised text-slate-600 dark:text-slate-300 border-slate-200 dark:border-student-line',
                   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
                 ]"
               >
@@ -980,7 +980,7 @@ watch(() => props.activeTab, (newTab) => {
       <div v-else-if="currentTab === 'upcoming-quiz'" class="space-y-3">
         <div
           v-if="filteredQuizzes.length === 0"
-          class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-10 text-center"
+          class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-10 text-center"
         >
           <FileCheck2 class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -992,7 +992,7 @@ watch(() => props.activeTab, (newTab) => {
           <div
             v-for="q in filteredQuizzes"
             :key="q.id"
-            class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-sm flex flex-col justify-between gap-4"
+            class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-sm flex flex-col justify-between gap-4"
           >
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -1020,14 +1020,14 @@ watch(() => props.activeTab, (newTab) => {
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-student-line">
               <button
                 type="button"
                 @click="toggleReminder('quiz_' + q.id)"
                 :class="[
                   reminders['quiz_' + q.id]
                     ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
-                    : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                    : 'bg-slate-50 dark:bg-student-raised text-slate-600 dark:text-slate-300 border-slate-200 dark:border-student-line',
                   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
                 ]"
               >
@@ -1051,7 +1051,7 @@ watch(() => props.activeTab, (newTab) => {
       <div v-else-if="currentTab === 'assignment-due'" class="space-y-3">
         <div
           v-if="filteredAssignments.length === 0"
-          class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-10 text-center"
+          class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-10 text-center"
         >
           <ClipboardList class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -1063,7 +1063,7 @@ watch(() => props.activeTab, (newTab) => {
           <div
             v-for="a in filteredAssignments"
             :key="a.id"
-            class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-sm flex flex-col justify-between gap-4"
+            class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-sm flex flex-col justify-between gap-4"
           >
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -1088,14 +1088,14 @@ watch(() => props.activeTab, (newTab) => {
               </p>
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-[#2d2f31]">
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-student-line">
               <button
                 type="button"
                 @click="toggleReminder('assign_' + a.id)"
                 :class="[
                   reminders['assign_' + a.id]
                     ? 'bg-[#7045F5]/12 text-[#7045F5] dark:text-[#b49bff] border-[#7045F5]/30'
-                    : 'bg-slate-50 dark:bg-[#26282b] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#2d2f31]',
+                    : 'bg-slate-50 dark:bg-student-raised text-slate-600 dark:text-slate-300 border-slate-200 dark:border-student-line',
                   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition',
                 ]"
               >
@@ -1119,7 +1119,7 @@ watch(() => props.activeTab, (newTab) => {
       <div v-else class="space-y-3">
         <div
           v-if="filteredAcademicEvents.length === 0"
-          class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-10 text-center"
+          class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-10 text-center"
         >
           <GraduationCap class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -1131,7 +1131,7 @@ watch(() => props.activeTab, (newTab) => {
           <div
             v-for="ev in filteredAcademicEvents"
             :key="ev.id"
-            class="rounded-3xl border border-slate-200 dark:border-[#2d2f31] bg-white dark:bg-[#1e1f20] p-5 shadow-sm space-y-2.5"
+            class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-sm space-y-2.5"
           >
             <div class="flex items-center justify-between gap-2">
               <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-500/12 text-[#7045F5] dark:text-[#b49bff]">
@@ -1145,7 +1145,7 @@ watch(() => props.activeTab, (newTab) => {
             <p class="text-xs text-slate-600 dark:text-slate-400">
               {{ isKm ? (ev.description_kh || ev.description) : ev.description }}
             </p>
-            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 dark:border-[#2d2f31] text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 dark:border-student-line text-xs text-slate-500 dark:text-slate-400">
               <span class="inline-flex items-center gap-1"><CalendarDays class="w-3.5 h-3.5" /> {{ ev.date }}</span>
               <span v-if="ev.location" class="inline-flex items-center gap-1"><MapPin class="w-3.5 h-3.5" /> {{ isKm ? (ev.location_kh || ev.location) : ev.location }}</span>
             </div>

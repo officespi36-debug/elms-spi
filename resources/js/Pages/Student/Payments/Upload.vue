@@ -40,7 +40,7 @@ const formatCurrency = (value: number) => {
         <p class="text-sm text-gray-500">Course: {{ course.title }}</p>
       </div>
 
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-6 border border-gray-100 dark:border-gray-700">
+      <div class="bg-white dark:bg-student-raised rounded-xl shadow p-6 border border-gray-100 dark:border-student-line">
         
         <div class="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-4 rounded-lg mb-6 flex items-start gap-3">
           <i class="pi pi-info-circle mt-1"></i>
@@ -51,7 +51,7 @@ const formatCurrency = (value: number) => {
         </div>
 
         <!-- Fake ABA Info (Normally from settings) -->
-        <div class="flex flex-col md:flex-row gap-6 mb-8 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div class="flex flex-col md:flex-row gap-6 mb-8 p-4 bg-gray-50 dark:bg-student-panel rounded-lg border border-gray-200 dark:border-student-line">
           <div class="md:w-1/3 flex justify-center items-center bg-white p-2 rounded-lg border">
             <!-- Fake QR Code placeholder -->
             <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=ABA%20Payment" alt="ABA QR Code" class="max-w-[150px]"/>
@@ -74,7 +74,7 @@ const formatCurrency = (value: number) => {
         <form @submit.prevent="submit" class="space-y-6">
           <div>
             <label class="block text-sm font-medium mb-1">Transaction ID (Optional)</label>
-            <input type="text" v-model="form.aba_transaction_id" class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900" placeholder="e.g. 000123456789" />
+            <input type="text" v-model="form.aba_transaction_id" class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-student-line bg-white dark:bg-student-panel" placeholder="e.g. 000123456789" />
             <div v-if="form.errors.aba_transaction_id" class="text-red-500 text-sm mt-1">{{ form.errors.aba_transaction_id }}</div>
           </div>
 
@@ -96,7 +96,7 @@ const formatCurrency = (value: number) => {
             <div v-if="form.errors.payment_slip" class="text-red-500 text-sm mt-1">{{ form.errors.payment_slip }}</div>
           </div>
 
-          <div class="pt-4 border-t dark:border-gray-700">
+          <div class="pt-4 border-t dark:border-student-line">
             <button type="submit" :disabled="form.processing || !form.payment_slip" class="bg-primary text-white w-full py-3 rounded-lg font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
               {{ form.processing ? 'Submitting...' : 'Submit Payment Receipt' }}
             </button>

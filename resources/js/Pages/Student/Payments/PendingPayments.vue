@@ -166,14 +166,14 @@ onUnmounted(() => {
       </div>
 
       <!-- ================= 2. 4-STEP PAYMENT PROGRESS STEPPER ================= -->
-      <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm dark:shadow-xl">
+      <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-4 shadow-sm dark:shadow-xl">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 relative">
           
           <!-- Step 1: Scan QR Code -->
           <div class="flex items-center gap-3">
             <div
               :class="[
-                currentStep >= 1 ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20 ring-4 ring-purple-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-400',
+                currentStep >= 1 ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20 ring-4 ring-purple-500/20' : 'bg-slate-100 dark:bg-student-raised text-slate-400',
                 'w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 transition-all'
               ]"
             >
@@ -189,7 +189,7 @@ onUnmounted(() => {
           <div class="flex items-center gap-3">
             <div
               :class="[
-                currentStep >= 2 ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20 ring-4 ring-purple-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-400',
+                currentStep >= 2 ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20 ring-4 ring-purple-500/20' : 'bg-slate-100 dark:bg-student-raised text-slate-400',
                 'w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 transition-all'
               ]"
             >
@@ -205,7 +205,7 @@ onUnmounted(() => {
           <div class="flex items-center gap-3">
             <div
               :class="[
-                currentStep >= 3 ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20 ring-4 ring-purple-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-400',
+                currentStep >= 3 ? 'bg-purple-600 text-white shadow-md shadow-purple-900/20 ring-4 ring-purple-500/20' : 'bg-slate-100 dark:bg-student-raised text-slate-400',
                 'w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 transition-all'
               ]"
             >
@@ -221,7 +221,7 @@ onUnmounted(() => {
           <div class="flex items-center gap-3">
             <div
               :class="[
-                currentStep >= 4 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-900/20 ring-4 ring-emerald-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-400',
+                currentStep >= 4 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-900/20 ring-4 ring-emerald-500/20' : 'bg-slate-100 dark:bg-student-raised text-slate-400',
                 'w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 transition-all'
               ]"
             >
@@ -241,7 +241,7 @@ onUnmounted(() => {
 
         <!-- ================= COLUMN 1: LEFT (~32% / lg:col-span-4) — SCAN QR CODE CARD ================= -->
         <div class="lg:col-span-4 space-y-4">
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-5 flex flex-col items-center text-center">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-5 flex flex-col items-center text-center">
             
             <div class="w-full text-left space-y-0.5">
               <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Scan QR Code</h2>
@@ -326,7 +326,7 @@ onUnmounted(() => {
 
             <!-- COUNTDOWN TIMER & ACTION -->
             <div class="w-full space-y-3">
-              <div class="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+              <div class="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-xs">
                 <span class="text-slate-500 dark:text-slate-400">🕒 This QR code will expire in</span>
                 <span class="font-mono font-black text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
                   {{ formattedTimer }}
@@ -349,7 +349,7 @@ onUnmounted(() => {
 
               <button
                 @click="refreshQrCode"
-                class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-bold text-xs border border-slate-200 dark:border-slate-800 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
+                class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-student-panel hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-bold text-xs border border-slate-200 dark:border-student-line flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
               >
                 <span>🔄</span>
                 <span>Refresh QR Code</span>
@@ -366,7 +366,7 @@ onUnmounted(() => {
 
         <!-- ================= COLUMN 2: CENTER (~38% / lg:col-span-5) — PAYMENT DETAILS ================= -->
         <div class="lg:col-span-5 space-y-4">
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-5">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-5">
             
             <div class="space-y-0.5">
               <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Payment Details</h2>
@@ -377,7 +377,7 @@ onUnmounted(() => {
             <div class="space-y-3.5 text-xs">
               
               <!-- 1. Course Name -->
-              <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-student-line/60 pb-3">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span class="text-sm">📺</span>
                   <span>Course Name</span>
@@ -389,7 +389,7 @@ onUnmounted(() => {
               </div>
 
               <!-- 2. Invoice Number -->
-              <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-student-line/60 pb-3">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span class="text-sm">📑</span>
                   <span>Invoice Number</span>
@@ -398,7 +398,7 @@ onUnmounted(() => {
                   <span>{{ session.invoice_number }}</span>
                   <button
                     @click="copyToClipboard(session.invoice_number, 'invoice')"
-                    class="text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                    class="text-slate-400 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   >
                     <span v-if="copiedField === 'invoice'" class="text-emerald-600 dark:text-emerald-400 text-[10px] font-sans">Copied!</span>
                     <span v-else>⧉</span>
@@ -407,7 +407,7 @@ onUnmounted(() => {
               </div>
 
               <!-- 3. Student Name -->
-              <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-student-line/60 pb-3">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span class="text-sm">👤</span>
                   <span>Student Name</span>
@@ -416,7 +416,7 @@ onUnmounted(() => {
               </div>
 
               <!-- 4. Student ID -->
-              <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-student-line/60 pb-3">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span class="text-sm">🆔</span>
                   <span>Student ID</span>
@@ -425,7 +425,7 @@ onUnmounted(() => {
               </div>
 
               <!-- 5. Amount -->
-              <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+              <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-student-line/60 pb-3">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span class="text-sm">💲</span>
                   <span>Amount</span>
@@ -435,7 +435,7 @@ onUnmounted(() => {
                     <p class="font-black text-slate-900 dark:text-white font-mono text-sm">{{ session.amount_khr }}</p>
                     <button
                       @click="copyToClipboard(session.amount_khr, 'amount_row')"
-                      class="text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors text-xs cursor-pointer"
+                      class="text-slate-400 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors text-xs cursor-pointer"
                     >
                       <span v-if="copiedField === 'amount_row'" class="text-emerald-600 dark:text-emerald-400 text-[10px] font-sans">Copied!</span>
                       <span v-else>⧉</span>
@@ -472,7 +472,7 @@ onUnmounted(() => {
             </div>
 
             <!-- NEED HELP? BOX -->
-            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs shadow-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-student-panel/80 border border-slate-200 dark:border-student-line/80 flex items-center justify-between gap-3 text-xs shadow-xs">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-purple-500/10 dark:bg-purple-600/20 text-purple-600 dark:text-purple-300 border border-purple-500/20 dark:border-purple-500/30 flex items-center justify-center shrink-0">
                   🎧
@@ -494,8 +494,8 @@ onUnmounted(() => {
         <div class="lg:col-span-3 space-y-4">
           
           <!-- CARD 1: PAY WITH ABA MOBILE (5-STEP GUIDE) -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
-            <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800/60 pb-3">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-4">
+            <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-student-line/60 pb-3">
               <div class="w-8 h-8 rounded-xl bg-[#005F86] text-white flex items-center justify-center font-black text-xs shrink-0">
                 ABA'
               </div>
@@ -559,10 +559,10 @@ onUnmounted(() => {
           </div>
 
           <!-- CARD 2: ACCEPTED PAYMENT METHOD -->
-          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
+          <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-3xl p-5 shadow-sm dark:shadow-xl space-y-3">
             <h3 class="text-xs font-bold text-slate-900 dark:text-white">Accepted Payment Method</h3>
 
-            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 shadow-xs">
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line flex items-center gap-3 shadow-xs">
               <div class="w-9 h-9 rounded-xl bg-[#005F86] text-white flex items-center justify-center font-black text-xs shrink-0">
                 ABA'
               </div>
@@ -622,7 +622,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shrink-0 shadow-xs">
+        <div class="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white dark:bg-student-panel/80 border border-slate-200 dark:border-student-line shrink-0 shadow-xs">
           <span class="w-6 h-6 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">✓</span>
           <div>
             <p class="font-bold text-slate-900 dark:text-white text-[11px]">Instant Confirmation</p>
@@ -636,9 +636,9 @@ onUnmounted(() => {
     <!-- ================= MODAL: PAYMENT SUCCESS CONFIRMATION ================= -->
     <div
       v-if="currentState === 'SUCCESS'"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white dark:bg-slate-900 border border-emerald-500/30 dark:border-emerald-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl text-center relative">
+      <div class="bg-white dark:bg-student-panel border border-emerald-500/30 dark:border-emerald-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl text-center relative">
         
         <div class="w-16 h-16 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 dark:border-emerald-500/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl mx-auto shadow-lg shadow-emerald-950/20">
           ✓
@@ -650,20 +650,20 @@ onUnmounted(() => {
         </div>
 
         <!-- Receipt Summary Box -->
-        <div class="p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-mono text-left space-y-2">
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
+        <div class="p-4 bg-slate-50 dark:bg-student-canvas rounded-2xl border border-slate-200 dark:border-student-line text-xs font-mono text-left space-y-2">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-1.5">
             <span class="text-slate-500 font-sans">Amount Paid:</span>
             <span class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">{{ session.amount_khr }}</span>
           </div>
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-1.5">
             <span class="text-slate-500 font-sans">Payment Method:</span>
             <span class="text-slate-700 dark:text-slate-300">ABA KHQR</span>
           </div>
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-1.5">
             <span class="text-slate-500 font-sans">Invoice Number:</span>
             <span class="text-purple-600 dark:text-purple-300">{{ session.invoice_number }}</span>
           </div>
-          <div class="flex justify-between border-b border-slate-200 dark:border-slate-800/80 pb-1.5">
+          <div class="flex justify-between border-b border-slate-200 dark:border-student-line/80 pb-1.5">
             <span class="text-slate-500 font-sans">Transaction ID:</span>
             <span class="text-slate-700 dark:text-slate-300">TRX-2025-ABA-000124</span>
           </div>
@@ -686,7 +686,7 @@ onUnmounted(() => {
           <div class="grid grid-cols-2 gap-2">
             <Link
               href="/student/payments/my-payments"
-              class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-bold flex items-center justify-center transition-colors shadow-xs"
+              class="py-2.5 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-bold flex items-center justify-center transition-colors shadow-xs"
             >
               View Invoice
             </Link>
@@ -705,9 +705,9 @@ onUnmounted(() => {
     <!-- ================= PRINTABLE RECEIPT MODAL ================= -->
     <div
       v-if="showReceiptModal"
-      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 bg-slate-950/70 dark:bg-student-canvas/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
     >
-      <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative border border-slate-200">
+      <div class="student-receipt bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative border border-slate-200">
         <div class="flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
             <h3 class="text-base font-black font-serif uppercase tracking-wider text-slate-900">Official ABA e-Receipt</h3>

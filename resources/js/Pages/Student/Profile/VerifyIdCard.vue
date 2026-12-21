@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { useTheme } from '@/composables/useTheme'
 import { Head, Link } from '@inertiajs/vue3'
 
 defineProps<{
@@ -22,26 +22,7 @@ defineProps<{
 }>()
 
 const logoUrl = '/images/logo.png'
-const isDark = ref(false)
-
-onMounted(() => {
-  isDark.value = document.documentElement.classList.contains('dark')
-})
-
-const toggleTheme = () => {
-  isDark.value = !isDark.value
-  if (isDark.value) {
-    document.documentElement.classList.add('dark')
-    document.documentElement.style.colorScheme = 'dark'
-    document.documentElement.style.backgroundColor = '#071638'
-    localStorage.setItem('theme', 'dark')
-  } else {
-    document.documentElement.classList.remove('dark')
-    document.documentElement.style.colorScheme = 'light'
-    document.documentElement.style.backgroundColor = '#f8fafc'
-    localStorage.setItem('theme', 'light')
-  }
-}
+const { isDark, toggleTheme } = useTheme()
 </script>
 
 <template>
@@ -49,7 +30,7 @@ const toggleTheme = () => {
     <meta name="robots" content="noindex, nofollow" />
   </Head>
 
-  <div class="min-h-screen bg-[#f8fafc] dark:bg-[#071638] text-slate-800 dark:text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 transition-colors duration-300 relative overflow-hidden font-khmer selection:bg-blue-600 selection:text-white">
+  <div class="min-h-screen bg-[#f8fafc] dark:bg-student-canvas text-slate-800 dark:text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 transition-colors duration-300 relative overflow-hidden font-khmer selection:bg-blue-600 selection:text-white">
     
     <!-- Ambient Background Lighting (Student Dashboard Style) -->
     <div class="fixed -top-40 -left-40 w-96 h-96 bg-blue-500/10 dark:bg-[#1459D9]/25 rounded-full blur-3xl pointer-events-none"></div>
@@ -57,7 +38,7 @@ const toggleTheme = () => {
     <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-cyan-500/5 dark:bg-[#16C8F5]/10 rounded-full blur-[100px] pointer-events-none"></div>
 
     <!-- Main Verification Card Container -->
-    <div class="w-full max-w-lg bg-white/95 dark:bg-[#0a1a3e]/90 backdrop-blur-xl border border-slate-200/90 dark:border-blue-500/25 rounded-3xl p-6 sm:p-8 shadow-xl dark:shadow-2xl dark:shadow-black/60 relative z-10 transition-all duration-300 space-y-6 overflow-hidden">
+    <div class="w-full max-w-lg bg-white/95 dark:bg-student-panel/90 backdrop-blur-xl border border-slate-200/90 dark:border-blue-500/25 rounded-3xl p-6 sm:p-8 shadow-xl dark:shadow-2xl dark:shadow-black/60 relative z-10 transition-all duration-300 space-y-6 overflow-hidden">
       
       <!-- Watermark Background Logo (Subtle) -->
       <img
@@ -134,7 +115,7 @@ const toggleTheme = () => {
         </div>
 
         <!-- Verified Student Details Panel (Privacy-Safe) -->
-        <div class="p-5 rounded-2xl bg-slate-50/80 dark:bg-[#071638]/70 border border-slate-200/90 dark:border-blue-500/20 space-y-3.5 text-xs shadow-inner">
+        <div class="p-5 rounded-2xl bg-slate-50/80 dark:bg-student-canvas/70 border border-slate-200/90 dark:border-blue-500/20 space-y-3.5 text-xs shadow-inner">
           
           <!-- Student Full Name & ID -->
           <div>
@@ -142,7 +123,7 @@ const toggleTheme = () => {
               <p class="text-[10px] text-slate-400 dark:text-slate-400 uppercase font-bold tracking-wider">
                 ឈ្មោះនិស្សិត (Student Name)
               </p>
-              <span v-if="student.card_no" class="font-mono text-[10.5px] font-bold text-slate-600 dark:text-slate-300 bg-slate-200/70 dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-300/80 dark:border-slate-700">
+              <span v-if="student.card_no" class="font-mono text-[10.5px] font-bold text-slate-600 dark:text-slate-300 bg-slate-200/70 dark:bg-student-raised/80 px-2 py-0.5 rounded border border-slate-300/80 dark:border-student-line">
                 {{ student.card_no }}
               </span>
             </div>
@@ -184,7 +165,7 @@ const toggleTheme = () => {
           <!-- Validity Expiration Row -->
           <div class="pt-2.5 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-xs">
             <span class="text-slate-500 dark:text-slate-400 font-bold">សុពលភាពដល់ (Expires):</span>
-            <span class="font-bold text-slate-800 dark:text-slate-200 font-mono bg-slate-200/60 dark:bg-slate-800/60 px-2 py-0.5 rounded-md">
+            <span class="font-bold text-slate-800 dark:text-slate-200 font-mono bg-slate-200/60 dark:bg-student-raised/60 px-2 py-0.5 rounded-md">
               {{ student.expires_at }}
             </span>
           </div>
@@ -197,7 +178,7 @@ const toggleTheme = () => {
             <span>🕒</span>
             <span>ពេលវេលាផ្ទៀងផ្ទាត់៖ <strong class="text-slate-700 dark:text-slate-300 font-mono">{{ student.verified_at }}</strong></span>
           </p>
-          <p class="text-[10px] text-slate-400 dark:text-slate-500">
+          <p class="text-[10px] text-slate-400 dark:text-slate-400">
             🔒 ទិន្នន័យនេះត្រូវបានបញ្ជាក់សុពលភាពដោយផ្ទាល់ពីប្រព័ន្ធទិន្នន័យផ្លូវការរបស់ SPI
           </p>
         </div>
@@ -226,7 +207,7 @@ const toggleTheme = () => {
           </p>
         </div>
 
-        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-[#071638]/70 border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 leading-relaxed text-left space-y-1.5">
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 leading-relaxed text-left space-y-1.5">
           <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
             <span>ℹ️</span>
             <span>មូលហេតុដែលអាចកើតមាន៖</span>

@@ -123,7 +123,7 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
 <template>
   <StudentLayout :title="isKm ? 'អនុវត្តជំនាញ' : 'Skill Practice'">
     <div class="space-y-6 max-w-7xl mx-auto">
-      <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6">
+      <div class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 md:p-6">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p class="text-xs font-bold text-violet-600 dark:text-violet-300">{{ isKm ? 'អនុវត្តជំនាញ' : 'Skill Practice' }}</p>
@@ -137,25 +137,25 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
           <p class="text-xs text-slate-500">{{ isKm ? 'លំហាត់បានធ្វើរួច' : 'Exercises completed' }}</p>
           <p class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ summary.completed }} / {{ summary.total }}</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
           <p class="text-xs text-slate-500">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average score' }}</p>
           <p class="mt-1 text-2xl font-black text-emerald-600">{{ summary.average }}%</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
           <p class="text-xs text-slate-500">{{ isKm ? 'XP សរុប' : 'Total XP' }}</p>
           <p class="mt-1 text-2xl font-black text-sky-600">{{ summary.xp }} XP</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
           <p class="text-xs text-slate-500">{{ isKm ? 'ជំនាញរបស់ខ្ញុំ' : 'My skill' }}</p>
           <p class="mt-1 text-xl font-black text-slate-900 dark:text-white">{{ studentMajorCode }}</p>
         </div>
       </div>
 
-      <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex gap-2 border-b border-slate-200 dark:border-student-line">
         <button type="button" @click="openTab('practice')" class="px-4 py-3 text-sm font-bold border-b-2 transition" :class="activeTab === 'practice' ? 'border-violet-600 text-violet-700 dark:text-violet-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
           {{ isKm ? 'លំហាត់' : 'Exercises' }}
         </button>
@@ -173,29 +173,29 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
           class="rounded-2xl border p-4 text-left transition"
           :class="selectedMajorCode === major.code
             ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10 shadow-sm'
-            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'"
+            : 'border-slate-200 dark:border-student-line bg-white dark:bg-student-panel hover:border-slate-300 dark:hover:border-slate-700'"
         >
           <div class="flex items-center justify-between gap-2">
             <span class="font-black text-slate-900 dark:text-white">{{ major.code }}</span>
             <span v-if="major.code === studentMajorCode" class="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300">★ {{ isKm ? 'របស់ខ្ញុំ' : 'My skill' }}</span>
           </div>
           <p class="mt-1 text-xs text-slate-500 truncate">{{ isKm ? major.nameKh : major.nameEn }}</p>
-          <div class="mt-3 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="mt-3 h-1.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
             <div class="h-full rounded-full" :style="{ width: `${major.progress}%`, backgroundColor: major.color }"></div>
           </div>
           <p class="mt-1.5 text-[11px] text-slate-500">{{ major.completed }}/{{ major.total }} {{ isKm ? 'លំហាត់' : 'exercises' }} • {{ major.progress }}%</p>
         </button>
       </div>
 
-      <div v-if="activeTab === 'practice'" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col md:flex-row gap-3">
-        <input v-model="search" @input="onSearchInput" @keydown.enter.prevent="applyFilters" type="search" :placeholder="isKm ? 'ស្វែងរកលំហាត់...' : 'Search exercises...'" class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white" />
-        <select v-model="difficulty" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm">
+      <div v-if="activeTab === 'practice'" class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-3 flex flex-col md:flex-row gap-3">
+        <input v-model="search" @input="onSearchInput" @keydown.enter.prevent="applyFilters" type="search" :placeholder="isKm ? 'ស្វែងរកលំហាត់...' : 'Search exercises...'" class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white" />
+        <select v-model="difficulty" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
           <option value="all">{{ isKm ? 'កម្រិត៖ ទាំងអស់' : 'Difficulty: All' }}</option>
           <option value="easy">{{ isKm ? 'ងាយ' : 'Easy' }}</option>
           <option value="medium">{{ isKm ? 'មធ្យម' : 'Medium' }}</option>
           <option value="hard">{{ isKm ? 'ពិបាក' : 'Hard' }}</option>
         </select>
-        <select v-model="status" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm">
+        <select v-model="status" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
           <option value="all">{{ isKm ? 'ស្ថានភាព៖ ទាំងអស់' : 'Status: All' }}</option>
           <option value="not_started">{{ isKm ? 'មិនទាន់ធ្វើ' : 'Not started' }}</option>
           <option value="in_progress">{{ isKm ? 'កំពុងធ្វើ' : 'In progress' }}</option>
@@ -204,12 +204,12 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
       </div>
 
       <div v-if="activeTab === 'practice'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <article v-for="exercise in cards" :key="exercise.id" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4">
+        <article v-for="exercise in cards" :key="exercise.id" class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 flex flex-col justify-between gap-4">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="rounded-full px-2.5 py-1 text-xs font-bold bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300">{{ typeLabel(exercise.type) }}</span>
               <span class="rounded-full px-2.5 py-1 text-xs font-bold"
-                :class="exercise.status === 'completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : exercise.status === 'in_progress' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'">
+                :class="exercise.status === 'completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : exercise.status === 'in_progress' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-student-raised dark:text-slate-300'">
                 {{ statusLabel(exercise.status) }}
               </span>
             </div>
@@ -228,7 +228,7 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
             </Link>
           </div>
         </article>
-        <div v-if="cards.length === 0" class="md:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 py-12 text-center text-sm text-slate-500">
+        <div v-if="cards.length === 0" class="md:col-span-2 rounded-2xl border border-slate-200 dark:border-student-line py-12 text-center text-sm text-slate-500">
           {{ isKm ? 'មិនមានលំហាត់ត្រូវនឹងការស្វែងរកទេ' : 'No exercises match your filters.' }}
         </div>
       </div>
@@ -239,18 +239,18 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
             <p class="font-black text-violet-900 dark:text-violet-100">{{ isKm ? 'លទ្ធផលអនុវត្តជំនាញ' : 'Skill practice results' }}</p>
             <p class="mt-1 text-xs text-violet-800/80 dark:text-violet-200/80">{{ isKm ? 'លទ្ធផលទាំងនេះសម្រាប់ការអនុវត្ត និងមិនគិតចូល GPA ទេ។' : 'Practice results are separate from your GPA.' }}</p>
           </div>
-          <span class="rounded-full border border-violet-300 dark:border-violet-400/30 bg-white/70 dark:bg-slate-950/30 px-3 py-1 text-xs font-black text-violet-800 dark:text-violet-200">{{ isKm ? 'មិនគិតចូល GPA' : 'Does not count toward GPA' }}</span>
+          <span class="rounded-full border border-violet-300 dark:border-violet-400/30 bg-white/70 dark:bg-student-canvas/30 px-3 py-1 text-xs font-black text-violet-800 dark:text-violet-200">{{ isKm ? 'មិនគិតចូល GPA' : 'Does not count toward GPA' }}</span>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">{{ isKm ? 'បានធ្វើរួច' : 'Completed' }}</p><p class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ resultSummary.completed }}</p></div>
-          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average score' }}</p><p class="mt-1 text-2xl font-black text-emerald-600">{{ resultSummary.average }}%</p></div>
-          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">{{ isKm ? 'XP សរុប' : 'Total XP' }}</p><p class="mt-1 text-2xl font-black text-sky-600">{{ resultSummary.xp }} XP</p></div>
-          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">{{ isKm ? 'អត្រាជាប់' : 'Pass rate' }}</p><p class="mt-1 text-2xl font-black text-violet-600">{{ resultSummary.passRate }}%</p></div>
+          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'បានធ្វើរួច' : 'Completed' }}</p><p class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ resultSummary.completed }}</p></div>
+          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average score' }}</p><p class="mt-1 text-2xl font-black text-emerald-600">{{ resultSummary.average }}%</p></div>
+          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'XP សរុប' : 'Total XP' }}</p><p class="mt-1 text-2xl font-black text-sky-600">{{ resultSummary.xp }} XP</p></div>
+          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'អត្រាជាប់' : 'Pass rate' }}</p><p class="mt-1 text-2xl font-black text-violet-600">{{ resultSummary.passRate }}%</p></div>
         </div>
-        <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel">
           <div class="overflow-x-auto">
             <table class="min-w-full text-left text-sm">
-              <thead class="bg-slate-50 dark:bg-slate-950/60 text-xs uppercase tracking-wide text-slate-500"><tr>
+              <thead class="bg-slate-50 dark:bg-student-canvas/60 text-xs uppercase tracking-wide text-slate-500"><tr>
                 <th class="px-4 py-3">{{ isKm ? 'លំហាត់' : 'Exercise' }}</th><th class="px-4 py-3">{{ isKm ? 'កម្រិត' : 'Difficulty' }}</th><th class="px-4 py-3">{{ isKm ? 'ពិន្ទុ' : 'Score' }}</th><th class="px-4 py-3">{{ isKm ? 'លទ្ធផល' : 'Result' }}</th><th class="px-4 py-3">XP</th><th class="px-4 py-3">{{ isKm ? 'កាលបរិច្ឆេទ' : 'Completed' }}</th>
               </tr></thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800">

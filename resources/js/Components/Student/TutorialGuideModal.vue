@@ -60,7 +60,7 @@ onUnmounted(() => {
         <div
           role="dialog"
           aria-modal="true"
-          class="w-full sm:max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200 dark:border-[#2d2f31] shadow-2xl"
+          class="w-full sm:max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line shadow-2xl"
         >
           <div class="flex items-center justify-between gap-3 px-5 h-14 shrink-0 bg-[#0f1b3d] text-white">
             <div class="flex items-center gap-2.5 min-w-0">

@@ -176,19 +176,19 @@ function thumbnail(row: AssessmentRow) {
           </div>
           <label class="relative hidden w-full max-w-[420px] lg:block">
             <Search class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" :size="18" />
-            <input v-model="search" @keydown.enter="applyFilters" type="search" placeholder="ស្វែងរកកិច្ចការ ស្នាមប្រឡង..." class="h-12 w-full rounded-full border border-slate-200 bg-white pl-11 pr-4 text-sm shadow-sm outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-[#1e1f20] dark:text-white" />
+            <input v-model="search" @keydown.enter="applyFilters" type="search" placeholder="ស្វែងរកកិច្ចការ ស្នាមប្រឡង..." class="h-12 w-full rounded-full border border-slate-200 bg-white pl-11 pr-4 text-sm shadow-sm outline-none focus:border-violet-500 dark:border-student-line dark:bg-student-panel dark:text-white" />
           </label>
         </div>
 
         <div class="mt-5 flex flex-wrap items-center gap-2">
-          <button v-for="tab in statusTabs" :key="tab.value" type="button" @click="setStatus(tab.value)" :class="status === tab.value ? 'bg-[#7045F5] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 dark:border-zinc-700 dark:bg-[#1e1f20] dark:text-zinc-300'" class="h-10 rounded-full px-4 text-sm font-bold transition">
+          <button v-for="tab in statusTabs" :key="tab.value" type="button" @click="setStatus(tab.value)" :class="status === tab.value ? 'bg-[#7045F5] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 dark:border-student-line dark:bg-student-panel dark:text-zinc-300'" class="h-10 rounded-full px-4 text-sm font-bold transition">
             {{ tab.label }} <span class="ml-1 opacity-70">{{ tab.count }}</span>
           </button>
         </div>
 
         <div class="mt-5 grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <aside class="h-fit rounded-2xl border border-slate-200 bg-white p-4 dark:border-[#2d2f31] dark:bg-[#1e1f20]">
-            <div class="flex items-center gap-2 border-b border-slate-100 pb-3 font-extrabold text-slate-900 dark:border-zinc-800 dark:text-white">
+          <aside class="h-fit rounded-2xl border border-slate-200 bg-white p-4 dark:border-student-line dark:bg-student-panel">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-3 font-extrabold text-slate-900 dark:border-student-line dark:text-white">
               <SlidersHorizontal :size="18" /> សម្រង់កិច្ចការ
             </div>
 
@@ -206,15 +206,15 @@ function thumbnail(row: AssessmentRow) {
               </div>
             </div>
 
-            <div class="mt-5 border-t border-slate-100 pt-4 dark:border-zinc-800">
+            <div class="mt-5 border-t border-slate-100 pt-4 dark:border-student-line">
               <p class="text-sm font-extrabold text-slate-800 dark:text-zinc-200">របាយការណ៍ខ្លី</p>
               <div class="mt-3 grid grid-cols-2 gap-2">
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-zinc-950/40"><ClipboardCheck :size="16" class="text-violet-500" /><p class="mt-1 text-xs text-slate-500">សរុប</p><p class="font-extrabold">{{ summary.total_assignments }}</p></div>
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-zinc-950/40"><Trophy :size="16" class="text-emerald-500" /><p class="mt-1 text-xs text-slate-500">ពិន្ទុមធ្យម</p><p class="font-extrabold">{{ summary.average_score }}%</p></div>
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-student-canvas/40"><ClipboardCheck :size="16" class="text-violet-500" /><p class="mt-1 text-xs text-slate-500">សរុប</p><p class="font-extrabold">{{ summary.total_assignments }}</p></div>
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-student-canvas/40"><Trophy :size="16" class="text-emerald-500" /><p class="mt-1 text-xs text-slate-500">ពិន្ទុមធ្យម</p><p class="font-extrabold">{{ summary.average_score }}%</p></div>
               </div>
             </div>
 
-            <div v-if="props.analytics.upcoming_deadlines?.length" class="mt-5 border-t border-slate-100 pt-4 dark:border-zinc-800">
+            <div v-if="props.analytics.upcoming_deadlines?.length" class="mt-5 border-t border-slate-100 pt-4 dark:border-student-line">
               <p class="text-sm font-extrabold text-slate-800 dark:text-zinc-200">ជិតផុតកំណត់</p>
               <div class="mt-3 space-y-3">
                 <Link v-for="item in props.analytics.upcoming_deadlines.slice(0, 3)" :key="item.id" :href="`/student/assignments/${item.quiz_id || item.id}`" class="block text-sm hover:text-violet-600">
@@ -231,26 +231,26 @@ function thumbnail(row: AssessmentRow) {
               <div class="flex items-center gap-2">
                 <label class="relative block lg:hidden">
                   <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" :size="16" />
-                  <input v-model="search" @keydown.enter="applyFilters" type="search" placeholder="ស្វែងរក..." class="h-10 w-44 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-zinc-700 dark:bg-[#1e1f20]" />
+                  <input v-model="search" @keydown.enter="applyFilters" type="search" placeholder="ស្វែងរក..." class="h-10 w-44 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-student-line dark:bg-student-panel" />
                 </label>
-                <select v-model="sort" @change="applyFilters" class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none dark:border-zinc-700 dark:bg-[#1e1f20] dark:text-white">
+                <select v-model="sort" @change="applyFilters" class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none dark:border-student-line dark:bg-student-panel dark:text-white">
                   <option value="due_date">តម្រៀប៖ ថ្ងៃផុតកំណត់</option>
                   <option value="newest">ថ្មីបំផុត</option>
                   <option value="title">តាមឈ្មោះ</option>
                 </select>
-                <div class="hidden rounded-xl border border-slate-200 p-1 sm:flex dark:border-zinc-700">
+                <div class="hidden rounded-xl border border-slate-200 p-1 sm:flex dark:border-student-line">
                   <button type="button" @click="viewMode = 'grid'" :class="viewMode === 'grid' ? 'bg-violet-600 text-white' : 'text-slate-500'" class="grid h-8 w-8 place-items-center rounded-lg"><LayoutGrid :size="16" /></button>
                   <button type="button" @click="viewMode = 'list'" :class="viewMode === 'list' ? 'bg-violet-600 text-white' : 'text-slate-500'" class="grid h-8 w-8 place-items-center rounded-lg"><List :size="16" /></button>
                 </div>
               </div>
             </div>
 
-            <div v-if="sortedRows.length === 0" class="grid min-h-72 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white dark:border-zinc-700 dark:bg-[#1e1f20]">
+            <div v-if="sortedRows.length === 0" class="grid min-h-72 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white dark:border-student-line dark:bg-student-panel">
               <div class="text-center"><Filter :size="38" class="mx-auto text-slate-300" /><p class="mt-3 font-bold text-slate-500">មិនមានកិច្ចការត្រូវគ្នា</p></div>
             </div>
 
             <div :class="viewMode === 'grid' ? 'grid gap-4 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'">
-              <article v-for="row in sortedRows" :key="row.id" :class="viewMode === 'list' ? 'sm:flex' : ''" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-[#2d2f31] dark:bg-[#1e1f20]">
+              <article v-for="row in sortedRows" :key="row.id" :class="viewMode === 'list' ? 'sm:flex' : ''" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-student-line dark:bg-student-panel">
                 <div :class="viewMode === 'list' ? 'sm:w-56 sm:shrink-0' : 'h-44'" class="relative bg-gradient-to-br from-violet-100 to-sky-100 dark:from-violet-500/15 dark:to-sky-500/10">
                   <img v-if="thumbnail(row)" :src="thumbnail(row)!" :alt="row.course" class="h-full w-full object-cover" />
                   <div v-else class="grid h-full w-full place-items-center"><ClipboardCheck :size="44" class="text-violet-400" /></div>
@@ -269,18 +269,18 @@ function thumbnail(row: AssessmentRow) {
                   </div>
 
                   <div class="mt-3 flex flex-wrap gap-2 text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-zinc-800"><Upload :size="12" /> Upload</span>
-                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-zinc-800"><Link2 :size="12" /> Link</span>
-                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-zinc-800"><FileText :size="12" /> Text</span>
-                    <span v-if="row.attachment_count" class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-zinc-800">{{ row.attachment_count }} ឯកសារណែនាំ</span>
+                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-student-raised"><Upload :size="12" /> Upload</span>
+                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-student-raised"><Link2 :size="12" /> Link</span>
+                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-student-raised"><FileText :size="12" /> Text</span>
+                    <span v-if="row.attachment_count" class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 dark:bg-student-raised">{{ row.attachment_count }} ឯកសារណែនាំ</span>
                   </div>
 
                   <div class="mt-4">
                     <div class="mb-2 flex items-center justify-between text-xs"><span class="text-slate-500">ស្ថានភាពការប្រគល់</span><b :class="row.status_type === 'graded' ? 'text-emerald-600' : 'text-slate-700 dark:text-zinc-200'">{{ progress(row) }}%</b></div>
-                    <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800"><div :class="row.status_type === 'graded' ? 'bg-emerald-500' : row.status_type === 'overdue' ? 'bg-red-500' : row.status_type === 'submitted' ? 'bg-sky-500' : 'bg-violet-500'" class="h-full rounded-full" :style="{ width: `${progress(row)}%` }"></div></div>
+                    <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-student-raised"><div :class="row.status_type === 'graded' ? 'bg-emerald-500' : row.status_type === 'overdue' ? 'bg-red-500' : row.status_type === 'submitted' ? 'bg-sky-500' : 'bg-violet-500'" class="h-full rounded-full" :style="{ width: `${progress(row)}%` }"></div></div>
                   </div>
 
-                  <div class="mt-4 flex items-end justify-between gap-2 border-t border-slate-100 pt-3 dark:border-zinc-800">
+                  <div class="mt-4 flex items-end justify-between gap-2 border-t border-slate-100 pt-3 dark:border-student-line">
                     <div class="text-xs text-slate-500">
                       <span class="flex items-center gap-1"><CalendarDays :size="13" /> {{ row.due_date }}</span>
                       <span :class="row.status_type === 'overdue' ? 'text-red-500' : 'text-sky-600'" class="mt-1 flex items-center gap-1"><Clock3 :size="13" /> {{ remainingText(row) }}</span>

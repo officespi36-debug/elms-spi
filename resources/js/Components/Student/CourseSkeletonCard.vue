@@ -3,9 +3,9 @@
 </script>
 
 <template>
-  <div class="bg-white dark:bg-[#1e1f20] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col animate-pulse">
+  <div class="bg-white dark:bg-student-panel rounded-2xl border border-slate-200/80 dark:border-student-line shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col animate-pulse">
     <!-- Cover skeleton -->
-    <div class="aspect-video w-full bg-slate-200 dark:bg-slate-800 relative">
+    <div class="aspect-video w-full bg-slate-200 dark:bg-student-raised relative">
       <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 dark:via-white/5 to-transparent skeleton-shimmer"></div>
       <div class="absolute top-3 left-3 w-20 h-5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
       <div class="absolute top-3 right-3 w-24 h-5 rounded-full bg-slate-300 dark:bg-slate-700"></div>
@@ -38,7 +38,7 @@
       </div>
 
       <!-- Bottom action skeleton -->
-      <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+      <div class="pt-3 border-t border-slate-100 dark:border-student-line/80 flex items-center justify-between">
         <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-28"></div>
         <div class="h-9 bg-slate-200 dark:bg-slate-700 rounded-full w-32"></div>
       </div>
