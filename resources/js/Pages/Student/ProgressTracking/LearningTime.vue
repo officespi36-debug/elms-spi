@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
@@ -211,11 +211,30 @@ const props = defineProps<{
       icon: string
       icon_bg: string
     }>
+    insights?: {
+      most_active_day?: string | null
+      most_active_day_seconds?: number
+      average_seconds_per_day: number
+      weekly_goal_hours?: number | null
+      weekly_goal_progress_percent?: number | null
+      consistency_percent: number
+      active_days: number
+      window_days: number
+      courses_requiring_attention: Array<{
+        course_id: number
+        title: string
+        title_kh?: string
+        last_accessed: string
+        href: string
+      }>
+    }
   }
   filters?: {
     range: string
     granularity: string
     course_id?: number | null
+    from?: string | null
+    to?: string | null
   }
 }>()
 
@@ -258,19 +277,23 @@ const emptySummary = {
   timezone: 'Asia/Phnom_Penh',
 }
 
-const summary = computed(() => props.analytics?.summary || emptySummary)
-const trendPoints = computed(() => props.analytics?.trend_chart?.points || [])
+const analyticsData = ref<NonNullable<typeof props.analytics>>(
+  props.analytics || {} as NonNullable<typeof props.analytics>
+)
+const summary = computed(() => analyticsData.value?.summary || emptySummary)
+const trendPoints = computed(() => analyticsData.value?.trend_chart?.points || [])
 const maxAxisHours = computed(() => {
-  const raw = Math.max(2, props.analytics?.trend_chart?.max_hours || 4)
+  const raw = Math.max(2, analyticsData.value?.trend_chart?.max_hours || 4)
   if (raw <= 4) return 4
   return Math.ceil(raw / 4) * 4
 })
-const activityBreakdown = computed(() => props.analytics?.activity_breakdown || [])
-const calendarHeatmap = computed(() => props.analytics?.calendar_heatmap || { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], weeks: [] })
-const courseProgressList = computed(() => props.analytics?.course_progress || [])
-const courseOptions = computed(() => props.analytics?.course_options || [])
-const recentActivities = computed(() => props.analytics?.recent_activities || [])
-const learningStreak = computed(() => props.analytics?.learning_streak || { current_streak: 0, best_streak: 0, best_streak_date: '—', days: [] })
+const activityBreakdown = computed(() => analyticsData.value?.activity_breakdown || [])
+const calendarHeatmap = computed(() => analyticsData.value?.calendar_heatmap || { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], weeks: [] })
+const courseProgressList = computed(() => analyticsData.value?.course_progress || [])
+const courseOptions = computed(() => analyticsData.value?.course_options || [])
+const recentActivities = computed(() => analyticsData.value?.recent_activities || [])
+const learningStreak = computed(() => analyticsData.value?.learning_streak || { current_streak: 0, best_streak: 0, best_streak_date: '—', days: [] })
+const learningInsights = computed(() => analyticsData.value?.insights || null)
 
 const hasAnyStudyTime = computed(() => (summary.value.total_seconds || 0) > 0)
 
@@ -293,12 +316,14 @@ const khDayMap: Record<string, string> = {
 }
 
 const selectedRange = ref(props.filters?.range || '7d')
-const selectedGranularity = ref<'daily' | 'weekly'>(
-  props.filters?.granularity === 'weekly' ? 'weekly' : 'daily'
+const selectedGranularity = ref<'daily' | 'weekly' | 'monthly'>(
+  props.filters?.granularity === 'weekly' || props.filters?.granularity === 'monthly' ? props.filters.granularity : 'daily'
 )
 const selectedCourseId = ref<string>(
   props.filters?.course_id ? String(props.filters.course_id) : 'all'
 )
+const selectedFrom = ref(props.filters?.from || '')
+const selectedTo = ref(props.filters?.to || '')
 const isFiltering = ref(false)
 const loadError = ref<string | null>(null)
 const isReportModalOpen = ref(false)
@@ -307,26 +332,36 @@ const hoveredChartIndex = ref<number | null>(null)
 const hoveredBreakdownKey = ref<string | null>(null)
 const selectedBreakdownKey = ref<string | null>(null)
 const hoveredHeatmapCell = ref<HeatmapCell | null>(null)
-const activityTypeFilter = ref<'all' | 'Lesson' | 'Quiz' | 'Practice'>('all')
+const activityTypeFilter = ref<'all' | 'Lesson' | 'Document' | 'Quiz' | 'Assignment' | 'Other' | 'Practice'>('all')
 const showAllActivities = ref(false)
 const activeBottomTab = ref<'courses' | 'activities'>('courses')
+
+watch(() => props.analytics, (analytics) => {
+  if (analytics) analyticsData.value = analytics
+}, { deep: false })
 
 watch(() => props.filters, (f) => {
   if (!f) return
   selectedRange.value = f.range || '7d'
-  selectedGranularity.value = f.granularity === 'weekly' ? 'weekly' : 'daily'
+  selectedGranularity.value = f.granularity === 'weekly' || f.granularity === 'monthly' ? f.granularity : 'daily'
   selectedCourseId.value = f.course_id ? String(f.course_id) : 'all'
+  selectedFrom.value = f.from || ''
+  selectedTo.value = f.to || ''
 }, { deep: true })
 
-const buildQueryParams = (range: string, granularity: 'daily' | 'weekly', courseId: string) => {
+const buildQueryParams = (range: string, granularity: 'daily' | 'weekly' | 'monthly', courseId: string, from = selectedFrom.value, to = selectedTo.value) => {
   const params: Record<string, string> = { range, granularity }
+  if (range === 'custom' && from && to) {
+    params.from = from
+    params.to = to
+  }
   if (courseId && courseId !== 'all') {
     params.course_id = courseId
   }
   return params
 }
 
-const prefetchFilter = (range: string, granularity: 'daily' | 'weekly', courseId = selectedCourseId.value) => {
+const prefetchFilter = (range: string, granularity: 'daily' | 'weekly' | 'monthly', courseId = selectedCourseId.value) => {
   try {
     router.prefetch('/student/progress/learning-time', {
       data: buildQueryParams(range, granularity, courseId),
@@ -335,15 +370,17 @@ const prefetchFilter = (range: string, granularity: 'daily' | 'weekly', courseId
   } catch {}
 }
 
-const applyFilters = (range: string, granularity: 'daily' | 'weekly', courseId: string) => {
+const applyFilters = (range: string, granularity: 'daily' | 'weekly' | 'monthly', courseId: string, from = selectedFrom.value, to = selectedTo.value) => {
   selectedRange.value = range
   selectedGranularity.value = granularity
   selectedCourseId.value = courseId
+  selectedFrom.value = from
+  selectedTo.value = to
   hoveredChartIndex.value = null
   loadError.value = null
   isFiltering.value = true
 
-  router.get('/student/progress/learning-time', buildQueryParams(range, granularity, courseId), {
+  router.get('/student/progress/learning-time', buildQueryParams(range, granularity, courseId, from, to), {
     only: ['analytics', 'filters'],
     preserveScroll: true,
     preserveState: true,
@@ -364,10 +401,65 @@ const setRange = (range: string) => {
   applyFilters(range, selectedGranularity.value, selectedCourseId.value)
 }
 
-const setGranularity = (granularity: 'daily' | 'weekly') => {
+const setGranularity = (granularity: 'daily' | 'weekly' | 'monthly') => {
   if (selectedGranularity.value === granularity && !loadError.value) return
   applyFilters(selectedRange.value, granularity, selectedCourseId.value)
 }
+
+const applyCustomRange = () => {
+  if (!selectedFrom.value || !selectedTo.value) {
+    loadError.value = isKhmer.value
+      ? 'សូមជ្រើសរើសថ្ងៃចាប់ផ្តើម និងថ្ងៃបញ្ចប់។'
+      : 'Choose both a start date and an end date.'
+    return
+  }
+  if (selectedFrom.value > selectedTo.value) {
+    loadError.value = isKhmer.value
+      ? 'ថ្ងៃចាប់ផ្តើមត្រូវតែនៅមុនថ្ងៃបញ្ចប់។'
+      : 'The start date must be on or before the end date.'
+    return
+  }
+  const fromDate = new Date(`${selectedFrom.value}T00:00:00`)
+  const toDate = new Date(`${selectedTo.value}T00:00:00`)
+  if ((toDate.getTime() - fromDate.getTime()) / 86400000 > 365) {
+    loadError.value = isKhmer.value
+      ? 'អាចជ្រើសរើសរយៈពេលបានដល់ ៣៦៦ ថ្ងៃប៉ុណ្ណោះ។'
+      : 'Custom ranges can cover up to 366 days.'
+    return
+  }
+  applyFilters('custom', selectedGranularity.value, selectedCourseId.value)
+}
+
+const formatDuration = (seconds: number) => {
+  const safe = Math.max(0, Math.floor(Number(seconds) || 0))
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  return `${hours}h ${String(minutes).padStart(2, '0')}m`
+}
+
+let refreshTimer: ReturnType<typeof setInterval> | null = null
+const refreshAnalytics = async () => {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+  try {
+    const query = new URLSearchParams(buildQueryParams(selectedRange.value, selectedGranularity.value, selectedCourseId.value))
+    const response = await fetch(`/api/student/learning-time/overview?${query.toString()}`, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const payload = await response.json()
+    if (payload?.ok && payload?.data) analyticsData.value = payload.data
+  } catch {
+    // Keep the last server-rendered analytics visible when a background refresh fails.
+  }
+}
+
+onMounted(() => {
+  refreshTimer = setInterval(() => { void refreshAnalytics() }, 60_000)
+})
+onUnmounted(() => {
+  if (refreshTimer) clearInterval(refreshTimer)
+})
 
 const handleCourseFilterChange = (event: Event) => {
   const val = (event.target as HTMLSelectElement).value || 'all'
@@ -519,14 +611,20 @@ const visibleActivities = computed(() => {
 const activityTypeCounts = computed(() => ({
   all: recentActivities.value.length,
   Lesson: recentActivities.value.filter(a => a.type === 'Lesson').length,
+  Document: recentActivities.value.filter(a => a.type === 'Document').length,
   Quiz: recentActivities.value.filter(a => a.type === 'Quiz').length,
+  Assignment: recentActivities.value.filter(a => a.type === 'Assignment').length,
+  Other: recentActivities.value.filter(a => a.type === 'Other').length,
   Practice: recentActivities.value.filter(a => a.type === 'Practice').length,
 }))
 
 const activityTypeLabel = (type: string) => {
   if (!isKhmer.value) return type
   if (type === 'Lesson') return 'មេរៀន'
+  if (type === 'Document') return 'ឯកសារ'
   if (type === 'Quiz') return 'តេស្ត'
+  if (type === 'Assignment') return 'កិច្ចការ'
+  if (type === 'Other') return 'ផ្សេងៗ'
   if (type === 'Practice') return 'អនុវត្ត'
   return type
 }
@@ -709,6 +807,20 @@ const printReport = () => {
             </button>
           </div>
         </div>
+
+        <div class="flex flex-wrap items-end justify-end gap-2 pt-1">
+          <label class="grid gap-1 text-[11px] text-slate-600 dark:text-slate-300">
+            <span>{{ isKhmer ? 'ចាប់ពីថ្ងៃ' : 'From' }}</span>
+            <input v-model="selectedFrom" type="date" class="min-h-9 rounded-xl border border-slate-200 dark:border-[#34373a] bg-white dark:bg-[#151618] px-2.5 text-xs text-slate-800 dark:text-slate-100" />
+          </label>
+          <label class="grid gap-1 text-[11px] text-slate-600 dark:text-slate-300">
+            <span>{{ isKhmer ? 'ដល់ថ្ងៃ' : 'To' }}</span>
+            <input v-model="selectedTo" type="date" class="min-h-9 rounded-xl border border-slate-200 dark:border-[#34373a] bg-white dark:bg-[#151618] px-2.5 text-xs text-slate-800 dark:text-slate-100" />
+          </label>
+          <button type="button" @click="applyCustomRange" class="min-h-9 rounded-full bg-[#7045F5] px-3.5 text-xs font-semibold text-white hover:bg-violet-600 transition-colors">
+            {{ isKhmer ? 'ជ្រើសរើសរយៈពេល' : 'Apply dates' }}
+          </button>
+        </div>
       </div>
 
       <!-- ================= ERROR STATE WITH RETRY ================= -->
@@ -761,7 +873,7 @@ const printReport = () => {
               <div class="flex items-center gap-1.5">
                 <div class="inline-flex items-center bg-slate-100 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] rounded-full p-0.5 shrink-0">
                   <button
-                    v-for="g in (['daily', 'weekly'] as const)"
+                  v-for="g in (['daily', 'weekly', 'monthly'] as const)"
                     :key="g"
                     type="button"
                     @mouseenter="prefetchFilter(selectedRange, g)"
@@ -774,7 +886,7 @@ const printReport = () => {
                       'px-2 py-0.5 rounded-full text-xs transition-all cursor-pointer'
                     ]"
                   >
-                    {{ isKhmer ? (g === 'daily' ? 'ថ្ងៃ' : 'សប្តាហ៍') : (g === 'daily' ? 'Daily' : 'Weekly') }}
+                    {{ isKhmer ? (g === 'daily' ? 'ថ្ងៃ' : g === 'weekly' ? 'សប្តាហ៍' : 'ខែ') : (g === 'daily' ? 'Daily' : g === 'weekly' ? 'Weekly' : 'Monthly') }}
                   </button>
                 </div>
 
@@ -1075,6 +1187,43 @@ const printReport = () => {
             </div>
           </div>
         </div>
+
+        <!-- ================= LEARNING INSIGHTS ================= -->
+        <section v-if="learningInsights" class="rounded-2xl bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] p-4 sm:p-5 shadow-sm shadow-slate-200/30 dark:shadow-black/10">
+          <div class="flex items-center gap-2.5 mb-3">
+            <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center"><Flame class="w-4 h-4" /></span>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ isKhmer ? 'ការយល់ដឹងអំពីការសិក្សា' : 'Learning Insights' }}</h2>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div class="rounded-xl bg-slate-50 dark:bg-[#171819] border border-slate-100 dark:border-[#2d2f31] p-3">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ថ្ងៃសកម្មបំផុត' : 'Most active day' }}</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{{ learningInsights.most_active_day || (isKhmer ? 'មិនទាន់មានទិន្នន័យ' : 'No activity yet') }}</p>
+              <p v-if="learningInsights.most_active_day_seconds" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ formatDuration(learningInsights.most_active_day_seconds) }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#171819] border border-slate-100 dark:border-[#2d2f31] p-3">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'មធ្យមក្នុងមួយថ្ងៃ' : 'Daily average' }}</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{{ formatDuration(learningInsights.average_seconds_per_day || 0) }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#171819] border border-slate-100 dark:border-[#2d2f31] p-3">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'គោលដៅប្រចាំសប្តាហ៍' : 'Weekly learning goal' }}</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                {{ learningInsights.weekly_goal_hours ? `${learningInsights.weekly_goal_hours}h · ${learningInsights.weekly_goal_progress_percent}%` : (isKhmer ? 'មិនទាន់កំណត់' : 'Not set') }}
+              </p>
+              <div v-if="learningInsights.weekly_goal_hours" class="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-[#303235] overflow-hidden"><div class="h-full bg-[#7045F5] rounded-full" :style="{ width: `${learningInsights.weekly_goal_progress_percent}%` }"></div></div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-[#171819] border border-slate-100 dark:border-[#2d2f31] p-3">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ភាពទៀងទាត់' : 'Learning consistency' }}</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{{ learningInsights.consistency_percent || 0 }}%</p>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ learningInsights.active_days || 0 }} / {{ learningInsights.window_days || 0 }} {{ isKhmer ? 'ថ្ងៃសកម្ម' : 'active days' }}</p>
+            </div>
+          </div>
+          <div v-if="learningInsights.courses_requiring_attention?.length" class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-amber-700 dark:text-amber-300">{{ isKhmer ? 'វគ្គសិក្សាត្រូវយកចិត្តទុកដាក់៖' : 'Courses needing attention:' }}</span>
+            <Link v-for="course in learningInsights.courses_requiring_attention" :key="course.course_id" :href="course.href" class="rounded-full border border-amber-200 dark:border-amber-700/50 bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-amber-800 dark:text-amber-200 hover:underline">
+              {{ isKhmer ? course.title_kh : course.title }} · {{ course.last_accessed }}
+            </Link>
+          </div>
+        </section>
 
         <!-- ================= 3. TABBED COURSE PROGRESS + RECENT ACTIVITY ================= -->
         <section class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-2xl p-4 sm:p-5 shadow-sm shadow-slate-200/30 dark:shadow-black/10">

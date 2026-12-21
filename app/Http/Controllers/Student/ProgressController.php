@@ -13,6 +13,7 @@ use App\Models\StudyDaily;
 use App\Models\AssignmentSubmission;
 use App\Services\CourseProgressService;
 use App\Services\LearningActivityService;
+use App\Services\LearningTimeService;
 use App\Services\QuizAnalyticsService;
 use App\Services\SkillAnalyticsService;
 use Carbon\Carbon;
@@ -46,37 +47,34 @@ class ProgressController extends Controller
             return redirect()->route('login');
         }
 
-        $allowedRanges = ['7d', '30d', '90d', 'this_month', 'all'];
-        $allowedGranularities = ['daily', 'weekly'];
-
-        $rawRange = strtolower(trim((string) $request->query('range', '7d')));
-        $range = in_array($rawRange, $allowedRanges, true) ? $rawRange : '7d';
-
-        $rawGranularity = strtolower(trim((string) $request->query('granularity', 'daily')));
-        $granularity = in_array($rawGranularity, $allowedGranularities, true) ? $rawGranularity : 'daily';
-
-        $courseId = null;
-        if ($request->filled('course_id') && (string) $request->query('course_id') !== 'all') {
-            $parsedCourseId = filter_var($request->query('course_id'), FILTER_VALIDATE_INT);
-            if ($parsedCourseId === false || $parsedCourseId <= 0) {
-                abort(422, 'Invalid course filter.');
-            }
-            $isEnrolled = Enrollment::where('student_id', $user->id)
-                ->where('course_id', $parsedCourseId)
-                ->whereIn('status', ['active', 'completed'])
-                ->exists();
-            if (!$isEnrolled) {
-                abort(403, 'Unauthorized access to this course.');
-            }
-            $courseId = (int) $parsedCourseId;
+        $filters = $request->validate([
+            'range' => ['nullable', 'string', 'in:7d,30d,90d,this_month,all,custom'],
+            'granularity' => ['nullable', 'string', 'in:daily,weekly,monthly'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:today', 'required_with:from'],
+            'course_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $range = strtolower(trim((string) ($filters['range'] ?? '7d')));
+        $granularity = strtolower(trim((string) ($filters['granularity'] ?? 'daily')));
+        if ($range === 'custom' && (empty($filters['from']) || empty($filters['to']))) {
+            abort(422, 'A custom date range requires both from and to dates.');
+        }
+        if (!empty($filters['from']) && !empty($filters['to']) && Carbon::parse($filters['from'])->diffInDays(Carbon::parse($filters['to'])) > 365) {
+            abort(422, 'The selected date range may not exceed 366 days.');
         }
 
-        $analytics = app(LearningActivityService::class)->getStudentLearningActivity(
-            $user,
-            $range,
-            $granularity,
-            $courseId
-        );
+        $courseId = null;
+        if (!empty($filters['course_id'])) {
+            $courseId = (int) $filters['course_id'];
+        }
+
+        $analytics = app(LearningTimeService::class)->analytics($user, [
+            'range' => $range,
+            'granularity' => $granularity,
+            'course_id' => $courseId,
+            'from' => $filters['from'] ?? null,
+            'to' => $filters['to'] ?? null,
+        ]);
 
         return Inertia::render('Student/ProgressTracking/LearningTime', [
             'analytics' => $analytics,
@@ -84,6 +82,8 @@ class ProgressController extends Controller
                 'range'       => $range,
                 'granularity' => $granularity,
                 'course_id'   => $courseId,
+                'from'        => $filters['from'] ?? null,
+                'to'          => $filters['to'] ?? null,
             ],
         ]);
     }

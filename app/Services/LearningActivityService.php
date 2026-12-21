@@ -24,7 +24,9 @@ class LearningActivityService
         ?User $user = null,
         string $range = '7d',
         string $granularity = 'daily',
-        ?int $courseId = null
+        ?int $courseId = null,
+        ?string $from = null,
+        ?string $to = null
     ): array {
         $tz = ($user && !empty($user->timezone)) ? (string) $user->timezone : self::TIMEZONE;
         try {
@@ -35,7 +37,7 @@ class LearningActivityService
         }
         $today = $now->copy()->startOfDay();
 
-        [$windowStart, $windowEnd, $windowDays, $normalizedRange] = $this->resolveWindow($user, $range, $today, $tz);
+        [$windowStart, $windowEnd, $windowDays, $normalizedRange] = $this->resolveWindow($user, $range, $today, $tz, $from, $to);
         $normalizedGranularity = in_array($granularity, ['daily', 'weekly', 'monthly'], true) ? $granularity : 'daily';
 
         if (!$user) {
@@ -43,11 +45,12 @@ class LearningActivityService
         }
 
         // Skip cache when filtering by a specific course_id so course filters are always instant and exact
-        if ($courseId !== null) {
+        if ($courseId !== null || $normalizedRange === 'custom') {
             return $this->computeStudentLearningActivity($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, $courseId, $tz);
         }
 
-        $cacheKey = "student_learning_activity_{$user->id}_{$normalizedRange}_{$normalizedGranularity}_v3";
+        $cacheRangeKey = $normalizedRange === 'custom' ? sha1((string) $from . '|' . (string) $to) : $normalizedRange;
+        $cacheKey = "student_learning_activity_{$user->id}_{$cacheRangeKey}_{$normalizedGranularity}_v3";
 
         return Cache::remember($cacheKey, 120, function () use ($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, $tz) {
             return $this->computeStudentLearningActivity($user, $now, $today, $windowStart, $windowEnd, $windowDays, $normalizedRange, $normalizedGranularity, null, $tz);
@@ -409,6 +412,11 @@ class LearningActivityService
                 'date_key' => $dKey,
                 'seconds'  => $m['seconds'],
                 'sessions' => $m['sessions'],
+                'breakdown' => [
+                    'lesson' => $m['lesson'],
+                    'quiz' => $m['quiz'],
+                    'practice' => $m['practice'],
+                ],
             ];
 
             $cursor->addDay();
@@ -869,6 +877,12 @@ class LearningActivityService
 
         return [
             'summary'             => $summary,
+            'daily_records'       => array_map(fn ($record) => [
+                'date' => $record['date_key'],
+                'seconds' => $record['seconds'],
+                'sessions' => $record['sessions'],
+                'breakdown' => $record['breakdown'] ?? ['lesson' => 0, 'quiz' => 0, 'practice' => 0],
+            ], $dailyRecords),
             'trend_chart'         => $trendChart,
             'activity_breakdown'  => $activityBreakdown,
             'calendar_heatmap'    => $calendarHeatmap,
@@ -881,9 +895,21 @@ class LearningActivityService
         ];
     }
 
-    protected function resolveWindow(?User $user, string $range, Carbon $today, string $tz = self::TIMEZONE): array
+    protected function resolveWindow(
+        ?User $user,
+        string $range,
+        Carbon $today,
+        string $tz = self::TIMEZONE,
+        ?string $from = null,
+        ?string $to = null
+    ): array
     {
         $r = strtolower(trim($range));
+        if ($r === 'custom' && $from && $to) {
+            $start = Carbon::parse($from, $tz)->startOfDay();
+            $end = Carbon::parse($to, $tz)->startOfDay();
+            return [$start, $end, max(1, (int) $start->diffInDays($end) + 1), 'custom'];
+        }
         return match ($r) {
             '30d' => [$today->copy()->subDays(29), $today->copy(), 30, '30d'],
             '90d', '3m' => [$today->copy()->subDays(89), $today->copy(), 90, '90d'],
@@ -1264,6 +1290,7 @@ class LearningActivityService
                 'date_key' => $c->format('Y-m-d'),
                 'seconds'  => 0,
                 'sessions' => 0,
+                'breakdown' => ['lesson' => 0, 'quiz' => 0, 'practice' => 0],
             ];
             $c->addDay();
         }
@@ -1308,6 +1335,12 @@ class LearningActivityService
         }
 
         return [
+            'daily_records' => array_map(fn ($record) => [
+                'date' => $record['date_key'],
+                'seconds' => $record['seconds'],
+                'sessions' => $record['sessions'],
+                'breakdown' => $record['breakdown'],
+            ], $dailyRecords),
             'summary' => [
                 'date_range_label'      => $windowStart->format('M j') . ' - ' . $windowEnd->format('M j, Y'),
                 'today_seconds'         => 0,

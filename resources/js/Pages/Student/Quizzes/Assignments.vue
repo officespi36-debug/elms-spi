@@ -3,10 +3,12 @@ import { ref, computed } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
+import { useLearningSession } from '@/Services/useLearningSession'
 
 interface AssessmentRow {
   id: number
   quiz_id?: number
+  course_id?: number | null
   submission_id?: number | null
   title: string
   subtitle?: string
@@ -203,6 +205,11 @@ const paginationInfo = computed(() => {
 const selectedAssessmentForModal = ref<AssessmentRow | null>(null)
 const isDetailModalOpen = ref(false)
 const isUploadModalOpen = ref(false)
+useLearningSession({
+  courseId: () => selectedAssessmentForModal.value?.course_id ?? null,
+  activityType: 'assignment',
+  enabled: computed(() => isUploadModalOpen.value && Boolean(selectedAssessmentForModal.value)),
+})
 const isAiPlanModalOpen = ref(false)
 const uploadFileInput = ref<HTMLInputElement | null>(null)
 const fileError = ref<string | null>(null)

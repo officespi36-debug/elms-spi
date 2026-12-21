@@ -10,6 +10,7 @@ import StickyActionBar from '@/Components/LessonPlayer/StickyActionBar.vue'
 import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { useLanguage } from '@/Services/i18n'
+import { useLearningSession } from '@/Services/useLearningSession'
 import {
   AlertCircle,
   ArrowRight,
@@ -905,6 +906,21 @@ const videoProvider = computed<'youtube' | 'vimeo' | 'mp4' | 'none'>(() => {
   if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube'
   if (url.includes('vimeo.com')) return 'vimeo'
   return 'mp4'
+})
+
+const learningActivityType = computed(() => {
+  const lessonType = String(props.currentLesson?.type || '').toLowerCase()
+  return /pdf|document/.test(lessonType) ? 'document' as const : 'lesson' as const
+})
+const learningSessionEnabled = computed(() => activeTab.value !== 'discussion')
+const learningSessionPlaying = computed(() => videoProvider.value !== 'none' && isVideoPlaying.value && !isBuffering.value)
+const learningSession = useLearningSession({
+  courseId: () => props.course.id,
+  lessonId: () => Number(props.currentLesson?.id || 0) || null,
+  activityType: learningActivityType,
+  enabled: learningSessionEnabled,
+  playing: learningSessionPlaying,
+  requiresPlayback: computed(() => videoProvider.value !== 'none'),
 })
 
 const youtubeEmbedUrl = computed(() => {

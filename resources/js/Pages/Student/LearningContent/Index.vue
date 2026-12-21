@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
+import { useLearningSession } from '@/Services/useLearningSession'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import ContentToolbar from '@/Components/Student/Content/ContentToolbar.vue'
 import FileTypeChips from '@/Components/Student/Content/FileTypeChips.vue'
@@ -66,6 +67,11 @@ const payload = ref<ContentApiPayload>({
 const isLoading = ref(false)
 const errorMessage = ref<string | null>(null)
 const previewItem = ref<ContentDocumentItem | null>(null)
+useLearningSession({
+  courseId: () => previewItem.value?.courseId ?? null,
+  activityType: 'document',
+  enabled: computed(() => Boolean(previewItem.value)),
+})
 const bookmarkPendingIds = ref<Record<string, boolean>>({})
 
 let activeAbortController: AbortController | null = null

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { useLearningSession } from '@/Services/useLearningSession'
 
 const props = defineProps<{
   quiz: any,
@@ -13,6 +14,11 @@ const currentQuestionIndex = ref(0)
 const answers = ref<Record<number, any>>({})
 const isSubmitting = ref(false)
 const result = ref<any>(null)
+useLearningSession({
+  courseId: () => Number(props.quiz.course_id || 0) || null,
+  activityType: 'quiz',
+  enabled: computed(() => !result.value),
+})
 
 const currentQuestion = computed(() => {
   return props.quiz.questions[currentQuestionIndex.value]
