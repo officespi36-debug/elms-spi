@@ -13,10 +13,14 @@ use App\Models\CourseMaterial;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\LessonProgress;
+use App\Models\Major;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Semester;
+use App\Models\SkillAttempt;
+use App\Models\SkillExercise;
 use App\Models\StudentGoal;
+use App\Models\StudentSkillStat;
 use App\Models\StudyDaily;
 use App\Models\TeacherSchedule;
 use App\Models\User;
@@ -90,6 +94,7 @@ class DashboardController extends Controller
                 'avatar'        => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : (Storage::disk('public')->exists(ltrim($user->avatar, '/')) ? asset('storage/' . ltrim($user->avatar, '/')) : null)) : null,
                 'avatar_url'    => $user->avatar_url,
             ]);
+            $payload['skillPractice'] = $this->skillPracticeDashboardData($user);
             $payload['dashboardStale'] = $stale;
 
             $response = Inertia::render('Student/Dashboard', $payload);
@@ -106,6 +111,99 @@ class DashboardController extends Controller
             ]);
 
             return $this->renderFallbackDashboard($user);
+        }
+    }
+
+    /** A small live skill-practice card, kept outside the expensive dashboard payload cache. */
+    private function skillPracticeDashboardData(User $user): array
+    {
+        $empty = [
+            'majorCode' => $user->major?->code ?: 'IT',
+            'majorName' => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា'),
+            'majorNameEn' => $user->major?->name ?: 'Information Technology',
+            'majorNameKh' => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា'),
+            'remaining' => 0,
+            'total' => 0,
+            'streak' => 0,
+            'newCount' => 0,
+            'href' => '/student/skill-practice',
+        ];
+        if (!Schema::hasTable('skill_exercises') || !Schema::hasTable('skill_attempts') || !Schema::hasTable('student_skill_stats')) {
+            return $empty;
+        }
+
+        try {
+            $major = $user->major;
+            if (!$major || !in_array($major->code, ['IT', 'SW', 'AG', 'Eng', 'TUM'], true)) {
+                $major = Major::query()->where('code', 'IT')->first();
+            }
+            if (!$major) {
+                return $empty;
+            }
+
+            $exerciseIds = SkillExercise::query()->where('major_id', $major->id)->where('is_published', true)->pluck('id');
+            $completedIds = SkillAttempt::query()
+                ->where('student_id', $user->id)
+                ->where('status', 'completed')
+                ->whereIn('exercise_id', $exerciseIds)
+                ->distinct()
+                ->pluck('exercise_id');
+            $attemptedIds = SkillAttempt::query()
+                ->where('student_id', $user->id)
+                ->whereIn('exercise_id', $exerciseIds)
+                ->pluck('exercise_id')
+                ->unique();
+            $nextExercise = SkillExercise::query()
+                ->where('major_id', $major->id)
+                ->where('is_published', true)
+                ->whereIn('id', SkillAttempt::query()
+                    ->select('exercise_id')
+                    ->where('student_id', $user->id)
+                    ->where('status', 'in_progress'))
+                ->orderByDesc('id')
+                ->first();
+            if (!$nextExercise) {
+                $nextExercise = SkillExercise::query()
+                    ->where('major_id', $major->id)
+                    ->where('is_published', true)
+                    ->whereNotIn('id', $completedIds)
+                    ->orderByDesc('id')
+                    ->first();
+            }
+            if (!$nextExercise) {
+                $nextExercise = SkillExercise::query()
+                    ->where('major_id', $major->id)
+                    ->where('is_published', true)
+                    ->orderByDesc('id')
+                    ->first();
+            }
+
+            $stat = StudentSkillStat::query()->where('student_id', $user->id)->where('major_id', $major->id)->first();
+            $lastPractice = $stat?->last_practiced_at;
+            $streak = $lastPractice && $lastPractice->greaterThanOrEqualTo(now()->subDay()->startOfDay())
+                ? (int) $stat->current_streak_days
+                : 0;
+            $newCount = SkillExercise::query()
+                ->where('major_id', $major->id)
+                ->where('is_published', true)
+                ->where('created_at', '>=', now()->subDays(7))
+                ->whereNotIn('id', $attemptedIds)
+                ->count();
+
+            return [
+                'majorCode' => $major->code,
+                'majorName' => $major->name_kh ?: $major->name,
+                'majorNameEn' => $major->name,
+                'majorNameKh' => $major->name_kh ?: $major->name,
+                'remaining' => max(0, $exerciseIds->count() - $completedIds->count()),
+                'total' => $exerciseIds->count(),
+                'streak' => $streak,
+                'newCount' => $newCount,
+                'href' => $nextExercise ? '/student/skill-practice/' . $nextExercise->slug : '/student/skill-practice',
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Unable to load dashboard skill practice summary: ' . $e->getMessage(), ['user_id' => $user->id]);
+            return $empty;
         }
     }
 

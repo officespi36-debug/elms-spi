@@ -192,6 +192,17 @@ const props = defineProps<{
       formatted: string
     }>
   }
+  skillPractice?: {
+    majorCode: string
+    majorName: string
+    majorNameEn?: string
+    majorNameKh?: string
+    remaining: number
+    total: number
+    streak: number
+    newCount: number
+    href: string
+  }
   quizPerformance?: {
     hasData?: boolean
     attemptsCount?: number
@@ -289,6 +300,7 @@ const refreshDashboard = () => {
       'upcomingEvents',
       'todayGoals',
       'studyTimeBreakdown',
+      'skillPractice',
       'quizPerformance',
       'aiRecommendations',
       'achievements',
@@ -1058,6 +1070,25 @@ const quickActionsList = computed(() => {
           :is-loading="loading && loadingStep === 'skeleton'"
         />
       </div>
+
+      <Link
+        :href="props.skillPractice?.href || '/student/skill-practice'"
+        class="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4 sm:p-5 shadow-sm transition hover:border-violet-400 dark:border-violet-500/25 dark:from-violet-500/10 dark:to-[#1e1f20] dark:hover:border-violet-400/50"
+      >
+        <div class="flex items-start gap-3.5">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
+            <PenLine class="h-5 w-5" />
+          </span>
+          <span class="min-w-0">
+            <span class="block text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">{{ currentLang === 'km' ? 'អនុវត្តជំនាញ' : 'Skill practice' }}</span>
+            <span class="mt-0.5 block text-base font-black text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'បន្តអនុវត្តជំនាញរបស់អ្នក' : 'Continue skill practice' }}</span>
+            <span class="mt-1 block text-sm text-slate-600 dark:text-slate-300">{{ props.skillPractice?.majorCode || 'IT' }} • {{ currentLang === 'km' ? (props.skillPractice?.majorNameKh || props.skillPractice?.majorName || 'ព័ត៌មានវិទ្យា') : (props.skillPractice?.majorNameEn || 'Information Technology') }} • {{ currentLang === 'km' ? `នៅសល់ ${props.skillPractice?.remaining ?? 0} លំហាត់` : `${props.skillPractice?.remaining ?? 0} exercises remaining` }}</span>
+            <span v-if="(props.skillPractice?.newCount ?? 0) > 0" class="mt-2 inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-800 dark:bg-sky-500/15 dark:text-sky-200">{{ currentLang === 'km' ? `មានលំហាត់ថ្មី ${props.skillPractice?.newCount}` : `${props.skillPractice?.newCount} new exercise(s)` }}</span>
+            <span v-else-if="(props.skillPractice?.streak ?? 0) > 0" class="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">{{ currentLang === 'km' ? `សន្ទុះ ${props.skillPractice?.streak} ថ្ងៃជាប់គ្នា` : `${props.skillPractice?.streak}-day streak` }}</span>
+          </span>
+        </div>
+        <span class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-violet-600 px-5 text-sm font-bold text-white transition group-hover:bg-violet-700">{{ currentLang === 'km' ? 'បន្តអនុវត្ត' : 'Continue practicing' }}<ArrowRight class="h-4 w-4" /></span>
+      </Link>
 
       <!-- ROW 3: course progress + study time -->
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-3 sm:gap-4">

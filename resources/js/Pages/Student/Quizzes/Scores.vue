@@ -272,10 +272,10 @@ const svgPoints = computed(() => {
           </p>
         </div>
         <Link
-          href="/student/skill-practice"
+          href="/student/skill-practice?tab=results"
           class="shrink-0 px-4 py-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 text-xs font-bold"
         >
-          អនុវត្តជំនាញ (XP) — មិនគិតចូល GPA
+          លទ្ធផលអនុវត្តជំនាញ (XP) — មិនគិតចូល GPA
         </Link>
       </div>
 

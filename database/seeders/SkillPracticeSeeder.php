@@ -26,11 +26,35 @@ class SkillPracticeSeeder extends Seeder
             );
         }
 
-        $this->seedExercise('IT', 'sql-join-group-by', 'SQL JOIN និង GROUP BY', 'mcq',
+        $this->seedExercise('IT', 'sql-join-group-by', 'SQL JOIN និង GROUP BY', 'code',
             'សាកល្បងសំណួរជ្រើសរើស និងសរសេរខ្សែសង្វាក់ SQL', 'medium', 15, 50,
             [
                 ['prompt' => 'SQL JOIN មួយណាភ្ជាប់អត្រីប៊ូតស្ទើរតែទាំងអស់ពីតារាងខាងឆ្វេង?', 'payload' => ['options' => ['INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'CROSS JOIN']], 'answer' => ['value' => 'LEFT JOIN'], 'hint' => 'គិតពីតារាងខាងឆ្វេង', 'explanation' => 'LEFT JOIN រក្សាកំណត់ត្រាទាំងអស់ពីតារាងខាងឆ្វេង។'],
-                ['prompt' => 'សរសេរក្នុងទម្រង់ JSON៖ ជម្រើសស្តាំត្រូវបញ្ចូល៖', 'payload' => ['placeholder' => 'LEFT JOIN users ON users.id = orders.user_id'], 'answer' => ['text' => 'join'], 'hint' => 'រកមើលលក្ខណៈភ្ជាប់តារាង', 'explanation' => 'JOIN ត្រូវភ្ជាប់លើ foreign key និង primary key។'],
+                [
+                    'prompt' => 'តារាង students(id, name) និង scores(student_id, score) មានទិន្នន័យសាកល្បង។ សរសេរ SELECT JOIN ដែលបង្ហាញឈ្មោះសិស្ស និងពិន្ទុរបស់ពួកគេ។',
+                    'payload' => [
+                        'placeholder' => 'SELECT students.name, scores.score FROM students JOIN scores ON scores.student_id = students.id',
+                        'runner' => [
+                            'tables' => [
+                                [
+                                    'name' => 'students',
+                                    'columns' => [['name' => 'id', 'type' => 'INTEGER'], ['name' => 'name', 'type' => 'TEXT']],
+                                    'rows' => [['id' => 1, 'name' => 'Dara'], ['id' => 2, 'name' => 'Sophea'], ['id' => 3, 'name' => 'Vanna']],
+                                ],
+                                [
+                                    'name' => 'scores',
+                                    'columns' => [['name' => 'student_id', 'type' => 'INTEGER'], ['name' => 'score', 'type' => 'INTEGER']],
+                                    'rows' => [['student_id' => 1, 'score' => 88], ['student_id' => 2, 'score' => 72]],
+                                ],
+                            ],
+                            'expected_columns' => ['name', 'score'],
+                            'expected_rows' => [['name' => 'Dara', 'score' => 88], ['name' => 'Sophea', 'score' => 72]],
+                        ],
+                    ],
+                    'answer' => ['runner' => true],
+                    'hint' => 'ភ្ជាប់ scores.student_id ទៅ students.id ហើយជ្រើសរើស name និង score។',
+                    'explanation' => 'JOIN ភ្ជាប់ rows តាម foreign key។ ក្នុងករណីនេះ scores.student_id ត្រូវនឹង students.id។',
+                ],
             ]);
 
         $this->seedExercise('SW', 'ethical-case-study', 'ករណីសិក្សាសីលធម៌ការងារសង្គម', 'scenario',
@@ -54,7 +78,7 @@ class SkillPracticeSeeder extends Seeder
         $this->seedExercise('TUM', 'tour-itinerary-order', 'រៀបលំដាប់កម្មវិធីទេសចរណ៍', 'matching',
             'តម្រៀបកំណត់ត្រាអញ្ជើញភ្ញៀវ ៣ ថ្ងៃ', 'medium', 20, 60,
             [
-                ['prompt' => 'ភ្ជាប់លំដាប់សកម្មភាពមួយជាមួយថ្ងៃដែលសមស្រប:', 'payload' => ['pairs' => [['ដំណើរទៅភ្នំបកង', 'ថ្ងៃទី ១'], ['ទស្សនអង្គរវត្ត', 'ថ្ងៃទី ២'], ['ញ៉ាំជ녁តាមបណ្ដោយទន្លេ', 'ថ្ងៃទី ៣']]], 'answer' => ['pairs' => [['ដំណើរទៅភ្នំបកង', 'ថ្ងៃទី ១'], ['ទស្សនអង្គរវត្ត', 'ថ្ងៃទី ២'], ['ញ៉ាំជ녁តាមបណ្ដោយទន្លេ', 'ថ្ងៃទី ៣']]], 'hint' => 'ចាប់ផ្តើមដោយការមកដល់មុន', 'explanation' => 'កាលវិភាគគួរតែឆ្លងកាត់ការធ្វើដំណើរនិងពេលសម្រាកសមរម្យ។'],
+                ['prompt' => 'ភ្ជាប់លំដាប់សកម្មភាពមួយជាមួយថ្ងៃដែលសមស្រប:', 'payload' => ['pairs' => [['ដំណើរទៅភ្នំបាខែង', 'ថ្ងៃទី ១'], ['ទស្សនាអង្គរវត្ត', 'ថ្ងៃទី ២'], ['ញ៉ាំអាហារល្ងាចតាមបណ្ដោយទន្លេ', 'ថ្ងៃទី ៣']]], 'answer' => ['pairs' => [['ដំណើរទៅភ្នំបាខែង', 'ថ្ងៃទី ១'], ['ទស្សនាអង្គរវត្ត', 'ថ្ងៃទី ២'], ['ញ៉ាំអាហារល្ងាចតាមបណ្ដោយទន្លេ', 'ថ្ងៃទី ៣']]], 'hint' => 'ចាប់ផ្តើមដោយការមកដល់មុន', 'explanation' => 'កាលវិភាគគួរតែឆ្លងកាត់ការធ្វើដំណើរនិងពេលសម្រាកសមរម្យ។'],
             ]);
     }
 
