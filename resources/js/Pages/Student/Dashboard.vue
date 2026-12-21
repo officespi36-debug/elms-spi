@@ -768,7 +768,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
                 @error="handleCourseImgError"
                 class="nav-motion absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
               />
-              <span class="nav-motion absolute left-3 bottom-3 w-11 h-11 rounded-full bg-white text-[#6a3df0] group-hover:bg-[#6a3df0] group-hover:text-white transition-colors duration-200 flex items-center justify-center shadow-[0_1px_4px_rgba(15,23,42,0.3)]">
+              <span class="nav-motion absolute inset-0 m-auto w-11 h-11 rounded-full bg-white text-[#6a3df0] group-hover:bg-[#6a3df0] group-hover:text-white transition-colors duration-200 flex items-center justify-center shadow-[0_1px_4px_rgba(15,23,42,0.3)]">
                 <Play class="w-[18px] h-[18px] fill-current ml-0.5" aria-hidden="true" />
               </span>
             </Link>
