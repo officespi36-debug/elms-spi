@@ -38,7 +38,7 @@ class DashboardController extends Controller
 {
     /** A stored dashboard payload younger than this is shown without rebuilding it. */
     private const DASHBOARD_FRESH_SECONDS = 300;
-    private const DASHBOARD_CACHE_VERSION = 'v16';
+    private const DASHBOARD_CACHE_VERSION = 'v17';
 
     /** How long a stored payload is kept to be shown (and refreshed) on the next visit. */
     private const DASHBOARD_KEEP_SECONDS = 86400;
@@ -276,7 +276,8 @@ class DashboardController extends Controller
                 'course.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
             ])
             ->latest('updated_at')
-            ->get();
+            ->latest('id')
+            ->get()->unique('course_id')->values();
 
         $computedProgress = $progressService->calculateForEnrollments($user, $enrollments);
         $myCoursesList = $this->buildCoursesList($computedProgress, $progressService);
@@ -582,7 +583,7 @@ class DashboardController extends Controller
                         ])
                         ->get();
                 }
-                $computedProgress = app(CourseProgressService::class)->calculateForEnrollments($user, $enrollments);
+                $computedProgress = app(CourseProgressService::class)->calculateForEnrollments($user, $enrollments->unique('course_id')->values());
             }
 
             $enrolledCount = $computedProgress->count();
@@ -1025,13 +1026,14 @@ class DashboardController extends Controller
             // 1. Recently opened lessons
             $recentLessons = LessonProgress::where('user_id', $user->id)
                 ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'updated_at'])
-                ->with(['lesson:id,course_id,title,kh_title', 'lesson.course:id,title,title_kh'])
+                ->with(['lesson:id,course_id,module_id,title,kh_title', 'lesson.course:id,title,title_kh', 'lesson.module:id,course_id', 'lesson.module.course:id,title,title_kh'])
                 ->latest('updated_at')
                 ->take(4)
-                ->get();
+                ->get()->unique('lesson_id');
 
             foreach ($recentLessons as $lp) {
-                if ($lp->lesson && $lp->lesson->course) {
+                $course = $lp->lesson?->course ?? $lp->lesson?->module?->course;
+                if ($course) {
                     $lpTime = $lp->updated_at ? $lp->updated_at->copy()->timezone(DashboardAnalyticsService::TIMEZONE) : null;
                     $recentActivitiesList[] = [
                         'id'          => 'lp-' . $lp->id,
@@ -1039,11 +1041,11 @@ class DashboardController extends Controller
                         'iconBg'      => 'bg-purple-100 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300',
                         'title'       => $lp->lesson->title,
                         'title_km'    => $lp->lesson->kh_title ?: $lp->lesson->title,
-                        'course'      => $lp->lesson->course->title,
-                        'course_km'   => $lp->lesson->course->title_kh ?: $lp->lesson->course->title,
+                        'course'      => $course->title,
+                        'course_km'   => $course->title_kh ?: $course->title,
                         'time'        => $lpTime ? $lpTime->copy()->locale('en')->diffForHumans() : 'Today',
                         'time_km'     => $lpTime ? $lpTime->copy()->locale('km')->diffForHumans() : 'ថ្ងៃនេះ',
-                        'href'        => "/student/my-courses/{$lp->lesson->course_id}/lessons/{$lp->lesson_id}",
+                        'href'        => "/student/my-courses/{$course->id}/lessons/{$lp->lesson_id}",
                         'timestamp'   => $lpTime ? $lpTime->timestamp : 0,
                         'progress'    => (int) ($lp->percent ?? 0),
                         'category'    => 'Lesson',
@@ -1056,9 +1058,11 @@ class DashboardController extends Controller
             $recentQuizzes = QuizAttempt::where('user_id', $user->id)
                 ->select(['id', 'user_id', 'quiz_id', 'score', 'passed', 'submitted_at'])
                 ->with(['quiz:id,course_id,title', 'quiz.course:id,title,title_kh'])
+                ->whereNotNull('submitted_at')
                 ->latest('submitted_at')
+                ->latest('id')
                 ->take(3)
-                ->get();
+                ->get()->unique('quiz_id');
 
             foreach ($recentQuizzes as $qa) {
                 if ($qa->quiz && $qa->quiz->course) {
@@ -1123,38 +1127,6 @@ class DashboardController extends Controller
                 }
             }
 
-            // 4. Fallback to enrolled courses if student has no lesson/quiz activities yet
-            if (empty($recentActivitiesList)) {
-                $recentEnrollments = Enrollment::where('student_id', $user->id)
-                    ->whereIn('status', ['active', 'completed'])
-                    ->with('course:id,title,title_kh')
-                    ->latest('enrolled_at')
-                    ->take(3)
-                    ->get();
-
-                foreach ($recentEnrollments as $enr) {
-                    if ($enr->course) {
-                        $enrTime = $enr->enrolled_at ? $enr->enrolled_at->copy()->timezone(DashboardAnalyticsService::TIMEZONE) : null;
-                        $recentActivitiesList[] = [
-                            'id'          => 'enr-' . $enr->id,
-                            'type'        => 'lesson',
-                            'iconBg'      => 'bg-purple-100 text-[#7045F5] dark:bg-purple-900/40 dark:text-purple-300',
-                            'title'       => 'Enrolled: ' . $enr->course->title,
-                            'title_km'    => 'បានចុះឈ្មោះចូលរៀន៖ ' . ($enr->course->title_kh ?: $enr->course->title),
-                            'course'      => $enr->course->title,
-                            'course_km'   => $enr->course->title_kh ?: $enr->course->title,
-                            'time'        => $enrTime ? $enrTime->copy()->locale('en')->diffForHumans() : 'Recently',
-                            'time_km'     => $enrTime ? $enrTime->copy()->locale('km')->diffForHumans() : 'ថ្មីៗនេះ',
-                            'href'        => "/student/courses/{$enr->course_id}/overview",
-                            'timestamp'   => $enrTime ? $enrTime->timestamp : now()->timestamp,
-                            'progress'    => 0,
-                            'category'    => 'Course',
-                            'category_km' => 'វគ្គសិក្សា',
-                        ];
-                    }
-                }
-            }
-
             usort($recentActivitiesList, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
             $recentActivitiesList = array_slice($recentActivitiesList, 0, 6);
         } catch (\Throwable $e) {
@@ -1181,6 +1153,8 @@ class DashboardController extends Controller
                         $q->whereNull('status')->orWhereIn('status', ['active', 'extended']);
                     })
                     ->with('course:id,title,title_kh')
+                    ->selectRaw('MAX(id) as id, course_id, linked_type, linked_id, title, due_at')
+                    ->groupBy('course_id', 'linked_type', 'linked_id', 'title', 'due_at')
                     ->orderBy('due_at')
                     ->take(4)
                     ->get();
@@ -1217,6 +1191,8 @@ class DashboardController extends Controller
                     ->where('start_at', '>=', now())
                     ->whereIn('status', ['upcoming', 'live'])
                     ->with('course:id,title,title_kh')
+                    ->selectRaw('MAX(id) as id, course_id, title, start_at')
+                    ->groupBy('course_id', 'teacher_id', 'type', 'title', 'start_at', 'end_at')
                     ->orderBy('start_at')
                     ->take(4)
                     ->get();

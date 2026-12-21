@@ -567,20 +567,13 @@ const coursesToDisplay = computed(() => {
   return props.dbCourses && props.dbCourses.length > 0 ? props.dbCourses : []
 })
 
-const inProgressCoursesCount = computed(() => {
-  return coursesToDisplay.value.filter(c => c.status === 'in_progress' || c.status === 'not_started').length
-})
-
-const completedCoursesCount = computed(() => {
-  return coursesToDisplay.value.filter(c => c.status === 'completed').length
-})
-
 const totalCoursesCount = computed(() => coursesToDisplay.value.length)
 
 // Courses for the progress card: in-progress first, then by progress.
 const STATUS_RANK: Record<string, number> = { in_progress: 0, not_started: 1, completed: 2, no_content: 3 }
 const courseProgressList = computed(() => {
-  return [...coursesToDisplay.value]
+  return coursesToDisplay.value
+    .filter(course => course.id !== continueCourseData.value?.id)
     .sort((a, b) => (STATUS_RANK[a.status] ?? 4) - (STATUS_RANK[b.status] ?? 4) || (Number(b.progress) || 0) - (Number(a.progress) || 0))
     .slice(0, 5)
 })
@@ -594,7 +587,7 @@ const allRecentActivities = computed(() => {
   if (!props.recentActivities || props.recentActivities.length === 0) {
     return []
   }
-  return props.recentActivities.map((a) => {
+  return props.recentActivities.filter(a => a.href !== continueCourseData.value?.href).map((a) => {
     const rawTitle = (currentLang.value === 'km' && a.title_km) ? a.title_km : (a.title || '')
     const cleanTitle = rawTitle.replace(/\s*\((?:ពិន្ទុ\s*)?\d+(?:\.\d+)?%\)\s*$/, '').replace(/^(Watched:\s*|បានទស្សនា:\s*|Completed Quiz:\s*|បានបញ្ចប់ Quiz:\s*|Downloaded:\s*|បានទាញយក:\s*)/i, '').trim()
     const p = (a as any).progress ?? (a as any).percent ?? 0
@@ -889,12 +882,13 @@ const kpiCards = computed<KpiCardData[]>(() => {
       <!-- ROW 3: course progress + study time -->
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-3 sm:gap-4">
         <DashCard
+          v-if="courseProgressList.length"
           dash-icon="enrolled"
           :title="currentLang === 'km' ? 'វឌ្ឍនភាពវគ្គសិក្សា' : 'Course progress'"
           href="/student/my-courses/enrolled"
           :href-label="currentLang === 'km' ? `ទាំង ${totalCoursesCount} វគ្គ` : `All ${totalCoursesCount}`"
         >
-          <ul v-if="courseProgressList.length" class="flex-1 flex flex-col justify-between gap-4">
+          <ul class="flex-1 flex flex-col justify-between gap-4">
             <li v-for="course in courseProgressList" :key="course.id">
               <Link :href="course.continue_url || course.href" class="group block rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7045F5]">
                 <span class="flex items-baseline justify-between gap-3">
@@ -914,16 +908,13 @@ const kpiCards = computed<KpiCardData[]>(() => {
               </Link>
             </li>
           </ul>
-          <p v-else class="flex-1 flex items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400 py-12">
-            {{ currentLang === 'km' ? 'មិនទាន់បានចុះឈ្មោះវគ្គសិក្សាទេ។' : 'No enrolled courses yet.' }}
-          </p>
-          <p v-if="courseProgressList.length" class="mt-5 pt-4 flex items-baseline justify-between border-t border-slate-200 dark:border-white/10 text-sm text-slate-600 dark:text-slate-300">
+          <p class="mt-5 pt-4 flex items-baseline justify-between border-t border-slate-200 dark:border-white/10 text-sm text-slate-600 dark:text-slate-300">
             {{ currentLang === 'km' ? 'មធ្យមគ្រប់វគ្គ' : 'Average of all courses' }}
             <span class="font-semibold font-inter tabular-nums text-slate-900 dark:text-white">{{ avgCourseProgress }}%</span>
           </p>
         </DashCard>
 
-        <StudyTimePanel class="xl:col-span-2" :breakdown="props.studyTimeBreakdown" :lang="currentLang" />
+        <StudyTimePanel :class="courseProgressList.length ? 'xl:col-span-2' : 'xl:col-span-3'" :breakdown="props.studyTimeBreakdown" :lang="currentLang" />
       </div>
 
       <!-- ROW 4: recent activity and upcoming events -->

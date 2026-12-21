@@ -44,15 +44,18 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
         $this->assertSame(0, $initial['stats']['inProgressCount']);
 
         $keys = ['teacher_id' => $teacher->id, 'course_id' => $course->id];
-        foreach ([2, 3, 4, 5] as $hours) {
-            DB::table('deadlines')->insert($keys + ['title' => 'Due', 'due_at' => now()->addHours($hours)]);
+        $base = now();
+        foreach ([2, 2, 3, 4, 5] as $hours) {
+            DB::table('deadlines')->insert($keys + ['title' => "Due $hours", 'due_at' => $base->copy()->addHours($hours)]);
         }
-        DB::table('teacher_schedules')->insert($keys + [
+        $session = $keys + [
             'title' => 'First class', 'start_at' => now()->addHour(), 'end_at' => now()->addMinutes(90),
-        ]);
+        ];
+        DB::table('teacher_schedules')->insert([$session, $session]);
         [$scheduled] = $dashboard->resolveDashboardPayload($student, true);
         $this->assertCount(4, $scheduled['upcomingEvents']);
         $this->assertSame('live', $scheduled['upcomingEvents'][0]['type']);
+        $this->assertSame(['First class', 'Due 2', 'Due 3', 'Due 4'], array_column($scheduled['upcomingEvents'], 'title'));
 
         $progress = LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'percent' => 50, 'seconds_watched' => 300]);
         $progress->updated_at = now()->subDays(12);
