@@ -1741,7 +1741,7 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#162033] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#171f2d] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       class="student-rail"
@@ -2579,12 +2579,12 @@ const onIconError = (e: Event) => {
 
 <style scoped>
 html.dark .portal-bar {
-  background: linear-gradient(110deg, #1c2540, #131e33 55%, #19243b);
+  background: var(--student-nav);
   border-color: #a7bfff26;
-  box-shadow: 0 5px 24px #050c1c40;
+  box-shadow: none;
 }
 html.dark .portal-bar :is(.portal-tools, [data-topbar="search"], .h-10.rounded-full) {
-  background: linear-gradient(135deg, #adbeff12, #94aff508);
+  background: #ffffff08;
   border-color: #b5caff29;
   box-shadow: inset 0 1px #ffffff08;
 }
@@ -2621,13 +2621,8 @@ html.dark .portal-search [data-selected="true"] {
 }
 html.dark .portal-search [data-selected="true"] p + p { color: #d5ceff; }
 html.dark .portal-search .custom-scrollbar { scrollbar-color: #536990 transparent; }
-html.dark main {
-  background-image: radial-gradient(ellipse 65% 480px at 28% 0%, #7462e516, transparent),
-                    radial-gradient(ellipse 45% 440px at 100% 0%, #27c7d50d, transparent);
-}
 html.dark .student-rail {
-  background-image: radial-gradient(ellipse 125% 45% at 0 0, #7868eb1c, transparent),
-                    linear-gradient(180deg, transparent, #101a2b);
+  background: var(--student-nav);
   border-color: #a6b9f11c;
 }
 /* Keep sidebar controls completely free of harsh border boxes on click; soft tint on keyboard focus */

@@ -121,13 +121,13 @@ defineExpose({ handleBrowseCourses })
           </span>
         </div>
         <div class="min-w-0">
-          <p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 leading-normal line-clamp-1">
+          <p class="text-xs sm:text-[13px] text-slate-500 dark:text-[#afbdd0] leading-normal line-clamp-1">
             {{ personalizedGreeting || greetingTitle }}
           </p>
           <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-normal truncate">
             {{ safeName }}
           </h1>
-          <p class="flex flex-wrap items-center gap-x-2 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
+          <p class="flex flex-wrap items-center gap-x-2 text-xs sm:text-[13px] text-slate-500 dark:text-[#afbdd0]">
             <span v-if="studentId" class="font-inter text-slate-600 dark:text-slate-300">{{ studentId }}</span>
             <template v-if="major || majorEn">
               <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
@@ -171,18 +171,15 @@ defineExpose({ handleBrowseCourses })
 html.dark .student-welcome {
   padding: clamp(14px, 1.5vw, 22px);
   border-radius: 20px;
-  background:
-    radial-gradient(ellipse 50% 180% at 100% 0%, #3297ca26, transparent),
-    radial-gradient(ellipse 55% 200% at 0 100%, #8056ef33, transparent),
-    linear-gradient(115deg, #202b47, #18243b);
-  box-shadow: inset 0 0 0 1px #abc2ff29, inset 0 1px #ffffff08;
+  background: linear-gradient(110deg, #252c42, var(--color-student-panel) 70%);
+  box-shadow: inset 0 0 0 1px #ffffff1a;
 }
 html.dark .student-welcome .rounded-full.overflow-hidden {
-  box-shadow: 0 0 0 3px #202a44, 0 0 0 5px #b79cff99;
+  box-shadow: 0 0 0 3px #252c42, 0 0 0 4px #b79cff80;
 }
 html.dark .student-welcome :is(a, button) {
-  background-color: #0d172b70;
+  background-color: #ffffff06;
   border-color: #adbeef40;
 }
-html.dark .student-welcome :is(a, button):hover { background-color: #493c80; }
+html.dark .student-welcome :is(a, button):hover { background-color: #393753; }
 </style>
