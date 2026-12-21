@@ -53,7 +53,7 @@ withDefaults(
           :href="href"
           :prefetch="!href.includes('/ai-tutor')"
           cache-for="30s"
-          class="nav-motion -mr-2 h-8 px-2 rounded-lg inline-flex items-center text-[13px] font-medium whitespace-nowrap text-[#6a3df0] dark:text-[#b9a5ff] hover:bg-[#7045F5]/[0.08] dark:hover:bg-white/[0.07] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+          class="nav-motion h-8 px-3 rounded-full border border-violet-200 bg-violet-50 dark:border-violet-400/30 dark:bg-violet-400/10 inline-flex items-center text-[13px] font-medium whitespace-nowrap text-[#6a3df0] dark:text-[#b9a5ff] hover:bg-violet-100 dark:hover:bg-violet-400/20 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#7045F5]"
         >{{ hrefLabel || title }}</Link>
       </div>
     </header>

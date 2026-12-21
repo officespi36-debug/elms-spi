@@ -427,7 +427,7 @@ const handleOpenTask = (task: GoalItem) => {
             @click="quickAddGoal(q.en, q.km, q.href)"
             :disabled="isSaving"
             type="button"
-            class="nav-motion h-11 px-3.5 rounded-[10px] border border-slate-300 dark:border-white/20 flex items-center gap-2.5 text-left text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+            class="nav-motion h-11 px-4 rounded-full border border-slate-300 dark:border-white/20 flex items-center gap-2.5 text-left text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
           >
             <Plus class="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             {{ currentLang === 'km' ? q.km : q.en }}

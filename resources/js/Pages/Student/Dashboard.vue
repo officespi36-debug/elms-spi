@@ -932,7 +932,7 @@ const quickActionsList = computed(() => {
             @click="refreshDashboard"
             :disabled="isRefreshing"
             type="button"
-            class="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+            class="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-3.5 rounded-full border text-[13px] font-semibold active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
             :class="justSynced
               ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
               : 'bg-white dark:bg-[#1e293b] border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#263449] text-slate-700 dark:text-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.05)] dark:shadow-none'"
@@ -1236,7 +1236,7 @@ const quickActionsList = computed(() => {
             @click="toggleAiTutor"
             type="button"
             :aria-expanded="isAiChatExpanded"
-            class="nav-motion hidden sm:inline-flex items-center h-9 px-4 rounded-[10px] border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-100 text-[13px] font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+            class="nav-motion hidden sm:inline-flex items-center h-9 px-4 rounded-full border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-100 text-[13px] font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
           >
             {{ isAiChatExpanded ? (currentLang === 'km' ? 'បិទការសន្ទនា' : 'Close chat') : (currentLang === 'km' ? 'សួរ AI Tutor' : 'Ask AI Tutor') }}
           </button>
@@ -1267,7 +1267,7 @@ const quickActionsList = computed(() => {
           @click="toggleAiTutor"
           type="button"
           :aria-expanded="isAiChatExpanded"
-          class="nav-motion sm:hidden mt-5 h-11 w-full rounded-[10px] border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+          class="nav-motion sm:hidden mt-5 h-11 w-full rounded-full border border-slate-300 dark:border-white/20 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
         >
           {{ isAiChatExpanded ? (currentLang === 'km' ? 'បិទការសន្ទនា' : 'Close chat') : (currentLang === 'km' ? 'សួរ AI Tutor' : 'Ask AI Tutor') }}
         </button>
