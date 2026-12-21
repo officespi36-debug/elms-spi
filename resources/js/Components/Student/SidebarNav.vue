@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
         <div v-for="(section, sectionIndex) in sections" :key="section.key" class="nav-section">
           <p v-if="!collapsed && sectionIndex > 0" class="nav-label" aria-hidden="true">{{ section.label }}</p>
           <ul role="list" :aria-label="section.label" class="nav-group">
-            <li v-for="item in section.items" :key="item.key" class="group/item relative">
+            <li v-for="item in section.items" :key="item.key" :data-module="item.key" class="group/item relative">
               <!-- A page -->
               <Link
                 v-if="!item.children?.length"
@@ -553,4 +553,50 @@ onBeforeUnmount(() => {
 .nav-flyout .nav-row.is-painted {
   background-color: #2a3f70;
 }
+/* Both drawers use .dark for their default navy surface. Only the document
+   class indicates that the student has actually selected dark mode. */
+html.dark .nav-shell {
+  --row-text: #dce5f6;
+  --sub-text: #bfcee5;
+  --accent: #b4c6e8;
+  --here-tile: #302e57;
+  --here-bar: #baabff;
+}
+html.dark [data-module="dashboard"] { --accent: #c4b5fd; }
+html.dark [data-module="myLearning"] { --accent: #6ee7cc; }
+html.dark [data-module="assessment"] { --accent: #a5b4fc; }
+html.dark [data-module="skillPractice"] { --accent: #7dd3fc; }
+html.dark [data-module="aiLearning"] { --accent: #d8b4fe; }
+html.dark [data-module="calendar"] { --accent: #f9a8c9; }
+html.dark [data-module="notifications"] { --accent: #fcd483; }
+html.dark [data-module="communication"] { --accent: #67e8f9; }
+html.dark [data-module="profile"] { --accent: #93c5fd; }
+
+html.dark .nav-marker,
+html.dark .nav-row.is-painted {
+  background: linear-gradient(105deg, #5943a4, #333360);
+  box-shadow: inset 0 0 0 1px #c4b5fd45, 0 5px 16px #070c1e33;
+}
+html.dark .nav-row:not(.nav-sub) > .nav-icon {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  margin-inline: -5px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+html.dark .nav-row.is-here > .nav-icon { color: white; }
+html.dark .nav-row:not(.is-here):hover,
+html.dark .nav-row.is-open:not(.is-here) {
+  color: white;
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+html.dark .nav-branch { border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
+html.dark .nav-sub:not(.is-here) .nav-icon,
+html.dark .nav-row.is-open .nav-caret { color: var(--accent); }
+html.dark .nav-label { color: #a6b6d2; }
+html.dark .nav-flyout { background-color: #1e293b; }
+html.dark .nav-foot { background-color: #ffffff04; }
+html.dark .nav-menu { scrollbar-color: #8295bd45 transparent; scrollbar-width: thin; }
 </style>

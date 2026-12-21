@@ -1744,6 +1744,7 @@ const onIconError = (e: Event) => {
   <div class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#162033] bg-[#f3f5f9] dark:bg-[#101827] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
+      class="student-rail"
       style="view-transition-name: student-sidebar;"
       :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[var(--student-nav)] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
     >
@@ -1800,6 +1801,7 @@ const onIconError = (e: Event) => {
     </Transition>
 
     <aside
+      class="student-rail"
       :class="[
         sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
         'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
@@ -2576,6 +2578,11 @@ const onIconError = (e: Event) => {
 </template>
 
 <style scoped>
+html.dark .student-rail {
+  background-image: radial-gradient(ellipse 125% 45% at 0 0, #7868eb1c, transparent),
+                    linear-gradient(180deg, transparent, #101a2b);
+  border-color: #a6b9f11c;
+}
 /* Keep sidebar controls completely free of harsh border boxes on click; soft tint on keyboard focus */
 .sidebar-nav-item:focus {
   outline: none !important;
