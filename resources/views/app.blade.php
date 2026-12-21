@@ -36,6 +36,13 @@
                 document.documentElement.style.backgroundColor = '#f8fafc';
             }
 
+            function syncThemeColor() {
+                document.querySelector('meta[name="theme-color"]').content =
+                    document.documentElement.classList.contains('dark') ? '#162033' : '#f8fafc';
+            }
+            syncThemeColor();
+            window.addEventListener('theme-changed', syncThemeColor);
+
             try {
                 var currentDeployBuild = 'v_20261220_enrolled_courses_khmer_v58';
                 if (localStorage.getItem('spi_app_deploy') !== currentDeployBuild) {

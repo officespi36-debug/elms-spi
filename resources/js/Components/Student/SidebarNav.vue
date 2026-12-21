@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
 .nav-label {
   margin: 20px 0 6px;
   padding: 0 12px;
-  color: #6f80aa;
+  color: #9aabce;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.07em;

@@ -1083,7 +1083,7 @@ const quickActionsList = computed(() => {
 
       <Link
         :href="props.skillPractice?.href || '/student/skill-practice'"
-        class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-violet-400/25 dark:from-[#292344] dark:via-[#1e293b] dark:to-[#242642]"
+        class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-white/10 dark:bg-none dark:bg-[#1e293b] dark:hover:border-violet-400/60 dark:focus-visible:outline-violet-300"
       >
         <span aria-hidden="true" class="absolute inset-y-0 right-0 -z-10 w-60 opacity-15 [background-image:radial-gradient(#8b5cf6_1px,transparent_1px)] [background-size:12px_12px] [mask-image:linear-gradient(to_left,black,transparent)]"></span>
         <div class="flex min-w-0 flex-1 items-center gap-4">
