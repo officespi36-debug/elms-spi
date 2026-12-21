@@ -3,9 +3,12 @@
 namespace Tests\Feature\Student;
 
 use App\Models\Course;
+use App\Http\Controllers\Student\DashboardController;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\Major;
+use App\Models\Module;
 use App\Models\QuizAttempt;
 use App\Models\StudyDaily;
 use App\Models\User;
@@ -18,6 +21,40 @@ use Tests\TestCase;
 class StudentDashboardAndEnrolledParityTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_dashboard_reads_only_existing_enrollments_and_refreshes_after_changes(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $major = Major::create(['name' => 'Dashboard test major']);
+        $course = Course::create(['title' => 'Published', 'code' => 'DASH101', 'major_id' => $major->id, 'teacher_id' => $teacher->id, 'status' => 'published']);
+        $module = Module::create(['course_id' => $course->id, 'title' => 'Module']);
+        $lesson = Lesson::create(['module_id' => $module->id, 'course_id' => $course->id, 'title' => 'First', 'order' => 1, 'duration_seconds' => 600]);
+        $dashboard = app(DashboardController::class);
+        [$empty] = $dashboard->resolveDashboardPayload($student, true);
+        $this->assertSame(0, $empty['stats']['enrolledCount']);
+        $this->assertDatabaseMissing('enrollments', ['student_id' => $student->id]);
+
+        Enrollment::create(['student_id' => $student->id, 'course_id' => $course->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $analytics = app(DashboardAnalyticsService::class);
+        $analytics->invalidateUserCache($student->id);
+        [$initial] = $dashboard->resolveDashboardPayload($student);
+        $this->assertSame(1, $initial['stats']['enrolledCount']);
+        $this->assertSame(0, $initial['stats']['inProgressCount']);
+
+        $progress = LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'percent' => 50, 'seconds_watched' => 300]);
+        $progress->updated_at = now()->subDays(12);
+        $progress->save();
+        $analytics->invalidateUserCache($student->id);
+        [$active] = $dashboard->resolveDashboardPayload($student);
+        $this->assertSame(1, $active['stats']['inProgressCount']);
+        $this->assertSame(0, $active['stats']['totalSeconds']);
+
+        $analytics->recordDailyDelta($student->id, 'lesson', 35);
+        $analytics->invalidateUserCache($student->id);
+        [$updated] = $dashboard->resolveDashboardPayload($student);
+        $this->assertSame(35, $updated['stats']['totalSeconds']);
+    }
 
     public function test_course_progress_service_states_and_percentages(): void
     {

@@ -548,7 +548,7 @@ const statsCards = computed(() => {
       type: 'enrolled',
       title: currentLang.value === 'km' ? 'វគ្គសិក្សាចុះឈ្មោះ' : 'Enrolled Courses',
       value: enrolledDisplay,
-      subtitle: currentLang.value === 'km' ? 'សកម្មក្នុងឆមាសនេះ' : 'Active this term',
+      subtitle: currentLang.value === 'km' ? 'វគ្គដែលបានចុះឈ្មោះ' : 'All enrolled courses',
       gradient: 'from-[#6E42E5] to-[#8C65F7]',
       wavePath: 'M0 18 Q 20 4, 40 14 T 70 6 T 100 12 L 100 25 L 0 25 Z',
       waveLine: 'M0 18 Q 20 4, 40 14 T 70 6 T 100 12',
@@ -576,7 +576,7 @@ const statsCards = computed(() => {
     },
     {
       type: 'study_time',
-      title: currentLang.value === 'km' ? 'ម៉ោងសិក្សាសរុប' : 'Total Study Time',
+      title: currentLang.value === 'km' ? 'ម៉ោងសិក្សា ៧ ថ្ងៃចុងក្រោយ' : 'Study time · Last 7 days',
       value: formatStudyDuration(studyTimeDisplay),
       subtitle: currentLang.value === 'km' ? 'ម៉ោងបានកត់ត្រា' : 'Total Study Time',
       gradient: 'from-[#0EA5E9] to-[#38BDF8]',
@@ -868,7 +868,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
   const share = (pct: number) => (km ? `${pct}% នៃវគ្គដែលបានចុះឈ្មោះ` : `${pct}% of enrolled courses`)
   return [
     { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value,
-      caption: km ? 'សកម្មក្នុងឆមាសនេះ' : 'Active this term', href: base.enrolled.href },
+      caption: km ? 'វគ្គដែលបានចុះឈ្មោះ' : 'All enrolled courses', href: base.enrolled.href },
     { key: 'in_progress', label: base.in_progress.title, value: base.in_progress.value,
       caption: share(statShare.value.in_progress), href: base.in_progress.href },
     { key: 'completed', label: base.completed.title, value: base.completed.value,

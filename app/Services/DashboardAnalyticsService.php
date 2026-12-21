@@ -77,13 +77,12 @@ class DashboardAnalyticsService
      */
     public function invalidateUserCache(int $userId): void
     {
-        // The dashboard keeps its last payload and serves it while a fresh one is built after
-        // the response (Student\DashboardController). A new generation marks that payload stale.
+        // A new generation forces a rebuild on the next dashboard visit.
         Cache::put(self::dashboardGenerationKey($userId), bin2hex(random_bytes(6)), 2 * 86400);
 
         foreach ([7, 30, 90] as $days) {
             Cache::forget("student_analytics_{$userId}_{$days}");
-            Cache::forget("student_analytics_{$userId}_{$days}_v2");
+            Cache::forget("student_analytics_{$userId}_{$days}_v3");
         }
         Cache::forget("student_dashboard_payload_{$userId}");
         Cache::forget("student_dashboard_payload_{$userId}_v3");
@@ -130,7 +129,7 @@ class DashboardAnalyticsService
             $days = 7;
         }
 
-        return Cache::remember("student_analytics_{$user->id}_{$days}_v2", 300, function () use ($user, $days) {
+        return Cache::remember("student_analytics_{$user->id}_{$days}_v3", 300, function () use ($user, $days) {
             $today = Carbon::now(self::TIMEZONE)->startOfDay();
             $start = $today->copy()->subDays($days - 1);
             $prevStart = $start->copy()->subDays($days);
@@ -167,64 +166,45 @@ class DashboardAnalyticsService
             }
 
             $lpByDate = [];
-            $allTimeLessonSec = 0;
             try {
                 $lessonProgresses = LessonProgress::where('user_id', $user->id)
-                    ->with('lesson:id,duration_seconds')
+                    ->where('seconds_watched', '>', 0)
                     ->get();
 
                 foreach ($lessonProgresses as $lp) {
                     $lpSec = (int) ($lp->seconds_watched ?? 0);
-                    if ($lpSec <= 0) {
-                        $dur = max(600, (int) ($lp->lesson?->duration_seconds ?? 600));
-                        if (!empty($lp->completed_at)) {
-                            $lpSec = $dur;
-                        } elseif (($lp->percent ?? 0) > 0) {
-                            $lpSec = (int) round((($lp->percent ?? 0) / 100) * $dur);
-                        }
-                    }
-
+                    if ($lpSec <= 0) continue;
                     $refDate = $lp->updated_at ?? $lp->completed_at ?? $lp->created_at ?? $today;
                     $dateKey = Carbon::parse($refDate)->timezone(self::TIMEZONE)->format('Y-m-d');
 
-                    $allTimeLessonSec += $lpSec;
                     if ($dateKey >= $startDateStr && $dateKey <= $todayDateStr) {
                         $lpByDate[$dateKey] = ($lpByDate[$dateKey] ?? 0) + $lpSec;
                     }
                 }
             } catch (\Throwable $e) {
                 $lpByDate = [];
-                $allTimeLessonSec = 0;
             }
 
             $qaByDateAndKind = [];
-            $allTimeQuizByKind = ['practice' => 0, 'quiz' => 0];
             try {
                 $quizAttempts = QuizAttempt::where('user_id', $user->id)
-                    ->with('quiz:id,time_limit_minutes,type')
+                    ->whereNotNull('submitted_at')
+                    ->with('quiz:id,type')
                     ->get();
 
                 foreach ($quizAttempts as $qa) {
-                    $qaSec = 0;
-                    if ($qa->started_at && $qa->submitted_at) {
-                        $qaSec = max(60, min(7200, (int) abs(Carbon::parse($qa->submitted_at)->diffInSeconds(Carbon::parse($qa->started_at)))));
-                    }
-                    if ($qaSec <= 0) {
-                        $qaSec = max(180, min(3600, ((int) ($qa->quiz?->time_limit_minutes ?? 10)) * 60));
-                    }
-
+                    if (!$qa->started_at || !$qa->submitted_at) continue;
+                    $qaSec = max(0, (int) $qa->started_at->diffInSeconds($qa->submitted_at));
                     $kind = str_contains(strtolower((string) ($qa->quiz?->type ?? '')), 'practice') ? 'practice' : 'quiz';
                     $refDate = $qa->submitted_at ?? $qa->updated_at ?? $qa->created_at ?? $today;
                     $dateKey = Carbon::parse($refDate)->timezone(self::TIMEZONE)->format('Y-m-d');
 
-                    $allTimeQuizByKind[$kind] += $qaSec;
                     if ($dateKey >= $startDateStr && $dateKey <= $todayDateStr) {
                         $qaByDateAndKind[$dateKey][$kind] = ($qaByDateAndKind[$dateKey][$kind] ?? 0) + $qaSec;
                     }
                 }
             } catch (\Throwable $e) {
                 $qaByDateAndKind = [];
-                $allTimeQuizByKind = ['practice' => 0, 'quiz' => 0];
             }
 
             $byDate = [];
@@ -236,9 +216,9 @@ class DashboardAnalyticsService
                 $d = $start->copy()->addDays($i);
                 $key = $d->format('Y-m-d');
 
-                $dayLesson = max($sdByDateAndKind[$key]['lesson'] ?? 0, $lpByDate[$key] ?? 0);
-                $dayPractice = max($sdByDateAndKind[$key]['practice'] ?? 0, $qaByDateAndKind[$key]['practice'] ?? 0);
-                $dayQuiz = max($sdByDateAndKind[$key]['quiz'] ?? 0, $qaByDateAndKind[$key]['quiz'] ?? 0);
+                $dayLesson = $sdByDateAndKind[$key]['lesson'] ?? $lpByDate[$key] ?? 0;
+                $dayPractice = $sdByDateAndKind[$key]['practice'] ?? $qaByDateAndKind[$key]['practice'] ?? 0;
+                $dayQuiz = $sdByDateAndKind[$key]['quiz'] ?? $qaByDateAndKind[$key]['quiz'] ?? 0;
 
                 $secs = min(self::MAX_DAILY_SECONDS, $dayLesson + $dayPractice + $dayQuiz);
                 $byDate[$key] = $secs;
@@ -254,19 +234,6 @@ class DashboardAnalyticsService
                     'seconds' => $secs,
                     'formatted' => $this->formatDuration($secs),
                 ];
-            }
-
-            if ($totalSeconds === 0 && ($allTimeLessonSec + $allTimeQuizByKind['practice'] + $allTimeQuizByKind['quiz']) > 0) {
-                $byKind['lesson'] = $allTimeLessonSec;
-                $byKind['practice'] = $allTimeQuizByKind['practice'];
-                $byKind['quiz'] = $allTimeQuizByKind['quiz'];
-                $totalSeconds = $allTimeLessonSec + $allTimeQuizByKind['practice'] + $allTimeQuizByKind['quiz'];
-
-                if (!empty($series)) {
-                    $lastIdx = count($series) - 1;
-                    $series[$lastIdx]['seconds'] = $totalSeconds;
-                    $series[$lastIdx]['formatted'] = $this->formatDuration($totalSeconds);
-                }
             }
 
             $lessonSec = $byKind['lesson'];

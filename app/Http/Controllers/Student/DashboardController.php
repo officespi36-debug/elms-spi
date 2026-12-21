@@ -43,7 +43,7 @@ class DashboardController extends Controller
 {
     /** A stored dashboard payload younger than this is shown without rebuilding it. */
     private const DASHBOARD_FRESH_SECONDS = 300;
-    private const DASHBOARD_CACHE_VERSION = 'v14';
+    private const DASHBOARD_CACHE_VERSION = 'v15';
 
     /** How long a stored payload is kept to be shown (and refreshed) on the next visit. */
     private const DASHBOARD_KEEP_SECONDS = 86400;
@@ -210,10 +210,8 @@ class DashboardController extends Controller
      * The student's dashboard data, from the store when there is a copy (stale-while-revalidate).
      * Returns [payload, stale]. Also used by the AI Support agent, so its answers match the dashboard.
      *
-     * Building the payload takes ~80 queries (about 11 s against the remote production database), so
-     * a student never waits for it except on the very first visit: a stored payload is used at once,
-     * and when it is older than DASHBOARD_FRESH_SECONDS or a learning action made it stale (new
-     * generation), it is rebuilt after the response has been sent.
+     * Refresh expired entries in the background. Changes to the student's data
+     * advance the generation and require a fresh result immediately.
      */
     public function resolveDashboardPayload(User $user, bool $forceFresh = false): array
     {
@@ -226,10 +224,11 @@ class DashboardController extends Controller
         if ($forceFresh) {
             Cache::forget($cacheKey);
             $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
-        } elseif (!is_array($entry) || !is_array($entry['data'] ?? null)) {
+        } elseif (!is_array($entry) || !is_array($entry['data'] ?? null)
+            || ($entry['gen'] ?? null) !== Cache::get($genKey)) {
+            // The student's own changes must be visible on the next visit.
             $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
-        } elseif (($entry['gen'] ?? null) !== Cache::get($genKey)
-            || time() - (int) ($entry['at'] ?? 0) >= self::DASHBOARD_FRESH_SECONDS) {
+        } elseif (time() - (int) ($entry['at'] ?? 0) >= self::DASHBOARD_FRESH_SECONDS) {
             $stale = true;
             $userId = $user->id;
             app()->terminating(function () use ($cacheKey, $genKey, $build, $userId) {
@@ -258,8 +257,8 @@ class DashboardController extends Controller
         $studentProfile = [
             'id'           => $user->id,
             'student_id'   => $user->student_code ?: ('SPI-' . str_pad($user->id, 5, '0', STR_PAD_LEFT)),
-            'major'        => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា (IT)'),
-            'major_en'     => $user->major?->name ?: 'Information Technology',
+            'major'        => $user->major?->name_kh ?: ($user->major?->name ?: ''),
+            'major_en'     => $user->major?->name ?: '',
             'greeting_kh'  => $greetingData['personalized'],
             'greeting_en'  => $greetingData['personalized_en'],
             'time_greeting'=> $greetingData['time_greeting'],
@@ -286,51 +285,8 @@ class DashboardController extends Controller
                 ])
                 ->latest('updated_at')
                 ->get();
-
-            // If newly registered student has 0 active enrollments, auto-enroll in published major courses
-            if ($enrollments->isEmpty()) {
-                $coursesToEnroll = Course::where('status', 'published')
-                    ->where(function ($q) use ($user) {
-                        if ($user->major_id) {
-                            $q->where('major_id', $user->major_id);
-                        }
-                    })
-                    ->get();
-
-                if ($coursesToEnroll->isEmpty()) {
-                    $coursesToEnroll = Course::where('status', 'published')->take(2)->get();
-                }
-
-                foreach ($coursesToEnroll as $course) {
-                    Enrollment::firstOrCreate([
-                        'student_id' => $user->id,
-                        'course_id'  => $course->id,
-                    ], [
-                        'semester'    => $course->semester ?: 'Semester 1',
-                        'status'      => 'active',
-                        'enrolled_at' => now(),
-                        'source'      => 'system',
-                        'seen_at'     => now(),
-                    ]);
-                }
-
-                // Re-query enrollments
-                $enrollments = Enrollment::where('student_id', $user->id)
-                    ->whereIn('status', ['active', 'completed'])
-                    ->whereHas('course', fn ($q) => $q->where('status', 'published'))
-                    ->select(['id', 'student_id', 'course_id', 'status', 'enrolled_at', 'updated_at'])
-                    ->with([
-                        'course:id,title,title_kh,code,teacher_id,major_id,thumbnail',
-                        'course.teacher:id,name,name_kh,email,avatar',
-                        'course.major:id,name,name_kh',
-                        'course.modules:id,course_id,title,kh_title,order',
-                        'course.modules.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
-                        'course.lessons:id,module_id,course_id,title,kh_title,order,duration_seconds',
-                    ])
-                    ->latest('updated_at')
-                    ->get();
-            }
         } catch (\Throwable $e) {
+            report($e);
             $enrollments = collect();
         }
 
@@ -338,6 +294,7 @@ class DashboardController extends Controller
             $computedProgress = $progressService->calculateForEnrollments($user, $enrollments);
             $myCoursesList = $this->buildCoursesList($computedProgress, $progressService);
         } catch (\Throwable $e) {
+            report($e);
             $computedProgress = collect();
             $myCoursesList = [];
         }
@@ -477,7 +434,6 @@ class DashboardController extends Controller
             $hasAnyLessonProgress ||
             ($statsData['inProgressCount'] ?? 0) > 0 ||
             ($statsData['completedCount'] ?? 0) > 0 ||
-            !empty($continueCourseData) ||
             !empty($recentActivitiesList) ||
             ($statsData['studyHours'] ?? 0) > 0 ||
             ($statsData['studyMinutes'] ?? 0) > 0
@@ -702,7 +658,7 @@ class DashboardController extends Controller
 
             $enrolledCount = $computedProgress->count();
             $completedCount = $computedProgress->where('state', 'completed')->count();
-            $inProgressCount = $computedProgress->whereIn('state', ['in_progress', 'not_started'])->count();
+            $inProgressCount = $computedProgress->where('state', 'in_progress')->count();
         } catch (\Throwable $e) {
             $enrolledCount = 0;
             $inProgressCount = 0;
