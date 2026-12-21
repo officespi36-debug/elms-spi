@@ -757,7 +757,8 @@ const kpiCards = computed<KpiCardData[]>(() => {
             <Link
               :href="continueCourseData.href"
               :aria-label="currentLang === 'km' ? (continueCourseData.title_kh || continueCourseData.title) : continueCourseData.title"
-              class="group relative block w-full sm:w-[17.5rem] aspect-[16/10] sm:aspect-auto sm:min-h-[15rem] rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-student-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
+              prefetch cache-for="30s"
+              class="group relative block w-full sm:w-[17.5rem] aspect-[16/10] sm:aspect-auto sm:min-h-[15rem] rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-student-raised outline-1 outline-dashed outline-offset-4 outline-slate-400 dark:outline-slate-500 hover:outline-violet-600 dark:hover:outline-violet-300 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-violet-600 dark:focus-visible:outline-violet-300"
             >
               <img
                 :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
