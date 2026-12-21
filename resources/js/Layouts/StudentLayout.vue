@@ -1741,11 +1741,11 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div class="min-h-screen bg-[#f3f5f9] dark:bg-[#162033] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#162033] bg-[#f3f5f9] dark:bg-[#101827] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       style="view-transition-name: student-sidebar;"
-      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[#132247] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
+      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[var(--student-nav)] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
     >
       <!-- Logo -->
       <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-[18px]', 'relative flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
@@ -1802,7 +1802,7 @@ const onIconError = (e: Event) => {
     <aside
       :class="[
         sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[#132247] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+        'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
       ]"
     >
       <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
@@ -1861,7 +1861,7 @@ const onIconError = (e: Event) => {
          shortcuts, language, notifications and profile on the right. -->
     <header
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[#132247] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
 
@@ -1909,7 +1909,7 @@ const onIconError = (e: Event) => {
               >
                 <Wifi v-if="isOnline" class="w-[17px] h-[17px] text-emerald-300" :stroke-width="2.2" />
                 <WifiOff v-else class="w-[17px] h-[17px] text-rose-300" :stroke-width="2.2" />
-                <span :class="[isOnline ? 'bg-emerald-400' : 'bg-rose-500', 'absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[#13204a]']"></span>
+                <span :class="[isOnline ? 'bg-emerald-400' : 'bg-rose-500', 'absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[color:var(--student-nav)]']"></span>
               </button>
               <transition
                 enter-active-class="transition duration-150 ease-out"
@@ -2216,7 +2216,7 @@ const onIconError = (e: Event) => {
               <Bell class="w-[18px] h-[18px] text-slate-300" :stroke-width="2.1" />
               <span
                 v-if="unreadNotificationsCount > 0"
-                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[#132247] pointer-events-none select-none"
+                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[color:var(--student-nav)] pointer-events-none select-none"
               >{{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}</span>
             </button>
 

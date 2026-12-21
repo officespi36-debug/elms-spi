@@ -260,11 +260,11 @@ onBeforeUnmount(() => {
 <style scoped>
 /* One quiet palette: pale steel at rest, white where the student is, one blue for the edge bar. */
 .nav-shell {
-  --navy: #132247;
+  --navy: var(--student-nav, #132247);
   --row-text: #c4cee6;
   --row-icon: #8c9cc6;
   --sub-text: #aebad8;
-  --here-tile: #22355f;
+  --here-tile: color-mix(in srgb, var(--navy), #8faaff 14%);
   --here-bar: #7ea6ff;
 }
 /* A 4px scrollbar with its place kept free, so rows never shift when a section opens. */

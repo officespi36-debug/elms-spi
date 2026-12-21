@@ -14,14 +14,13 @@
             try {
                 if (localStorage.getItem('elms_theme_v2') !== '1') {
                     localStorage.setItem('elms_theme_v2', '1');
-                    localStorage.setItem('theme', 'light');
                 }
 
                 var storedTheme = localStorage.getItem('theme');
                 if (storedTheme === 'dark') {
                     document.documentElement.classList.add('dark');
                     document.documentElement.style.colorScheme = 'dark';
-                    document.documentElement.style.backgroundColor = '#0b132b';
+                    document.documentElement.style.backgroundColor = '#162033';
                 } else {
                     document.documentElement.classList.remove('dark');
                     document.documentElement.style.colorScheme = 'light';
@@ -69,7 +68,7 @@
         }
 
         html.dark {
-            background-color: #0b132b !important;
+            background-color: #162033 !important;
             color: #f8fafc !important;
         }
 
@@ -109,7 +108,7 @@
         }
 
         html.dark #initial-page-preloader {
-            background-color: #0b132b;
+            background-color: #162033;
             color: #ffffff;
         }
 

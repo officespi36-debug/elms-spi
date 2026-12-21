@@ -7,7 +7,6 @@ export function initTheme() {
   try {
     if (localStorage.getItem('elms_theme_v2') !== '1') {
       localStorage.setItem('elms_theme_v2', '1')
-      localStorage.setItem('theme', 'light')
     }
 
     const stored = localStorage.getItem('theme')
@@ -15,7 +14,7 @@ export function initTheme() {
       isDark.value = true
       document.documentElement.classList.add('dark')
       document.documentElement.style.colorScheme = 'dark'
-      document.documentElement.style.backgroundColor = '#0b132b'
+      document.documentElement.style.backgroundColor = '#162033'
     } else {
       isDark.value = false
       document.documentElement.classList.remove('dark')
@@ -98,7 +97,7 @@ export function useTheme() {
         if (nextDark) {
           document.documentElement.classList.add('dark')
           document.documentElement.style.colorScheme = 'dark'
-          document.documentElement.style.backgroundColor = '#0b132b'
+          document.documentElement.style.backgroundColor = '#162033'
           localStorage.setItem('theme', 'dark')
         } else {
           document.documentElement.classList.remove('dark')
@@ -153,7 +152,7 @@ export function useTheme() {
       if (isDark.value) {
         document.documentElement.classList.add('dark')
         document.documentElement.style.colorScheme = 'dark'
-        document.documentElement.style.backgroundColor = '#0b132b'
+        document.documentElement.style.backgroundColor = '#162033'
         localStorage.setItem('theme', 'dark')
       } else {
         document.documentElement.classList.remove('dark')
