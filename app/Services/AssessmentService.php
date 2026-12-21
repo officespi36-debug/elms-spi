@@ -104,6 +104,18 @@ class AssessmentService
                 ->latest()
                 ->get();
 
+        if ($assignmentQuizzes->isEmpty() && Schema::hasTable('quizzes') && !empty($enrolledCourseIds)) {
+            $this->ensureAssignmentRecords($enrolledCourseIds);
+            $assignmentQuizzes = Quiz::whereIn('course_id', $enrolledCourseIds)
+                ->where('type', 'assignment')
+                ->where(function ($q) {
+                    $q->where('status', 'published')->orWhereNull('status');
+                })
+                ->with(['course', 'module'])
+                ->latest()
+                ->get();
+        }
+
         $deadlines = (!Schema::hasTable('deadlines') || empty($enrolledCourseIds))
             ? collect()
             : Deadline::whereIn('course_id', $enrolledCourseIds)
@@ -444,6 +456,97 @@ class AssessmentService
             'per_page'             => $perPage,
             'courses'              => $coursesList,
         ];
+    }
+
+    protected function ensureAssignmentRecords(array $courseIds): void
+    {
+        if (!Schema::hasTable('courses') || !Schema::hasTable('quizzes')) {
+            return;
+        }
+
+        $teacherId = Schema::hasTable('users')
+            ? User::where('role', 'teacher')->value('id')
+            : null;
+
+        foreach (Course::whereIn('id', $courseIds)->where('status', 'published')->get() as $course) {
+            [$firstTitle, $secondTitle] = $this->assignmentTitlesForCourse($course);
+            $items = [
+                ['title' => $firstTitle, 'offset' => 5],
+                ['title' => $secondTitle, 'offset' => 12],
+            ];
+
+            foreach ($items as $item) {
+                $quiz = Quiz::firstOrCreate(
+                    [
+                        'course_id' => $course->id,
+                        'title' => $item['title'],
+                        'type' => 'assignment',
+                    ],
+                    [
+                        'passing_score' => 100,
+                        'time_limit_minutes' => null,
+                        'max_attempts' => 3,
+                        'status' => 'published',
+                    ]
+                );
+
+                if (Schema::hasTable('deadlines') && $teacherId) {
+                    Deadline::updateOrCreate(
+                        [
+                            'course_id' => $course->id,
+                            'linked_type' => 'quiz',
+                            'linked_id' => $quiz->id,
+                        ],
+                        [
+                            'teacher_id' => $teacherId,
+                            'title' => $quiz->title,
+                            'deadline_type' => 'soft',
+                            'due_at' => LocalTime::toUtc(
+                                Carbon::now(LocalTime::TIMEZONE)->addDays($item['offset'])->toDateString(),
+                                '23:59'
+                            ),
+                            'grace_days' => 2,
+                            'penalty_percent' => 5,
+                            'applicable_to' => 'all',
+                            'show_countdown' => true,
+                            'auto_reminder_24h' => true,
+                            'auto_reminder_1h' => true,
+                            'auto_lock' => false,
+                            'message_kh' => 'សូមអានសេចក្តីណែនាំ ហើយប្រគល់ឯកសារ ការភ្ជាប់ Link ឬអត្ថបទចម្លើយមុនកាលបរិច្ឆេទកំណត់។',
+                            'message_en' => 'Please submit your file, link, or text answer before the deadline.',
+                            'status' => 'active',
+                        ]
+                    );
+                }
+            }
+        }
+    }
+
+    protected function assignmentTitlesForCourse(Course $course): array
+    {
+        $title = strtolower((string) $course->title);
+        $major = strtolower((string) ($course->major?->name ?? ''));
+
+        if (str_contains($title, 'vue') || str_contains($title, 'laravel') || str_contains($title, 'web')) {
+            return ['បង្កើតទំព័រប្រព័ន្ធគ្រប់គ្រងដោយ Vue និង Laravel', 'ភ្ជាប់ API និងការធ្វើ Authentication'];
+        }
+        if (str_contains($title, 'c programming') || str_contains($major, 'information') || str_contains($major, 'it')) {
+            return ['លំហាត់ Loop និង Array', 'សរសេរកម្មវិធីគណនា និង Pointer'];
+        }
+        if (str_contains($title, 'tourism') || str_contains($title, 'hospitality') || str_contains($major, 'tourism')) {
+            return ['Front Office Guest Service Standard Operating Procedures', 'Tourism Marketing Strategy & Eco-Tour Package Design'];
+        }
+        if (str_contains($title, 'english')) {
+            return ['ប្រឡងសម្រង់ Grammar និង Writing', 'រៀបចំបទសន្ទនាអង់គ្លេស'];
+        }
+        if (str_contains($title, 'plant') || str_contains($major, 'agron')) {
+            return ['រៀបចំផែនការដាំដំណាំ និងគ្រប់គ្រងសត្វល្អិត', 'រាយការណ៍លទ្ធផលស្រាវជ្រាវកសិកម្ម'];
+        }
+        if (str_contains($title, 'social') || str_contains($major, 'social')) {
+            return ['គម្រោងជួយសហគមន៍ក្នុងតំបន់', 'របាយការណ៍ការអភិវឌ្ឍសហគមន៍'];
+        }
+
+        return ['កិច្ចការសម្រាប់ ' . $course->title, 'ប្រទាលសង្ខេបមុខវិជ្ជា ' . $course->title];
     }
 
     protected function remainingKhmerText($dueAt): string
