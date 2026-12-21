@@ -20,6 +20,7 @@ import {
   Loader2,
   Lightbulb,
   PenLine,
+  NotebookPen,
   RefreshCw,
   Check,
   RotateCcw,
@@ -247,6 +248,15 @@ const props = defineProps<{
 const page = usePage<any>()
 const user = computed(() => page.props.auth?.user || {})
 const currentLang = computed(() => i18n.locale.value)
+
+const practiceAction = computed(() => {
+  const practice = props.skillPractice
+  const km = currentLang.value === 'km'
+  if (!practice?.total) return km ? 'មើលលំហាត់' : 'View exercises'
+  if (!practice.remaining) return km ? 'អនុវត្តម្ដងទៀត' : 'Practice again'
+  if (practice.remaining === practice.total) return km ? 'ចាប់ផ្ដើមអនុវត្ត' : 'Start practicing'
+  return km ? 'បន្តអនុវត្ត' : 'Continue practicing'
+})
 
 // Determine whether student has actually studied before
 const hasStudiedBefore = computed<boolean>(() => {
@@ -1073,21 +1083,39 @@ const quickActionsList = computed(() => {
 
       <Link
         :href="props.skillPractice?.href || '/student/skill-practice'"
-        class="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4 sm:p-5 shadow-sm transition hover:border-violet-400 dark:border-violet-500/25 dark:from-violet-500/10 dark:to-[#1e1f20] dark:hover:border-violet-400/50"
+        class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-violet-400/25 dark:from-[#292344] dark:via-[#1e293b] dark:to-[#242642]"
       >
-        <div class="flex items-start gap-3.5">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
-            <PenLine class="h-5 w-5" />
+        <span aria-hidden="true" class="absolute inset-y-0 right-0 -z-10 w-60 opacity-15 [background-image:radial-gradient(#8b5cf6_1px,transparent_1px)] [background-size:12px_12px] [mask-image:linear-gradient(to_left,black,transparent)]"></span>
+        <div class="flex min-w-0 flex-1 items-center gap-4">
+          <span aria-hidden="true" class="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-violet-500 to-indigo-700 text-white shadow-md shadow-violet-500/20 ring-4 ring-violet-200/50 sm:size-14 dark:ring-violet-400/15">
+            <NotebookPen class="size-6 sm:size-7" :stroke-width="1.8" />
           </span>
-          <span class="min-w-0">
-            <span class="block text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">{{ currentLang === 'km' ? 'អនុវត្តជំនាញ' : 'Skill practice' }}</span>
-            <span class="mt-0.5 block text-base font-black text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'បន្តអនុវត្តជំនាញរបស់អ្នក' : 'Continue skill practice' }}</span>
-            <span class="mt-1 block text-sm text-slate-600 dark:text-slate-300">{{ props.skillPractice?.majorCode || 'IT' }} • {{ currentLang === 'km' ? (props.skillPractice?.majorNameKh || props.skillPractice?.majorName || 'ព័ត៌មានវិទ្យា') : (props.skillPractice?.majorNameEn || 'Information Technology') }} • {{ currentLang === 'km' ? `នៅសល់ ${props.skillPractice?.remaining ?? 0} លំហាត់` : `${props.skillPractice?.remaining ?? 0} exercises remaining` }}</span>
-            <span v-if="(props.skillPractice?.newCount ?? 0) > 0" class="mt-2 inline-flex rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-800 dark:bg-sky-500/15 dark:text-sky-200">{{ currentLang === 'km' ? `មានលំហាត់ថ្មី ${props.skillPractice?.newCount}` : `${props.skillPractice?.newCount} new exercise(s)` }}</span>
-            <span v-else-if="(props.skillPractice?.streak ?? 0) > 0" class="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">{{ currentLang === 'km' ? `សន្ទុះ ${props.skillPractice?.streak} ថ្ងៃជាប់គ្នា` : `${props.skillPractice?.streak}-day streak` }}</span>
-          </span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h2 class="text-base font-bold leading-7 text-slate-900 sm:text-lg dark:text-white">{{ currentLang === 'km' ? 'អនុវត្តជំនាញ' : 'Skill practice' }}</h2>
+              <span class="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">{{ props.skillPractice?.majorCode || 'IT' }}</span>
+              <span v-if="props.skillPractice?.newCount" class="text-xs font-semibold text-teal-700 dark:text-teal-300">{{ currentLang === 'km' ? 'លំហាត់ថ្មី ' + props.skillPractice.newCount : props.skillPractice.newCount + ' new' }}</span>
+              <span v-else-if="props.skillPractice?.streak" class="text-xs font-semibold text-amber-700 dark:text-amber-300">{{ currentLang === 'km' ? props.skillPractice.streak + ' ថ្ងៃជាប់គ្នា' : props.skillPractice.streak + '-day streak' }}</span>
+            </div>
+            <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              {{ currentLang === 'km' ? (props.skillPractice?.majorNameKh || props.skillPractice?.majorName || 'ព័ត៌មានវិទ្យា') : (props.skillPractice?.majorNameEn || 'Information Technology') }}
+              <span v-if="!props.skillPractice?.total" class="block lg:inline"><span class="mx-2 hidden text-violet-400 lg:inline">·</span>{{ currentLang === 'km' ? 'មិនទាន់មានលំហាត់ទេ' : 'No exercises available yet' }}</span>
+            </p>
+          </div>
         </div>
-        <span class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-violet-600 px-5 text-sm font-bold text-white transition group-hover:bg-violet-700">{{ currentLang === 'km' ? 'បន្តអនុវត្ត' : 'Continue practicing' }}<ArrowRight class="h-4 w-4" /></span>
+        <div v-if="props.skillPractice?.total" class="sm:w-40 lg:w-52">
+          <div class="mb-2 flex justify-between gap-2 text-xs font-semibold leading-5 text-slate-600 dark:text-slate-200">
+            <span>{{ currentLang === 'km' ? 'បានបញ្ចប់' : 'Completed' }}</span>
+            <span class="tabular-nums text-violet-700 dark:text-violet-300">{{ props.skillPractice.total - props.skillPractice.remaining }} / {{ props.skillPractice.total }}</span>
+          </div>
+          <div class="h-1.5 overflow-hidden rounded-full bg-violet-100 dark:bg-white/15">
+            <div class="h-full rounded-full bg-violet-600 dark:bg-violet-400" :style="{ width: (1 - props.skillPractice.remaining / props.skillPractice.total) * 100 + '%' }"></div>
+          </div>
+        </div>
+        <span class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#7045F5] px-5 text-sm font-semibold text-white shadow-sm transition-colors group-hover:bg-[#5b32e6]">
+          {{ practiceAction }}
+          <ArrowRight class="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+        </span>
       </Link>
 
       <!-- ROW 3: course progress + study time -->
