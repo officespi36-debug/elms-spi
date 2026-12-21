@@ -20,8 +20,8 @@ return new class extends Migration
                 $table->string('status', 16)->default('active');
                 // Unique nullable ownership prevents two tabs for one student from accruing time.
                 $table->foreignId('active_user_id')->nullable()->constrained('users')->nullOnDelete()->unique();
-                $table->timestamp('started_at');
-                $table->timestamp('last_heartbeat_at');
+                $table->timestamp('started_at')->nullable();
+                $table->timestamp('last_heartbeat_at')->nullable();
                 $table->timestamp('ended_at')->nullable();
                 $table->timestamps();
 
@@ -40,7 +40,7 @@ return new class extends Migration
                 $table->string('activity_type', 24);
                 $table->date('activity_date');
                 $table->unsignedInteger('duration_seconds')->default(0);
-                $table->timestamp('last_recorded_at');
+                $table->timestamp('last_recorded_at')->nullable();
                 $table->timestamps();
 
                 $table->unique(['session_id', 'activity_date'], 'learning_activities_session_date_unique');

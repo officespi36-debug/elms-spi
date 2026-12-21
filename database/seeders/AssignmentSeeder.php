@@ -14,152 +14,122 @@ use Illuminate\Database\Seeder;
 
 class AssignmentSeeder extends Seeder
 {
-    /**
-     * Run the database seeds for student assignments.
-     */
     public function run(): void
     {
-        // 1. Keep demo assignments attached to a Tourism course, not a first random course.
-        $course = Course::where('status', 'published')
-            ->where(function ($query) {
-                $query->where('title', 'like', '%Tourism%')
-                    ->orWhere('title', 'like', '%Hotel%')
-                    ->orWhere('title', 'like', '%Front%')
-                    ->orWhere('title', 'like', '%Restaurant%');
-            })
-            ->with('major')
-            ->first();
-        if (!$course) {
-            $course = Course::where('status', 'published')
-                ->whereHas('major', function ($query) {
-                    $query->where('code', 'like', '%TUM%')
-                        ->orWhere('name', 'like', '%Tourism%');
-                })
-                ->first();
-        }
-        if (!$course) {
-            $course = Course::where('status', 'published')->first();
-        }
-        if (!$course) {
-            $course = Course::first();
-        }
-
-        if (!$course) {
-            return;
-        }
-
-        // 2. Pick teacher or default
         $teacher = User::where('role', 'teacher')->first() ?? User::where('role', 'admin')->first();
-        $student = User::where('role', 'student')->first() ?? User::where('role', 'admin')->first();
+        $courses = Course::where('status', 'published')->with('major')->get();
 
-        // 3. Ensure student is enrolled
-        if ($student) {
-            Enrollment::firstOrCreate(
-                [
-                    'student_id' => $student->id,
-                    'course_id'  => $course->id,
-                ],
-                [
-                    'status'      => 'active',
-                    'enrolled_at' => now()->subDays(30),
-                    'created_at'  => now()->subDays(30),
-                ]
-            );
-        }
+        foreach ($courses as $course) {
+            $courseTitle = strtolower((string) $course->title);
+            if (str_contains($courseTitle, 'english')) {
+                Quiz::where('course_id', $course->id)->whereIn('title', ['លំហាត់ Loop និង Array', 'សរសេរកម្មវិធីគណនា និង Pointer'])->delete();
+            } elseif (str_contains($courseTitle, 'vue') || str_contains($courseTitle, 'web') || str_contains($courseTitle, 'c programming')) {
+                Quiz::where('course_id', $course->id)
+                    ->whereIn('title', [
+                        'Front Office Guest Service Standard Operating Procedures',
+                        'Restaurant Customer Complaint Resolution & Service Recovery',
+                        'Tourism Marketing Strategy & Eco-Tour Package Design',
+                        'Front Desk Night Audit & Room Revenue Reconciliation',
+                    ])
+                    ->delete();
+            }
 
-        // 4. Create realistic Course Assignments
-        $assignmentsData = [
-            [
-                'title'       => 'Front Office Guest Service Standard Operating Procedures',
-                'pass_score'  => 70,
-                'due_offset'  => 5, // Due in 5 days
-                'status_type' => 'pending',
-            ],
-            [
-                'title'       => 'Restaurant Customer Complaint Resolution & Service Recovery',
-                'pass_score'  => 70,
-                'due_offset'  => -2, // Due 2 days ago
-                'status_type' => 'graded',
-                'score'       => 88,
-                'feedback'    => 'ការវិភាគល្អិតល្អន់ និងដំណោះស្រាយប្រកបដោយវិជ្ជាជីវៈខ្ពស់ក្នុងការដោះស្រាយបណ្តឹងភ្ញៀវ។ បង្ហាញពីចំណេះដឹងច្បាស់លាស់លើសេវាកម្មបដិសណ្ឋារកិច្ច (Excellent problem-solving and professional service recovery analysis).',
-            ],
-            [
-                'title'       => 'Tourism Marketing Strategy & Eco-Tour Package Design',
-                'pass_score'  => 75,
-                'due_offset'  => 12, // Due in 12 days
-                'status_type' => 'pending',
-            ],
-            [
-                'title'       => 'Front Desk Night Audit & Room Revenue Reconciliation',
-                'pass_score'  => 70,
-                'due_offset'  => -5, // 5 days ago
-                'status_type' => 'overdue',
-            ],
-        ];
+            $students = User::where('role', 'student')
+                ->where(function ($query) use ($course) {
+                    $query->where('major_id', $course->major_id)
+                        ->orWhereNull('major_id');
+                })
+                ->get();
 
-        foreach ($assignmentsData as $item) {
-            $quiz = Quiz::updateOrCreate(
-                [
-                    'course_id' => $course->id,
-                    'title'     => $item['title'],
-                    'type'      => 'assignment',
-                ],
-                [
-                    'passing_score'      => $item['pass_score'],
-                    'time_limit_minutes' => null,
-                    'max_attempts'       => 3,
-                    'status'             => 'published',
-                ]
-            );
-
-            // Create or update Deadline
-            $dueAt = LocalTime::toUtc(Carbon::now(LocalTime::TIMEZONE)->addDays($item['due_offset'])->toDateString(), '23:59');
-            Deadline::updateOrCreate(
-                [
-                    'course_id'   => $course->id,
-                    'linked_type' => 'quiz',
-                    'linked_id'   => $quiz->id,
-                ],
-                [
-                    'teacher_id'        => $teacher?->id,
-                    'title'             => $quiz->title,
-                    'deadline_type'     => 'assignment',
-                    'due_at'            => $dueAt,
-                    'grace_days'        => 2,
-                    'penalty_percent'   => 5,
-                    'applicable_to'     => 'all',
-                    'show_countdown'    => true,
-                    'auto_reminder_24h' => true,
-                    'auto_reminder_1h'  => true,
-                    'auto_lock'         => false,
-                    'message_kh'        => 'សូមដាក់ស្នើកិច្ចការឲ្យបានមុនកាលបរិច្ឆេទកំណត់។',
-                    'message_en'        => 'Please submit your assignment before the due date.',
-                    'status'            => 'active',
-                ]
-            );
-
-            // If graded submission
-            if ($item['status_type'] === 'graded' && $student) {
-                AssignmentSubmission::updateOrCreate(
-                    [
-                        'user_id' => $student->id,
-                        'quiz_id' => $quiz->id,
-                    ],
-                    [
-                        'course_id'    => $course->id,
-                        'title'        => $quiz->title,
-                        'notes'        => 'សូមលោកគ្រូពិនិត្យឯកសារករណីសិក្សា និងផែនការដោះស្រាយបណ្តឹងភ្ញៀវសណ្ឋាគារ។ ខ្ញុំបានរៀបចំជម្រើសសងជំងឺចិត្ត និងរបៀបឆ្លើយតបយ៉ាងសមរម្យ។',
-                        'file_path'    => '/uploads/assignments/sample_guest_resolution_report.pdf',
-                        'file_name'    => 'Guest_Service_Recovery_Plan.pdf',
-                        'file_size'    => '1.8 MB',
-                        'score'        => $item['score'],
-                        'feedback'     => $item['feedback'],
-                        'status'       => 'graded',
-                        'submitted_at' => now()->subDays(3),
-                        'graded_at'    => now()->subDays(1),
-                    ]
+            foreach ($students as $student) {
+                Enrollment::firstOrCreate(
+                    ['student_id' => $student->id, 'course_id' => $course->id],
+                    ['status' => 'active', 'enrolled_at' => now()->subDays(30)]
                 );
             }
+
+            [$titleA, $titleB] = $this->assignmentTitles($course);
+            $items = [
+                ['title' => $titleA, 'due_offset' => 5, 'status_type' => 'pending', 'pass_score' => 100],
+                ['title' => $titleB, 'due_offset' => -2, 'status_type' => 'graded', 'pass_score' => 100, 'score' => 88],
+            ];
+
+            foreach ($items as $item) {
+                $quiz = Quiz::updateOrCreate(
+                    ['course_id' => $course->id, 'title' => $item['title'], 'type' => 'assignment'],
+                    ['passing_score' => $item['pass_score'], 'time_limit_minutes' => null, 'max_attempts' => 3, 'status' => 'published']
+                );
+
+                $dueAt = LocalTime::toUtc(
+                    Carbon::now(LocalTime::TIMEZONE)->addDays($item['due_offset'])->toDateString(),
+                    '23:59'
+                );
+
+                Deadline::updateOrCreate(
+                    ['course_id' => $course->id, 'linked_type' => 'quiz', 'linked_id' => $quiz->id],
+                    [
+                        'teacher_id' => $teacher?->id,
+                        'title' => $quiz->title,
+                        'deadline_type' => 'soft',
+                        'due_at' => $dueAt,
+                        'grace_days' => 2,
+                        'penalty_percent' => 5,
+                        'applicable_to' => 'all',
+                        'show_countdown' => true,
+                        'auto_reminder_24h' => true,
+                        'auto_reminder_1h' => true,
+                        'auto_lock' => false,
+                        'message_kh' => 'សូមអានសេចក្តីណែនាំ ហើយប្រគល់ឯកសារ ការភ្ជាប់ Link ឬអត្ថបទចម្លើយមុនកាលបរិច្ឆេទកំណត់។',
+                        'message_en' => 'Please read the instructions and submit before the deadline.',
+                        'status' => 'active',
+                    ]
+                );
+
+                if ($item['status_type'] === 'graded') {
+                    foreach ($students as $student) {
+                        AssignmentSubmission::updateOrCreate(
+                            ['user_id' => $student->id, 'quiz_id' => $quiz->id],
+                            [
+                                'course_id' => $course->id,
+                                'title' => $quiz->title,
+                                'notes' => 'ចម្លើយបន្ថែមសម្រាប់កិច្ចការនេះ។',
+                                'score' => $item['score'],
+                                'feedback' => 'ការរៀបចំបានល្អ។ សូមបន្ថែមការពន្យល់ និងឧទាហរណ៍បន្ថែមលើចំណុចសំខាន់ៗ។',
+                                'status' => 'graded',
+                                'submitted_at' => now()->subDays(3),
+                                'graded_at' => now()->subDays(1),
+                            ]
+                        );
+                    }
+                }
+            }
         }
+    }
+
+    private function assignmentTitles(Course $course): array
+    {
+        $title = strtolower((string) $course->title);
+        $major = strtolower((string) ($course->major?->name ?? ''));
+
+        if (str_contains($title, 'vue') || str_contains($title, 'laravel') || str_contains($title, 'web')) {
+            return ['បង្កើតទំព័រប្រព័ន្ធគ្រប់គ្រងដោយ Vue និង Laravel', 'ភ្ជាប់ API និងការធ្វើ Authentication'];
+        }
+        if (str_contains($title, 'c programming') || str_contains($major, 'information') || str_contains($major, 'it')) {
+            return ['លំហាត់ Loop និង Array', 'សរសេរកម្មវិធីគណនា និង Pointer'];
+        }
+        if (str_contains($title, 'tourism') || str_contains($title, 'hospitality') || str_contains($major, 'tourism')) {
+            return ['Front Office Guest Service Standard Operating Procedures', 'Tourism Marketing Strategy & Eco-Tour Package Design'];
+        }
+        if (str_contains($title, 'english')) {
+            return ['ប្រឡងសម្រង់ Grammar និង Writing', 'រៀបចំបទសន្ទនាអង់គ្លេស'];
+        }
+        if (str_contains($title, 'plant') || str_contains($major, 'agron')) {
+            return ['រៀបចំផែនការដាំដំណាំ និងគ្រប់គ្រងសត្វល្អិត', 'រាយការណ៍លទ្ធផលស្រាវជ្រាវកសិកម្ម'];
+        }
+        if (str_contains($title, 'social') || str_contains($major, 'social')) {
+            return ['គម្រោងជួយសហគមន៍ក្នុងតំបន់', 'របាយការណ៍ការអភិវឌ្ឍសហគមន៍'];
+        }
+
+        return ['កិច្ចការសម្រាប់ ' . $course->title, 'ប្រទាលសង្ខេបមុខវិជ្ជា ' . $course->title];
     }
 }
