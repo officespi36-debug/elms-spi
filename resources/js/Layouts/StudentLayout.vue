@@ -1245,17 +1245,23 @@ const studentNav: NavItem[] = [
     name: 'Assignments & Assessment',
     khName: 'លំហាត់ និងការវាយតម្លៃ',
     children: [
-      { name: 'Assignments', khName: 'លំហាត់ និងកិច្ចការ', href: '/student/quizzes/assignments', icon: 'note-pencil' },
+      { name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/quizzes/assignments', icon: 'note-pencil' },
       { name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/student/quizzes/practice', icon: 'question' },
       { name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
     ]
+  },
+  {
+    key: 'skillPractice',
+    name: 'Skill Practice',
+    khName: 'អនុវត្តជំនាញ',
+    href: '/student/skill-practice',
   },
   {
     key: 'aiLearning',
     name: 'AI Learning',
     khName: 'ការរៀនជាមួយ AI',
     children: [
-      { name: 'AI Tutor', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'brain' },
+      { name: 'AI Tutor', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
       { name: 'AI Recommendations', khName: 'ការណែនាំសិក្សា', href: '/student/ai-path/recommended', icon: 'lightbulb' },
     ]
   },
@@ -1327,6 +1333,7 @@ const NAV_SECTION_OF: Record<string, string> = {
   dashboard: 'overview',
   myLearning: 'learning',
   assessment: 'learning',
+  skillPractice: 'learning',
   aiLearning: 'learning',
   calendar: 'learning',
   notifications: 'updates',
@@ -1653,6 +1660,8 @@ watch(
       currentPath.startsWith('/student/browse')
     ) {
       activeKey = 'myLearning'
+    } else if (currentPath.startsWith('/student/skill-practice')) {
+      activeKey = 'skillPractice'
     } else if (
       currentPath.startsWith('/student/quizzes') ||
       currentPath.startsWith('/student/quiz') ||

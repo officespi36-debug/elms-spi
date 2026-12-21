@@ -128,6 +128,19 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/lessons/{lesson}/progress', [Student\CourseController::class, 'saveProgress'])->middleware('throttle:120,1')->name('lessons.progress');
         Route::post('/lessons/{lesson}/complete', [Student\CourseController::class, 'completeLesson'])->middleware('throttle:30,1')->name('lessons.complete');
     });
+    Route::middleware('role:student')->prefix('api/student/learning-time')->name('api.student.learning-time.')->group(function () {
+        Route::get('/overview', [Student\LearningTimeController::class, 'overview'])->name('overview');
+        Route::get('/breakdown', [Student\LearningTimeController::class, 'breakdown'])->name('breakdown');
+        Route::get('/daily', [Student\LearningTimeController::class, 'daily'])->name('daily');
+        Route::get('/calendar', [Student\LearningTimeController::class, 'calendar'])->name('calendar');
+        Route::get('/courses', [Student\LearningTimeController::class, 'courses'])->name('courses');
+        Route::get('/insights', [Student\LearningTimeController::class, 'insights'])->name('insights');
+        Route::get('/activities', [Student\LearningTimeController::class, 'activities'])->name('activities');
+        Route::post('/start', [Student\LearningTimeController::class, 'start'])->middleware('throttle:30,1')->name('start');
+        Route::post('/heartbeat', [Student\LearningTimeController::class, 'heartbeat'])->middleware('throttle:30,1')->name('heartbeat');
+        Route::post('/pause', [Student\LearningTimeController::class, 'pause'])->middleware('throttle:30,1')->name('pause');
+        Route::post('/stop', [Student\LearningTimeController::class, 'stop'])->middleware('throttle:30,1')->name('stop');
+    });
     Route::prefix('api/admin/dashboard')->group(function () {
         Route::get('/summary', [Admin\DashboardController::class, 'apiSummary']);
         Route::get('/kpis', [Admin\DashboardController::class, 'apiKpis']);
@@ -627,6 +640,17 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/learn/discussion/{lesson}', [Student\LearningController::class, 'postDiscussion'])->name('learn.discussion');
         Route::post('/learn/notes/{lesson}', [Student\LearningController::class, 'saveNote'])->name('learn.notes');
         Route::delete('/learn/notes/{note}', [Student\LearningController::class, 'deleteNote'])->name('learn.notes.destroy');
+
+        // Skill practice: separate from GPA/official quiz grading
+        Route::get('/skill-practice', [Student\SkillPracticeController::class, 'index'])->name('skill-practice');
+        Route::get('/skill-practice/{exercise:slug}', [Student\SkillPracticeController::class, 'show'])->name('skill-practice.show');
+        Route::patch('/skill-practice/attempts/{attempt}', [Student\SkillPracticeController::class, 'autosave'])->name('skill-practice.autosave');
+        Route::post('/skill-practice/attempts/{attempt}/submit', [Student\SkillPracticeController::class, 'submit'])->name('skill-practice.submit');
+
+        // Friendly assessment aliases
+        Route::get('/assignments', fn () => redirect('/student/quizzes/assignments'));
+        Route::get('/results', fn () => redirect('/student/quizzes/scores'));
+
         Route::get('/quizzes', [Student\QuizController::class, 'index'])->name('quizzes');
         Route::prefix('quizzes')->name('quizzes.')->group(function () {
             Route::get('/pre-test', [Student\QuizController::class, 'preTest'])->name('pre-test');

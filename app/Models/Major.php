@@ -24,6 +24,12 @@ use Illuminate\Support\Facades\Cache;
  */
 class Major extends Model
 {
+    protected $fillable = [
+        'department_id', 'name', 'name_kh', 'code', 'icon', 'color', 'sort_order',
+        'price_per_subject', 'duration', 'degree_level', 'credits', 'language',
+        'description', 'is_active',
+    ];
+
     protected static function booted(): void
     {
         static::saved(function () {
@@ -34,8 +40,6 @@ class Major extends Model
             Cache::forget('browse_catalog_state_v1');
         });
     }
-
-    protected $fillable = ['department_id', 'name', 'name_kh', 'code', 'price_per_subject', 'duration', 'degree_level', 'credits', 'language', 'description', 'is_active'];
 
     public function department()
     {

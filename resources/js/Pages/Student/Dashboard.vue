@@ -879,6 +879,7 @@ const quickActionsList = computed(() => {
     { href: continueCourseData.value?.href || '/student/my-courses/current', icon: 'in_progress' as DashIconName, label: km ? 'បន្តមេរៀន' : 'Resume lesson' },
     { href: '/student/browse', icon: 'enrolled' as DashIconName, label: km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' },
     { href: '/student/quizzes/practice', icon: 'quiz' as DashIconName, label: km ? 'អនុវត្ត Quiz' : 'Practice quiz' },
+    { href: '/student/skill-practice', icon: 'quiz' as DashIconName, label: km ? 'បន្តអនុវត្តជំនាញ' : 'Continue skill practice' },
     { href: '/student/content', icon: 'materials' as DashIconName, label: km ? 'ឯកសារមេរៀន' : 'Learning materials' },
     { href: '/student/ai-tutor/chat', icon: 'tutor' as DashIconName, label: 'AI Tutor 24/7' },
     { href: '/student/certificates/my-certificates', icon: 'certificates' as DashIconName, label: km ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My certificates' },

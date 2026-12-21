@@ -271,6 +271,12 @@ const svgPoints = computed(() => {
             Review your quiz results and analyze your performance.
           </p>
         </div>
+        <Link
+          href="/student/skill-practice"
+          class="shrink-0 px-4 py-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 text-xs font-bold"
+        >
+          អនុវត្តជំនាញ (XP) — មិនគិតចូល GPA
+        </Link>
       </div>
 
       <!-- ================= 2. TOP FILTER BAR ================= -->

@@ -76,6 +76,12 @@ class DatabaseSeeder extends Seeder
             // Non-blocking during early bootstrap
         }
 
+        try {
+            $this->call(SkillPracticeSeeder::class);
+        } catch (\Throwable $e) {
+            // Non-blocking during early bootstrap
+        }
+
         // ─── 3. Ensure Official Digital ID Cards for Official Students & Admin ───
         try {
             $faculty = Faculty::firstOrCreate(
