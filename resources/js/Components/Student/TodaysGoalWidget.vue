@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { Check, Plus, X } from 'lucide-vue-next'
+import { BookOpen, ClipboardCheck, Check, Plus, X } from 'lucide-vue-next'
 import DashCard from '@/Components/Student/DashCard.vue'
 
 export interface GoalItem {
@@ -256,8 +256,8 @@ const saveNewGoal = async () => {
 }
 
 const QUICK_GOALS = [
-  { en: 'Complete 1 lesson today', km: 'បញ្ចប់មេរៀន 1 ថ្ងៃនេះ', href: '/student/my-courses/current' },
-  { en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' },
+  { icon: BookOpen, en: 'Complete 1 lesson today', km: 'បញ្ចប់មេរៀន 1 ថ្ងៃនេះ', href: '/student/my-courses/current' },
+  { icon: ClipboardCheck, en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' },
 ]
 
 const quickAddGoal = async (titleEn: string, titleKm: string, targetRoute: string) => {
@@ -416,21 +416,24 @@ const handleOpenTask = (task: GoalItem) => {
       </TransitionGroup>
 
       <!-- No goals yet -->
-      <div v-else-if="!isAddingGoal" class="flex-1 flex flex-col justify-center py-4">
+      <div v-else-if="!isAddingGoal" class="flex-1 flex flex-col gap-4">
         <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          {{ currentLang === 'km' ? 'ថ្ងៃនេះមិនទាន់មានគោលដៅទេ។ ចាប់ផ្តើមពីមួយក្នុងចំណោមនេះ៖' : 'No goals for today yet. Start with one of these:' }}
+          {{ currentLang === 'km' ? 'ជ្រើសរើសគោលដៅសម្រាប់ថ្ងៃនេះ' : 'Choose a goal for today' }}
         </p>
-        <div class="mt-3 flex flex-col gap-2">
+        <div class="flex flex-col gap-3">
           <button
             v-for="q in QUICK_GOALS"
             :key="q.en"
             @click="quickAddGoal(q.en, q.km, q.href)"
             :disabled="isSaving"
             type="button"
-            class="nav-motion h-11 px-4 rounded-full border border-slate-300 dark:border-white/20 flex items-center gap-2.5 text-left text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+            class="nav-motion min-h-14 py-2 pl-2.5 pr-4 rounded-full border border-slate-200 bg-slate-50 dark:bg-white/[0.025] dark:border-white/15 flex items-center gap-2.5 text-left text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
           >
-            <Plus class="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-            {{ currentLang === 'km' ? q.km : q.en }}
+            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
+              <component :is="q.icon" class="size-[18px]" aria-hidden="true" />
+            </span>
+            <span class="flex-1">{{ currentLang === 'km' ? q.km : q.en }}</span>
+            <Plus class="size-4 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
           </button>
         </div>
       </div>

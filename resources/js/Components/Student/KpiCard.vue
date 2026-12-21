@@ -38,9 +38,9 @@ const parts = computed(() => {
     :style="{ '--kpi-light': DASH_HUES[name].light, '--kpi-ink': DASH_HUES[name].dark }"
     class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white [--kpi:var(--kpi-light)] dark:[--kpi:var(--color-student-panel)] dark:text-slate-100 dark:ring-1 dark:ring-inset dark:ring-white/10 dark:hover:ring-[color:var(--kpi-ink)] dark:focus-visible:outline-violet-300 bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_12%)] active:bg-[color-mix(in_oklab,var(--kpi),black_20%)] dark:hover:bg-[color-mix(in_oklab,var(--kpi),white_7%)] dark:active:bg-[color-mix(in_oklab,var(--kpi),white_3%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
   >
-    <div class="flex items-start justify-between gap-2">
+    <div class="flex items-center justify-between gap-2">
       <p class="min-w-0 text-[13px] sm:text-sm font-medium leading-[1.55] text-white dark:text-slate-100 line-clamp-2">{{ label }}</p>
-      <DashIcon :name="name" surface="solid" class="shrink-0 w-8 h-8 sm:w-10 sm:h-10 dark:rounded-xl dark:bg-[color-mix(in_srgb,var(--kpi-ink)_12%,transparent)] dark:p-1.5 dark:ring-1 dark:ring-inset dark:ring-[color:color-mix(in_srgb,var(--kpi-ink)_20%,transparent)]" />
+      <DashIcon :name="name" surface="solid" class="shrink-0 w-8 h-8 sm:w-9 sm:h-9 dark:rounded-xl dark:bg-[color-mix(in_srgb,var(--kpi-ink)_12%,transparent)] dark:p-1.5 dark:ring-1 dark:ring-inset dark:ring-[color:color-mix(in_srgb,var(--kpi-ink)_20%,transparent)]" />
     </div>
 
     <div class="mt-auto pt-1 flex items-center flex-wrap gap-x-2 sm:gap-x-3 gap-y-1">

@@ -1866,7 +1866,7 @@ const onIconError = (e: Event) => {
       style="view-transition-name: student-topbar;"
       :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
-      <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6">
+      <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 max-w-[1680px] mx-auto">
 
         <!-- Left: menu and tools grouped in one round capsule -->
         <div class="portal-tools flex items-center p-[3px] rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
@@ -2043,7 +2043,8 @@ const onIconError = (e: Event) => {
             type="button"
             data-topbar="search"
             @click.stop="toggleDropdown('search')"
-            class="hidden md:flex w-full max-w-md items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            :class="isDashboard ? 'max-w-2xl' : 'max-w-md'"
+            class="hidden md:flex w-full items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
             <Search class="w-4 h-4 text-slate-300 shrink-0" :stroke-width="2.2" />

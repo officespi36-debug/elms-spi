@@ -675,7 +675,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
     ]"
   >
     <!-- Bottom room for the floating AI button comes from the layout's own padding (pb-24). -->
-    <div class="student-dashboard w-full min-w-0 space-y-4 sm:space-y-5 2xl:space-y-6 pb-2 notranslate" translate="no">
+    <div class="student-dashboard w-full min-w-0 space-y-3 sm:space-y-4 pb-2 notranslate" translate="no">
 
       <!-- HEADER: student, term, notices, refresh -->
       <WelcomeBanner
@@ -724,7 +724,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
       </p>
       <template v-else>
       <!-- ROW 1: learning summary -->
-      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 xl:gap-4">
+      <section :aria-busy="loading" :aria-label="currentLang === 'km' ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <template v-if="loading && loadingStep === 'skeleton'">
           <div v-for="n in 4" :key="n" class="h-[116px] sm:h-[124px] rounded-2xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-200/70 dark:bg-white/5 animate-pulse"></div>
         </template>
