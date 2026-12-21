@@ -149,7 +149,10 @@ class AssessmentService
                     ? $sub->submitted_at->format('M j, Y g:i A')
                     : ($sub->created_at ? $sub->created_at->format('M j, Y g:i A') : '-');
 
-                if ($sub->status === 'returned') {
+                if ($sub->status === 'draft') {
+                    $statusType = 'draft';
+                    $statusLabel = 'Draft';
+                } elseif ($sub->status === 'returned') {
                     $statusType = 'returned';
                     $statusLabel = 'Returned';
                 } elseif ($sub->status === 'graded' || $sub->graded_at !== null || $sub->score !== null) {
@@ -218,6 +221,7 @@ class AssessmentService
                 'title'        => $quiz->title,
                 'subtitle'     => $quiz->module?->title ?: $courseTitle,
                 'course'       => $courseTitle,
+                'course_thumbnail' => $quiz->course?->thumbnail,
                 'teacher'      => $teacherName,
                 'description'  => $description,
                 'max_points'   => $maxPoints,
@@ -267,6 +271,10 @@ class AssessmentService
             'submitted_note'    => "{$submittedPct}% of total",
             'graded'            => $gradedCount,
             'graded_note'       => "{$gradedPct}% of total",
+            'pending'           => $pendingCount,
+            'returned'          => count(array_filter($allRows, fn ($r) => $r['status_type'] === 'returned')),
+            'draft'             => count(array_filter($allRows, fn ($r) => $r['status_type'] === 'draft')),
+            'overdue'           => $overdueCount,
             'average_score'     => $avgScore,
             'average_note'      => !empty($gradedScores) ? ($avgScore >= 70 ? 'Good job! Keep it up.' : 'Keep practicing!') : 'No graded assignments',
             'highest_score'     => $highestItem ? $highestItem['score'] : 0,
