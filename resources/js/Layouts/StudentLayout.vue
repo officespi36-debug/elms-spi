@@ -468,11 +468,12 @@ const topbarMenuLabel = computed(() => {
 
 // Reload the current page's data without a full page load.
 const isRefreshingPage = ref(false)
+const isDashboard = computed(() => page.component === 'Student/Dashboard')
+
 const refreshPageData = () => {
   if (isRefreshingPage.value) return
   isRefreshingPage.value = true
   router.reload({
-    headers: window.location.pathname === '/student/dashboard' ? { 'X-Dashboard-Refresh': '1' } : {},
     onFinish: () => { isRefreshingPage.value = false },
   })
 }
@@ -2023,6 +2024,7 @@ const onIconError = (e: Event) => {
 
             <!-- Refresh this page's data -->
             <button
+              v-if="!isDashboard"
               type="button"
               data-topbar="refresh"
               @click="refreshPageData"
@@ -2063,7 +2065,7 @@ const onIconError = (e: Event) => {
             <Search class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.2" />
           </button>
 
-          <Link
+          <Link v-if="!isDashboard"
             href="/student/calendar"
             prefetch="hover"
             cache-for="3m"
@@ -2076,7 +2078,7 @@ const onIconError = (e: Event) => {
             <span>{{ topbarMonthLabel }}</span>
           </Link>
 
-          <Link
+          <Link v-if="!isDashboard"
             href="/student/my-courses/enrolled"
             prefetch="hover"
             cache-for="3m"
@@ -2089,7 +2091,7 @@ const onIconError = (e: Event) => {
             <span class="min-w-5 h-5 px-1.5 rounded-full bg-white/[0.12] text-[10px] font-bold flex items-center justify-center tabular-nums">{{ enrolledCoursesCount }}</span>
           </Link>
 
-          <Link
+          <Link v-if="!isDashboard"
             href="/student/progress/learning-time"
             prefetch="hover"
             cache-for="3m"
@@ -2102,7 +2104,7 @@ const onIconError = (e: Event) => {
           </Link>
 
           <!-- Smart Menu -->
-          <div class="relative nav-dropdown-scope hidden lg:block">
+          <div v-if="!isDashboard" class="relative nav-dropdown-scope hidden lg:block">
             <button
               type="button"
               data-topbar="smart"
