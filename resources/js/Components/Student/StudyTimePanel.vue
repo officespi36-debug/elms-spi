@@ -21,6 +21,8 @@ const props = defineProps<{ breakdown?: StudyTimeBreakdown | null; lang: 'km' | 
 const km = computed(() => props.lang === 'km')
 const series = computed(() => (Array.isArray(props.breakdown?.series) ? props.breakdown!.series! : []))
 
+const hasTime = computed(() => series.value.length > 1 && series.value.some((d) => Number(d.seconds) > 0))
+
 // Round y-axis steps, in seconds (5 min ... 12 h); four steps always cover the tallest day.
 const STEPS = [300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 28800, 36000, 43200]
 const axisLabel = (sec: number) => {
@@ -78,7 +80,7 @@ const split = computed(() => {
     href="/student/progress/learning-time"
     :href-label="km ? 'មើលទាំងអស់' : 'View all'"
   >
-    <div v-if="series.length > 1" class="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_14.5rem] gap-6 lg:gap-8">
+    <div v-if="hasTime" class="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_14.5rem] gap-6 lg:gap-8">
       <div class="min-w-0 flex flex-col">
         <p class="font-inter text-[28px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
           {{ breakdown?.total || '0h 0m' }}
@@ -167,8 +169,16 @@ const split = computed(() => {
         </dl>
       </div>
     </div>
-    <p v-else class="flex-1 flex items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400 py-12">
-      {{ km ? 'មិនទាន់មានពេលសិក្សាក្នុង 7 ថ្ងៃចុងក្រោយទេ។ បើកមេរៀនមួយដើម្បីចាប់ផ្តើម។' : 'No study time in the last 7 days yet. Open a lesson to start.' }}
-    </p>
+    <!-- Nothing recorded yet: a week of empty days says more than an empty chart. -->
+    <div v-else class="flex-1 flex flex-col items-center justify-center text-center py-8">
+      <ul class="flex gap-2 sm:gap-3" aria-hidden="true">
+        <li v-for="day in chart.days" :key="day.key" class="flex flex-col items-center gap-2">
+          <span class="w-8 h-14 sm:w-10 sm:h-16 rounded-xl border-2 border-dashed border-slate-300 dark:border-white/20"></span>
+          <span class="text-xs leading-normal text-slate-600 dark:text-slate-300">{{ day.name }}</span>
+        </li>
+      </ul>
+      <p class="mt-6 text-base font-semibold leading-relaxed text-slate-900 dark:text-white">{{ km ? 'មិនទាន់មានម៉ោងសិក្សាក្នុង 7 ថ្ងៃនេះ' : 'No study time in the last 7 days' }}</p>
+      <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ km ? 'បើកមេរៀនមួយ ម៉ោងសិក្សារបស់អ្នកនឹងបង្ហាញនៅទីនេះ។' : 'Open a lesson and your time will show up here.' }}</p>
+    </div>
   </DashCard>
 </template>
