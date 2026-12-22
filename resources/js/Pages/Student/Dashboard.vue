@@ -546,7 +546,7 @@ const statsCards = computed(() => {
     },
     {
       type: 'study_time',
-      title: currentLang.value === 'km' ? 'ម៉ោងសិក្សា ៧ ថ្ងៃចុងក្រោយ' : 'Study time · Last 7 days',
+      title: currentLang.value === 'km' ? 'ម៉ោងសិក្សា 7 ថ្ងៃចុងក្រោយ' : 'Study time · Last 7 days',
       value: formatStudyDuration(studyTimeDisplay),
       subtitle: currentLang.value === 'km' ? 'ម៉ោងបានកត់ត្រា' : 'Total Study Time',
       gradient: 'from-[#0EA5E9] to-[#38BDF8]',
@@ -854,12 +854,11 @@ const kpiCards = computed<KpiCardData[]>(() => {
       <Link
         v-if="props.skillPractice?.total"
         :href="props.skillPractice?.href || '/student/skill-practice'"
-        class="group relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-violet-200/80 bg-linear-to-r from-violet-50 via-white to-indigo-50/80 p-4 shadow-sm transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-white/10 dark:bg-none dark:bg-student-panel dark:hover:border-violet-400/60 dark:focus-visible:outline-violet-300"
+        class="group flex flex-col gap-4 rounded-2xl border border-[#e3e9f5] bg-white p-4 transition-colors hover:border-violet-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5] sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5 dark:border-[#a3c1ff24] dark:bg-student-panel dark:hover:border-violet-400/60 dark:focus-visible:outline-violet-300"
       >
-        <span aria-hidden="true" class="absolute inset-y-0 right-0 -z-10 w-60 opacity-15 [background-image:radial-gradient(#8b5cf6_1px,transparent_1px)] [background-size:12px_12px] [mask-image:linear-gradient(to_left,black,transparent)]"></span>
         <div class="flex min-w-0 flex-1 items-center gap-4">
-          <span aria-hidden="true" class="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-violet-500 to-indigo-700 text-white shadow-md shadow-violet-500/20 ring-4 ring-violet-200/50 sm:size-14 dark:ring-violet-400/15">
-            <NotebookPen class="size-6 sm:size-7" :stroke-width="1.8" />
+          <span aria-hidden="true" class="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#6a3df0] text-white">
+            <NotebookPen class="size-6" :stroke-width="1.8" />
           </span>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -882,7 +881,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
             <div class="h-full rounded-full bg-violet-600 dark:bg-violet-400" :style="{ width: (1 - props.skillPractice.remaining / props.skillPractice.total) * 100 + '%' }"></div>
           </div>
         </div>
-        <span class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#7045F5] px-5 text-sm font-semibold text-white shadow-sm transition-colors group-hover:bg-[#5b32e6]">
+        <span class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#7045F5] px-5 text-sm font-semibold text-white transition-colors group-hover:bg-[#5b32e6]">
           {{ practiceAction }}
           <ArrowRight class="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
         </span>

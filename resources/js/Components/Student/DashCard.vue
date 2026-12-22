@@ -38,7 +38,7 @@ withDefaults(
         <DashIcon v-if="dashIcon" :name="dashIcon" class="w-6 h-6 shrink-0" />
         <component :is="icon" v-else-if="icon" class="w-5 h-5 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
         <div class="min-w-0">
-          <h3 class="text-base font-bold text-slate-900 dark:text-white leading-normal truncate">{{ title }}</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">{{ title }}</h3>
           <p v-if="subtitle" class="text-[12.5px] leading-normal text-slate-500 dark:text-slate-300/80 truncate">{{ subtitle }}</p>
         </div>
       </div>

@@ -27,7 +27,7 @@ export const NAV_ICON: Record<string, NavGlyphName> = {
   dashboard: 'squares-four',
   myLearning: 'graduation-cap',
   assessment: 'clipboard-text',
-  skillPractice: 'clipboard-text',
+  skillPractice: 'barbell',
   aiLearning: 'brain',
   calendar: 'calendar-dots',
   notifications: 'bell',

@@ -18,16 +18,16 @@ export type DashIconName =
   | 'id_card'
   | 'gear'
 
-// One colour per topic, from a single sweep: green, teal, blue, violet, pink. Every step has the same
-// lightness (OKLCH), so no card shouts louder than its neighbour. The eight KPI cards follow that order.
+// One colour per topic. A topic keeps its colour everywhere: the KPI card and the section below it
+// that is about the same thing use the same entry.
 // - light: KPI card paint in Light Mode, and icons on white
 // - dark: icons on navy
 // - surface: KPI card paint in Dark Mode, deep enough to rest the eyes
 export const DASH_HUES: Record<DashIconName, { light: string; dark: string; surface: string }> = {
-  enrolled: { light: '#047a5e', dark: '#71d4b3', surface: '#024635' },
-  in_progress: { light: '#047777', dark: '#5ed3d3', surface: '#044444' },
-  completed: { light: '#01738e', dark: '#68cdee', surface: '#014252' },
-  study_time: { light: '#046bb1', dark: '#86c4fe', surface: '#1a3d5c' },
+  enrolled: { light: '#3568ee', dark: '#8bb9ff', surface: '#024635' },
+  in_progress: { light: '#7956ec', dark: '#b8a3ff', surface: '#044444' },
+  completed: { light: '#0e9b82', dark: '#68dfc0', surface: '#014252' },
+  study_time: { light: '#1995dc', dark: '#7ddaff', surface: '#1a3d5c' },
   quiz: { light: '#4f5db9', dark: '#aab9fe', surface: '#30375e' },
   certificates: { light: '#7351af', dark: '#c6aff9', surface: '#3f3259' },
   streak: { light: '#8f4596', dark: '#e0a7e4', surface: '#4c2d4e' },

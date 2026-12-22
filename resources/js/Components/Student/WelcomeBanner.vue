@@ -71,6 +71,10 @@ const greetingTitle = computed(() => {
     : 'Welcome to SPI E-Learning'
 })
 
+// The dashboard writes every number with the digits 0-9, also in Khmer.
+const latinDigits = (text: string) =>
+  text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
+
 const handleBrowseCourses = () => {
   if (props.onBrowseCourses) {
     props.onBrowseCourses()
@@ -121,13 +125,13 @@ defineExpose({ handleBrowseCourses })
           </span>
         </div>
         <div class="min-w-0">
-          <p class="text-xs sm:text-[13px] text-slate-500 dark:text-[#afbdd0] leading-normal line-clamp-1">
+          <p class="text-xs sm:text-[13px] text-slate-600 dark:text-[#afbdd0] leading-normal line-clamp-1">
             {{ personalizedGreeting || greetingTitle }}
           </p>
           <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-normal truncate">
             {{ safeName }}
           </h1>
-          <p class="flex flex-wrap items-center gap-x-2 text-xs sm:text-[13px] text-slate-500 dark:text-[#afbdd0]">
+          <p class="flex flex-wrap items-center gap-x-2 text-xs sm:text-[13px] text-slate-600 dark:text-[#afbdd0]">
             <span v-if="studentId" class="font-inter text-slate-600 dark:text-slate-300">{{ studentId }}</span>
             <template v-if="major || majorEn">
               <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
@@ -148,7 +152,7 @@ defineExpose({ handleBrowseCourses })
           :title="currentLang === 'km' ? 'មើលប្រតិទិនឆ្នាំសិក្សា និងឆមាស' : 'View academic calendar'"
         >
           <CalendarDays class="w-4 h-4 text-[#7045F5] dark:text-purple-300 shrink-0" />
-          <span class="truncate">{{ currentLang === 'km' ? (academicTermKm || academicTerm) : (academicTerm || academicTermKm) }}</span>
+          <span class="truncate">{{ currentLang === 'km' ? latinDigits(academicTermKm || academicTerm) : (academicTerm || academicTermKm) }}</span>
         </Link>
         <button
           v-if="(unreadAnnouncementsCount ?? 0) > 0"
@@ -168,15 +172,6 @@ defineExpose({ handleBrowseCourses })
 </template>
 
 <style scoped>
-html.dark .student-welcome {
-  padding: clamp(14px, 1.5vw, 22px);
-  border-radius: 20px;
-  background: linear-gradient(110deg, #252c42, var(--color-student-panel) 70%);
-  box-shadow: inset 0 0 0 1px #ffffff1a;
-}
-html.dark .student-welcome .rounded-full.overflow-hidden {
-  box-shadow: 0 0 0 3px #252c42, 0 0 0 4px #b79cff80;
-}
 html.dark .student-welcome :is(a, button) {
   background-color: #ffffff06;
   border-color: #adbeef40;
