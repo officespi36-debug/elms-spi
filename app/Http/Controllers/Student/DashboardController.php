@@ -36,12 +36,8 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    /** A stored dashboard payload younger than this is shown without rebuilding it. */
-    private const DASHBOARD_FRESH_SECONDS = 300;
-    private const DASHBOARD_CACHE_VERSION = 'v17';
-
-    /** How long a stored payload is kept to be shown (and refreshed) on the next visit. */
-    private const DASHBOARD_KEEP_SECONDS = 86400;
+    private const DASHBOARD_CACHE_VERSION = 'v18';
+    private const DASHBOARD_FRESH_SECONDS = 60;
 
     /**
      * Build the dashboard payload and store it with the generation it was built for. The
@@ -50,8 +46,8 @@ class DashboardController extends Controller
     private function storeDashboardEntry(string $cacheKey, string $genKey, \Closure $build): array
     {
         $gen = Cache::get($genKey);
-        $entry = ['data' => $build(), 'gen' => $gen, 'at' => time()];
-        Cache::put($cacheKey, $entry, self::DASHBOARD_KEEP_SECONDS);
+        $entry = ['data' => $build(), 'gen' => $gen];
+        Cache::put($cacheKey, $entry, self::DASHBOARD_FRESH_SECONDS);
 
         return $entry;
     }
@@ -199,43 +195,18 @@ class DashboardController extends Controller
         }
     }
 
-    /**
-     * The student's dashboard data, from the store when there is a copy (stale-while-revalidate).
-     * Returns [payload, stale]. Also used by the AI Support agent, so its answers match the dashboard.
-     *
-     * Refresh expired entries in the background. Changes to the student's data
-     * advance the generation and require a fresh result immediately.
-     */
+    /** Return [payload, stale] for the dashboard and AI support. Never serve expired data. */
     public function resolveDashboardPayload(User $user, bool $forceFresh = false): array
     {
         $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
         $build = fn () => $this->buildDashboardPayload($user);
         $genKey = DashboardAnalyticsService::dashboardGenerationKey($user->id);
-        $entry = Cache::get($cacheKey);
-        $stale = false;
-
-        if ($forceFresh) {
-            Cache::forget($cacheKey);
+        $entry = $forceFresh ? null : Cache::get($cacheKey);
+        if (!is_array($entry['data'] ?? null) || ($entry['gen'] ?? null) !== Cache::get($genKey)) {
             $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
-        } elseif (!is_array($entry) || !is_array($entry['data'] ?? null)
-            || ($entry['gen'] ?? null) !== Cache::get($genKey)) {
-            // The student's own changes must be visible on the next visit.
-            $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
-        } elseif (time() - (int) ($entry['at'] ?? 0) >= self::DASHBOARD_FRESH_SECONDS) {
-            $stale = true;
-            $userId = $user->id;
-            app()->terminating(function () use ($cacheKey, $genKey, $build, $userId) {
-                try {
-                    // One rebuild at a time per student; a second stale view just waits for it.
-                    Cache::lock("student_dashboard_rebuild_{$userId}", 120)
-                        ->get(fn () => $this->storeDashboardEntry($cacheKey, $genKey, $build));
-                } catch (\Throwable $e) {
-                    Log::warning('Student dashboard background rebuild failed: ' . $e->getMessage(), ['user_id' => $userId]);
-                }
-            });
         }
 
-        return [$entry['data'], $stale];
+        return [$entry['data'], false];
     }
 
     /** Builds the whole dashboard payload from the database (~80 queries). */

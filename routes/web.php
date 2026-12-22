@@ -22,6 +22,23 @@ Route::get('/', function () {
 
 // ─── Health Check Route (UptimeRobot / Monitoring) ───
 Route::get('/health', function () {
+    if (request()->query('check') === 'student-dashboard') {
+        try {
+            // Verify read access and required columns, even on an empty database.
+            \Illuminate\Support\Facades\DB::table('enrollments as e')
+                ->join('courses as c', 'c.id', '=', 'e.course_id')
+                ->leftJoin('lesson_progress as lp', 'lp.user_id', '=', 'e.student_id')
+                ->whereRaw('1 = 0')
+                ->get(['e.status', 'c.status', 'lp.lesson_id', 'lp.percent']);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['status' => 'unavailable'], 503)->header('Cache-Control', 'no-store');
+        }
+
+        return response()->json(['status' => 'active', 'dashboardDatabase' => 'ready'])
+            ->header('Cache-Control', 'no-store');
+    }
+
     return response()->json([
         'status' => 'active',
         'timestamp' => now()->toIso8601String(),

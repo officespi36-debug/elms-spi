@@ -52,7 +52,10 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
             'title' => 'First class', 'start_at' => now()->addHour(), 'end_at' => now()->addMinutes(90),
         ];
         DB::table('teacher_schedules')->insert([$session, $session]);
-        [$scheduled] = $dashboard->resolveDashboardPayload($student, true);
+        // Teacher updates do not necessarily invalidate individual student caches.
+        $this->travel(61)->seconds();
+        [$scheduled, $stale] = $dashboard->resolveDashboardPayload($student);
+        $this->assertFalse($stale);
         $this->assertCount(4, $scheduled['upcomingEvents']);
         $this->assertSame('live', $scheduled['upcomingEvents'][0]['type']);
         $this->assertSame(['First class', 'Due 2', 'Due 3', 'Due 4'], array_column($scheduled['upcomingEvents'], 'title'));
