@@ -1024,7 +1024,7 @@ html.dark .border-beam-btn:hover .border-beam-track::before,
 }
 
 /* Student dashboard daylight palette */
-html:not(.dark) .dashboard-light {
+html:not(.dark) .dashboard-shell {
   --student-nav: #fff;
   --blue: #3159dc;
   --ink: #152344;
@@ -1101,6 +1101,72 @@ html:not(.dark) .dashboard-light {
         > div:nth-child(2) { margin-top: 0; padding-left: 60px; }
         > p { margin-top: auto; padding-top: 12px; }
       }
+    }
+  }
+}
+
+/* Dashboard night theme shares the course browser's navy navigation. */
+html.dark .dashboard-shell {
+  --student-nav: #132247;
+  --color-student-canvas: #0e172b;
+  --color-student-panel: #192640;
+  --color-student-raised: #233456;
+  --color-student-line: #374969;
+
+  .portal-bar, .student-rail {
+    background: var(--student-nav);
+    border-color: #ffffff14;
+  }
+  .portal-bar .portal-tools, .portal-bar [data-topbar="search"] {
+    background: #ffffff0f;
+    border-color: #ffffff1c;
+  }
+  .student-rail .nav-shell {
+    --here-bar: #8cadff;
+    --row-text: #d5e1fb;
+    --sub-text: #bdcdea;
+  }
+  .student-rail :is(.nav-marker, .nav-row.is-painted) {
+    background: #253962;
+    box-shadow: inset 0 0 0 1px #aac4ff1a;
+  }
+  .student-rail .nav-row:not(.nav-sub) > .nav-icon {
+    background: transparent;
+    color: #a6b9df;
+  }
+  .student-rail .nav-row:is(.is-open,.is-here,:hover) > .nav-icon { color: white; }
+  .student-rail .nav-row:not(.is-here):is(:hover,.is-open) {
+    background: #ffffff0b;
+  }
+  .student-rail .nav-branch { border-color: #a3baff38; }
+  .student-rail .nav-sub:not(.is-here) .nav-icon { color: #abc1ed; }
+  .student-rail .nav-flyout { background: #192b50; }
+  .student-welcome {
+    background: linear-gradient(110deg, #202f54, #192640 76%);
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px #aec9ff26;
+  }
+  .student-welcome .rounded-full.overflow-hidden {
+    box-shadow: 0 0 0 3px #202f54, 0 0 0 4px #93afff80;
+  }
+  .student-dashboard section.bg-white {
+    background-image: none;
+    border-color: #a3c1ff24;
+  }
+  .student-dashboard .text-slate-400 { color: #afc0de; }
+  [data-dashboard-stat] {
+    --kpi: var(--color-student-panel);
+    --dashboard-accent: #8bb9ff;
+    &:nth-child(2) { --dashboard-accent: #b8a3ff; }
+    &:nth-child(3) { --dashboard-accent: #68dfc0; }
+    &:nth-child(4) { --dashboard-accent: #7ddaff; }
+    > div:first-child > svg { color: var(--kpi-ink); }
+    container-type: inline-size;
+    @container (min-width: 195px) {
+      > div:first-child { position: relative; padding-left: 58px; }
+      > div:first-child > svg { position: absolute; left: 0; top: 4px; width: 44px; height: 44px; padding: 10px; }
+      > div:nth-child(2) { margin-top: 0; padding-left: 58px; }
+      > p { margin-top: auto; padding-top: 12px; }
     }
   }
 }

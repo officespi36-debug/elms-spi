@@ -35,7 +35,7 @@ const parts = computed(() => {
     :prefetch="prefetch"
     cache-for="3m"
     data-dashboard-stat
-    :style="{ '--kpi-light': DASH_HUES[name].light, '--kpi-ink': DASH_HUES[name].dark }"
+    :style="{ '--kpi-light': DASH_HUES[name].light, '--kpi-ink': `var(--dashboard-accent, ${DASH_HUES[name].dark})` }"
     class="nav-motion relative flex flex-col min-h-[116px] sm:min-h-[124px] rounded-2xl p-3.5 sm:px-[18px] sm:py-4 text-white [--kpi:var(--kpi-light)] dark:[--kpi:var(--color-student-panel)] dark:text-slate-100 dark:ring-1 dark:ring-inset dark:ring-white/10 dark:hover:ring-[color:var(--kpi-ink)] dark:focus-visible:outline-violet-300 bg-[var(--kpi)] hover:bg-[color-mix(in_oklab,var(--kpi),black_12%)] active:bg-[color-mix(in_oklab,var(--kpi),black_20%)] dark:hover:bg-[color-mix(in_oklab,var(--kpi),white_7%)] dark:active:bg-[color-mix(in_oklab,var(--kpi),white_3%)] shadow-[0_1px_2px_rgba(15,23,42,0.12)] dark:shadow-none transition-[background-color] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7045F5]"
   >
     <div class="flex items-center justify-between gap-2">

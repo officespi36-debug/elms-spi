@@ -1742,7 +1742,7 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div :class="{ 'dashboard-light': isDashboard }" class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#171f2d] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div :class="{ 'dashboard-shell': isDashboard }" class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#171f2d] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       class="student-rail"
