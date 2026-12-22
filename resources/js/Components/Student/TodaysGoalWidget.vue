@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { BookOpen, ClipboardCheck, Check, Plus, X } from 'lucide-vue-next'
 import DashCard from '@/Components/Student/DashCard.vue'
@@ -78,6 +78,7 @@ const mapGoalPayload = (payload: LegacyGoalPayload | GoalItem[] | null | undefin
 const goals = ref<GoalItem[]>(mapGoalPayload(props.initialGoals))
 const isAddingGoal = ref(false)
 const isSaving = ref(false)
+const hiddenIds = ref<string[]>([])
 const pendingIds = ref<Record<string, boolean>>({})
 const goalError = ref<string | null>(null)
 const newGoalTitle = ref('')
@@ -119,8 +120,9 @@ watch(
   { deep: true }
 )
 
-const totalCount = computed(() => goals.value.length)
-const completedCount = computed(() => goals.value.filter(g => g.isCompleted).length)
+const visibleGoals = computed(() => goals.value.filter(g => !hiddenIds.value.includes(g.id)))
+const totalCount = computed(() => visibleGoals.value.length)
+const completedCount = computed(() => visibleGoals.value.filter(g => g.isCompleted).length)
 const progressPercent = computed(() =>
   totalCount.value === 0 ? 0 : Math.round((completedCount.value / totalCount.value) * 100)
 )
@@ -165,37 +167,69 @@ const toggleGoal = async (goalId: string) => {
   }
 }
 
-const deleteGoal = async (goalId: string) => {
-  if (pendingIds.value[goalId]) return
-  goalError.value = null
-  const snapshot = [...goals.value]
-  goals.value = goals.value.filter(g => g.id !== goalId)
-  pendingIds.value[goalId] = true
+// Deleting hides the goal at once and tells the server only when the undo time is over,
+// so a mistaken tap can be taken back. Hidden goals stay out of the list even if another
+// response or a refresh still contains them.
+const UNDO_MS = 8000
+const undoGoal = ref<GoalItem | null>(null)
+const undoButtonRef = ref<HTMLButtonElement | null>(null)
+let undoTimer: ReturnType<typeof setTimeout> | null = null
+
+const unhide = (goalId: string) => {
+  hiddenIds.value = hiddenIds.value.filter(id => id !== goalId)
+}
+
+const commitDelete = async () => {
+  if (undoTimer) clearTimeout(undoTimer)
+  undoTimer = null
+  const goalId = undoGoal.value?.id
+  if (!goalId) return
+  undoGoal.value = null
 
   try {
     const response = await fetch(`/student/goals/${encodeURIComponent(goalId)}`, {
       method: 'DELETE',
       credentials: 'same-origin',
       headers: getCsrfHeaders(),
+      keepalive: true, // still sent when the student leaves the page before the undo time ends
     })
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`)
     }
 
-    const data = await response.json().catch(() => null)
-    if (data?.todayGoals) {
-      goals.value = mapGoalPayload(data.todayGoals)
-    }
+    goals.value = goals.value.filter(g => g.id !== goalId)
   } catch {
-    goals.value = snapshot
+    unhide(goalId)
     goalError.value = props.currentLang === 'km'
       ? 'មិនអាចលុបគោលដៅបានទេ'
       : 'Could not delete study goal'
-  } finally {
-    pendingIds.value[goalId] = false
   }
 }
+
+const deleteGoal = async (goal: GoalItem) => {
+  if (pendingIds.value[goal.id]) return
+  goalError.value = null
+  commitDelete() // an earlier delete still waiting for undo becomes final
+  hiddenIds.value.push(goal.id)
+  undoGoal.value = goal
+  undoTimer = setTimeout(commitDelete, UNDO_MS)
+  await nextTick()
+  undoButtonRef.value?.focus({ preventScroll: true })
+}
+
+const undoDelete = () => {
+  if (undoTimer) clearTimeout(undoTimer)
+  undoTimer = null
+  if (undoGoal.value) unhide(undoGoal.value.id)
+  undoGoal.value = null
+}
+
+onMounted(() => window.addEventListener('pagehide', commitDelete))
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', commitDelete)
+  commitDelete()
+})
 
 const openAddInput = async () => {
   isAddingGoal.value = !isAddingGoal.value
@@ -371,14 +405,24 @@ const handleOpenTask = (task: GoalItem) => {
 
       <p v-if="goalError" role="alert" class="mt-3 text-[13px] font-medium text-rose-700 dark:text-rose-400">{{ goalError }}</p>
 
+      <div v-if="undoGoal" role="status" class="mt-3 flex items-center justify-between gap-3 rounded-[10px] bg-slate-100 dark:bg-white/[0.07] pl-3.5 pr-1.5 py-1.5 text-[13px] text-slate-700 dark:text-slate-200">
+        <span class="min-w-0">{{ currentLang === 'km' ? 'បានលុបគោលដៅ' : 'Goal deleted' }}</span>
+        <button
+          ref="undoButtonRef"
+          @click="undoDelete"
+          type="button"
+          class="nav-motion h-9 px-3 shrink-0 rounded-lg font-semibold text-[#6a3df0] dark:text-[#b9a5ff] hover:bg-[#7045F5]/[0.08] dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+        >{{ currentLang === 'km' ? 'មិនលុបវិញ' : 'Undo' }}</button>
+      </div>
+
       <!-- Goals -->
       <TransitionGroup
-        v-if="goals.length > 0"
+        v-if="visibleGoals.length > 0"
         name="goal-list"
         tag="ul"
         class="relative mt-3 flex-1 flex flex-col divide-y divide-slate-100 dark:divide-white/[0.07]"
       >
-        <li v-for="item in goals" :key="item.id" class="group flex flex-1 items-center gap-2 py-2.5 min-h-[3.75rem] max-h-24">
+        <li v-for="item in visibleGoals" :key="item.id" class="group flex flex-1 items-center gap-2 py-2.5 min-h-[3.75rem] max-h-24">
           <button
             @click="toggleGoal(item.id)"
             type="button"
@@ -399,9 +443,9 @@ const handleOpenTask = (task: GoalItem) => {
           </button>
           <!-- Delete sits before Open, so the Open links stay on the card's right edge. -->
           <button
-            @click="deleteGoal(item.id)"
+            @click="deleteGoal(item)"
             type="button"
-            class="nav-motion w-8 h-8 shrink-0 rounded-lg inline-flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+            class="nav-motion w-8 h-8 shrink-0 rounded-lg inline-flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#7045F5]"
             :aria-label="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
             :title="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
           >

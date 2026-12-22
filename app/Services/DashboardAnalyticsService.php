@@ -262,7 +262,7 @@ class DashboardAnalyticsService
                 ? '0h / day'
                 : ($avgHours >= 0.1
                     ? "{$avgHours}h / day"
-                    : max(1, (int) round($dailyAvgSeconds / 60)) . 'm / day');
+                    : ($dailyAvgSeconds < 60 ? '<1m / day' : (int) round($dailyAvgSeconds / 60) . 'm / day'));
 
             // Trend: null if previous period < 1800s (30m)
             $trend = null;

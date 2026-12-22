@@ -865,7 +865,12 @@ class StudentAiAgent
     private function dailyAverageHours(): float
     {
         $raw = (string) ($this->data('studyTimeBreakdown', [])['dailyAverage'] ?? '');
-        return preg_match('/([\d.]+)/', $raw, $m) ? round((float) $m[1], 1) : 0.0;
+        if (!preg_match('/([\d.]+)\s*([hm])/', $raw, $m)) {
+            return 0.0;
+        }
+
+        // Short averages arrive in minutes ("5m / day"), longer ones in hours ("1.5h / day").
+        return round($m[2] === 'm' ? (float) $m[1] / 60 : (float) $m[1], 1);
     }
 
     /** Daily study time for the plan: the student's own average, rounded to 15 minutes, 30–120. */

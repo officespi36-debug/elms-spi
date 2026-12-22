@@ -571,9 +571,12 @@ const totalCoursesCount = computed(() => coursesToDisplay.value.length)
 
 // Courses for the progress card: in-progress first, then by progress.
 const STATUS_RANK: Record<string, number> = { in_progress: 0, not_started: 1, completed: 2, no_content: 3 }
+// Every course counts towards the average below the list, so none is left out of it. The card is
+// hidden only when its single course is already shown under "Continue learning".
 const courseProgressList = computed(() => {
-  return coursesToDisplay.value
-    .filter(course => course.id !== continueCourseData.value?.id)
+  const list = coursesToDisplay.value
+  if (list.length === 1 && list[0].id === continueCourseData.value?.id) return []
+  return [...list]
     .sort((a, b) => (STATUS_RANK[a.status] ?? 4) - (STATUS_RANK[b.status] ?? 4) || (Number(b.progress) || 0) - (Number(a.progress) || 0))
     .slice(0, 5)
 })
@@ -652,6 +655,11 @@ const kpiCards = computed<KpiCardData[]>(() => {
   const km = currentLang.value === 'km'
   const base: Record<string, any> = Object.fromEntries(statsCards.value.map(c => [c.type, c]))
   const daily = props.studyTimeBreakdown?.dailyAverage
+  const dailyCaption = !daily
+    ? (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded')
+    : daily.startsWith('<')
+      ? (km ? 'មធ្យមតិចជាង 1m / ថ្ងៃ' : 'Avg under 1m / day')
+      : (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`)
   const share = (pct: number) => (km ? `${pct}% នៃវគ្គដែលបានចុះឈ្មោះ` : `${pct}% of enrolled courses`)
   return [
     { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value,
@@ -661,7 +669,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
     { key: 'completed', label: base.completed.title, value: base.completed.value,
       caption: share(statShare.value.completed), href: base.completed.href },
     { key: 'study_time', label: base.study_time.title, value: base.study_time.value, trend: shortTrend(props.studyTimeBreakdown?.trend),
-      caption: daily ? (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`) : (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded'), href: base.study_time.href },
+      caption: dailyCaption, href: base.study_time.href },
   ]
 })
 </script>
