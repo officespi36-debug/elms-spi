@@ -134,7 +134,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/certificate/download/{certificate}', [CertificateController::class, 'download'])->name('certificate.download');
 
     // Dashboard Direct API Endpoints
-    Route::get('/api/student/dashboard', [Student\DashboardController::class, 'apiStats'])->name('api.student.dashboard');
+    Route::get('/api/student/dashboard', [Student\DashboardController::class, 'apiStats'])
+        ->middleware('role:student')
+        ->name('api.student.dashboard');
     Route::middleware('role:student')->prefix('api/student/courses')->group(function () {
         Route::get('/browse', [Student\BrowseController::class, 'apiBrowse'])->name('api.student.courses.browse');
         Route::get('/{course}/preview', [Student\BrowseController::class, 'apiPreview'])->name('api.student.courses.preview');
