@@ -24,10 +24,12 @@ const emit = defineEmits<{
   go: [href: string]
   peek: [href: string]
   peekSection: [hrefs: string[]]
+  logout: []
 }>()
 
 const past = memory[props.id]
 const text = (item: NavItem | NavPage) => (props.lang === 'km' ? item.khName : item.name)
+const logoutText = computed(() => (props.lang === 'km' ? 'ចាកចេញ' : 'Log out'))
 // Line icons at rest; the page the student is on (and the section holding it) gets the filled form.
 const glyph = (name: NavGlyphName, filled: boolean) => NAV_GLYPHS[name][filled ? 'fill' : 'line']
 // The scrolling list, and the rows kept in reach at the bottom.
@@ -48,6 +50,35 @@ const toggle = (item: NavItem) => {
   if (props.collapsed) return // the narrow menu shows the pages beside the icon
   open.value = open.value === item.key ? null : item.key
   if (open.value) peekSection(item)
+}
+
+// Arrow keys walk the rows in view (Home and End jump); right and left open and close a section.
+const shell = shallowRef<HTMLElement | null>(null)
+const sectionId = (key: string) => `${props.id}-nav-${key}`
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  const row = (event.target as HTMLElement).closest<HTMLElement>('[data-row]')
+  if (!row || !shell.value) return
+  const rows = [...shell.value.querySelectorAll<HTMLElement>('[data-row]')]
+    .filter(el => !el.closest('[inert]') && getComputedStyle(el).visibility === 'visible')
+  const at = rows.indexOf(row)
+  const section = row.closest<HTMLElement>('[data-module]')?.dataset.module
+  const item = props.items.find(entry => entry.key === section && entry.children)
+  const head = item ? rows.find(el => el.dataset.row === item.key) : undefined
+  let target: HTMLElement | undefined
+  if (event.key === 'ArrowDown') target = rows[(at + 1) % rows.length]
+  else if (event.key === 'ArrowUp') target = rows[(at - 1 + rows.length) % rows.length]
+  else if (event.key === 'Home') target = rows[0]
+  else if (event.key === 'End') target = rows[rows.length - 1]
+  else if (event.key === 'ArrowRight' && item && row === head) {
+    if (!props.collapsed && open.value !== item.key) toggle(item)
+    else target = rows[at + 1]
+  } else if ((event.key === 'ArrowLeft' || (event.key === 'Escape' && props.id === 'desktop')) && item) {
+    if (!props.collapsed && open.value === item.key) open.value = null
+    target = head
+  } else return
+  event.preventDefault()
+  target?.focus()
 }
 
 // The highlighted row: the page when its section is open, otherwise the section itself.
@@ -131,6 +162,8 @@ onBeforeUnmount(() => {
 
 <template>
   <nav
+    ref="shell"
+    @keydown="onKeydown"
     :aria-label="lang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu'"
     :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '', lang === 'km' ? 'is-km' : '']"
   >
@@ -171,6 +204,7 @@ onBeforeUnmount(() => {
                 type="button"
                 :data-row="item.key"
                 :aria-expanded="collapsed ? undefined : open === item.key"
+                :aria-controls="collapsed ? undefined : sectionId(item.key)"
                 :aria-label="collapsed ? text(item) : undefined"
                 :class="['nav-motion nav-row', rowState(item.key, zone.foot), !collapsed && open === item.key ? 'is-open' : '']"
                 @mouseenter="peekSection(item)"
@@ -185,7 +219,7 @@ onBeforeUnmount(() => {
                 <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
               </button>
 
-              <div v-if="!collapsed" :class="['nav-motion nav-fold', open === item.key ? 'is-open' : '']">
+              <div v-if="!collapsed" :id="sectionId(item.key)" :inert="open !== item.key" :class="['nav-motion nav-fold', open === item.key ? 'is-open' : '']">
                 <div class="min-h-0 overflow-hidden">
                   <ul role="list" :aria-label="text(item)" class="nav-branch">
                     <li v-for="page in item.children" :key="page.key">
@@ -193,7 +227,6 @@ onBeforeUnmount(() => {
                         :href="page.href"
                         prefetch="hover"
                         cache-for="3m"
-                        :tabindex="open === item.key ? undefined : -1"
                         :data-row="page.key"
                         :aria-current="activeKey === page.key ? 'page' : undefined"
                         :class="['nav-motion nav-row nav-sub', rowState(page.key, zone.foot)]"
@@ -231,6 +264,23 @@ onBeforeUnmount(() => {
                   </Link>
                 </li>
               </ul>
+            </div>
+          </li>
+
+          <li v-if="zone.foot" class="group/item relative">
+            <button
+              type="button"
+              data-row="logout"
+              aria-haspopup="dialog"
+              :aria-label="collapsed ? logoutText : undefined"
+              class="nav-motion nav-row nav-logout"
+              @click="emit('logout')"
+            >
+              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
+              <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-left">{{ logoutText }}</span>
+            </button>
+            <div v-if="collapsed" class="nav-motion nav-flyout">
+              <p class="nav-flyout-title"><span class="truncate">{{ logoutText }}</span></p>
             </div>
           </li>
         </ul>
@@ -426,12 +476,17 @@ onBeforeUnmount(() => {
 }
 .nav-sub {
   height: 38px;
-  gap: 10px;
-  padding: 0 10px;
+  gap: 8px;
+  padding: 0 4px 0 10px;
   border-radius: 9999px;
   color: var(--sub-text);
   font-size: 13.5px;
   font-weight: 400;
+}
+/* English names run longer; AI Study Recommendations has to fit, also in bold. */
+.nav-shell:not(.is-km, .is-drawer) .nav-sub {
+  font-size: 13px;
+  letter-spacing: -0.01em;
 }
 .nav-sub .nav-icon {
   width: 18px;
@@ -571,4 +626,30 @@ html.dark .nav-row.is-open .nav-caret { color: var(--accent); }
 html.dark .nav-flyout { background-color: #1e293b; }
 html.dark .nav-foot { background-color: #ffffff04; }
 html.dark .nav-shell { --thumb: #8295bd45; }
+
+/* Log out looks like any other row until it is pointed at. */
+.nav-row.nav-logout:is(:hover, :focus-visible),
+.nav-row.nav-logout:is(:hover, :focus-visible) > .nav-icon {
+  color: #c81e3a !important;
+}
+.nav-row.nav-logout:hover {
+  background-color: #fff1f2 !important;
+}
+html.dark .nav-row.nav-logout:is(:hover, :focus-visible),
+html.dark .nav-row.nav-logout:is(:hover, :focus-visible) > .nav-icon {
+  color: #fda4af !important;
+}
+html.dark .nav-row.nav-logout:hover {
+  background-color: rgb(244 63 94 / 0.14) !important;
+}
+/* A phone on its side is too short for a fixed foot: the whole drawer menu scrolls instead. */
+@media (max-height: 560px) {
+  .nav-shell.is-drawer {
+    overflow-y: auto;
+  }
+  .nav-shell.is-drawer > .nav-menu {
+    flex: none;
+    overflow: visible;
+  }
+}
 </style>

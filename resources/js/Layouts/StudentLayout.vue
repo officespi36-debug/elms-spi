@@ -13,7 +13,7 @@ import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
-import { STUDENT_NAV, navKeyOf } from '@/Components/Student/studentNav'
+import { studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
@@ -446,6 +446,22 @@ const openMobileNav = () => {
   sidebarOpen.value = true
 }
 
+// Keyboard focus moves into the drawer, stays there while it is open, and returns to the menu button.
+const drawer = ref<HTMLElement | null>(null)
+watch(sidebarOpen, async (isOpen) => {
+  const inside = drawer.value?.contains(document.activeElement)
+  await nextTick()
+  if (isOpen) drawer.value?.querySelector<HTMLElement>('[data-drawer-close]')?.focus()
+  else if (inside) document.querySelector<HTMLElement>('[data-topbar="menu"]')?.focus()
+})
+const keepFocusInDrawer = (event: KeyboardEvent) => {
+  const stops = [...(drawer.value?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])].filter(el => !el.closest('[inert]'))
+  const edge = event.shiftKey ? stops[0] : stops[stops.length - 1]
+  if (document.activeElement !== edge) return
+  event.preventDefault()
+  ;(event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus()
+}
+
 // Round menu button: collapses or expands the sidebar on desktop, opens the side menu on phones and tablets.
 const isLgScreen = ref(typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true)
 let lgMedia: MediaQueryList | null = null
@@ -554,6 +570,7 @@ const handleKeydown = (e: KeyboardEvent) => {
     toggleDropdown('search')
   } else if (e.key === 'Escape') {
     closeAllDropdowns()
+    sidebarOpen.value = false
   }
 }
 
@@ -1179,7 +1196,8 @@ const continueLearningUrl = computed<string>(() => {
 const sidebarItems = computed(() => {
   const count = unreadNotificationsCount.value
   const badge = count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
-  return STUDENT_NAV.map(item => item.children?.some(page => page.key === 'notifications')
+  const permissions = (page.props as any)?.student_permissions
+  return studentNavFor(Array.isArray(permissions) ? permissions : null).map(item => item.children?.some(page => page.key === 'notifications')
     ? { ...item, badge, children: item.children.map(page => page.key === 'notifications' ? { ...page, badge } : page) }
     : item)
 })
@@ -1434,6 +1452,7 @@ const onIconError = (e: Event) => {
         @go="pendingNavPath = $event"
         @peek="prefetchRoute"
         @peek-section="queuePrefetch($event, true)"
+        @logout="triggerLogout"
       />
     </aside>
 
@@ -1453,7 +1472,13 @@ const onIconError = (e: Event) => {
     </Transition>
 
     <aside
+      ref="drawer"
       class="student-rail"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+      :inert="!sidebarOpen"
+      @keydown.tab="keepFocusInDrawer"
       :class="[
         sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
         'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
@@ -1470,6 +1495,7 @@ const onIconError = (e: Event) => {
         <button
           @click="sidebarOpen = false"
           type="button"
+          data-drawer-close
           :aria-label="currentLang === 'km' ? 'បិទម៉ឺនុយ' : 'Close menu'"
           class="sidebar-nav-item w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer shrink-0"
         >
@@ -1483,6 +1509,7 @@ const onIconError = (e: Event) => {
         :lang="currentLang"
         :active-key="activeNavKey"
         @go="pendingNavPath = $event; sidebarOpen = false"
+        @logout="sidebarOpen = false; triggerLogout()"
       >
         <template #foot>
           <div class="mb-2 grid grid-cols-2 gap-2">

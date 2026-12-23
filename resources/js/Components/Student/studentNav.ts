@@ -7,6 +7,8 @@ export interface NavPage {
   href: string
   icon: NavGlyphName
   badge?: string
+  // Permission of the Student role (Admin > Roles & Permissions) this row needs. None: always shown.
+  permission?: string
 }
 
 // A menu row: a page of its own (href), or a section that opens its pages (children).
@@ -23,26 +25,26 @@ export const STUDENT_NAV: NavItem[] = [
   {
     key: 'myLearning', name: 'My Learning', khName: 'ការសិក្សា', icon: 'graduation-cap',
     children: [
-      { key: 'explore', name: 'Explore Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass' },
-      { key: 'myCourses', name: 'My Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books' },
-      { key: 'progress', name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up' },
-      { key: 'resources', name: 'Learning Resources', khName: 'ធនធានសិក្សា', href: '/student/content', icon: 'folder-open' },
+      { key: 'explore', name: 'Explore Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass', permission: 'View Courses' },
+      { key: 'myCourses', name: 'My Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books', permission: 'View Courses' },
+      { key: 'progress', name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up', permission: 'View Own Analytics' },
+      { key: 'skillPractice', name: 'Skill Practice', khName: 'អនុវត្តជំនាញ', href: '/student/skill-practice', icon: 'barbell' },
+      { key: 'resources', name: 'Learning Resources', khName: 'ធនធានសិក្សា', href: '/student/content', icon: 'folder-open', permission: 'Download Content' },
     ],
   },
   {
     key: 'assessment', name: 'Assessment', khName: 'ការវាយតម្លៃ', icon: 'clipboard-text',
     children: [
       { key: 'assignments', name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/assignments', icon: 'note-pencil' },
-      { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងប្រឡង', href: '/student/quizzes/practice', icon: 'question' },
+      { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងប្រឡង', href: '/student/quizzes/practice', icon: 'question', permission: 'Take Quiz' },
       { key: 'results', name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
-      { key: 'skillPractice', name: 'Skill Practice', khName: 'អនុវត្តជំនាញ', href: '/student/skill-practice', icon: 'barbell' },
     ],
   },
   {
     key: 'aiLearning', name: 'AI Learning', khName: 'ការរៀនជាមួយ AI', icon: 'brain',
     children: [
       { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
-      { key: 'aiRecommendations', name: 'AI Recommendations', khName: 'ការណែនាំសិក្សា AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
+      { key: 'aiRecommendations', name: 'AI Study Recommendations', khName: 'ការណែនាំសិក្សា AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
     ],
   },
   {
@@ -55,8 +57,8 @@ export const STUDENT_NAV: NavItem[] = [
   {
     key: 'communication', name: 'Communication', khName: 'ទំនាក់ទំនង', icon: 'chats-circle',
     children: [
-      { key: 'messages', name: 'Messages & Discussions', khName: 'សារ និងការពិភាក្សា', href: '/student/discussions', icon: 'chat-circle-dots' },
       { key: 'notifications', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/student/notifications', icon: 'bell' },
+      { key: 'messages', name: 'Messages & Community', khName: 'សារ និងក្រុមសិក្សា', href: '/student/discussions', icon: 'chat-circle-dots' },
     ],
   },
   {
@@ -68,6 +70,17 @@ export const STUDENT_NAV: NavItem[] = [
   },
   { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy', pinned: true },
 ]
+
+// The menu for the permissions the Admin saved for students; null means none were saved, so all is shown.
+// A section left without pages goes too.
+export const studentNavFor = (permissions: string[] | null): NavItem[] => {
+  if (!permissions) return STUDENT_NAV
+  const allowed = (row: { permission?: string }) => !row.permission || permissions.includes(row.permission)
+  return STUDENT_NAV
+    .filter(allowed)
+    .map(item => (item.children ? { ...item, children: item.children.filter(allowed) } : item))
+    .filter(item => !item.children || item.children.length > 0)
+}
 
 // Which feature each address belongs to. The longest matching path wins.
 const NAV_PATHS: Record<string, string> = {

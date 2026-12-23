@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -14,6 +15,27 @@ use Illuminate\Database\Eloquent\Model;
 class Setting extends Model
 {
     protected $fillable = ['key', 'value'];
+
+    private const STUDENT_PERMISSIONS = 'role_permissions_Student';
+
+    protected static function booted(): void
+    {
+        static::saved(function (Setting $setting) {
+            if ($setting->key === self::STUDENT_PERMISSIONS) {
+                Cache::forget('settings.student_permissions');
+            }
+        });
+    }
+
+    /** What the Admin allows students to do (Roles & Permissions page); null when never saved. */
+    public static function studentPermissions(): ?array
+    {
+        return Cache::remember('settings.student_permissions', 600, function () {
+            $saved = static::get(self::STUDENT_PERMISSIONS);
+
+            return ['list' => is_array($saved) ? array_values($saved) : null];
+        })['list'];
+    }
 
     public static function get(string $key, mixed $default = null): mixed
     {

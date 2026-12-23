@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, onMounted, onUnmounted } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { i18n } from '@/Services/i18n'
 import OfficialVerifiedBadge from '@/Components/OfficialVerifiedBadge.vue'
 
@@ -48,8 +48,28 @@ const roleBadgeLabel = computed(() => {
 const handleKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && props.show && !props.loading) {
     emit('close')
+  } else if (e.key === 'Tab' && props.show && dialog.value) {
+    const stops = [...dialog.value.querySelectorAll<HTMLElement>('button:not([disabled])')]
+    const at = stops.indexOf(document.activeElement as HTMLElement)
+    e.preventDefault()
+    stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus()
   }
 }
+
+// Keyboard focus starts on Cancel, stays in the dialog, and goes back to where it was.
+const dialog = ref<HTMLElement | null>(null)
+const cancelButton = ref<HTMLButtonElement | null>(null)
+let opener: HTMLElement | null = null
+watch(() => props.show, async (isOpen) => {
+  await nextTick()
+  if (isOpen) {
+    opener = document.activeElement as HTMLElement | null
+    cancelButton.value?.focus()
+  } else {
+    if (opener?.isConnected) opener.focus()
+    opener = null
+  }
+})
 
 // Preload the Login page chunk ahead of time while user views the modal
 // This ensures redirect after logout is instant (0ms wait)
@@ -89,8 +109,10 @@ onUnmounted(() => {
       <div
         v-if="show"
         class="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 overflow-y-auto select-none"
+        ref="dialog"
         role="dialog"
         aria-modal="true"
+        aria-labelledby="logout-title"
         @click.self="!loading && emit('close')"
       >
         <!-- Backdrop Glass Blur (Matching Login Modal Backdrop) -->
@@ -134,7 +156,8 @@ onUnmounted(() => {
               @click="emit('close')"
               :disabled="loading"
               class="absolute top-4 right-4 p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-white rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition cursor-pointer disabled:opacity-40 z-20"
-              title="Close"
+              :title="isKhmer ? 'បិទ' : 'Close'"
+              :aria-label="isKhmer ? 'បិទ' : 'Close'"
             >
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -142,7 +165,7 @@ onUnmounted(() => {
             </button>
 
             <!-- Dialog Title -->
-            <h2 class="text-xl sm:text-[22px] font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-white dark:via-zinc-100 dark:to-zinc-300 bg-clip-text text-transparent text-center leading-snug pt-2">
+            <h2 id="logout-title" class="text-xl sm:text-[22px] font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-white dark:via-zinc-100 dark:to-zinc-300 bg-clip-text text-transparent text-center leading-snug pt-2">
               {{ isKhmer ? 'តើអ្នកពិតជាចង់ចាកចេញពីប្រព័ន្ធមែនទេ?' : 'Are you sure you want to log out?' }}
             </h2>
 
@@ -186,6 +209,7 @@ onUnmounted(() => {
             <!-- Action Buttons -->
             <div class="grid grid-cols-2 gap-2.5">
               <button
+                ref="cancelButton"
                 type="button"
                 @click="emit('close')"
                 :disabled="loading"

@@ -90,6 +90,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
             ],
+            'student_permissions' => fn () => $user && ($user->role === 'student' || empty($user->role))
+                ? \App\Models\Setting::studentPermissions()
+                : null,
             'student_notifications' => fn () => $user && ($user->role === 'student' || empty($user->role))
                 ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.notifications", 15, function () use ($user) {
                     return \App\Services\StudentNotificationService::getForUser($user);
