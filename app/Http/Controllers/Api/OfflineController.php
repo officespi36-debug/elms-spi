@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Support\FeatureAccess;
 use Illuminate\Http\Request;
 
 class OfflineController extends Controller
@@ -18,8 +19,10 @@ class OfflineController extends Controller
         return response()->json([
             'course'  => $course->only('id', 'title', 'learning_mode'),
             'modules' => $course->modules()->with(['lessons' => fn ($q) => $q->where('downloadable', true)])->get(),
-            'quizzes' => $course->quizzes()->where('status', 'published')
-                ->with('questions:id,quiz_id,type,question,options,points')->get(),
+            'quizzes' => FeatureAccess::grants((string) $request->user()->role, $request->user()->role === 'student' ? ['Take Quiz'] : [])
+                ? $course->quizzes()->where('status', 'published')
+                    ->with('questions:id,quiz_id,type,question,options,points')->get()
+                : [],
             'generated_at' => now()->timestamp,
         ]);
     }

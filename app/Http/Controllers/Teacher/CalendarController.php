@@ -22,9 +22,6 @@ class CalendarController extends Controller
         $teacherId = $teacher->id;
 
         $courses = Course::where('teacher_id', $teacherId)->get();
-        if ($courses->isEmpty()) {
-            $courses = Course::take(5)->get();
-        }
 
         $modules = Module::all();
         $majors = Major::all();

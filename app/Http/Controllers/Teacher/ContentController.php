@@ -799,35 +799,35 @@ class ContentController extends Controller
     // ─────────────────────────────────────────────────────────────
     public function uploadVideo(Request $request)
     {
-        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::first()?->id;
+        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::where('teacher_id', $request->user()->id)->value('id');
         $course = Course::findOrFail($courseId);
         return $this->storeVideo($request, $course);
     }
 
     public function uploadPdf(Request $request)
     {
-        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::first()?->id;
+        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::where('teacher_id', $request->user()->id)->value('id');
         $course = Course::findOrFail($courseId);
         return $this->storePdf($request, $course);
     }
 
     public function uploadSlide(Request $request)
     {
-        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::first()?->id;
+        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::where('teacher_id', $request->user()->id)->value('id');
         $course = Course::findOrFail($courseId);
         return $this->storeSlide($request, $course);
     }
 
     public function uploadNote(Request $request)
     {
-        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::first()?->id;
+        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::where('teacher_id', $request->user()->id)->value('id');
         $course = Course::findOrFail($courseId);
         return $this->storeDownload($request, $course);
     }
 
     public function uploadLab(Request $request)
     {
-        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::first()?->id;
+        $courseId = $request->input('course_id') ?: Module::find($request->input('module_id'))?->course_id ?: Course::where('teacher_id', $request->user()->id)->value('id');
         $course = Course::findOrFail($courseId);
         $lesson = Lesson::find($request->input('lesson_id')) ?: Lesson::where('course_id', $courseId)->first();
         if (!$lesson) {

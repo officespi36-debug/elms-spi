@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<{
   lang: string
   activeKey: string | null
   collapsed?: boolean
+  label?: string
 }>(), { collapsed: false })
 
 const emit = defineEmits<{
@@ -164,7 +165,7 @@ onBeforeUnmount(() => {
   <nav
     ref="shell"
     @keydown="onKeydown"
-    :aria-label="lang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu'"
+    :aria-label="label ?? (lang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu')"
     :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '', lang === 'km' ? 'is-km' : '']"
   >
     <div
@@ -337,6 +338,7 @@ onBeforeUnmount(() => {
 
 .nav-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 /* The current row: a lifted tile, with a short bar at the menu's edge (on the branch line for a page inside a section). */
@@ -487,6 +489,11 @@ onBeforeUnmount(() => {
 .nav-shell:not(.is-km, .is-drawer) .nav-sub {
   font-size: 13px;
   letter-spacing: -0.01em;
+}
+/* With a count beside it, a long English name takes two lines. */
+.nav-shell:not(.is-km) .nav-row:has(> .nav-count) > .truncate {
+  white-space: normal;
+  line-height: 1.25;
 }
 .nav-sub .nav-icon {
   width: 18px;

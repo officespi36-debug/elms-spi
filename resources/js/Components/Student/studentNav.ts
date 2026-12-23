@@ -71,6 +71,7 @@ export const STUDENT_NAV: NavItem[] = [
   { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy', pinned: true },
 ]
 
+// The server refuses closed addresses too (app/Support/FeatureAccess.php); keep the two in step.
 // The menu for the permissions the Admin saved for students; null means none were saved, so all is shown.
 // A section left without pages goes too.
 export const studentNavFor = (permissions: string[] | null): NavItem[] => {
@@ -123,4 +124,11 @@ export const navKeyOf = (url: string): string | null => {
     if (prefix.length > best.length && (path === prefix || path.startsWith(`${prefix}/`))) best = prefix
   }
   return best ? NAV_PATHS[best] : null
+}
+
+// Whether the student may open the feature behind an address (used to skip closed pages in advance loading).
+export const canOpen = (href: string, permissions: string[] | null): boolean => {
+  const key = navKeyOf(href)
+  const row = STUDENT_NAV.flatMap(item => item.children ?? []).find(page => page.key === key)
+  return !permissions || !row?.permission || permissions.includes(row.permission)
 }

@@ -23,12 +23,8 @@ class QuizController extends Controller
 
         // Fetch courses belonging to this teacher
         $courses = Course::where('teacher_id', $teacherId)
-            ->with(['modules.lessons', 'quizzes.questions', 'enrollments.user'])
+            ->with(['modules.lessons', 'quizzes.questions', 'enrollments.student:id,name,email'])
             ->get();
-
-        if ($courses->isEmpty()) {
-            $courses = Course::with(['modules.lessons', 'quizzes.questions', 'enrollments.user'])->take(5)->get();
-        }
 
         $courseIds = $courses->pluck('id')->all();
 
@@ -91,7 +87,10 @@ class QuizController extends Controller
 
         if (!$quizId) {
             // Find or create default question bank container quiz for teacher
-            $courseId = $validated['course_id'] ?? Course::where('teacher_id', $request->user()->id)->value('id') ?? Course::value('id');
+            $courseId = $validated['course_id'] ?? Course::where('teacher_id', $request->user()->id)->value('id');
+            if (!$courseId) {
+                return back()->with('error', 'សូមបង្កើតវគ្គសិក្សាជាមុនសិន។');
+            }
             $defaultQuiz = Quiz::firstOrCreate(
                 ['course_id' => $courseId, 'title' => 'General Question Bank Vault'],
                 ['type' => 'practice', 'passing_score' => 50, 'status' => 'draft']

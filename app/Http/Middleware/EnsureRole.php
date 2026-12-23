@@ -26,7 +26,7 @@ class EnsureRole
 
         // Admin has superuser access across all modules
         if ($user->role === 'admin' || in_array($user->role, $roles)) {
-            return $next($request);
+            return app(EnsureFeatureAccess::class)->handle($request, $next);
         }
 
         // Gracefully redirect to the user's appropriate role dashboard

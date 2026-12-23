@@ -43,15 +43,15 @@ Route::get('/system/migrate', function () {
 
 Route::middleware(['web', 'auth'])->prefix('v1')->group(function () {
     // Download package សម្រាប់ offline
-    Route::get('/offline/course/{course}', [Api\OfflineController::class, 'package']);
+    Route::get('/offline/course/{course}', [Api\OfflineController::class, 'package'])->middleware('feature.access');
     // Sync ពី offline → server
     Route::post('/sync/progress', [Api\SyncController::class, 'progress']);
-    Route::post('/sync/quiz-attempt', [Api\SyncController::class, 'quizAttempt']);
+    Route::post('/sync/quiz-attempt', [Api\SyncController::class, 'quizAttempt'])->middleware('feature.access');
 });
 
 Route::middleware('auth:sanctum')->prefix('v1/token')->group(function () {
     Route::post('/sync/progress', [Api\SyncController::class, 'progress']);
-    Route::post('/sync/quiz-attempt', [Api\SyncController::class, 'quizAttempt']);
+    Route::post('/sync/quiz-attempt', [Api\SyncController::class, 'quizAttempt'])->middleware('feature.access');
 });
 
 // Email OTP Authentication via Resend

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Head, Link, usePage, router } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/composables/useTheme'
@@ -9,6 +9,10 @@ import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import OfficialVerifiedBadge from '@/Components/OfficialVerifiedBadge.vue'
 import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
+import SidebarNav from '@/Components/Student/SidebarNav.vue'
+import { TEACHER_NAV, teacherKeyOf, teacherNavFor, teacherPageOf, teacherPagesFor } from '@/Components/Teacher/teacherNav'
+import { useTeacherInbox } from '@/composables/useTeacherInbox'
+import { Search, X } from 'lucide-vue-next'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 
 const { isDark, toggleTheme } = useTheme()
@@ -62,11 +66,30 @@ const handleAvatarChange = async (e: Event) => {
   })
 }
 
-const isSidebarCollapsed = ref(false)
+// Every page mounts its own layout, so the narrow menu is remembered on this device.
+const COLLAPSED_KEY = 'elms_teacher_sidebar_collapsed'
+const isSidebarCollapsed = ref(typeof window !== 'undefined' && localStorage.getItem(COLLAPSED_KEY) === 'true')
 const sidebarOpen = ref(false)
 
 const toggleSidebarCollapse = () => {
   isSidebarCollapsed.value = !isSidebarCollapsed.value
+  try { localStorage.setItem(COLLAPSED_KEY, String(isSidebarCollapsed.value)) } catch {}
+}
+
+// Keyboard focus moves into the drawer, stays there while it is open, and returns to the menu button.
+const drawer = ref<HTMLElement | null>(null)
+watch(sidebarOpen, async (isOpen) => {
+  const inside = drawer.value?.contains(document.activeElement)
+  await nextTick()
+  if (isOpen) drawer.value?.querySelector<HTMLElement>('[data-drawer-close]')?.focus()
+  else if (inside) document.querySelector<HTMLElement>('[data-topbar="menu"]')?.focus()
+})
+const keepFocusInDrawer = (event: KeyboardEvent) => {
+  const stops = [...(drawer.value?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])].filter(el => !el.closest('[inert]'))
+  const edge = event.shiftKey ? stops[0] : stops[stops.length - 1]
+  if (document.activeElement !== edge) return
+  event.preventDefault()
+  ;(event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus()
 }
 
 // --- Top Navbar State & Dropdown Logic ---
@@ -190,6 +213,7 @@ const handleKeydown = (e: KeyboardEvent) => {
     toggleDropdown('search')
   } else if (e.key === 'Escape') {
     closeAllDropdowns()
+    sidebarOpen.value = false
   }
 }
 
@@ -227,100 +251,11 @@ const quickActions = [
   { name: 'ផ្ញើសារប្រកាស (Announcement)', href: '/teacher/discussions?tab=announcements', iconUrl: '/images/actions/announcement.svg' },
 ]
 
-// Notifications Drawer Data
-interface NotificationItem {
-  id: number
-  title_km: string
-  title_en: string
-  desc_km: string
-  desc_en: string
-  time_km: string
-  time_en: string
-  type: 'assignment' | 'question' | 'payment'
-  defaultRead: boolean
-  read: boolean
-  link: string
-}
-
-const rawTeacherNotifications: Omit<NotificationItem, 'read'>[] = [
-  {
-    id: 1,
-    title_km: 'សិស្សបានផ្ញើកិច្ចការ Assignment 1',
-    title_en: 'Student submitted Assignment 1',
-    desc_km: 'Chan Dara បានដាក់កិច្ចការ First C Program សម្រាប់ពិនិត្យ',
-    desc_en: 'Chan Dara submitted First C Program for grading',
-    time_km: '5 នាទីមុន',
-    time_en: '5 mins ago',
-    type: 'assignment',
-    defaultRead: false,
-    link: '/teacher/quizzes?tab=assignments'
-  },
-  {
-    id: 2,
-    title_km: 'សំណួរថ្មីក្នុងសភាពិភាក្សា Q&A',
-    title_en: 'New Q&A discussion question',
-    desc_km: 'Sok Dara បានសួរសំណួរអំពី Pointers & Memory Management',
-    desc_en: 'Sok Dara asked about Pointers & Memory Management',
-    time_km: '30 នាទីមុន',
-    time_en: '30 mins ago',
-    type: 'question',
-    defaultRead: false,
-    link: '/teacher/discussions?tab=questions'
-  },
-  {
-    id: 3,
-    title_km: 'ការផ្ទៀងផ្ទាត់ការបង់ប្រាក់ ABA',
-    title_en: 'ABA Payment Verified',
-    desc_km: 'សិស្សបានទូទាត់ប្រាក់សម្រាប់វគ្គ C Programming Basics',
-    desc_en: 'Student completed payment for C Programming Basics',
-    time_km: '2 ម៉ោងមុន',
-    time_en: '2 hours ago',
-    type: 'payment',
-    defaultRead: true,
-    link: '/teacher/earnings'
-  }
-]
-
-const NOTIF_STORAGE_KEY = 'elms_teacher_read_notif_ids_v2'
-
-const notifications = ref<NotificationItem[]>(
-  rawTeacherNotifications.map(n => ({ ...n, read: n.defaultRead }))
-)
-
-const loadPersistedNotifications = () => {
-  if (typeof window === 'undefined') return
-  try {
-    const raw = localStorage.getItem(NOTIF_STORAGE_KEY)
-    const readIds: number[] = raw ? JSON.parse(raw) : []
-    notifications.value = rawTeacherNotifications.map(n => ({
-      ...n,
-      read: n.defaultRead || readIds.includes(n.id)
-    }))
-  } catch {
-    notifications.value = rawTeacherNotifications.map(n => ({ ...n, read: n.defaultRead }))
-  }
-}
-
-const savePersistedReadIds = () => {
-  if (typeof window === 'undefined') return
-  try {
-    const readIds = notifications.value.filter(n => n.read).map(n => n.id)
-    localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(readIds))
-  } catch {}
-}
-
+// Notifications: work to grade and questions to answer, from the teacher's own courses.
+const { items: notifications, unread: unreadNotificationsCount, markRead, markAllRead, pendingGrading, openQuestions } = useTeacherInbox()
 const notifTab = ref<'all' | 'unread'>('all')
-
-const unreadNotificationsCount = computed(() => {
-  return notifications.value.filter(n => !n.read).length
-})
-
-const filteredNotifications = computed(() => {
-  if (notifTab.value === 'unread') {
-    return notifications.value.filter(n => !n.read)
-  }
-  return notifications.value
-})
+const filteredNotifications = computed(() =>
+  notifTab.value === 'unread' ? notifications.value.filter(n => !n.read) : notifications.value)
 
 const handleNotificationToggle = () => {
   playNotificationSound()
@@ -329,30 +264,15 @@ const handleNotificationToggle = () => {
 
 const markAllAsRead = () => {
   playClickSound()
-  notifications.value.forEach(n => { n.read = true })
-  savePersistedReadIds()
+  markAllRead()
 }
 
-const markNotificationRead = (id: number) => {
-  const item = notifications.value.find(n => n.id === id)
-  if (item && !item.read) {
-    item.read = true
-    savePersistedReadIds()
-  }
-}
-
-const handleNotificationItemClick = (notif: NotificationItem) => {
+const handleNotificationItemClick = (notif: { id: string; link: string }) => {
   playClickSound()
-  markNotificationRead(notif.id)
+  markRead([notif.id])
   isNotificationOpen.value = false
-  if (notif.link) {
-    router.visit(notif.link)
-  }
+  router.visit(notif.link)
 }
-
-const getNotifTitle = (n: NotificationItem) => currentLang.value === 'km' ? n.title_km : n.title_en
-const getNotifDesc = (n: NotificationItem) => currentLang.value === 'km' ? n.desc_km : n.desc_en
-const getNotifTime = (n: NotificationItem) => currentLang.value === 'km' ? n.time_km : n.time_en
 
 const handleDocumentClick = (e: MouseEvent) => {
   const target = e.target as HTMLElement
@@ -362,205 +282,46 @@ const handleDocumentClick = (e: MouseEvent) => {
 }
 
 
-// Navigation Structure Definition
-interface NavSubItem {
-  name: string
-  khName: string
-  href: string
-  iconUrl?: string
-  icon?: string
-  tag?: string
-  indent?: boolean
-}
-
-interface NavItem {
-  key: string
-  name: string
-  khName: string
-  href?: string
-  iconUrl?: string
-  icon?: string
-  badge?: { text: string; colorClass: string }
-  children?: NavSubItem[]
-}
-
-const expandedModules = ref<Record<string, boolean>>({
-  courses: false,
-  content: false,
-  assessment: false,
-  students: false,
-  progress: false,
-  reports: false,
-  discussion: false,
-  calendar: false,
-  earnings: false,
-  notifications: false,
-  profile: false,
-})
-
-const teacherNav: NavItem[] = [
-  {
-    key: 'dashboard',
-    name: 'Dashboard',
-    khName: 'ផ្ទាំងគ្រប់គ្រង',
-    href: '/teacher/dashboard',
-    iconUrl: '/images/nav/dashboard.svg',
-    icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'
-  },
-  {
-    key: 'courses',
-    name: 'My Courses',
-    khName: 'វគ្គសិក្សារបស់ខ្ញុំ',
-    iconUrl: '/images/nav/courses.svg',
-    icon: 'M12 14l9-5-9-5-9 5 9 5z',
-    children: [
-      { name: 'All Courses', khName: 'វគ្គសិក្សាទាំងអស់', href: '/teacher/courses', iconUrl: '/images/nav/courses/all-courses.svg' },
-      { name: 'Create New Course', khName: 'បង្កើតវគ្គសិក្សាថ្មី', href: '/teacher/courses/create', iconUrl: '/images/nav/courses/create-course.svg' },
-      { name: 'Draft Courses', khName: 'វគ្គសិក្សាព្រាង', href: '/teacher/courses?tab=drafts', iconUrl: '/images/nav/courses/draft-courses.svg' },
-      { name: 'Pending Approval', khName: 'រង់ចាំការអនុម័ត', href: '/teacher/courses?tab=pending', iconUrl: '/images/nav/courses/pending-approval.svg' },
-      { name: 'Published Courses', khName: 'វគ្គសិក្សាបានផ្សព្វផ្សាយ', href: '/teacher/courses?tab=published', iconUrl: '/images/nav/courses/published-courses.svg' },
-      { name: 'Course Settings', khName: 'ការកំណត់វគ្គសិក្សា', href: '/teacher/courses?tab=settings', iconUrl: '/images/nav/courses/course-settings.svg' },
-    ]
-  },
-  {
-    key: 'content',
-    name: 'Content Delivery',
-    khName: 'ការចែកចាយមាតិកា',
-    iconUrl: '/images/nav/content.svg',
-    icon: 'M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4',
-    children: [
-      { name: 'Videos', khName: 'វីដេអូមេរៀន', href: '/teacher/content?tab=videos', iconUrl: '/images/nav/sub/teacher-led.svg' },
-      { name: 'PDFs', khName: 'ឯកសារ PDF', href: '/teacher/content?tab=pdfs', iconUrl: '/images/nav/sub/policies.svg' },
-      { name: 'Slides', khName: 'ស្លាយមេរៀន', href: '/teacher/content?tab=slides', iconUrl: '/images/nav/sub/self-study.svg' },
-      { name: 'Modules & Chapters', khName: 'ជំពូក & ម៉ូឌុល', href: '/teacher/content?tab=modules', iconUrl: '/images/nav/sub/all-courses.svg' },
-      { name: 'Notes & Downloads', khName: 'កំណត់ចំណាំ & ទាញយក', href: '/teacher/content?tab=notes', iconUrl: '/images/nav/sub/subjects.svg' },
-      { name: 'AI-Assisted Content', khName: 'មាតិកាជំនួយដោយ AI', href: '/teacher/content?tab=ai-content', iconUrl: '/images/nav/sub/overview.svg', tag: '🤖' },
-      { name: 'Practice Lab', khName: 'បន្ទប់អនុវត្តជាក់ស្តែង', href: '/teacher/content?tab=coding-lab', iconUrl: '/images/nav/sub/import-export.svg', tag: '💻' },
-    ]
-  },
-  {
-    key: 'assessment',
-    name: 'Quiz & Assessment',
-    khName: 'កម្រងសំណួរ & ការវាយតម្លៃ',
-    iconUrl: '/images/nav/quiz.svg',
-    icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
-    children: [
-      { name: 'Question Bank', khName: 'ធនាគារសំណួរ', href: '/teacher/assessment?tab=questions', iconUrl: '/images/nav/sub/overview.svg' },
-      { name: 'Quiz', khName: 'កម្រងសំណួរ (Quiz)', href: '/teacher/assessment?tab=quizzes', iconUrl: '/images/nav/quiz.svg' },
-      { name: 'Pre-Test', khName: 'តេស្តសមត្ថភាពមុនរៀន', href: '/teacher/assessment?tab=pretest', iconUrl: '/images/nav/sub/semesters.svg' },
-      { name: 'Practice Quiz', khName: 'សំណួរអនុវត្តបន្ថែម', href: '/teacher/assessment?tab=practice', iconUrl: '/images/nav/sub/subjects.svg' },
-      { name: 'Post-Test', khName: 'តេស្តវាយតម្លៃចុងក្រោយ', href: '/teacher/assessment?tab=posttest', iconUrl: '/images/nav/sub/roles.svg' },
-      { name: 'Assignment', khName: 'កិច្ចការផ្ទះ (Assignment)', href: '/teacher/assessment?tab=assignments', iconUrl: '/images/nav/sub/teacher-assignments.svg' },
-      { name: 'Coding Assessment', khName: 'ការវាយតម្លៃសរសេរកូដ', href: '/teacher/assessment?tab=coding', iconUrl: '/images/nav/sub/import-export.svg', tag: '💻' },
-      { name: 'Quiz Results', khName: 'លទ្ធផលកម្រងសំណួរ', href: '/teacher/assessment?tab=results', iconUrl: '/images/nav/sub/history.svg' },
-    ]
-  },
-  {
-    key: 'students',
-    name: 'Students',
-    khName: 'ការគ្រប់គ្រងសិស្ស',
-    iconUrl: '/images/nav/users.svg',
-    icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
-    children: [
-      { name: 'Student List', khName: 'បញ្ជីឈ្មោះសិស្ស', href: '/teacher/students?tab=list', iconUrl: '/images/nav/sub/students.svg' },
-      { name: 'Progress', khName: 'វឌ្ឍនភាពសិក្សា', href: '/teacher/students?tab=progress', iconUrl: '/images/nav/progress.svg' },
-      { name: 'Completion', khName: 'ការបញ្ចប់ការសិក្សា', href: '/teacher/students?tab=completion', iconUrl: '/images/nav/sub/roles.svg' },
-      { name: 'Quiz Scores', khName: 'ពិន្ទុកម្រងសំណួរ', href: '/teacher/students?tab=scores', iconUrl: '/images/nav/analytics.svg' },
-      { name: 'Assignment Scores', khName: 'ពិន្ទុកិច្ចការផ្ទះ', href: '/teacher/students?tab=assignment-scores', iconUrl: '/images/nav/sub/teacher-assignments.svg' },
-      { name: 'Attendance', khName: 'វត្តមានសិស្ស', href: '/teacher/students?tab=attendance', iconUrl: '/images/nav/sub/history.svg' },
-      { name: 'Feedback', khName: 'មតិកែលម្អ & វាយតម្លៃ', href: '/teacher/students?tab=feedback', iconUrl: '/images/nav/sub/overview.svg' },
-    ]
-  },
-  {
-    key: 'progress',
-    name: 'Progress Tracking',
-    khName: 'តាមដានវឌ្ឍនភាព',
-    iconUrl: '/images/nav/progress.svg',
-    icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6',
-    children: [
-      { name: 'Module Completion', khName: 'ការបញ្ចប់តាមម៉ូឌុល', href: '/teacher/progress?tab=modules', iconUrl: '/images/nav/sub/all-courses.svg' },
-      { name: 'Learning Time', khName: 'រយៈពេលសិក្សា', href: '/teacher/progress?tab=time', iconUrl: '/images/nav/sub/history.svg' },
-      { name: 'Weekly Progress', khName: 'វឌ្ឍនភាពប្រចាំសប្តាហ៍', href: '/teacher/progress?tab=weekly', iconUrl: '/images/nav/analytics.svg' },
-      { name: 'Course Progress', khName: 'វឌ្ឍនភាពតាមវគ្គសិក្សា', href: '/teacher/progress?tab=course-progress', iconUrl: '/images/nav/progress.svg' },
-      { name: 'Weak Topics', khName: 'ប្រធានបទខ្សោយ', href: '/teacher/progress?tab=weak-topics', iconUrl: '/images/nav/sub/failed.svg', tag: '🤖' },
-      { name: 'At-Risk Students', khName: 'សិស្សប្រឈមហានិភ័យ', href: '/teacher/progress?tab=at-risk', iconUrl: '/images/nav/sub/failed.svg', tag: '🤖' },
-    ]
-  },
-  {
-    key: 'reports',
-    name: 'Reports',
-    khName: 'របាយការណ៍ & ស្ថិតិ',
-    iconUrl: '/images/nav/analytics.svg',
-    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-    href: '/teacher/reports'
-  },
-  {
-    key: 'discussion',
-    name: 'Discussion & Announcements',
-    khName: 'ការពិភាក្សា & សេចក្តីប្រកាស',
-    iconUrl: '/images/nav/discussions.svg',
-    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
-    href: '/teacher/discussions'
-  },
-  {
-    key: 'calendar',
-    name: 'Calendar',
-    khName: 'កាលវិភាគ & ប្រតិទិន',
-    iconUrl: '/images/actions/announcement.svg',
-    icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
-    href: '/teacher/calendar'
-  },
-  {
-    key: 'earnings',
-    name: 'Earnings & ABA',
-    khName: 'ប្រាក់ចំណូល & ABA',
-    iconUrl: '/images/nav/payment.svg',
-    icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
-    href: '/teacher/earnings'
-  },
-  {
-    key: 'notifications',
-    name: 'Notifications',
-    khName: 'ការជូនដំណឹង',
-    iconUrl: '/images/nav/notification.svg',
-    icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
-    href: '/teacher/notifications'
-  },
-  {
-    key: 'profile',
-    name: 'My Profile',
-    khName: 'គណនីរបស់ខ្ញុំ',
-    iconUrl: '/images/nav/sub/students.svg',
-    icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
-    href: '/teacher/profile'
+// ---- Sidebar
+const permissions = computed<string[] | null>(() => (Array.isArray(page.props.teacher_permissions) ? page.props.teacher_permissions : null))
+const badgeOf = (count: number) => (count > 0 ? (count > 99 ? '99+' : String(count)) : undefined)
+// Work to grade and open questions sit on their own rows, and on the section while it is closed.
+const sidebarItems = computed(() => {
+  const badges: Record<string, string | undefined> = {
+    assignments: badgeOf(pendingGrading.value),
+    communication: badgeOf(openQuestions.value),
   }
-]
-
-// Global Command Search Links (Dynamically populated from teacherNav)
-const searchableLinks = computed(() => {
-  const links: Array<{ name: string; category: string; href: string; iconUrl?: string }> = []
-  teacherNav.forEach(item => {
-    if (item.href) {
-      links.push({
-        name: `${item.name} (${item.khName})`,
-        category: 'Main Module',
-        href: item.href,
-        iconUrl: item.iconUrl
-      })
-    }
-    if (item.children) {
-      item.children.forEach(sub => {
-        links.push({
-          name: `${sub.name} (${sub.khName})`,
-          category: item.name,
-          href: sub.href,
-          iconUrl: sub.iconUrl || item.iconUrl
-        })
-      })
-    }
+  return teacherNavFor(permissions.value).map(item => {
+    if (!item.children) return item
+    const children = item.children.map(child => ({ ...child, badge: badges[child.key] }))
+    return { ...item, badge: children.find(child => child.badge)?.badge, children }
   })
-  return links
 })
+
+// The address as the browser shows it: some pages switch tabs without a visit.
+const tabUrl = ref<string | null>(null)
+const pendingPath = ref<string | null>(null)
+const here = computed(() => pendingPath.value || tabUrl.value || page.url)
+const activeNavKey = computed(() => teacherKeyOf(here.value))
+const readTabUrl = () => { tabUrl.value = window.location.pathname + window.location.search }
+watch(() => page.url, () => { tabUrl.value = null; pendingPath.value = null })
+const removeFinishListener = router.on('finish', () => { pendingPath.value = null })
+
+// Pages that share the current menu row, linked at the top of the page.
+const teacherPages = computed(() => teacherPagesFor(permissions.value))
+const siblingPages = computed(() => {
+  const list = teacherPages.value.filter(entry => entry.menu === activeNavKey.value && !entry.searchOnly)
+  return list.length > 1 ? list : []
+})
+const siblingHere = computed(() => teacherPageOf(here.value, siblingPages.value)?.href)
+
+// Global Command Search Links
+const menuNames = Object.fromEntries(TEACHER_NAV.flatMap(item => [item, ...(item.children ?? [])]).map(item => [item.key, item]))
+const searchableLinks = computed(() => teacherPages.value.map(entry => ({
+  name: `${entry.name} (${entry.khName})`,
+  category: currentLang.value === 'km' ? menuNames[entry.menu].khName : menuNames[entry.menu].name,
+  href: entry.href,
+})))
 
 const filteredSearchLinks = computed(() => {
   if (!searchQuery.value.trim()) return searchableLinks.value
@@ -568,74 +329,10 @@ const filteredSearchLinks = computed(() => {
   return searchableLinks.value.filter(l => l.name.toLowerCase().includes(q) || l.category.toLowerCase().includes(q))
 })
 
-const isSubActive = (subHref: string) => {
-  const currentUrl = page.url
-  const [subPath, subQueryString] = subHref.split('?')
-  const [currentPath, currentQueryString] = currentUrl.split('?')
-
-  let pathMatches = currentPath === subPath
-  if (!pathMatches) {
-    if ((subPath.startsWith('/teacher/assessment') || subPath.startsWith('/teacher/quizzes')) &&
-        (currentPath.startsWith('/teacher/assessment') || currentPath.startsWith('/teacher/quizzes'))) {
-      pathMatches = true
-    } else if ((subPath.startsWith('/teacher/discussion') || subPath.startsWith('/teacher/discussions')) &&
-               (currentPath.startsWith('/teacher/discussion') || currentPath.startsWith('/teacher/discussions'))) {
-      pathMatches = true
-    }
-  }
-
-  if (!pathMatches) return false
-
-  const currentParams = new URLSearchParams(currentQueryString || '')
-
-  if (subQueryString) {
-    const subParams = new URLSearchParams(subQueryString)
-    let allMatch = true
-    subParams.forEach((value, key) => {
-      if (currentParams.get(key) !== value) {
-        allMatch = false
-      }
-    })
-    if (!allMatch) return false
-
-    if (!subParams.has('sub') && currentParams.has('sub')) {
-      return false
-    }
-    return true
-  }
-
-  if (currentQueryString && (currentParams.has('tab') || currentParams.has('status'))) {
-    return false
-  }
-
-  return true
-}
-
-const isChildActive = (children?: NavSubItem[]) => {
-  if (!children) return false
-  return children.some(child => isSubActive(child.href))
-}
-
-const toggleModule = (key: string) => {
-  // Opening one menu closes the others.
-  const opening = !expandedModules.value[key]
-  Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = false })
-  expandedModules.value[key] = opening
-}
-
-watch(
-  () => page.url,
-  () => {
-    const current = teacherNav.find(item => item.key && item.children && isChildActive(item.children))?.key
-    if (current) Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = k === current })
-  },
-  { immediate: true }
-)
-
 onMounted(() => {
-  loadPersistedNotifications()
   initTheme()
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('elms:tab', readTabUrl)
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
   window.addEventListener('click', handleDocumentClick)
@@ -643,6 +340,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('elms:tab', readTabUrl)
+  removeFinishListener()
   window.removeEventListener('online', updateOnlineStatus)
   window.removeEventListener('offline', updateOnlineStatus)
   window.removeEventListener('click', handleDocumentClick)
@@ -680,20 +379,6 @@ const logout = () => {
   triggerLogout()
 }
 
-const onIconError = (e: Event) => {
-  const target = e.target as HTMLImageElement
-  if (target) {
-    target.style.display = 'none'
-    const parent = target.parentElement
-    if (parent) {
-      const fallbackSvg = parent.querySelector('svg')
-      if (fallbackSvg) {
-        fallbackSvg.classList.remove('hidden')
-        fallbackSvg.style.display = 'block'
-      }
-    }
-  }
-}
 </script>
 
 <template>
@@ -701,418 +386,100 @@ const onIconError = (e: Event) => {
   <GlobalToast />
   <GlobalLoadingOverlay />
   <div class="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-800 dark:text-slate-200 selection:bg-indigo-500/30 transition-colors duration-200">
-    <!-- Desktop Sidebar (Fixed Positioning exactly like AdminLayout) -->
-    <aside :class="[isSidebarCollapsed ? 'w-20 overflow-visible' : 'w-72', 'fixed inset-y-0 left-0 z-50 hidden flex-col bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border-r border-slate-200/90 dark:border-slate-800 lg:flex transition-all duration-300 shadow-sm dark:shadow-none']">
-      <!-- Sidebar Header -->
-      <div
-        :class="[
-          isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4',
-          'relative flex h-16 shrink-0 items-center border-b border-slate-200/90 dark:border-slate-800 transition-all duration-300 group/sidebar-header'
-        ]"
+    <!-- Sidebar: the same menu component and colours as the student portal. -->
+    <div class="dashboard-shell contents">
+      <aside
+        :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'student-rail fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[var(--student-nav)] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
       >
-        <!-- Logo & Title Container -->
-        <div
-          @click="isSidebarCollapsed && toggleSidebarCollapse()"
-          :class="[
-            isSidebarCollapsed ? 'justify-center cursor-pointer' : '',
-            'flex items-center gap-3 min-w-0 shrink-0 transition-all'
-          ]"
-        >
-          <img
-            :src="logoUrl"
-            alt="E-LMS Logo"
-            :class="[
-              isSidebarCollapsed ? 'hover:scale-110' : '',
-              'w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] aspect-square rounded-full object-cover shrink-0 transition-all duration-300'
-            ]"
-          />
-          <div v-show="!isSidebarCollapsed" class="transition-opacity duration-200 min-w-0">
-            <span class="font-bold text-sm text-slate-900 dark:text-white block">{{ currentLang === 'km' ? 'E-LMS សាស្ត្រាចារ្យ' : 'E-LMS Teacher' }}</span>
-            <p class="text-[10px] text-slate-400 font-medium tracking-wide uppercase whitespace-nowrap">{{ currentLang === 'km' ? 'ផ្ទាំងសាស្ត្រាចារ្យ' : 'TEACHER PANEL' }}</p>
-          </div>
-        </div>
-
-        <!-- Sidebar Collapse / Expand Toggle Button (Admin-style Icon Button) -->
-        <button
-          @click="toggleSidebarCollapse"
-          type="button"
-          :title="isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'"
-          :class="[
-            isSidebarCollapsed
-              ? 'absolute -right-3 top-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 shadow-md rounded-full p-1 hover:scale-110 hover:bg-slate-50 dark:hover:bg-slate-700 z-10'
-              : 'p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer',
-            'transition-all duration-200 focus:outline-none'
-          ]"
-        >
-          <svg
-            :class="[isSidebarCollapsed ? 'rotate-180 w-3.5 h-3.5' : 'w-5 h-5', 'transition-transform duration-300']"
-            fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+        <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'justify-between gap-2 pl-[18px] pr-3', 'flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
+          <button
+            v-if="isSidebarCollapsed"
+            type="button"
+            @click="toggleSidebarCollapse"
+            :title="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
+            :aria-label="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
+            class="p-1 rounded-full cursor-pointer"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Navigation Tree -->
-      <nav
-        :class="[
-          isSidebarCollapsed ? 'px-0 overflow-visible' : 'px-3 custom-scrollbar overflow-y-auto',
-          'flex flex-1 flex-col py-4'
-        ]"
-      >
-        <ul role="list" class="space-y-1 w-full">
-          <li
-            v-for="item in teacherNav"
-            :key="item.key"
-            :class="isSidebarCollapsed ? 'relative group/flyout flex justify-center w-full' : 'relative'"
-          >
-            <!-- Direct Link (No Children) -->
-            <Link
-              v-if="!item.children || item.children.length === 0"
-              :href="item.href!"
-              :title="isSidebarCollapsed ? (currentLang === 'km' ? item.khName : item.name) : undefined"
-              :class="[
-                $page.url.startsWith(item.href!) 
-                  ? 'bg-indigo-50 dark:bg-[#1E1B4B] text-indigo-600 dark:text-[#818CF8] border border-indigo-200/90 dark:border-[#818CF8]/30 font-bold shadow-xs dark:shadow-md dark:shadow-indigo-950/50' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-transparent font-medium',
-                isSidebarCollapsed ? 'justify-center px-0 w-10 h-10 mx-auto' : 'px-3 w-full justify-between',
-                'group/direct flex items-center rounded-xl py-2.5 text-xs transition-all duration-200 outline-none focus:outline-none focus:ring-0 select-none cursor-pointer relative'
-              ]"
-            >
-              <div :class="[isSidebarCollapsed ? 'justify-center w-full' : '', 'flex items-center gap-x-3 truncate']">
-                <div class="relative flex items-center justify-center shrink-0">
-                  <img 
-                    v-if="item.iconUrl"
-                    :src="item.iconUrl" 
-                    :alt="item.name"
-                    @error="onIconError"
-                    class="w-5 h-5 object-contain shrink-0 filter drop-shadow-sm transition-transform duration-200 group-hover/direct:scale-110"
-                  />
-                  <svg 
-                    :class="[
-                      $page.url.startsWith(item.href!) ? 'text-indigo-600 dark:text-[#818CF8]' : 'text-slate-400 dark:text-slate-500 group-hover/direct:text-slate-700 dark:group-hover/direct:text-slate-300',
-                      item.iconUrl ? 'hidden' : '',
-                      'h-5 w-5 shrink-0 transition-colors'
-                    ]"
-                    fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                  >
-                    <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon || 'M4 6h16M4 12h16M4 18h16'" />
-                  </svg>
-                </div>
-                <span v-show="!isSidebarCollapsed" class="truncate">
-                  {{ currentLang === 'km' ? item.khName : item.name }}
-                </span>
-              </div>
-
-              <!-- Badge for direct item (e.g. Notifications 🔴 5) -->
-              <span 
-                v-if="item.badge && !isSidebarCollapsed" 
-                :class="[item.badge.colorClass, 'px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 ml-1.5']"
-              >
-                {{ item.badge.text }}
-              </span>
-              <span 
-                v-else-if="item.badge && isSidebarCollapsed" 
-                class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse"
-              ></span>
-
-              <!-- Floating Tooltip for Direct Link when Sidebar is Collapsed -->
-              <div
-                v-if="isSidebarCollapsed"
-                class="absolute left-full top-1/2 -translate-y-1/2 ml-3.5 px-3 py-1.5 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-2xl border border-slate-700/80 pointer-events-none whitespace-nowrap opacity-0 group-hover/flyout:opacity-100 group-hover/direct:opacity-100 transition-all duration-150 z-50 flex items-center gap-1.5"
-              >
-                <div class="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-slate-900 dark:bg-slate-800 border-l border-b border-slate-700/80 rotate-45 pointer-events-none"></div>
-                <span>{{ currentLang === 'km' ? item.khName : item.name }}</span>
+            <img :src="logoUrl" alt="" class="w-9 h-9 rounded-full object-cover shrink-0" />
+          </button>
+          <template v-else>
+            <Link href="/teacher/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
+              <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS សាស្ត្រាចារ្យ' : 'E-LMS Teacher' }}</p>
+                <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ currentLang === 'km' ? 'ផ្ទាំងសាស្ត្រាចារ្យ' : 'Teacher Portal' }}</p>
               </div>
             </Link>
-
-            <!-- Collapsible Module with Submenu -->
-            <div v-else class="space-y-1 w-full flex flex-col items-center">
-              <button
-                @click="toggleModule(item.key!)"
-                :aria-expanded="!!expandedModules[item.key!]"
-                type="button"
-                :title="isSidebarCollapsed ? (currentLang === 'km' ? item.khName : item.name) : undefined"
-                :class="[
-                  isChildActive(item.children) 
-                    ? 'bg-indigo-50 dark:bg-[#1E1B4B] text-indigo-600 dark:text-[#818CF8] border border-indigo-200/90 dark:border-[#818CF8]/30 font-bold shadow-xs dark:shadow-md dark:shadow-indigo-950/50' 
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-transparent font-medium',
-                  isSidebarCollapsed ? 'justify-center px-0 w-10 h-10 mx-auto' : 'px-3 w-full justify-between',
-                  'group flex items-center rounded-xl py-2.5 text-xs transition-all duration-200 outline-none focus:outline-none focus:ring-0 select-none cursor-pointer'
-                ]"
-              >
-                <div :class="[isSidebarCollapsed ? 'justify-center w-full' : '', 'flex items-center gap-x-3 truncate']">
-                  <div class="relative flex items-center justify-center shrink-0">
-                    <img 
-                      v-if="item.iconUrl"
-                      :src="item.iconUrl" 
-                      :alt="item.name"
-                      @error="onIconError"
-                      class="w-5 h-5 object-contain shrink-0 filter drop-shadow-sm transition-transform duration-200 group-hover:scale-110"
-                    />
-                    <svg 
-                      :class="[
-                        isChildActive(item.children) ? 'text-indigo-600 dark:text-[#818CF8]' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300',
-                        item.iconUrl ? 'hidden' : '',
-                        'h-5 w-5 shrink-0 transition-colors'
-                      ]"
-                      fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"
-                    >
-                      <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon || 'M4 6h16M4 12h16M4 18h16'" />
-                    </svg>
-                  </div>
-                  <span v-show="!isSidebarCollapsed" class="truncate">
-                    {{ currentLang === 'km' ? item.khName : item.name }}
-                  </span>
-                </div>
-
-                <div v-show="!isSidebarCollapsed" class="flex items-center gap-1.5">
-                  <!-- Module Badge (e.g. Students 🔴 3, Assessment 🟠 8, Earnings 🟡 12) -->
-                  <span 
-                    v-if="item.badge" 
-                    :class="[item.badge.colorClass, 'px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0']"
-                  >
-                    {{ item.badge.text }}
-                  </span>
-                  <svg
-                    :class="[
-                      expandedModules[item.key!] ? 'rotate-180 text-indigo-600 dark:text-[#818CF8]' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300',
-                      'w-4 h-4 transition-transform duration-200 shrink-0 ml-1'
-                    ]"
-                    fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                  >
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </button>
-
-              <!-- Submenu Items Tree -->
-              <div
-                v-show="!isSidebarCollapsed && expandedModules[item.key!]"
-                class="relative ml-5 pl-3.5 space-y-1 my-1.5 transition-all duration-300 border-l border-slate-200 dark:border-slate-800/80 w-[calc(100%-1.25rem)]"
-              >
-                <div
-                  v-for="sub in item.children"
-                  :key="sub.href"
-                  class="relative"
-                >
-                  <Link
-                    :href="sub.href"
-                    :class="[
-                      isSubActive(sub.href)
-                        ? 'bg-indigo-50/80 dark:bg-[#1E1B4B]/80 text-indigo-600 dark:text-[#818CF8] font-bold border border-indigo-200/90 dark:border-[#818CF8]/30 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent font-medium',
-                      sub.indent ? 'ml-3 border-l border-slate-300 dark:border-slate-700/80 pl-2 text-[11px]' : '',
-                      'flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all duration-150 outline-none focus:outline-none focus:ring-0 select-none group'
-                    ]"
-                  >
-                    <div class="flex items-center gap-x-2.5 min-w-0">
-                      <img
-                        v-if="sub.iconUrl"
-                        :src="sub.iconUrl"
-                        :alt="sub.name"
-                        @error="onIconError"
-                        class="w-4 h-4 object-contain shrink-0 filter drop-shadow-xs"
-                      />
-                      <span class="truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                    </div>
-
-                    <!-- Submenu Item Tag (🤖 or 💻) -->
-                    <span v-if="sub.tag" class="text-xs shrink-0 ml-1 font-emoji">{{ sub.tag }}</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <!-- Flyout Popover for Collapsed Sidebar Mode (Has Children) -->
-            <div
-              v-if="isSidebarCollapsed && item.children && item.children.length > 0"
-              class="absolute left-full top-0 ml-3.5 w-64 opacity-0 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:pointer-events-auto transition-all duration-200 ease-out translate-x-1 group-hover/flyout:translate-x-0 z-50"
+            <button
+              type="button"
+              @click="toggleSidebarCollapse"
+              :title="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse sidebar'"
+              :aria-label="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse sidebar'"
+              class="p-2 rounded-full text-slate-400 hover:bg-slate-500/10 cursor-pointer shrink-0"
             >
-              <div class="relative bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3 shadow-2xl ring-1 ring-slate-200/50 dark:ring-slate-800/80">
-                <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-white dark:bg-slate-900 border-l border-b border-slate-200 dark:border-slate-700/80 rotate-45 z-10 pointer-events-none"></div>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
+            </button>
+          </template>
+        </div>
 
-                <div class="relative z-20 flex items-center justify-between px-2 py-1.5 mb-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <img v-if="item.iconUrl" :src="item.iconUrl" :alt="item.name" class="w-4 h-4 object-contain shrink-0" />
-                    <span class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-                  </div>
-                  <span v-if="item.badge" :class="[item.badge.colorClass, 'px-2 py-0.5 text-[9px] font-bold rounded-full']">
-                    {{ item.badge.text }}
-                  </span>
-                </div>
+        <SidebarNav
+          id="desktop"
+          :items="sidebarItems"
+          :lang="currentLang"
+          :label="currentLang === 'km' ? 'ម៉ឺនុយសាស្ត្រាចារ្យ' : 'Teacher menu'"
+          :collapsed="isSidebarCollapsed"
+          :active-key="activeNavKey"
+          @go="pendingPath = $event"
+          @logout="triggerLogout"
+        />
+      </aside>
 
-                <div class="relative z-20 space-y-1 max-h-[70vh] overflow-y-auto custom-scrollbar pr-1">
-                  <Link
-                    v-for="sub in item.children"
-                    :key="sub.href"
-                    :href="sub.href"
-                    :class="[
-                      isSubActive(sub.href)
-                        ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-[#818CF8] font-bold border border-indigo-200 dark:border-[#818CF8]/30'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-transparent',
-                      'flex items-center justify-between px-2.5 py-2 rounded-xl text-xs transition-all duration-150'
-                    ]"
-                  >
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <img v-if="sub.iconUrl" :src="sub.iconUrl" :alt="sub.name" class="w-4 h-4 object-contain shrink-0" />
-                      <span class="truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                    </div>
-                    <span v-if="sub.tag" class="text-xs shrink-0 font-emoji ml-1">{{ sub.tag }}</span>
-                  </Link>
-                </div>
-              </div>
+      <!-- Mobile drawer -->
+      <div v-if="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-slate-950/70 z-[60] lg:hidden" aria-hidden="true"></div>
+      <aside
+        ref="drawer"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+        :inert="!sidebarOpen"
+        @keydown.tab="keepFocusInDrawer"
+        :class="[
+          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+          'student-rail fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-out'
+        ]"
+      >
+        <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
+          <Link href="/teacher/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
+            <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
+            <div class="min-w-0">
+              <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS សាស្ត្រាចារ្យ' : 'E-LMS Teacher' }}</p>
+              <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ currentLang === 'km' ? 'ផ្ទាំងសាស្ត្រាចារ្យ' : 'Teacher Portal' }}</p>
             </div>
-          </li>
-        </ul>
-      </nav>
-
-      <!-- Sidebar Footer User Card -->
-      <div :class="[isSidebarCollapsed ? 'px-0 py-3' : 'p-3.5', 'mt-auto border-t border-slate-200/90 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19] transition-colors']">
-        <div :class="[isSidebarCollapsed ? 'flex-col justify-center items-center gap-2.5 w-full' : 'justify-between gap-3', 'flex items-center']">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
-            <div class="relative shrink-0">
-              <img
-                v-if="user.avatar"
-                :src="user.avatar"
-                class="w-9 h-9 rounded-full object-cover border border-purple-500/40 shadow-md ring-2 ring-purple-500/20"
-              />
-              <div
-                v-else
-                class="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-md ring-2 ring-purple-500/20"
-              >
-                {{ user.name ? user.name.charAt(0) : 'S' }}
-              </div>
-              <span :class="[isOnline ? 'bg-emerald-500 shadow-emerald-500/50' : 'bg-rose-500 shadow-rose-500/50', 'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 transition-colors duration-200 shadow-xs']"></span>
-            </div>
-
-            <div v-show="!isSidebarCollapsed" class="flex-1 min-w-0">
-              <p class="font-bold text-slate-900 dark:text-slate-100 text-xs truncate leading-snug">{{ teacherDisplayName }}</p>
-              <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate leading-snug">{{ user.email || 'teacher@elms.com' }}</p>
-            </div>
-          </div>
-
+          </Link>
           <button
-            v-show="!isSidebarCollapsed"
-            @click="logout"
-            title="Log Out (⎋)"
-            class="p-2 text-slate-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 rounded-lg transition-all shrink-0 flex items-center justify-center cursor-pointer group"
+            type="button"
+            data-drawer-close
+            @click="sidebarOpen = false"
+            :aria-label="currentLang === 'km' ? 'បិទម៉ឺនុយ' : 'Close menu'"
+            class="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-500/10 cursor-pointer shrink-0"
           >
-            <svg class="w-4 h-4 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
+            <X class="w-5 h-5" />
           </button>
         </div>
-      </div>
-    </aside>
-
-    <!-- Mobile Drawer Sidebar (Sliding Drawer on Mobile) -->
-    <div
-      v-if="sidebarOpen"
-      @click="sidebarOpen = false"
-      class="fixed inset-0 bg-slate-950/60 dark:bg-slate-950/80 z-50 lg:hidden backdrop-blur-sm transition-opacity"
-    ></div>
-
-    <aside
-      :class="[
-        sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col lg:hidden transition-transform duration-300 ease-in-out shadow-2xl'
-      ]"
-    >
-      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
-        <div class="flex items-center gap-3">
-          <img :src="logoUrl" alt="E-LMS Logo" class="w-8 h-8 rounded-full object-cover" />
-          <div>
-            <span class="font-bold text-sm text-slate-900 dark:text-white block">E-LMS Teacher</span>
-            <span class="text-[9px] text-slate-400 uppercase tracking-wide block">TEACHER PANEL</span>
-          </div>
-        </div>
-        <button @click="sidebarOpen = false" class="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto custom-scrollbar">
-        <template v-for="item in teacherNav" :key="item.key">
-          <Link
-            v-if="!item.children || item.children.length === 0"
-            :href="item.href!"
-            @click="sidebarOpen = false"
-            :class="[
-              $page.url.startsWith(item.href!) ? 'bg-indigo-50 dark:bg-[#1E1B4B] text-indigo-600 dark:text-[#818CF8] font-bold border border-indigo-200/90 dark:border-[#818CF8]/30 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-slate-800/60',
-              'flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-colors'
-            ]"
-          >
-            <div class="flex items-center gap-3 truncate">
-              <img v-if="item.iconUrl" :src="item.iconUrl" class="w-5 h-5 object-contain shrink-0" />
-              <span class="truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-            </div>
-            <span v-if="item.badge" :class="[item.badge.colorClass, 'px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0']">
-              {{ item.badge.text }}
-            </span>
-          </Link>
-          <div v-else class="space-y-1">
-            <button
-              @click="toggleModule(item.key!)"
-                :aria-expanded="!!expandedModules[item.key!]"
-              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 font-medium"
-            >
-              <div class="flex items-center gap-3 truncate">
-                <img v-if="item.iconUrl" :src="item.iconUrl" class="w-5 h-5 object-contain shrink-0" />
-                <span class="truncate">{{ currentLang === 'km' ? item.khName : item.name }}</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span v-if="item.badge" :class="[item.badge.colorClass, 'px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0']">
-                  {{ item.badge.text }}
-                </span>
-                <svg :class="[expandedModules[item.key!] ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : '', 'w-4 h-4 transition-transform text-slate-400 dark:text-slate-500']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-              </div>
-            </button>
-            <div v-show="expandedModules[item.key!]" class="pl-4 ml-4 space-y-1.5 my-1.5 border-l border-slate-200 dark:border-slate-800/80">
-              <Link
-                v-for="sub in item.children"
-                :key="sub.href"
-                :href="sub.href"
-                @click="sidebarOpen = false"
-                :class="[
-                  isSubActive(sub.href) ? 'bg-indigo-50/80 dark:bg-[#1E1B4B]/80 text-indigo-600 dark:text-[#818CF8] font-bold border border-indigo-200/90 dark:border-[#818CF8]/30 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent font-medium',
-                  sub.indent ? 'ml-3 border-l border-slate-300 dark:border-slate-700/80 pl-2 text-[11px]' : '',
-                  'flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 focus:outline-none'
-                ]"
-              >
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <img v-if="sub.iconUrl" :src="sub.iconUrl" :alt="sub.name" class="w-4 h-4 object-contain shrink-0" />
-                  <span class="truncate">{{ currentLang === 'km' ? sub.khName : sub.name }}</span>
-                </div>
-                <span v-if="sub.tag" class="text-xs shrink-0 ml-1 font-emoji">{{ sub.tag }}</span>
-              </Link>
-            </div>
-          </div>
-        </template>
-      </nav>
-
-      <!-- Mobile Footer -->
-      <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F19] flex items-center justify-between">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-bold flex items-center justify-center text-xs">
-            {{ user.name ? user.name.charAt(0) : 'S' }}
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1 min-w-0">
-              <p class="font-bold text-slate-900 dark:text-slate-100 text-xs truncate">{{ teacherDisplayName }}</p>
-              <OfficialVerifiedBadge :role="user.role || 'teacher'" size="xs" />
-            </div>
-            <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">{{ user.email || 'teacher@elms.com' }}</p>
-          </div>
-        </div>
-        <button @click="logout" class="p-2 text-slate-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 rounded-lg">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-        </button>
-      </div>
-    </aside>
+        <SidebarNav
+          id="drawer"
+          :items="sidebarItems"
+          :lang="currentLang"
+          :label="currentLang === 'km' ? 'ម៉ឺនុយសាស្ត្រាចារ្យ' : 'Teacher menu'"
+          :active-key="activeNavKey"
+          @go="pendingPath = $event; sidebarOpen = false"
+          @logout="sidebarOpen = false; triggerLogout()"
+        />
+      </aside>
+    </div>
 
     <!-- STICKY TOP NAVBAR (Dynamically padded to account for fixed sidebar) -->
-    <header :class="[isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72', 'sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-slate-800/80 transition-all duration-300 shadow-xs']">
+    <header :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-slate-800/80 transition-all duration-300 shadow-xs']">
       <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
         
         <!-- Left Side: Mobile Menu Toggle, Breadcrumb & Global Search Bar -->
@@ -1120,6 +487,8 @@ const onIconError = (e: Event) => {
           <button
             @click="sidebarOpen = !sidebarOpen"
             type="button"
+            data-topbar="menu"
+            :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
             class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg focus:outline-none transition-colors cursor-pointer lg:hidden"
             title="Toggle Mobile Navigation"
           >
@@ -1280,20 +649,18 @@ const onIconError = (e: Event) => {
                   >
                     <div class="flex items-start gap-3">
                       <div :class="[
-                        notif.type === 'payment' ? 'bg-emerald-500/20 text-emerald-500 dark:text-emerald-400' :
                         notif.type === 'assignment' ? 'bg-amber-500/20 text-amber-500 dark:text-amber-400' : 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-400',
                         'p-2 rounded-xl shrink-0 mt-0.5'
                       ]">
-                        <svg v-if="notif.type === 'payment'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 12v-2m0 0c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <svg v-else-if="notif.type === 'assignment'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        <svg v-if="notif.type === 'assignment'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                         <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                       </div>
                       <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between">
-                          <p :class="[notif.read ? 'text-slate-600 dark:text-slate-400 font-medium' : 'text-slate-900 dark:text-slate-100 font-bold', 'text-xs truncate']">{{ getNotifTitle(notif) }}</p>
-                          <span class="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 ml-1">{{ getNotifTime(notif) }}</span>
+                          <p :class="[notif.read ? 'text-slate-600 dark:text-slate-400 font-medium' : 'text-slate-900 dark:text-slate-100 font-bold', 'text-xs truncate']">{{ notif.title }}</p>
+                          <span class="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 ml-1">{{ notif.time }}</span>
                         </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ getNotifDesc(notif) }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ notif.desc }}</p>
                       </div>
                       <span v-if="!notif.read" class="w-2 h-2 rounded-full bg-indigo-500 shrink-0 mt-1.5"></span>
                     </div>
@@ -1442,7 +809,7 @@ const onIconError = (e: Event) => {
             class="flex items-center justify-between p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors text-xs group"
           >
             <div class="flex items-center gap-3">
-              <img v-if="link.iconUrl" :src="link.iconUrl" class="w-4 h-4 object-contain" />
+              <Search class="w-4 h-4 text-slate-400" aria-hidden="true" />
               <span class="font-semibold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-300">{{ link.name }}</span>
             </div>
             <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] border border-slate-200 dark:border-slate-700">{{ link.category }}</span>
@@ -1456,8 +823,27 @@ const onIconError = (e: Event) => {
     </div>
 
     <!-- MAIN CONTENT AREA (Dynamically Padded for Fixed Sidebar Layout exactly like AdminLayout) -->
-    <main :class="[isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72', 'pt-3.5 sm:pt-4 pb-10 transition-all duration-300']">
+    <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'pt-3.5 sm:pt-4 pb-10 transition-all duration-300']">
       <div class="px-4 sm:px-6 lg:px-8">
+        <nav
+          v-if="siblingPages.length"
+          :aria-label="currentLang === 'km' ? 'ទំព័រពាក់ព័ន្ធ' : 'Related pages'"
+          data-related
+          class="mb-4 flex gap-1.5 overflow-x-auto"
+        >
+          <Link
+            v-for="entry in siblingPages"
+            :key="entry.href"
+            :href="entry.href"
+            :aria-current="entry.href === siblingHere ? 'page' : undefined"
+            :class="[
+              entry.href === siblingHere
+                ? 'bg-blue-600 text-white'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500',
+              'inline-flex shrink-0 items-center h-9 px-4 rounded-full text-[13px] font-medium transition-colors'
+            ]"
+          >{{ currentLang === 'km' ? entry.khName : entry.name }}</Link>
+        </nav>
         <slot />
       </div>
     </main>

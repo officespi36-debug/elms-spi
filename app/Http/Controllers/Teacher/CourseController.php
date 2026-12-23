@@ -194,8 +194,7 @@ class CourseController extends Controller
     {
         if (!($course instanceof Course)) {
             $course = Course::find($course) 
-                ?? Course::where('teacher_id', $request->user()?->id)->first() 
-                ?? Course::first();
+                ?? Course::where('teacher_id', $request->user()?->id)->first();
         }
 
         if (!$course) {
@@ -212,7 +211,7 @@ class CourseController extends Controller
             'major.department.faculty',
             'modules.lessons',
             'quizzes',
-            'enrollments.user'
+            'enrollments.student:id,name,email'
         ]);
 
         $modulesCount = $course->modules ? $course->modules->count() : 0;
@@ -297,9 +296,7 @@ class CourseController extends Controller
     private function resolveCourse($course): ?Course
     {
         if (!($course instanceof Course)) {
-            $course = Course::find($course) 
-                ?? Course::where('teacher_id', auth()->id())->first() 
-                ?? Course::first();
+            $course = Course::find($course);
         }
         return $course;
     }

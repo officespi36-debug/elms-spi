@@ -394,7 +394,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ─── TEACHER (FR: A5 Teacher column) ───
-    Route::middleware('role:teacher')->prefix('teacher')->name('teacher.')->group(function () {
+    Route::middleware(['role:teacher', 'own.course'])->prefix('teacher')->name('teacher.')->group(function () {
         Route::get('/dashboard', [Teacher\DashboardController::class, 'index'])->name('dashboard');
 
         // Course Management

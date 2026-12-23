@@ -34,6 +34,7 @@ const changeTab = (tab: AssessmentTabType) => {
   const url = new URL(window.location.href)
   url.searchParams.set('tab', tab)
   window.history.pushState({}, '', url.toString())
+  window.dispatchEvent(new Event('elms:tab')) // the sidebar follows
 }
 </script>
 

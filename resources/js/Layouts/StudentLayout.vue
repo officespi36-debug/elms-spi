@@ -13,7 +13,7 @@ import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
-import { studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
+import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
@@ -1192,12 +1192,18 @@ const continueLearningUrl = computed<string>(() => {
   return typeof url === 'string' && url.startsWith('/student/') ? url : '/student/my-courses/current'
 })
 
+// What the Admin lets students open; null means everything.
+const studentPermissions = computed<string[] | null>(() => {
+  const saved = (page.props as any)?.student_permissions
+  return Array.isArray(saved) ? saved : null
+})
+const mayOpen = (href: string) => canOpen(href, studentPermissions.value)
+
 // The unread count sits on Notifications, and on its menu while that menu is closed.
 const sidebarItems = computed(() => {
   const count = unreadNotificationsCount.value
   const badge = count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
-  const permissions = (page.props as any)?.student_permissions
-  return studentNavFor(Array.isArray(permissions) ? permissions : null).map(item => item.children?.some(page => page.key === 'notifications')
+  return studentNavFor(studentPermissions.value).map(item => item.children?.some(page => page.key === 'notifications')
     ? { ...item, badge, children: item.children.map(page => page.key === 'notifications' ? { ...page, badge } : page) }
     : item)
 })
@@ -1249,7 +1255,7 @@ const getPrefetchRegistry = (): Map<string, number> => {
 }
 
 const prefetchRoute = (href: string) => {
-  if (!href || href === '/student/my-courses/current') return
+  if (!href || href === '/student/my-courses/current' || !mayOpen(href)) return
   const currentPath = page.url.split(/[?#]/)[0]
   if (href === currentPath) return
   const registry = getPrefetchRegistry()
@@ -1263,7 +1269,7 @@ const prefetchRoute = (href: string) => {
 
 // Prefetch and resolve when the response is in (or after 8 s at most), for the sequential warm-up.
 const prefetchRouteAndWait = (href?: string | null): Promise<void> => new Promise((resolve) => {
-  if (!href || href === '/student/my-courses/current') return resolve()
+  if (!href || href === '/student/my-courses/current' || !mayOpen(href)) return resolve()
   const currentPath = page.url.split(/[?#]/)[0]
   if (href === currentPath) return resolve()
   const registry = getPrefetchRegistry()
@@ -1753,7 +1759,7 @@ const onIconError = (e: Event) => {
             <span>{{ topbarMonthLabel }}</span>
           </Link>
 
-          <Link v-if="!isDashboard"
+          <Link v-if="!isDashboard && mayOpen('/student/my-courses/enrolled')"
             href="/student/my-courses/enrolled"
             prefetch="hover"
             cache-for="3m"
@@ -1766,7 +1772,7 @@ const onIconError = (e: Event) => {
             <span class="min-w-5 h-5 px-1.5 rounded-full bg-white/[0.12] text-[10px] font-bold flex items-center justify-center tabular-nums">{{ enrolledCoursesCount }}</span>
           </Link>
 
-          <Link v-if="!isDashboard"
+          <Link v-if="!isDashboard && mayOpen('/student/progress/learning-time')"
             href="/student/progress/learning-time"
             prefetch="hover"
             cache-for="3m"

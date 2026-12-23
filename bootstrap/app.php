@@ -26,7 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Session\Middleware\AuthenticateSession::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
-        $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
+        $middleware->alias([
+            'role' => \App\Http\Middleware\EnsureRole::class,
+            'feature.access' => \App\Http\Middleware\EnsureFeatureAccess::class,
+            'own.course' => \App\Http\Middleware\EnsureOwnCourse::class,
+        ]);
         $middleware->preventRequestForgery(except: [
             // POST auth/telegram is protected by Telegram's signature. The QR routes under
             // auth/telegram/* (qr-init, confirm-sheet/submit) need the CSRF token; their pages send it.

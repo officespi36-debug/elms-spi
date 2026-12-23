@@ -16,22 +16,20 @@ class Setting extends Model
 {
     protected $fillable = ['key', 'value'];
 
-    private const STUDENT_PERMISSIONS = 'role_permissions_Student';
-
     protected static function booted(): void
     {
         static::saved(function (Setting $setting) {
-            if ($setting->key === self::STUDENT_PERMISSIONS) {
-                Cache::forget('settings.student_permissions');
+            if (str_starts_with($setting->key, 'role_permissions_')) {
+                Cache::forget('settings.'.strtolower($setting->key));
             }
         });
     }
 
-    /** What the Admin allows students to do (Roles & Permissions page); null when never saved. */
-    public static function studentPermissions(): ?array
+    /** What the Admin allows a role to do (Roles & Permissions page); null when never saved. */
+    public static function rolePermissions(string $role): ?array
     {
-        return Cache::remember('settings.student_permissions', 600, function () {
-            $saved = static::get(self::STUDENT_PERMISSIONS);
+        return Cache::remember('settings.role_permissions_'.strtolower($role), 600, function () use ($role) {
+            $saved = static::get('role_permissions_'.ucfirst($role));
 
             return ['list' => is_array($saved) ? array_values($saved) : null];
         })['list'];

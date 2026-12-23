@@ -102,6 +102,7 @@ const changeTab = (tabKey: TabKey) => {
     url.searchParams.set('course_id', String(selectedCourseId.value))
   }
   window.history.pushState({}, '', url.toString())
+  window.dispatchEvent(new Event('elms:tab')) // the sidebar follows
 }
 
 const onCourseChange = () => {
