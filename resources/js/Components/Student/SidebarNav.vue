@@ -1,62 +1,43 @@
 <script lang="ts">
 // Every page mounts its own layout, so the menu remembers where it was: the marker glides from the
-// previous page's row, and the open section closes smoothly instead of vanishing.
+// previous page's row.
 interface Box { x: number; y: number; w: number; h: number }
-interface Memory { box: Box | null; open: string | null; scroll: number }
+interface Memory { box: Box | null; scroll: number }
 const memory: Record<string, Memory> = {}
 </script>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { NAV_CARET, NAV_GLYPHS, type NavGlyphName } from '@/Components/Student/navGlyphs'
-import { NAV_ICON, type NavItem, type NavSection, type NavSubItem } from '@/Components/Student/studentNav'
+import { NAV_GLYPHS, type NavGlyphName } from '@/Components/Student/navGlyphs'
+import type { NavItem, NavSection } from '@/Components/Student/studentNav'
 
 const props = withDefaults(defineProps<{
   id: 'desktop' | 'drawer'
   sections: NavSection[]
   pinned?: NavItem[]
   lang: string
-  expanded: Record<string, boolean>
-  isDirectActive: (href?: string) => boolean
-  isSubActive: (href: string) => boolean
+  activeKey: string | null
   collapsed?: boolean
 }>(), { pinned: () => [], collapsed: false })
 
 const emit = defineEmits<{
   go: [href: string]
-  toggle: [key: string, event: MouseEvent]
   peek: [href: string]
-  peekModule: [key: string]
 }>()
 
 const past = memory[props.id]
-const text = (item: NavItem | NavSubItem) => (props.lang === 'km' ? item.khName : item.name)
-const iconOf = (item: NavItem): NavGlyphName => NAV_ICON[item.key] ?? 'squares-four'
-// Line icons at rest; the page the student is on (and the section holding it) gets the filled form.
+const text = (item: NavItem) => (props.lang === 'km' ? item.khName : item.name)
+// Line icons at rest; the page the student is on gets the filled form.
 const glyph = (name: NavGlyphName, filled: boolean) => NAV_GLYPHS[name][filled ? 'fill' : 'line']
-const noCache = (href: string) => href.includes('/my-courses/current')
 
-// One section is open at a time. It starts as the last page left it, then moves to this page's section.
-const openNow = computed(() => Object.keys(props.expanded).find(key => props.expanded[key]) ?? null)
-const open = ref<string | null>(past ? past.open : openNow.value)
-watch(openNow, key => { open.value = key })
-
-// The row the student is on: a sub-page when its section is open, otherwise the module itself.
-const here = computed(() => {
-  for (const section of props.sections) for (const item of section.items) {
-    if (!item.children?.length) {
-      if (props.isDirectActive(item.href)) return { key: item.key, module: item }
-      continue
-    }
-    const index = item.children.findIndex(sub => props.isSubActive(sub.href))
-    if (index >= 0) return { key: !props.collapsed && open.value === item.key ? `${item.key}/${index}` : item.key, module: item }
-  }
-  return null
-})
-const rowState = (key: string, item: NavItem) =>
-  here.value?.key === key ? 'is-here' : here.value?.module.key === item.key && key === item.key ? 'is-trail' : ''
-const holdsHere = (item: NavItem) => here.value?.module.key === item.key
+// Flyout names in the narrow menu are placed on screen, so the scrolling list cannot cut them off.
+const placeFlyout = (event: Event) => {
+  const row = event.currentTarget as HTMLElement
+  const rect = row.getBoundingClientRect()
+  row.style.setProperty('--fly-top', `${rect.top + 5}px`)
+  row.style.setProperty('--fly-left', `${rect.left + 60}px`)
+}
 
 // ---- The marker: one tile with an edge bar that glides to the current row.
 const GLIDE_MS = 360
@@ -74,7 +55,7 @@ const draw = (now: number) => {
   cancelAnimationFrame(frame)
   const tile = marker.value
   if (!tile || !list.value) return
-  const row = here.value && list.value.querySelector<HTMLElement>(`[data-row="${here.value.key}"]`)
+  const row = props.activeKey && list.value.querySelector<HTMLElement>(`[data-row="${props.activeKey}"]`)
   if (!row || !row.getClientRects().length) {
     tile.style.opacity = '0'
     return
@@ -101,27 +82,37 @@ const glide = () => {
   lastFrame = performance.now()
   draw(lastFrame)
 }
-// Rows move while a section opens or the menu narrows; the marker stays on its row.
+// Rows move while the menu narrows; the marker stays on its row.
 const follow = () => {
   followUntil = performance.now() + 400
   draw(performance.now())
 }
 
-watch(() => here.value?.key, () => nextTick(glide))
-watch([open, () => props.collapsed], () => nextTick(follow))
+watch(() => props.activeKey, () => nextTick(glide))
+watch(() => props.collapsed, () => nextTick(follow))
+
+// Brings the current row into view when the list is longer than the screen.
+const revealHere = () => {
+  const row = props.activeKey && list.value?.querySelector<HTMLElement>(`[data-row="${props.activeKey}"]`)
+  if (!row || !nav.value || !row.getClientRects().length) return
+  const a = nav.value.getBoundingClientRect()
+  const b = row.getBoundingClientRect()
+  if (b.top < a.top) nav.value.scrollTop -= a.top - b.top + 12
+  else if (b.bottom > a.bottom) nav.value.scrollTop += b.bottom - a.bottom + 12
+}
 
 let resize: ResizeObserver | null = null
 onMounted(() => {
   if (nav.value && past) nav.value.scrollTop = past.scroll
   glide() // carries on from where the last page left the marker, even halfway
-  if (open.value !== openNow.value) requestAnimationFrame(() => { open.value = openNow.value })
+  revealHere()
   resize = new ResizeObserver(() => draw(performance.now()))
   if (list.value) resize.observe(list.value)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   resize?.disconnect()
-  if (nav.value?.getClientRects().length) memory[props.id] = { box, open: open.value, scroll: nav.value?.scrollTop ?? 0 }
+  if (nav.value?.getClientRects().length) memory[props.id] = { box, scroll: nav.value?.scrollTop ?? 0 }
 })
 </script>
 
@@ -130,28 +121,26 @@ onBeforeUnmount(() => {
     :aria-label="lang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu'"
     :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '', lang === 'km' ? 'is-km' : '']"
   >
-    <div ref="nav" :class="['nav-menu min-h-0 flex-1 pt-3 pb-4', collapsed ? 'overflow-visible px-3.5' : 'overflow-y-auto overflow-x-hidden pl-3 pr-2']">
+    <div ref="nav" :class="['nav-menu min-h-0 flex-1 pt-3 pb-4', 'overflow-y-auto overflow-x-hidden', collapsed ? 'px-3.5' : 'pl-3 pr-2']">
       <div ref="list" class="relative isolate">
         <span ref="marker" class="nav-motion nav-marker" aria-hidden="true"></span>
 
         <div v-for="(section, sectionIndex) in sections" :key="section.key" class="nav-section">
           <p v-if="!collapsed && sectionIndex > 0" class="nav-label" aria-hidden="true">{{ section.label }}</p>
           <ul role="list" :aria-label="section.label" class="nav-group">
-            <li v-for="item in section.items" :key="item.key" :data-module="item.key" class="group/item relative">
-              <!-- A page -->
+            <li v-for="item in section.items" :key="item.key" :data-module="item.key" class="group/item relative" @pointerenter="placeFlyout" @focusin="placeFlyout">
               <Link
-                v-if="!item.children?.length"
-                :href="item.href!"
+                :href="item.href"
                 prefetch="hover"
                 cache-for="5m"
                 :data-row="item.key"
                 :aria-label="collapsed ? text(item) : undefined"
-                :aria-current="isDirectActive(item.href) ? 'page' : undefined"
-                :class="['nav-motion nav-row', rowState(item.key, item)]"
-                @pointerenter="emit('peek', item.href!)"
-                @click="emit('go', item.href!)"
+                :aria-current="activeKey === item.key ? 'page' : undefined"
+                :class="['nav-motion nav-row', activeKey === item.key ? 'is-here' : '']"
+                @pointerenter="emit('peek', item.href)"
+                @click="emit('go', item.href)"
               >
-                <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(iconOf(item), holdsHere(item))" />
+                <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, activeKey === item.key)" />
                 <template v-if="!collapsed">
                   <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
                   <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
@@ -159,70 +148,12 @@ onBeforeUnmount(() => {
                 <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
               </Link>
 
-              <!-- A section with its own pages -->
-              <template v-else>
-                <button
-                  type="button"
-                  :data-row="item.key"
-                  :aria-expanded="!collapsed && open === item.key"
-                  :aria-label="collapsed ? text(item) : undefined"
-                  :class="['nav-motion nav-row', rowState(item.key, item), !collapsed && open === item.key ? 'is-open' : '']"
-                  @mouseenter="emit('peekModule', item.key)"
-                  @click="emit('toggle', item.key, $event)"
-                >
-                  <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(iconOf(item), holdsHere(item))" />
-                  <template v-if="!collapsed">
-                    <span class="min-w-0 flex-1 truncate text-left">{{ text(item) }}</span>
-                    <svg class="nav-motion nav-caret" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_CARET" />
-                  </template>
-                </button>
-
-                <div v-if="!collapsed" :class="['nav-motion nav-fold', open === item.key ? 'is-open' : '']">
-                  <div class="min-h-0 overflow-hidden">
-                    <ul role="list" :aria-label="text(item)" class="nav-branch">
-                      <li v-for="(sub, index) in item.children" :key="index">
-                        <Link
-                          :href="sub.href"
-                          :prefetch="noCache(sub.href) ? false : 'hover'"
-                          :cache-for="noCache(sub.href) ? false : '3m'"
-                          :tabindex="open === item.key ? undefined : -1"
-                          :data-row="`${item.key}/${index}`"
-                          :aria-current="isSubActive(sub.href) ? 'page' : undefined"
-                          :class="['nav-motion nav-row nav-sub', rowState(`${item.key}/${index}`, item)]"
-                          @pointerenter="emit('peek', sub.href)"
-                          @click="emit('go', sub.href)"
-                        >
-                          <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(sub.icon, isSubActive(sub.href))" />
-                          <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </template>
-
-              <!-- Narrow menu: the name, and the section's pages, open beside the icon -->
-              <div v-if="collapsed" :class="['nav-motion nav-flyout', item.children?.length ? 'has-pages' : '']">
+              <!-- Narrow menu: the name opens beside the icon -->
+              <div v-if="collapsed" class="nav-motion nav-flyout">
                 <p class="nav-flyout-title">
                   <span class="truncate">{{ text(item) }}</span>
                   <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
                 </p>
-                <ul v-if="item.children?.length" role="list" :aria-label="text(item)" class="mt-1.5 space-y-0.5">
-                  <li v-for="(sub, index) in item.children" :key="index">
-                    <Link
-                      :href="sub.href"
-                      :prefetch="noCache(sub.href) ? false : 'hover'"
-                      :cache-for="noCache(sub.href) ? false : '3m'"
-                      :aria-current="isSubActive(sub.href) ? 'page' : undefined"
-                      :class="['nav-motion nav-row nav-sub', isSubActive(sub.href) ? 'is-here is-painted' : '']"
-                      @pointerenter="emit('peek', sub.href)"
-                      @click="emit('go', sub.href)"
-                    >
-                      <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(sub.icon, isSubActive(sub.href))" />
-                      <span class="min-w-0 flex-1 truncate">{{ text(sub) }}</span>
-                    </Link>
-                  </li>
-                </ul>
               </div>
             </li>
           </ul>
@@ -234,18 +165,18 @@ onBeforeUnmount(() => {
     <div v-if="pinned.length || $slots.foot" :class="['nav-foot', collapsed ? 'px-3.5' : 'px-3']">
       <slot name="foot" />
       <ul v-if="pinned.length" role="list" class="nav-group">
-        <li v-for="item in pinned" :key="item.key" class="group/item relative">
+        <li v-for="item in pinned" :key="item.key" :data-module="item.key" class="group/item relative" @pointerenter="placeFlyout" @focusin="placeFlyout">
           <Link
-            :href="item.href!"
+            :href="item.href"
             prefetch="hover"
             cache-for="5m"
             :aria-label="collapsed ? text(item) : undefined"
-            :aria-current="isDirectActive(item.href) ? 'page' : undefined"
-            :class="['nav-motion nav-row', isDirectActive(item.href) ? 'is-here is-painted' : '']"
-            @pointerenter="emit('peek', item.href!)"
-            @click="emit('go', item.href!)"
+            :aria-current="activeKey === item.key ? 'page' : undefined"
+            :class="['nav-motion nav-row', activeKey === item.key ? 'is-here is-painted' : '']"
+            @pointerenter="emit('peek', item.href)"
+            @click="emit('go', item.href)"
           >
-            <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(iconOf(item), isDirectActive(item.href))" />
+            <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, activeKey === item.key)" />
             <span v-if="!collapsed" class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
           </Link>
           <div v-if="collapsed" class="nav-motion nav-flyout">
@@ -263,11 +194,10 @@ onBeforeUnmount(() => {
   --navy: var(--student-nav, #132247);
   --row-text: #c4cee6;
   --row-icon: #8c9cc6;
-  --sub-text: #aebad8;
   --here-tile: color-mix(in srgb, var(--navy), #8faaff 14%);
   --here-bar: #7ea6ff;
 }
-/* A 4px scrollbar with its place kept free, so rows never shift when a section opens. */
+/* A 4px scrollbar with its place kept free, so rows never shift. */
 .nav-shell:not(.is-collapsed) > .nav-menu {
   scrollbar-gutter: stable;
 }
@@ -297,6 +227,14 @@ onBeforeUnmount(() => {
   border-top: 1px solid rgb(255 255 255 / 0.07);
 }
 
+/* The narrow menu scrolls without a scrollbar, which would push the icons aside. */
+.is-collapsed > .nav-menu {
+  scrollbar-width: none;
+}
+.is-collapsed > .nav-menu::-webkit-scrollbar {
+  display: none;
+}
+
 /* Groups: a small heading in the wide menu, a hairline in the narrow one. */
 .nav-group {
   display: grid;
@@ -323,7 +261,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
-/* The current row: a lifted tile, with a short bar at the menu's edge (on the branch line for a page inside a section). */
+/* The current row: a lifted tile, with a short bar at the menu's edge. */
 .nav-marker {
   position: absolute;
   inset: 0 auto auto 0;
@@ -379,10 +317,6 @@ onBeforeUnmount(() => {
   outline: 2px solid rgb(126 166 255 / 0.7) !important;
   outline-offset: -2px !important;
 }
-.nav-row.is-open,
-.nav-row.is-trail {
-  color: #fff;
-}
 .nav-row.is-here {
   color: #fff;
   font-weight: 600;
@@ -400,30 +334,12 @@ onBeforeUnmount(() => {
   color: var(--row-icon);
   transition: color 0.16s ease-out;
 }
-.nav-row:hover .nav-icon,
-.nav-row.is-open .nav-icon {
+.nav-row:hover .nav-icon {
   color: #e3e9f8;
 }
-.nav-row.is-trail .nav-icon,
 .nav-row.is-here .nav-icon {
   color: #fff;
 }
-.nav-caret {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: #7686b0;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease-out;
-}
-.nav-row:hover .nav-caret,
-.nav-row.is-open .nav-caret,
-.nav-row.is-here .nav-caret {
-  color: #dfe6f7;
-}
-.nav-row.is-open .nav-caret {
-  transform: rotate(180deg);
-}
-
 .nav-count {
   flex-shrink: 0;
   min-width: 20px;
@@ -439,49 +355,11 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
-/* Pages of a section hang from a line under its icon. */
-.nav-fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
-}
-.nav-fold.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.nav-branch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  margin: 2px 0 6px 21.5px;
-  padding-left: 11px;
-  border-left: 1px solid rgb(255 255 255 / 0.1);
-}
-.nav-sub {
-  height: 38px;
-  gap: 10px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  color: var(--sub-text);
-  font-size: 13.5px;
-  font-weight: 400;
-}
-.nav-sub .nav-icon {
-  width: 18px;
-  height: 18px;
-}
-
 /* Drawer on phones and tablets: taller rows for fingers. */
 .is-drawer .nav-row {
   height: 46px;
   font-size: 15px;
 }
-.is-drawer .nav-sub {
-  height: 42px;
-  font-size: 14px;
-}
-
 /* Narrow menu */
 .is-collapsed .nav-group > li > .nav-row {
   width: 44px;
@@ -500,9 +378,9 @@ onBeforeUnmount(() => {
   background-color: #e5484d;
 }
 .nav-flyout {
-  position: absolute;
-  top: 5px;
-  left: calc(100% + 16px);
+  position: fixed;
+  top: var(--fly-top, 0);
+  left: var(--fly-left, 72px);
   z-index: 50;
   padding: 5px 12px;
   border-radius: 14px;
@@ -516,27 +394,11 @@ onBeforeUnmount(() => {
   pointer-events: none;
   transition: opacity 0.16s ease-out, transform 0.16s ease-out, visibility 0.16s;
 }
-.nav-flyout.has-pages {
-  top: -6px;
-  width: 248px;
-  padding: 10px 8px 8px;
-  border-radius: 14px;
-}
-.has-pages::before {
-  content: '';
-  position: absolute;
-  inset: 0 100% 0 auto;
-  width: 18px;
-}
 .group\/item:hover > .nav-flyout,
 .group\/item:focus-within > .nav-flyout {
   opacity: 1;
   visibility: visible;
   transform: none;
-}
-.group\/item:hover > .has-pages,
-.group\/item:focus-within > .has-pages {
-  pointer-events: auto;
 }
 .nav-flyout-title {
   display: flex;
@@ -547,29 +409,29 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 1.7;
 }
-.has-pages > .nav-flyout-title {
-  padding: 0 10px;
-}
-.nav-flyout .nav-row.is-painted {
-  background-color: #2a3f70;
-}
 /* Both drawers use .dark for their default navy surface. Only the document
    class indicates that the student has actually selected dark mode. */
 html.dark .nav-shell {
   --row-text: #dce5f6;
-  --sub-text: #bfcee5;
   --accent: #b4c6e8;
   --here-tile: #302e57;
   --here-bar: #baabff;
 }
 html.dark [data-module="dashboard"] { --accent: #c4b5fd; }
-html.dark [data-module="myLearning"] { --accent: #6ee7cc; }
-html.dark [data-module="assessment"] { --accent: #a5b4fc; }
+html.dark [data-module="explore"] { --accent: #6ee7cc; }
+html.dark [data-module="myCourses"] { --accent: #6ee7cc; }
+html.dark [data-module="progress"] { --accent: #6ee7cc; }
+html.dark [data-module="assignments"] { --accent: #a5b4fc; }
+html.dark [data-module="quizzes"] { --accent: #a5b4fc; }
+html.dark [data-module="results"] { --accent: #a5b4fc; }
 html.dark [data-module="skillPractice"] { --accent: #7dd3fc; }
-html.dark [data-module="aiLearning"] { --accent: #d8b4fe; }
+html.dark [data-module="aiAssistant"] { --accent: #d8b4fe; }
+html.dark [data-module="aiRecommendations"] { --accent: #d8b4fe; }
 html.dark [data-module="calendar"] { --accent: #f9a8c9; }
 html.dark [data-module="notifications"] { --accent: #fcd483; }
 html.dark [data-module="communication"] { --accent: #67e8f9; }
+html.dark [data-module="resources"] { --accent: #6ee7cc; }
+html.dark [data-module="attendance"] { --accent: #a5b4fc; }
 html.dark [data-module="profile"] { --accent: #93c5fd; }
 
 html.dark .nav-marker,
@@ -577,7 +439,7 @@ html.dark .nav-row.is-painted {
   background: linear-gradient(105deg, #5943a4, #333360);
   box-shadow: inset 0 0 0 1px #c4b5fd45, 0 5px 16px #070c1e33;
 }
-html.dark .nav-row:not(.nav-sub) > .nav-icon {
+html.dark .nav-row > .nav-icon {
   width: 30px;
   height: 30px;
   padding: 5px;
@@ -587,14 +449,10 @@ html.dark .nav-row:not(.nav-sub) > .nav-icon {
   background: color-mix(in srgb, var(--accent) 11%, transparent);
 }
 html.dark .nav-row.is-here > .nav-icon { color: white; }
-html.dark .nav-row:not(.is-here):hover,
-html.dark .nav-row.is-open:not(.is-here) {
+html.dark .nav-row:not(.is-here):hover {
   color: white;
   background-color: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-html.dark .nav-branch { border-color: color-mix(in srgb, var(--accent) 32%, transparent); }
-html.dark .nav-sub:not(.is-here) .nav-icon,
-html.dark .nav-row.is-open .nav-caret { color: var(--accent); }
 html.dark .nav-label { color: #a6b6d2; }
 html.dark .nav-flyout { background-color: #1e293b; }
 html.dark .nav-foot { background-color: #ffffff04; }

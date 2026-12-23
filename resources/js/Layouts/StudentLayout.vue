@@ -13,7 +13,7 @@ import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
-import type { NavItem, NavSection, NavSubItem } from '@/Components/Student/studentNav'
+import { STUDENT_NAV, navKeyOf, type NavItem, type NavSection } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
@@ -760,6 +760,12 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Academic Events' }
     ]
   }
+  if (url.startsWith('/student/attendance')) {
+    return [
+      { label: 'Dashboard', href: '/student/dashboard' },
+      { label: 'Attendance' }
+    ]
+  }
   if (url.startsWith('/student/calendar')) {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
@@ -1132,14 +1138,6 @@ const getSearchLinkIconStyle = (href: string) => {
   return 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300'
 }
 
-const expandedModules = ref<Record<string, boolean>>({
-  myLearning: false,
-  assessment: false,
-  aiLearning: false,
-  calendar: false,
-  communication: false,
-})
-
 const isLogoutModalOpen = ref(false)
 const isLoggingOut = ref(false)
 
@@ -1172,146 +1170,22 @@ const logout = () => {
   triggerLogout()
 }
 
-// SPI LMS Student Navigation
-const studentNav: NavItem[] = [
-  {
-    key: 'dashboard',
-    name: 'Dashboard',
-    khName: 'ផ្ទាំងគ្រប់គ្រង',
-    href: '/student/dashboard',
-  },
-  {
-    key: 'myLearning',
-    name: 'My Learning',
-    khName: 'ការសិក្សារបស់ខ្ញុំ',
-    children: [
-      { name: 'Browse Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass' },
-      { name: 'My Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books' },
-      { name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up' },
-    ]
-  },
-  {
-    key: 'assessment',
-    name: 'Assignments & Assessment',
-    khName: 'លំហាត់ និងការវាយតម្លៃ',
-    children: [
-      { name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/assignments', icon: 'note-pencil' },
-      { name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/student/quizzes/practice', icon: 'question' },
-      { name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
-    ]
-  },
-  {
-    key: 'skillPractice',
-    name: 'Skill Practice',
-    khName: 'អនុវត្តជំនាញ',
-    href: '/student/skill-practice',
-  },
-  {
-    key: 'aiLearning',
-    name: 'AI Learning',
-    khName: 'ការរៀនជាមួយ AI',
-    children: [
-      { name: 'AI Tutor', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
-      { name: 'AI Recommendations', khName: 'ការណែនាំសិក្សា', href: '/student/ai-path/recommended', icon: 'lightbulb' },
-    ]
-  },
-  {
-    key: 'calendar',
-    name: 'Calendar & Schedule',
-    khName: 'កាលវិភាគ & ប្រតិទិន',
-    href: '/student/calendar',
-  },
-  {
-    key: 'notifications',
-    name: 'Notifications',
-    khName: 'ការជូនដំណឹង',
-    href: '/student/notifications',
-  },
-  {
-    key: 'communication',
-    name: 'Communication',
-    khName: 'ទំនាក់ទំនង',
-    children: [
-      { name: 'Announcements', khName: 'សេចក្ដីប្រកាស', href: '/student/notifications/announcements', icon: 'megaphone' },
-      { name: 'Messages', khName: 'សារ', href: '/student/discussions', icon: 'chat-circle-dots' },
-    ]
-  },
-  {
-    key: 'profile',
-    name: 'My Profile',
-    khName: 'ព័ត៌មានផ្ទាល់ខ្លួន',
-    href: '/student/profile',
-  },
-  {
-    key: 'settings',
-    name: 'Settings',
-    khName: 'ការកំណត់',
-    href: '/student/profile?tab=security',
-  }
-]
-
 const continueLearningUrl = computed<string>(() => {
   const url = (page.props as any)?.continue_learning_url
   return typeof url === 'string' && url.startsWith('/student/') ? url : '/student/my-courses/current'
 })
 
-const sidebarNavItems = computed<NavItem[]>(() => {
-  return studentNav.map(item => {
-    if (item.key === 'myLearning' && item.children) {
-      return {
-        ...item,
-        children: item.children.map(sub =>
-          sub.href === '/student/my-courses/current'
-            ? { ...sub, href: continueLearningUrl.value }
-            : sub
-        )
-      }
-    }
-    if (item.key === 'notifications') {
-      const count = unreadNotificationsCount.value
-      return {
-        ...item,
-        badge: count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
-      }
-    }
-    return item
-  })
-})
-
-// Sidebar groups, set apart by a hairline; the label is read out by screen readers (unknown keys fall into "More").
-const NAV_SECTION_OF: Record<string, string> = {
-  dashboard: 'overview',
-  myLearning: 'learning',
-  assessment: 'learning',
-  skillPractice: 'learning',
-  aiLearning: 'learning',
-  calendar: 'learning',
-  notifications: 'updates',
-  communication: 'updates',
-  profile: 'account',
+const withBadge = (item: NavItem): NavItem => {
+  const count = item.key === 'notifications' ? unreadNotificationsCount.value : 0
+  return count > 0 ? { ...item, badge: count > 99 ? '99+' : String(count) } : item
 }
-// Stays at the foot of the sidebar, outside the scrolling list. Signing out is in the top bar account menu.
-const PINNED_NAV_KEY = 'settings'
-const pinnedNavItems = computed<NavItem[]>(() => sidebarNavItems.value.filter(item => item.key === PINNED_NAV_KEY))
-const NAV_SECTION_LABELS: Record<string, { km: string; en: string }> = {
-  overview: { km: 'ទូទៅ', en: 'Overview' },
-  learning: { km: 'ការសិក្សា', en: 'Learning' },
-  updates: { km: 'ដំណឹង និងសារ', en: 'Updates' },
-  account: { km: 'គណនី', en: 'Account' },
-  more: { km: 'ផ្សេងៗ', en: 'More' },
-}
-const sidebarSections = computed<NavSection[]>(() => {
-  const km = currentLang.value === 'km'
-  const sections: NavSection[] = []
-  for (const item of sidebarNavItems.value) {
-    if (item.key === PINNED_NAV_KEY) continue
-    const key = NAV_SECTION_OF[item.key] || 'more'
-    const last = sections[sections.length - 1]
-    if (last && last.key === key) last.items.push(item)
-    else sections.push({ key, label: km ? NAV_SECTION_LABELS[key].km : NAV_SECTION_LABELS[key].en, items: [item] })
-  }
-  return sections
-})
+const sidebarSections = computed<NavSection[]>(() => STUDENT_NAV.filter(group => !group.pinned).map(group => ({
+  key: group.key,
+  label: currentLang.value === 'km' ? group.khName : group.name,
+  items: group.items.map(withBadge),
+})))
+// Signing out is in the top bar account menu.
+const pinnedNavItems: NavItem[] = STUDENT_NAV.filter(group => group.pinned).flatMap(group => group.items)
 
 const pendingNavPath = ref<string | null>(null)
 const isNavLoading = ref(false)
@@ -1347,143 +1221,7 @@ let removeNavNavigateListener: (() => void) | null = null
 let removeNavStartListener: (() => void) | null = null
 let removeNavFinishListener: (() => void) | null = null
 
-const isDirectActive = (href?: string) => {
-  if (!href) return false
-  const currentUrl = pendingNavPath.value || page.url
-  const currentPath = currentUrl.split(/[?#]/)[0]
-  if (href === '/student/dashboard') {
-    return currentPath === '/student/dashboard' || currentPath === '/student'
-  }
-  if (href === '/student/notifications') {
-    return currentPath === '/student/notifications' || (currentPath.startsWith('/student/notifications') && currentPath !== '/student/notifications/announcements')
-  }
-  if (href === '/student/profile') {
-    return currentPath === '/student/profile' && !currentUrl.includes('tab=security')
-  }
-  if (href === '/student/profile?tab=security') {
-    return currentPath === '/student/profile' && currentUrl.includes('tab=security')
-  }
-  return currentPath === href.split(/[?#]/)[0]
-}
-
-const isSubActive = (subHref: string) => {
-  const currentUrl = pendingNavPath.value || page.url
-  const currentPath = currentUrl.split(/[?#]/)[0]
-  const subPath = subHref.split(/[?#]/)[0]
-
-  // Browse Courses: active on /student/browse
-  if (subHref === '/student/browse') {
-    return currentPath.startsWith('/student/browse') || currentPath === '/student/my-courses/browse'
-  }
-
-  // Current Courses: active on /student/my-courses/enrolled, /student/my-courses, /student/courses
-  if (subHref === '/student/my-courses/enrolled') {
-    return currentPath === '/student/my-courses/enrolled' ||
-           currentPath === '/student/my-courses' ||
-           currentPath === '/student/courses'
-  }
-
-  // Course Learning Room: active on /student/my-courses/current, /continue, /lessons/, /learn/
-  if (subHref === '/student/my-courses/current' || subHref === continueLearningUrl.value || subHref.includes('/lessons/')) {
-    return currentPath === '/student/my-courses/current' ||
-           currentPath.includes('/continue') ||
-           currentPath.includes('/lessons/') ||
-           currentUrl.includes('/lessons/') ||
-           currentPath.includes('/learn/') ||
-           currentPath.includes('/learn') && /\/my-courses\/\d+\/learn/.test(currentPath)
-  }
-
-  // Learning Progress
-  if (subHref === '/student/progress/learning-time') {
-    return currentPath.startsWith('/student/progress')
-  }
-
-  // Learning Materials
-  if (subHref === '/student/content') {
-    return currentPath === '/student/content' ||
-           currentPath.startsWith('/student/content/') ||
-           currentPath.startsWith('/student/learning-content')
-  }
-
-  // Quizzes
-  if (subHref === '/student/quizzes/practice') {
-    return currentPath === '/student/quizzes/practice' ||
-           currentPath === '/student/quizzes' ||
-           currentPath.startsWith('/student/quizzes/history') ||
-           currentPath.startsWith('/student/quizzes/pre-test') ||
-           currentPath.startsWith('/student/quizzes/post-test') ||
-           currentPath.startsWith('/student/quiz/')
-  }
-
-  // Assignments
-  if (subHref === '/student/assignments') {
-    return currentPath.startsWith('/student/assignments') ||
-           currentPath.startsWith('/student/assignments') ||
-           currentPath.startsWith('/student/simulations') ||
-           currentPath.startsWith('/student/practice-lab')
-  }
-
-  // My Results
-  if (subHref === '/student/quizzes/scores') {
-    return currentPath.startsWith('/student/quizzes/scores') ||
-           currentPath.startsWith('/student/certificates')
-  }
-
-  // AI Learning Recommendations
-  if (subHref === '/student/ai-path/recommended') {
-    return currentPath.startsWith('/student/ai-path') ||
-           currentPath.startsWith('/student/ai-tutor') ||
-           currentPath.startsWith('/student/ai')
-  }
-
-  // Class Schedule
-  if (subHref === '/student/calendar/live-class') {
-    return currentPath === '/student/calendar/live-class'
-  }
-
-  // Assignment Deadlines
-  if (subHref === '/student/calendar/assignment-due') {
-    return currentPath === '/student/calendar/assignment-due'
-  }
-
-  // Upcoming Activities
-  if (subHref === '/student/calendar/upcoming-quiz') {
-    return currentPath === '/student/calendar/upcoming-quiz' ||
-           currentPath.startsWith('/student/calendar/academic-events') ||
-           currentPath === '/student/calendar'
-  }
-
-  // Announcements
-  if (subHref === '/student/notifications/announcements') {
-    return currentPath === '/student/notifications/announcements'
-  }
-
-  // Messages
-  if (subHref === '/student/discussions') {
-    return currentPath.startsWith('/student/discussions')
-  }
-
-  const [, subQuery] = subHref.split('?')
-  if (subQuery) {
-    if (currentPath !== subPath) return false
-    return currentUrl.includes(subQuery)
-  }
-
-  if (currentPath === subPath) {
-    return true
-  }
-
-  if (currentPath.startsWith(subPath + '/')) {
-    return true
-  }
-
-  return false
-}
-
-const isChildActive = (children?: NavSubItem[]) => {
-  if (!children) return false
-  return children.some(child => isSubActive(child.href))
-}
+const activeNavKey = computed(() => navKeyOf(pendingNavPath.value || page.url))
 
 const PREFETCH_TTL_MS = 180_000 // 3 minutes (aligned with 3m Inertia cache)
 const getPrefetchRegistry = (): Map<string, number> => {
@@ -1527,7 +1265,7 @@ const prefetchRouteAndWait = (href?: string | null): Promise<void> => new Promis
   }
 })
 
-// One background prefetch at a time for the whole layout (warm-up and sidebar sections), so the
+// One background prefetch at a time for the whole layout (the warm-up), so the
 // server (only a few PHP workers) always has room for the page the student clicks. The queue stops
 // as soon as the student navigates or the tab is hidden.
 const prefetchQueue: string[] = []
@@ -1545,13 +1283,6 @@ const queuePrefetch = (hrefs: Array<string | null | undefined>, front = false) =
     prefetchQueue.length = 0
     prefetchQueueRunning = false
   })()
-}
-
-const prefetchModuleChildren = (key: string) => {
-  const mod = sidebarNavItems.value.find(m => m.key === key)
-  if (!mod?.children?.length) return
-  // The student opened this section, so its pages go to the front of the queue.
-  queuePrefetch(mod.children.map(sub => sub.href), true)
 }
 
 const warmupPrimaryStudentRoutes = () => {
@@ -1577,79 +1308,6 @@ const warmupPrimaryStudentRoutes = () => {
   if (document.readyState === 'complete') start()
   else window.addEventListener('load', start, { once: true })
 }
-
-const toggleModule = (key: string, e?: MouseEvent) => {
-  if (e && e.detail > 0) {
-    ;(e.currentTarget as HTMLElement | null)?.blur()
-  }
-  const isCurrentOpen = !!expandedModules.value[key]
-  // Only one submenu expanded at a time: reset all
-  Object.keys(expandedModules.value).forEach(k => {
-    expandedModules.value[k] = false
-  })
-  expandedModules.value[key] = !isCurrentOpen
-  if (!isCurrentOpen) {
-    prefetchModuleChildren(key)
-  }
-}
-
-watch(
-  () => page.url,
-  () => {
-    const currentUrl = page.url
-    const currentPath = currentUrl.split(/[?#]/)[0]
-
-    let activeKey: string | null = null
-    if (
-      currentPath.startsWith('/student/my-courses') ||
-      currentPath.startsWith('/student/courses') ||
-      currentPath.includes('/lessons/') ||
-      currentPath.startsWith('/student/content') ||
-      currentPath.startsWith('/student/learning-content') ||
-      currentPath.startsWith('/student/progress') ||
-      currentPath.startsWith('/student/browse')
-    ) {
-      activeKey = 'myLearning'
-    } else if (currentPath.startsWith('/student/skill-practice')) {
-      activeKey = 'skillPractice'
-    } else if (
-      currentPath.startsWith('/student/quizzes') ||
-      currentPath.startsWith('/student/quiz') ||
-      currentPath.startsWith('/student/assignments') ||
-      currentPath.startsWith('/student/simulations') ||
-      currentPath.startsWith('/student/practice-lab') ||
-      currentPath.startsWith('/student/certificates')
-    ) {
-      activeKey = 'assessment'
-    } else if (
-      currentPath.startsWith('/student/ai-path') ||
-      currentPath.startsWith('/student/ai-tutor') ||
-      currentPath.startsWith('/student/ai')
-    ) {
-      activeKey = 'aiLearning'
-    } else if (
-      currentPath.startsWith('/student/calendar')
-    ) {
-      activeKey = 'calendar'
-    } else if (
-      currentPath.startsWith('/student/discussions') ||
-      currentPath === '/student/notifications/announcements'
-    ) {
-      activeKey = 'communication'
-    } else {
-      const activeModule = studentNav.find(item => item.children && isChildActive(item.children))
-      activeKey = activeModule?.key || null
-    }
-
-    Object.keys(expandedModules.value).forEach(k => {
-      expandedModules.value[k] = (activeKey === k)
-    })
-    if (activeKey) {
-      prefetchModuleChildren(activeKey)
-    }
-  },
-  { immediate: true }
-)
 
 onMounted(() => {
   initTheme()
@@ -1775,14 +1433,10 @@ const onIconError = (e: Event) => {
         :sections="sidebarSections"
         :pinned="pinnedNavItems"
         :lang="currentLang"
-        :expanded="expandedModules"
         :collapsed="isSidebarCollapsed"
-        :is-direct-active="isDirectActive"
-        :is-sub-active="isSubActive"
+        :active-key="activeNavKey"
         @go="pendingNavPath = $event"
-        @toggle="toggleModule"
         @peek="prefetchRoute"
-        @peek-module="prefetchModuleChildren"
       />
     </aside>
 
@@ -1831,11 +1485,8 @@ const onIconError = (e: Event) => {
         :sections="sidebarSections"
         :pinned="pinnedNavItems"
         :lang="currentLang"
-        :expanded="expandedModules"
-        :is-direct-active="isDirectActive"
-        :is-sub-active="isSubActive"
+        :active-key="activeNavKey"
         @go="pendingNavPath = $event; sidebarOpen = false"
-        @toggle="toggleModule"
       >
         <template #foot>
           <div class="mb-2 grid grid-cols-2 gap-2">

@@ -815,6 +815,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/academic-events', [Student\CalendarController::class, 'academicEvents'])->name('academic-events');
         });
 
+        Route::get('/attendance', fn () => Inertia::render('Student/Attendance/Index'))->name('attendance');
+
         // 13. Profile Settings
         Route::get('/profile', [Student\ProfileController::class, 'index'])->name('profile');
         Route::put('/profile/personal', [Student\ProfileController::class, 'updatePersonal'])->name('profile.personal.update');
