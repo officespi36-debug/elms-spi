@@ -3,6 +3,9 @@ import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 
+// Inside the Notifications page (Index.vue) the section is shown without a layout of its own.
+defineProps<{ embedded?: boolean }>()
+
 const aiAlertsList = ref([
   {
     id: 1,
@@ -67,13 +70,16 @@ const dismissAlert = (id: number) => {
 </script>
 
 <template>
-  <StudentLayout
-    title="AI Study Alerts & Smart Notifications"
-    :breadcrumbs="[
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Notifications', href: '/student/notifications/ai-alerts' },
-      { label: 'AI Alerts' }
-    ]"
+  <component
+    :is="embedded ? 'div' : StudentLayout"
+    v-bind="embedded ? {} : {
+      title: 'AI Study Alerts & Smart Notifications',
+      breadcrumbs: [
+        { label: 'Dashboard', href: '/student/dashboard' },
+        { label: 'Notifications', href: '/student/notifications/ai-alerts' },
+        { label: 'AI Alerts' }
+      ]
+    }"
   >
     <div class="space-y-6 pb-12">
       
@@ -160,5 +166,5 @@ const dismissAlert = (id: number) => {
       </div>
 
     </div>
-  </StudentLayout>
+  </component>
 </template>

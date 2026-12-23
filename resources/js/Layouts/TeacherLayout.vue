@@ -617,17 +617,17 @@ const isChildActive = (children?: NavSubItem[]) => {
 }
 
 const toggleModule = (key: string) => {
-  expandedModules.value[key] = !expandedModules.value[key]
+  // Opening one menu closes the others.
+  const opening = !expandedModules.value[key]
+  Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = false })
+  expandedModules.value[key] = opening
 }
 
 watch(
   () => page.url,
   () => {
-    teacherNav.forEach(item => {
-      if (item.key && item.children && isChildActive(item.children)) {
-        expandedModules.value[item.key] = true
-      }
-    })
+    const current = teacherNav.find(item => item.key && item.children && isChildActive(item.children))?.key
+    if (current) Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = k === current })
   },
   { immediate: true }
 )
@@ -830,6 +830,7 @@ const onIconError = (e: Event) => {
             <div v-else class="space-y-1 w-full flex flex-col items-center">
               <button
                 @click="toggleModule(item.key!)"
+                :aria-expanded="!!expandedModules[item.key!]"
                 type="button"
                 :title="isSidebarCollapsed ? (currentLang === 'km' ? item.khName : item.name) : undefined"
                 :class="[
@@ -1053,6 +1054,7 @@ const onIconError = (e: Event) => {
           <div v-else class="space-y-1">
             <button
               @click="toggleModule(item.key!)"
+                :aria-expanded="!!expandedModules[item.key!]"
               class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 font-medium"
             >
               <div class="flex items-center gap-3 truncate">

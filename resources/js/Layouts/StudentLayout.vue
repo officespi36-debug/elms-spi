@@ -13,7 +13,7 @@ import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
-import { STUDENT_NAV, navKeyOf, type NavItem, type NavSection } from '@/Components/Student/studentNav'
+import { STUDENT_NAV, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
@@ -1175,17 +1175,14 @@ const continueLearningUrl = computed<string>(() => {
   return typeof url === 'string' && url.startsWith('/student/') ? url : '/student/my-courses/current'
 })
 
-const withBadge = (item: NavItem): NavItem => {
-  const count = item.key === 'notifications' ? unreadNotificationsCount.value : 0
-  return count > 0 ? { ...item, badge: count > 99 ? '99+' : String(count) } : item
-}
-const sidebarSections = computed<NavSection[]>(() => STUDENT_NAV.filter(group => !group.pinned).map(group => ({
-  key: group.key,
-  label: currentLang.value === 'km' ? group.khName : group.name,
-  items: group.items.map(withBadge),
-})))
-// Signing out is in the top bar account menu.
-const pinnedNavItems: NavItem[] = STUDENT_NAV.filter(group => group.pinned).flatMap(group => group.items)
+// The unread count sits on Notifications, and on its menu while that menu is closed.
+const sidebarItems = computed(() => {
+  const count = unreadNotificationsCount.value
+  const badge = count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
+  return STUDENT_NAV.map(item => item.children?.some(page => page.key === 'notifications')
+    ? { ...item, badge, children: item.children.map(page => page.key === 'notifications' ? { ...page, badge } : page) }
+    : item)
+})
 
 const pendingNavPath = ref<string | null>(null)
 const isNavLoading = ref(false)
@@ -1265,7 +1262,7 @@ const prefetchRouteAndWait = (href?: string | null): Promise<void> => new Promis
   }
 })
 
-// One background prefetch at a time for the whole layout (the warm-up), so the
+// One background prefetch at a time for the whole layout (warm-up and sidebar sections), so the
 // server (only a few PHP workers) always has room for the page the student clicks. The queue stops
 // as soon as the student navigates or the tab is hidden.
 const prefetchQueue: string[] = []
@@ -1430,13 +1427,13 @@ const onIconError = (e: Event) => {
 
       <SidebarNav
         id="desktop"
-        :sections="sidebarSections"
-        :pinned="pinnedNavItems"
+        :items="sidebarItems"
         :lang="currentLang"
         :collapsed="isSidebarCollapsed"
         :active-key="activeNavKey"
         @go="pendingNavPath = $event"
         @peek="prefetchRoute"
+        @peek-section="queuePrefetch($event, true)"
       />
     </aside>
 
@@ -1482,8 +1479,7 @@ const onIconError = (e: Event) => {
 
       <SidebarNav
         id="drawer"
-        :sections="sidebarSections"
-        :pinned="pinnedNavItems"
+        :items="sidebarItems"
         :lang="currentLang"
         :active-key="activeNavKey"
         @go="pendingNavPath = $event; sidebarOpen = false"

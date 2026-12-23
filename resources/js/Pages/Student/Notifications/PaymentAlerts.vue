@@ -3,6 +3,9 @@ import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 
+// Inside the Notifications page (Index.vue) the section is shown without a layout of its own.
+defineProps<{ embedded?: boolean }>()
+
 const paymentAlertsList = ref([
   {
     id: 1,
@@ -33,7 +36,7 @@ const hideAlert = (item: any) => {
 </script>
 
 <template>
-  <StudentLayout title="Notifications — Payment Alerts">
+  <component :is="embedded ? 'div' : StudentLayout" v-bind="embedded ? {} : { title: 'Notifications — Payment Alerts' }">
     <div class="space-y-6">
       
       <!-- Top Header Summary Bar -->
@@ -107,5 +110,5 @@ const hideAlert = (item: any) => {
       </div>
 
     </div>
-  </StudentLayout>
+  </component>
 </template>

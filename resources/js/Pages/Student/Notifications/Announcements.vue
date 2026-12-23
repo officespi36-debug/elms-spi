@@ -34,6 +34,8 @@ interface Announcement {
 
 const props = defineProps<{
   dbAnnouncements?: any[]
+  // Inside the Notifications page (Index.vue) the section is shown without a layout of its own.
+  embedded?: boolean
 }>()
 
 const currentLang = computed(() => i18n.locale.value)
@@ -238,7 +240,7 @@ const savePreferences = () => {
 </script>
 
 <template>
-  <StudentLayout title="System & Teacher Announcements">
+  <component :is="embedded ? 'div' : StudentLayout" v-bind="embedded ? {} : { title: 'System & Teacher Announcements' }">
     <div class="space-y-6 max-w-7xl mx-auto pb-12">
 
       <!-- ================= 1. PAGE HEADER ================= -->
@@ -979,6 +981,6 @@ const savePreferences = () => {
       <span>{{ toastMessage }}</span>
     </div>
 
-  </StudentLayout>
+  </component>
 </template>
 

@@ -38,7 +38,10 @@ const expandedModules = ref<Record<string, boolean>>({
 })
 
 const toggleModule = (key: string) => {
-  expandedModules.value[key] = !expandedModules.value[key]
+  // Opening one menu closes the others.
+  const opening = !expandedModules.value[key]
+  Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = false })
+  expandedModules.value[key] = opening
 }
 
 interface NavSubItem {
@@ -984,11 +987,8 @@ const handleKeydown = (e: KeyboardEvent) => {
 watch(
   () => page.url,
   () => {
-    navigation.forEach(item => {
-      if (item.key && item.children && isChildActive(item.children)) {
-        expandedModules.value[item.key] = true
-      }
-    })
+    const current = navigation.find(item => item.key && item.children && isChildActive(item.children))?.key
+    if (current) Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = k === current })
   },
   { immediate: true }
 )
@@ -1168,6 +1168,7 @@ onUnmounted(() => {
             <div v-else class="space-y-1 w-full flex flex-col">
               <button
                 @click="toggleModule(item.key!)"
+                :aria-expanded="!!expandedModules[item.key!]"
                 type="button"
                 :title="isSidebarCollapsed ? item.name : undefined"
                 :class="[
@@ -1439,6 +1440,7 @@ onUnmounted(() => {
           <div v-else class="space-y-1">
             <button
               @click="toggleModule(item.key!)"
+                :aria-expanded="!!expandedModules[item.key!]"
               class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/60 font-normal cursor-pointer"
             >
               <div class="flex items-center gap-3 truncate">

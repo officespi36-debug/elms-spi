@@ -1137,6 +1137,8 @@ html.dark .dashboard-shell {
   .student-rail .nav-row:not(.is-here):is(:hover,.is-open) {
     background: #ffffff0b;
   }
+  .student-rail .nav-branch { border-color: #a3baff38; }
+  .student-rail .nav-sub:not(.is-here) .nav-icon { color: #abc1ed; }
   .student-rail .nav-flyout { background: #192b50; }
   .student-dashboard section.bg-white {
     background-image: none;

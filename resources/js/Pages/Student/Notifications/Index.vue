@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
+import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { i18n } from '@/Services/i18n'
 import Announcements from './Announcements.vue'
 import AiAlerts from './AiAlerts.vue'
 import TeacherFeedback from './TeacherFeedback.vue'
@@ -31,7 +33,8 @@ const markAllRead = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <StudentLayout :title="i18n.locale.value === 'km' ? 'ការជូនដំណឹង' : 'Notifications'">
+  <div class="space-y-6 pb-8">
     
     <!-- NOTIFICATION CENTER LAYOUT TOP HEADER (Matching Prompt Spec) -->
     <div class="bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border border-blue-900/60 rounded-3xl p-6 shadow-2xl space-y-4">
@@ -117,18 +120,19 @@ const markAllRead = () => {
     <div>
       <template v-if="currentTab === 'all'">
         <div class="space-y-6">
-          <Announcements />
-          <AiAlerts />
-          <TeacherFeedback />
-          <PaymentAlerts />
+          <Announcements embedded />
+          <AiAlerts embedded />
+          <TeacherFeedback embedded />
+          <PaymentAlerts embedded />
         </div>
       </template>
-      <Announcements v-else-if="currentTab === 'announcements'" />
-      <AiAlerts v-else-if="currentTab === 'ai-alerts'" />
-      <TeacherFeedback v-else-if="currentTab === 'feedback'" />
-      <PaymentAlerts v-else-if="currentTab === 'payments'" />
-      <Announcements v-else />
+      <Announcements v-else-if="currentTab === 'announcements'" embedded />
+      <AiAlerts v-else-if="currentTab === 'ai-alerts'" embedded />
+      <TeacherFeedback v-else-if="currentTab === 'feedback'" embedded />
+      <PaymentAlerts v-else-if="currentTab === 'payments'" embedded />
+      <Announcements v-else embedded />
     </div>
 
   </div>
+  </StudentLayout>
 </template>

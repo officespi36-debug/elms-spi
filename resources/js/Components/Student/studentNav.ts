@@ -1,6 +1,6 @@
 import type { NavGlyphName } from '@/Components/Student/navGlyphs'
 
-export interface NavItem {
+export interface NavPage {
   key: string
   name: string
   khName: string
@@ -9,40 +9,29 @@ export interface NavItem {
   badge?: string
 }
 
-export interface NavSection {
-  key: string
-  label: string
-  items: NavItem[]
-}
-
-export interface NavGroup {
-  key: string
-  name: string
-  khName: string
+// A menu row: a page of its own (href), or a section that opens its pages (children).
+export interface NavItem extends Omit<NavPage, 'href'> {
+  href?: string
+  children?: NavPage[]
   // Stays at the foot of the sidebar, outside the scrolling list.
   pinned?: boolean
-  items: NavItem[]
 }
 
-// The 18 student features, in the order of the master requirements (v4.2).
-export const STUDENT_NAV: NavGroup[] = [
+// All 18 student features of the master requirements, grouped under 8 menus.
+export const STUDENT_NAV: NavItem[] = [
+  { key: 'dashboard', name: 'Dashboard', khName: 'ផ្ទាំងគ្រប់គ្រង', href: '/student/dashboard', icon: 'squares-four' },
   {
-    key: 'overview', name: 'Overview', khName: 'ទូទៅ',
-    items: [
-      { key: 'dashboard', name: 'Student Dashboard', khName: 'ផ្ទាំងគ្រប់គ្រង', href: '/student/dashboard', icon: 'squares-four' },
-    ],
-  },
-  {
-    key: 'learning', name: 'Learning', khName: 'ការសិក្សា',
-    items: [
+    key: 'myLearning', name: 'My Learning', khName: 'ការសិក្សា', icon: 'graduation-cap',
+    children: [
       { key: 'explore', name: 'Explore Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass' },
       { key: 'myCourses', name: 'My Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books' },
       { key: 'progress', name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up' },
+      { key: 'resources', name: 'Learning Resources', khName: 'ធនធានសិក្សា', href: '/student/content', icon: 'folder-open' },
     ],
   },
   {
-    key: 'assessment', name: 'Assessment & Practice', khName: 'ការវាយតម្លៃ និងអនុវត្ត',
-    items: [
+    key: 'assessment', name: 'Assessment', khName: 'ការវាយតម្លៃ', icon: 'clipboard-text',
+    children: [
       { key: 'assignments', name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/assignments', icon: 'note-pencil' },
       { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងប្រឡង', href: '/student/quizzes/practice', icon: 'question' },
       { key: 'results', name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
@@ -50,35 +39,34 @@ export const STUDENT_NAV: NavGroup[] = [
     ],
   },
   {
-    key: 'ai', name: 'AI Learning', khName: 'ការរៀនជាមួយ AI',
-    items: [
-      { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'brain' },
-      { key: 'aiRecommendations', name: 'AI Study Recommendations', khName: 'ការណែនាំសិក្សា AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
+    key: 'aiLearning', name: 'AI Learning', khName: 'ការរៀនជាមួយ AI', icon: 'brain',
+    children: [
+      { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
+      { key: 'aiRecommendations', name: 'AI Recommendations', khName: 'ការណែនាំសិក្សា AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
     ],
   },
   {
-    key: 'class', name: 'Class & Communication', khName: 'ថ្នាក់រៀន និងទំនាក់ទំនង',
-    items: [
+    key: 'schedule', name: 'Schedule & Attendance', khName: 'កាលវិភាគ និងវត្តមាន', icon: 'calendar-dots',
+    children: [
       { key: 'calendar', name: 'Schedule & Calendar', khName: 'កាលវិភាគ និងប្រតិទិន', href: '/student/calendar', icon: 'calendar-dots' },
-      { key: 'notifications', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/student/notifications', icon: 'bell' },
-      { key: 'communication', name: 'Communication', khName: 'ទំនាក់ទំនង', href: '/student/discussions', icon: 'chats-circle' },
-      { key: 'resources', name: 'Learning Resources', khName: 'ធនធានសិក្សា', href: '/student/content', icon: 'folder-open' },
       { key: 'attendance', name: 'Attendance', khName: 'វត្តមានសិក្សា', href: '/student/attendance', icon: 'user-check' },
     ],
   },
   {
-    key: 'account', name: 'Account', khName: 'គណនី',
-    items: [
-      { key: 'profile', name: 'Student Profile', khName: 'ព័ត៌មានផ្ទាល់ខ្លួន', href: '/student/profile', icon: 'identification-card' },
+    key: 'communication', name: 'Communication', khName: 'ទំនាក់ទំនង', icon: 'chats-circle',
+    children: [
+      { key: 'messages', name: 'Messages & Discussions', khName: 'សារ និងការពិភាក្សា', href: '/student/discussions', icon: 'chat-circle-dots' },
+      { key: 'notifications', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/student/notifications', icon: 'bell' },
     ],
   },
   {
-    key: 'support', name: 'Settings & Support', khName: 'ការកំណត់ និងជំនួយ', pinned: true,
-    items: [
+    key: 'account', name: 'My Account', khName: 'គណនីរបស់ខ្ញុំ', icon: 'user-circle', pinned: true,
+    children: [
+      { key: 'profile', name: 'Student Profile', khName: 'ព័ត៌មានផ្ទាល់ខ្លួន', href: '/student/profile', icon: 'identification-card' },
       { key: 'settings', name: 'Settings', khName: 'ការកំណត់', href: '/student/profile?tab=security', icon: 'gear-six' },
-      { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy' },
     ],
   },
+  { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy', pinned: true },
 ]
 
 // Which feature each address belongs to. The longest matching path wins.
@@ -103,7 +91,7 @@ const NAV_PATHS: Record<string, string> = {
   '/student/ai-path': 'aiRecommendations',
   '/student/calendar': 'calendar',
   '/student/notifications': 'notifications',
-  '/student/discussions': 'communication',
+  '/student/discussions': 'messages',
   '/student/discussions/tickets': 'help',
   '/student/discussions/faq': 'help',
   '/student/content': 'resources',
