@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -30,6 +31,12 @@ class AssignmentSubmission extends Model
         'submitted_at' => 'datetime',
         'graded_at'    => 'datetime',
     ];
+
+    /** Handed in and not graded yet. Drafts and work without an assignment are left out. */
+    public function scopeWaiting(Builder $query): Builder
+    {
+        return $query->where('status', 'submitted')->whereNull('score')->whereNull('graded_at');
+    }
 
     public function user(): BelongsTo
     {

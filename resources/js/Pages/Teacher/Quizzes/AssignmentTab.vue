@@ -1,268 +1,326 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { router, useForm } from '@inertiajs/vue3'
+import { ArrowLeft, ClipboardList, Download, ExternalLink, Plus, X } from 'lucide-vue-next'
+import { i18n } from '@/Services/i18n'
+import { useAppToast } from '@/composables/useAppToast'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
 
-const props = defineProps<{
-  courses?: Array<any>
-}>()
+interface Assignment {
+  id: number
+  title: string
+  course_id: number
+  course: string | null
+  module: string | null
+  status: string
+  instructions: string | null
+  due_at: string | null
+  received: number
+  waiting: number
+  students: number
+}
+interface Submission {
+  id: number
+  student: string | null
+  student_code: string | null
+  state: 'waiting' | 'graded' | 'returned'
+  answer: string | null
+  message: string | null
+  link_url: string | null
+  file: { name: string; size: string | null; url: string | null } | null
+  score: number | null
+  feedback: string | null
+  submitted_at: string | null
+  graded_at: string | null
+}
 
-const showCreateModal = ref(false)
-const selectedAssignment = ref<any>(null)
-const showSubmissionModal = ref(false)
+const props = defineProps<{ courses?: Array<any>; assignments?: Assignment[] }>()
+const toast = useAppToast()
+const isKm = computed(() => i18n.locale.value === 'km')
+const t = (km: string, en: string) => (isKm.value ? km : en)
+const when = (iso: string | null) => (iso ? `${formatDate(iso)}, ${formatTime(iso)}` : t('មិនកំណត់', 'Not set'))
 
-const assignments = ref([
-  {
-    id: 1,
-    title: 'Assignment 1: C Pointers & Dynamic Memory Management',
-    course: 'C Programming Basics',
-    module: 'Module 2: Variables',
-    submission_type: 'File Upload (PDF/ZIP)',
-    due_date: '2026-06-30 23:59',
-    max_score: 100,
-    submissions_count: 38,
-    graded_count: 35,
-    status: 'Active',
-    instructions: 'Implement a dynamic vector structure in C using malloc(), realloc(), and free(). Ensure zero memory leaks using Valgrind inspection.',
-    attached_file: 'assignment_1_specification.pdf'
+const list = computed(() => props.assignments ?? [])
+const course = ref<number | ''>('')
+const shown = computed(() => (course.value === '' ? list.value : list.value.filter(row => row.course_id === course.value)))
+const waitingTotal = computed(() => list.value.reduce((sum, row) => sum + row.waiting, 0))
+
+// ---- One assignment and the work handed in for it
+const openId = ref<number | null>(null)
+const current = computed(() => list.value.find(row => row.id === openId.value) ?? null)
+const submissions = ref<Submission[]>([])
+const state = ref<'loading' | 'ready' | 'failed'>('loading')
+const drafts = ref<Record<number, { score: number | string; feedback: string; error: string; busy: boolean }>>({})
+const heading = ref<HTMLElement | null>(null)
+
+const keepInAddress = (id: number | null) => {
+  const url = new URL(window.location.href)
+  if (id) url.searchParams.set('assignment', String(id))
+  else url.searchParams.delete('assignment')
+  window.history.replaceState(window.history.state, '', url.toString())
+}
+
+const call = (url: string, options: RequestInit = {}) => fetch(url, {
+  credentials: 'same-origin',
+  ...options,
+  headers: {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '',
   },
-  {
-    id: 2,
-    title: 'Assignment 2: Database Schema ERD Design & 3NF Normalization',
-    course: 'Database Systems',
-    module: 'Module 1: Relational Modeling',
-    submission_type: 'Text & File Upload',
-    due_date: '2026-07-15 23:59',
-    max_score: 100,
-    submissions_count: 30,
-    graded_count: 22,
-    status: 'Active',
-    instructions: 'Design an 3NF ER diagram for an e-learning platform including users, courses, enrollments, and ABA PayWay transactions.',
-    attached_file: 'erd_template.docx'
+})
+
+const draftOf = (row: Submission) => ({ score: row.score ?? '', feedback: row.feedback ?? '', error: '', busy: false })
+
+const load = async (id: number) => {
+  state.value = 'loading'
+  try {
+    const response = await call(`/teacher/assignments/${id}/submissions`)
+    if (!response.ok) throw new Error(String(response.status))
+    const rows: Submission[] = (await response.json()).submissions
+    if (openId.value !== id) return
+    drafts.value = Object.fromEntries(rows.map(row => [row.id, draftOf(row)]))
+    submissions.value = rows
+    state.value = 'ready'
+  } catch {
+    if (openId.value === id) state.value = 'failed'
   }
-])
-
-const studentSubmissions = ref([
-  { id: 101, student_name: 'Chan Dara', student_id: 'STU241001', score: 90, status: 'Graded', submitted_at: '2026-06-28 14:30', file_name: 'chan_dara_assignment1.zip', feedback: 'Great implementation of memory reallocation and clean structs.' },
-  { id: 102, student_name: 'Bun Rithy', student_id: 'STU241002', score: 85, status: 'Graded', submitted_at: '2026-06-29 09:15', file_name: 'rithy_c_pointers.c', feedback: 'Correct logic, but remember to check malloc return pointer for NULL.' },
-  { id: 103, student_name: 'Sok Chara', student_id: 'STU241003', score: null, status: 'Pending Review', submitted_at: '2026-06-30 22:10', file_name: 'sok_chara_hw1.pdf', feedback: '' }
-])
-
-const newAssignment = ref({
-  title: '',
-  course: 'C Programming Basics',
-  module: 'Module 1: Intro',
-  submission_type: 'File Upload (PDF/ZIP)',
-  due_date: '',
-  max_score: 100,
-  instructions: '',
-  attached_file: 'assignment_brief.pdf'
-})
-
-const gradeForm = ref({
-  submission_id: null,
-  score: 85,
-  feedback: 'Good work! Clearly structured submission.'
-})
-
-const openSubmissionReview = (assignment: any) => {
-  selectedAssignment.value = assignment
-  showSubmissionModal.value = true
 }
 
-const saveGrade = (sub: any) => {
-  sub.score = gradeForm.value.score
-  sub.status = 'Graded'
-  sub.feedback = gradeForm.value.feedback
-  alert(`Grade saved for ${sub.student_name}: ${sub.score}/100`)
+const open = async (id: number) => {
+  openId.value = id
+  keepInAddress(id)
+  void load(id)
+  await nextTick()
+  heading.value?.focus()
+}
+const close = () => {
+  const id = openId.value
+  openId.value = null
+  keepInAddress(null)
+  nextTick(() => document.querySelector<HTMLElement>(`[data-assignment="${id}"]`)?.focus())
 }
 
-const createAssignment = () => {
-  if (!newAssignment.value.title) {
-    alert('Please enter assignment title')
+onMounted(() => {
+  const id = Number(new URLSearchParams(window.location.search).get('assignment'))
+  if (list.value.some(row => row.id === id)) void open(id)
+})
+
+const save = async (row: Submission) => {
+  const draft = drafts.value[row.id]
+  const score = Number(draft.score)
+  draft.error = ''
+  if (draft.score === '' || Number.isNaN(score) || score < 0 || score > 100) {
+    draft.error = t('សូមបញ្ចូលពិន្ទុពី 0 ដល់ 100', 'Enter a score from 0 to 100')
     return
   }
-  assignments.value.unshift({
-    id: Date.now(),
-    title: newAssignment.value.title,
-    course: newAssignment.value.course,
-    module: newAssignment.value.module,
-    submission_type: newAssignment.value.submission_type,
-    due_date: newAssignment.value.due_date || '2026-07-30 23:59',
-    max_score: newAssignment.value.max_score,
-    submissions_count: 0,
-    graded_count: 0,
-    status: 'Active',
-    instructions: newAssignment.value.instructions,
-    attached_file: 'brief.pdf'
-  })
-  showCreateModal.value = false
-  alert('Assignment created successfully!')
+  draft.busy = true
+  try {
+    const response = await call(`/teacher/submissions/${row.id}/grade`, {
+      method: 'PATCH',
+      body: JSON.stringify({ score, feedback: draft.feedback, submitted_at: row.submitted_at }),
+    })
+    if (response.status === 409) {
+      toast.warn(t('សិស្សបានផ្ញើកិច្ចការថ្មី។ សូមពិនិត្យម្តងទៀត មុនដាក់ពិន្ទុ។', 'The student sent a new version. Check it before you grade.'))
+      await load(openId.value!)
+      return
+    }
+    if (!response.ok) throw new Error(String(response.status))
+    const saved: Submission = (await response.json()).submission
+    submissions.value = submissions.value.map(item => (item.id === saved.id ? saved : item))
+    drafts.value[saved.id] = draftOf(saved)
+    toast.success(t(`បានរក្សាទុកពិន្ទុរបស់ ${saved.student ?? 'សិស្ស'}`, `Grade saved for ${saved.student ?? 'the student'}`))
+    // The counts here and beside the menu.
+    router.reload({ only: ['assignments', 'teacher_inbox'], async: true, showProgress: false })
+  } catch {
+    draft.error = t('រក្សាទុកមិនបាន។ សូមព្យាយាមម្តងទៀត។', 'Not saved. Please try again.')
+  } finally {
+    if (drafts.value[row.id]) drafts.value[row.id].busy = false
+  }
 }
+
+// ---- New assignment
+const dialog = ref<HTMLDialogElement | null>(null)
+const form = useForm({ course_id: '' as number | '', module_id: '' as number | '', title: '', due_date: '', due_time: '23:59', instructions: '' })
+const modules = computed<any[]>(() => props.courses?.find(row => row.id === form.course_id)?.modules ?? [])
+const openForm = () => {
+  form.clearErrors()
+  if (form.course_id === '') form.course_id = course.value || props.courses?.[0]?.id || ''
+  dialog.value?.showModal()
+}
+const create = () => form
+  .transform(data => ({ ...data, module_id: data.module_id || null }))
+  .post(`/teacher/courses/${form.course_id}/assignments`, {
+    preserveScroll: true,
+    preserveState: true,
+    onSuccess: () => {
+      dialog.value?.close()
+      form.reset()
+    },
+  })
+
+const field = 'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+const label = 'block mb-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200'
+const card = 'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+const primary = 'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer disabled:cursor-default'
+const quiet = 'inline-flex items-center justify-center gap-2 h-11 px-4 rounded-full border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer'
+const stateText = computed(() => ({
+  waiting: t('រង់ចាំដាក់ពិន្ទុ', 'To grade'),
+  graded: t('បានដាក់ពិន្ទុ', 'Graded'),
+  returned: t('បានផ្ញើត្រឡប់', 'Returned'),
+}))
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Header -->
-    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 rounded-3xl border border-indigo-500/20 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h2 class="text-xl font-black text-white flex items-center gap-2">
-          <span>📁 Course Assignments (កិច្ចការផ្ញើឯកសារ/Essay)</span>
-        </h2>
-        <p class="text-xs text-slate-300 mt-1">
-          Collect file uploads, project zip files, or long essays with teacher feedback & grading rubric.
-        </p>
-      </div>
-
-      <button
-        @click="showCreateModal = true"
-        class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-xs font-black shadow-lg shadow-blue-500/20 transition flex items-center gap-2 cursor-pointer w-fit"
-      >
-        <span>+ បង្កើត Assignment</span>
+  <div>
+    <!-- Work handed in for one assignment -->
+    <section v-if="current" class="space-y-4" data-grading>
+      <button type="button" :class="quiet" @click="close">
+        <ArrowLeft class="w-4 h-4" aria-hidden="true" />{{ t('កិច្ចការទាំងអស់', 'All assignments') }}
       </button>
-    </div>
 
-    <!-- Assignment Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div
-        v-for="a in assignments"
-        :key="a.id"
-        class="bg-white dark:bg-gray-800 rounded-3xl p-5 border border-slate-200/80 dark:border-gray-700 shadow-sm space-y-4 hover:shadow-md transition"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-[10px] font-extrabold">
-              {{ a.course }} • {{ a.module }}
-            </span>
-            <h3 class="font-black text-slate-800 dark:text-white text-sm mt-1.5">{{ a.title }}</h3>
-          </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10px] font-bold">
-            {{ a.status }}
-          </span>
-        </div>
-
-        <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-          {{ a.instructions }}
+      <div :class="[card, 'p-5']">
+        <h2 ref="heading" tabindex="-1" class="text-lg font-bold text-slate-900 dark:text-white focus:outline-none">{{ current.title }}</h2>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ [current.course, current.module].filter(Boolean).join(' · ') }}</p>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          {{ t('ផុតកំណត់', 'Due') }}: {{ when(current.due_at) }} ·
+          {{ t(`បានដាក់ ${current.received} ក្នុងសិស្ស ${current.students} នាក់`, `${current.received} of ${current.students} students handed in`) }}
         </p>
-
-        <div class="grid grid-cols-3 gap-2 p-3 bg-slate-50 dark:bg-gray-700/40 rounded-2xl text-xs border border-slate-100 dark:border-gray-700">
-          <div>
-            <p class="text-[10px] text-slate-400 font-bold uppercase">Submission Type</p>
-            <p class="font-extrabold text-slate-700 dark:text-slate-200 truncate mt-0.5">{{ a.submission_type }}</p>
-          </div>
-          <div>
-            <p class="text-[10px] text-slate-400 font-bold uppercase">Due Date</p>
-            <p class="font-extrabold text-slate-700 dark:text-slate-200 mt-0.5">{{ a.due_date }}</p>
-          </div>
-          <div>
-            <p class="text-[10px] text-slate-400 font-bold uppercase">Submitted</p>
-            <p class="font-black text-blue-600 mt-0.5">{{ a.submissions_count }} សិស្ស ({{ a.graded_count }} Graded)</p>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between pt-1">
-          <span class="text-xs font-bold text-slate-500">Max Score: {{ a.max_score }} pts</span>
-          <button
-            @click="openSubmissionReview(a)"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
-          >
-            📋 Review Submissions ({{ a.submissions_count }})
-          </button>
-        </div>
+        <p v-if="current.instructions" class="mt-3 text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">{{ current.instructions }}</p>
       </div>
-    </div>
 
-    <!-- ➕ CREATE ASSIGNMENT MODAL -->
-    <div v-if="showCreateModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-white dark:bg-gray-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-gray-700">
-        <div class="flex items-center justify-between border-b pb-3">
-          <h3 class="text-base font-extrabold text-slate-800 dark:text-white">➕ Create New Assignment</h3>
-          <button @click="showCreateModal = false" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times"></i></button>
-        </div>
+      <p v-if="state === 'loading'" role="status" :class="[card, 'p-8 text-center text-sm text-slate-600 dark:text-slate-300']">{{ t('កំពុងផ្ទុកកិច្ចការសិស្ស…', 'Loading student work…') }}</p>
+      <div v-else-if="state === 'failed'" role="alert" :class="[card, 'p-8 text-center']">
+        <p class="text-sm text-slate-700 dark:text-slate-200">{{ t('ផ្ទុកកិច្ចការសិស្សមិនបាន', 'Student work could not be loaded') }}</p>
+        <button type="button" :class="[quiet, 'mt-4']" @click="load(current.id)">{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button>
+      </div>
+      <p v-else-if="!submissions.length" :class="[card, 'p-8 text-center text-sm text-slate-600 dark:text-slate-300']">{{ t('មិនទាន់មានសិស្សដាក់កិច្ចការនេះទេ', 'No student has handed in this assignment yet') }}</p>
 
-        <div class="space-y-3 text-xs">
-          <div>
-            <label class="block font-bold mb-1">Assignment Title (ចំណងជើង)</label>
-            <input v-model="newAssignment.title" type="text" placeholder="e.g. Applied Networking Packet Tracer Lab" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700" />
+      <ul v-else class="space-y-4">
+        <li v-for="row in submissions" :key="row.id" :class="[card, 'p-5']" :data-submission="row.id">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-base font-semibold text-slate-900 dark:text-white">{{ row.student ?? t('សិស្ស', 'Student') }}</h3>
+              <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                <template v-if="row.student_code">{{ row.student_code }} · </template>{{ t('បានដាក់', 'Handed in') }}: {{ when(row.submitted_at) }}
+                <span v-if="current.due_at && row.submitted_at && new Date(row.submitted_at) > new Date(current.due_at)" class="font-semibold text-rose-700 dark:text-rose-300"> · {{ t('យឺត', 'Late') }}</span>
+              </p>
+            </div>
+            <span :class="['shrink-0 rounded-full px-3 py-1 text-xs font-semibold', row.state === 'waiting' ? 'bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200' : row.state === 'graded' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200' : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200']">{{ stateText[row.state] }}</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <p v-if="row.answer" class="mt-4 rounded-xl bg-slate-50 dark:bg-slate-950 p-4 text-sm leading-relaxed whitespace-pre-line break-words max-h-80 overflow-y-auto text-slate-800 dark:text-slate-200">{{ row.answer }}</p>
+          <p v-if="row.message" class="mt-3 text-sm break-words text-slate-700 dark:text-slate-300"><span class="font-semibold">{{ t('សារជូនគ្រូ', 'Message to teacher') }}:</span> {{ row.message }}</p>
+          <div v-if="row.file || row.link_url" class="mt-3 flex flex-wrap items-center gap-2">
+            <a v-if="row.file?.url" :href="row.file.url" :download="row.file.name" :class="[quiet, 'max-w-full']">
+              <Download class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ row.file.name }}</span><span v-if="row.file.size" class="shrink-0 font-normal">{{ row.file.size }}</span>
+            </a>
+            <p v-else-if="row.file" class="text-sm text-rose-700 dark:text-rose-300">{{ t(`ឯកសារ ${row.file.name} លែងមាននៅលើប្រព័ន្ធ។ សូមឲ្យសិស្សផ្ញើម្តងទៀត។`, `The file ${row.file.name} is no longer on the system. Ask the student to send it again.`) }}</p>
+            <a v-if="row.link_url" :href="row.link_url" target="_blank" rel="noopener noreferrer" :class="[quiet, 'max-w-full']">
+              <ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ row.link_url }}</span>
+            </a>
+          </div>
+          <p v-if="!row.answer && !row.message && !row.file && !row.link_url" class="mt-4 text-sm text-slate-600 dark:text-slate-300">{{ t('សិស្សមិនបានភ្ជាប់ចម្លើយ ឬឯកសារទេ', 'The student attached no answer or file') }}</p>
+
+          <form class="mt-5 grid gap-4 border-t border-slate-200 dark:border-slate-800 pt-4 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end" novalidate @submit.prevent="save(row)">
             <div>
-              <label class="block font-bold mb-1">Submission Type</label>
-              <select v-model="newAssignment.submission_type" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700">
-                <option value="File Upload (PDF/ZIP)">File Upload (PDF/ZIP)</option>
-                <option value="Essay / Rich Text">Essay / Rich Text</option>
-                <option value="Text & File Upload">Text & File Upload</option>
-                <option value="Source Code File">Source Code (.c, .py, .java)</option>
-              </select>
+              <label :for="`score-${row.id}`" :class="label">{{ t('ពិន្ទុ (0–100)', 'Score (0–100)') }}</label>
+              <input :id="`score-${row.id}`" v-model="drafts[row.id].score" type="number" inputmode="decimal" min="0" max="100" step="any" :aria-invalid="!!drafts[row.id].error" :aria-describedby="drafts[row.id].error ? `error-${row.id}` : undefined" :class="field" />
             </div>
             <div>
-              <label class="block font-bold mb-1">Due Date & Time</label>
-              <input v-model="newAssignment.due_date" type="datetime-local" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700" />
+              <label :for="`feedback-${row.id}`" :class="label">{{ t('មតិយោបល់', 'Feedback') }}</label>
+              <textarea :id="`feedback-${row.id}`" v-model="drafts[row.id].feedback" rows="1" maxlength="5000" :class="[field, 'block min-h-11']"></textarea>
             </div>
-          </div>
+            <button type="submit" :disabled="drafts[row.id].busy" :class="primary">{{ drafts[row.id].busy ? t('កំពុងរក្សាទុក…', 'Saving…') : row.state === 'graded' ? t('កែពិន្ទុ', 'Update grade') : t('រក្សាទុកពិន្ទុ', 'Save grade') }}</button>
+            <p v-if="drafts[row.id].error" :id="`error-${row.id}`" role="alert" class="text-sm text-rose-700 dark:text-rose-300 sm:col-span-3">{{ drafts[row.id].error }}</p>
+          </form>
+        </li>
+      </ul>
+    </section>
 
-          <div>
-            <label class="block font-bold mb-1">Assignment Instructions</label>
-            <textarea v-model="newAssignment.instructions" rows="3" placeholder="Provide complete guidelines and grading criteria..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700"></textarea>
-          </div>
+    <!-- All assignments -->
+    <section v-else class="space-y-4" data-assignments>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ t('កិច្ចការ និងដាក់ពិន្ទុ', 'Assignments & Grading') }}</h2>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ t(`កិច្ចការ ${list.length} · រង់ចាំដាក់ពិន្ទុ ${waitingTotal}`, `${list.length} assignments · ${waitingTotal} to grade`) }}</p>
         </div>
-
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button @click="showCreateModal = false" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold">Cancel</button>
-          <button @click="createAssignment" class="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold shadow">Save & Publish</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <select v-if="(courses?.length ?? 0) > 1" v-model="course" :aria-label="t('ជ្រើសវគ្គសិក្សា', 'Choose a course')" :class="[field, '!w-auto max-w-64']">
+            <option value="">{{ t('វគ្គសិក្សាទាំងអស់', 'All courses') }}</option>
+            <option v-for="row in courses" :key="row.id" :value="row.id">{{ row.title }}</option>
+          </select>
+          <button v-if="courses?.length" type="button" :class="primary" @click="openForm"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('បង្កើតកិច្ចការ', 'New assignment') }}</button>
         </div>
       </div>
-    </div>
 
-    <!-- 📋 SUBMISSIONS REVIEW MODAL -->
-    <div v-if="showSubmissionModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-white dark:bg-gray-800 rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-gray-700 overflow-y-auto max-h-[90vh]">
-        <div class="flex items-center justify-between border-b pb-3">
-          <div>
-            <h3 class="text-base font-extrabold text-slate-800 dark:text-white">📋 Submissions — {{ selectedAssignment?.title }}</h3>
-            <p class="text-xs text-slate-400">{{ selectedAssignment?.submissions_count }} student submissions received</p>
+      <ul v-if="shown.length" class="grid gap-4 md:grid-cols-2">
+        <li v-for="row in shown" :key="row.id" :class="[card, 'flex flex-col p-5']">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="min-w-0 text-base font-semibold text-slate-900 dark:text-white">{{ row.title }}</h3>
+            <span v-if="row.waiting" class="shrink-0 rounded-full bg-amber-100 dark:bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">{{ t(`រង់ចាំ ${row.waiting}`, `${row.waiting} to grade`) }}</span>
           </div>
-          <button @click="showSubmissionModal = false" class="text-slate-400 hover:text-slate-600"><i class="pi pi-times"></i></button>
-        </div>
-
-        <div class="space-y-3 text-xs">
-          <div
-            v-for="sub in studentSubmissions"
-            :key="sub.id"
-            class="p-4 bg-slate-50 dark:bg-gray-700/40 rounded-2xl border border-slate-200 dark:border-gray-600 space-y-3"
-          >
-            <div class="flex justify-between items-start">
-              <div>
-                <p class="font-black text-slate-800 dark:text-white">{{ sub.student_name }} ({{ sub.student_id }})</p>
-                <p class="text-[11px] text-slate-400">Submitted on: {{ sub.submitted_at }} • File: <span class="font-mono text-blue-600">{{ sub.file_name }}</span></p>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px]" :class="sub.status === 'Graded' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">
-                {{ sub.status }}
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <div>
-                <label class="block font-bold text-[10px] text-slate-500 uppercase">Score (0-100)</label>
-                <input v-model="sub.score" type="number" min="0" max="100" class="w-full p-2 rounded-xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-xs font-bold" />
-              </div>
-              <div>
-                <label class="block font-bold text-[10px] text-slate-500 uppercase">Feedback</label>
-                <input v-model="sub.feedback" type="text" placeholder="Teacher feedback..." class="w-full p-2 rounded-xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-xs" />
-              </div>
-            </div>
-
-            <div class="flex justify-end pt-1">
-              <button @click="saveGrade(sub)" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm">
-                💾 Save Grade
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-3 border-t">
-          <button @click="showSubmissionModal = false" class="px-5 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold shadow">Close Submissions</button>
-        </div>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ [row.course, row.module].filter(Boolean).join(' · ') }}</p>
+          <p v-if="row.status !== 'published'" class="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ row.status === 'draft' ? t('ព្រាង សិស្សមិនទាន់ឃើញ', 'Draft, hidden from students') : t('បានបិទ', 'Closed') }}</p>
+          <dl class="mt-4 mb-5 grid grid-cols-2 gap-3 text-sm">
+            <div><dt class="text-slate-600 dark:text-slate-400">{{ t('ផុតកំណត់', 'Due') }}</dt><dd class="mt-0.5 font-semibold text-slate-900 dark:text-white">{{ when(row.due_at) }}</dd></div>
+            <div><dt class="text-slate-600 dark:text-slate-400">{{ t('បានដាក់', 'Handed in') }}</dt><dd class="mt-0.5 font-semibold text-slate-900 dark:text-white">{{ t(`${row.received} / ${row.students} នាក់`, `${row.received} / ${row.students} students`) }}</dd></div>
+          </dl>
+          <button type="button" :data-assignment="row.id" :class="[row.waiting ? primary : quiet, 'mt-auto self-start']" @click="open(row.id)">{{ row.waiting ? t('ដាក់ពិន្ទុ', 'Grade work') : t('មើលកិច្ចការសិស្ស', 'View student work') }}</button>
+        </li>
+      </ul>
+      <div v-else :class="[card, 'px-6 py-14 text-center']">
+        <ClipboardList class="w-10 h-10 mx-auto text-slate-400 dark:text-slate-500" aria-hidden="true" />
+        <p class="mt-4 text-sm text-slate-600 dark:text-slate-300">{{ courses?.length ? t('មិនទាន់មានកិច្ចការទេ', 'No assignments yet') : t('សូមបង្កើតវគ្គសិក្សាជាមុនសិន', 'Create a course first') }}</p>
       </div>
-    </div>
+    </section>
+
+    <!-- New assignment -->
+    <dialog ref="dialog" aria-labelledby="new-assignment" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0 text-slate-900 dark:text-white backdrop:bg-slate-950/70">
+      <form class="space-y-4 p-5 sm:p-6" @submit.prevent="create">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="new-assignment" class="text-lg font-bold">{{ t('បង្កើតកិច្ចការ', 'New assignment') }}</h2>
+          <button type="button" class="grid place-items-center w-11 h-11 -mr-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" :aria-label="t('បិទ', 'Close')" @click="dialog?.close()"><X class="w-5 h-5" aria-hidden="true" /></button>
+        </div>
+        <div>
+          <label for="a-title" :class="label">{{ t('ចំណងជើង', 'Title') }}</label>
+          <input id="a-title" v-model="form.title" autofocus required maxlength="255" :class="field" />
+          <p v-if="form.errors.title" role="alert" class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ form.errors.title }}</p>
+        </div>
+        <div>
+          <label for="a-course" :class="label">{{ t('វគ្គសិក្សា', 'Course') }}</label>
+          <select id="a-course" v-model="form.course_id" required :class="field" @change="form.module_id = ''">
+            <option v-for="row in courses" :key="row.id" :value="row.id">{{ row.title }}</option>
+          </select>
+        </div>
+        <div v-if="modules.length">
+          <label for="a-module" :class="label">{{ t('ម៉ូឌុល (មិនបង្ខំ)', 'Module (optional)') }}</label>
+          <select id="a-module" v-model="form.module_id" :class="field">
+            <option value="">{{ t('គ្មាន', 'None') }}</option>
+            <option v-for="row in modules" :key="row.id" :value="row.id">{{ row.title }}</option>
+          </select>
+          <p v-if="form.errors.module_id" role="alert" class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ form.errors.module_id }}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="a-date" :class="label">{{ t('ថ្ងៃផុតកំណត់', 'Due date') }}</label>
+            <input id="a-date" v-model="form.due_date" type="date" required :class="field" />
+          </div>
+          <div>
+            <label for="a-time" :class="label">{{ t('ម៉ោង', 'Time') }}</label>
+            <input id="a-time" v-model="form.due_time" type="time" required :class="field" />
+          </div>
+          <p v-if="form.errors.due_date || form.errors.due_time" role="alert" class="col-span-2 text-sm text-rose-700 dark:text-rose-300">{{ form.errors.due_date || form.errors.due_time }}</p>
+        </div>
+        <div>
+          <label for="a-text" :class="label">{{ t('សេចក្តីណែនាំ', 'Instructions') }}</label>
+          <textarea id="a-text" v-model="form.instructions" rows="4" maxlength="5000" :class="field"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" :class="quiet" @click="dialog?.close()">{{ t('បោះបង់', 'Cancel') }}</button>
+          <button type="submit" :disabled="form.processing" :class="primary">{{ form.processing ? t('កំពុងបង្កើត…', 'Creating…') : t('បង្កើត', 'Create') }}</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </template>

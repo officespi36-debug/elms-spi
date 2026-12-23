@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AdminAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
@@ -21,6 +22,9 @@ class Setting extends Model
         static::saved(function (Setting $setting) {
             if (str_starts_with($setting->key, 'role_permissions_')) {
                 Cache::forget('settings.'.strtolower($setting->key));
+            }
+            if (AdminAccess::guardsKey($setting->key)) {
+                AdminAccess::forget();
             }
         });
     }

@@ -15,6 +15,8 @@ import CodingAssessmentTab from './CodingAssessmentTab.vue'
 const props = defineProps<{
   courses: Array<any>
   quizzes: Array<any>
+  assignments: Array<any>
+  currentTab?: string
 }>()
 
 type AssessmentTabType = 'questions' | 'quizzes' | 'pretest' | 'posttest' | 'practice' | 'assignments' | 'coding' | 'results'
@@ -23,7 +25,7 @@ const activeTab = ref<AssessmentTabType>('questions')
 
 onMounted(() => {
   const urlParams = new URLSearchParams(window.location.search)
-  const tab = urlParams.get('tab') as AssessmentTabType
+  const tab = (urlParams.get('tab') || props.currentTab) as AssessmentTabType
   if (['questions', 'quizzes', 'pretest', 'posttest', 'practice', 'assignments', 'coding', 'results'].includes(tab)) {
     activeTab.value = tab
   }
@@ -33,6 +35,7 @@ const changeTab = (tab: AssessmentTabType) => {
   activeTab.value = tab
   const url = new URL(window.location.href)
   url.searchParams.set('tab', tab)
+  url.searchParams.delete('assignment')
   window.history.pushState({}, '', url.toString())
   window.dispatchEvent(new Event('elms:tab')) // the sidebar follows
 }
@@ -219,7 +222,7 @@ const changeTab = (tab: AssessmentTabType) => {
         <PreTestTab v-if="activeTab === 'pretest'" :courses="props.courses" />
         <PostTestTab v-if="activeTab === 'posttest'" :courses="props.courses" />
         <PracticeQuizTab v-if="activeTab === 'practice'" :courses="props.courses" />
-        <AssignmentTab v-if="activeTab === 'assignments'" :courses="props.courses" />
+        <AssignmentTab v-if="activeTab === 'assignments'" :courses="props.courses" :assignments="props.assignments" />
         <CodingAssessmentTab v-if="activeTab === 'coding'" :courses="props.courses" />
         <QuizResultsTab v-if="activeTab === 'results'" :courses="props.courses" />
       </div>

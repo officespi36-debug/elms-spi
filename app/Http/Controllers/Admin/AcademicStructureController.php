@@ -29,6 +29,12 @@ class AcademicStructureController extends Controller
         Cache::forget('admin.majors_list');
     }
 
+    /** Kept as plain arrays: the cache does not hand objects back (serializable_classes in config/cache.php). */
+    private function cachedRows(string $key, \Closure $read): \Illuminate\Support\Collection
+    {
+        return collect(Cache::remember($key, 86400, fn () => $read()->toArray()));
+    }
+
     private function getSummaryStats(): array
     {
         return Cache::remember('academic.summary_stats', 300, function () {
@@ -54,7 +60,7 @@ class AcademicStructureController extends Controller
     // --- FACULTIES ---
     public function faculties(): Response
     {
-        $faculties = Cache::remember('academic_structure.faculties', 86400, function () {
+        $faculties = $this->cachedRows('academic_structure.faculties', function () {
             return Schema::hasTable('faculties')
                 ? Faculty::with(['departments.majors'])->withCount(['departments', 'majors'])->latest()->get()
                 : collect();
@@ -131,7 +137,7 @@ class AcademicStructureController extends Controller
     // --- DEPARTMENTS ---
     public function departments(): Response
     {
-        $departments = Cache::remember('academic_structure.departments', 86400, function () {
+        $departments = $this->cachedRows('academic_structure.departments', function () {
             if (!Schema::hasTable('departments')) {
                 return collect();
             }
@@ -237,7 +243,7 @@ class AcademicStructureController extends Controller
     // --- MAJORS ---
     public function majors(): Response
     {
-        $majors = Cache::remember('academic_structure.majors', 86400, function () {
+        $majors = $this->cachedRows('academic_structure.majors', function () {
             if (!Schema::hasTable('majors')) {
                 return collect();
             }
@@ -363,7 +369,7 @@ class AcademicStructureController extends Controller
     // --- ACADEMIC YEARS ---
     public function academicYears(): Response
     {
-        $academicYears = Cache::remember('academic_structure.years', 86400, function () {
+        $academicYears = $this->cachedRows('academic_structure.years', function () {
             if (!Schema::hasTable('academic_years')) {
                 return collect();
             }
@@ -452,7 +458,7 @@ class AcademicStructureController extends Controller
     // --- SEMESTERS ---
     public function semesters(): Response
     {
-        $semesters = Cache::remember('academic_structure.semesters', 86400, function () {
+        $semesters = $this->cachedRows('academic_structure.semesters', function () {
             return Schema::hasTable('semesters')
                 ? Semester::latest()->get()
                 : collect();

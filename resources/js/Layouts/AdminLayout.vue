@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/composables/useTheme'
@@ -11,242 +11,48 @@ import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import AdminProfileModal from '@/Components/AdminProfileModal.vue'
+import SidebarNav from '@/Components/Student/SidebarNav.vue'
+import { ADMIN_NAV, adminKeyOf, adminNavFor, adminPageOf, adminPagesFor, type AdminAccess } from '@/Components/Admin/adminNav'
+import { useAdminInbox } from '@/composables/useAdminInbox'
+import { Search, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme } = useTheme()
 const { showLoading, hideLoading } = useLoading()
 
 const logoUrl = '/images/logo.png'
-const actionBtnIcon = '/images/actions/action-button.svg'
 
-const props = defineProps<{ title?: string }>()
+// plain: the page carries its own heading
+const props = defineProps<{ title?: string; plain?: boolean }>()
 
 const page = usePage<any>()
 const user = computed(() => page.props.auth?.user || {})
 
 const sidebarOpen = ref(false)
-const expandedModules = ref<Record<string, boolean>>({
-  auth: false,
-  users: false,
-  academics: false,
-  courses: false,
-  assessment: false,
-  progress: false,
-  analytics: false,
-  ai: false,
-  communication: false,
-  settings: false,
-})
-
-const toggleModule = (key: string) => {
-  // Opening one menu closes the others.
-  const opening = !expandedModules.value[key]
-  Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = false })
-  expandedModules.value[key] = opening
-}
-
-interface NavSubItem {
-  name: string
-  href: string
-  icon?: string
-  iconUrl?: string
-}
-
-interface NavItem {
-  key?: string
-  name: string
-  href?: string
-  iconType?: string
-  icon?: string
-  iconUrl?: string
-  badge?: string
-  hasArrow?: boolean
-  isLogout?: boolean
-  children?: NavSubItem[]
-}
-
-const navigation: NavItem[] = [
-  {
-    key: 'dashboard',
-    name: 'Dashboard',
-    href: '/admin/dashboard',
-    iconType: 'dashboard',
-    icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'
-  },
-  {
-    key: 'auth',
-    name: 'Authentication',
-    iconType: 'auth',
-    icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
-    children: [
-      { name: 'Login & Security', href: '/admin/auth-logs' },
-      { name: 'Roles & Permissions', href: '/admin/auth/roles' },
-    ]
-  },
-  {
-    key: 'users',
-    name: 'User Management',
-    iconType: 'users',
-    icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
-    children: [
-      { name: 'Students', href: '/admin/user-management/students' },
-      { name: 'Teachers', href: '/admin/user-management/teachers' },
-      { name: 'Admins', href: '/admin/user-management/administrators' },
-    ]
-  },
-  {
-    key: 'academics',
-    name: 'Academic Structure',
-    iconType: 'academics',
-    icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h4m-4 0V11m0 10V11m0 0h4m-4 0H7',
-    children: [
-      { name: 'Departments', href: '/admin/academic-structure/departments' },
-      { name: 'Majors', href: '/admin/academic-structure/majors' },
-      { name: 'Subjects', href: '/admin/academic-structure/subjects' },
-      { name: 'Academic Years', href: '/admin/academic-structure/academic-years' },
-    ]
-  },
-  {
-    key: 'courses',
-    name: 'Course Management',
-    iconType: 'courses',
-    icon: 'M12 14l9-5-9-5-9 5 9 5z',
-    children: [
-      { name: 'Courses', href: '/admin/course-module/all' },
-      { name: 'Course Approval', href: '/admin/course-module/approval' },
-      { name: 'Enrollment', href: '/admin/enrollment/courses' },
-    ]
-  },
-  {
-    key: 'assessment',
-    name: 'Assessment',
-    iconType: 'assessment',
-    icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
-    children: [
-      { name: 'Quizzes', href: '/admin/quizzes' },
-      { name: 'Assignments', href: '/admin/quizzes?tab=assignments' },
-      { name: 'Question Bank', href: '/admin/quizzes?tab=bank' },
-    ]
-  },
-  {
-    key: 'progress',
-    name: 'Learning & Progress',
-    iconType: 'progress',
-    icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6',
-    children: [
-      { name: 'Student Progress', href: '/admin/progress?tab=student' },
-      { name: 'Course Completion', href: '/admin/progress?tab=course' },
-    ]
-  },
-  {
-    key: 'analytics',
-    name: 'Analytics & Reports',
-    iconType: 'analytics',
-    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-    children: [
-      { name: 'Student Analytics', href: '/admin/reports?tab=students' },
-      { name: 'Course Analytics', href: '/admin/reports?tab=courses' },
-      { name: 'Teacher Analytics', href: '/admin/reports?tab=teachers' },
-      { name: 'System Reports', href: '/admin/reports?tab=overview' },
-    ]
-  },
-  {
-    key: 'ai',
-    name: 'AI Management',
-    iconType: 'ai',
-    icon: 'M13 10V3L4 14h7v7l9-11h-7z',
-    children: [
-      { name: 'AI Recommendations', href: '/admin/ai-rules?tab=rules' },
-      { name: 'At-Risk Students', href: '/admin/ai-rules?tab=at_risk' },
-      { name: 'Difficult Topics', href: '/admin/ai-rules?tab=difficult_topics' },
-      { name: 'AI Configuration', href: '/admin/ai-rules?tab=config' },
-    ]
-  },
-  {
-    key: 'communication',
-    name: 'Communication',
-    iconType: 'communication',
-    icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
-    children: [
-      { name: 'Announcements', href: '/admin/notifications/announcements' },
-      { name: 'Notifications', href: '/admin/notifications' },
-    ]
-  },
-  {
-    key: 'settings',
-    name: 'System Settings',
-    iconType: 'settings',
-    icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
-    children: [
-      { name: 'General Settings', href: '/admin/settings?tab=general' },
-      { name: 'Academic Settings', href: '/admin/settings?tab=academic' },
-      { name: 'System Logs', href: '/admin/settings?tab=logs' },
-    ]
-  },
-  {
-    key: 'logout',
-    name: 'Logout',
-    iconType: 'logout',
-    isLogout: true,
-  }
-]
-
-const isSubActive = (subHref: string) => {
-  const currentUrl = page.url
-
-  // Special handling for Authentication -> Login & Security subitem
-  if (subHref === '/admin/auth-logs') {
-    return currentUrl.startsWith('/admin/auth-logs') || 
-      (currentUrl.startsWith('/admin/auth/') && !currentUrl.startsWith('/admin/auth/roles'))
-  }
-
-  // If subHref has query param (e.g. ?status=draft or ?tab=assignments)
-  if (subHref.includes('?')) {
-    const [path, query] = subHref.split('?')
-    if (!currentUrl.startsWith(path)) return false
-    return currentUrl.includes(query)
-  }
-
-  // Exact base route match (prevent /admin/quizzes matching /admin/quizzes?tab=assignments)
-  if (currentUrl.includes('?') && !subHref.includes('?')) {
-    const currentPath = currentUrl.split('?')[0]
-    return currentPath === subHref
-  }
-
-  return currentUrl === subHref || (currentUrl.startsWith(subHref + '/') && !subHref.includes('?'))
-}
-
-const isChildActive = (children?: NavSubItem[]) => {
-  if (!children) return false
-  return children.some(child => isSubActive(child.href))
-}
-
 const avatarInput = ref<HTMLInputElement | null>(null)
 const isUploadingAvatar = ref(false)
-const isSidebarCollapsed = ref(false)
-const isDesktop = ref(typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true)
-const isSidebarAnimating = ref(false)
-let sidebarAnimTimeout: any = null
-
+// Every page mounts its own layout, so the narrow menu is remembered on this device.
+const COLLAPSED_KEY = 'elms_sidebar_collapsed'
+const isSidebarCollapsed = ref(typeof window !== 'undefined' && localStorage.getItem(COLLAPSED_KEY) === 'true')
 const toggleSidebarCollapse = () => {
-  try { playClickSound() } catch {}
-  const matchesDesktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
-  if (matchesDesktop) {
-    isSidebarAnimating.value = true
-    isSidebarCollapsed.value = !isSidebarCollapsed.value
-    try {
-      localStorage.setItem('elms_sidebar_collapsed', isSidebarCollapsed.value ? 'true' : 'false')
-    } catch {}
+  playClickSound()
+  isSidebarCollapsed.value = !isSidebarCollapsed.value
+  try { localStorage.setItem(COLLAPSED_KEY, String(isSidebarCollapsed.value)) } catch {}
+}
 
-    clearTimeout(sidebarAnimTimeout)
-    sidebarAnimTimeout = setTimeout(() => {
-      isSidebarAnimating.value = false
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'))
-      }
-    }, 320)
-  } else {
-    sidebarOpen.value = !sidebarOpen.value
-  }
+// Keyboard focus moves into the drawer, stays there while it is open, and returns to the menu button.
+const drawer = ref<HTMLElement | null>(null)
+watch(sidebarOpen, async (isOpen) => {
+  const inside = drawer.value?.contains(document.activeElement)
+  await nextTick()
+  if (isOpen) drawer.value?.querySelector<HTMLElement>('[data-drawer-close]')?.focus()
+  else if (inside) document.querySelector<HTMLElement>('[data-topbar="menu"]')?.focus()
+})
+const keepFocusInDrawer = (event: KeyboardEvent) => {
+  const stops = [...(drawer.value?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])].filter(el => !el.closest('[inert]'))
+  const edge = event.shiftKey ? stops[0] : stops[stops.length - 1]
+  if (document.activeElement !== edge) return
+  event.preventDefault()
+  ;(event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus()
 }
 
 const isAdminProfileModalOpen = ref(false)
@@ -312,22 +118,6 @@ const logout = () => {
   triggerLogout()
 }
 
-const onIconError = (e: Event) => {
-  const target = e.target as HTMLImageElement
-  if (target) {
-    target.style.display = 'none'
-    const parent = target.parentElement
-    if (parent) {
-      const fallbackSvg = parent.querySelector('svg')
-      if (fallbackSvg) {
-        fallbackSvg.classList.remove('hidden')
-        fallbackSvg.style.display = 'block'
-      }
-    }
-  }
-}
-
-// --- Top Navbar State & Logic ---
 const searchQuery = ref('')
 const isSearchOpen = ref(false)
 const isTopSearchDropdownOpen = ref(false)
@@ -430,85 +220,6 @@ const dateDisplayLabel = computed(() => {
   return selectedDateLabel.value
 })
 
-const navTranslations: Record<string, { km: string; en: string }> = {
-  // Main Navigation Modules (11 Thesis-Aligned Modules)
-  'Dashboard': { km: 'ផ្ទាំងគ្រប់គ្រង', en: 'Dashboard' },
-  'Authentication': { km: 'ផ្ទៀងផ្ទាត់សុវត្ថិភាព', en: 'Authentication' },
-  'Authentication Module': { km: 'ផ្ទៀងផ្ទាត់សុវត្ថិភាព', en: 'Authentication' },
-  'User Management': { km: 'ការគ្រប់គ្រងអ្នកប្រើប្រាស់', en: 'User Management' },
-  'Academic Structure': { km: 'រចនាសម្ព័ន្ធអប់រំ', en: 'Academic Structure' },
-  'Course Management': { km: 'ការគ្រប់គ្រងវគ្គសិក្សា', en: 'Course Management' },
-  'Assessment': { km: 'ការវាយតម្លៃ', en: 'Assessment' },
-  'Learning & Progress': { km: 'ការរៀនសូត្រ & វឌ្ឍនភាព', en: 'Learning & Progress' },
-  'Analytics & Reports': { km: 'ស្ថិតិវិភាគ & របាយការណ៍', en: 'Analytics & Reports' },
-  'AI Management': { km: 'ការគ្រប់គ្រង AI', en: 'AI Management' },
-  'Communication': { km: 'ការទំនាក់ទំនង', en: 'Communication' },
-  'System Settings': { km: 'ការកំណត់ប្រព័ន្ធ', en: 'System Settings' },
-  'My Profile': { km: 'គណនីផ្ទាល់ខ្លួន', en: 'My Profile' },
-
-  // Submenu Items
-  // 1. Authentication
-  'Login & Security': { km: 'ការចូល & សុវត្ថិភាព', en: 'Login & Security' },
-  'Roles & Permissions': { km: 'សិទ្ធិ & តួនាទី', en: 'Roles & Permissions' },
-
-  // 2. User Management
-  'Students': { km: 'និស្សិត/សិស្ស', en: 'Students' },
-  'Teachers': { km: 'សាស្ត្រាចារ្យ/គ្រូ', en: 'Teachers' },
-  'Admins': { km: 'អ្នកគ្រប់គ្រង (Admins)', en: 'Admins' },
-  'All Users': { km: 'អ្នកប្រើប្រាស់ទាំងអស់', en: 'All Users' },
-
-  // 3. Academic Structure
-  'Departments': { km: 'ដេប៉ាតឺម៉ង់', en: 'Departments' },
-  'Majors': { km: 'ជំនាញឯកទេស (5 Majors)', en: 'Majors' },
-  'Subjects': { km: 'មុខវិជ្ជា', en: 'Subjects' },
-  'Academic Years': { km: 'ឆ្នាំសិក្សា', en: 'Academic Years' },
-  'Semesters': { km: 'ឆមាស', en: 'Semesters' },
-
-  // 4. Course Management
-  'Courses': { km: 'វគ្គសិក្សាទាំងអស់', en: 'Courses' },
-  'All Courses': { km: 'វគ្គសិក្សាទាំងអស់', en: 'All Courses' },
-  'Course Approval': { km: 'អនុម័តវគ្គសិក្សា', en: 'Course Approval' },
-  'Enrollment': { km: 'ការចុះឈ្មោះ', en: 'Enrollment' },
-
-  // 5. Assessment
-  'Quizzes': { km: 'កម្រងសំណួរ (Quizzes)', en: 'Quizzes' },
-  'Assignments': { km: 'កិច្ចការផ្ទះ (Assignments)', en: 'Assignments' },
-  'Question Bank': { km: 'ធនាគារសំណួរ', en: 'Question Bank' },
-
-  // 6. Learning & Progress
-  'Student Progress': { km: 'វឌ្ឍនភាពនិស្សិត', en: 'Student Progress' },
-  'Course Completion': { km: 'ការបញ្ចប់វគ្គសិក្សា', en: 'Course Completion' },
-  'Certificates': { km: 'វិញ្ញាបនបត្រ', en: 'Certificates' },
-
-  // 7. Analytics & Reports
-  'Student Analytics': { km: 'ស្ថិតិវិភាគនិស្សិត', en: 'Student Analytics' },
-  'Course Analytics': { km: 'ស្ថិតិវិភាគវគ្គសិក្សា', en: 'Course Analytics' },
-  'Teacher Analytics': { km: 'ស្ថិតិវិភាគគ្រូ', en: 'Teacher Analytics' },
-  'System Reports': { km: 'របាយការណ៍ប្រព័ន្ធ', en: 'System Reports' },
-
-  // 8. AI Management
-  'AI Recommendations': { km: 'អនុសាសន៍ AI', en: 'AI Recommendations' },
-  'At-Risk Students': { km: 'និស្សិតប្រឈមហានិភ័យ (At-Risk)', en: 'At-Risk Students' },
-  'Difficult Topics': { km: 'ប្រធានបទលំបាក (Difficult Topics)', en: 'Difficult Topics' },
-  'AI Configuration': { km: 'ការកំណត់រចនាសម្ព័ន្ធ AI', en: 'AI Configuration' },
-
-  // 9. Communication
-  'Announcements': { km: 'សេចក្តីប្រកាស', en: 'Announcements' },
-  'Notifications': { km: 'ការជូនដំណឹង', en: 'Notifications' },
-
-  // 10. System Settings
-  'General Settings': { km: 'ការកំណត់ទូទៅ', en: 'General Settings' },
-  'Academic Settings': { km: 'ការកំណត់ការសិក្សា', en: 'Academic Settings' },
-  'System Logs': { km: 'កំណត់ហេតុប្រព័ន្ធ', en: 'System Logs' },
-}
-
-const getNavTitle = (name: string): string => {
-  if (navTranslations[name]) {
-    return currentLang.value === 'km' ? navTranslations[name].km : navTranslations[name].en
-  }
-  return name
-}
-
 const isOnline = ref(typeof window !== 'undefined' ? window.navigator.onLine : true)
 const manualStatusOverride = ref<boolean | null>(null)
 const onlineIconUrl = '/images/nav/online.svg'
@@ -586,67 +297,67 @@ const toggleLanguage = () => {
   }
 }
 
+// ---- Sidebar
+const access = computed<AdminAccess>(() => page.props.admin_access ?? { full: false, role: null, permissions: [], faculty: null })
+const adminPages = computed(() => adminPagesFor(access.value))
+const { items: notifications, unread: unreadNotificationsCount, markRead, markAllRead, counts: inboxCounts } = useAdminInbox()
+const badgeOf = (count: number) => (count > 0 ? (count > 99 ? '99+' : String(count)) : undefined)
+const countOf = (menu: string) => adminPages.value
+  .filter(entry => entry.menu === menu && entry.badge)
+  .reduce((sum, entry) => sum + (inboxCounts.value[entry.badge!] ?? 0), 0)
+// What waits for a decision sits on its own row, and on the section while it is closed.
+const sidebarItems = computed(() => adminNavFor(adminPages.value).map(item => {
+  if (!item.children) return { ...item, badge: badgeOf(countOf(item.key)) }
+  return {
+    ...item,
+    badge: badgeOf(item.children.reduce((sum, child) => sum + countOf(child.key), 0)),
+    children: item.children.map(child => ({ ...child, badge: badgeOf(countOf(child.key)) })),
+  }
+}))
+
+// The address as the browser shows it: some pages switch tabs without a visit.
+const tabUrl = ref<string | null>(null)
+const pendingPath = ref<string | null>(null)
+const here = computed(() => pendingPath.value || tabUrl.value || page.url)
+const activeNavKey = computed(() => adminKeyOf(here.value))
+const readTabUrl = () => { tabUrl.value = window.location.pathname + window.location.search }
+watch(() => page.url, () => { tabUrl.value = null; pendingPath.value = null })
+const removeFinishListener = router.on('finish', () => { pendingPath.value = null })
+
+// Pages that share the current menu row are tabs at the top of the page.
+const siblingPages = computed(() => {
+  const list = adminPages.value.filter(entry => entry.menu === activeNavKey.value && !entry.searchOnly)
+  return list.length > 1 ? list : []
+})
+const siblingHere = computed(() => adminPageOf(here.value, siblingPages.value)?.href)
+// On a narrow screen the row scrolls; keep the current tab in sight.
+const siblingRow = ref<HTMLElement | null>(null)
+const showCurrentTab = () => {
+  const row = siblingRow.value
+  const tab = row?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
+}
+watch(siblingHere, () => nextTick(showCurrentTab))
+
+const rowText = (row: { name: string; khName: string }) => (currentLang.value === 'km' ? row.khName : row.name)
+const menuNames = Object.fromEntries(ADMIN_NAV.flatMap(item => [item, ...(item.children ?? [])]).map(item => [item.key, item]))
 const currentBreadcrumb = computed(() => {
-  const url = page.url
-  const prefix = currentLang.value === 'km' ? 'អ្នកគ្រប់គ្រង' : 'Admin'
-  if (url.startsWith('/admin/dashboard')) return [prefix, getNavTitle('Dashboard')]
-  if (url.startsWith('/admin/auth') || url.startsWith('/admin/auth-logs')) return [prefix, getNavTitle('Authentication')]
-  if (url.startsWith('/admin/user-management')) return [prefix, getNavTitle('User Management')]
-  if (url.startsWith('/admin/academic-structure')) return [prefix, getNavTitle('Academic Structure')]
-  if (url.startsWith('/admin/course-module') || url.startsWith('/admin/courses')) return [prefix, getNavTitle('Course Management')]
-  if (url.startsWith('/admin/enrollment')) return [prefix, getNavTitle('Course Management'), getNavTitle('Enrollment')]
-  if (url.startsWith('/admin/quizzes')) return [prefix, getNavTitle('Assessment')]
-  if (url.startsWith('/admin/progress')) return [prefix, getNavTitle('Learning & Progress')]
-  if (url.startsWith('/admin/reports')) return [prefix, getNavTitle('Analytics & Reports')]
-  if (url.startsWith('/admin/ai-rules')) return [prefix, getNavTitle('AI Management')]
-  if (url.startsWith('/admin/certificates')) return [prefix, getNavTitle('Learning & Progress'), getNavTitle('Certificates')]
-  if (url.startsWith('/admin/notifications')) return [prefix, getNavTitle('Communication')]
-  if (url.startsWith('/admin/settings')) return [prefix, getNavTitle('System Settings')]
-  return [prefix, currentLang.value === 'km' ? 'ទិដ្ឋភាពទូទៅ' : 'Overview']
+  const menu = activeNavKey.value ? menuNames[activeNavKey.value] : null
+  const entry = adminPageOf(here.value, adminPages.value)
+  const crumbs = [currentLang.value === 'km' ? 'អ្នកគ្រប់គ្រង' : 'Admin']
+  if (menu) crumbs.push(rowText(menu))
+  if (entry && menu && rowText(entry) !== rowText(menu)) crumbs.push(rowText(entry))
+  return crumbs
 })
 
-const pageTitle = computed(() => {
-  if (props.title) return props.title
-  const crumb = currentBreadcrumb.value
-  return crumb.length > 1 ? crumb[crumb.length - 1] : (currentLang.value === 'km' ? 'ផ្ទាំងគ្រប់គ្រង' : 'Admin Dashboard')
-})
+const pageTitle = computed(() => props.title || currentBreadcrumb.value[currentBreadcrumb.value.length - 1])
 
-const quickActions = computed(() => [
-  { name: currentLang.value === 'km' ? 'បង្កើតអ្នកប្រើប្រាស់' : 'Add User', href: '/admin/user-management/students', iconUrl: '/images/actions/add-user.svg' },
-  { name: currentLang.value === 'km' ? 'បង្កើតវគ្គសិក្សា' : 'Add Course', href: '/admin/course-module/all', iconUrl: '/images/actions/add-course.svg' },
-  { name: currentLang.value === 'km' ? 'ចុះឈ្មោះនិស្សិត' : 'Enroll Student', href: '/admin/enrollment/courses', iconUrl: '/images/nav/enrollment.svg' },
-  { name: currentLang.value === 'km' ? 'និស្សិតប្រឈមហានិភ័យ' : 'At-Risk Students', href: '/admin/progress?tab=at_risk', iconUrl: '/images/nav/sub/failed.svg' },
-  { name: currentLang.value === 'km' ? 'ផ្ញើសារប្រកាស' : 'Announcement', href: '/admin/notifications/announcements', iconUrl: '/images/actions/announcement.svg' },
-  { name: currentLang.value === 'km' ? 'ចេញវិញ្ញាបនបត្រ' : 'Issue Certificate', href: '/admin/certificates/issued', iconUrl: '/images/actions/certificate.svg' },
-  { name: currentLang.value === 'km' ? 'ការកំណត់ប្រព័ន្ធ' : 'System Settings', href: '/admin/settings', iconUrl: '/images/nav/settings.svg' }
-])
-
-const searchableLinks = computed(() => {
-  const list: { name: string; category: string; href: string; icon?: string; iconUrl?: string }[] = []
-  navigation.forEach(nav => {
-    const parentName = getNavTitle(nav.name)
-    if (nav.children && nav.children.length > 0) {
-      nav.children.forEach(sub => {
-        list.push({
-          name: getNavTitle(sub.name),
-          category: parentName,
-          href: sub.href,
-          icon: sub.icon || nav.icon,
-          iconUrl: sub.iconUrl || nav.iconUrl
-        })
-      })
-    } else if (nav.href) {
-      list.push({
-        name: parentName,
-        category: currentLang.value === 'km' ? 'ម៉ឺនុយមេ' : 'Main Navigation',
-        href: nav.href,
-        icon: nav.icon,
-        iconUrl: nav.iconUrl
-      })
-    }
-  })
-  return list
-})
+const searchableLinks = computed(() => adminPages.value.map(entry => ({
+  name: rowText(entry),
+  other: currentLang.value === 'km' ? entry.name : entry.khName,
+  category: rowText(menuNames[entry.menu]),
+  href: entry.href,
+})))
 
 interface GlobalSearchResult {
   pages: Array<{ title: string; title_km?: string; category: string; url: string; icon?: string }>
@@ -697,6 +408,7 @@ const filteredSearchResults = computed(() => {
   const q = searchQuery.value.toLowerCase()
   return searchableLinks.value.filter(item =>
     item.name.toLowerCase().includes(q) ||
+    item.other.toLowerCase().includes(q) ||
     item.category.toLowerCase().includes(q)
   )
 })
@@ -739,128 +451,7 @@ const handleSearchEnter = () => {
   }
 }
 
-interface NotificationItem {
-  id: number
-  title_km: string
-  title_en: string
-  desc_km: string
-  desc_en: string
-  time_km: string
-  time_en: string
-  type: 'payment' | 'user' | 'support' | 'system' | 'assignment' | 'ai' | 'risk' | 'announcement'
-  defaultRead: boolean
-  read: boolean
-  link: string
-}
-
-const rawAdminNotifications: Omit<NotificationItem, 'read'>[] = [
-  {
-    id: 1,
-    title_km: 'កាលបរិច្ឆេទផុតកំណត់៖ JavaScript Functions',
-    title_en: 'Assignment Due: JavaScript Functions',
-    desc_km: 'សិស្ស Sok Dara ជិតដល់ថ្ងៃផុតកំណត់កិច្ចការ (ស្អែក ម៉ោង ១១:៥៩ យប់)',
-    desc_en: 'Assignment: JavaScript Functions is due tomorrow at 11:59 PM',
-    time_km: '10 នាទីមុន',
-    time_en: '10 mins ago',
-    type: 'assignment',
-    defaultRead: false,
-    link: '/admin/quizzes?tab=assignments'
-  },
-  {
-    id: 2,
-    title_km: 'អនុសាសន៍ AI៖ បានរកឃើញប្រធានបទខ្សោយ',
-    title_en: 'AI Recommendation: Weak Topic Detected',
-    desc_km: 'AI បានរកឃើញប្រធានបទខ្សោយ Soil Management & pH Balance',
-    desc_en: 'AI detected a weak topic: JavaScript Functions / Soil Management',
-    time_km: '25 នាទីមុន',
-    time_en: '25 mins ago',
-    type: 'ai',
-    defaultRead: false,
-    link: '/admin/ai-rules?tab=rules'
-  },
-  {
-    id: 3,
-    title_km: 'ការជូនដំណឹង At-Risk៖ សិស្សត្រូវការជំនួយ',
-    title_en: 'At-Risk Alert: Student A Requires Attention',
-    desc_km: 'សិស្ស Sok Piseth (IT/Agri) វឌ្ឍនភាព 32% + អសកម្ម 12 ថ្ងៃ',
-    desc_en: 'Student Sok Piseth flagged High Risk: Progress 32%, Inactive 12d',
-    time_km: '1 ម៉ោងមុន',
-    time_en: '1 hour ago',
-    type: 'risk',
-    defaultRead: false,
-    link: '/admin/ai-rules?tab=at_risk'
-  },
-  {
-    id: 4,
-    title_km: 'សេចក្តីប្រកាស៖ ការចុះឈ្មោះមុខវិជ្ជាឆមាសទី១',
-    title_en: 'Announcement: Semester 1 Course Registration',
-    desc_km: 'បានផ្សព្វផ្សាយទៅកាន់និស្សិតដេប៉ាតឺម៉ង់ព័ត៌មានវិទ្យា',
-    desc_en: 'Broadcasted to Information Technology Year 2 students',
-    time_km: 'ម្សិលមិញ',
-    time_en: 'Yesterday',
-    type: 'announcement',
-    defaultRead: true,
-    link: '/admin/notifications/announcements'
-  },
-  {
-    id: 5,
-    title_km: 'ការអនុម័ត Course៖ វគ្គសិក្សាត្រូវបានអនុម័ត',
-    title_en: 'Course Approved: Soil Science & Crop Nutrition',
-    desc_km: 'មាតិកាវគ្គសិក្សាត្រូវបានអនុម័ត និងបោះពុម្ពផ្សាយផ្លូវការ',
-    desc_en: 'Course syllabus approved and published for enrollment',
-    time_km: '2 ថ្ងៃមុន',
-    time_en: '2 days ago',
-    type: 'support',
-    defaultRead: true,
-    link: '/admin/course-module/approval'
-  },
-  {
-    id: 6,
-    title_km: 'ការបម្រុងទុកទិន្នន័យបានជោគជ័យ',
-    title_en: 'Database Backup Successful',
-    desc_km: 'ការបម្រុងទុកមូលដ្ឋានទិន្នន័យប្រព័ន្ធស្វ័យប្រវត្តិនារាត្រីបានជោគជ័យ',
-    desc_en: 'Automated nightly database backup completed successfully',
-    time_km: '3 ថ្ងៃមុន',
-    time_en: '3 days ago',
-    type: 'system',
-    defaultRead: true,
-    link: '/admin/auth-logs'
-  }
-]
-
-const NOTIF_STORAGE_KEY = 'elms_admin_read_notif_ids_v2'
-
-const notifications = ref<NotificationItem[]>(
-  rawAdminNotifications.map(n => ({ ...n, read: n.defaultRead }))
-)
-
-const loadPersistedNotifications = () => {
-  if (typeof window === 'undefined') return
-  try {
-    const raw = localStorage.getItem(NOTIF_STORAGE_KEY)
-    const readIds: number[] = raw ? JSON.parse(raw) : []
-    notifications.value = rawAdminNotifications.map(n => ({
-      ...n,
-      read: n.defaultRead || readIds.includes(n.id)
-    }))
-  } catch {
-    notifications.value = rawAdminNotifications.map(n => ({ ...n, read: n.defaultRead }))
-  }
-}
-
-const savePersistedReadIds = () => {
-  if (typeof window === 'undefined') return
-  try {
-    const readIds = notifications.value.filter(n => n.read).map(n => n.id)
-    localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(readIds))
-  } catch {}
-}
-
 const notifTab = ref<'all' | 'unread'>('all')
-
-const unreadNotificationsCount = computed(() => {
-  return notifications.value.filter(n => !n.read).length
-})
 
 const filteredNotifications = computed(() => {
   if (notifTab.value === 'unread') {
@@ -876,30 +467,15 @@ const handleNotificationToggle = () => {
 
 const markAllAsRead = () => {
   playClickSound()
-  notifications.value.forEach(n => { n.read = true })
-  savePersistedReadIds()
+  markAllRead()
 }
 
-const markNotificationRead = (id: number) => {
-  const item = notifications.value.find(n => n.id === id)
-  if (item && !item.read) {
-    item.read = true
-    savePersistedReadIds()
-  }
-}
-
-const handleNotificationItemClick = (notif: NotificationItem) => {
+const handleNotificationItemClick = (notif: { id: string; link: string }) => {
   playClickSound()
-  markNotificationRead(notif.id)
+  markRead([notif.id])
   isNotificationOpen.value = false
-  if (notif.link) {
-    router.visit(notif.link)
-  }
+  router.visit(notif.link)
 }
-
-const getNotifTitle = (n: NotificationItem) => currentLang.value === 'km' ? n.title_km : n.title_en
-const getNotifDesc = (n: NotificationItem) => currentLang.value === 'km' ? n.desc_km : n.desc_en
-const getNotifTime = (n: NotificationItem) => currentLang.value === 'km' ? n.time_km : n.time_en
 
 const toggleFullscreen = () => {
   playTopBarSound()
@@ -980,36 +556,14 @@ const handleKeydown = (e: KeyboardEvent) => {
     }
   } else if (e.key === 'Escape') {
     closeAllDropdowns()
-  }
-}
-
-// Auto-expand active module when route changes or loads
-watch(
-  () => page.url,
-  () => {
-    const current = navigation.find(item => item.key && item.children && isChildActive(item.children))?.key
-    if (current) Object.keys(expandedModules.value).forEach(k => { expandedModules.value[k] = k === current })
-  },
-  { immediate: true }
-)
-
-const updateDesktopMatch = () => {
-  if (typeof window !== 'undefined') {
-    isDesktop.value = window.matchMedia('(min-width: 768px)').matches
+    sidebarOpen.value = false
   }
 }
 
 onMounted(() => {
-  try {
-    const saved = localStorage.getItem('elms_sidebar_collapsed')
-    if (saved !== null) {
-      isSidebarCollapsed.value = saved === 'true'
-    }
-  } catch {}
-  updateDesktopMatch()
-  loadPersistedNotifications()
+  showCurrentTab()
   initTheme()
-  window.addEventListener('resize', updateDesktopMatch)
+  window.addEventListener('elms:tab', readTabUrl)
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
@@ -1018,8 +572,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  clearTimeout(sidebarAnimTimeout)
-  window.removeEventListener('resize', updateDesktopMatch)
+  window.removeEventListener('elms:tab', readTabUrl)
+  removeFinishListener()
   window.removeEventListener('keydown', handleKeydown)
   window.removeEventListener('online', updateOnlineStatus)
   window.removeEventListener('offline', updateOnlineStatus)
@@ -1033,567 +587,118 @@ onUnmounted(() => {
   <GlobalToast />
   <GlobalLoadingOverlay />
   <div class="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 selection:bg-indigo-500/30 transition-colors duration-200">
-    <!-- Sidebar for Desktop Matching Reference Design (Dark Navy, Starts Under Header) -->
-    <aside
-      :class="[
-        isSidebarCollapsed ? 'is-collapsed' : '',
-        (isSidebarCollapsed && !isSidebarAnimating) ? 'overflow-visible' : 'overflow-hidden',
-        'elms-sidebar-anim fixed top-14 bottom-0 left-0 z-40 hidden flex-col bg-[#071120] text-slate-300 border-r border-slate-800 md:flex shadow-xl'
-      ]"
-    >
-      <!-- Navigation -->
-      <nav
-        :class="[
-          (isSidebarCollapsed && !isSidebarAnimating) ? 'overflow-visible' : 'overflow-hidden',
-          (!isSidebarCollapsed && !isSidebarAnimating) ? 'custom-scrollbar overflow-y-auto' : '',
-          'flex flex-1 flex-col py-4 px-3'
-        ]"
-        :style="isSidebarCollapsed ? { scrollbarWidth: 'none', msOverflowStyle: 'none' } : {}"
+    <!-- Sidebar: the same menu component and colours as the student and teacher portals. -->
+    <div class="dashboard-shell contents">
+      <aside
+        :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'student-rail fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[var(--student-nav)] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
       >
-        <ul role="list" class="space-y-1 w-full">
-          <li
-            v-for="item in navigation"
-            :key="item.name"
-            class="relative w-full"
-            :class="isSidebarCollapsed ? 'group/flyout' : ''"
+        <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'justify-between gap-2 pl-[18px] pr-3', 'flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
+          <button
+            v-if="isSidebarCollapsed"
+            type="button"
+            @click="toggleSidebarCollapse"
+            :title="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
+            :aria-label="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
+            class="p-1 rounded-full cursor-pointer"
           >
-            <!-- 1. Logout Action Button -->
-            <button
-              v-if="item.isLogout"
-              @click="logout"
-              type="button"
-              :title="isSidebarCollapsed ? item.name : undefined"
-              class="elms-nav-item group flex items-center w-full h-10 px-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-rose-500/10 cursor-pointer"
-            >
-              <div class="relative flex items-center justify-center shrink-0 w-10 h-10 rounded-lg group-hover:bg-rose-500/15 transition-colors">
-                <svg class="h-4.5 w-4.5 shrink-0 text-rose-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"/>
-                </svg>
-              </div>
-              <div
-                :class="[
-                  'elms-nav-label-container flex items-center min-w-0 overflow-hidden whitespace-nowrap',
-                  isSidebarCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[200px] opacity-100 ml-2.5 flex-1'
-                ]"
-              >
-                <span class="truncate text-left font-medium">{{ getNavTitle(item.name) }}</span>
-              </div>
-            </button>
-
-            <!-- 2. Direct Link (No Children) -->
-            <Link
-              v-else-if="!item.children || item.children.length === 0"
-              :href="item.href!"
-              :title="isSidebarCollapsed ? item.name : undefined"
-              :class="[
-                $page.url.startsWith(item.href!) 
-                  ? 'bg-blue-500/15 text-blue-400 border-blue-500/30 shadow-xs shadow-blue-500/15 font-semibold' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/50 border-transparent font-normal',
-                'elms-nav-item group flex items-center w-full h-10 px-2 rounded-xl text-xs border transition-all duration-200'
-              ]"
-            >
-              <div class="relative flex items-center justify-center shrink-0 w-10 h-10 rounded-lg">
-                <!-- Dashboard -->
-                <svg v-if="item.iconType === 'dashboard'" :class="['h-4.5 w-4.5 shrink-0 transition-colors', $page.url.startsWith(item.href!) ? 'text-blue-400' : 'text-slate-400 group-hover:text-white']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                </svg>
-                <!-- Sales -->
-                <svg v-else-if="item.iconType === 'sales'" class="h-4.5 w-4.5 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-                </svg>
-                <!-- Purchase -->
-                <svg v-else-if="item.iconType === 'purchase'" class="h-4.5 w-4.5 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <!-- Inventory -->
-                <svg v-else-if="item.iconType === 'inventory'" class="h-4.5 w-4.5 shrink-0 text-amber-500 fill-amber-500/20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                </svg>
-                <!-- Customers -->
-                <svg v-else-if="item.iconType === 'customers'" class="h-4.5 w-4.5 shrink-0 text-rose-400 fill-rose-500/20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                </svg>
-                <!-- Suppliers -->
-                <svg v-else-if="item.iconType === 'suppliers'" class="h-4.5 w-4.5 shrink-0 text-emerald-400 fill-emerald-500/10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 4h11a1 1 0 011 1v10H3V4zm11 3h3.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V15H14V7z"/>
-                </svg>
-                <!-- Jewellery -->
-                <svg v-else-if="item.iconType === 'jewellery'" class="h-4.5 w-4.5 shrink-0 text-yellow-400 fill-yellow-400/20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2l8 6-8 14L4 8l8-6zm-4.5 6l4.5 11 4.5-11H7.5zM6 8h12"/>
-                </svg>
-                <!-- Accounts -->
-                <svg v-else-if="item.iconType === 'accounts'" class="h-4.5 w-4.5 shrink-0 text-cyan-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <rect x="3" y="4" width="18" height="16" rx="3" stroke-width="2"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 11h4a2 2 0 000-4H9v9m3-2l3 3"/>
-                </svg>
-                <!-- GST Reports -->
-                <svg v-else-if="item.iconType === 'gst-reports'" class="h-4.5 w-4.5 shrink-0 text-purple-400 fill-purple-400/10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <!-- Branch -->
-                <svg v-else-if="item.iconType === 'branch'" class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                </svg>
-                <!-- Employees -->
-                <svg v-else-if="item.iconType === 'employees'" class="h-4.5 w-4.5 shrink-0 text-blue-400 fill-blue-400/20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                </svg>
-                <!-- Reports -->
-                <svg v-else-if="item.iconType === 'reports'" class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 20v-4m5 4v-7m5 7v-10"/>
-                </svg>
-                <!-- Backup -->
-                <svg v-else-if="item.iconType === 'backup'" class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z"/>
-                </svg>
-              </div>
-              <div
-                :class="[
-                  'elms-nav-label-container flex items-center justify-between min-w-0 overflow-hidden whitespace-nowrap',
-                  isSidebarCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[200px] opacity-100 ml-2.5 flex-1'
-                ]"
-              >
-                <span class="truncate">{{ getNavTitle(item.name) }}</span>
-                <svg
-                  v-if="item.hasArrow"
-                  class="w-3.5 h-3.5 text-slate-500 ml-auto shrink-0 transition-transform group-hover:translate-x-0.5"
-                  fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                </svg>
+            <img :src="logoUrl" alt="" class="w-9 h-9 rounded-full object-cover shrink-0" />
+          </button>
+          <template v-else>
+            <Link href="/admin/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
+              <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
+              <div class="min-w-0">
+                <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS អ្នកគ្រប់គ្រង' : 'E-LMS Admin' }}</p>
+                <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ access.faculty || access.role || (currentLang === 'km' ? 'ផ្ទាំងអ្នកគ្រប់គ្រង' : 'Admin Portal') }}</p>
               </div>
             </Link>
-
-            <!-- 3. Collapsible Module with Submenu (Settings) -->
-            <div v-else class="space-y-1 w-full flex flex-col">
-              <button
-                @click="toggleModule(item.key!)"
-                :aria-expanded="!!expandedModules[item.key!]"
-                type="button"
-                :title="isSidebarCollapsed ? item.name : undefined"
-                :class="[
-                  isChildActive(item.children) 
-                    ? 'bg-[#0c234b]/90 text-blue-400 border-blue-500/40 shadow-sm font-bold rounded-2xl' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/50 border-transparent font-normal rounded-xl',
-                  'elms-nav-item group flex items-center justify-between w-full h-11 px-2.5 text-xs sm:text-[13px] cursor-pointer border transition-all duration-200'
-                ]"
-              >
-                <div class="flex items-center min-w-0 flex-1">
-                  <div class="relative flex items-center justify-center shrink-0 w-10 h-10 rounded-lg">
-                    <svg v-if="item.iconType === 'auth'" class="h-5 w-5 shrink-0 text-amber-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" fill="none">
-                      <rect x="5" y="11" width="14" height="10" rx="3" stroke-width="2.2"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 0 1 8 0v4"/>
-                      <circle cx="12" cy="16" r="1" fill="currentColor"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'users'" class="h-4.5 w-4.5 shrink-0 text-rose-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'academics'" class="h-4.5 w-4.5 shrink-0 text-cyan-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'courses'" class="h-4.5 w-4.5 shrink-0 text-emerald-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'assessment'" class="h-4.5 w-4.5 shrink-0 text-purple-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'progress'" class="h-4.5 w-4.5 shrink-0 text-orange-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 20v-4m5 4v-7m5 7v-10"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'analytics'" class="h-4.5 w-4.5 shrink-0 text-blue-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'ai'" class="h-4.5 w-4.5 shrink-0 text-indigo-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                    <svg v-else-if="item.iconType === 'communication'" class="h-4.5 w-4.5 shrink-0 text-amber-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                    </svg>
-                    <svg v-else class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                  </div>
-                  <div
-                    :class="[
-                      'elms-nav-label-container flex items-center min-w-0 overflow-hidden whitespace-nowrap',
-                      isSidebarCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[150px] opacity-100 ml-2.5 flex-1'
-                    ]"
-                  >
-                    <span class="truncate">{{ getNavTitle(item.name) }}</span>
-                  </div>
-                </div>
-
-                <div
-                  :class="[
-                    'elms-nav-label-container flex items-center overflow-hidden shrink-0',
-                    isSidebarCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[30px] opacity-100 ml-1'
-                  ]"
-                >
-                  <svg
-                    :class="[
-                      expandedModules[item.key!] ? 'rotate-180 text-blue-400' : 'text-slate-500 group-hover:text-slate-300',
-                      'w-4 h-4 transition-transform duration-200 shrink-0'
-                    ]"
-                    fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
-                  >
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </button>
-
-              <!-- Submenu Items (Smooth Accordion Slide & Fade) -->
-              <div
-                :class="[
-                  'overflow-hidden transition-all duration-300 ease-in-out w-full',
-                  (!isSidebarCollapsed && expandedModules[item.key!])
-                    ? 'max-h-96 opacity-100 my-2'
-                    : 'max-h-0 opacity-0 my-0 pointer-events-none'
-                ]"
-              >
-                <!-- Straight 1px vertical border tree line -->
-                <div class="ml-6 pl-3.5 my-1 space-y-0.5 border-l border-slate-700/60">
-                  <Link
-                    v-for="sub in item.children"
-                    :key="sub.name"
-                    :href="sub.href"
-                    prefetch
-                    :class="[
-                      isSubActive(sub.href)
-                        ? 'bg-[#1E293B] text-white font-medium'
-                        : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-slate-800/40 font-normal',
-                      'relative flex items-center px-3 py-2 text-xs rounded-lg transition-colors duration-150'
-                    ]"
-                  >
-                    <!-- Left Accent Indicator Bar for Active Item -->
-                    <span
-                      v-if="isSubActive(sub.href)"
-                      class="absolute -left-[15px] top-1/2 -translate-y-1/2 w-[2.5px] h-4 bg-blue-500 rounded-r"
-                    ></span>
-                    <span class="truncate">{{ getNavTitle(sub.name) }}</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <!-- Flyout Popover for Collapsed Sidebar Mode (Has Children) -->
-            <div
-              v-if="isSidebarCollapsed && !isSidebarAnimating && item.children && item.children.length > 0"
-              class="absolute left-full top-0 ml-2 w-64 opacity-0 pointer-events-none group-hover/flyout:opacity-100 group-hover/flyout:pointer-events-auto transition-all duration-200 ease-out translate-x-1 group-hover/flyout:translate-x-0 z-50"
-            >
-              <div class="absolute -left-3 top-0 bottom-0 w-3"></div>
-              <div class="relative bg-[#0c1a2e] border border-slate-800 rounded-2xl p-3 shadow-2xl ring-1 ring-slate-800">
-                <div class="absolute -left-1.5 top-3.5 w-3 h-3 bg-[#0c1a2e] border-l border-b border-slate-800 rotate-45 z-10 pointer-events-none"></div>
-                <div class="relative z-20 flex items-center justify-between px-2 py-1.5 mb-2 border-b border-slate-800 pb-2">
-                  <span class="text-xs font-bold text-white truncate">{{ getNavTitle(item.name) }}</span>
-                </div>
-                <div class="relative z-20 space-y-1 max-h-[70vh] overflow-y-auto custom-scrollbar pr-1">
-                  <Link
-                    v-for="sub in item.children"
-                    :key="sub.name"
-                    :href="sub.href"
-                    :class="[
-                      isSubActive(sub.href)
-                        ? 'bg-blue-600/25 text-blue-300 font-semibold border border-blue-500/30 shadow-xs'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/70 border border-transparent',
-                      'flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs transition-all duration-150 group/flyout-sub'
-                    ]"
-                  >
-                    <span class="truncate">{{ getNavTitle(sub.name) }}</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <!-- Sleek Tooltip Popover for Collapsed Sidebar Mode (No Children) -->
-            <div
-              v-else-if="isSidebarCollapsed && !isSidebarAnimating && (!item.children || item.children.length === 0)"
-              class="absolute left-full top-1/2 -translate-y-1/2 ml-2 opacity-0 pointer-events-none group-hover/flyout:opacity-100 transition-all duration-200 ease-out translate-x-1 group-hover/flyout:translate-x-0 z-50 whitespace-nowrap"
-            >
-              <div class="relative bg-[#0c1a2e] border border-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow-xl flex items-center gap-2 ring-1 ring-slate-800">
-                <div class="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-[#0c1a2e] border-l border-b border-slate-800 rotate-45 pointer-events-none"></div>
-                <span class="relative z-20">{{ getNavTitle(item.name) }}</span>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </nav>
-    </aside>
-
-    <!-- Mobile Drawer Sidebar (Sliding Drawer on Mobile) -->
-    <Transition
-      enter-active-class="transition-opacity duration-300 ease-out"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-300 ease-in"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="sidebarOpen"
-        @click="sidebarOpen = false"
-        class="fixed inset-0 bg-slate-950/80 z-50 md:hidden backdrop-blur-sm"
-      ></div>
-    </Transition>
-
-    <aside
-      :class="[
-        sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col md:hidden transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-2xl'
-      ]"
-    >
-      <div class="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
-        <div class="flex items-center gap-3">
-          <img :src="logoUrl" alt="E-LMS Logo" class="w-8 h-8 rounded-full object-cover shrink-0" />
-          <div>
-            <span class="font-bold text-sm text-slate-900 dark:text-white block">E-LMS Admin</span>
-            <span class="text-[9px] text-slate-500 dark:text-slate-400 uppercase tracking-wide block">{{ currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រង' : 'ADMIN PANEL' }}</span>
-          </div>
-        </div>
-        <button @click="sidebarOpen = false" class="p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto custom-scrollbar bg-[#071120] text-slate-300">
-        <template v-for="item in navigation" :key="item.name">
-          <!-- Mobile Logout -->
-          <button
-            v-if="item.isLogout"
-            @click="sidebarOpen = false; logout()"
-            type="button"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-rose-500/10 transition-colors cursor-pointer"
-          >
-            <div class="flex items-center gap-3 truncate">
-              <svg class="h-4.5 w-4.5 shrink-0 text-rose-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"/>
-              </svg>
-              <span class="truncate">{{ getNavTitle(item.name) }}</span>
-            </div>
-          </button>
-
-          <!-- Mobile Direct Link -->
-          <Link
-            v-else-if="!item.children || item.children.length === 0"
-            :href="item.href!"
-            @click="sidebarOpen = false"
-            :class="[
-              $page.url.startsWith(item.href!) 
-                ? 'bg-blue-500/15 text-blue-400 border-blue-500/30 shadow-xs shadow-blue-500/15 font-semibold' 
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60 border-transparent font-normal',
-              'flex items-center justify-between px-3 py-2.5 rounded-xl text-xs border transition-all duration-200'
-            ]"
-          >
-            <div class="flex items-center gap-3 truncate">
-              <!-- Dashboard -->
-              <svg v-if="item.iconType === 'dashboard'" :class="['h-4.5 w-4.5 shrink-0 transition-colors', $page.url.startsWith(item.href!) ? 'text-blue-400' : 'text-slate-400 group-hover:text-white']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'sales'" class="h-4.5 w-4.5 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'purchase'" class="h-4.5 w-4.5 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'inventory'" class="h-4.5 w-4.5 shrink-0 text-amber-500" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'customers'" class="h-4.5 w-4.5 shrink-0 text-rose-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'suppliers'" class="h-4.5 w-4.5 shrink-0 text-emerald-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 4h11a1 1 0 011 1v10H3V4zm11 3h3.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V15H14V7z"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'jewellery'" class="h-4.5 w-4.5 shrink-0 text-yellow-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2l8 6-8 14L4 8l8-6zm-4.5 6l4.5 11 4.5-11H7.5zM6 8h12"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'accounts'" class="h-4.5 w-4.5 shrink-0 text-cyan-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                <rect x="3" y="4" width="18" height="16" rx="3" stroke-width="2"/>
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 8h6M9 11h4a2 2 0 000-4H9v9m3-2l3 3"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'gst-reports'" class="h-4.5 w-4.5 shrink-0 text-purple-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'branch'" class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'employees'" class="h-4.5 w-4.5 shrink-0 text-blue-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'reports'" class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 20v-4m5 4v-7m5 7v-10"/>
-              </svg>
-              <svg v-else-if="item.iconType === 'backup'" class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z"/>
-              </svg>
-              <span class="truncate">{{ getNavTitle(item.name) }}</span>
-            </div>
-            <svg
-              v-if="item.hasArrow"
-              class="w-3.5 h-3.5 text-slate-500 shrink-0"
-              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-            </svg>
-          </Link>
-
-          <!-- Mobile Collapsible (Settings) -->
-          <div v-else class="space-y-1">
             <button
-              @click="toggleModule(item.key!)"
-                :aria-expanded="!!expandedModules[item.key!]"
-              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-slate-800/60 font-normal cursor-pointer"
+              type="button"
+              @click="toggleSidebarCollapse"
+              :title="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse sidebar'"
+              :aria-label="currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse sidebar'"
+              class="p-2 rounded-full text-slate-400 hover:bg-slate-500/10 cursor-pointer shrink-0"
             >
-              <div class="flex items-center gap-3 truncate">
-                <svg v-if="item.iconType === 'auth'" class="h-4.5 w-4.5 shrink-0 text-amber-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'users'" class="h-4.5 w-4.5 shrink-0 text-rose-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'academics'" class="h-4.5 w-4.5 shrink-0 text-cyan-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'courses'" class="h-4.5 w-4.5 shrink-0 text-emerald-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'assessment'" class="h-4.5 w-4.5 shrink-0 text-purple-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'progress'" class="h-4.5 w-4.5 shrink-0 text-orange-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 20v-4m5 4v-7m5 7v-10"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'analytics'" class="h-4.5 w-4.5 shrink-0 text-blue-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'ai'" class="h-4.5 w-4.5 shrink-0 text-indigo-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                </svg>
-                <svg v-else-if="item.iconType === 'communication'" class="h-4.5 w-4.5 shrink-0 text-amber-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                </svg>
-                <svg v-else class="h-4.5 w-4.5 shrink-0 text-slate-300" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <span class="truncate">{{ getNavTitle(item.name) }}</span>
-              </div>
-              <svg :class="[expandedModules[item.key!] ? 'rotate-180 text-blue-400' : '', 'w-4 h-4 transition-transform text-slate-400']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" /></svg>
             </button>
-            <div v-show="expandedModules[item.key!]" class="ml-6 pl-3.5 my-1 space-y-0.5 border-l border-slate-700/60">
-              <Link
-                v-for="sub in item.children"
-                :key="sub.href"
-                :href="sub.href"
-                @click="sidebarOpen = false"
-                :class="[
-                  isSubActive(sub.href) 
-                    ? 'bg-[#1E293B] text-white font-medium' 
-                    : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-slate-800/40 font-normal',
-                  'relative flex items-center px-3 py-2 text-xs rounded-lg transition-colors'
-                ]"
-              >
-                <span
-                  v-if="isSubActive(sub.href)"
-                  class="absolute -left-[15px] top-1/2 -translate-y-1/2 w-[2.5px] h-4 bg-blue-500 rounded-r"
-                ></span>
-                <span class="truncate">{{ getNavTitle(sub.name) }}</span>
-              </Link>
-            </div>
-          </div>
-        </template>
-      </nav>
-
-      <!-- Mobile Footer -->
-      <div class="p-3.5 border-t border-slate-800 bg-[#071120] flex items-center justify-between">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
-            {{ user.name ? user.name.charAt(0) : 'A' }}
-          </div>
-          <div class="min-w-0">
-            <p class="font-bold text-white text-xs truncate">{{ user.name }}</p>
-            <p class="text-[10px] text-slate-400 truncate">{{ user.email }}</p>
-          </div>
+          </template>
         </div>
-        <button @click="logout" class="p-2 text-slate-400 hover:text-red-400 rounded-lg cursor-pointer">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-        </button>
-      </div>
-    </aside>
 
-    <!-- Fixed Top Navbar Matching Reference Image (Dark Navy Theme, Spans 100% Width) -->
-    <header class="fixed top-0 inset-x-0 z-50 h-14 bg-[#071120] text-white border-b border-slate-800 shadow-md">
-      <div class="flex h-14 items-center justify-between px-3 sm:px-6 gap-3">
-        
-        <!-- Left Side: Gold Diamond Logo, Title/Subtitle, Hamburger Toggle, White Pill Search Input -->
-        <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
-          <!-- Logo & Title -->
-          <Link href="/admin/dashboard" class="flex items-center gap-2.5 shrink-0 group">
-            <img :src="logoUrl" alt="E-LMS Logo" class="w-8 h-8 rounded-full object-cover group-hover:scale-105 transition-transform shrink-0" @error="onIconError" />
-            <div class="hidden sm:block leading-tight">
-              <h1 class="text-xs sm:text-sm font-bold text-white tracking-wide truncate">
-                {{ currentLang === 'km' ? 'ផ្ទាំងអ្នកគ្រប់គ្រង E-LMS' : 'E-LMS Admin Portal' }}
-              </h1>
-              <p class="text-[9px] text-blue-400 font-semibold tracking-wider">
-                {{ currentLang === 'km' ? 'ប្រព័ន្ធគ្រប់គ្រងការសិក្សា' : 'Learning Management System' }}
-              </p>
+        <SidebarNav
+          id="desktop"
+          :items="sidebarItems"
+          roomy
+          :lang="currentLang"
+          :label="currentLang === 'km' ? 'ម៉ឺនុយអ្នកគ្រប់គ្រង' : 'Admin menu'"
+          :collapsed="isSidebarCollapsed"
+          :active-key="activeNavKey"
+          @go="pendingPath = $event"
+          @logout="triggerLogout"
+        />
+      </aside>
+
+      <!-- Mobile drawer -->
+      <div v-if="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-slate-950/70 z-[60] lg:hidden" aria-hidden="true"></div>
+      <aside
+        ref="drawer"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+        :inert="!sidebarOpen"
+        @keydown.tab="keepFocusInDrawer"
+        :class="[
+          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+          'student-rail fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-out'
+        ]"
+      >
+        <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
+          <Link href="/admin/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
+            <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
+            <div class="min-w-0">
+              <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS អ្នកគ្រប់គ្រង' : 'E-LMS Admin' }}</p>
+              <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ access.faculty || access.role || (currentLang === 'km' ? 'ផ្ទាំងអ្នកគ្រប់គ្រង' : 'Admin Portal') }}</p>
             </div>
           </Link>
-
-          <!-- Sidebar Layout Toggle Icon (Modern PanelLeft Window Standard) -->
           <button
-            @click.stop.prevent="toggleSidebarCollapse"
             type="button"
-            :class="[
-              'p-2 rounded-xl transition-all duration-300 cursor-pointer shrink-0 active:scale-90 focus:outline-none flex items-center justify-center border',
-              isSidebarCollapsed
-                ? 'bg-blue-500/15 text-blue-400 border-blue-500/30 shadow-xs shadow-blue-500/15 hover:bg-blue-500/25 hover:border-blue-500/50 hover:text-blue-300'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800/80 border-slate-700/60 hover:border-slate-600'
-            ]"
-            :title="isSidebarCollapsed ? (currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand Sidebar') : (currentLang === 'km' ? 'បង្រួមម៉ឺនុយ' : 'Collapse Sidebar')"
+            data-drawer-close
+            @click="sidebarOpen = false"
+            :aria-label="currentLang === 'km' ? 'បិទម៉ឺនុយ' : 'Close menu'"
+            class="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-500/10 cursor-pointer shrink-0"
           >
-            <div class="w-5 h-5 flex items-center justify-center pointer-events-none">
-              <!-- Mobile Open Drawer: Cross X Icon with transition -->
-              <svg
-                v-if="!isDesktop && sidebarOpen"
-                class="w-5 h-5 text-rose-400 transition-transform duration-300"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+        <SidebarNav
+          id="drawer"
+          :items="sidebarItems"
+          roomy
+          :lang="currentLang"
+          :label="currentLang === 'km' ? 'ម៉ឺនុយអ្នកគ្រប់គ្រង' : 'Admin menu'"
+          :active-key="activeNavKey"
+          @go="pendingPath = $event; sidebarOpen = false"
+          @logout="sidebarOpen = false; triggerLogout()"
+        />
+      </aside>
+    </div>
 
-              <!-- Desktop & Default: Smooth Animated PanelLeft Window with 180° Rotating Chevron -->
-              <svg
-                v-else
-                class="w-5 h-5 transition-colors duration-300"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-width="1.8"
-              >
-                <!-- Window frame -->
-                <rect x="3" y="3.5" width="18" height="17" rx="3" class="transition-colors duration-300" />
-                <!-- Sidebar indicator line -->
-                <path d="M9 3.5v17" class="transition-colors duration-300" />
-                <!-- Chevron that smoothly rotates 180deg: Points Left (<) when expanded, Points Right (>) when collapsed -->
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="m15.5 14.5-2.5-2.5 2.5-2.5"
-                  :style="{
-                    transform: isSidebarCollapsed ? 'rotate(180deg)' : 'rotate(0deg)',
-                    transformOrigin: '14.25px 12px',
-                    transition: 'transform 300ms cubic-bezier(0.4, 0, 0.2, 1)'
-                  }"
-                />
-              </svg>
-            </div>
+    <!-- Top bar, beside the sidebar -->
+    <header :class="[isSidebarCollapsed ? 'lg:left-[72px]' : 'lg:left-[272px]', 'fixed top-0 inset-x-0 z-40 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-[left] duration-300 ease-out']">
+      <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <button
+            type="button"
+            data-topbar="menu"
+            @click.stop="sidebarOpen = !sidebarOpen"
+            :aria-label="currentLang === 'km' ? 'ម៉ឺនុយ' : 'Menu'"
+            :aria-expanded="sidebarOpen"
+            class="lg:hidden w-10 h-10 -ml-1.5 flex items-center justify-center rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
           </button>
 
           <!-- Long White Pill Search Input with Dual Magnifying Glass Icons & Direct Dropdown -->
           <div class="relative hidden md:block nav-dropdown-scope">
-            <div class="flex items-center bg-white text-slate-800 rounded-full px-3.5 py-1.5 w-60 lg:w-80 xl:w-96 shadow-sm border border-slate-200 focus-within:ring-2 focus-within:ring-blue-500/40 focus-within:border-blue-500 transition-all">
+            <div class="flex items-center bg-slate-50 dark:bg-slate-800 rounded-full px-3.5 py-1.5 w-60 xl:w-96 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500/40 focus-within:border-blue-500 transition-all">
               <svg @click="toggleDropdown('topsearch')" class="w-4 h-4 text-slate-400 mr-2 shrink-0 cursor-pointer hover:text-blue-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
@@ -1604,9 +709,9 @@ onUnmounted(() => {
                 @keydown.enter="handleSearchEnter"
                 @keydown.esc="isTopSearchDropdownOpen = false"
                 :placeholder="currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា និស្សិត របាយការណ៍...' : 'Search courses, students, reports...'"
-                class="bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none w-full"
+                class="bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none w-full"
               />
-              <span class="text-[9.5px] text-slate-400 font-mono bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 shrink-0 ml-1 select-none">⌘K</span>
+              <span class="text-[9.5px] text-slate-400 font-mono bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 shrink-0 ml-1 select-none">⌘K</span>
               <svg @click="handleSearchEnter" class="w-4 h-4 text-slate-400 ml-1.5 shrink-0 cursor-pointer hover:text-blue-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
@@ -1753,11 +858,11 @@ onUnmounted(() => {
             <button
               @click.stop="toggleDropdown('date')"
               type="button"
-              class="hidden sm:flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-sm border border-slate-200 select-none mr-1 cursor-pointer transition-all active:scale-95 focus:outline-none"
+              class="hidden sm:flex items-center gap-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 select-none mr-1 cursor-pointer transition-all active:scale-95 focus:outline-none"
               :title="currentLang === 'km' ? 'ជ្រើសរើសកាលបរិច្ឆេទ / ឆមាសសិក្សា' : 'Select Date / Academic Term'"
             >
               <span class="text-blue-500 text-xs">📅</span>
-              <span class="font-bold text-slate-900">{{ dateDisplayLabel }}</span>
+              <span class="font-bold text-slate-900 dark:text-slate-100">{{ dateDisplayLabel }}</span>
               <span class="text-slate-400 text-[10px] ml-0.5 transition-transform duration-200" :class="isDateOpen ? 'rotate-180 text-blue-600' : ''">⌄</span>
             </button>
 
@@ -1829,7 +934,7 @@ onUnmounted(() => {
           <button
             @click="toggleDropdown('search')"
             type="button"
-            class="p-1.5 text-slate-400 hover:text-white rounded-lg md:hidden focus:outline-none transition-colors cursor-pointer"
+            class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg md:hidden focus:outline-none transition-colors cursor-pointer"
             :title="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
           >
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -1839,7 +944,7 @@ onUnmounted(() => {
           <button
             type="button"
             @click="toggleLanguage"
-            class="p-1 h-8 w-8 rounded-full bg-slate-800/80 hover:bg-slate-700 transition-all border border-slate-700/60 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+            class="p-1 h-8 w-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
             :title="currentLang === 'km' ? 'Switch to English (ប្តូរទៅ English)' : 'ប្តូរទៅភាសាខ្មែរ (Switch to Khmer)'"
           >
             <img
@@ -1853,7 +958,7 @@ onUnmounted(() => {
           <button
             type="button"
             @click="toggleTheme($event)"
-            class="h-8 w-8 rounded-full bg-slate-800/80 hover:bg-slate-700 transition-all border border-slate-700/60 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+            class="h-8 w-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
             :title="isDark ? (currentLang === 'km' ? 'ប្តូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្តូរទៅ Dark Mode' : 'Switch to Dark Mode')"
           >
             <svg v-if="isDark" class="w-4 h-4 text-amber-400 group-hover:rotate-45 transition-transform duration-300" fill="currentColor" viewBox="0 0 20 20">
@@ -1869,16 +974,16 @@ onUnmounted(() => {
             <button
               @click.stop="handleNotificationToggle"
               type="button"
-              class="relative p-1.5 w-8 h-8 rounded-full bg-white text-slate-800 hover:bg-slate-100 transition-all shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+              class="relative p-1.5 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
               :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
             >
-              <svg class="w-4 h-4 text-slate-700 transition-transform duration-300 group-hover:rotate-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-4 h-4 text-slate-700 dark:text-slate-200 transition-transform duration-300 group-hover:rotate-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
               </svg>
               <!-- Notification Count Badge with Number -->
               <span
                 v-if="unreadNotificationsCount > 0"
-                class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full bg-[#f43f5e] text-white text-[9.5px] font-black leading-none ring-2 ring-[#071120] shadow-sm select-none"
+                class="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full bg-[#f43f5e] text-white text-[9.5px] font-black leading-none ring-2 ring-white dark:ring-slate-900 shadow-sm select-none"
               >
                 {{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}
               </span>
@@ -1944,22 +1049,22 @@ onUnmounted(() => {
                   >
                     <div class="flex items-start gap-3">
                       <div :class="[
-                        notif.type === 'payment' ? 'bg-emerald-500/20 text-emerald-500 dark:text-emerald-400' :
-                        notif.type === 'user' ? 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-400' :
-                        notif.type === 'support' ? 'bg-amber-500/20 text-amber-500 dark:text-amber-400' : 'bg-cyan-500/20 text-cyan-500 dark:text-cyan-400',
+                        notif.type === 'payments' ? 'bg-emerald-500/20 text-emerald-500 dark:text-emerald-400' :
+                        notif.type === 'courses' ? 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-400' :
+                        notif.type === 'tickets' ? 'bg-amber-500/20 text-amber-500 dark:text-amber-400' : 'bg-cyan-500/20 text-cyan-500 dark:text-cyan-400',
                         'p-2 rounded-xl shrink-0 mt-0.5'
                       ]">
-                        <svg v-if="notif.type === 'payment'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 12v-2m0 0c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <svg v-else-if="notif.type === 'user'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                        <svg v-else-if="notif.type === 'support'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                        <svg v-if="notif.type === 'payments'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 12v-2m0 0c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <svg v-else-if="notif.type === 'courses'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        <svg v-else-if="notif.type === 'tickets'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                         <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                       </div>
                       <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between">
-                          <p :class="[notif.read ? 'text-slate-600 dark:text-slate-400 font-medium' : 'text-slate-900 dark:text-slate-100 font-bold', 'text-xs truncate']">{{ getNotifTitle(notif) }}</p>
-                          <span class="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 ml-1">{{ getNotifTime(notif) }}</span>
+                          <p :class="[notif.read ? 'text-slate-600 dark:text-slate-400 font-medium' : 'text-slate-900 dark:text-slate-100 font-bold', 'text-xs truncate']">{{ notif.title }}</p>
+                          <span class="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 ml-1">{{ notif.time }}</span>
                         </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ getNotifDesc(notif) }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ notif.desc }}</p>
                       </div>
                       <span v-if="!notif.read" class="w-2 h-2 rounded-full bg-indigo-500 shrink-0 mt-1.5"></span>
                     </div>
@@ -1973,7 +1078,7 @@ onUnmounted(() => {
                   </div>
                 </div>
 
-                <div class="p-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 text-center">
+                <div v-if="adminPages.some(entry => entry.href === '/admin/notifications')" class="p-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 text-center">
                   <Link
                     href="/admin/notifications"
                     @click="isNotificationOpen = false; playClickSound()"
@@ -1991,9 +1096,9 @@ onUnmounted(() => {
             <button
               @click.stop="toggleDropdown('profile')"
               type="button"
-              class="flex items-center gap-2 p-1 rounded-xl hover:bg-slate-800/80 transition-all focus:outline-none cursor-pointer"
+              class="flex items-center gap-2 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
             >
-              <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-blue-600 text-sm font-bold shadow-xs shrink-0 overflow-hidden ring-1 ring-slate-700">
+              <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-blue-600 text-sm font-bold shadow-xs shrink-0 overflow-hidden ring-1 ring-slate-200 dark:ring-slate-700">
                 <img
                   v-if="user.avatar"
                   :src="user.avatar"
@@ -2003,7 +1108,7 @@ onUnmounted(() => {
                 <span v-else>👤</span>
               </div>
               <div class="hidden md:flex items-center gap-1 text-left">
-                <span class="text-xs font-bold text-white">{{ user.name || 'Admin' }}</span>
+                <span class="text-xs font-bold text-slate-900 dark:text-white">{{ user.name || 'Admin' }}</span>
                 <span class="text-slate-400 text-[10px] transition-transform duration-200" :class="isProfileOpen ? 'rotate-180 text-blue-400' : ''">⌄</span>
               </div>
             </button>
@@ -2142,8 +1247,7 @@ onUnmounted(() => {
                 >
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-500/20 text-slate-500 dark:text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors shrink-0 flex items-center justify-center">
-                      <img v-if="res.iconUrl" :src="res.iconUrl" :alt="res.name" class="w-4 h-4 object-contain shrink-0" />
-                      <svg v-else-if="res.icon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" :d="res.icon"/></svg>
+                      <Search class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div class="min-w-0">
                       <h4 class="text-xs font-semibold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-200 transition-colors truncate">{{ res.name }}</h4>
@@ -2170,10 +1274,34 @@ onUnmounted(() => {
     </div>
 
     <!-- Main Content Area -->
-    <main :class="[isSidebarCollapsed ? 'is-collapsed' : '', 'elms-main-anim pt-16 sm:pt-20 pb-12']">
+    <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'pt-20 pb-12 transition-[padding] duration-300 ease-out']">
       <div class="px-4 sm:px-6 lg:px-8">
+        <!-- Pages of the same menu -->
+        <nav
+          v-if="siblingPages.length"
+          ref="siblingRow"
+          :aria-label="currentLang === 'km' ? 'ទំព័រពាក់ព័ន្ធ' : 'Related pages'"
+          data-related
+          class="relative mb-4 flex gap-1.5 overflow-x-auto [scrollbar-width:none]"
+        >
+          <Link
+            v-for="entry in siblingPages"
+            :key="entry.href"
+            :href="entry.href"
+            :aria-current="entry.href === siblingHere ? 'page' : undefined"
+            :class="[
+              entry.href === siblingHere
+                ? 'bg-blue-600 text-white'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500',
+              'inline-flex shrink-0 items-center gap-2 h-9 px-4 rounded-full text-[13px] font-medium transition-colors'
+            ]"
+          >
+            {{ rowText(entry) }}
+            <span v-if="entry.badge && inboxCounts[entry.badge]" class="min-w-5 h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11.5px] font-semibold leading-5 text-center tabular-nums">{{ badgeOf(inboxCounts[entry.badge]!) }}</span>
+          </Link>
+        </nav>
         <!-- Page Header (Suppressed on Admin Dashboard and Auth Module to Match Clean Reference UI) -->
-        <header class="mb-5" v-if="($slots.header || title) && $page.url !== '/admin/dashboard' && !$page.url.startsWith('/admin/auth')">
+        <header class="mb-5" v-if="!plain && ($slots.header || title) && $page.url !== '/admin/dashboard' && !$page.url.startsWith('/admin/auth')">
           <slot name="header">
             <h2 class="text-2xl font-black leading-relaxed bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-800 dark:from-white dark:via-slate-100 dark:to-slate-300 bg-clip-text text-transparent sm:truncate sm:text-3xl tracking-normal font-sans">{{ title }}</h2>
           </slot>
@@ -2212,49 +1340,4 @@ onUnmounted(() => {
     />
   </div>
 </template>
-
-<style>
-/* ==========================================================================
-   E-LMS 60FPS Ultra-Smooth Hardware-Accelerated Sidebar & Layout Animations
-   ========================================================================== */
-
-/* Desktop Sidebar Container */
-.elms-sidebar-anim {
-  width: 15rem !important; /* 240px */
-  transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-  will-change: width;
-  contain: layout style;
-}
-
-.elms-sidebar-anim.is-collapsed {
-  width: 5rem !important; /* 80px */
-}
-
-/* Main Content Area */
-@media (min-width: 768px) {
-  .elms-main-anim {
-    padding-left: 15rem !important; /* 240px */
-    transition: padding-left 300ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-    will-change: padding-left;
-  }
-
-  .elms-main-anim.is-collapsed {
-    padding-left: 5rem !important; /* 80px */
-  }
-}
-
-/* Nav Item Buttons */
-.elms-nav-item {
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, width 300ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-  will-change: background-color, width;
-}
-
-/* Nav Item Labels */
-.elms-nav-label-container {
-  transition: max-width 300ms cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 200ms cubic-bezier(0.4, 0, 0.2, 1),
-              margin 300ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-  will-change: max-width, opacity, margin;
-}
-</style>
 

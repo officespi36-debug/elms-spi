@@ -94,7 +94,11 @@ class HandleInertiaRequests extends Middleware
                 ? \App\Models\Setting::rolePermissions('student')
                 : null,
             'teacher_permissions' => fn () => $user?->role === 'teacher' ? \App\Models\Setting::rolePermissions('teacher') : null,
+            'admin_access' => fn () => $user?->role === 'admin'
+                ? array_diff_key(\App\Support\AdminAccess::of($user), ['faculty_id' => 0]) + ['faculty' => \App\Support\AdminAccess::facultyName($user)]
+                : null,
             // null (no badges) when it cannot be read; the page itself still opens.
+            'admin_inbox' => fn () => $user?->role === 'admin' ? rescue(fn () => \App\Services\AdminInboxService::for($user)) : null,
             'teacher_inbox' => fn () => $user?->role === 'teacher'
                 ? rescue(fn () => \App\Services\TeacherInboxService::for($user->id))
                 : null,

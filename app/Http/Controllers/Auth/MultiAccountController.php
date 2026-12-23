@@ -159,7 +159,7 @@ class MultiAccountController extends Controller
 
         // Validate switch token or allow admin super switch
         $expectedToken = self::generateSwitchToken($targetUser);
-        $isAdmin = Auth::check() && Auth::user()->role === 'admin';
+        $isAdmin = \App\Support\AdminAccess::isFull(Auth::user());
         $tokenValid = $request->filled('switch_token') && hash_equals($expectedToken, (string) $request->switch_token);
 
         if (!$tokenValid && !$isAdmin) {

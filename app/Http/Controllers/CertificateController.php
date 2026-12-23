@@ -78,7 +78,7 @@ class CertificateController extends Controller
 
     public function download(Certificate $certificate)
     {
-        if (auth()->id() !== $certificate->student_id && auth()->user()?->role !== 'admin') {
+        if (auth()->id() !== $certificate->student_id && ! \App\Support\AdminAccess::can(auth()->user(), 'Issue Certificate')) {
             abort(403);
         }
 

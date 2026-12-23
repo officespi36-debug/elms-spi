@@ -588,6 +588,20 @@ class DashboardController extends Controller
      */
     public function apiGlobalSearch(Request $request)
     {
+        $answer = $this->globalSearch($request)->getData(true);
+
+        // Only what this administrator may open.
+        $admin = $request->user();
+        $may = fn (string $url) => \App\Support\FeatureAccess::adminMay($admin, ltrim(strtok($url, '?'), '/'));
+        foreach ($answer['results'] as $group => $rows) {
+            $answer['results'][$group] = array_values(array_filter($rows, fn ($row) => $may($row['url'])));
+        }
+
+        return response()->json($answer);
+    }
+
+    private function globalSearch(Request $request): \Illuminate\Http\JsonResponse
+    {
         $q = trim((string) $request->input('q', ''));
 
         $pages = [

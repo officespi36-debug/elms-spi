@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { useLanguage } from '@/Services/i18n'
 
 const props = withDefaults(defineProps<{
@@ -29,6 +29,10 @@ const props = withDefaults(defineProps<{
 })
 
 const { currentLang, t } = useLanguage()
+
+// The same count as the badge in the sidebar.
+const page = usePage<any>()
+const waiting = computed(() => page.props.admin_inbox?.counts?.courses ?? 0)
 
 const isApprovalTab = computed(() => {
   if (typeof window !== 'undefined') {
@@ -88,7 +92,7 @@ const isApprovalTab = computed(() => {
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span class="text-amber-300 font-semibold">{{ t('រង់ចាំអនុម័ត:', 'Pending Approval:') }}</span>
-          <span class="font-bold text-amber-200">{{ summaryStats?.draft_count ?? 18 }}</span>
+          <span class="font-bold text-amber-200">{{ waiting }}</span>
         </div>
 
         <div class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center gap-1.5">
@@ -111,7 +115,7 @@ const isApprovalTab = computed(() => {
 
     <!-- BOTTOM ROW: 3 CANONICAL SUBMODULE TABS (Courses, Course Approval, Enrollment) -->
     <div class="flex items-center justify-between gap-3 pt-0.5 border-t border-slate-800/60">
-      <div class="inline-flex items-center gap-1 p-1 bg-slate-950/70 border border-slate-800/80 rounded-xl font-sans text-xs whitespace-nowrap">
+      <div class="inline-flex max-w-full overflow-x-auto [scrollbar-width:none] items-center gap-1 p-1 bg-slate-950/70 border border-slate-800/80 rounded-xl font-sans text-xs whitespace-nowrap">
         <!-- 1. Courses -->
         <Link
           href="/admin/course-module/all"
@@ -139,7 +143,7 @@ const isApprovalTab = computed(() => {
           </svg>
           <span>{{ t('អនុម័តវគ្គសិក្សា', 'Course Approval') }}</span>
           <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-            {{ summaryStats?.draft_count ?? 18 }}
+            {{ waiting }}
           </span>
         </Link>
 

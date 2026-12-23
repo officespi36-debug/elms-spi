@@ -472,7 +472,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
           </div>
 
           <!-- 5 Majors Filter -->
-          <select v-model="selectedMajorFilter" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:border-sky-500 focus:outline-none font-medium">
+          <select v-model="selectedMajorFilter" class="max-w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:border-sky-500 focus:outline-none font-medium">
             <option value="all">Major: ជំនាញទាំងអស់ (All 5 Majors)</option>
             <option v-for="m in availableMajors" :key="m.id" :value="m.name">
               {{ m.name }} {{ m.name_kh ? `(${m.name_kh})` : '' }}

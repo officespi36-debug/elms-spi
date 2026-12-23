@@ -8,6 +8,7 @@ use App\Models\Quiz;
 use App\Models\Question;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Services\TeacherAssignmentService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -21,41 +22,38 @@ class QuizController extends Controller
     {
         $teacherId = $request->user()->id;
 
-        // Fetch courses belonging to this teacher
+        // Loaded once, and not at all when only the assignments are refreshed after grading.
+        $bank = null;
+        $load = function () use (&$bank, $teacherId) {
+            return $bank ??= $this->coursesAndQuizzes($teacherId);
+        };
+
+        return Inertia::render('Teacher/Quizzes/Index', [
+            'quizzes' => fn () => $load()['quizzes'],
+            'courses' => fn () => $load()['courses'],
+            'currentTab' => $request->query('tab', $request->input('tab', 'questions')),
+            'selectedCourseId' => fn () => $request->input('course_id', $load()['courses']->first()?->id),
+            'assignments' => fn () => TeacherAssignmentService::for($teacherId),
+        ]);
+    }
+
+    /** @return array{courses: \Illuminate\Support\Collection, quizzes: \Illuminate\Support\Collection} */
+    private function coursesAndQuizzes(int $teacherId): array
+    {
         $courses = Course::where('teacher_id', $teacherId)
             ->with(['modules.lessons', 'quizzes.questions', 'enrollments.student:id,name,email'])
-            ->get();
-
-        $courseIds = $courses->pluck('id')->all();
-
-        // Fetch all quizzes for this teacher's courses
-        $quizzes = Quiz::whereIn('course_id', $courseIds)
-            ->with(['course', 'module', 'questions', 'attempts.user'])
-            ->withCount(['questions', 'attempts'])
-            ->latest()
             ->get();
 
         // If no quizzes exist yet, ensure demo seed quizzes are available
         $this->ensureSeedQuizzes($courses);
 
-        // Re-fetch quizzes if newly seeded
-        if ($quizzes->isEmpty()) {
-            $quizzes = Quiz::whereIn('course_id', $courseIds)
-                ->with(['course', 'module', 'questions', 'attempts.user'])
-                ->withCount(['questions', 'attempts'])
-                ->latest()
-                ->get();
-        }
+        $quizzes = Quiz::whereIn('course_id', $courses->pluck('id'))
+            ->with(['course', 'module', 'questions', 'attempts.user'])
+            ->withCount(['questions', 'attempts'])
+            ->latest()
+            ->get();
 
-        $currentTab = $request->query('tab', 'questions');
-        $selectedCourseId = $request->query('course_id', $courses->first()?->id);
-
-        return Inertia::render('Teacher/Quizzes/Index', [
-            'quizzes' => $quizzes,
-            'courses' => $courses,
-            'currentTab' => $currentTab,
-            'selectedCourseId' => $selectedCourseId,
-        ]);
+        return ['courses' => $courses, 'quizzes' => $quizzes];
     }
 
     /**
@@ -232,16 +230,6 @@ class QuizController extends Controller
     }
 
     /**
-     * 6. Assignment: POST /teacher/courses/{course}/assignments
-     */
-    public function storeAssignment(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ?: $request->input('course_id'));
-        $request->merge(['course_id' => $courseId, 'type' => 'assignment']);
-        return $this->store($request);
-    }
-
-    /**
      * 7. Coding Assessment: GET /teacher/courses/{course}/coding-assessments
      */
     public function codingAssessmentsIndex(Request $request, $course = null)
@@ -414,16 +402,6 @@ class QuizController extends Controller
                 'time_limit_minutes' => 45,
                 'passing_score' => 70,
                 'max_attempts' => 1,
-                'status' => 'published',
-            ]);
-
-            $assignment = Quiz::create([
-                'course_id' => $firstCourse->id,
-                'title' => 'Assignment 1: Applied Project Submission',
-                'type' => 'assignment',
-                'time_limit_minutes' => null,
-                'passing_score' => 50,
-                'max_attempts' => 2,
                 'status' => 'published',
             ]);
         }

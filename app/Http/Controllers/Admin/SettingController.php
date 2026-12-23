@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\AuthLog;
+use App\Support\AdminAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -433,6 +434,10 @@ class SettingController extends Controller
         $payload = $request->except(['_token']);
 
         foreach ($payload as $key => $value) {
+            // This page sends back every setting it was given; access rights are saved only by Roles & Permissions.
+            if (AdminAccess::guardsKey((string) $key)) {
+                continue;
+            }
             if (is_array($value) || is_object($value)) {
                 $val = json_encode($value);
             } elseif (is_bool($value)) {

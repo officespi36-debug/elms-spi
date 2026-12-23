@@ -3,12 +3,13 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
- * Which student and teacher addresses need a permission from Admin > Roles & Permissions.
+ * Which student, teacher and admin addresses need a permission from Admin > Roles & Permissions.
  *
- * The sidebars hide the matching rows (studentNav.ts and teacherNav.ts in resources/js/Components);
+ * The sidebars hide the matching rows (studentNav.ts, teacherNav.ts and adminNav.ts in resources/js/Components);
  * keep them in step.
  *
  * Route address => permissions needed. The longest matching start wins, so a more precise
@@ -72,6 +73,8 @@ class FeatureAccess
         'teacher/assessment' => ['Create Quiz'],
         'teacher/quizzes' => ['Create Quiz'],
         'teacher/questions' => ['Create Quiz'],
+        'teacher/assignments' => ['Create Quiz'],
+        'teacher/submissions' => ['Create Quiz'],
         'teacher/question-bank' => ['Create Quiz'],
         'teacher/courses/{course}/quizzes' => ['Create Quiz'],
         'teacher/courses/{course}/pretest' => ['Create Quiz'],
@@ -116,12 +119,119 @@ class FeatureAccess
         'teacher/progress/send-reminder' => ['Send Notifications'],
     ];
 
+    /** Marks what only an administrator with full access may open. */
+    private const FULL = ['*'];
+
+    /** An admin address that is not listed is for full administrators only. */
+    private const ADMIN = [
+        'admin/dashboard' => ['View Dashboard'],
+        'admin/dashboard/approve-courses' => ['Approve Courses'],
+        'admin/dashboard/verify-teachers' => ['Manage Users'],
+        'admin/dashboard/intervene-at-risk' => ['Send Notifications'],
+        'admin/dashboard/broadcast-announcement' => ['Send Notifications'],
+        'admin/dashboard/export-report' => ['View All Analytics'],
+        'admin/api' => ['View Dashboard'],
+        'admin/api/global-search' => [], // the answer holds only what the administrator may open
+        'api/admin/dashboard' => ['View Dashboard'],
+        'api/admin/dashboard/global-search' => [],
+        'admin/profile' => [],
+
+        'admin/users' => ['Manage Users'],
+        'admin/user-management' => ['Manage Users'],
+        'admin/auth/roles' => self::FULL,
+        'admin/auth-logs/permissions' => self::FULL,
+        'admin/auth-logs/roles' => self::FULL,
+        'admin/auth-logs/admin-access' => self::FULL,
+
+        'admin/academic-structure' => ['Manage Academic Structure'],
+        'admin/faculties' => ['Manage Academic Structure'],
+        'admin/departments' => ['Manage Academic Structure'],
+        'admin/subjects' => ['Manage Academic Structure'],
+        'admin/course-module' => ['View Courses'],
+        'admin/courses' => ['View Courses'],
+        'admin/course-module/subjects' => ['Manage Academic Structure'],
+        'admin/course-module/approval' => ['Approve Courses'],
+        'admin/course-module/approve' => ['Approve Courses'],
+        'admin/course-module/reject' => ['Approve Courses'],
+        'admin/enrollment' => ['Manage Enrollment'],
+        'admin/enrollment/courses/verify-payment' => ['Manage Payments'],
+
+        'admin/quizzes' => ['Create Quiz'],
+        'admin/progress' => ['View All Analytics'],
+        'admin/reports' => ['View All Analytics'],
+        'admin/reports/financials' => ['View All Analytics', 'Manage Payments'],
+
+        'admin/calendar' => ['View Courses'],
+        'admin/discussions/tickets' => ['Manage Support'],
+        'admin/discussions/questions' => ['Manage Support'],
+
+        'admin/notifications' => ['Send Notifications'],
+        'admin/discussions' => ['Send Notifications'],
+        'admin/content' => ['Upload Content'],
+        'admin/content-delivery' => ['Upload Content'],
+
+        'admin/ai-rules' => ['Configure AI Rules'],
+        'admin/certificates' => ['Issue Certificate'],
+
+        'admin/settings' => ['System Settings'],
+        'admin/auth-logs' => ['System Settings'],
+        'admin/auth' => ['System Settings'],
+        'admin/payments' => ['Manage Payments'],
+    ];
+
+    private const ADMIN_CHANGES = [
+        'admin/course-module' => ['Create Courses'],
+        'admin/course-module/subjects' => [],
+        'admin/course-module/approve' => [],
+        'admin/course-module/reject' => [],
+    ];
+
+    /** Work on the whole institution, closed to an administrator of one faculty: always, or only changes. */
+    private const WHOLE_INSTITUTION = [
+        'admin/settings', 'admin/auth', 'admin/auth-logs', 'admin/ai-rules', 'admin/notifications',
+        'admin/content', 'admin/content-delivery', 'admin/discussions/reports',
+        'admin/dashboard/broadcast-announcement',
+    ];
+    private const WHOLE_INSTITUTION_CHANGES = [
+        'admin/academic-structure/faculties', 'admin/academic-structure/academic-years',
+        'admin/academic-structure/semesters', 'admin/certificates/template',
+    ];
+
     public static function allows(Request $request): bool
     {
         $role = (string) $request->user()?->role;
+        if ($role === 'admin') {
+            return self::adminMay($request->user(), (string) $request->route()?->uri(), $request->isMethodSafe());
+        }
 
         // The route's own address, so spelling tricks in the typed one do not matter.
         return self::grants($role, self::permissionsFor($role, (string) $request->route()?->uri(), $request->isMethodSafe()));
+    }
+
+    public static function adminMay(User $admin, string $uri, bool $viewing = true): bool
+    {
+        $access = AdminAccess::of($admin);
+        if ($access['full']) {
+            return true;
+        }
+
+        $needed = array_merge(
+            self::match(self::ADMIN, $uri, self::FULL),
+            $viewing ? [] : self::match(self::ADMIN_CHANGES, $uri),
+        );
+        if (in_array('*', $needed, true) || ($access['faculty_id'] !== null && ! self::facultyMay($uri, $viewing))) {
+            return false;
+        }
+
+        return $access['permissions'] === null || array_diff($needed, $access['permissions']) === [];
+    }
+
+    /** Whether an administrator of one faculty may use an address at all. */
+    public static function facultyMay(string $uri, bool $viewing = true): bool
+    {
+        $closed = $viewing ? self::WHOLE_INSTITUTION : [...self::WHOLE_INSTITUTION, ...self::WHOLE_INSTITUTION_CHANGES];
+
+        return self::match(array_fill_keys($closed, self::FULL), $uri) === [];
     }
 
     /** @param list<string> $needed */
@@ -151,9 +261,10 @@ class FeatureAccess
 
     /**
      * @param array<string, list<string>> $rules
+     * @param list<string> $otherwise when no rule fits
      * @return list<string>
      */
-    private static function match(array $rules, string $uri): array
+    private static function match(array $rules, string $uri, array $otherwise = []): array
     {
         $best = '';
         foreach (array_keys($rules) as $start) {
@@ -162,6 +273,6 @@ class FeatureAccess
             }
         }
 
-        return $best === '' ? [] : $rules[$best];
+        return $best === '' ? $otherwise : $rules[$best];
     }
 }

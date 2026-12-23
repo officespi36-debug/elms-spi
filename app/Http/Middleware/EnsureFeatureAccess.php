@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Stops students and teachers at features the Admin has closed on Roles & Permissions.
- * EnsureRole runs it for every role:student and role:teacher route; admins are not affected.
+ * Stops anyone at features closed to them on Roles & Permissions. EnsureRole runs it for every
+ * role route; an administrator with full access always passes.
  */
 class EnsureFeatureAccess
 {

@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
             'feature.access' => \App\Http\Middleware\EnsureFeatureAccess::class,
+            'admin.guard' => \App\Http\Middleware\GuardAdmin::class,
             'own.course' => \App\Http\Middleware\EnsureOwnCourse::class,
         ]);
         $middleware->preventRequestForgery(except: [
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*')
+                || (($request->is('teacher/submissions/*') || $request->is('teacher/assignments/*')) && $request->expectsJson())
                 || (($request->is('student/ai/*') || $request->is('student/ai-path/*') || $request->is('student/goals') || $request->is('student/goals/*')) && $request->expectsJson()),
         );
     })->create();

@@ -3,16 +3,21 @@ import { ref, computed, watch } from 'vue'
 import { router, useForm, Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import AuthModuleHeader from '@/Components/Admin/AuthModuleHeader.vue'
+import AdminAccessPanel from '@/Components/Admin/AdminAccessPanel.vue'
 import { i18n } from '@/Services/i18n'
 
 const props = withDefaults(defineProps<{
   rolesPermissions?: Array<any>
   allPermissions?: string[]
   summaryStats?: any
+  admins?: Array<any>
+  faculties?: Array<any>
 }>(), {
   rolesPermissions: () => [],
   allPermissions: () => [],
-  summaryStats: () => ({})
+  summaryStats: () => ({}),
+  admins: () => [],
+  faculties: () => []
 })
 
 const isCreateModalOpen = ref(false)
@@ -111,7 +116,11 @@ const defaultPermissions = [
   'View Own Analytics',
   'System Settings',
   'Configure AI Rules',
-  'Manage Payments'
+  'Manage Payments',
+  'Manage Academic Structure',
+  'Approve Courses',
+  'Manage Enrollment',
+  'Manage Support'
 ]
 
 const permissionsList = computed(() => {
@@ -138,6 +147,10 @@ const getPermissionIcon = (perm: string) => {
     case 'Issue Certificate': return '/images/nav/certificate.svg'
     case 'Send Notifications': return '/images/nav/notification.svg'
     case 'Manage Payments': return '/images/nav/payment.svg'
+    case 'Manage Academic Structure': return '/images/nav/sub/all-courses.svg'
+    case 'Approve Courses': return '/images/nav/courses.svg'
+    case 'Manage Enrollment': return '/images/nav/enrollment.svg'
+    case 'Manage Support': return '/images/nav/users.svg'
     default: return '/images/nav/auth.svg'
   }
 }
@@ -177,6 +190,12 @@ const permissionCategories = computed(() => {
       name: i18n.t('cat_system', 'Payments & Notifications'),
       iconUrl: '/images/nav/payment.svg',
       items: ['Manage Payments', 'Send Notifications']
+    },
+    {
+      key: 'administration',
+      name: i18n.t('cat_administration', 'For Administrators'),
+      iconUrl: '/images/nav/auth.svg',
+      items: ['Manage Academic Structure', 'Approve Courses', 'Manage Enrollment', 'Manage Support']
     }
   ]
 
@@ -267,7 +286,11 @@ const getRoleAccessLabel = (roleName: string) => {
   }
 }
 
+// The Admin role always has everything, so nobody can lock the system. Narrower administrators get a role of their own.
+const isLocked = (role: string) => role === 'Admin'
+
 const togglePermission = (role: string, perm: string) => {
+  if (isLocked(role)) return
   const list = activePermissions.value[role] || []
   if (list.includes(perm)) {
     activePermissions.value[role] = list.filter(p => p !== perm)
@@ -281,6 +304,7 @@ const isPermActive = (role: string, perm: string) => {
 }
 
 const toggleCategoryForRole = (role: string, items: string[]) => {
+  if (isLocked(role)) return
   const current = activePermissions.value[role] || []
   const allActive = items.every(item => current.includes(item))
 
@@ -351,6 +375,8 @@ const deleteRole = (roleName: string) => {
     router.post('/admin/auth-logs/roles/delete', { name: roleName }, {
       preserveScroll: true,
       onSuccess: () => {
+        // Refused while an administrator still holds the role; the page shows that message itself.
+        if (props.rolesPermissions.some(r => r.role === roleName)) return
         triggerToast('លុបតួនាទីជោគជ័យ', `តួនាទី '${roleName}' ត្រូវបានលុបចេញពីប្រព័ន្ធ`)
       }
     })
@@ -499,6 +525,7 @@ const getRoleAccentBar = (role: string) => {
           <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1.5">
               <button
+                v-if="!['Admin', 'Teacher', 'Student'].includes(item.role)"
                 @click="openEditRoleModal(item)"
                 title="Edit Role Settings"
                 class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white border border-slate-200 dark:border-slate-700/80 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
@@ -519,6 +546,7 @@ const getRoleAccentBar = (role: string) => {
 
             <div class="flex items-center gap-1.5">
               <Link
+                v-if="['Admin', 'Teacher', 'Student'].includes(item.role)"
                 :href="`/admin/user-management/all?role=${encodeURIComponent(item.role)}`"
                 :title="i18n.t('role_users_tooltip', 'Click to view full user list assigned to this role')"
                 class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/20 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5"
@@ -539,6 +567,8 @@ const getRoleAccentBar = (role: string) => {
           </div>
         </div>
       </div>
+
+      <AdminAccessPanel :admins="props.admins" :roles="props.rolesPermissions as any" :faculties="props.faculties" />
 
       <!-- ULTRA-PREMIUM PERMISSION MATRIX SECTION WITH FLATICON VECTORS -->
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 shadow-xs">
@@ -672,6 +702,7 @@ const getRoleAccentBar = (role: string) => {
                   >
                     <button
                       @click="toggleCategoryForRole(r.role, cat.items)"
+                      :disabled="isLocked(r.role)"
                       :title="isCategoryAllActiveForRole(r.role, cat.items) ? 'Revoke all in ' + cat.name : 'Allow all in ' + cat.name"
                       class="text-[10px] font-semibold px-2.5 py-0.5 rounded-md border transition-all inline-flex items-center gap-1 cursor-pointer"
                       :class="[
@@ -718,12 +749,16 @@ const getRoleAccentBar = (role: string) => {
                         <button
                           @click="togglePermission(r.role, perm)"
                           type="button"
+                          role="switch"
+                          :aria-checked="isPermActive(r.role, perm)"
+                          :aria-label="`${r.role}: ${perm}`"
+                          :disabled="isLocked(r.role)"
                           :title="isPermActive(r.role, perm) ? 'Click to revoke ' + perm : 'Click to allow ' + perm"
                           :class="[
                             isPermActive(r.role, perm)
                               ? 'bg-emerald-500 shadow-sm shadow-emerald-500/20'
                               : 'bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700/80 hover:border-slate-400 dark:hover:border-slate-600',
-                            'relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none select-none'
+                            'relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out select-none disabled:opacity-50 disabled:cursor-not-allowed'
                           ]"
                         >
                           <span
@@ -834,6 +869,7 @@ const getRoleAccentBar = (role: string) => {
                 required
                 class="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-700/80 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white text-xs placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-all"
               />
+              <p v-if="createRoleForm.errors.name" role="alert" class="mt-1.5 text-rose-600 dark:text-rose-400">{{ createRoleForm.errors.name }}</p>
             </div>
 
             <div>
@@ -936,6 +972,7 @@ const getRoleAccentBar = (role: string) => {
                 required
                 class="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-700/80 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white text-xs focus:outline-none transition-all"
               />
+              <p v-if="editRoleForm.errors.name" role="alert" class="mt-1.5 text-rose-600 dark:text-rose-400">{{ editRoleForm.errors.name }}</p>
             </div>
 
             <div>

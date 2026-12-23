@@ -19,6 +19,8 @@ const props = withDefaults(defineProps<{
   activeKey: string | null
   collapsed?: boolean
   label?: string
+  // Long names take two lines instead of being cut.
+  roomy?: boolean
 }>(), { collapsed: false })
 
 const emit = defineEmits<{
@@ -166,7 +168,7 @@ onBeforeUnmount(() => {
     ref="shell"
     @keydown="onKeydown"
     :aria-label="label ?? (lang === 'km' ? 'ម៉ឺនុយសិស្ស' : 'Student menu')"
-    :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '', lang === 'km' ? 'is-km' : '']"
+    :class="['nav-shell flex min-h-0 flex-1 flex-col', collapsed ? 'is-collapsed' : '', id === 'drawer' ? 'is-drawer' : '', lang === 'km' ? 'is-km' : '', roomy && !collapsed ? 'is-roomy' : '']"
   >
     <div
       v-for="zone in zones"
@@ -196,7 +198,11 @@ onBeforeUnmount(() => {
               @click="emit('go', item.href!)"
             >
               <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
-              <span v-if="!collapsed" class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
+              <template v-if="!collapsed">
+                <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
+                <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
+              </template>
+              <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
             </Link>
 
             <!-- A section with its own pages -->
@@ -494,6 +500,27 @@ onBeforeUnmount(() => {
 .nav-shell:not(.is-km) .nav-row:has(> .nav-count) > .truncate {
   white-space: normal;
   line-height: 1.25;
+}
+/* The admin names are longer still, in both languages; the row grows with them. */
+.nav-shell.is-roomy .nav-row {
+  height: auto;
+  min-height: 42px;
+  padding-block: 4px;
+  border-radius: 21px;
+}
+.nav-shell.is-roomy .nav-sub {
+  min-height: 38px;
+}
+.nav-shell.is-roomy.is-drawer .nav-row {
+  min-height: 46px;
+}
+.nav-shell.is-roomy .nav-row > .truncate {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.3;
+}
+.nav-shell.is-roomy.is-km .nav-row > .truncate {
+  line-height: 1.55;
 }
 .nav-sub .nav-icon {
   width: 18px;

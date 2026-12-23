@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AssignmentSubmission;
 use App\Models\Course;
+use App\Models\Quiz;
 use App\Models\StudentQuestion;
 use Illuminate\Support\Facades\Cache;
 
@@ -11,6 +12,11 @@ use Illuminate\Support\Facades\Cache;
 class TeacherInboxService
 {
     private const LATEST = 10;
+
+    public static function forget(int $teacherId): void
+    {
+        Cache::forget("teacher.{$teacherId}.inbox");
+    }
 
     /** @return array{pending_grading: int, open_questions: int, items: list<array<string, mixed>>} */
     public static function for(int $teacherId): array
@@ -22,10 +28,9 @@ class TeacherInboxService
             }
             $courseIds = $courses->keys()->all();
 
-            $submissions = AssignmentSubmission::whereIn('course_id', $courseIds)
-                ->where('status', 'submitted')
-                ->whereNull('score')
-                ->whereNull('graded_at');
+            // The same rows as the grading page counts, so the badge and the page agree.
+            $assignmentIds = Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')->pluck('course_id', 'id');
+            $submissions = AssignmentSubmission::whereIn('quiz_id', $assignmentIds->keys())->waiting();
             $questions = StudentQuestion::whereIn('course_id', $courseIds)
                 ->whereIn('status', ['new', 'pending', 'open'])
                 ->whereNull('final_answer');
@@ -36,9 +41,9 @@ class TeacherInboxService
                     'type' => 'assignment',
                     'student' => $row->user?->name,
                     'subject' => $row->title,
-                    'course' => $courses[$row->course_id] ?? null,
+                    'course' => $courses[$assignmentIds[$row->quiz_id]] ?? null,
                     'at' => ($row->submitted_at ?? $row->created_at)?->toIso8601String(),
-                    'link' => '/teacher/assessment?tab=assignments',
+                    'link' => "/teacher/assessment?tab=assignments&assignment={$row->quiz_id}",
                 ])
                 ->concat((clone $questions)->with('student:id,name')->latest()->take(self::LATEST)->get()
                     ->map(fn ($row) => [

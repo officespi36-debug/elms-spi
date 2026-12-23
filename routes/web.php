@@ -160,7 +160,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/pause', [Student\LearningTimeController::class, 'pause'])->middleware('throttle:30,1')->name('pause');
         Route::post('/stop', [Student\LearningTimeController::class, 'stop'])->middleware('throttle:30,1')->name('stop');
     });
-    Route::prefix('api/admin/dashboard')->group(function () {
+    Route::middleware(['role:admin', 'admin.guard'])->prefix('api/admin/dashboard')->group(function () {
         Route::get('/summary', [Admin\DashboardController::class, 'apiSummary']);
         Route::get('/kpis', [Admin\DashboardController::class, 'apiKpis']);
         Route::get('/enrollment-chart', [Admin\DashboardController::class, 'apiEnrollmentChart']);
@@ -174,7 +174,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ─── ADMIN (FR: A5 Admin column) ───
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware(['role:admin', 'admin.guard'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
         // Admin Dashboard API Endpoints
@@ -340,6 +340,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('auth-logs/roles/create', [Admin\AuthLogController::class, 'createRole'])->name('auth-logs.roles.create');
         Route::post('auth-logs/roles/delete', [Admin\AuthLogController::class, 'deleteRole'])->name('auth-logs.roles.delete');
         Route::post('auth-logs/roles/update', [Admin\AuthLogController::class, 'updateRole'])->name('auth-logs.roles.update');
+        Route::post('auth-logs/admin-access', [Admin\AuthLogController::class, 'updateAdminAccess'])->name('auth-logs.admin-access');
         Route::post('auth-logs/unblock-ip', [Admin\AuthLogController::class, 'unblockIp'])->name('auth-logs.unblock-ip');
         Route::post('auth-logs/clear-logs', [Admin\AuthLogController::class, 'clearLogs'])->name('auth-logs.clear-logs');
         Route::post('auth-logs/ban-all-suspicious', [Admin\AuthLogController::class, 'banAllSuspicious'])->name('auth-logs.ban-all-suspicious');
@@ -507,7 +508,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('courses/{course}/posttest', [Teacher\QuizController::class, 'postTestIndex'])->name('courses.posttest.index');
         Route::post('courses/{course}/posttest', [Teacher\QuizController::class, 'storePostTest'])->name('courses.posttest.store');
         Route::get('courses/{course}/assignments', [Teacher\QuizController::class, 'assignmentsIndex'])->name('courses.assignments.index');
-        Route::post('courses/{course}/assignments', [Teacher\QuizController::class, 'storeAssignment'])->name('courses.assignments.store');
+        Route::post('courses/{course}/assignments', [Teacher\AssignmentController::class, 'store'])->name('courses.assignments.store');
+        Route::get('assignments/{quiz}/submissions', [Teacher\AssignmentController::class, 'submissions'])->name('assignments.submissions');
+        Route::patch('submissions/{submission}/grade', [Teacher\AssignmentController::class, 'grade'])->name('submissions.grade');
         Route::get('courses/{course}/coding-assessments', [Teacher\QuizController::class, 'codingAssessmentsIndex'])->name('courses.coding-assessments.index');
         Route::post('courses/{course}/coding-assessments', [Teacher\QuizController::class, 'storeCodingAssessment'])->name('courses.coding-assessments.store');
         Route::get('courses/{course}/quiz-results', [Teacher\QuizController::class, 'quizResultsIndex'])->name('courses.quiz-results.index');

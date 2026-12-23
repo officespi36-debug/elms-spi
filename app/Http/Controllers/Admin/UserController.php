@@ -214,13 +214,13 @@ class UserController extends Controller
         $data['is_active'] = ($data['status'] === 'active');
 
         if ($data['role'] === 'student' && empty($data['student_code'])) {
-            $nextNum = User::where('role', 'student')->count() + 1;
+            $nextNum = User::withoutGlobalScope('faculty')->where('role', 'student')->count() + 1;
             $data['student_code'] = sprintf('SPI-%s-%03d', date('Y'), $nextNum);
         } elseif ($data['role'] === 'teacher' && empty($data['student_code'])) {
-            $nextNum = User::where('role', 'teacher')->count() + 1;
+            $nextNum = User::withoutGlobalScope('faculty')->where('role', 'teacher')->count() + 1;
             $data['student_code'] = sprintf('TEA-%s-%03d', date('Y'), $nextNum);
         } elseif ($data['role'] === 'admin' && empty($data['student_code'])) {
-            $nextNum = User::where('role', 'admin')->count() + 1;
+            $nextNum = User::withoutGlobalScope('faculty')->where('role', 'admin')->count() + 1;
             $data['student_code'] = sprintf('ADM-%s-%03d', date('Y'), $nextNum);
         }
 
