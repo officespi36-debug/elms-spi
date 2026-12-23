@@ -1,138 +1,123 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { CheckCheck, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { i18n } from '@/Services/i18n'
+import { useNotificationRead, type Readable } from '@/composables/useNotificationRead'
 import Announcements from './Announcements.vue'
 import AiAlerts from './AiAlerts.vue'
 import TeacherFeedback from './TeacherFeedback.vue'
 import PaymentAlerts from './PaymentAlerts.vue'
 
-const props = defineProps<{
+type Row = Readable & Record<string, any>
+type Tab = 'all' | 'announcements' | 'ai-alerts' | 'feedback' | 'payments'
+
+const props = withDefaults(defineProps<{
   activeTab?: string
-}>()
+  announcements?: Row[]
+  notificationPrefs?: Record<string, boolean>
+  aiAlerts?: Row[]
+  feedbackItems?: Row[]
+  paymentAlerts?: Row[]
+}>(), { activeTab: 'all', announcements: () => [], aiAlerts: () => [], feedbackItems: () => [], paymentAlerts: () => [] })
 
-const currentTab = ref(props.activeTab || 'all')
-const markAllSuccess = ref(false)
+const { isRead, markAll } = useNotificationRead()
+const km = computed(() => i18n.locale.value === 'km')
+const t = (kh: string, en: string) => (km.value ? kh : en)
 
-onMounted(() => {
-  const urlParams = new URLSearchParams(window.location.search)
-  const tabParam = urlParams.get('tab')
-  if (tabParam && ['all', 'announcements', 'ai-alerts', 'feedback', 'payments'].includes(tabParam)) {
-    currentTab.value = tabParam
-  }
+const tabs = computed<Array<{ key: Tab; label: string; rows: Row[] }>>(() => {
+  const kinds: Array<{ key: Tab; label: string; rows: Row[] }> = [
+    { key: 'announcements', label: t('សេចក្ដីប្រកាស', 'Announcements'), rows: props.announcements },
+    { key: 'ai-alerts', label: t('ការណែនាំ AI', 'AI alerts'), rows: props.aiAlerts },
+    { key: 'feedback', label: t('មតិយោបល់ពីគ្រូ', 'Teacher feedback'), rows: props.feedbackItems },
+    { key: 'payments', label: t('ការទូទាត់', 'Payments'), rows: props.paymentAlerts },
+  ]
+  return [{ key: 'all', label: t('ទាំងអស់', 'All'), rows: kinds.flatMap(kind => kind.rows) }, ...kinds]
 })
 
-watch(() => props.activeTab, (newTab) => {
-  if (newTab) currentTab.value = newTab
-})
+const toTab = (value?: string): Tab => tabs.value.find(tab => tab.key === value)?.key ?? 'all'
+const currentTab = ref<Tab>(toTab(props.activeTab))
+watch(() => props.activeTab, value => { currentTab.value = toTab(value) })
+const shows = (key: Tab) => currentTab.value === 'all' || currentTab.value === key
 
-const markAllRead = () => {
-  markAllSuccess.value = true
-  setTimeout(() => markAllSuccess.value = false, 2500)
+const search = ref('')
+const unreadOnly = ref(false)
+const SEARCHED = ['title', 'title_en', 'title_kh', 'body_en', 'body_kh', 'reason', 'feedback', 'question', 'lesson_title', 'lesson_title_kh', 'course_title', 'course_title_kh', 'course_name', 'teacher_name', 'teacher_name_kh', 'formatted_amount', 'aba_transaction_id']
+const visible = (rows: Row[]) => {
+  const words = search.value.trim().toLowerCase()
+  return rows.filter(row => (!unreadOnly.value || !isRead(row))
+    && (!words || SEARCHED.some(field => String(row[field] ?? '').toLowerCase().includes(words))))
+}
+
+const unread = computed(() => tabs.value[0].rows.filter(row => !isRead(row)).length)
+const saving = ref(false)
+const markAllRead = async () => {
+  saving.value = true
+  await markAll(tabs.value[0].rows, true)
+  saving.value = false
 }
 </script>
 
 <template>
-  <StudentLayout :title="i18n.locale.value === 'km' ? 'ការជូនដំណឹង' : 'Notifications'">
-  <div class="space-y-6 pb-8">
-    
-    <!-- NOTIFICATION CENTER LAYOUT TOP HEADER (Matching Prompt Spec) -->
-    <div class="bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border border-blue-900/60 rounded-3xl p-6 shadow-2xl space-y-4">
-      
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <span class="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold uppercase tracking-wider">
-            🔔 STUDENT NOTIFICATION CENTER
-          </span>
-          <h1 class="text-xl md:text-2xl font-black text-white mt-1.5">
-            🔔 MY NOTIFICATIONS
-          </h1>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button @click="markAllRead" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md">
-            ✓ Mark all as read
-          </button>
-          <button class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-bold text-xs">
-            ⚙️ Settings
+  <StudentLayout :title="t('ការជូនដំណឹង', 'Notifications')">
+    <div class="space-y-8 pb-12">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{{ t('ការជូនដំណឹង', 'Notifications') }}</h1>
+            <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+              {{ unread ? t(`មិនទាន់អាន ${unread}`, `${unread} unread`) : t('អ្នកបានអានទាំងអស់ហើយ', 'You have read everything') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            :disabled="saving"
+            class="inline-flex items-center gap-2 h-10 px-4 rounded-full border border-slate-300 dark:border-student-line bg-white dark:bg-student-panel text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-student-raised disabled:opacity-50 transition-colors cursor-pointer"
+            @click="markAllRead"
+          >
+            <CheckCheck class="w-4 h-4" aria-hidden="true" />
+            {{ t('សម្គាល់ថាបានអានទាំងអស់', 'Mark all as read') }}
           </button>
         </div>
-      </div>
 
-      <div v-if="markAllSuccess" class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-bold">
-        ✅ All notifications marked as read!
-      </div>
-
-      <!-- Controls Row: Filter, Search, Sort -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <select class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-          <option>Filter: All</option>
-          <option>Unread</option>
-          <option>Read</option>
-        </select>
-
-        <input type="text" placeholder="Search title/keyword..." class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500" />
-
-        <select class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-          <option>Sort: Newest</option>
-          <option>Priority</option>
-        </select>
-      </div>
-
-      <!-- TABS WITH BADGE COUNTERS (Matching Prompt Spec) -->
-      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800 text-xs">
-        <button
-          @click="currentTab = 'all'"
-          :class="[currentTab === 'all' ? 'bg-blue-600 text-white font-bold' : 'bg-slate-900 text-slate-300 border border-slate-700', 'px-4 py-2 rounded-xl text-xs transition-all']"
-        >
-          All (10)
-        </button>
-        <button
-          @click="currentTab = 'announcements'"
-          :class="[currentTab === 'announcements' ? 'bg-blue-600 text-white font-bold' : 'bg-slate-900 text-slate-300 border border-slate-700', 'px-4 py-2 rounded-xl text-xs transition-all']"
-        >
-          📢 Announcements (3)
-        </button>
-        <button
-          @click="currentTab = 'ai-alerts'"
-          :class="[currentTab === 'ai-alerts' ? 'bg-purple-600 text-white font-bold' : 'bg-slate-900 text-slate-300 border border-slate-700', 'px-4 py-2 rounded-xl text-xs transition-all inline-flex items-center gap-1.5']"
-        >
-          <img :src="'/images/ai-robot-avatar.png'" alt="" class="w-4 h-4 rounded-sm object-contain shrink-0 select-none" />
-          <span>AI Alerts (2)</span>
-        </button>
-        <button
-          @click="currentTab = 'feedback'"
-          :class="[currentTab === 'feedback' ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-900 text-slate-300 border border-slate-700', 'px-4 py-2 rounded-xl text-xs transition-all']"
-        >
-          💬 Teacher Feedback (4)
-        </button>
-        <button
-          @click="currentTab = 'payments'"
-          :class="[currentTab === 'payments' ? 'bg-amber-600 text-white font-bold' : 'bg-slate-900 text-slate-300 border border-slate-700', 'px-4 py-2 rounded-xl text-xs transition-all']"
-        >
-          💳 Payment Alerts (1)
-        </button>
-      </div>
-
-    </div>
-
-    <!-- TAB CONTENT RENDER -->
-    <div>
-      <template v-if="currentTab === 'all'">
-        <div class="space-y-6">
-          <Announcements embedded />
-          <AiAlerts embedded />
-          <TeacherFeedback embedded />
-          <PaymentAlerts embedded />
+        <div class="flex flex-wrap gap-2" role="group" :aria-label="t('ប្រភេទការជូនដំណឹង', 'Notification type')">
+          <button
+            v-for="tab in tabs"
+            :key="tab.key"
+            type="button"
+            :data-tab="tab.key"
+            :aria-pressed="currentTab === tab.key"
+            :class="['inline-flex items-center gap-2 h-10 px-4 rounded-full border text-sm font-medium transition-colors cursor-pointer', currentTab === tab.key
+              ? 'border-[#7045F5] bg-[#7045F5] text-white'
+              : 'border-slate-300 dark:border-student-line bg-white dark:bg-student-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised']"
+            @click="currentTab = tab.key"
+          >
+            {{ tab.label }} <span class="tabular-nums">{{ tab.rows.length }}</span>
+          </button>
         </div>
-      </template>
-      <Announcements v-else-if="currentTab === 'announcements'" embedded />
-      <AiAlerts v-else-if="currentTab === 'ai-alerts'" embedded />
-      <TeacherFeedback v-else-if="currentTab === 'feedback'" embedded />
-      <PaymentAlerts v-else-if="currentTab === 'payments'" embedded />
-      <Announcements v-else embedded />
-    </div>
 
-  </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="relative flex-1 min-w-[220px]">
+            <span class="sr-only">{{ t('ស្វែងរកការជូនដំណឹង', 'Search notifications') }}</span>
+            <Search class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            <input
+              v-model="search"
+              type="search"
+              :placeholder="t('ស្វែងរកការជូនដំណឹង', 'Search notifications')"
+              class="w-full h-10 pl-10 pr-4 rounded-full border border-slate-300 dark:border-student-line bg-white dark:bg-student-panel text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400"
+            />
+          </label>
+          <label class="inline-flex items-center gap-2 h-10 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+            <input v-model="unreadOnly" type="checkbox" class="w-4 h-4 accent-[#7045F5]" />
+            {{ t('មិនទាន់អានប៉ុណ្ណោះ', 'Unread only') }}
+          </label>
+        </div>
+      </div>
+
+      <Announcements v-if="shows('announcements')" embedded :db-announcements="visible(announcements)" :notification-prefs="notificationPrefs" />
+      <AiAlerts v-if="shows('ai-alerts')" embedded :ai-alerts="(visible(aiAlerts) as any)" />
+      <TeacherFeedback v-if="shows('feedback')" embedded :feedback-items="(visible(feedbackItems) as any)" />
+      <PaymentAlerts v-if="shows('payments')" embedded :payment-alerts="(visible(paymentAlerts) as any)" />
+    </div>
   </StudentLayout>
 </template>

@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { i18n } from '@/Services/i18n'
+import { formatDate, formatTime } from '@/composables/cambodiaTime'
+import { useNotificationRead } from '@/composables/useNotificationRead'
 
 interface Attachment {
   name: string
-  size: string
-  type: string
+  size?: string
+  type?: string
+  url?: string
 }
 
 interface Announcement {
   id: number
+  notification_key: string
+  is_read: boolean
+  createdAt: string
   title: string
   description: string
   content?: string
@@ -34,44 +40,55 @@ interface Announcement {
 
 const props = defineProps<{
   dbAnnouncements?: any[]
+  notificationPrefs?: Record<string, boolean>
   // Inside the Notifications page (Index.vue) the section is shown without a layout of its own.
   embedded?: boolean
 }>()
 
+const { isRead, setRead, markAll } = useNotificationRead()
+
+// Attachments are saved as file names or as objects; only some have an address to open.
+const toAttachment = (raw: any): Attachment => typeof raw === 'string'
+  ? { name: raw }
+  : { name: raw?.name || raw?.file_name || 'File', size: raw?.size, type: raw?.type, url: safeUrl(raw?.url) }
+const safeUrl = (url: unknown) => (typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/.test(url) ? url : undefined)
+
+const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000
 const currentLang = computed(() => i18n.locale.value)
 
-const mappedDbAnnouncements = computed<Announcement[]>(() => {
-  if (!props.dbAnnouncements || props.dbAnnouncements.length === 0) return []
+const announcements = computed<Announcement[]>(() => {
   const isKm = currentLang.value === 'km'
-  return props.dbAnnouncements.map((a: any) => ({
-    id: a.id,
-    title: isKm ? (a.title_kh || a.title_en || 'សេចក្តីប្រកាស') : (a.title_en || a.title_kh || 'Announcement'),
-    description: isKm ? (a.body_kh || a.body_en || '') : (a.body_en || a.body_kh || ''),
-    content: isKm ? (a.body_kh || a.body_en || '') : (a.body_en || a.body_kh || ''),
-    sourceType: (a.audience_type === 'students' ? 'teacher' : 'system') as 'system' | 'teacher',
-    source: isKm ? 'សេចក្តីប្រកាសផ្លូវការ SPI' : 'SPI Official Announcement',
-    category: 'Academic',
-    date: a.created_at ? new Date(a.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '',
-    time: a.created_at ? new Date(a.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '',
-    isUnread: true,
-    isNew: true,
-    isPinned: Boolean(a.is_pinned),
-    priority: (a.priority === 'urgent' || a.priority === 'high') ? 'high' : 'normal',
-    actionLabel: isKm ? 'មើលវគ្គសិក្សា' : 'View Courses',
-    actionRoute: '/student/my-courses/enrolled',
-  }))
+  return (props.dbAnnouncements ?? []).map((a: any) => {
+    const read = isRead(a)
+    const body = (isKm ? (a.body_kh || a.body_en) : (a.body_en || a.body_kh)) || ''
+    return {
+      id: a.id,
+      notification_key: a.notification_key,
+      is_read: a.is_read,
+      createdAt: a.created_at || '',
+      title: isKm ? (a.title_kh || a.title_en || 'សេចក្តីប្រកាស') : (a.title_en || a.title_kh || 'Announcement'),
+      description: body,
+      content: body,
+      sourceType: a.source_type === 'teacher' ? 'teacher' : 'system',
+      source: a.source_type === 'teacher'
+        ? (isKm ? 'ពីគ្រូបង្រៀន' : 'From your teacher')
+        : (isKm ? 'សេចក្តីប្រកាសផ្លូវការ SPI' : 'SPI Official Announcement'),
+      category: a.category || 'General',
+      teacherName: a.teacher_name || undefined,
+      courseName: a.course_name || undefined,
+      date: a.created_at ? formatDate(a.created_at) : '',
+      time: a.created_at ? formatTime(a.created_at) : '',
+      isUnread: !read,
+      isNew: !read && !!a.created_at && Date.now() - new Date(a.created_at).getTime() < NEW_FOR_MS,
+      isPinned: Boolean(a.is_pinned),
+      priority: (a.priority === 'urgent' || a.priority === 'high') ? 'high' : 'normal',
+      attachments: (a.attachments ?? []).map(toAttachment),
+      actionLabel: isKm ? 'មើលវគ្គសិក្សា' : 'View Course',
+      actionRoute: a.course_id ? `/student/my-courses/${a.course_id}` : undefined,
+    }
+  })
 })
-
-// Reactive announcements list (100% real DB records)
-const announcements = ref<Announcement[]>([...mappedDbAnnouncements.value])
-
-watch(mappedDbAnnouncements, (nextList) => {
-  const prevReadMap = new Map(announcements.value.map(a => [a.id, a.isUnread]))
-  announcements.value = nextList.map(item => ({
-    ...item,
-    isUnread: prevReadMap.has(item.id) ? Boolean(prevReadMap.get(item.id)) : item.isUnread,
-  }))
-})
+const isImportant = (a: Announcement) => a.isPinned || a.priority === 'high'
 
 // Active Source Tab: 'all' | 'system' | 'teacher'
 type SourceTab = 'all' | 'system' | 'teacher'
@@ -85,7 +102,8 @@ const currentPage = ref<number>(1)
 const itemsPerPage = 6
 
 // Modals State
-const selectedAnnouncement = ref<Announcement | null>(null)
+const selectedId = ref<number | null>(null)
+const selectedAnnouncement = computed(() => announcements.value.find(a => a.id === selectedId.value) ?? null)
 const isDetailModalOpen = ref<boolean>(false)
 const isPreferencesModalOpen = ref<boolean>(false)
 const isMarkAllConfirmModalOpen = ref<boolean>(false)
@@ -99,25 +117,18 @@ const showToast = (msg: string) => {
 }
 
 // Preferences toggles
-const preferences = ref({
-  email: true,
-  sms: false,
-  push: true,
-  systemAlerts: true,
-  teacherAlerts: true,
-  assignmentAlerts: true,
-  examAlerts: true,
+const readPreferences = () => ({
+  email: props.notificationPrefs?.email ?? true,
+  push: props.notificationPrefs?.push ?? true,
+  systemAlerts: props.notificationPrefs?.systemAlerts ?? true,
+  teacherAlerts: props.notificationPrefs?.teacherAlerts ?? true,
 })
+const preferences = ref(readPreferences())
+watch(() => props.notificationPrefs, () => { if (!isPreferencesModalOpen.value) preferences.value = readPreferences() })
 
 // Dynamic Categories with Counts from real announcements
 const categoryCounts = computed(() => {
-  const counts: Record<string, number> = {
-    'General': 0,
-    'Academic': 0,
-    'Course Updates': 0,
-    'Assignments': 0,
-    'Exams': 0,
-  }
+  const counts: Record<string, number> = {}
 
   for (const item of announcements.value) {
     const key = item.category || 'General'
@@ -126,6 +137,15 @@ const categoryCounts = computed(() => {
 
   return counts
 })
+
+const CATEGORY_LOOK: Record<string, { icon: string; color: string }> = {
+  'General': { icon: '📢', color: 'text-purple-600 dark:text-purple-400' },
+  'Academic': { icon: '🎓', color: 'text-blue-600 dark:text-blue-400' },
+  'Course Updates': { icon: '📑', color: 'text-emerald-600 dark:text-emerald-400' },
+  'Assignments': { icon: '📝', color: 'text-amber-600 dark:text-amber-400' },
+  'Exams': { icon: '📋', color: 'text-rose-600 dark:text-rose-400' },
+}
+const categoryList = computed(() => Object.entries(categoryCounts.value).map(([name, count]) => ({ name, count, ...(CATEGORY_LOOK[name] ?? CATEGORY_LOOK.General) })))
 
 // Computed Filtered & Sorted Announcements
 const filteredAnnouncements = computed(() => {
@@ -157,22 +177,24 @@ const filteredAnnouncements = computed(() => {
 
   // Sorting
   if (selectedSort.value === 'newest') {
-    result.sort((a, b) => b.id - a.id)
+    result.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   } else if (selectedSort.value === 'oldest') {
-    result.sort((a, b) => a.id - b.id)
+    result.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   } else if (selectedSort.value === 'unread') {
     result.sort((a, b) => (b.isUnread ? 1 : 0) - (a.isUnread ? 1 : 0))
   } else if (selectedSort.value === 'important') {
-    result.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0))
+    result.sort((a, b) => Number(isImportant(b)) - Number(isImportant(a)))
   }
 
   return result
 })
 
 // Paginated Announcements
-const totalAnnouncementsCount = computed(() => 24)
 const totalFilteredCount = computed(() => filteredAnnouncements.value.length)
 const totalPages = computed(() => Math.ceil(filteredAnnouncements.value.length / itemsPerPage) || 1)
+
+// A shorter list (search, a filter, a tab above) never leaves the student on a page that is gone.
+watch(totalPages, pages => { if (currentPage.value > pages) currentPage.value = pages })
 
 const paginatedAnnouncements = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage
@@ -181,44 +203,36 @@ const paginatedAnnouncements = computed(() => {
 
 // Summary Statistics
 const summaryStats = computed(() => {
-  const unreadCount = announcements.value.filter(a => a.isUnread).length
+  const list = announcements.value
+  const teacher = list.filter(a => a.sourceType === 'teacher').length
   return {
-    total: 24,
-    unread: unreadCount,
-    teacher: 8,
-    system: 16,
+    total: list.length,
+    unread: list.filter(a => a.isUnread).length,
+    teacher,
+    system: list.length - teacher,
   }
 })
 
 // Important announcements for right sidebar
 const importantList = computed(() => {
-  return announcements.value.slice(0, 3)
+  return announcements.value.filter(isImportant).slice(0, 3)
 })
 
-// Open Announcement Detail Modal (Phase 2 & 3: automatically marks unread as read)
+// Open Announcement Detail Modal (marks it as read)
 const openAnnouncementDetail = (announcement: Announcement) => {
-  selectedAnnouncement.value = announcement
-  if (announcement.isUnread) {
-    announcement.isUnread = false
-    showToast(`Marked "${announcement.title.slice(0, 24)}..." as read`)
-  }
+  selectedId.value = announcement.id
   isDetailModalOpen.value = true
+  setRead(announcement)
 }
 
-// Mark Single as Read / Unread
-const toggleReadStatus = (announcement: Announcement, event?: Event) => {
-  if (event) event.stopPropagation()
-  announcement.isUnread = !announcement.isUnread
-  showToast(announcement.isUnread ? 'Marked as unread' : 'Marked as read')
+const toggleReadStatus = async (announcement: Announcement) => {
+  const read = announcement.isUnread
+  if (await setRead(announcement, read)) showToast(read ? 'Marked as read' : 'Marked as unread')
 }
 
-// Mark All as Read Action
-const confirmMarkAllAsRead = () => {
-  announcements.value.forEach(a => {
-    a.isUnread = false
-  })
+const confirmMarkAllAsRead = async () => {
   isMarkAllConfirmModalOpen.value = false
-  showToast('All announcements marked as read.')
+  if (await markAll(announcements.value)) showToast('All announcements marked as read.')
 }
 
 // Filter by Category Click from Sidebar
@@ -227,15 +241,24 @@ const filterByCategory = (category: string) => {
   currentPage.value = 1
 }
 
-// Download Attachment
-const downloadAttachment = (att: Attachment) => {
-  window.alert(`Downloading ${att.name} (${att.size})...`)
-}
-
-// Save Preferences
-const savePreferences = () => {
-  isPreferencesModalOpen.value = false
-  showToast('Notification preferences saved successfully!')
+const savePreferences = async () => {
+  try {
+    const response = await fetch('/student/preferences', {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ notification_prefs: preferences.value }),
+    })
+    if (!response.ok || response.redirected) throw new Error('Preferences')
+    isPreferencesModalOpen.value = false
+    showToast('Notification preferences saved successfully!')
+  } catch {
+    showToast('Could not save preferences. Please try again.')
+  }
 }
 </script>
 
@@ -244,7 +267,7 @@ const savePreferences = () => {
     <div class="space-y-6 max-w-7xl mx-auto pb-12">
 
       <!-- ================= 1. PAGE HEADER ================= -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div v-if="!embedded" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
             <span>System & Teacher Announcements</span>
@@ -265,6 +288,8 @@ const savePreferences = () => {
           </button>
         </div>
       </div>
+
+      <h2 v-if="embedded" class="text-lg font-bold text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'សេចក្ដីប្រកាស' : 'Announcements' }}</h2>
 
       <!-- ================= 2. MAIN 2-COLUMN LAYOUT ================= -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -315,7 +340,7 @@ const savePreferences = () => {
           <div class="bg-white dark:bg-[#0F172A]/90 border border-slate-200/90 dark:border-student-line/80 rounded-2xl p-3 shadow-sm dark:shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             
             <!-- Search Input -->
-            <div class="relative flex-1 min-w-[200px]">
+            <div v-if="!embedded" class="relative flex-1 min-w-[200px]">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 text-xs">🔍</span>
               <input
                 v-model="searchQuery"
@@ -335,13 +360,7 @@ const savePreferences = () => {
                   class="bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
                 >
                   <option value="All Categories">⊞ All Categories</option>
-                  <option value="General">General</option>
-                  <option value="Academic">Academic</option>
-                  <option value="Course Updates">Course Updates</option>
-                  <option value="Assignments">Assignments</option>
-                  <option value="Exams">Exams</option>
-                  <option value="Scholarship">Scholarship</option>
-                  <option value="Maintenance">Maintenance</option>
+                  <option v-for="(count, name) in categoryCounts" :key="name" :value="name">{{ name }}</option>
                 </select>
               </div>
 
@@ -399,7 +418,6 @@ const savePreferences = () => {
                   <div
                     :class="[
                       announcement.category === 'General' ? 'bg-purple-600/10 dark:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 dark:border-purple-500/30' :
-                      announcement.category === 'Assignments' && announcement.sourceType === 'teacher' && announcement.id === 2 ? 'bg-emerald-600/10 dark:bg-emerald-600/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 dark:border-emerald-500/30' :
                       announcement.category === 'Academic' ? 'bg-blue-600/10 dark:bg-blue-600/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 dark:border-blue-500/30' :
                       announcement.category === 'Assignments' ? 'bg-amber-600/10 dark:bg-amber-600/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 dark:border-amber-500/30' :
                       announcement.category === 'Scholarship' ? 'bg-purple-600/10 dark:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 dark:border-purple-500/30' :
@@ -408,7 +426,6 @@ const savePreferences = () => {
                     ]"
                   >
                     <span v-if="announcement.category === 'General'">📢</span>
-                    <span v-else-if="announcement.id === 2">🎓</span>
                     <span v-else-if="announcement.category === 'Academic'">📅</span>
                     <span v-else-if="announcement.category === 'Assignments'">📄</span>
                     <span v-else-if="announcement.category === 'Scholarship'">🎁</span>
@@ -462,7 +479,7 @@ const savePreferences = () => {
                       >
                         <span>{{ announcement.source }}</span>
                         <span class="text-slate-400 dark:text-slate-600">•</span>
-                        <span>{{ announcement.teacherName }}</span>
+                        <span>{{ announcement.teacherName || announcement.category }}</span>
                       </span>
 
                       <span
@@ -480,7 +497,7 @@ const savePreferences = () => {
                       >
                         <span>{{ announcement.source }}</span>
                         <span class="text-slate-400 dark:text-slate-600">•</span>
-                        <span>{{ announcement.teacherName }}</span>
+                        <span>{{ announcement.teacherName || announcement.category }}</span>
                       </span>
 
                       <span
@@ -540,8 +557,9 @@ const savePreferences = () => {
                 📢
               </div>
               <h3 class="text-sm font-bold text-slate-900 dark:text-white">No announcements found</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Try changing your search terms or filter criteria.</p>
+              <p v-if="announcements.length" class="text-xs text-slate-500 dark:text-slate-400">Try changing your search terms or filter criteria.</p>
               <button
+                v-if="announcements.length"
                 @click="searchQuery = ''; selectedCategory = 'All Categories'; activeSourceTab = 'all'"
                 class="px-4 py-2 rounded-xl bg-purple-600 text-white font-bold text-xs shadow-md cursor-pointer"
               >
@@ -553,7 +571,7 @@ const savePreferences = () => {
           <!-- 2.4 PAGINATION BAR -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs">
             <p class="text-slate-500 dark:text-slate-400 font-medium">
-              Showing 1 to {{ paginatedAnnouncements.length }} of {{ totalAnnouncementsCount }} announcements
+              Showing {{ totalFilteredCount ? (currentPage - 1) * itemsPerPage + 1 : 0 }} to {{ (currentPage - 1) * itemsPerPage + paginatedAnnouncements.length }} of {{ totalFilteredCount }} announcements
             </p>
 
             <div class="flex items-center gap-1 self-center sm:self-auto">
@@ -653,6 +671,7 @@ const savePreferences = () => {
               </button>
             </div>
 
+            <p v-if="!importantList.length" class="text-xs text-slate-500 dark:text-slate-400">No important announcements.</p>
             <div class="space-y-3 text-xs">
               <div
                 v-for="item in importantList"
@@ -663,7 +682,7 @@ const savePreferences = () => {
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-purple-600 dark:text-purple-400">
-                      {{ item.id === 1 ? '📢' : item.id === 2 ? '🎓' : '📅' }}
+                      {{ item.sourceType === 'teacher' ? '🎓' : '📢' }}
                     </span>
                     <p class="font-bold text-slate-900 dark:text-white truncate text-xs group-hover:text-purple-600 dark:group-hover:text-purple-300">
                       {{ item.title }}
@@ -699,13 +718,7 @@ const savePreferences = () => {
 
             <div class="space-y-2 text-xs">
               <div
-                v-for="cat in [
-                  { name: 'General', count: categoryCounts['General'], icon: '📢', color: 'text-purple-600 dark:text-purple-400' },
-                  { name: 'Academic', count: categoryCounts['Academic'], icon: '🎓', color: 'text-blue-600 dark:text-blue-400' },
-                  { name: 'Course Updates', count: categoryCounts['Course Updates'], icon: '📑', color: 'text-emerald-600 dark:text-emerald-400' },
-                  { name: 'Assignments', count: categoryCounts['Assignments'], icon: '📝', color: 'text-amber-600 dark:text-amber-400' },
-                  { name: 'Exams', count: categoryCounts['Exams'], icon: '📋', color: 'text-rose-600 dark:text-rose-400' },
-                ]"
+                v-for="cat in categoryList"
                 :key="cat.name"
                 @click="filterByCategory(cat.name)"
                 :class="[
@@ -800,7 +813,7 @@ const savePreferences = () => {
             </div>
             <div>
               <p class="font-bold text-slate-900 dark:text-white">{{ selectedAnnouncement.teacherName }}</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ selectedAnnouncement.courseName }}</p>
+              <p v-if="selectedAnnouncement.courseName" class="text-[11px] text-slate-500 dark:text-slate-400">{{ selectedAnnouncement.courseName }}</p>
             </div>
           </div>
           <span class="px-2.5 py-0.5 rounded-lg bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-[10px] text-slate-700 dark:text-slate-300 font-medium">
@@ -821,21 +834,22 @@ const savePreferences = () => {
           </h4>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div
+            <component
+              :is="att.url ? 'a' : 'div'"
               v-for="att in selectedAnnouncement.attachments"
               :key="att.name"
-              @click="downloadAttachment(att)"
-              class="p-2.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line hover:border-purple-500/40 flex items-center justify-between transition-colors cursor-pointer group shadow-xs"
+              v-bind="att.url ? { href: att.url, target: '_blank', rel: 'noopener noreferrer' } : {}"
+              :class="[att.url ? 'hover:border-purple-500/40 cursor-pointer' : '', 'p-2.5 rounded-xl bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line flex items-center justify-between transition-colors group shadow-xs']"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-purple-600 dark:text-purple-400 text-sm">📄</span>
                 <div class="min-w-0">
                   <p class="font-bold text-slate-900 dark:text-white truncate text-[11px] group-hover:text-purple-600 dark:group-hover:text-purple-300">{{ att.name }}</p>
-                  <p class="text-[9.5px] text-slate-500 font-mono">{{ att.size }} • {{ att.type }}</p>
+                  <p v-if="att.size || att.type" class="text-[9.5px] text-slate-500 font-mono">{{ [att.size, att.type].filter(Boolean).join(' • ') }}</p>
                 </div>
               </div>
-              <span class="text-xs text-slate-500 dark:text-slate-400 group-hover:text-purple-600 dark:group-hover:text-purple-400">⤓</span>
-            </div>
+              <span v-if="att.url" class="text-xs text-slate-500 dark:text-slate-400 group-hover:text-purple-600 dark:group-hover:text-purple-400">⤓</span>
+            </component>
           </div>
         </div>
 

@@ -1050,7 +1050,7 @@ html:not(.dark) .dashboard-shell {
     .nav-foot, .nav-branch, > div { border-color: var(--line); }
     .nav-foot, .nav-flyout { background: white; }
     .nav-flyout-title { color: var(--ink); }
-    .nav-menu { scrollbar-color: #c9d4ea transparent; }
+    .nav-shell { --thumb: #c9d4ea; }
     button > svg { color: #536584; }
     .drawer-action { background: #f3f6ff; color: #354562; }
     .drawer-action:hover { background: #e9efff; color: var(--blue); }

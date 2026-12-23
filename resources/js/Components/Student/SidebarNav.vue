@@ -248,8 +248,14 @@ onBeforeUnmount(() => {
   --sub-text: #aebad8;
   --here-tile: color-mix(in srgb, var(--navy), #8faaff 14%);
   --here-bar: #7ea6ff;
+  --thumb: rgb(160 178 220 / 0.32);
 }
-/* A 4px scrollbar with its place kept free, so rows never shift when a section opens. */
+/* A 4px scrollbar with its place kept free, so rows never shift when a section opens and line up
+   with the rows at the foot. Any scrollbar-color, inherited too, makes Chrome draw its 15px one. */
+.nav-menu {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
 .nav-shell:not(.is-collapsed) > .nav-menu {
   scrollbar-gutter: stable;
 }
@@ -264,12 +270,12 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 .nav-menu:hover::-webkit-scrollbar-thumb {
-  background: rgb(160 178 220 / 0.32);
+  background: var(--thumb);
 }
 @supports not selector(::-webkit-scrollbar) {
   .nav-menu {
     scrollbar-width: thin;
-    scrollbar-color: rgb(160 178 220 / 0.32) transparent;
+    scrollbar-color: var(--thumb) transparent;
   }
 }
 
@@ -564,5 +570,5 @@ html.dark .nav-sub:not(.is-here) .nav-icon,
 html.dark .nav-row.is-open .nav-caret { color: var(--accent); }
 html.dark .nav-flyout { background-color: #1e293b; }
 html.dark .nav-foot { background-color: #ffffff04; }
-html.dark .nav-menu { scrollbar-color: #8295bd45 transparent; scrollbar-width: thin; }
+html.dark .nav-shell { --thumb: #8295bd45; }
 </style>
