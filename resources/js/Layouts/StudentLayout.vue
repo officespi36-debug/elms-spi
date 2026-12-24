@@ -1105,6 +1105,26 @@ const searchableLinks = computed(() => {
       href: '/student/profile?tab=personal',
       iconUrl: '/images/nav/sub/students.svg'
     },
+    {
+      name: isKm ? 'សំណុំស្នាដៃគម្រោង (កិច្ចការ & លំហាត់)' : 'Project Portfolio (Submitted Work & Exercises)',
+      nameEn: 'Project Portfolio (Submitted Work & Exercises)',
+      nameKm: 'សំណុំស្នាដៃគម្រោង (កិច្ចការ & លំហាត់)',
+      category: isKm ? 'ស្នាដៃ' : 'Portfolio',
+      categoryEn: 'Portfolio',
+      categoryKm: 'ស្នាដៃ',
+      href: '/student/portfolio',
+      iconUrl: '/images/nav/content.svg'
+    },
+    {
+      name: isKm ? 'រៀនក្រៅបណ្តាញ / ដំឡើងកម្មវិធី' : 'Offline Learning / Install App',
+      nameEn: 'Offline Learning / Install App',
+      nameKm: 'រៀនក្រៅបណ្តាញ / ដំឡើងកម្មវិធី',
+      category: isKm ? 'ក្រៅបណ្តាញ' : 'Offline',
+      categoryEn: 'Offline',
+      categoryKm: 'ក្រៅបណ្តាញ',
+      href: '/student/offline',
+      iconUrl: '/images/nav/content.svg'
+    },
   ]
 })
 

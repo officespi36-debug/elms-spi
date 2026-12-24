@@ -2,8 +2,10 @@
 
 namespace App\Database;
 
+use App\Support\DatabaseHandover;
 use Illuminate\Database\Connectors\MySqlConnector;
 use PDO;
+use PDOException;
 
 /**
  * MySQL connector for persistent connections (config/database.php, DB_PERSISTENT).
@@ -24,8 +26,16 @@ class PersistentMySqlConnector extends MySqlConnector
      */
     private const STRICT_MODE = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
 
+    /** How long a page waits for a free connection before it fails. */
+    private const FULL_WAIT_SECONDS = 15;
+
     public function connect(array $config)
     {
+        // A new server is taking over: hold no connection between requests.
+        if (! empty($config['options'][PDO::ATTR_PERSISTENT]) && DatabaseHandover::isActive()) {
+            $config['options'][PDO::ATTR_PERSISTENT] = false;
+        }
+
         if (empty($config['options'][PDO::ATTR_PERSISTENT]) || isset($config['isolation_level'])) {
             return parent::connect($config);
         }
@@ -42,6 +52,32 @@ class PersistentMySqlConnector extends MySqlConnector
         }
 
         return $connection;
+    }
+
+    /**
+     * While the database has no connection free (two servers during a deploy), wait for one
+     * instead of failing the page.
+     */
+    public function createConnection($dsn, array $config, array $options)
+    {
+        $deadline = microtime(true) + self::FULL_WAIT_SECONDS;
+
+        while (true) {
+            try {
+                return parent::createConnection($dsn, $config, $options);
+            } catch (PDOException $e) {
+                if (! $this->isFull($e) || microtime(true) >= $deadline) {
+                    throw $e;
+                }
+                usleep(random_int(300_000, 700_000));
+            }
+        }
+    }
+
+    /** 1040: server full. 1203 and 1226: this user's limit (1226 also covers hourly limits, where waiting is no use). */
+    private function isFull(PDOException $e): bool
+    {
+        return preg_match('/\[(1040|1203)\]|\[1226\].*max_user_connections/s', $e->getMessage()) === 1;
     }
 
     /**

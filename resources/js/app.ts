@@ -11,6 +11,7 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import ui from '@nuxt/ui/vue-plugin'
 import { registerSW } from 'virtual:pwa-register'
 import { flushQueue } from '@/offline/sync'
+import '@/offline/install'
 
 import PrimeVue from 'primevue/config'
 import Aura from '@primevue/themes/aura'

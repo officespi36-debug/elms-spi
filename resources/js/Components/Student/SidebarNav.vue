@@ -48,7 +48,7 @@ const holderSection = computed(() => (holder.value?.children ? holder.value.key 
 // One section is open at a time. It starts as the last page left it, then moves to this page's section.
 const open = ref<string | null>(past ? past.open : holderSection.value)
 watch(() => props.activeKey, () => { open.value = holderSection.value })
-const peekSection = (item: NavItem) => emit('peekSection', item.children!.map(page => page.href))
+const peekSection = (item: NavItem) => emit('peekSection', item.children!.filter(page => !page.nested).map(page => page.href))
 const toggle = (item: NavItem) => {
   if (props.collapsed) return // the narrow menu shows the pages beside the icon
   open.value = open.value === item.key ? null : item.key
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
                         cache-for="3m"
                         :data-row="page.key"
                         :aria-current="activeKey === page.key ? 'page' : undefined"
-                        :class="['nav-motion nav-row nav-sub', rowState(page.key, zone.foot)]"
+                        :class="['nav-motion nav-row nav-sub', page.nested ? 'nav-nested' : '', rowState(page.key, zone.foot)]"
                         @pointerenter="emit('peek', page.href)"
                         @click="emit('go', page.href)"
                       >
@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
                     cache-for="3m"
                     :data-row="page.key"
                     :aria-current="activeKey === page.key ? 'page' : undefined"
-                    :class="['nav-motion nav-row nav-sub', activeKey === page.key ? 'is-here is-painted' : '']"
+                    :class="['nav-motion nav-row nav-sub', page.nested ? 'nav-nested' : '', activeKey === page.key ? 'is-here is-painted' : '']"
                     @pointerenter="emit('peek', page.href)"
                     @click="emit('go', page.href)"
                   >
@@ -527,12 +527,23 @@ onBeforeUnmount(() => {
   height: 18px;
 }
 
+/* Pages under another page (the majors of the practice hub) sit one step further in. */
+.nav-sub.nav-nested {
+  height: 34px;
+  padding-left: 30px;
+}
+.nav-nested .nav-icon {
+  width: 16px;
+  height: 16px;
+}
+
 /* Drawer on phones and tablets: taller rows for fingers. */
 .is-drawer .nav-row {
   height: 46px;
   font-size: 15px;
 }
-.is-drawer .nav-sub {
+.is-drawer .nav-sub,
+.is-drawer .nav-nested {
   height: 42px;
   font-size: 14px;
 }
@@ -628,9 +639,11 @@ html.dark .nav-shell {
 html.dark [data-module="dashboard"] { --accent: #c4b5fd; }
 html.dark [data-module="myLearning"] { --accent: #6ee7cc; }
 html.dark [data-module="assessment"] { --accent: #a5b4fc; }
-html.dark [data-module="help"] { --accent: #7dd3fc; }
-html.dark [data-module="aiLearning"] { --accent: #d8b4fe; }
-html.dark [data-module="schedule"] { --accent: #f9a8c9; }
+html.dark [data-module="academic"] { --accent: #f9a8c9; }
+html.dark [data-module="resources"] { --accent: #fcd34d; }
+html.dark [data-module="virtualLab"] { --accent: #7dd3fc; }
+html.dark [data-module="smartAi"] { --accent: #d8b4fe; }
+html.dark [data-module="achievements"] { --accent: #fdba74; }
 html.dark [data-module="communication"] { --accent: #67e8f9; }
 html.dark [data-module="account"] { --accent: #93c5fd; }
 
