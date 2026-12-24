@@ -81,6 +81,8 @@ export async function saveCourseForOffline(
 ): Promise<boolean> {
   try {
     if (!course || !course.id) return false
+    // Page data is wrapped by Vue, and IndexedDB refuses to store wrapped objects: keep a plain copy.
+    course = JSON.parse(JSON.stringify(course))
     const d = await db()
 
     onProgress?.(10, 'កំពុងរៀបចំទិន្នន័យវគ្គសិក្សា...')

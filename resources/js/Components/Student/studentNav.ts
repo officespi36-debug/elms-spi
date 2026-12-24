@@ -9,6 +9,8 @@ export interface NavPage {
   badge?: string
   // Permission of the Student role (Admin > Roles & Permissions) this row needs. None: always shown.
   permission?: string
+  // One step further in: belongs to the page above it.
+  nested?: boolean
 }
 
 // A menu row: a page of its own (href), or a section that opens its pages (children).
@@ -19,56 +21,70 @@ export interface NavItem extends Omit<NavPage, 'href'> {
   pinned?: boolean
 }
 
-// All 18 student features of the master requirements, grouped under 8 menus.
+// The 21 student features, grouped by section. One section opens at a time, so the menu stays short.
 export const STUDENT_NAV: NavItem[] = [
   { key: 'dashboard', name: 'Dashboard', khName: 'ផ្ទាំងគ្រប់គ្រង', href: '/student/dashboard', icon: 'squares-four' },
   {
-    key: 'myLearning', name: 'My Learning', khName: 'ការសិក្សា', icon: 'graduation-cap',
+    key: 'myLearning', name: 'My Learning', khName: 'ការសិក្សារបស់ខ្ញុំ', icon: 'graduation-cap',
     children: [
-      { key: 'explore', name: 'Explore Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'magnifying-glass', permission: 'View Courses' },
-      { key: 'myCourses', name: 'My Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books', permission: 'View Courses' },
-      { key: 'progress', name: 'Learning Progress', khName: 'វឌ្ឍនភាពការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up', permission: 'View Own Analytics' },
-      { key: 'skillPractice', name: 'Skill Practice', khName: 'អនុវត្តជំនាញ', href: '/student/skill-practice', icon: 'barbell' },
-      { key: 'resources', name: 'Learning Resources', khName: 'ធនធានសិក្សា', href: '/student/content', icon: 'folder-open', permission: 'Download Content' },
-    ],
-  },
-  {
-    key: 'assessment', name: 'Assessment', khName: 'ការវាយតម្លៃ', icon: 'clipboard-text',
-    children: [
+      { key: 'myCourses', name: 'My Learning & Courses', khName: 'ការសិក្សា និងវគ្គសិក្សា', href: '/student/my-courses/enrolled', icon: 'books', permission: 'View Courses' },
       { key: 'assignments', name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/assignments', icon: 'note-pencil' },
       { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងប្រឡង', href: '/student/quizzes/practice', icon: 'question', permission: 'Take Quiz' },
       { key: 'results', name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
     ],
   },
   {
-    key: 'aiLearning', name: 'AI Learning', khName: 'ការរៀនជាមួយ AI', icon: 'brain',
+    key: 'academic', name: 'Academic', khName: 'កិច្ចការសាលា', icon: 'calendar-dots',
     children: [
-      { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
-      { key: 'aiRecommendations', name: 'AI Study Recommendations', khName: 'ការណែនាំសិក្សា AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
-    ],
-  },
-  {
-    key: 'schedule', name: 'Schedule & Attendance', khName: 'កាលវិភាគ និងវត្តមាន', icon: 'calendar-dots',
-    children: [
-      { key: 'calendar', name: 'Schedule & Calendar', khName: 'កាលវិភាគ និងប្រតិទិន', href: '/student/calendar', icon: 'calendar-dots' },
+      { key: 'calendar', name: 'Calendar & Schedule', khName: 'ប្រតិទិន និងកាលវិភាគ', href: '/student/calendar', icon: 'calendar-dots' },
       { key: 'attendance', name: 'Attendance', khName: 'វត្តមានសិក្សា', href: '/student/attendance', icon: 'user-check' },
     ],
   },
   {
-    key: 'communication', name: 'Communication', khName: 'ទំនាក់ទំនង', icon: 'chats-circle',
+    key: 'resources', name: 'Resources', khName: 'ធនធានសិក្សា', icon: 'folder-open',
     children: [
-      { key: 'notifications', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/student/notifications', icon: 'bell' },
-      { key: 'messages', name: 'Messages & Community', khName: 'សារ និងក្រុមសិក្សា', href: '/student/discussions', icon: 'chat-circle-dots' },
+      { key: 'library', name: 'Digital Library', khName: 'បណ្ណាល័យឌីជីថល', href: '/student/content', icon: 'books', permission: 'Download Content' },
+      { key: 'skillPractice', name: 'Skill Practice', khName: 'អនុវត្តជំនាញ', href: '/student/skill-practice', icon: 'barbell' },
     ],
   },
   {
-    key: 'account', name: 'My Account', khName: 'គណនីរបស់ខ្ញុំ', icon: 'user-circle', pinned: true,
+    key: 'virtualLab', name: 'Virtual Lab & Projects', khName: 'បន្ទប់ពិសោធន៍ និងគម្រោង', icon: 'flask',
     children: [
-      { key: 'profile', name: 'Student Profile', khName: 'ព័ត៌មានផ្ទាល់ខ្លួន', href: '/student/profile', icon: 'identification-card' },
-      { key: 'settings', name: 'Settings', khName: 'ការកំណត់', href: '/student/profile?tab=security', icon: 'gear-six' },
+      { key: 'practiceHub', name: 'Virtual Practice Hub', khName: 'មជ្ឈមណ្ឌលអនុវត្ត', href: '/student/practice-lab', icon: 'flask' },
+      { key: 'labAgriculture', name: 'Agriculture (AG)', khName: 'កសិកម្ម (AG)', href: '/student/practice-lab/agronomy', icon: 'plant', nested: true },
+      { key: 'labSocialWork', name: 'Social Work (SW)', khName: 'ការងារសង្គម (SW)', href: '/student/practice-lab/social-work', icon: 'hand-heart', nested: true },
+      { key: 'labEnglish', name: 'English (ENG)', khName: 'ភាសាអង់គ្លេស (ENG)', href: '/student/practice-lab/english', icon: 'translate', nested: true },
+      { key: 'labTourism', name: 'Tourism (TUM)', khName: 'ទេសចរណ៍ (TUM)', href: '/student/practice-lab/tourism', icon: 'airplane-tilt', nested: true },
+      { key: 'labIt', name: 'IT / Digital Skills', khName: 'IT / ជំនាញឌីជីថល', href: '/student/practice-lab/it', icon: 'code', nested: true },
+      { key: 'portfolio', name: 'Project Portfolio', khName: 'សំណុំស្នាដៃគម្រោង', href: '/student/portfolio', icon: 'briefcase' },
     ],
   },
-  { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy', pinned: true },
+  {
+    key: 'smartAi', name: 'Smart AI', khName: 'AI ឆ្លាតវៃ', icon: 'brain',
+    children: [
+      { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
+      { key: 'aiRecommendations', name: 'AI Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
+      { key: 'analytics', name: 'Learning Analytics', khName: 'វិភាគការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up', permission: 'View Own Analytics' },
+    ],
+  },
+  // The Achievements section has one page, so it opens straight away.
+  { key: 'achievements', name: 'Achievements & Certificates', khName: 'សមិទ្ធផល និងវិញ្ញាបនបត្រ', href: '/student/certificates/my-certificates', icon: 'medal' },
+  {
+    key: 'communication', name: 'Communication', khName: 'ទំនាក់ទំនង', icon: 'chats-circle',
+    children: [
+      { key: 'notifications', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/student/notifications', icon: 'bell' },
+      { key: 'messages', name: 'Communication', khName: 'សារ និងការពិភាក្សា', href: '/student/discussions', icon: 'chat-circle-dots' },
+    ],
+  },
+  {
+    key: 'account', name: 'Account & Help', khName: 'គណនី និងជំនួយ', icon: 'user-circle', pinned: true,
+    children: [
+      { key: 'profile', name: 'My Profile', khName: 'ព័ត៌មានផ្ទាល់ខ្លួន', href: '/student/profile', icon: 'identification-card' },
+      { key: 'settings', name: 'Settings', khName: 'ការកំណត់', href: '/student/profile?tab=security', icon: 'gear-six' },
+      { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy' },
+      { key: 'offline', name: 'Offline Learning / PWA', khName: 'រៀនក្រៅបណ្តាញ / PWA', href: '/student/offline', icon: 'cloud-arrow-down' },
+    ],
+  },
 ]
 
 // The server refuses closed addresses too (app/Support/FeatureAccess.php); keep the two in step.
@@ -85,12 +101,11 @@ export const studentNavFor = (permissions: string[] | null): NavItem[] => {
 
 // Which feature each address belongs to. The longest matching path wins.
 const NAV_PATHS: Record<string, string> = {
-  '/student/browse': 'explore',
-  '/student/my-courses/browse': 'explore',
+  '/student/browse': 'myCourses',
   '/student/my-courses': 'myCourses',
   '/student/courses': 'myCourses',
   '/student/learn': 'myCourses',
-  '/student/progress': 'progress',
+  '/student/progress': 'analytics',
   '/student/assignments': 'assignments',
   '/student/quizzes/assignments': 'assignments',
   '/student/simulations': 'assignments',
@@ -98,9 +113,16 @@ const NAV_PATHS: Record<string, string> = {
   '/student/quizzes': 'quizzes',
   '/student/quiz': 'quizzes',
   '/student/quizzes/scores': 'results',
-  '/student/certificates': 'results',
+  '/student/certificates': 'achievements',
   '/student/skill-practice': 'skillPractice',
-  '/student/practice-lab': 'skillPractice',
+  '/student/practice-lab': 'practiceHub',
+  '/student/practice-lab/agronomy': 'labAgriculture',
+  '/student/practice-lab/social-work': 'labSocialWork',
+  '/student/practice-lab/english': 'labEnglish',
+  '/student/practice-lab/tourism': 'labTourism',
+  '/student/practice-lab/it': 'labIt',
+  '/student/portfolio': 'portfolio',
+  '/student/offline': 'offline',
   '/student/ai-tutor': 'aiAssistant',
   '/student/ai-path': 'aiRecommendations',
   '/student/calendar': 'calendar',
@@ -108,9 +130,9 @@ const NAV_PATHS: Record<string, string> = {
   '/student/discussions': 'messages',
   '/student/discussions/tickets': 'help',
   '/student/discussions/faq': 'help',
-  '/student/content': 'resources',
-  '/student/materials': 'resources',
-  '/student/learning-content': 'resources',
+  '/student/content': 'library',
+  '/student/materials': 'library',
+  '/student/learning-content': 'library',
   '/student/attendance': 'attendance',
   '/student/profile': 'profile',
 }
