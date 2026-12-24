@@ -96,6 +96,7 @@ class DashboardAnalyticsService
         Cache::forget("student_dashboard_payload_{$userId}_v11");
         Cache::forget("student_dashboard_payload_{$userId}_v12");
         Cache::forget("student_dashboard_payload_{$userId}_v13");
+        Cache::forget(StudentDashboardCards::pendingCacheKey($userId));
         Cache::forget("student_stats_{$userId}");
         Cache::forget("student_enrolled_{$userId}");
         Cache::forget("student_enrolled_{$userId}_v2");

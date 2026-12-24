@@ -13,6 +13,10 @@ import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
+import RailPetals from '@/Components/Student/Dashboard/RailPetals.vue'
+import TempleSilhouette from '@/Components/Student/Dashboard/TempleSilhouette.vue'
+import { STUDENT_GLYPHS } from '@/Components/Student/studentGlyphs'
+import '../../css/student-temple.css'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
@@ -24,7 +28,6 @@ import {
 const { isDark, toggleTheme, setTheme } = useTheme()
 const { showLoading, hideLoading } = useLoading()
 
-const logoUrl = '/images/logo.png'
 const actionBtnIcon = '/images/actions/action-button.svg'
 const onlineIconUrl = '/images/nav/online.svg'
 const offlineIconUrl = '/images/nav/offline.svg'
@@ -63,19 +66,6 @@ const userAvatarUrl = computed(() => {
 watch(userAvatarUrl, () => {
   headerAvatarError.value = false
 })
-
-const getStableAvatarBg = (name: string, id?: number | string) => {
-  const colors = [
-    '#6366f1', '#3b82f6', '#8b5cf6', '#ec4899', '#06b6d4', '#10b981', '#f59e0b', '#0284c7'
-  ]
-  const seed = String(name || '') + String(id || '')
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) {
-    hash = seed.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const index = Math.abs(hash) % colors.length
-  return colors[index]
-}
 
 const headerUserInitial = computed(() => {
   const name = (studentDisplayName.value || '').trim()
@@ -415,10 +405,10 @@ const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' 
 // --- Navy top bar & sidebar ---
 // Round icon buttons and pills on the navy top bar.
 // (No display class here: callers add 'flex' or 'hidden sm:flex'.)
-const topbarBtn = 'relative w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/[0.16] items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-white/50!'
-const topbarPill = 'h-10 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+const topbarBtn = 'relative w-11 h-11 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/[0.16] items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-white/50!'
+const topbarPill = 'h-11 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Icon buttons inside the grouped tool capsule (no own background until hovered).
-const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
+const topbarToolBtn = 'relative w-11 h-11 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Dropdown panels under the top bar: white in Light Mode, navy card in Dark Mode.
 const topbarPanel = 'portal-panel rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(2,6,23,0.65)] overflow-hidden z-50'
 
@@ -490,6 +480,8 @@ const refreshPageData = () => {
   if (isRefreshingPage.value) return
   isRefreshingPage.value = true
   router.reload({
+    // The dashboard is stored for a minute; this asks for a fresh one.
+    headers: isDashboard.value ? { 'X-Dashboard-Refresh': '1' } : {},
     onFinish: () => { isRefreshingPage.value = false },
   })
 }
@@ -1219,13 +1211,19 @@ const studentPermissions = computed<string[] | null>(() => {
 })
 const mayOpen = (href: string) => canOpen(href, studentPermissions.value)
 
-// The unread count sits on Notifications, and on its menu while that menu is closed.
+// A count sits on its page, and on that page's section while the section is closed.
 const sidebarItems = computed(() => {
-  const count = unreadNotificationsCount.value
-  const badge = count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
-  return studentNavFor(studentPermissions.value).map(item => item.children?.some(page => page.key === 'notifications')
-    ? { ...item, badge, children: item.children.map(page => page.key === 'notifications' ? { ...page, badge } : page) }
-    : item)
+  const label = (count: number) => (count > 0 ? (count > 99 ? '99+' : String(count)) : undefined)
+  const badges: Record<string, string | undefined> = {
+    notifications: label(unreadNotificationsCount.value),
+    assignments: label(Number(page.props.pending_assignments_count) || 0),
+  }
+  return studentNavFor(studentPermissions.value).map((item) => {
+    const badge = item.children?.map(child => badges[child.key]).find(Boolean)
+    return badge
+      ? { ...item, badge, children: item.children!.map(child => ({ ...child, badge: badges[child.key] })) }
+      : item
+  })
 })
 
 const pendingNavPath = ref<string | null>(null)
@@ -1441,15 +1439,15 @@ const onIconError = (e: Event) => {
   >
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
-  <div :class="{ 'dashboard-shell': isDashboard }" class="min-h-screen [--student-nav:#132247] dark:[--student-nav:#171f2d] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+  <div :class="['temple-shell', { 'is-dashboard': isDashboard }]" class="min-h-screen bg-[var(--shell-page)] text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       class="student-rail"
       style="view-transition-name: student-sidebar;"
-      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[272px]', 'fixed inset-y-0 left-0 z-50 hidden flex-col dark bg-[var(--student-nav)] border-r border-white/[0.06] lg:flex transition-[width] duration-300 ease-out']"
+      :class="[isSidebarCollapsed ? 'w-[72px] overflow-visible' : 'w-[276px] overflow-hidden', 'fixed isolate inset-y-4 left-4 z-50 hidden flex-col rounded-3xl dark bg-[var(--student-nav)] lg:flex transition-[width] duration-300 ease-out']"
     >
       <!-- Logo -->
-      <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-[18px]', 'relative flex h-16 shrink-0 items-center border-b border-white/[0.06]']">
+      <div :class="[isSidebarCollapsed ? 'justify-center px-2' : 'px-[18px]', 'relative flex h-20 shrink-0 items-center']">
         <button
           v-if="isSidebarCollapsed"
           @click="toggleSidebarCollapse"
@@ -1458,19 +1456,21 @@ const onIconError = (e: Event) => {
           :aria-label="currentLang === 'km' ? 'ពង្រីកម៉ឺនុយ' : 'Expand sidebar'"
           class="sidebar-nav-item flex items-center justify-center p-1 rounded-full hover:bg-white/[0.07] nav-motion transition-colors cursor-pointer"
         >
-          <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
+          <span class="rail-mark"><BookOpen class="size-6" :stroke-width="1.75" aria-hidden="true" /></span>
         </button>
         <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
-          <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
+          <span class="rail-mark"><BookOpen class="size-6" :stroke-width="1.75" aria-hidden="true" /></span>
           <div class="min-w-0">
-            <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
-            <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ currentLang === 'km' ? 'ប្រព័ន្ធសិក្សាអេឡិចត្រូនិក' : 'Student Portal' }}</p>
+            <p class="rail-name">E-LMS</p>
+            <p class="rail-role">{{ currentLang === 'km' ? 'និស្សិត' : 'Student' }}</p>
           </div>
         </Link>
       </div>
 
+      <RailPetals v-if="!isSidebarCollapsed" />
       <SidebarNav
         id="desktop"
+        :glyphs="STUDENT_GLYPHS"
         :items="sidebarItems"
         :lang="currentLang"
         :collapsed="isSidebarCollapsed"
@@ -1480,6 +1480,7 @@ const onIconError = (e: Event) => {
         @peek-section="queuePrefetch($event, true)"
         @logout="triggerLogout"
       />
+      <TempleSilhouette v-if="!isSidebarCollapsed" />
     </aside>
 
     <!-- Mobile drawer -->
@@ -1507,15 +1508,15 @@ const onIconError = (e: Event) => {
       @keydown.tab="keepFocusInDrawer"
       :class="[
         sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
-        'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] border-r border-white/[0.06] flex flex-col lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
+        'fixed inset-y-0 left-0 z-[60] w-[19rem] max-w-[86vw] dark bg-[var(--student-nav)] flex flex-col rounded-r-3xl overflow-hidden lg:hidden transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
       ]"
     >
-      <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
+      <div class="h-20 px-4 flex items-center justify-between gap-3 shrink-0">
         <Link href="/student/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
-          <img :src="logoUrl" alt="E-LMS" loading="lazy" decoding="async" class="w-9 h-9 rounded-full object-cover shrink-0" />
+          <span class="rail-mark"><BookOpen class="size-6" :stroke-width="1.75" aria-hidden="true" /></span>
           <div class="min-w-0">
-            <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
-            <p class="text-[12px] font-normal text-[#9fb0d8] leading-snug truncate">{{ currentLang === 'km' ? 'ប្រព័ន្ធសិក្សាអេឡិចត្រូនិក' : 'Student Portal' }}</p>
+            <p class="rail-name">E-LMS</p>
+            <p class="rail-role">{{ currentLang === 'km' ? 'និស្សិត' : 'Student' }}</p>
           </div>
         </Link>
         <button
@@ -1523,14 +1524,16 @@ const onIconError = (e: Event) => {
           type="button"
           data-drawer-close
           :aria-label="currentLang === 'km' ? 'បិទម៉ឺនុយ' : 'Close menu'"
-          class="sidebar-nav-item w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer shrink-0"
+          class="sidebar-nav-item w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer shrink-0"
         >
           <X class="w-5 h-5" />
         </button>
       </div>
 
+      <RailPetals />
       <SidebarNav
         id="drawer"
+        :glyphs="STUDENT_GLYPHS"
         :items="sidebarItems"
         :lang="currentLang"
         :active-key="activeNavKey"
@@ -1564,12 +1567,12 @@ const onIconError = (e: Event) => {
          shortcuts, language, notifications and profile on the right. -->
     <header class="portal-bar"
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[88px]' : 'lg:pl-[292px]', 'sticky top-0 z-40 transition-[padding] duration-300 ease-out']"
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 max-w-[1680px] mx-auto">
 
         <!-- Left: menu and tools grouped in one round capsule -->
-        <div class="portal-tools flex items-center p-[3px] rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
+        <div class="portal-tools flex items-center rounded-full bg-white/[0.05] border border-white/[0.08] shrink-0">
           <!-- Menu: collapses/expands the sidebar on desktop, opens the side menu on phones and tablets -->
           <button
             type="button"
@@ -1585,19 +1588,6 @@ const onIconError = (e: Event) => {
           </button>
 
           <div class="flex items-center gap-0.5">
-            <!-- Theme -->
-            <button
-              type="button"
-              data-topbar="theme"
-              @click="handleThemeToggle($event)"
-              :class="[topbarToolBtn, 'flex dark:bg-amber-300/10 dark:hover:bg-amber-300/20']"
-              :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
-              :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
-            >
-              <Sun v-if="isDark" class="size-[18px] text-amber-200" :stroke-width="2.1" />
-              <Moon v-else class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
-            </button>
-
             <!-- Connection status: panel with online state and server response time -->
             <div class="relative nav-dropdown-scope hidden sm:block">
               <button
@@ -1724,7 +1714,6 @@ const onIconError = (e: Event) => {
 
             <!-- Refresh this page's data -->
             <button
-              v-if="!isDashboard"
               type="button"
               data-topbar="refresh"
               @click="refreshPageData"
@@ -1738,17 +1727,16 @@ const onIconError = (e: Event) => {
         </div>
 
         <!-- Middle: search box (tablet and up); phones use the search icon on the right -->
-        <div class="flex-1 min-w-0 flex justify-center">
+        <div class="flex-1 min-w-0 flex">
           <button
             type="button"
             data-topbar="search"
             @click.stop="toggleDropdown('search')"
-            :class="isDashboard ? 'max-w-2xl' : 'max-w-md'"
-            class="hidden md:flex w-full items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            class="hidden md:flex w-full max-w-[440px] items-center gap-2.5 h-11 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
             <Search class="w-4 h-4 text-slate-300 shrink-0" :stroke-width="2.2" />
-            <span class="flex-1 min-w-0 truncate text-[13px] text-slate-400">{{ currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឯកសារ...' : 'Search courses, lessons, files...' }}</span>
+            <span class="flex-1 min-w-0 truncate text-[13px] text-slate-400">{{ currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឬឯកសារ' : 'Search courses, lessons, files...' }}</span>
             <kbd class="hidden xl:inline-flex items-center h-7 px-2 rounded-full bg-white/[0.08] border border-white/10 text-[10.5px] font-semibold font-inter text-slate-300 shrink-0">Ctrl K</kbd>
           </button>
         </div>
@@ -1891,20 +1879,29 @@ const onIconError = (e: Event) => {
             </transition>
           </div>
 
+          <!-- Theme -->
+          <button
+            type="button"
+            data-topbar="theme"
+            @click="handleThemeToggle($event)"
+            :class="[topbarBtn, 'flex']"
+            :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
+            :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
+          >
+            <Sun v-if="isDark" class="size-[18px] text-amber-200" :stroke-width="2.1" />
+            <Moon v-else class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
+          </button>
+
           <!-- Language -->
           <button
             type="button"
             data-topbar="language"
             @click="toggleLanguage"
-            :class="[topbarBtn, 'flex']"
+            :class="[topbarBtn, 'flex w-auto! px-3.5']"
             :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
             :aria-label="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស' : 'Switch to Khmer'"
           >
-            <img
-              :src="currentLang === 'km' ? '/images/flags/km.svg' : '/images/flags/en.svg'"
-              :alt="currentLang"
-              class="w-5 h-3.5 object-cover rounded-[3px] ring-1 ring-white/20"
-            />
+            <span class="text-sm font-semibold leading-relaxed">{{ currentLang === 'km' ? 'ខ្មែរ' : 'EN' }}</span>
           </button>
 
           <!-- Notifications -->
@@ -2038,19 +2035,18 @@ const onIconError = (e: Event) => {
               data-topbar="profile"
               :aria-expanded="isProfileOpen"
               :aria-label="currentLang === 'km' ? 'គណនីរបស់ខ្ញុំ' : 'My account'"
-              :class="[isProfileOpen ? 'bg-white/[0.14] border-white/[0.18]' : 'bg-white/[0.06] hover:bg-white/[0.1] border-white/10', 'flex items-center gap-2 h-10 p-1 sm:pr-2.5 rounded-full border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40']"
+              :class="[isProfileOpen ? 'bg-white/[0.14] border-white/[0.18]' : 'bg-white/[0.06] hover:bg-white/[0.1] border-white/10', 'flex items-center gap-2 h-11 p-0.5 sm:pr-2.5 rounded-full border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40']"
             >
               <img
                 v-if="userAvatarUrl && !headerAvatarError"
                 :src="userAvatarUrl"
                 @error="headerAvatarError = true"
-                class="w-8 h-8 rounded-full object-cover shrink-0"
+                class="profile-photo w-10 h-10 rounded-full object-cover shrink-0"
                 alt=""
               />
               <span
                 v-else
-                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shrink-0 select-none"
-                :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
+                class="profile-photo w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 select-none"
               >{{ headerUserInitial }}</span>
               <span class="hidden min-[1400px]:block min-w-0 text-left leading-tight">
                 <span class="block text-xs font-bold text-white truncate max-w-[150px]">{{ studentDisplayName }}</span>
@@ -2255,7 +2251,7 @@ const onIconError = (e: Event) => {
     </div>
 
     <!-- MAIN CONTENT WRAPPER -->
-    <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
+    <main :class="[isSidebarCollapsed ? 'lg:pl-[88px]' : 'lg:pl-[292px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
       <div class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
         <slot />
       </div>
@@ -2281,29 +2277,6 @@ const onIconError = (e: Event) => {
 </template>
 
 <style scoped>
-html.dark .portal-bar {
-  background: var(--student-nav);
-  border-color: #a7bfff26;
-  box-shadow: none;
-}
-html.dark .portal-bar :is(.portal-tools, [data-topbar="search"], .h-10.rounded-full) {
-  background: #ffffff08;
-  border-color: #b5caff29;
-  box-shadow: inset 0 1px #ffffff08;
-}
-html.dark .portal-bar :is(button, a).rounded-full:hover {
-  background-color: #a399ff24;
-  border-color: #b4a5ff70;
-}
-html.dark [data-topbar="search"] {
-  color: #c4b5fd;
-}
-html.dark [data-topbar="search"] span { color: #bdcbe2; }
-html.dark .portal-bar kbd {
-  color: #ddd6fe;
-  background-color: #a78bfa1c;
-  border-color: #b298ff42;
-}
 html.dark .portal-panel,
 html.dark .portal-search {
   background: radial-gradient(ellipse 90% 220px at 5% 0%, #7766ef22, transparent),
@@ -2324,10 +2297,6 @@ html.dark .portal-search [data-selected="true"] {
 }
 html.dark .portal-search [data-selected="true"] p + p { color: #d5ceff; }
 html.dark .portal-search .custom-scrollbar { scrollbar-color: #536990 transparent; }
-html.dark .student-rail {
-  background: var(--student-nav);
-  border-color: #a6b9f11c;
-}
 /* Keep sidebar controls completely free of harsh border boxes on click; soft tint on keyboard focus */
 .sidebar-nav-item:focus {
   outline: none !important;

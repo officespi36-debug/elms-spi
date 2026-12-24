@@ -107,6 +107,10 @@ class HandleInertiaRequests extends Middleware
                     return \App\Services\StudentNotificationService::getForUser($user);
                 })
                 : ['items' => [], 'unread_count' => 0],
+            // Counted when the dashboard is built; null until then.
+            'pending_assignments_count' => fn () => $user && ($user->role === 'student' || empty($user->role))
+                ? \Illuminate\Support\Facades\Cache::get(\App\Services\StudentDashboardCards::pendingCacheKey($user->id))
+                : null,
             'enrolled_courses_count' => fn () => $user && ($user->role === 'student' || empty($user->role))
                 ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.enrolled_count", 20, function () use ($user) {
                     try {

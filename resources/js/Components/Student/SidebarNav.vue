@@ -21,6 +21,8 @@ const props = withDefaults(defineProps<{
   label?: string
   // Long names take two lines instead of being cut.
   roomy?: boolean
+  // Icons of its own by menu key, as SVG markup on the 256 grid; otherwise the Phosphor set.
+  glyphs?: Record<string, string>
 }>(), { collapsed: false })
 
 const emit = defineEmits<{
@@ -34,7 +36,8 @@ const past = memory[props.id]
 const text = (item: NavItem | NavPage) => (props.lang === 'km' ? item.khName : item.name)
 const logoutText = computed(() => (props.lang === 'km' ? 'ចាកចេញ' : 'Log out'))
 // Line icons at rest; the page the student is on (and the section holding it) gets the filled form.
-const glyph = (name: NavGlyphName, filled: boolean) => NAV_GLYPHS[name][filled ? 'fill' : 'line']
+const glyph = (item: { key: string; icon: NavGlyphName }, filled: boolean) =>
+  props.glyphs?.[item.key] ?? NAV_GLYPHS[item.icon][filled ? 'fill' : 'line']
 // The scrolling list, and the rows kept in reach at the bottom.
 const zones = computed(() => [
   { key: 'menu', foot: false, items: props.items.filter(item => !item.pinned) },
@@ -197,7 +200,7 @@ onBeforeUnmount(() => {
               @pointerenter="emit('peek', item.href!)"
               @click="emit('go', item.href!)"
             >
-              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item, holdsHere(item))" />
               <template v-if="!collapsed">
                 <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
                 <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
@@ -217,7 +220,7 @@ onBeforeUnmount(() => {
                 @mouseenter="peekSection(item)"
                 @click="toggle(item)"
               >
-                <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+                <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item, holdsHere(item))" />
                 <template v-if="!collapsed">
                   <span class="min-w-0 flex-1 truncate text-left">{{ text(item) }}</span>
                   <span v-if="item.badge && open !== item.key" class="nav-count">{{ item.badge }}</span>
@@ -240,7 +243,7 @@ onBeforeUnmount(() => {
                         @pointerenter="emit('peek', page.href)"
                         @click="emit('go', page.href)"
                       >
-                        <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
+                        <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page, activeKey === page.key)" />
                         <span class="min-w-0 flex-1 truncate">{{ text(page) }}</span>
                         <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
                       </Link>
@@ -265,7 +268,7 @@ onBeforeUnmount(() => {
                     @pointerenter="emit('peek', page.href)"
                     @click="emit('go', page.href)"
                   >
-                    <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
+                    <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page, activeKey === page.key)" />
                     <span class="min-w-0 flex-1 truncate">{{ text(page) }}</span>
                     <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
                   </Link>
@@ -283,7 +286,7 @@ onBeforeUnmount(() => {
               class="nav-motion nav-row nav-logout"
               @click="emit('logout')"
             >
-              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
+              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyphs?.logout ?? NAV_GLYPHS['sign-out'].line" />
               <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-left">{{ logoutText }}</span>
             </button>
             <div v-if="collapsed" class="nav-motion nav-flyout">

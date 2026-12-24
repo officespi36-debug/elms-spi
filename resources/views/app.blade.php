@@ -210,7 +210,7 @@
          (downloaded without blocking rendering) and switches to "all" once it arrives. Text shows
          in the fallback font meanwhile, then swaps (display=swap). The preload starts the
          download early at high priority; <noscript> keeps the fonts for no-JS visitors. --}}
-    @php($googleFontsUrl = 'https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,100..700;1,100..700&family=Koh+Santepheap:wght@400;700;900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap')
+    @php($googleFontsUrl = 'https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,100..700;1,100..700&family=Koh+Santepheap:wght@400;700;900&family=Moul&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap')
     <link rel="preload" as="style" href="{{ $googleFontsUrl }}">
     <link rel="stylesheet" href="{{ $googleFontsUrl }}" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="{{ $googleFontsUrl }}"></noscript>
