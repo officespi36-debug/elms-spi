@@ -118,7 +118,7 @@ const split = computed(() => {
                   role="img"
                   tabindex="0"
                   :aria-label="`${day.name}: ${day.value}`"
-                  class="relative outline-none rounded-md focus-visible:outline-2 focus-visible:outline-[#2767AA]"
+                  class="relative outline-none rounded-md focus-visible:outline-2 focus-visible:outline-[#7045F5]"
                   @mouseenter="active = i"
                   @mouseleave="active = null"
                   @focus="active = i"
@@ -126,7 +126,7 @@ const split = computed(() => {
                 >
                   <span
                     class="nav-motion absolute bottom-0 left-1/2 -translate-x-1/2 w-6 max-w-[70%] rounded-t-[4px] transition-colors duration-200"
-                    :class="i === labelled ? 'bg-[#2767AA] dark:bg-[#5B9FE3]' : 'bg-[#a9c9ea] dark:bg-[#2f567f]'"
+                    :class="i === labelled ? 'bg-[#6a3df0] dark:bg-[#a196f1]' : 'bg-[#b7a6f8] dark:bg-[#564d8c]'"
                     :style="{ height: day.height > 0 ? `max(3px, ${day.height}%)` : '0' }"
                   ></span>
                   <span
@@ -160,7 +160,7 @@ const split = computed(() => {
             <dd>
               <span class="block font-inter text-xl font-semibold leading-snug tabular-nums text-slate-900 dark:text-white">{{ row.time }}</span>
               <span class="mt-2 block h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                <span class="nav-motion block h-full rounded-full bg-[#2767AA] dark:bg-[#5B9FE3] transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
+                <span class="nav-motion block h-full rounded-full bg-[#6a3df0] dark:bg-[#a196f1] transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
               </span>
             </dd>
           </div>
