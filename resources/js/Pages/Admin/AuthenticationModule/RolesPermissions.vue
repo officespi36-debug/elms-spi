@@ -4,6 +4,7 @@ import { router, useForm, Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import AuthModuleHeader from '@/Components/Admin/AuthModuleHeader.vue'
 import AdminAccessPanel from '@/Components/Admin/AdminAccessPanel.vue'
+import RoleChangeHistory from '@/Components/Admin/RoleChangeHistory.vue'
 import { i18n } from '@/Services/i18n'
 
 const props = withDefaults(defineProps<{
@@ -12,12 +13,14 @@ const props = withDefaults(defineProps<{
   summaryStats?: any
   admins?: Array<any>
   faculties?: Array<any>
+  history?: Array<any>
 }>(), {
   rolesPermissions: () => [],
   allPermissions: () => [],
   summaryStats: () => ({}),
   admins: () => [],
-  faculties: () => []
+  faculties: () => [],
+  history: () => []
 })
 
 const isCreateModalOpen = ref(false)
@@ -344,14 +347,17 @@ const getRoleCategorySummary = (role: string, items: string[]) => {
 }
 
 const isSavingMatrix = ref(false)
+const changeReason = ref('')
 const saveAllMatrixPermissions = () => {
   isSavingMatrix.value = true
   router.post('/admin/auth-logs/permissions', {
-    matrix: activePermissions.value
+    matrix: activePermissions.value,
+    reason: changeReason.value.trim() || null
   }, {
     preserveScroll: true,
     onSuccess: () => {
       isSavingMatrix.value = false
+      changeReason.value = ''
       originalPermissions.value = JSON.parse(JSON.stringify(activePermissions.value))
       triggerToast(
         'រក្សាទុកបានជោគជ័យ',
@@ -810,6 +816,8 @@ const getRoleAccentBar = (role: string) => {
         </div>
       </div>
 
+      <RoleChangeHistory :changes="props.history as any" />
+
       <!-- STICKY FLOATING ACTION BAR (Appears automatically when changes are made) -->
       <Transition
         enter-active-class="transition duration-200 ease-out"
@@ -821,13 +829,23 @@ const getRoleAccentBar = (role: string) => {
       >
         <div
           v-if="hasUnsavedChanges"
-          class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-indigo-500/50 rounded-2xl px-5 py-3 shadow-2xl flex items-center gap-4 ring-1 ring-indigo-500/30"
+          class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-indigo-500/50 rounded-2xl px-5 py-3 shadow-2xl flex flex-wrap items-center gap-3 sm:gap-4 w-[calc(100%-2rem)] sm:w-auto max-w-4xl ring-1 ring-indigo-500/30"
         >
           <div class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
             <span class="font-bold text-slate-900 dark:text-white">Unsaved Matrix Changes:</span>
             <span class="text-slate-500 dark:text-slate-400">You have modified role permissions.</span>
           </div>
+
+          <input
+            v-model="changeReason"
+            type="text"
+            maxlength="255"
+            data-change-reason
+            :aria-label="i18n.t('role_change_reason', 'Reason for the change (optional)')"
+            :placeholder="i18n.t('role_change_reason', 'Reason for the change (optional)')"
+            class="flex-1 min-w-48 h-9 px-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400"
+          />
 
           <div class="flex items-center gap-2">
             <button

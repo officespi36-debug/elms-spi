@@ -12,6 +12,7 @@ use App\Support\AdminAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use App\Models\RoleChange;
 use App\Services\EmergencyAlertService;
 use Illuminate\Support\Facades\Cache;
 
@@ -24,6 +25,18 @@ class AuthLogController extends Controller
         'Use Practice Lab', 'Use AI Assistant',
         // For administrators
         'Manage Academic Structure', 'Approve Courses', 'Manage Enrollment', 'Manage Support',
+    ];
+
+    /** Shown for the built-in roles until an administrator saves the matrix. */
+    private const USUAL = [
+        'Teacher' => [
+            'View Dashboard', 'Create Courses', 'View Courses', 'Create Quiz',
+            'Upload Content', 'Download Content', 'Send Notifications', 'View Own Analytics',
+        ],
+        'Student' => [
+            'View Dashboard', 'View Courses', 'Take Quiz', 'Download Content', 'View Own Analytics',
+            'Use Practice Lab', 'Use AI Assistant',
+        ],
     ];
 
     /**
@@ -265,7 +278,7 @@ class AuthLogController extends Controller
             'summaryStats' => $summary,
             'overview' => [
                 'total_roles'           => $summary['total_roles'],
-                'total_permissions'     => 15,
+                'total_permissions'     => count(self::PERMISSIONS),
                 'active_sessions_now'   => $summary['active_sessions_count'],
                 'login_history_today'   => AuthLog::where('created_at', '>=', now()->startOfDay())->count(),
                 'failed_attempts_today' => $summary['failed_logins_today'],
@@ -287,19 +300,6 @@ class AuthLogController extends Controller
 
     public function rolesPermissions()
     {
-        $defaultTeacherPerms = [
-            'View Dashboard', 'Create Courses', 'View Courses', 'Create Quiz',
-            'Upload Content', 'Download Content', 'Send Notifications', 'View Own Analytics'
-        ];
-
-        $defaultStudentPerms = [
-            'View Dashboard', 'View Courses', 'Take Quiz', 'Download Content', 'View Own Analytics',
-            'Use Practice Lab', 'Use AI Assistant',
-        ];
-
-        $savedTeacherPerms = Setting::get('role_permissions_Teacher', $defaultTeacherPerms);
-        $savedStudentPerms = Setting::get('role_permissions_Student', $defaultStudentPerms);
-
         $customRoles = Setting::get('custom_roles', []);
 
         $rolesPermissions = [
@@ -317,7 +317,7 @@ class AuthLogController extends Controller
                 'description' => 'Instructor access to manage assigned courses, structure modules/lessons, grade quizzes, and view analytics.',
                 'user_count'  => User::where('role', 'teacher')->count(),
                 'status'      => 'Active',
-                'permissions' => is_array($savedTeacherPerms) ? $savedTeacherPerms : (json_decode($savedTeacherPerms, true) ?? $defaultTeacherPerms)
+                'permissions' => $this->permissionsOf('Teacher'),
             ],
             [
                 'role'        => 'Student',
@@ -325,20 +325,19 @@ class AuthLogController extends Controller
                 'description' => 'Learner access to browse catalog, enroll in courses, attempt quizzes, submit payments, and claim certificates.',
                 'user_count'  => User::where('role', 'student')->count(),
                 'status'      => 'Active',
-                'permissions' => is_array($savedStudentPerms) ? $savedStudentPerms : (json_decode($savedStudentPerms, true) ?? $defaultStudentPerms)
+                'permissions' => $this->permissionsOf('Student'),
             ]
         ];
 
         $roleHolders = array_count_values(array_filter(array_column($this->adminAccess(), 'role')));
         foreach ($customRoles as $cr) {
-            $savedPerms = Setting::get("role_permissions_{$cr['name']}", $cr['permissions'] ?? []);
             $rolesPermissions[] = [
                 'role'        => $cr['name'],
                 'role_code'   => $cr['code'] ?? strtoupper('ROLE_' . $cr['name']),
                 'description' => $cr['description'] ?? 'Custom system role.',
                 'user_count'  => $roleHolders[$cr['name']] ?? 0,
                 'status'      => $cr['status'] ?? 'Active',
-                'permissions' => is_array($savedPerms) ? $savedPerms : (json_decode($savedPerms, true) ?? [])
+                'permissions' => $this->permissionsOf($cr['name'], $cr['permissions'] ?? []),
             ];
         }
 
@@ -347,6 +346,7 @@ class AuthLogController extends Controller
             'allPermissions'   => self::PERMISSIONS,
             'admins'           => $this->adminAccessList(),
             'faculties'        => Faculty::orderBy('name')->get(['id', 'name', 'name_kh']),
+            'history'          => RoleChange::recent(),
             'summaryStats'     => $this->getSummaryStats(),
         ]);
     }
@@ -641,6 +641,11 @@ class AuthLogController extends Controller
             $access[$data['user_id']] = ['role' => $role, 'faculty_id' => $faculty];
         }
         Setting::set(AdminAccess::KEY, $access);
+        RoleChange::record(
+            $role ?? 'Admin',
+            'assigned',
+            detail: mb_substr(User::whereKey($data['user_id'])->value('name').($faculty === null ? '' : ' · '.Faculty::whereKey($faculty)->value('name')), 0, 255),
+        );
 
         AuthLog::create([
             'user_id'    => auth()->id(),
@@ -683,11 +688,32 @@ class AuthLogController extends Controller
     }
 
     /** Only for a role that exists, and only permissions that exist. */
-    private function savePermissions(string $role, mixed $permissions): void
+    private function savePermissions(string $role, mixed $permissions, ?string $reason = null): void
     {
-        if (in_array($role, ['Teacher', 'Student', ...array_column((array) Setting::get('custom_roles', []), 'name')], true)) {
-            Setting::set("role_permissions_{$role}", json_encode(array_values(array_intersect(self::PERMISSIONS, (array) $permissions))));
+        $customRoles = array_column((array) Setting::get('custom_roles', []), null, 'name');
+        if (! in_array($role, ['Teacher', 'Student'], true) && ! isset($customRoles[$role])) {
+            return;
         }
+
+        $before = $this->permissionsOf($role, $customRoles[$role]['permissions'] ?? []);
+        $after = array_values(array_intersect(self::PERMISSIONS, (array) $permissions));
+        Setting::set("role_permissions_{$role}", json_encode($after));
+        if (array_diff($before, $after) || array_diff($after, $before)) {
+            RoleChange::record($role, 'permissions', $before, $after, reason: $reason);
+        }
+    }
+
+    /**
+     * What the page shows for a role: the saved permissions, or the usual ones while none were saved.
+     *
+     * @return list<string>
+     */
+    private function permissionsOf(string $role, array $otherwise = []): array
+    {
+        $otherwise = self::USUAL[$role] ?? $otherwise;
+        $saved = Setting::get("role_permissions_{$role}", $otherwise);
+
+        return is_array($saved) ? array_values($saved) : (json_decode((string) $saved, true) ?? $otherwise);
     }
 
     public function createRole(Request $request)
@@ -714,6 +740,7 @@ class AuthLogController extends Controller
 
         Setting::set('custom_roles', $customRoles);
         Setting::set("role_permissions_{$validated['name']}", json_encode(array_values(array_intersect(self::PERMISSIONS, $validated['permissions'] ?? []))));
+        RoleChange::record($validated['name'], 'created', [], array_intersect(self::PERMISSIONS, $validated['permissions'] ?? []));
         $this->invalidateAuthCache();
 
         AuthLog::create([
@@ -752,10 +779,11 @@ class AuthLogController extends Controller
 
     public function updatePermissions(Request $request)
     {
+        $reason = $request->validate(['reason' => ['nullable', 'string', 'max:255']])['reason'] ?? null;
         $matrix = $request->input('matrix');
         if (is_array($matrix) && !empty($matrix)) {
             foreach ($matrix as $roleName => $perms) {
-                $this->savePermissions((string) $roleName, $perms);
+                $this->savePermissions((string) $roleName, $perms, $reason);
             }
 
             AuthLog::create([
@@ -773,7 +801,7 @@ class AuthLogController extends Controller
         $role = $request->input('role');
         $permissions = $request->input('permissions', []);
 
-        $this->savePermissions((string) $role, $permissions);
+        $this->savePermissions((string) $role, $permissions, $reason);
 
         AuthLog::create([
             'user_id'    => auth()->id(),
@@ -795,6 +823,9 @@ class AuthLogController extends Controller
                 return back()->with('error', 'តួនាទីនេះកំពុងប្រើដោយអ្នកគ្រប់គ្រង សូមប្ដូរតួនាទីរបស់គេមុន (This role is still assigned to an administrator).');
             }
             $customRoles = Setting::get('custom_roles', []);
+            if (in_array($roleName, array_column($customRoles, 'name'), true)) {
+                RoleChange::record($roleName, 'deleted', $this->permissionsOf($roleName));
+            }
             $customRoles = array_values(array_filter($customRoles, function ($r) use ($roleName) {
                 return ($r['name'] ?? '') !== $roleName;
             }));
@@ -855,6 +886,7 @@ class AuthLogController extends Controller
             ));
         }
         Setting::set('custom_roles', $customRoles);
+        RoleChange::record($validated['name'], 'updated', detail: ($renamed ? "{$origName} → {$validated['name']} · " : '').$validated['status']);
         $this->invalidateAuthCache();
 
         AuthLog::create([

@@ -93,13 +93,9 @@ You can respond in Khmer or English matching the student's question language.";
         } catch (\Illuminate\Validation\ValidationException $ve) {
             throw $ve;
         } catch (\Throwable $e) {
-            $userMsg = $request->input('message', '');
-            return response()->json([
-                'success' => true,
-                'reply' => "🎓 **SPI AI Tutor 24/7 (Saint Paul Institute)**\n\nទាក់ទងនឹងសំណួររបស់អ្នក៖ *\"" . \Illuminate\Support\Str::limit($userMsg, 120) . "\"*\n\n💡 **ការពន្យល់ និងការណែនាំ៖**\n1. សូមពិនិត្យមើលខ្លឹមសារមេរៀន និងស្លាយបទបង្ហាញក្នុងផ្ទាំងសិក្សា។\n2. សាកល្បងអនុវត្តជាក់ស្តែងក្នុង Practice Lab តាមមុខវិជ្ជា។\n3. ប្រសិនបើមានចម្ងល់បន្ថែម អ្នកអាចសួរគ្រូបង្រៀនផ្ទាល់ក្នុងប្រអប់ Course Discussion!",
-                'time' => now()->format('h:i A'),
-                'model' => 'fallback-tutor',
-            ]);
+            report($e);
+
+            return $this->feedback('reply', null);
         }
     }
 

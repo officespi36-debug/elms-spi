@@ -606,9 +606,11 @@ const loadAiNextSteps = async () => {
   try {
     const res = await fetch('/api/ai/recommendation', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': (document.head.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
       },
       body: JSON.stringify({
         major: props.course?.major?.name || 'General Studies',

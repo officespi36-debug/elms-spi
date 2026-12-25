@@ -23,7 +23,7 @@ Route::post('/system/db-release', function (\Illuminate\Http\Request $request) {
 });
 
 // System Diagnostic & Database Migration Endpoint
-Route::get('/system/migrate', function () {
+Route::middleware(['web', 'auth', 'role:admin'])->get('/system/migrate', function () {
     try {
         $path = database_path('database.sqlite');
         if (!file_exists($path)) {
@@ -70,16 +70,20 @@ Route::post('/auth/phone-otp/send', [\App\Http\Controllers\AuthController::class
 Route::post('/auth/phone-otp/verify', [\App\Http\Controllers\AuthController::class, 'verifyPhoneOtp']);
 
 // ─── Cloudflare Workers AI & AI Gateway Endpoints ───
-Route::prefix('ai')->name('api.ai.')->group(function () {
-    Route::get('/verify', [Api\CloudflareAIController::class, 'verify'])->name('verify');
-    Route::post('/verify', [Api\CloudflareAIController::class, 'verify'])->name('verify.post');
+// Signed-in users only, with the permissions of their role (App\Support\FeatureAccess): every call costs AI quota.
+Route::middleware(['web', 'auth', 'role:student,teacher', 'throttle:30,1'])->prefix('ai')->name('api.ai.')->group(function () {
     Route::post('/chat', [Api\CloudflareAIController::class, 'chat'])->name('chat');
     Route::post('/recommendation', [Api\CloudflareAIController::class, 'recommendation'])->name('recommendation');
-    Route::post('/generate-quiz', [Api\CloudflareAIController::class, 'generateQuiz'])->name('generate-quiz');
     Route::post('/summarize', [Api\CloudflareAIController::class, 'summarize'])->name('summarize');
     Route::post('/code-review', [Api\CloudflareAIController::class, 'codeReview'])->name('code-review');
     Route::post('/agri-diagnosis', [Api\CloudflareAIController::class, 'agriDiagnosis'])->name('agri-diagnosis');
     Route::post('/english-review', [Api\CloudflareAIController::class, 'englishReview'])->name('english-review');
     Route::post('/social-work-case', [Api\CloudflareAIController::class, 'socialWorkCase'])->name('social-work-case');
 });
-
+Route::middleware(['web', 'auth', 'role:teacher', 'throttle:30,1'])->prefix('ai')->name('api.ai.')->group(function () {
+    Route::post('/generate-quiz', [Api\CloudflareAIController::class, 'generateQuiz'])->name('generate-quiz');
+});
+Route::middleware(['web', 'auth', 'role:admin'])->prefix('ai')->name('api.ai.')->group(function () {
+    Route::get('/verify', [Api\CloudflareAIController::class, 'verify'])->name('verify');
+    Route::post('/verify', [Api\CloudflareAIController::class, 'verify'])->name('verify.post');
+});

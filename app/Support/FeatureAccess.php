@@ -56,6 +56,7 @@ class FeatureAccess
         'student/ai' => ['Use AI Assistant'],
         'student/api/ai-tutor' => ['Use AI Assistant'],
         'student/learn/ai-tutor' => ['View Courses', 'Use AI Assistant'],
+        'api/ai' => ['Use AI Assistant'],
 
         // Own progress. The study timer keeps recording, whatever the student may view.
         'student/progress' => ['View Own Analytics'],
@@ -90,6 +91,7 @@ class FeatureAccess
         'teacher/courses/{course}/posttest' => ['Create Quiz'],
         'teacher/courses/{course}/assignments' => ['Create Quiz'],
         'teacher/courses/{course}/coding-assessments' => ['Create Quiz'],
+        'api/ai/generate-quiz' => ['Create Quiz'],
 
         'teacher/reports' => ['View Own Analytics'],
         'teacher/progress' => ['View Own Analytics'],
@@ -179,6 +181,7 @@ class FeatureAccess
         'admin/content-delivery' => ['Upload Content'],
 
         'admin/ai-rules' => ['Configure AI Rules'],
+        'api/ai' => ['Configure AI Rules'],
         'admin/certificates' => ['Issue Certificate'],
 
         'admin/settings' => ['System Settings'],
