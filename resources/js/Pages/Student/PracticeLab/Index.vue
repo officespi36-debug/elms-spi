@@ -6,6 +6,7 @@ import { useLanguage } from '@/Services/i18n'
 
 const props = defineProps<{
   activeTab?: string
+  tools: { code: string; program: string; km: string; en: string; href: string }[]
 }>()
 
 const { currentLang, isKhmer } = useLanguage()
@@ -137,6 +138,15 @@ const filteredLabs = computed(() => {
     return matchesMajor && matchesSearch
   })
 })
+
+const TOOL_MAJOR: Record<string, string> = { IT: 'it', TUM: 'tourism', ENG: 'english', AG: 'agronomy', SW: 'social-work' }
+const toolGroups = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return majorLabs
+    .filter(lab => selectedMajor.value === 'all' || lab.id === selectedMajor.value)
+    .map(lab => ({ lab, tools: props.tools.filter(tool => TOOL_MAJOR[tool.program] === lab.id && `${tool.code} ${tool.km} ${tool.en}`.toLowerCase().includes(q)) }))
+    .filter(group => group.tools.length)
+})
 </script>
 
 <template>
@@ -246,7 +256,7 @@ const filteredLabs = computed(() => {
       </div>
 
       <!-- ================= 3. 5 MAJORS GRID ================= -->
-      <div v-if="filteredLabs.length === 0" class="py-16 text-center space-y-3 bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-student-line">
+      <div v-if="filteredLabs.length === 0 && toolGroups.length === 0" class="py-16 text-center space-y-3 bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-student-line">
         <span class="text-3xl">🔍</span>
         <h3 class="text-base font-bold text-slate-900 dark:text-white">
           {{ isKm ? 'រកមិនឃើញបន្ទប់អនុវត្តដែលត្រូវនឹងពាក្យស្វែងរកទេ' : 'No matching practice labs found' }}
@@ -262,7 +272,7 @@ const filteredLabs = computed(() => {
         </button>
       </div>
 
-      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+      <div v-else-if="filteredLabs.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
         <div
           v-for="lab in filteredLabs"
           :key="lab.id"
@@ -335,6 +345,21 @@ const filteredLabs = computed(() => {
 
         </div>
       </div>
+
+      <!-- ================= 4. ALL TOOLS ================= -->
+      <section v-for="group in toolGroups" :key="'tools-' + group.lab.id" :aria-labelledby="'tools-' + group.lab.id">
+        <h2 :id="'tools-' + group.lab.id" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">
+          {{ isKm ? group.lab.majorKm : group.lab.major }} ({{ group.tools.length }})
+        </h2>
+        <ul role="list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <li v-for="tool in group.tools" :key="tool.code">
+            <Link :href="tool.href" class="block h-full rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel px-4 py-3 hover:border-blue-500 dark:hover:border-blue-400 transition-colors">
+              <span class="block font-medium text-slate-900 dark:text-white">{{ isKm ? tool.km : tool.en }}</span>
+              <span class="block text-sm text-slate-600 dark:text-slate-300">{{ tool.code }}<template v-if="isKm"> · {{ tool.en }}</template></span>
+            </Link>
+          </li>
+        </ul>
+      </section>
 
     </div>
   </StudentLayout>

@@ -18,22 +18,22 @@ type Tool = LabLanguage | 'mermaid'
 interface SavedProject { id: number; title: string; language: Tool; in_portfolio: boolean }
 interface Review { summary: string; bugs?: string[]; best_practices?: string[]; suggested_code?: string; rating?: number }
 
-const props = defineProps<{ projects: SavedProject[] }>()
+const props = defineProps<{ projects: SavedProject[]; languages: Tool[] }>()
 
 const isKm = computed(() => i18n.locale.value === 'km')
 const t = (km: string, en: string) => (isKm.value ? km : en)
 const title = computed(() => t('មន្ទីរអនុវត្ត IT', 'IT Practice Lab'))
 
-const TOOLS: { id: Tool; name: string; monaco: string }[] = [
+const TOOLS = ([
   { id: 'python', name: 'Python', monaco: 'python' },
   { id: 'c', name: 'C / C++', monaco: 'cpp' },
   { id: 'php', name: 'PHP', monaco: 'php' },
   { id: 'javascript', name: 'JavaScript', monaco: 'javascript' },
   { id: 'sql', name: 'SQL', monaco: 'sql' },
   { id: 'mermaid', name: 'ERD / UML / DFD', monaco: 'plaintext' },
-]
+] as { id: Tool; name: string; monaco: string }[]).filter(item => props.languages.includes(item.id))
 
-const tool = ref<Tool>('python')
+const tool = ref<Tool>(TOOLS[0].id)
 const isDiagram = computed(() => tool.value === 'mermaid')
 const current = computed(() => TOOLS.find(item => item.id === tool.value)!)
 const DRAFTS = 'elms_lab_drafts'
@@ -197,9 +197,15 @@ const remove = async (project: SavedProject) => {
   } catch (error) { fail(error) }
 }
 
-// A link from the portfolio opens its project.
+// A link from the list of tools chooses the language or kind of diagram; one from the portfolio opens its project.
 onMounted(() => {
-  const id = Number(new URLSearchParams(window.location.search).get('project'))
+  const query = new URLSearchParams(window.location.search)
+  const wanted = TOOLS.find(item => item.id === query.get('tool'))
+  if (wanted) chooseTool(wanted.id)
+  const diagram = DIAGRAM_TEMPLATES[Number(query.get('diagram'))]
+  // The student's own drawing is never replaced, only an untouched example.
+  if (wanted?.id === 'mermaid' && diagram && DIAGRAM_TEMPLATES.some(item => item.source === drafts.mermaid)) drafts.mermaid = diagram.source
+  const id = Number(query.get('project'))
   const project = projects.value.find(p => p.id === id)
   if (project) void openProject(project)
 })

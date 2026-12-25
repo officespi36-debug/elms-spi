@@ -20,7 +20,7 @@ interface Project {
 }
 interface Exercise { id: number; title: string; percent: number; date: string | null; href: string | null }
 
-interface LabProject { id: number; title: string; language: string; date: string | null }
+interface LabProject { id: number; title: string; language: string; tool: string | null; tool_name: { km: string; en: string } | null; date: string | null }
 
 defineProps<{ projects: Project[]; exercises: Exercise[]; labProjects: LabProject[] }>()
 
@@ -100,8 +100,8 @@ const titleLink = 'hover:text-blue-700 dark:hover:text-blue-300 hover:underline 
         </h2>
         <ul role="list" :class="[panel, 'divide-y divide-slate-200 dark:divide-student-line']">
           <li v-for="work in labProjects" :key="work.id" class="px-5 py-4">
-            <Link :href="`/student/practice-lab/it?project=${work.id}`" :class="['font-medium text-slate-900 dark:text-white break-words', titleLink]">{{ work.title }}</Link>
-            <p class="text-sm text-slate-600 dark:text-slate-300">{{ [work.language === 'mermaid' ? t('ដ្យាក្រាម', 'Diagram') : work.language, work.date].filter(Boolean).join(' · ') }}</p>
+            <Link :href="`/student/practice-lab/${work.tool ? `tools/${work.tool}` : 'it'}?project=${work.id}`" :class="['font-medium text-slate-900 dark:text-white break-words', titleLink]">{{ work.title }}</Link>
+            <p class="text-sm text-slate-600 dark:text-slate-300">{{ [work.tool_name ? t(work.tool_name.km, work.tool_name.en) : work.language === 'mermaid' ? t('ដ្យាក្រាម', 'Diagram') : work.language, work.date].filter(Boolean).join(' · ') }}</p>
           </li>
         </ul>
       </section>

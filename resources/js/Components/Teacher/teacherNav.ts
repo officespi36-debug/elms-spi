@@ -63,6 +63,7 @@ export const TEACHER_PAGES: TeacherPage[] = [
   { menu: 'results', name: 'Progress', khName: 'វឌ្ឍនភាព', href: '/teacher/progress', permission: 'View Own Analytics' },
 
   { menu: 'calendar', name: 'Calendar', khName: 'កាលវិភាគ និងប្រតិទិន', href: '/teacher/calendar' },
+  { menu: 'calendar', name: 'Attendance', khName: 'វត្តមាន', href: '/teacher/attendance' },
 
   { menu: 'communication', name: 'Discussions & Announcements', khName: 'ការពិភាក្សា និងសេចក្តីប្រកាស', href: '/teacher/discussions' },
   { menu: 'communication', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/teacher/notifications' },
@@ -110,7 +111,7 @@ export const teacherKeyOf = (url: string): string | null => {
     case 'quizzes': return second ? 'quizzes' : ofAssessmentTab(tab)
     case 'questions': case 'question-bank': return 'quizzes'
     case 'reports': case 'students': case 'progress': return 'results'
-    case 'calendar': return 'calendar'
+    case 'calendar': case 'attendance': return 'calendar'
     case 'discussions': case 'discussion': case 'notifications': return 'communication'
     case 'profile': case 'earnings': return 'account'
     default: return null

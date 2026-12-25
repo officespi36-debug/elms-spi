@@ -7,6 +7,7 @@ use App\Models\AssignmentSubmission;
 use App\Models\Enrollment;
 use App\Models\LabProject;
 use App\Models\SkillAttempt;
+use App\Support\LabTools;
 use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -84,11 +85,13 @@ class PortfolioController extends Controller
                 ? LabProject::where('user_id', $user->id)
                     ->where('in_portfolio', true)
                     ->orderByDesc('updated_at')
-                    ->get(['id', 'title', 'language', 'updated_at'])
+                    ->get()
                     ->map(fn (LabProject $work) => [
                         'id' => $work->id,
                         'title' => $work->title,
                         'language' => $work->language,
+                        'tool' => $work->tool,
+                        'tool_name' => $work->tool ? LabTools::find($work->tool) : null,
                         'date' => LocalTime::fromUtc($work->updated_at)?->format('d/m/Y'),
                     ])
                 : [],

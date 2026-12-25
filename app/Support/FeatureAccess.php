@@ -172,6 +172,7 @@ class FeatureAccess
         'admin/reports/financials' => ['View All Analytics', 'Manage Payments'],
 
         'admin/calendar' => ['View Courses'],
+        'admin/attendance' => ['View Courses'],
         'admin/discussions/tickets' => ['Manage Support'],
         'admin/discussions/questions' => ['Manage Support'],
 
@@ -181,6 +182,7 @@ class FeatureAccess
         'admin/content-delivery' => ['Upload Content'],
 
         'admin/ai-rules' => ['Configure AI Rules'],
+        'admin/labs' => ['Configure AI Rules'],
         'api/ai' => ['Configure AI Rules'],
         'admin/certificates' => ['Issue Certificate'],
 
@@ -199,7 +201,7 @@ class FeatureAccess
 
     /** Work on the whole institution, closed to an administrator of one faculty: always, or only changes. */
     private const WHOLE_INSTITUTION = [
-        'admin/settings', 'admin/auth', 'admin/auth-logs', 'admin/ai-rules', 'admin/notifications',
+        'admin/settings', 'admin/auth', 'admin/auth-logs', 'admin/ai-rules', 'admin/labs', 'admin/notifications',
         'admin/content', 'admin/content-delivery', 'admin/discussions/reports',
         'admin/dashboard/broadcast-announcement',
     ];

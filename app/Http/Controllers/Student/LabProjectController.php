@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\LabProject;
+use App\Support\LabTools;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -57,6 +58,7 @@ class LabProjectController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'language' => ['required', Rule::in(LabProject::LANGUAGES)],
+            'tool' => ['nullable', 'required_if:language,'.LabProject::WORKSHEET, Rule::in(LabTools::codes())],
             'content' => ['required', 'string', 'max:60000'],
             'in_portfolio' => ['boolean'],
         ]);

@@ -67,6 +67,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'assessment', name: 'Teacher Analytics', khName: 'ការវិភាគសាស្ត្រាចារ្យ', href: '/admin/reports?tab=teachers', permission: 'View All Analytics', searchOnly: true },
 
   { menu: 'support', name: 'Class Calendar', khName: 'កាលវិភាគថ្នាក់', href: '/admin/calendar', permission: 'View Courses' },
+  { menu: 'support', name: 'Attendance', khName: 'វត្តមាន', href: '/admin/attendance', permission: 'View Courses' },
   { menu: 'support', name: 'Support Tickets', khName: 'សំណើជំនួយ', href: '/admin/discussions/tickets', permission: 'Manage Support', badge: 'tickets' },
   { menu: 'support', name: 'Student Questions', khName: 'សំណួរនិស្សិត', href: '/admin/discussions/questions', permission: 'Manage Support' },
 
@@ -80,6 +81,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'communication', name: 'Scheduled Notifications', khName: 'ការជូនដំណឹងតាមកាលកំណត់', href: '/admin/notifications/scheduled', permission: 'Send Notifications', institution: true, searchOnly: true },
 
   { menu: 'aiCredentials', name: 'AI Governance', khName: 'ការគ្រប់គ្រង AI', href: '/admin/ai-rules', permission: 'Configure AI Rules', institution: true },
+  { menu: 'aiCredentials', name: 'Virtual Labs', khName: 'មន្ទីរអនុវត្តនិម្មិត', href: '/admin/labs', permission: 'Configure AI Rules', institution: true },
   { menu: 'aiCredentials', name: 'AI Recommendations', khName: 'ការណែនាំដោយ AI', href: '/admin/ai-rules?tab=rules', permission: 'Configure AI Rules', institution: true, searchOnly: true },
   { menu: 'aiCredentials', name: 'At-Risk Students', khName: 'និស្សិតប្រឈមហានិភ័យ', href: '/admin/ai-rules?tab=at_risk', permission: 'Configure AI Rules', institution: true, searchOnly: true },
   { menu: 'aiCredentials', name: 'Difficult Topics', khName: 'ប្រធានបទពិបាក', href: '/admin/ai-rules?tab=difficult_topics', permission: 'Configure AI Rules', institution: true, searchOnly: true },
@@ -141,10 +143,10 @@ export const adminKeyOf = (url: string): string | null => {
     case 'academic-structure': case 'faculties': case 'departments': case 'subjects':
     case 'course-module': case 'courses': case 'enrollment': return 'academics'
     case 'quizzes': case 'progress': case 'reports': return 'assessment'
-    case 'calendar': return 'support'
+    case 'calendar': case 'attendance': return 'support'
     case 'discussions': return second === 'tickets' || second === 'questions' ? 'support' : 'communication'
     case 'notifications': case 'content': case 'content-delivery': return 'communication'
-    case 'ai-rules': case 'certificates': return 'aiCredentials'
+    case 'ai-rules': case 'labs': case 'certificates': return 'aiCredentials'
     case 'settings': case 'auth-logs': case 'payments': return 'system'
     default: return null
   }

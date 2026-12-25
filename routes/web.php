@@ -392,6 +392,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('discussions/tickets', [Admin\DiscussionController::class, 'tickets'])->name('discussions.tickets');
         Route::get('discussions/reports', [Admin\DiscussionController::class, 'reports'])->name('discussions.reports');
         Route::get('calendar', [Admin\CalendarController::class, 'index'])->name('calendar');
+        Route::get('attendance', [Admin\AttendanceController::class, 'index'])->name('attendance');
+        Route::get('labs', [Admin\LabController::class, 'index'])->name('labs');
+        Route::post('labs', [Admin\LabController::class, 'update'])->name('labs.update');
     });
 
     // ─── TEACHER (FR: A5 Teacher column) ───
@@ -538,6 +541,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('discussions/announcement', [Teacher\DiscussionController::class, 'storeAnnouncement'])->name('discussions.announcement');
 
         // Calendar
+        Route::get('attendance', [Teacher\AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('attendance', [Teacher\AttendanceController::class, 'store'])->name('attendance.store');
+        Route::delete('attendance/{session}', [Teacher\AttendanceController::class, 'destroy'])->whereNumber('session')->name('attendance.destroy');
         Route::get('calendar', [Teacher\CalendarController::class, 'index'])->name('calendar.index');
         Route::post('calendar/event', [Teacher\CalendarController::class, 'storeEvent'])->name('calendar.event');
         Route::post('calendar/schedule', [Teacher\CalendarController::class, 'storeSchedule'])->name('calendar.schedule.store');
@@ -735,6 +741,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/agronomy', [Student\PracticeLabController::class, 'agronomy'])->name('agronomy');
             Route::get('/social-work', [Student\PracticeLabController::class, 'socialWork'])->name('social-work');
 
+            Route::get('/tools/{tool}', [Student\PracticeLabController::class, 'tool'])->name('tools.show');
+
             Route::get('/projects/{project}', [Student\LabProjectController::class, 'show'])->whereNumber('project')->name('projects.show');
             Route::middleware('throttle:60,1')->group(function () {
                 Route::post('/projects', [Student\LabProjectController::class, 'store'])->name('projects.store');
@@ -834,7 +842,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/academic-events', [Student\CalendarController::class, 'academicEvents'])->name('academic-events');
         });
 
-        Route::get('/attendance', fn () => Inertia::render('Student/Attendance/Index'))->name('attendance');
+        Route::get('/attendance', [Student\AttendanceController::class, 'index'])->name('attendance');
 
         Route::get('/portfolio', [Student\PortfolioController::class, 'index'])->name('portfolio');
         Route::get('/offline', fn () => Inertia::render('Student/Offline/Index'))->name('offline');

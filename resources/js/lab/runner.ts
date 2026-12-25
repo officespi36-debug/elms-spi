@@ -10,7 +10,8 @@ interface LabWorker {
 export type RunEnd = { reason: 'exit'; code: number; ms: number } | { reason: 'timeout' | 'stopped' | 'load-failed' }
 
 const RUN_LIMIT_MS = 10_000
-const LOAD_LIMIT_MS = 90_000 // the first use downloads the language, up to about 10 MB
+const LOAD_LIMIT_MS = 300_000 // the first use downloads the language, up to about 10 MB, also on a slow connection
+const PACKAGE_LIMIT_MS = 300_000 // Python packages, such as pandas
 
 // Runs one program at a time. The worker is kept for the next run of the same language; a program that
 // does not end is stopped together with its worker.
@@ -20,6 +21,9 @@ export class CodeRunner {
   private ready: Promise<boolean> = Promise.resolve(false)
   private settleReady: (ok: boolean) => void = () => {}
   private onOutput: (text: string, error: boolean) => void = () => {}
+  private startedAt = 0
+  private timer = 0
+  private packages: 'waiting' | 'loading' | 'done' = 'waiting'
   private finish: ((end: RunEnd) => void) | null = null
 
   get running() {
@@ -29,26 +33,25 @@ export class CodeRunner {
   async run(language: LabLanguage, code: string, input: string, onOutput: (text: string, error: boolean) => void): Promise<RunEnd> {
     if (this.running) this.stop()
     this.onOutput = onOutput
-    let startedAt = performance.now()
+    this.startedAt = performance.now()
+    this.packages = 'waiting'
     const end = new Promise<RunEnd>(resolve => { this.finish = resolve })
 
     this.open(language)
-    let timer = window.setTimeout(() => this.abort('load-failed'), LOAD_LIMIT_MS)
+    this.limit('load-failed', LOAD_LIMIT_MS)
     const current = this.worker
     void this.ready.then(ok => {
       if (this.worker !== current || !this.finish) return
-      window.clearTimeout(timer)
       if (!ok) return this.abort('load-failed')
-      startedAt = performance.now()
-      timer = window.setTimeout(() => this.abort('timeout'), RUN_LIMIT_MS)
+      this.begin()
       current?.postMessage({ code, input })
     })
 
     const result = await end
-    window.clearTimeout(timer)
+    window.clearTimeout(this.timer)
     // PHP keeps functions and classes between runs, and JavaScript keeps timers, so these start afresh.
     if (language === 'php' || language === 'javascript') this.close()
-    return result.reason === 'exit' ? { ...result, ms: Math.round(performance.now() - startedAt) } : result
+    return result.reason === 'exit' ? { ...result, ms: Math.round(performance.now() - this.startedAt) } : result
   }
 
   stop() {
@@ -58,6 +61,16 @@ export class CodeRunner {
   dispose() {
     this.stop()
     this.close()
+  }
+
+  private limit(reason: 'timeout' | 'load-failed', ms: number) {
+    window.clearTimeout(this.timer)
+    this.timer = window.setTimeout(() => this.abort(reason), ms)
+  }
+
+  private begin() {
+    this.startedAt = performance.now()
+    this.limit('timeout', RUN_LIMIT_MS)
   }
 
   private abort(reason: 'timeout' | 'stopped' | 'load-failed') {
@@ -87,6 +100,12 @@ export class CodeRunner {
       else if (data?.type === 'failed') {
         this.settleReady(false)
         this.abort('load-failed')
+      } else if (data?.type === 'loading' && this.finish && this.packages === 'waiting') { // once in a run, so a program cannot win time
+        this.packages = 'loading'
+        this.limit('load-failed', PACKAGE_LIMIT_MS)
+      } else if (data?.type === 'loaded' && this.finish && this.packages === 'loading') {
+        this.packages = 'done'
+        this.begin()
       } else if (data?.type === 'output') this.onOutput(String(data.text), Boolean(data.error))
       else if (data?.type === 'exit') this.end({ reason: 'exit', code: Number(data.code), ms: 0 })
     })

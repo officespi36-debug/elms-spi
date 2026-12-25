@@ -17,7 +17,9 @@ class LabProjectTest extends TestCase
 
     private function student(): User
     {
-        return User::factory()->createOne(['role' => 'student']);
+        $key = User::count();
+
+        return User::factory()->createOne(['role' => 'student', 'name' => "Test {$key}", 'email' => "student{$key}@spi.test"]);
     }
 
     private function work(array $change = []): array
