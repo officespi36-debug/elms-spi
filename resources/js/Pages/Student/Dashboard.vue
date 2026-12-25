@@ -7,8 +7,7 @@ import CourseStage from '@/Components/Student/CourseStage.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import HeroScene from '@/Components/Student/HeroScene.vue'
 import StepBars from '@/Components/Student/StepBars.vue'
-import TechStack from '@/Components/Student/TechStack.vue'
-import type { PlatformInfo } from '@/Components/Student/platform'
+import { canInstall, installApp } from '@/offline/install'
 import CourseProgressChart from '@/Components/Student/CourseProgressChart.vue'
 import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
@@ -24,6 +23,7 @@ import {
   Award,
   BookOpen,
   ClipboardList,
+  Download,
   TrendingUp,
   Bot,
   FlaskConical,
@@ -35,7 +35,6 @@ const props = defineProps<{
   // true when the server showed its stored copy and is rebuilding it in the background
   dashboardStale?: boolean
   dashboardUnavailable?: boolean
-  platform?: PlatformInfo
   studentProfile?: {
     id: number
     student_id?: string | number
@@ -493,7 +492,11 @@ const quickAccess = computed(() => {
     { icon: Bot, image: '/images/ai-robot-avatar.png', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
     { icon: FlaskConical, title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
     { icon: Trophy, title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
-  ].filter((q) => canOpen(q.href, allowed))
+  ]
+    .filter((q) => canOpen(q.href, allowed))
+    .map((q) => ({ ...q, install: false }))
+    // Only while the browser really offers to install the app.
+    .concat(canInstall.value ? [{ icon: Download, image: '/images/logo.png', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
 })
 
 // Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
@@ -533,7 +536,29 @@ const greeting = computed(() => {
 })
 const latinDigits = (text: string) => text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
 
-const platformInfo = computed<PlatformInfo>(() => props.platform ?? { database: 'mysql', cdn: false, ga4: false, gtm: false, turnstile: false })
+// Beside the greeting: the next lesson and the nearest dated deadline.
+const nextLesson = computed(() => {
+  const c = continueCourseData.value
+  if (!c) return { label: km.value ? 'ចាប់ផ្តើម' : 'Get started', title: km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses', note: km.value ? 'ចុះឈ្មោះវគ្គដំបូងរបស់អ្នក' : 'Enrol in your first course', href: '/student/browse' }
+  return {
+    label: c.progress === 100 ? (km.value ? 'ពិនិត្យឡើងវិញ' : 'Review') : km.value ? 'មេរៀនបន្ទាប់' : 'Next lesson',
+    title: (km.value ? c.lastLesson_kh || c.lastLesson : c.lastLesson) || continueTitle.value,
+    note: continueTitle.value,
+    href: c.href,
+  }
+})
+const nextDeadline = computed(() => {
+  const e = upcomingEvents.value.find((x) => x.type !== 'live' && eventDay(x.date))
+  const day = e && eventDay(e.date)
+  if (!e || !day) return null
+  return {
+    label: km.value ? 'កាលកំណត់ជិតបំផុត' : 'Nearest deadline',
+    title: km.value ? e.title_km || e.title : e.title,
+    note: `${day.day} ${day.month}${e.time ? ` · ${km.value ? to24h(e.time) : e.time.replace(/^0/, '')}` : ''}`,
+    href: e.href,
+    urgent: e.status === 'urgent' || e.status === 'due_soon',
+  }
+})
 // Ticked from the student's own records.
 const learningPath = computed(() => {
   const list = coursesToDisplay.value
@@ -618,7 +643,7 @@ const valueParts = (value: string | number) => {
           </button>
         </div>
         </div>
-        <HeroScene class="hidden xl:block" :platform="platformInfo" />
+        <HeroScene class="hidden xl:block" :heading="km ? 'ត្រូវធ្វើបន្ទាប់' : 'Up next'" :lesson="nextLesson" :deadline="nextDeadline" :no-deadline="km ? 'មិនមានកាលកំណត់ជិតៗទេ។' : 'No deadlines coming up.'" />
       </header>
 
       <p v-if="dashboardUnavailable" role="alert" class="rounded-[14px] border border-amber-400/40 bg-amber-50 p-5 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
@@ -662,7 +687,7 @@ const valueParts = (value: string | number) => {
           <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
             <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
-                <Link :href="q.href" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3">
+                <component :is="q.install ? 'button' : Link" v-bind="q.install ? { type: 'button', onClick: installApp } : { href: q.href }" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left">
                   <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
                     <img v-if="q.image" :src="q.image" alt="" decoding="async" class="size-8 rounded-full object-cover" />
                     <component v-else :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
@@ -671,8 +696,8 @@ const valueParts = (value: string | number) => {
                     <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
                     <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
                   </span>
-                  <ArrowRight class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
-                </Link>
+                  <component :is="q.install ? Download : ArrowRight" class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
+                </component>
               </li>
             </ul>
           </DashSection>
@@ -827,9 +852,6 @@ const valueParts = (value: string | number) => {
 
 
         <StudyTimePanel :breakdown="props.studyTimeBreakdown" :lang="currentLang" />
-
-        <!-- TECHNOLOGY -->
-        <TechStack :platform="platformInfo" :lang="km ? 'km' : 'en'" />
       </div>
     </div>
   </StudentLayout>

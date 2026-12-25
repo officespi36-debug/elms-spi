@@ -24,7 +24,9 @@ class DashboardController extends Controller
 
     public function index(Request $request)
     {
-        return Inertia::render('Admin/Dashboard', $this->getDashboardData($request));
+        return Inertia::render('Admin/Dashboard', $this->getDashboardData($request) + [
+            'platform' => \App\Support\PlatformInfo::for($request),
+        ]);
     }
 
     // ── Actions of the alerts. Each one works on exactly the records its alert lists. ──

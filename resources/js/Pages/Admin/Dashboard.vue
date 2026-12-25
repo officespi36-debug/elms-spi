@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlatformOverview from '@/Components/Admin/PlatformOverview.vue'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { ref, computed, defineAsyncComponent, onMounted } from 'vue'
 import { router, Link, usePage } from '@inertiajs/vue3'
@@ -24,6 +25,7 @@ interface TopCourseItem extends Named {
 type AlertType = 'at_risk' | 'courses_review' | 'teachers_review' | 'announcements'
 
 const props = defineProps<{
+  platform?: { database: string; cdn: boolean; ga4: boolean; gtm: boolean; turnstile: boolean | null }
   stats: {
     total_students: number
     active_students: number
@@ -1095,6 +1097,9 @@ const announcementsAlert = computed(() => props.adminAlerts?.find(a => a.type ==
         </div>
 
       </div>
+
+      <!-- What the system runs on -->
+      <PlatformOverview v-if="platform" :platform="platform" :t="t" />
 
       <!-- ── REAL INTERACTIVE ACTION MODALS WITH DATABASE EXECUTION ── -->
 
