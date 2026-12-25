@@ -4,20 +4,28 @@ namespace App\Services;
 
 use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
+use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Lesson;
+use App\Models\LessonProgress;
 use App\Models\Notification;
 use App\Models\NotificationRead;
 use App\Models\Payment;
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class StudentNotificationService
 {
+    /** How long before the due time a student is reminded. */
+    private const REMIND_HOURS = 48;
+
     /**
      * Get real notifications for a student from MySQL database,
      * with read states persisted in `notification_reads`.
@@ -98,6 +106,9 @@ class StudentNotificationService
         }
 
         // 1,000,000-bucket collision-free numeric IDs
+        if ($num >= 9000000) {
+            return 'deadline:' . ($num - 9000000);
+        }
         if ($num >= 8000000) {
             return 'payment:' . ($num - 8000000);
         }
@@ -165,6 +176,8 @@ class StudentNotificationService
                 $items[] = [
                     'id'          => 1000000 + (int) $a->id,
                     'key'         => 'announcement:' . (int) $a->id,
+                    'label_km'    => 'សេចក្តីប្រកាស',
+                    'label_en'    => 'Notice',
                     'title_km'    => $a->title_kh ?: ($a->title_en ?: 'សេចក្តីប្រកាសព័ត៌មាន'),
                     'title_en'    => $a->title_en ?: ($a->title_kh ?: 'Official Announcement'),
                     'desc_km'     => Str::limit(strip_tags((string) ($a->body_kh ?: $a->body_en ?: '')), 90),
@@ -179,6 +192,7 @@ class StudentNotificationService
                 ];
             }
         } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
         // 2. Notifications Table (System, AI alerts, Discussion/Feedback alerts)
@@ -204,7 +218,7 @@ class StudentNotificationService
                 $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
 
                 $lowerTitle = strtolower((string) $n->title);
-                $isAi = Str::contains($lowerTitle, 'ai');
+                $isAi = preg_match('/\bai\b/u', $lowerTitle) === 1;
                 $isDiscussion = Str::contains($lowerTitle, ['សំណួរ', 'ចម្លើយ', 'មតិយោបល់', 'question', 'reply', 'discussion', 'feedback', 'graded']);
 
                 $link = $isAi
@@ -220,6 +234,8 @@ class StudentNotificationService
                 $items[] = [
                     'id'          => 2000000 + (int) $n->id,
                     'key'         => 'notification:' . (int) $n->id,
+                    'label_km'    => $isAi ? 'ការណែនាំពី AI' : ($isDiscussion ? 'ការពិភាក្សា' : 'ព័ត៌មាន'),
+                    'label_en'    => $isAi ? 'AI suggestion' : ($isDiscussion ? 'Discussion' : 'Information'),
                     'title_km'    => $n->title,
                     'title_en'    => $n->title,
                     'desc_km'     => Str::limit($messageText, 90),
@@ -234,13 +250,19 @@ class StudentNotificationService
                 ];
             }
         } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
         // 3. Enrolled Courses: Recent Lessons & Published Quizzes
         try {
-            $enrolledCourseIds = Enrollment::where('student_id', $user->id)
+            // A lesson or task is news only when it was added after the student joined the course.
+            $joinedAt = Enrollment::where('student_id', $user->id)
                 ->whereIn('status', ['active', 'completed'])
-                ->pluck('course_id');
+                ->get(['course_id', 'enrolled_at', 'created_at'])
+                ->mapWithKeys(fn ($e) => [(int) $e->course_id => Carbon::parse($e->enrolled_at ?? $e->created_at ?? $user->created_at)]);
+            $enrolledCourseIds = $joinedAt->keys();
+            $isNews = fn ($courseId, $row) => $row->created_at && $joinedAt->has((int) $courseId)
+                && $row->created_at->greaterThanOrEqualTo($joinedAt[(int) $courseId]);
 
             if ($enrolledCourseIds->isNotEmpty()) {
                 $recentLessons = Lesson::where(function ($q) use ($enrolledCourseIds) {
@@ -251,8 +273,12 @@ class StudentNotificationService
                 })
                     ->with(['course:id,title,title_kh', 'module.course:id,title,title_kh'])
                     ->latest()
-                    ->take(3)
-                    ->get();
+                    ->take(30)
+                    ->get()
+                    ->filter(fn ($l) => $isNews($l->course_id ?? $l->module?->course_id, $l));
+                // A lesson the student has already opened is not new to them.
+                $opened = LessonProgress::where('user_id', $user->id)->whereIn('lesson_id', $recentLessons->pluck('id'))->pluck('lesson_id')->flip();
+                $recentLessons = $recentLessons->reject(fn ($l) => $opened->has($l->id))->take(3);
 
                 foreach ($recentLessons as $l) {
                     $rawTs = $l->created_at ?? $l->updated_at;
@@ -266,10 +292,12 @@ class StudentNotificationService
                     $items[] = [
                         'id'          => 3000000 + (int) $l->id,
                         'key'         => 'lesson:' . (int) $l->id,
-                        'title_km'    => 'មេរៀនថ្មី៖ ' . $courseTitleKm,
-                        'title_en'    => 'New Lesson Available: ' . $courseTitleEn,
-                        'desc_km'     => 'មេរៀន "' . $lessonTitleKm . '" អាចចូលរៀនបានហើយ',
-                        'desc_en'     => 'Lesson "' . $l->title . '" is available to study',
+                        'label_km'    => 'មេរៀនថ្មី',
+                        'label_en'    => 'New lesson',
+                        'title_km'    => $lessonTitleKm,
+                        'title_en'    => $l->title,
+                        'desc_km'     => $courseTitleKm,
+                        'desc_en'     => $courseTitleEn,
                         'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
                         'time_en'     => $parsedTs ? self::formatEnglishRelativeTime($parsedTs) : '—',
                         'type'        => 'lesson',
@@ -280,37 +308,71 @@ class StudentNotificationService
                     ];
                 }
 
-                $recentQuizzes = Quiz::whereIn('course_id', $enrolledCourseIds)
+                // Work the student can still do: quizzes that have questions, assignments of their own major.
+                $tasks = Quiz::whereIn('course_id', $enrolledCourseIds)
                     ->where('status', 'published')
-                    ->with('course:id,title,title_kh')
+                    ->with('course:id,title,title_kh,major_id')
+                    ->withCount('questions')
                     ->latest()
-                    ->take(3)
-                    ->get();
+                    ->get()
+                    ->filter(fn ($q) => $q->type === 'assignment'
+                        ? empty($user->major_id) || (int) $q->course?->major_id === (int) $user->major_id
+                        : $q->questions_count > 0);
+                $done = AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $tasks->pluck('id'))
+                    ->whereNotIn('status', ['draft', 'returned'])->pluck('quiz_id')
+                    ->concat(QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $tasks->pluck('id'))
+                        ->whereNotNull('submitted_at')->pluck('quiz_id'))
+                    ->flip();
+                $tasks = $tasks->reject(fn ($q) => $done->has($q->id))->keyBy('id');
+                $taskItem = fn ($q) => [
+                    'title_km'    => $q->title,
+                    'title_en'    => $q->title,
+                    'type'        => $q->type === 'assignment' ? 'assignment' : 'quiz',
+                    'defaultRead' => false,
+                    'read'        => false,
+                    'link'        => $q->type === 'assignment' ? "/student/assignments/{$q->id}" : "/student/quiz/{$q->id}",
+                ];
 
-                foreach ($recentQuizzes as $q) {
-                    $rawTs = $q->created_at ?? $q->updated_at;
-                    $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
-                    $courseTitleEn = $q->course?->title ?? 'Course';
-                    $courseTitleKm = $q->course?->title_kh ?: $courseTitleEn;
+                // Work that is due within two days; it is not listed a second time as new.
+                $soon = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $tasks->keys())
+                    ->whereBetween('due_at', [now(), now()->addHours(self::REMIND_HOURS)])
+                    ->where(fn ($q) => $q->whereNull('status')->orWhereIn('status', ['active', 'extended']))
+                    ->orderBy('due_at')->get()->unique('linked_id')->take(3);
+                foreach ($soon as $d) {
+                    $dueAt = LocalTime::fromUtc($d->due_at);
+                    $remindedAt = $dueAt->copy()->subHours(self::REMIND_HOURS);
+                    $hours = max(1, (int) floor(now()->diffInMinutes($d->due_at) / 60));
+                    $items[] = $taskItem($tasks[$d->linked_id]) + [
+                        'id'         => 9000000 + (int) $d->id,
+                        // A new due time is a new reminder.
+                        'key'        => "deadline:{$d->id}:{$dueAt->timestamp}",
+                        'label_km'   => 'ជិតផុតកំណត់',
+                        'label_en'   => 'Due soon',
+                        'desc_km'    => 'ផុតកំណត់ថ្ងៃទី ' . $dueAt->format('d/m') . ' ម៉ោង ' . $dueAt->format('H:i'),
+                        'desc_en'    => 'Due ' . $dueAt->format('j M') . ' at ' . $dueAt->format('H:i'),
+                        'time_km'    => "នៅសល់ {$hours} ម៉ោង",
+                        'time_en'    => "{$hours} h left",
+                        'created_at' => $remindedAt->copy()->utc()->toIso8601String(),
+                    ];
+                }
 
-                    $items[] = [
-                        'id'          => 4000000 + (int) $q->id,
-                        'key'         => 'quiz:' . (int) $q->id,
-                        'title_km'    => 'កម្រងសំណួរថ្មី៖ ' . $q->title,
-                        'title_en'    => 'Quiz Available: ' . $q->title,
-                        'desc_km'     => 'គ្រូបង្រៀនបានបើកកម្រងសំណួរសម្រាប់ ' . $courseTitleKm,
-                        'desc_en'     => 'Published assessment in ' . $courseTitleEn,
-                        'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
-                        'time_en'     => $parsedTs ? self::formatEnglishRelativeTime($parsedTs) : '—',
-                        'type'        => 'quiz',
-                        'defaultRead' => false,
-                        'read'        => false,
-                        'link'        => $q->type === 'assignment' ? '/student/assignments' : "/student/quiz/{$q->id}",
-                        'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
+                foreach ($tasks->except($soon->pluck('linked_id'))->filter(fn ($q) => $isNews($q->course_id, $q))->take(3) as $q) {
+                    $isTask = $q->type === 'assignment';
+                    $items[] = $taskItem($q) + [
+                        'id'         => 4000000 + (int) $q->id,
+                        'key'        => 'quiz:' . (int) $q->id,
+                        'label_km'   => $isTask ? 'កិច្ចការថ្មី' : 'Quiz ថ្មី',
+                        'label_en'   => $isTask ? 'New assignment' : 'New quiz',
+                        'desc_km'    => $q->course?->title_kh ?: ($q->course?->title ?? ''),
+                        'desc_en'    => $q->course?->title ?? '',
+                        'time_km'    => self::formatKhmerRelativeTime($q->created_at),
+                        'time_en'    => self::formatEnglishRelativeTime($q->created_at),
+                        'created_at' => $q->created_at->toIso8601String(),
                     ];
                 }
             }
         } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
         // 4. AI Recommendations Table (non-dismissed)
@@ -329,8 +391,10 @@ class StudentNotificationService
                 $items[] = [
                     'id'          => 5000000 + (int) $r->id,
                     'key'         => 'ai_rec:' . (int) $r->id,
-                    'title_km'    => 'ការណែនាំពី AI៖ មេរៀនពង្រឹងសមត្ថភាព',
-                    'title_en'    => 'AI Study Alert: Recommended Focus',
+                    'label_km'    => 'ការណែនាំពី AI',
+                    'label_en'    => 'AI suggestion',
+                    'title_km'    => 'មេរៀនដែលគួរពង្រឹង',
+                    'title_en'    => 'A lesson to strengthen',
                     'desc_km'     => Str::limit((string) $r->reason, 90),
                     'desc_en'     => Str::limit((string) $r->reason, 90),
                     'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
@@ -343,6 +407,7 @@ class StudentNotificationService
                 ];
             }
         } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
         // 5. Graded Assignment Submissions (Teacher Feedback)
@@ -367,13 +432,15 @@ class StudentNotificationService
                 $items[] = [
                     'id'          => 6000000 + (int) $sub->id,
                     'key'         => 'submission:' . (int) $sub->id,
-                    'title_km'    => 'មតិយោបល់ពីគ្រូ៖ ' . $titleLabel,
-                    'title_en'    => 'Teacher Feedback: ' . $titleLabel,
-                    'desc_km'     => Str::limit((string) ($sub->feedback ?: ('ពិន្ទុ៖ ' . ($sub->score ?? '—'))), 90),
-                    'desc_en'     => Str::limit((string) ($sub->feedback ?: ('Score: ' . ($sub->score ?? '—'))), 90),
+                    'label_km'    => $sub->score !== null ? 'ពិន្ទុ ' . (int) round((float) $sub->score) . '%' : 'មតិពីគ្រូ',
+                    'label_en'    => $sub->score !== null ? 'Marked ' . (int) round((float) $sub->score) . '%' : 'Teacher feedback',
+                    'title_km'    => $titleLabel,
+                    'title_en'    => $titleLabel,
+                    'desc_km'     => Str::limit((string) ($sub->feedback ?: ($sub->course?->title_kh ?: $sub->course?->title)), 90),
+                    'desc_en'     => Str::limit((string) ($sub->feedback ?: $sub->course?->title), 90),
                     'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
                     'time_en'     => $parsedTs ? self::formatEnglishRelativeTime($parsedTs) : '—',
-                    'type'        => 'discussion',
+                    'type'        => 'feedback',
                     'defaultRead' => false,
                     'read'        => false,
                     'link'        => '/student/notifications/feedback',
@@ -381,6 +448,7 @@ class StudentNotificationService
                 ];
             }
         } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
         // 6. Payment Status Updates
@@ -401,13 +469,15 @@ class StudentNotificationService
                 $items[] = [
                     'id'          => 8000000 + (int) $p->id,
                     'key'         => 'payment:' . (int) $p->id,
+                    'label_km'    => 'ការបង់ប្រាក់',
+                    'label_en'    => 'Payment',
                     'title_km'    => $isConfirmed ? 'ការបង់ប្រាក់ត្រូវបានបញ្ជាក់' : 'ការបង់ប្រាក់កំពុងរង់ចាំផ្ទៀងផ្ទាត់',
                     'title_en'    => $isConfirmed ? 'Payment Confirmed' : 'Payment Pending Verification',
                     'desc_km'     => $courseNameKm . ' • $' . number_format((float) $p->amount, 2),
                     'desc_en'     => $courseNameEn . ' • $' . number_format((float) $p->amount, 2),
                     'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
                     'time_en'     => $parsedTs ? self::formatEnglishRelativeTime($parsedTs) : '—',
-                    'type'        => 'announcement',
+                    'type'        => 'payment',
                     'defaultRead' => false,
                     'read'        => false,
                     'link'        => '/student/notifications/payment-alerts',
@@ -415,6 +485,7 @@ class StudentNotificationService
                 ];
             }
         } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
         // Sort descending by real created_at (items with empty created_at go last)

@@ -9,7 +9,9 @@ import GlobalToast from '@/Components/GlobalToast.vue'
 import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import AiTutorFloatingWidget from '@/Components/AiTutorFloatingWidget.vue'
 import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
-import ProfileAccountDropdown from '@/Components/ProfileAccountDropdown.vue'
+import NotificationPanel from '@/Components/Student/Topbar/NotificationPanel.vue'
+import type { NotificationItem } from '@/Components/Student/Topbar/NotificationList.vue'
+import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
@@ -18,7 +20,7 @@ import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
   Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
   TrendingUp, LayoutGrid, ChevronDown, ChevronRight, Bot, PlayCircle, Compass, ClipboardCheck, Award,
-  MessageSquare, FileText, Sparkles, UserRound, Bell, X,
+  MessageSquare, FileText, UserRound, Bell, X,
 } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
@@ -64,19 +66,6 @@ watch(userAvatarUrl, () => {
   headerAvatarError.value = false
 })
 
-const getStableAvatarBg = (name: string, id?: number | string) => {
-  const colors = [
-    '#6366f1', '#3b82f6', '#8b5cf6', '#ec4899', '#06b6d4', '#10b981', '#f59e0b', '#0284c7'
-  ]
-  const seed = String(name || '') + String(id || '')
-  let hash = 0
-  for (let i = 0; i < seed.length; i++) {
-    hash = seed.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const index = Math.abs(hash) % colors.length
-  return colors[index]
-}
-
 const headerUserInitial = computed(() => {
   const name = (studentDisplayName.value || '').trim()
   if (!name) return 'S'
@@ -118,8 +107,9 @@ const handleAvatarChange = async (e: Event) => {
       isUploadingAvatar.value = false
       headerAvatarError.value = false
     },
-    onError: () => {
-      isUploadingAvatar.value = false
+    onError: (errors) => {
+      const km = currentLang.value === 'km'
+      toast.error(km ? 'សូមជ្រើសរូប JPG, PNG, WebP ឬ GIF ទំហំមិនលើស 5 MB។' : errors.avatar || 'Choose a JPG, PNG, WebP or GIF picture up to 5 MB.', km ? 'រូបថតគណនី' : 'Account photo')
     },
     onFinish: () => {
       isUploadingAvatar.value = false
@@ -224,9 +214,7 @@ watch(activeSearchIndex, async (index) => {
 
 // Enter opens the selected page; arrow keys move through the polished command palette.
 const handleSearchEnter = () => {
-  const href = activeSearchIndex.value < filteredSearchLinks.value.length
-    ? filteredSearchLinks.value[activeSearchIndex.value]?.href
-    : courseSearchHref.value
+  const href = filteredSearchLinks.value[activeSearchIndex.value]?.href
   if (href) {
     isSearchOpen.value = false
     router.visit(href)
@@ -234,7 +222,7 @@ const handleSearchEnter = () => {
 }
 
 const handleSearchKeydown = (event: KeyboardEvent) => {
-  const resultCount = filteredSearchLinks.value.length + (courseSearchHref.value ? 1 : 0)
+  const resultCount = filteredSearchLinks.value.length
   if (event.key === 'ArrowDown') {
     event.preventDefault()
     if (resultCount > 0) activeSearchIndex.value = (activeSearchIndex.value + 1) % resultCount
@@ -889,43 +877,46 @@ const quickActions = [
   { name: 'ទាញយក Certificate', href: '/student/certificates/my-certificates', iconUrl: '/images/nav/certificate.svg' },
 ]
 
-interface NotificationItem {
-  id: number
-  key?: string
-  title_km: string
-  title_en: string
-  desc_km: string
-  desc_en: string
-  time_km: string
-  time_en: string
-  type: 'quiz' | 'ai' | 'lesson' | 'announcement' | 'discussion'
-  defaultRead?: boolean
-  read: boolean
-  link: string
-  created_at?: string
-}
-
 const notifications = ref<NotificationItem[]>([])
+let notificationsAt = Date.now()
 watch(() => page.props.student_notifications?.items, (items: NotificationItem[] = []) => {
   notifications.value = items.map(item => ({ ...item }))
+  notificationsAt = Date.now()
 }, { immediate: true })
-
-const notifTab = ref<'all' | 'unread'>('all')
 
 const unreadNotificationsCount = computed(() => {
   return notifications.value.filter(n => !n.read).length
 })
 
-const filteredNotifications = computed(() => {
-  if (notifTab.value === 'unread') {
-    return notifications.value.filter(n => !n.read)
+// The bell also asks the server itself: when it is opened, when the student returns to the tab, and
+// every few minutes, so new work shows without opening another page.
+const NOTIFICATIONS_EVERY_MS = 180_000
+let notificationsBusy = false
+const loadNotifications = async (olderThan = 0) => {
+  if (notificationsBusy || document.hidden || !navigator.onLine || Date.now() - notificationsAt < olderThan) return
+  notificationsBusy = true
+  try {
+    const response = await fetch('/student/api/notifications', { credentials: 'same-origin', headers: jsonHeaders() })
+    if (response.ok) {
+      const { items } = await response.json()
+      // A row marked as read while this was on its way stays read.
+      const read = new Set(notifications.value.filter(n => n.read).map(n => n.key))
+      if (Array.isArray(items)) notifications.value = items.map((n: NotificationItem) => ({ ...n, read: n.read || read.has(n.key) }))
+      notificationsAt = Date.now()
+    }
+  } catch {
+    // Offline or restarting: the list on screen stays.
+  } finally {
+    notificationsBusy = false
   }
-  return notifications.value
-})
+}
+const onTabShown = () => loadNotifications(60_000)
+let notificationsTimer: ReturnType<typeof setInterval> | undefined
 
 const handleNotificationToggle = () => {
   playNotificationSound()
   toggleDropdown('notification')
+  if (isNotificationOpen.value) loadNotifications(5_000)
 }
 
 const markRead = async (item?: NotificationItem) => {
@@ -956,10 +947,6 @@ const handleNotificationItemClick = async (notif: NotificationItem) => {
   await markRead(notif)
   if (notif.link) router.visit(notif.link)
 }
-
-const getNotifTitle = (n: NotificationItem) => currentLang.value === 'km' ? n.title_km : n.title_en
-const getNotifDesc = (n: NotificationItem) => currentLang.value === 'km' ? n.desc_km : n.desc_en
-const getNotifTime = (n: NotificationItem) => currentLang.value === 'km' ? n.time_km : n.time_en
 
 const handleDocumentClick = (e: MouseEvent) => {
   const target = e.target as HTMLElement
@@ -1125,23 +1112,60 @@ const searchableLinks = computed(() => {
   ]
 })
 
-// Course search in the Browse page (BrowseController reads ?q=).
-const courseSearchHref = computed(() => {
-  const q = searchQuery.value.trim().slice(0, 100)
-  return q ? `/student/browse?q=${encodeURIComponent(q)}` : ''
+// Courses, lessons, tasks and files from the database, asked for while the student types.
+interface SearchHit { key: string; type: 'course' | 'lesson' | 'quiz' | 'assignment' | 'file'; title_en: string; title_km: string; note_en: string; note_km: string; href: string }
+const HIT_ICONS: Record<SearchHit['type'], string> = { course: 'courses', lesson: 'lesson', quiz: 'quiz', assignment: 'assignment', file: 'results' }
+const HIT_NAMES: Record<SearchHit['type'], [string, string]> = {
+  course: ['វគ្គសិក្សា', 'Course'], lesson: ['មេរៀន', 'Lesson'], quiz: ['កម្រងសំណួរ', 'Quiz'], assignment: ['កិច្ចការ', 'Assignment'], file: ['ឯកសារ', 'File'],
+}
+const searchHits = ref<SearchHit[]>([])
+const searchState = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let searchRequest: AbortController | undefined
+watch(searchQuery, (text) => {
+  clearTimeout(searchTimer)
+  searchRequest?.abort()
+  const q = text.trim().slice(0, 100)
+  if (q.length < 2) {
+    searchHits.value = []
+    searchState.value = 'idle'
+    return
+  }
+  searchState.value = 'loading'
+  searchTimer = setTimeout(async () => {
+    const request = new AbortController()
+    searchRequest = request
+    try {
+      const response = await fetch(`/student/api/search?q=${encodeURIComponent(q)}`, { credentials: 'same-origin', headers: jsonHeaders(), signal: request.signal })
+      if (!response.ok) throw new Error('Search')
+      searchHits.value = (await response.json()).results
+      searchState.value = 'ready'
+    } catch {
+      if (request.signal.aborted) return
+      searchHits.value = []
+      searchState.value = 'failed'
+    }
+  }, 250)
 })
 
-const filteredSearchLinks = computed(() => {
-  if (!searchQuery.value.trim()) return searchableLinks.value
+const pageLinks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return searchableLinks.value.filter(l =>
-    l.name.toLowerCase().includes(q) ||
-    l.nameEn.toLowerCase().includes(q) ||
-    l.nameKm.toLowerCase().includes(q) ||
-    l.category.toLowerCase().includes(q) ||
-    l.categoryEn.toLowerCase().includes(q) ||
-    l.categoryKm.toLowerCase().includes(q)
-  )
+  const open = searchableLinks.value.filter(l => canOpen(l.href, studentPermissions.value))
+  if (!q) return open
+  return open.filter(l => [l.nameEn, l.nameKm, l.categoryEn, l.categoryKm].some(text => text.toLowerCase().includes(q)))
+})
+const filteredSearchLinks = computed(() => {
+  const km = currentLang.value === 'km'
+  return [
+    ...searchHits.value.map(hit => ({
+      key: hit.key,
+      name: (km ? hit.title_km : hit.title_en),
+      category: `${HIT_NAMES[hit.type][km ? 0 : 1]} · ${km ? hit.note_km : hit.note_en}`,
+      href: hit.href,
+      image: `/images/icons/${HIT_ICONS[hit.type]}.svg`,
+    })),
+    ...pageLinks.value.map(l => ({ key: l.href, name: l.name, category: l.category, href: l.href, image: '' })),
+  ]
 })
 
 const getSearchLinkIcon = (href: string) => {
@@ -1364,6 +1388,8 @@ onMounted(() => {
 
   warmupPrimaryStudentRoutes()
   window.addEventListener('keydown', handleKeydown)
+  document.addEventListener('visibilitychange', onTabShown)
+  notificationsTimer = setInterval(() => loadNotifications(NOTIFICATIONS_EVERY_MS - 5_000), NOTIFICATIONS_EVERY_MS)
   window.addEventListener('online', updateOnlineStatus)
   window.addEventListener('offline', updateOnlineStatus)
   window.addEventListener('click', handleDocumentClick)
@@ -1404,6 +1430,8 @@ onUnmounted(() => {
   if (removeNavNavigateListener) removeNavNavigateListener()
   clearNavTimers()
   window.removeEventListener('keydown', handleKeydown)
+  document.removeEventListener('visibilitychange', onTabShown)
+  clearInterval(notificationsTimer)
   window.removeEventListener('online', updateOnlineStatus)
   window.removeEventListener('offline', updateOnlineStatus)
   window.removeEventListener('click', handleDocumentClick)
@@ -1561,7 +1589,7 @@ const onIconError = (e: Event) => {
          shortcuts, language, notifications and profile on the right. -->
     <header class="portal-bar"
       style="view-transition-name: student-topbar;"
-      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'sticky top-0 z-40 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
+      :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', isNotificationOpen || isProfileOpen ? 'z-[55] lg:z-40' : 'z-40', 'sticky top-0 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
       <div class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 max-w-[1680px] mx-auto">
 
@@ -1928,100 +1956,15 @@ const onIconError = (e: Event) => {
               leave-active-class="transition duration-150 ease-in"
               leave-to-class="opacity-0 -translate-y-1"
             >
-              <div
+              <NotificationPanel
                 v-if="isNotificationOpen"
-                @click.stop
-                data-topbar="notifications-panel"
-                :class="[topbarPanel, 'fixed left-3 right-3 top-[70px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[24rem]']"
-              >
-                <div class="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications' }}</h3>
-                    <span v-if="unreadNotificationsCount > 0" class="h-5 px-2 inline-flex items-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300 text-[10.5px] font-bold tabular-nums shrink-0">
-                      {{ unreadNotificationsCount }} {{ currentLang === 'km' ? 'ថ្មី' : 'new' }}
-                    </span>
-                  </div>
-                  <button
-                    v-if="unreadNotificationsCount > 0"
-                    type="button"
-                    @click="markAllAsRead"
-                    class="text-xs font-semibold text-[#7045F5] dark:text-violet-300 hover:underline cursor-pointer shrink-0"
-                  >
-                    {{ currentLang === 'km' ? 'អានទាំងអស់' : 'Mark all read' }}
-                  </button>
-                </div>
-
-                <!-- Tabs: All vs Unread -->
-                <div class="mx-4 mb-2 p-1 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 dark:bg-white/[0.05]" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="notifTab === 'all'"
-                    @click="notifTab = 'all'; playClickSound()"
-                    :class="[notifTab === 'all' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/[0.1] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200', 'h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer']"
-                  >
-                    {{ currentLang === 'km' ? 'ទាំងអស់' : 'All' }} <span class="tabular-nums opacity-70">({{ notifications.length }})</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="notifTab === 'unread'"
-                    @click="notifTab = 'unread'; playClickSound()"
-                    :class="[notifTab === 'unread' ? 'bg-white text-slate-900 shadow-sm dark:bg-white/[0.1] dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200', 'h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer']"
-                  >
-                    {{ currentLang === 'km' ? 'មិនទាន់អាន' : 'Unread' }} <span class="tabular-nums opacity-70">({{ unreadNotificationsCount }})</span>
-                  </button>
-                </div>
-
-                <div class="max-h-[22rem] overflow-y-auto custom-scrollbar px-2 pb-2 space-y-0.5">
-                  <button
-                    v-for="item in filteredNotifications"
-                    :key="item.key || item.id"
-                    type="button"
-                    @click="handleNotificationItemClick(item)"
-                    :class="[item.read ? 'opacity-70 hover:opacity-100' : '', 'w-full flex items-start gap-3 p-2.5 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-[background-color,opacity] cursor-pointer select-none']"
-                  >
-                    <span
-                      :class="[
-                        item.type === 'ai' ? 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300'
-                          : item.type === 'lesson' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
-                          : item.type === 'quiz' ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300'
-                          : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
-                        'w-9 h-9 rounded-xl flex items-center justify-center shrink-0'
-                      ]"
-                    >
-                      <Bot v-if="item.type === 'ai'" class="w-4 h-4" />
-                      <BookOpen v-else-if="item.type === 'lesson'" class="w-4 h-4" />
-                      <ClipboardCheck v-else-if="item.type === 'quiz'" class="w-4 h-4" />
-                      <Bell v-else class="w-4 h-4" />
-                    </span>
-                    <span class="flex-1 min-w-0">
-                      <span class="flex items-start justify-between gap-2">
-                        <span :class="[item.read ? 'font-medium text-slate-600 dark:text-slate-300' : 'font-semibold text-slate-900 dark:text-white', 'text-[12.5px] leading-snug line-clamp-1']">{{ getNotifTitle(item) }}</span>
-                        <span class="text-[10.5px] text-slate-400 dark:text-slate-400 whitespace-nowrap shrink-0 mt-px">{{ getNotifTime(item) }}</span>
-                      </span>
-                      <span class="block text-[11.5px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">{{ getNotifDesc(item) }}</span>
-                    </span>
-                    <span v-if="!item.read" class="w-2 h-2 rounded-full bg-[#7045F5] dark:bg-violet-400 shrink-0 mt-1.5" aria-hidden="true"></span>
-                  </button>
-
-                  <div v-if="filteredNotifications.length === 0" class="py-8 flex flex-col items-center text-center">
-                    <span class="w-11 h-11 rounded-xl flex items-center justify-center bg-slate-100 text-slate-400 dark:bg-white/[0.05] dark:text-slate-400"><Bell class="w-5 h-5" /></span>
-                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'មិនមានការជូនដំណឹងទេ' : 'No notifications' }}</p>
-                  </div>
-                </div>
-
-                <div class="p-2 border-t border-slate-100 dark:border-white/[0.06]">
-                  <Link
-                    href="/student/notifications"
-                    @click="isNotificationOpen = false; playClickSound()"
-                    class="group flex items-center justify-center gap-1.5 h-9 rounded-xl text-xs font-semibold text-[#7045F5] dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-white/[0.05] transition-colors"
-                  >
-                    {{ currentLang === 'km' ? 'មើលការជូនដំណឹងទាំងអស់' : 'View all notifications' }}
-                    <ChevronRight class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </div>
-              </div>
+                :items="notifications"
+                :lang="currentLang"
+                :class="[topbarPanel, 'fixed left-3 right-3 top-[70px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[26rem]']"
+                @open="handleNotificationItemClick"
+                @read-all="markAllAsRead"
+                @close="isNotificationOpen = false"
+              />
             </transition>
           </div>
 
@@ -2046,8 +1989,7 @@ const onIconError = (e: Event) => {
               />
               <span
                 v-else
-                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shrink-0 select-none"
-                :style="{ backgroundColor: getStableAvatarBg(studentDisplayName, user.id) }"
+                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shrink-0 select-none bg-violet-600 dark:bg-violet-500"
               >{{ headerUserInitial }}</span>
               <span class="hidden min-[1400px]:block min-w-0 text-left leading-tight">
                 <span class="block text-xs font-bold text-white truncate max-w-[150px]">{{ studentDisplayName }}</span>
@@ -2056,54 +1998,30 @@ const onIconError = (e: Event) => {
               <ChevronDown :class="['hidden sm:block w-3.5 h-3.5 shrink-0 transition-transform duration-200', isProfileOpen ? 'rotate-180 text-white' : 'text-white/60']" />
             </button>
 
-            <!-- Profile Account Dropdown with Multi-Account Switcher -->
-            <ProfileAccountDropdown
-              :user="user"
-              :is-open="isProfileOpen"
-              :locale="currentLang"
-              role="student"
-              @close="isProfileOpen = false"
-              @logout="logout"
-              @trigger-avatar-upload="triggerAvatarUpload(); isProfileOpen = false"
+            <transition
+              enter-active-class="transition duration-200 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              leave-active-class="transition duration-150 ease-in"
+              leave-to-class="opacity-0 -translate-y-1"
             >
-              <template #links>
-                <Link
-                  href="/student/profile?tab=personal"
-                  @click="isProfileOpen = false"
-                  class="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
-                >
-                  <svg class="w-4 h-4 text-purple-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                  </svg>
-                  <span>{{ currentLang === 'km' ? 'ការកំណត់គណនី' : 'Profile Settings' }}</span>
-                </Link>
-                <Link
-                  href="/student/my-courses/enrolled"
-                  @click="isProfileOpen = false"
-                  class="flex items-center justify-between px-4 py-2 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
-                >
-                  <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                    <span>{{ currentLang === 'km' ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My Courses' }}</span>
-                  </span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                    {{ enrolledCoursesCount }}
-                  </span>
-                </Link>
-                <Link
-                  href="/student/certificates/my-certificates"
-                  @click="isProfileOpen = false"
-                  class="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
-                >
-                  <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.003 0H9.497m5.003 0a3 3 0 002.828-2.002l1.636-4.908A1.125 1.125 0 0017.896 6H6.104a1.125 1.125 0 00-1.068 1.465l1.636 4.908a3 3 0 002.828 2.002z" />
-                  </svg>
-                  <span>{{ currentLang === 'km' ? 'វិញ្ញាបនបត្ររបស់ខ្ញុំ' : 'My Certificates' }}</span>
-                </Link>
-              </template>
-            </ProfileAccountDropdown>
+              <AccountMenu
+                v-if="isProfileOpen"
+                :lang="currentLang"
+                :name="studentDisplayName"
+                :email="user.email"
+                :code="studentId"
+                :major="(currentLang === 'km' && page.props.student_major?.name_kh) || page.props.student_major?.name || ''"
+                :photo="headerAvatarError ? null : userAvatarUrl"
+                :initial="headerUserInitial"
+                :courses="enrolledCoursesCount"
+                :uploading="isUploadingAvatar"
+                :allowed="studentPermissions"
+                :class="[topbarPanel, 'fixed left-3 right-3 top-[70px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[21rem]']"
+                @close="isProfileOpen = false"
+                @photo="triggerAvatarUpload"
+                @logout="logout"
+              />
+            </transition>
 
             <!-- Hidden File Input for Avatar Upload -->
             <input
@@ -2137,7 +2055,7 @@ const onIconError = (e: Event) => {
             v-model="searchQuery"
             type="text"
             @keydown="handleSearchKeydown"
-            :placeholder="currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឯកសារ និង AI...' : 'Search courses, lessons, materials and AI...'"
+            :placeholder="currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន កិច្ចការ ឬឯកសារ...' : 'Search courses, lessons, tasks or files...'"
             autocomplete="off"
             class="w-full min-w-0 bg-transparent text-[15px] sm:text-base text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none"
           />
@@ -2160,9 +2078,9 @@ const onIconError = (e: Event) => {
         </div>
 
         <div class="flex items-center justify-between px-4 sm:px-5 h-10 shrink-0 border-b border-slate-100 dark:border-white/[0.05]">
-          <span class="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
+          <span aria-live="polite" class="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
             {{ searchQuery.trim()
-              ? (currentLang === 'km' ? `លទ្ធផល ${filteredSearchLinks.length}` : `${filteredSearchLinks.length} result${filteredSearchLinks.length === 1 ? '' : 's'}`)
+              ? searchState === 'loading' ? (currentLang === 'km' ? 'កំពុងស្វែងរក...' : 'Searching...') : (currentLang === 'km' ? `លទ្ធផល ${filteredSearchLinks.length}` : `${filteredSearchLinks.length} result${filteredSearchLinks.length === 1 ? '' : 's'}`)
               : (currentLang === 'km' ? 'ទំព័រដែលបានណែនាំ' : 'Suggested pages') }}
           </span>
           <span class="text-[10.5px] text-slate-400 dark:text-slate-400">
@@ -2176,7 +2094,7 @@ const onIconError = (e: Event) => {
         >
           <Link
             v-for="(link, index) in filteredSearchLinks"
-            :key="link.name"
+            :key="link.key"
             :href="link.href"
             :data-search-index="index" :data-selected="activeSearchIndex === index"
             @click="isSearchOpen = false"
@@ -2188,54 +2106,28 @@ const onIconError = (e: Event) => {
               'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 dark:text-slate-200 transition-[background-color,box-shadow,transform] duration-150'
             ]"
           >
-            <span :class="[getSearchLinkIconStyle(link.href), 'w-10 h-10 rounded-xl ring-1 ring-black/[0.04] dark:ring-white/[0.06] flex items-center justify-center shrink-0 transition-[transform,background-color] duration-150 group-hover:scale-[1.04]']">
+            <span v-if="link.image" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-slate-100 dark:bg-white/[0.07]"><img :src="link.image" alt="" class="w-7 h-7" /></span>
+            <span v-else :class="[getSearchLinkIconStyle(link.href), 'w-10 h-10 rounded-xl ring-1 ring-black/[0.04] dark:ring-white/[0.06] flex items-center justify-center shrink-0 transition-[transform,background-color] duration-150 group-hover:scale-[1.04]']">
               <component :is="getSearchLinkIcon(link.href)" class="w-5 h-5" :stroke-width="2" aria-hidden="true" />
             </span>
             <div class="min-w-0 flex-1">
               <p class="text-[13.5px] sm:text-sm font-semibold leading-6 break-words">{{ link.name }}</p>
-              <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-400 truncate">{{ link.category }}</p>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">{{ link.category }}</p>
             </div>
             <ChevronRight :class="[activeSearchIndex === index ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1', 'w-4 h-4 text-[#7045F5] dark:text-violet-300 shrink-0 transition-all duration-150']" />
           </Link>
 
-          <div v-if="filteredSearchLinks.length === 0" class="py-8 px-4 flex flex-col items-center text-center">
+          <div v-if="filteredSearchLinks.length === 0 && searchState !== 'loading'" class="py-8 px-4 flex flex-col items-center text-center">
             <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.05] text-slate-400 dark:text-slate-400 flex items-center justify-center">
               <Search class="w-5 h-5" />
             </span>
             <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              {{ currentLang === 'km' ? 'រកមិនឃើញទំព័រត្រូវគ្នា' : 'No matching pages' }}
+              {{ searchState === 'failed' ? (currentLang === 'km' ? 'មិនអាចស្វែងរកបានទេ' : 'Search is not available') : (currentLang === 'km' ? 'រកមិនឃើញ' : 'Nothing found') }}
             </p>
             <p class="mt-1 max-w-sm text-[11.5px] leading-relaxed text-slate-400 dark:text-slate-400">
-              {{ currentLang === 'km' ? 'សូមសាកពាក្យផ្សេង ឬស្វែងរកវគ្គសិក្សាខាងក្រោម' : 'Try another keyword or search the course catalogue below' }}
+              {{ searchState === 'failed' ? (currentLang === 'km' ? 'សូមពិនិត្យអ៊ីនធឺណិត រួចវាយម្តងទៀត' : 'Check your connection and type again') : (currentLang === 'km' ? 'សូមសាកពាក្យផ្សេង ឬវាយតែផ្នែកខ្លះនៃចំណងជើង' : 'Try another word, or only part of the title') }}
             </p>
           </div>
-
-          <!-- Course search: opens the course catalogue filtered by the typed text -->
-          <Link
-            v-if="courseSearchHref"
-            :href="courseSearchHref"
-            data-topbar="course-search"
-            :data-search-index="filteredSearchLinks.length"
-            @click="isSearchOpen = false"
-            @mouseenter="activeSearchIndex = filteredSearchLinks.length"
-            :class="[
-              activeSearchIndex === filteredSearchLinks.length
-                ? 'border-violet-300 dark:border-violet-400/30 bg-violet-50/70 dark:bg-violet-500/[0.10]'
-                : 'border-slate-200 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.025]',
-              'mt-2 flex items-center gap-3 px-3 py-3 rounded-xl border text-slate-700 dark:text-slate-200 transition-colors duration-150'
-            ]"
-          >
-            <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300 flex items-center justify-center shrink-0">
-              <BookOpen class="w-5 h-5" />
-            </span>
-            <span class="min-w-0 flex-1 text-[13.5px] font-semibold truncate">
-              {{ currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា៖' : 'Search courses:' }}
-              <strong class="font-bold text-[#7045F5] dark:text-violet-300">«{{ searchQuery.trim() }}»</strong>
-            </span>
-            <span class="shrink-0 hidden sm:inline-flex h-6 px-2 rounded-md items-center bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20 text-[10.5px] font-bold">
-              {{ currentLang === 'km' ? 'វគ្គសិក្សា' : 'Courses' }}
-            </span>
-          </Link>
         </div>
 
         <div class="h-11 shrink-0 px-4 sm:px-5 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between">
@@ -2243,10 +2135,6 @@ const onIconError = (e: Event) => {
             <span class="inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">↵</kbd> {{ currentLang === 'km' ? 'បើក' : 'Open' }}</span>
             <span class="hidden sm:inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">ESC</kbd> {{ currentLang === 'km' ? 'បិទ' : 'Close' }}</span>
           </div>
-          <span class="hidden sm:inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-400 dark:text-slate-400">
-            <Sparkles class="w-3.5 h-3.5 text-violet-500" />
-            SPI AI Search
-          </span>
         </div>
       </div>
     </div>

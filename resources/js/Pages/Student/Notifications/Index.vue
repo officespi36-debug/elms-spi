@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import { CheckCheck, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { i18n } from '@/Services/i18n'
 import { useNotificationRead, type Readable } from '@/composables/useNotificationRead'
+import NotificationList, { type NotificationItem } from '@/Components/Student/Topbar/NotificationList.vue'
 import Announcements from './Announcements.vue'
 import AiAlerts from './AiAlerts.vue'
 import TeacherFeedback from './TeacherFeedback.vue'
 import PaymentAlerts from './PaymentAlerts.vue'
 
 type Row = Readable & Record<string, any>
-type Tab = 'all' | 'announcements' | 'ai-alerts' | 'feedback' | 'payments'
+type Tab = 'all' | 'study' | 'announcements' | 'ai-alerts' | 'feedback' | 'payments'
 
 const props = withDefaults(defineProps<{
   activeTab?: string
@@ -21,12 +23,27 @@ const props = withDefaults(defineProps<{
   paymentAlerts?: Row[]
 }>(), { activeTab: 'all', announcements: () => [], aiAlerts: () => [], feedbackItems: () => [], paymentAlerts: () => [] })
 
-const { isRead, markAll } = useNotificationRead()
+const { isRead, setRead, markAll } = useNotificationRead()
 const km = computed(() => i18n.locale.value === 'km')
 const t = (kh: string, en: string) => (km.value ? kh : en)
 
+// Everything the bell lists that has no section of its own below: tasks, quizzes, lessons, due dates.
+const page = usePage<any>()
+const studyItems = computed<Row[]>(() => {
+  const listed = new Set([props.announcements, props.aiAlerts, props.feedbackItems, props.paymentAlerts].flat().map(row => row.notification_key))
+  return ((page.props.student_notifications?.items ?? []) as NotificationItem[])
+    .filter(item => item.key && !listed.has(item.key))
+    .map(item => ({ ...item, notification_key: item.key as string, is_read: item.read }))
+})
+const studyShown = computed(() => visible(studyItems.value).map(row => ({ ...row, read: isRead(row) })) as unknown as NotificationItem[])
+const openStudy = async (item: NotificationItem) => {
+  await setRead(item as unknown as Row)
+  if (item.link) router.visit(item.link)
+}
+
 const tabs = computed<Array<{ key: Tab; label: string; rows: Row[] }>>(() => {
   const kinds: Array<{ key: Tab; label: string; rows: Row[] }> = [
+    { key: 'study', label: t('កិច្ចការ និងមេរៀន', 'Tasks and lessons'), rows: studyItems.value },
     { key: 'announcements', label: t('សេចក្ដីប្រកាស', 'Announcements'), rows: props.announcements },
     { key: 'ai-alerts', label: t('ការណែនាំ AI', 'AI alerts'), rows: props.aiAlerts },
     { key: 'feedback', label: t('មតិយោបល់ពីគ្រូ', 'Teacher feedback'), rows: props.feedbackItems },
@@ -42,7 +59,7 @@ const shows = (key: Tab) => currentTab.value === 'all' || currentTab.value === k
 
 const search = ref('')
 const unreadOnly = ref(false)
-const SEARCHED = ['title', 'title_en', 'title_kh', 'body_en', 'body_kh', 'reason', 'feedback', 'question', 'lesson_title', 'lesson_title_kh', 'course_title', 'course_title_kh', 'course_name', 'teacher_name', 'teacher_name_kh', 'formatted_amount', 'aba_transaction_id']
+const SEARCHED = ['title_km', 'desc_km', 'desc_en', 'title', 'title_en', 'title_kh', 'body_en', 'body_kh', 'reason', 'feedback', 'question', 'lesson_title', 'lesson_title_kh', 'course_title', 'course_title_kh', 'course_name', 'teacher_name', 'teacher_name_kh', 'formatted_amount', 'aba_transaction_id']
 const visible = (rows: Row[]) => {
   const words = search.value.trim().toLowerCase()
   return rows.filter(row => (!unreadOnly.value || !isRead(row))
@@ -114,6 +131,13 @@ const markAllRead = async () => {
         </div>
       </div>
 
+      <section v-if="shows('study') && (studyShown.length || currentTab === 'study')">
+        <h2 class="mb-3 text-lg font-bold text-slate-900 dark:text-white">{{ t('កិច្ចការ និងមេរៀន', 'Tasks and lessons') }}</h2>
+        <div class="rounded-2xl border border-slate-200 bg-white p-2 dark:border-student-line dark:bg-student-panel">
+          <NotificationList v-if="studyShown.length" :items="studyShown" :lang="km ? 'km' : 'en'" @open="openStudy" />
+          <p v-else class="px-4 py-10 text-center text-[15px] text-slate-600 dark:text-slate-300">{{ t('មិនមានកិច្ចការ ឬមេរៀនថ្មី', 'No new tasks or lessons') }}</p>
+        </div>
+      </section>
       <Announcements v-if="shows('announcements')" embedded :db-announcements="visible(announcements)" :notification-prefs="notificationPrefs" />
       <AiAlerts v-if="shows('ai-alerts')" embedded :ai-alerts="(visible(aiAlerts) as any)" />
       <TeacherFeedback v-if="shows('feedback')" embedded :feedback-items="(visible(feedbackItems) as any)" />

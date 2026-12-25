@@ -1185,8 +1185,6 @@ html.dark .dashboard-shell {
   :is(a:hover, a:focus-visible) .shot::before, .shot:is(:hover, :focus-visible)::before { opacity: 0; }
 
   --color-slate-950: #08090b;
-  /* the avatar colour is an inline style */
-  [data-topbar="profile"] > span.w-8 { background: var(--d-accent) !important; color: var(--d-on-accent); }
   button[aria-label^="SPI AI Tutor"] { background: var(--d-raised); box-shadow: 0 0 0 1px var(--d-accent); }
 }
 html.dark .dashboard-shell.dashboard-shell {

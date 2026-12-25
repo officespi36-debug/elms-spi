@@ -1,0 +1,1 @@
+import{N as t,T as a,Y as n}from"./vendor-vue-1uz2OmGx.js";import{t as r}from"./Index-C8q23mXP.js";var l=t({__name:"Index",props:{enrollments:{},activeTab:{}},setup(e){return(o,s)=>(n(),a(r,{enrollments:e.enrollments,activeTab:e.activeTab},null,8,["enrollments","activeTab"]))}}),c=l;export{c as default};

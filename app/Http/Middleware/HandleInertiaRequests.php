@@ -102,6 +102,12 @@ class HandleInertiaRequests extends Middleware
             'teacher_inbox' => fn () => $user?->role === 'teacher'
                 ? rescue(fn () => \App\Services\TeacherInboxService::for($user->id))
                 : null,
+            // The account menu shows it on every page; majors rarely change.
+            'student_major' => fn () => $user?->major_id && ($user->role === 'student' || empty($user->role))
+                ? \Illuminate\Support\Facades\Cache::remember("major.{$user->major_id}.names", 600, fn () => rescue(
+                    fn () => \App\Models\Major::whereKey($user->major_id)->first(['name', 'name_kh'])?->only(['name', 'name_kh'])
+                ))
+                : null,
             'student_notifications' => fn () => $user && ($user->role === 'student' || empty($user->role))
                 ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.notifications", 15, function () use ($user) {
                     return \App\Services\StudentNotificationService::getForUser($user);

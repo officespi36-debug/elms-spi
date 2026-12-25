@@ -829,6 +829,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Notifications Realtime API for Student Header Dropdown
+        Route::get('/api/search', Student\SearchController::class)->middleware('throttle:60,1')->name('api.search');
         Route::prefix('api/notifications')->name('api.notifications.')->group(function () {
             Route::get('/', [Student\NotificationController::class, 'apiList'])->name('list');
             Route::post('/read', [Student\NotificationController::class, 'apiMarkRead'])->name('read');
