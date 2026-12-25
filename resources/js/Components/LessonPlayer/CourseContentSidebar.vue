@@ -103,9 +103,9 @@ const handleSelect = (lesson: SidebarLesson) => {
       :total-count="totalCount"
     />
 
-    <div class="bg-white dark:bg-[#1e1f20] border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
+    <div class="bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4">
       <!-- Header -->
-      <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3.5">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3.5">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <Layers class="w-4 h-4" />
@@ -114,7 +114,7 @@ const handleSelect = (lesson: SidebarLesson) => {
             <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
               {{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}
             </h2>
-            <p class="text-[11px] text-slate-400 tabular-nums mt-0.5">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
               {{ nonEmptyChapters.length }} {{ isKm ? 'ជំពូក' : 'Chapters' }} · {{ totalCount }} {{ isKm ? 'មេរៀន' : 'Lessons' }}
             </p>
           </div>
@@ -138,7 +138,7 @@ const handleSelect = (lesson: SidebarLesson) => {
           v-model="searchQuery"
           type="text"
           :placeholder="isKm ? 'ស្វែងរកមេរៀន...' : 'Search lessons...'"
-          class="w-full pl-8 pr-3 py-2 rounded-full bg-slate-50 dark:bg-[#151618] border border-slate-200/80 dark:border-[#2d2f31] text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+          class="w-full pl-8 pr-3 py-2 rounded-full bg-slate-50 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all"
         />
       </div>
 
@@ -147,13 +147,13 @@ const handleSelect = (lesson: SidebarLesson) => {
         <div
           v-for="chap in filteredChapters"
           :key="chap.id"
-          class="rounded-2xl border border-slate-200/80 dark:border-[#2d2f31] bg-slate-50/60 dark:bg-[#151618] overflow-hidden transition-colors"
+          class="rounded-2xl border border-slate-200/80 dark:border-student-line bg-slate-50/60 dark:bg-student-canvas overflow-hidden transition-colors"
         >
           <button
             type="button"
             @click="emit('toggle-chapter', chap)"
             :aria-expanded="!!chap.expanded"
-            class="w-full px-3.5 py-3 text-left hover:bg-slate-100/70 dark:hover:bg-[#232528] transition-colors cursor-pointer focus:outline-none space-y-2"
+            class="w-full px-3.5 py-3 text-left hover:bg-slate-100/70 dark:hover:bg-student-panel transition-colors cursor-pointer focus:outline-none space-y-2"
           >
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate leading-snug">
@@ -176,12 +176,12 @@ const handleSelect = (lesson: SidebarLesson) => {
             </div>
 
             <!-- Subtle Chapter Mini Progress Bar -->
-            <div class="w-full h-1 rounded-full bg-slate-200/70 dark:bg-[#282a2c] overflow-hidden">
+            <div class="w-full h-1 rounded-full bg-slate-200/70 dark:bg-student-raised overflow-hidden">
               <div
                 class="h-full rounded-full transition-all duration-500"
                 :class="chapterPercent(chap) >= 100
                   ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
-                  : 'bg-gradient-to-r from-[#6366f1] to-[#8b5cf6]'"
+                  : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)'"
                 :style="{ width: `${chapterPercent(chap)}%` }"
               ></div>
             </div>
@@ -193,7 +193,7 @@ const handleSelect = (lesson: SidebarLesson) => {
             :class="chap.expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
           >
             <div class="overflow-hidden">
-              <ul class="border-t border-slate-200/70 dark:border-[#2d2f31] p-2 space-y-1.5 bg-white dark:bg-[#1e1f20]">
+              <ul class="border-t border-slate-200/70 dark:border-student-line p-2 space-y-1.5 bg-white dark:bg-student-panel">
                 <li v-for="lsn in chap.lessons" :key="lsn.id">
                   <button
                     :id="`sidebar-lesson-${lsn.id}`"
@@ -206,10 +206,10 @@ const handleSelect = (lesson: SidebarLesson) => {
                     class="group w-full px-3 py-2.5 rounded-xl text-left text-xs transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :class="[
                       lsn.id === currentLessonId
-                        ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/75 dark:via-indigo-950/55 dark:to-violet-950/55 ring-1 ring-indigo-200/90 dark:ring-indigo-500/40 text-indigo-700 dark:text-indigo-100 shadow-[0_2px_10px_rgba(99,102,241,0.08)] dark:shadow-[0_4px_16px_rgba(99,102,241,0.16)]'
+                        ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/75 dark:via-indigo-950/55 dark:to-violet-950/55 ring-1 ring-indigo-200/90 dark:ring-indigo-500/40 text-indigo-700 dark:text-indigo-100  '
                         : lsn.is_locked
                           ? 'text-slate-400 dark:text-slate-500 opacity-70 cursor-not-allowed'
-                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#282a2c] cursor-pointer'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised cursor-pointer'
                     ]"
                   >
                     <div class="flex items-center justify-between gap-2.5">
@@ -223,13 +223,13 @@ const handleSelect = (lesson: SidebarLesson) => {
                         </span>
                         <span
                           v-else-if="lsn.is_locked"
-                          class="w-6 h-6 rounded-full bg-slate-100 dark:bg-[#282a2c] text-slate-400 flex items-center justify-center shrink-0"
+                          class="w-6 h-6 rounded-full bg-slate-100 dark:bg-student-raised text-slate-400 flex items-center justify-center shrink-0"
                         >
                           <Lock class="w-3 h-3" />
                         </span>
                         <span
                           v-else-if="lsn.id === currentLessonId"
-                          class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#6366f1] to-[#7c3aed] text-white flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(99,102,241,0.35)]"
+                          class="w-6 h-6 rounded-full bg-gradient-to-tr from-(--d-accent-fill) to-(--d-accent-fill) text-white flex items-center justify-center shrink-0 "
                         >
                           <FlaskConical v-if="lsn.type === 'lab'" class="w-3 h-3" />
                           <Play v-else-if="lsn.type === 'video' || !lsn.type" class="w-3 h-3 fill-white ml-0.5" />
@@ -264,8 +264,8 @@ const handleSelect = (lesson: SidebarLesson) => {
                       <span
                         v-if="lsn.duration_formatted"
                         :class="lsn.id === currentLessonId
-                          ? 'bg-white/90 dark:bg-[#151618]/85 text-indigo-700 dark:text-indigo-200 font-bold border border-transparent dark:border-indigo-500/25'
-                          : 'text-slate-400 dark:text-slate-400 font-medium'"
+                          ? 'bg-white/90 dark:bg-student-canvas/85 text-indigo-700 dark:text-indigo-200 font-bold border border-transparent dark:border-indigo-500/25'
+                          : 'text-slate-500 dark:text-slate-400 font-medium'"
                         class="px-2 py-0.5 rounded-full text-[10px] font-mono tabular-nums shrink-0"
                       >
                         {{ lsn.duration_formatted }}
@@ -279,7 +279,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     >
                       <div class="flex-1 h-1 rounded-full bg-indigo-100 dark:bg-white/10 overflow-hidden">
                         <div
-                          class="h-full rounded-full bg-gradient-to-r from-[#6366f1] to-[#8b5cf6]"
+                          class="h-full rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)"
                           :style="{ width: `${Math.min(100, lsn.percent || 0)}%` }"
                         ></div>
                       </div>
@@ -301,7 +301,7 @@ const handleSelect = (lesson: SidebarLesson) => {
       type="button"
       @click="mobileDrawerOpen = true"
       :aria-label="isKm ? 'បើកមាតិកាវគ្គសិក្សា' : 'Open course content drawer'"
-      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white text-xs font-bold shadow-[0_6px_20px_rgba(99,102,241,0.38)] flex items-center gap-2 cursor-pointer"
+      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white text-xs font-bold  flex items-center gap-2 cursor-pointer"
     >
       <ListTree class="w-4 h-4" />
       <span>{{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }} ({{ completedCount }}/{{ totalCount }})</span>
@@ -320,8 +320,8 @@ const handleSelect = (lesson: SidebarLesson) => {
         class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end"
         @click.self="mobileDrawerOpen = false"
       >
-        <div class="w-full max-h-[82vh] bg-white dark:bg-[#1e1f20] rounded-t-3xl p-5 space-y-4 overflow-y-auto shadow-2xl">
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-[#2d2f31] pb-3">
+        <div class="w-full max-h-[82vh] bg-white dark:bg-student-panel rounded-t-3xl p-5 space-y-4 overflow-y-auto shadow-2xl">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-student-line pb-3">
             <h2 class="text-base font-bold text-slate-900 dark:text-white">
               {{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}
             </h2>
@@ -329,7 +329,7 @@ const handleSelect = (lesson: SidebarLesson) => {
               type="button"
               @click="mobileDrawerOpen = false"
               :aria-label="isKm ? 'បិទ' : 'Close course content'"
-              class="w-10 h-10 rounded-full bg-slate-100 dark:bg-[#282a2c] flex items-center justify-center text-slate-600 dark:text-slate-300"
+              class="w-10 h-10 rounded-full bg-slate-100 dark:bg-student-raised flex items-center justify-center text-slate-600 dark:text-slate-300"
             >
               <X class="w-5 h-5" />
             </button>
@@ -345,9 +345,9 @@ const handleSelect = (lesson: SidebarLesson) => {
             <div
               v-for="chap in nonEmptyChapters"
               :key="`mob-${chap.id}`"
-              class="rounded-2xl border border-slate-200 dark:border-[#2d2f31] overflow-hidden"
+              class="rounded-2xl border border-slate-200 dark:border-student-line overflow-hidden"
             >
-              <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-[#282a2c]/60 flex items-center justify-between text-xs font-bold">
+              <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-student-raised/60 flex items-center justify-between text-xs font-bold">
                 <span>{{ isKm ? (chap.kh_title || chap.title) : chap.title }}</span>
                 <span class="text-indigo-600 dark:text-indigo-400 tabular-nums">{{ chap.progress }}</span>
               </div>

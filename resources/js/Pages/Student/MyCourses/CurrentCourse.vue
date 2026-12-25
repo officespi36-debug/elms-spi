@@ -52,6 +52,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  ArrowLeft,
 } from 'lucide-vue-next'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
@@ -2461,24 +2462,9 @@ onUnmounted(() => {
         <!-- LEFT COLUMNS: Lesson Header, Pro Cinema Video Player / Study Stage, Unified Tabs, Bottom Actions -->
         <div :class="isTheaterMode ? 'lg:col-span-12' : 'lg:col-span-8'" class="space-y-5 min-w-0 transition-all duration-300">
 
-          <!-- 1. Top Bar Card -->
-          <LessonHeader
-            :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
-            :course-title="isKm ? (course.title_kh || course.title) : course.title"
-            :teacher-name="isKm ? (teacherNameKh || teacherDisplay) : teacherDisplay"
-            :lesson-type="videoProvider === 'none' ? (currentLesson.type === 'lab' ? 'lab' : 'reading') : 'video'"
-            :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
-            :total-count="allOrderedLessons.length || totalLessonsCount || 1"
-            :lesson-duration="displayDurationFormatted || null"
-            back-href="/student/my-courses/enrolled"
-            :has-previous="!!previousLessonItem"
-            :has-next="!!nextLessonItem"
-            :is-next-locked="!!nextLessonItem?.is_locked"
-            @previous="handlePreviousNav"
-            @next="handleNextNav"
-            @prefetch-previous="prefetchLessonById(previousLessonItem?.id)"
-            @prefetch-next="prefetchLessonById(nextLessonItem?.id)"
-          />
+          <Link :href="`/student/courses/${course.id}/overview`" prefetch="hover" cache-for="3m" class="nav-motion inline-flex max-w-full items-center gap-2 rounded-md text-sm leading-relaxed text-(color:--d-muted) transition-colors hover:text-(color:--d-ink)">
+            <ArrowLeft class="size-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ isKm ? (course.title_kh || course.title) : course.title }}</span>
+          </Link>
 
           <!-- 2. PRO CINEMA EDTECH VIDEO PLAYER (ONLY when real video exists) -->
           <div v-if="videoProvider !== 'none'" class="relative">
@@ -2486,7 +2472,7 @@ onUnmounted(() => {
             <div
               v-if="isMiniPlayer"
               :class="isTheaterMode ? 'aspect-[21/9] max-h-[72vh]' : 'aspect-video'"
-              class="w-full rounded-[22px] bg-slate-900/95 dark:bg-[#141518] border border-slate-200/80 dark:border-student-line flex flex-col items-center justify-center gap-3 text-center p-6"
+              class="w-full rounded-[22px] bg-slate-900/95 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line flex flex-col items-center justify-center gap-3 text-center p-6"
             >
               <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-400 flex items-center justify-center">
                 <PictureInPicture2 class="w-6 h-6" />
@@ -2497,7 +2483,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 @click="dockFromMiniPlayer"
-                class="px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer"
+                class="px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 {{ isKm ? 'ត្រឡប់ទៅអេក្រង់ធំ' : 'Return to main player' }}
               </button>
@@ -2544,7 +2530,7 @@ onUnmounted(() => {
               <button
                 @click="retryVideoPlayback"
                 type="button"
-                class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
+                class="px-5 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw class="w-3.5 h-3.5" />
                 <span>{{ isKm ? 'ព្យាយាមម្តងទៀត' : 'Retry' }}</span>
@@ -2651,7 +2637,7 @@ onUnmounted(() => {
                   @click="togglePlayPause"
                   class="absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/30 backdrop-blur-[1.5px] cursor-pointer group/overlay transition-all"
                 >
-                  <div class="w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-gradient-to-tr from-[#6366f1] to-[#8b5cf6] text-white flex items-center justify-center shadow-[0_10px_35px_rgba(99,102,241,0.55)] ring-4 ring-white/20 group-hover/overlay:scale-110 group-hover/overlay:ring-white/35 transition-all duration-200">
+                  <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/70 group-hover/overlay:bg-(--d-accent-fill) text-white flex items-center justify-center  ring-4 ring-white/20 group-hover/overlay:scale-110 group-hover/overlay:ring-white/35 transition-all duration-200">
                     <Play class="w-7 h-7 sm:w-8 sm:h-8 fill-white ml-1" />
                   </div>
                 </div>
@@ -2700,14 +2686,14 @@ onUnmounted(() => {
                   ></div>
                   <!-- Played Progress -->
                   <div
-                    class="h-full bg-gradient-to-r from-[#6366f1] via-[#8b5cf6] to-[#a855f7] rounded-full transition-all duration-100 relative"
+                    class="h-full bg-gradient-to-r from-(--d-accent-fill) via-(--d-accent-fill) to-(--d-accent-fill) rounded-full transition-all duration-100 relative"
                     :style="{ width: progressFillPercentage + '%' }"
                   ></div>
                 </div>
 
                 <!-- Glowing Scrubber Handle Dot -->
                 <span
-                  class="absolute w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_10px_rgba(99,102,241,0.9)] ring-2 ring-indigo-500 transform -translate-x-1/2 scale-0 group-hover/bar:scale-100 transition-transform pointer-events-none"
+                  class="absolute w-3.5 h-3.5 rounded-full bg-white  ring-2 ring-indigo-500 transform -translate-x-1/2 scale-0 group-hover/bar:scale-100 transition-transform pointer-events-none"
                   :style="{ left: progressFillPercentage + '%' }"
                 ></span>
               </div>
@@ -2865,6 +2851,22 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <!-- Lesson title and previous / next -->
+          <LessonHeader
+            :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
+            :teacher-name="isKm ? (teacherNameKh || teacherDisplay) : teacherDisplay"
+            :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
+            :total-count="allOrderedLessons.length || totalLessonsCount || 1"
+            :lesson-duration="displayDurationFormatted || null"
+            :has-previous="!!previousLessonItem"
+            :has-next="!!nextLessonItem"
+            :is-next-locked="!!nextLessonItem?.is_locked"
+            @previous="handlePreviousNav"
+            @next="handleNextNav"
+            @prefetch-previous="prefetchLessonById(previousLessonItem?.id)"
+            @prefetch-next="prefetchLessonById(nextLessonItem?.id)"
+          />
+
           <!-- 2b. YOUTUBE-STYLE ACTION BAR (Instructor + Thumbnail + Like + Share + Ask AI + Bookmark + More) -->
           <div
             v-if="videoProvider !== 'none'"
@@ -2917,7 +2919,7 @@ onUnmounted(() => {
                 :aria-pressed="localLikedByMe ? 'true' : 'false'"
                 :class="localLikedByMe
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50'
-                  : 'bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
+                  : 'bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 border-transparent'"
                 class="h-9 px-3.5 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer tabular-nums"
               >
                 <ThumbsUp class="w-3.5 h-3.5 transition-transform" :class="localLikedByMe ? 'fill-indigo-600 dark:fill-indigo-400 scale-110' : ''" />
@@ -2929,7 +2931,7 @@ onUnmounted(() => {
                 type="button"
                 @click="shareCurrentLesson"
                 :title="isKm ? 'ចែករំលែកមេរៀន' : 'Share lesson'"
-                class="h-9 px-3 sm:px-3.5 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                class="h-9 px-3 sm:px-3.5 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
               >
                 <Share2 class="w-3.5 h-3.5" />
                 <span class="hidden sm:inline">{{ isKm ? 'ចែករំលែក' : 'Share' }}</span>
@@ -2955,7 +2957,7 @@ onUnmounted(() => {
                 :title="localBookmarkedByMe ? (isKm ? 'បានរក្សាទុក' : 'Saved') : (isKm ? 'រក្សាទុកមេរៀន' : 'Save lesson')"
                 :class="localBookmarkedByMe
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-700/50'
-                  : 'bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 border-transparent'"
+                  : 'bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 border-transparent'"
                 class="h-9 w-9 rounded-full border inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
               >
                 <Bookmark class="w-3.5 h-3.5" :class="localBookmarkedByMe ? 'fill-indigo-600 dark:fill-indigo-400' : ''" />
@@ -2967,7 +2969,7 @@ onUnmounted(() => {
                   type="button"
                   @click.stop="showMoreActionsMenu = !showMoreActionsMenu"
                   :aria-label="isKm ? 'មុខងារបន្ថែម' : 'More actions'"
-                  class="h-9 w-9 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-[#323538] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                  class="h-9 w-9 rounded-full bg-slate-100/90 dark:bg-student-raised hover:bg-slate-200/70 dark:hover:bg-student-raised text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                 >
                   <MoreHorizontal class="w-4 h-4" />
                 </button>
@@ -3147,7 +3149,7 @@ onUnmounted(() => {
                       type="button"
                       @click="saveLessonThumbnail(false)"
                       :disabled="isSavingThumbnail"
-                      class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-[0_3px_12px_rgba(99,102,241,0.28)] cursor-pointer disabled:opacity-60"
+                      class="px-5 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold  cursor-pointer disabled:opacity-60"
                     >
                       {{ isSavingThumbnail ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : (isKm ? 'រក្សាទុក Thumbnail' : 'Save Thumbnail') }}
                     </button>
@@ -3178,8 +3180,8 @@ onUnmounted(() => {
           <div
             class="relative overflow-hidden rounded-[22px] border border-slate-200/80 dark:border-student-line shadow-[0_4px_24px_rgba(15,23,42,0.03)] transition-colors"
             :class="isLessonCompletedLocally
-              ? 'bg-gradient-to-br from-white via-white to-emerald-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-[#182620]'
-              : 'bg-gradient-to-br from-white via-white to-indigo-50/50 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-[#221f36]'"
+              ? 'bg-gradient-to-br from-white via-white to-emerald-50/50 dark:from-student-panel dark:via-student-panel dark:to-student-panel'
+              : 'bg-gradient-to-br from-white via-white to-indigo-50/50 dark:from-student-panel dark:via-student-panel dark:to-student-panel'"
           >
             <div
               class="absolute inset-x-0 top-0 h-[2px]"
@@ -3300,12 +3302,12 @@ onUnmounted(() => {
                         </p>
                       </div>
                     </div>
-                    <div class="relative h-2 rounded-full bg-slate-200/80 dark:bg-[#2d2f31] overflow-hidden">
+                    <div class="relative h-2 rounded-full bg-slate-200/80 dark:bg-student-raised overflow-hidden">
                       <div
                         class="h-full rounded-full transition-all duration-500 ease-out"
                         :class="reqWatchSatisfied
                           ? 'bg-gradient-to-r from-emerald-400 to-emerald-500'
-                          : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed]'"
+                          : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)'"
                         :style="{ width: reqWatchedPercent + '%' }"
                       ></div>
                       <span
@@ -3360,7 +3362,7 @@ onUnmounted(() => {
                     <Link
                       v-else
                       :href="a.href"
-                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-[11px] font-bold shadow-[0_4px_12px_rgba(99,102,241,0.25)] active:scale-95 transition-all shrink-0"
+                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-[11px] font-bold  active:scale-95 transition-all shrink-0"
                     >
                       <span>{{ isKm ? 'បំពេញឥឡូវនេះ' : 'Complete now' }}</span>
                       <ArrowRight class="w-3.5 h-3.5" />
@@ -3480,7 +3482,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Need help banner with Ask AI Assistant -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/70 dark:from-indigo-950/40 dark:via-[#1e1f20] dark:to-violet-950/30 border border-indigo-200/70 dark:border-indigo-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/70 dark:from-indigo-950/40 dark:via-student-panel dark:to-violet-950/30 border border-indigo-200/70 dark:border-indigo-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                   {{ isKm ? 'ត្រូវការជំនួយក្នុងការយល់មេរៀននេះមែនទេ?' : 'Need help understanding this lesson?' }}
@@ -3496,7 +3498,7 @@ onUnmounted(() => {
                 @click="openAiAssistant()"
                 :aria-label="isKm ? 'សួរ AI Assistant' : 'Ask AI Assistant'"
                 type="button"
-                class="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs shadow-[0_4px_14px_rgba(99,102,241,0.28)] flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
+                class="px-4 py-2.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white font-bold text-xs  flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
               >
                 <Sparkles class="w-3.5 h-3.5" />
                 <span>{{ isKm ? 'សួរ AI Assistant' : 'Ask AI Assistant' }}</span>
@@ -3547,7 +3549,7 @@ onUnmounted(() => {
                 <button
                   type="button"
                   @click="openAiAssistant()"
-                  class="min-h-[40px] px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white text-xs font-bold shadow-[0_4px_14px_rgba(99,102,241,0.28)] hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                  class="min-h-[40px] px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold  hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5"
                 >
                   <Sparkles class="w-3.5 h-3.5" />
                   <span>{{ isKm ? 'សួរ AI Tutor សង្ខេបមេរៀន' : 'Ask AI Tutor for Notes' }}</span>
@@ -3643,7 +3645,7 @@ onUnmounted(() => {
                     {{ isKm ? (item.title_kh || item.title) : item.title }}
                   </p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] group-hover:from-[#5558e6] group-hover:to-[#6d28d9] text-white text-xs font-bold shrink-0 shadow-[0_3px_10px_rgba(99,102,241,0.25)] transition-all">
+                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) group-hover:from-(--d-accent-hover) group-hover:to-(--d-accent-hover) text-white text-xs font-bold shrink-0  transition-all">
                   <span>{{ isKm ? 'ចូលធ្វើតេស្ត' : 'Start Test' }}</span>
                   <ArrowRight class="w-3.5 h-3.5" />
                 </span>
@@ -3688,8 +3690,8 @@ onUnmounted(() => {
                   @click="discussionFilter = 'all'"
                   :class="[
                     discussionFilter === 'all'
-                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
@@ -3707,8 +3709,8 @@ onUnmounted(() => {
                   @click="discussionFilter = 'unanswered'"
                   :class="[
                     discussionFilter === 'unanswered'
-                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
@@ -3726,8 +3728,8 @@ onUnmounted(() => {
                   @click="discussionFilter = 'answered'"
                   :class="[
                     discussionFilter === 'answered'
-                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
@@ -3745,8 +3747,8 @@ onUnmounted(() => {
                   @click="discussionFilter = 'mine'"
                   :class="[
                     discussionFilter === 'mine'
-                      ? 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold shadow-[0_3px_10px_rgba(99,102,241,0.25)]'
-                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#323538] font-medium',
+                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
                     'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
@@ -3996,7 +3998,7 @@ onUnmounted(() => {
                         type="button"
                         @click="saveEditComment(comm)"
                         :disabled="isSavingEdit || editCommentText.trim().length < 2"
-                        class="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] text-white font-bold text-xs disabled:opacity-40 cursor-pointer shadow-xs"
+                        class="px-4 py-1.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold text-xs disabled:opacity-40 cursor-pointer shadow-xs"
                       >
                         <span v-if="isSavingEdit">{{ isKm ? 'កំពុងរក្សាទុក...' : 'Saving...' }}</span>
                         <span v-else>{{ isKm ? 'រក្សាទុក' : 'Save Changes' }}</span>
@@ -4222,7 +4224,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 @click="focusComposer"
-                class="px-5 py-2 rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] text-white font-bold text-xs transition-all shadow-[0_3px_10px_rgba(99,102,241,0.28)] cursor-pointer"
+                class="px-5 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white font-bold text-xs transition-all  cursor-pointer"
               >
                 {{ isKm ? 'សួរសំណួរដំបូង' : 'Ask the First Question' }}
               </button>
@@ -4348,9 +4350,9 @@ onUnmounted(() => {
                 type="button"
                 :class="[
                   isCompleting || (!isLessonCompletedLocally && !isEligibleToComplete)
-                    ? 'opacity-50 cursor-not-allowed bg-indigo-500/70'
-                    : 'bg-gradient-to-r from-[#6366f1] to-[#7c3aed] hover:from-[#5558e6] hover:to-[#6d28d9] hover:-translate-y-0.5 active:scale-95 cursor-pointer shadow-[0_6px_18px_rgba(99,102,241,0.3)]',
-                  'w-full sm:w-auto px-6 py-2.5 rounded-full text-white font-bold text-xs flex items-center justify-center gap-2 transition-all'
+                    ? 'cursor-not-allowed bg-(--d-raised) text-(--d-muted)'
+                    : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) hover:-translate-y-0.5 active:scale-95 cursor-pointer text-white',
+                  'w-full sm:w-auto px-6 py-2.5 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition-all'
                 ]"
               >
                 <span v-if="isCompleting" class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
@@ -4362,7 +4364,7 @@ onUnmounted(() => {
               </button>
               <span
                 v-if="completionNotice"
-                class="text-[10px] text-amber-500 font-medium"
+                class="text-[13px] leading-relaxed text-(color:--d-muted)"
               >
                 {{ completionNotice }}
               </span>

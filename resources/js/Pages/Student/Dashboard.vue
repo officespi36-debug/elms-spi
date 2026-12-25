@@ -3,21 +3,15 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
+import CourseStage from '@/Components/Student/CourseStage.vue'
+import { courseIcon } from '@/Components/Student/courseIcons'
 import DashSection from '@/Components/Student/DashSection.vue'
 import DashIcon from '@/Components/Student/DashIcon.vue'
 import StudyTimePanel from '@/Components/Student/StudyTimePanel.vue'
 import type { DashIconName } from '@/Components/Student/dashIcons'
 import { i18n } from '@/Services/i18n'
 import {
-  Play,
-  BookOpen,
-  CodeXml,
-  Languages,
-  Palmtree,
-  Sprout,
-  HeartHandshake,
-  Database,
-  Palette,
+  GraduationCap,
   RefreshCw,
   Check,
 } from 'lucide-vue-next'
@@ -671,15 +665,6 @@ const greeting = computed(() => {
   const text = km.value ? props.studentProfile?.greeting_kh : props.studentProfile?.greeting_en
   return text?.split('•')[0].trim().replace('Good night', 'Good evening').replace(/[,!]+$/, '') || (km.value ? 'សួស្តី' : 'Hello')
 })
-const COURSE_ICONS: Record<string, any> = {
-  code: CodeXml,
-  english: Languages,
-  tourism: Palmtree,
-  agriculture: Sprout,
-  social_work: HeartHandshake,
-  db: Database,
-  design: Palette,
-}
 const latinDigits = (text: string) => text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
 
 const nextDeadline = computed(() => {
@@ -690,22 +675,11 @@ const nextDeadline = computed(() => {
   return null
 })
 
+const continueIcon = computed(() => coursesToDisplay.value.find((c) => c.id === continueCourseData.value?.id)?.iconType)
 const continueTitle = computed(() => {
   const c = continueCourseData.value
   return (km.value ? c?.title_kh || c?.title : c?.title) || ''
 })
-// Up to ten lessons get a step each; longer courses fall back to a plain bar.
-const lessonSteps = computed(() => {
-  const total = Number(continueCourseData.value?.lessons_total) || 0
-  const done = Number(continueCourseData.value?.lessons_done) || 0
-  if (total < 2 || total > 10) return []
-  return Array.from({ length: total }, (_, i) => ({
-    n: i + 1,
-    height: Math.round(38 + (62 * i) / (total - 1)),
-    state: i < done ? 'done' : i === done ? 'next' : 'todo',
-  }))
-})
-
 // "47h 37m" -> numbers and units, so the units can be drawn smaller.
 const valueParts = (value: string | number) => {
   const found = [...String(value).matchAll(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/g)]
@@ -725,7 +699,7 @@ const valueParts = (value: string | number) => {
     <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-2 notranslate" translate="no">
 
       <!-- GREETING -->
-      <header class="flex flex-col items-center gap-7 pb-10 pt-6 text-center sm:pb-14 sm:pt-12">
+      <header class="flex flex-col items-center gap-7 pb-10 pt-4 text-center sm:pb-16 sm:pt-8">
         <div class="flex min-w-0 flex-col items-center">
           <p class="flex flex-wrap items-center justify-center gap-x-3 text-sm leading-relaxed text-(color:--d-muted)">
             <span class="tabular-nums">{{ studentCode }}</span>
@@ -772,88 +746,72 @@ const valueParts = (value: string | number) => {
       </p>
       <div v-else class="space-y-5 sm:space-y-6">
 
-        <!-- CONTINUE LEARNING + TODAY'S GOALS -->
-        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-3">
-          <section class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel) md:flex-row xl:col-span-2" :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'">
-            <template v-if="continueCourseData">
-              <Link
-                :href="continueCourseData.href"
-                :aria-label="continueTitle"
-                prefetch cache-for="30s"
-                class="shot shot-side group relative block aspect-video shrink-0 overflow-hidden bg-(--d-raised) md:aspect-auto md:min-h-[25rem] md:w-[46%]"
-              >
-                <img
-                  :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
-                  alt=""
-                  fetchpriority="high"
-                  decoding="async"
-                  class="nav-motion absolute inset-0 size-full object-cover transition-[filter] duration-300 ease-out"
-                  @error="handleCourseImgError"
-                />
-                <span class="absolute bottom-5 left-5 z-[2] grid size-14 place-items-center rounded-full bg-(--d-accent-fill) text-(color:--d-on-accent)">
-                  <Play class="ml-0.5 size-5 fill-current" aria-hidden="true" />
-                </span>
-              </Link>
-
-              <div class="flex min-w-0 flex-1 flex-col p-5 sm:p-7">
-                <p class="flex items-center justify-between gap-3 text-[13px] leading-relaxed text-(color:--d-muted)">
-                  <span>{{ km ? 'បន្តការសិក្សា' : 'Continue learning' }}</span>
-                  <span>{{ km ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed) : continueCourseData.last_accessed }}</span>
-                </p>
-                <h2 class="mt-3 text-2xl font-normal leading-[1.5] text-(color:--d-ink) sm:text-[28px] line-clamp-3">{{ continueTitle }}</h2>
-                <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? (continueCourseData.teacher_kh || continueCourseData.teacher) : continueCourseData.teacher }}</p>
-
-                <!-- One rising step per lesson, filled as lessons are finished. -->
-                <div class="mt-auto pt-7">
-                  <div v-if="lessonSteps.length" class="flex h-24 items-end gap-1.5" aria-hidden="true">
-                    <span
-                      v-for="step in lessonSteps"
-                      :key="step.n"
-                      class="flex min-w-0 flex-1 items-start justify-center rounded-md border pt-1.5 text-[13px] tabular-nums"
-                      :class="step.state === 'done'
-                        ? 'border-transparent bg-(--d-accent-fill) font-medium text-(color:--d-on-accent)'
-                        : step.state === 'next'
-                          ? 'border-(color:--d-accent) text-(color:--d-accent)'
-                          : 'border-transparent bg-(--d-raised) text-(color:--d-muted)'"
-                      :style="{ height: step.height + '%' }"
-                    >{{ step.n }}</span>
-                  </div>
-                  <div v-else class="h-1.5 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
-                    <div class="h-full bg-(--d-accent-fill)" :style="{ width: continueCourseData.progress + '%' }"></div>
-                  </div>
-                  <p class="mt-3 flex items-baseline justify-between gap-3 text-[13px] leading-relaxed text-(color:--d-muted)">
-                    <span>{{ km
-                      ? `រៀនចប់ ${continueCourseData.lessons_done || 0} ក្នុង ${continueCourseData.lessons_total || 0} មេរៀន`
-                      : `${continueCourseData.lessons_done || 0} of ${continueCourseData.lessons_total || 0} lessons done` }}</span>
-                    <span class="text-base tabular-nums text-(color:--d-ink)">{{ continueCourseData.progress }}%</span>
-                  </p>
-                </div>
-
-                <div class="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-(color:--d-line) pt-5">
-                  <div class="min-w-0 flex-1 basis-44">
-                    <p class="text-[13px] leading-relaxed text-(color:--d-muted)">
-                      {{ continueCourseData.progress === 100 ? (km ? 'មេរៀនចុងក្រោយ' : 'Last lesson') : (km ? 'មេរៀនបន្ទាប់' : 'Up next') }}<template v-if="continueCourseData.timeLeft && continueCourseData.timeLeft !== 'Completed'"> ({{ continueCourseData.timeLeft }})</template>
-                    </p>
-                    <p class="text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2">{{ km ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}</p>
-                  </div>
-                  <Link :href="continueCourseData.href" class="dash-solid h-12 w-full px-7 text-[15px] sm:w-auto">
-                    {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : (km ? 'រៀនបន្ត' : 'Continue') }}
-                  </Link>
-                </div>
-              </div>
-            </template>
-            <div v-else class="flex flex-1 flex-col items-start justify-center gap-6 p-7 sm:p-10">
-              <h2 class="max-w-md text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
-              <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
+        <!-- CONTINUE LEARNING -->
+        <section v-if="continueCourseData" :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="grid items-center gap-10 pb-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+          <div class="order-2 min-w-0 lg:order-1">
+            <span class="hidden size-[72px] place-items-center rounded-[18px] border border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-ink) lg:grid">
+              <component :is="courseIcon(continueIcon)" class="size-8" :stroke-width="1.5" aria-hidden="true" />
+            </span>
+            <h2 class="text-[30px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[42px] sm:leading-[1.45] lg:mt-8">{{ continueTitle }}</h2>
+            <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 text-sm text-(color:--d-muted)">
+              <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-(color:--d-line-strong) pl-1.5 pr-4 text-(color:--d-ink)">
+                <span class="grid size-8 place-items-center rounded-full bg-(--d-raised)"><GraduationCap class="size-4" aria-hidden="true" /></span>
+                {{ km ? (continueCourseData.teacher_kh || continueCourseData.teacher) : continueCourseData.teacher }}
+              </span>
+              <span>{{ km ? `${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_total || 0} lessons` }}<template v-if="continueCourseData.last_accessed"> · {{ km ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed) : continueCourseData.last_accessed }}</template></span>
             </div>
-          </section>
+            <p class="mt-6 text-[15px] leading-relaxed text-(color:--d-muted)">
+              {{ continueCourseData.progress === 100 ? (km ? 'មេរៀនចុងក្រោយ' : 'Last lesson') : (km ? 'មេរៀនបន្ទាប់' : 'Up next') }}
+              <span class="ml-2 text-(color:--d-ink)">{{ km ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}</span>
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              <Link :href="continueCourseData.href" prefetch cache-for="30s" class="dash-solid h-13 px-8 text-base">
+                {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : (km ? 'រៀនបន្ត' : 'Continue') }}
+              </Link>
+              <Link v-if="continueCourseData.overviewHref" :href="continueCourseData.overviewHref" prefetch cache-for="30s" class="dash-outline h-13 px-6 text-[15px]">{{ km ? 'ព័ត៌មានវគ្គ' : 'About this course' }}</Link>
+            </div>
+            <div class="mt-8 h-1.5 max-w-lg overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
+              <div class="h-full rounded-full bg-(--d-accent)" :style="{ width: continueCourseData.progress + '%' }"></div>
+            </div>
+            <p class="mt-3 text-sm leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនបាន ${continueCourseData.lessons_done || 0} នៃ ${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_done || 0} of ${continueCourseData.lessons_total || 0} lessons done` }}</p>
+            <p v-if="continueCourseData.progress < 100" class="mt-2 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'បញ្ចប់មេរៀនទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ។' : 'Finish every lesson to earn the certificate.' }}</p>
+          </div>
+          <CourseStage class="order-1 lg:order-2" :title="continueTitle" :image="continueCourseData.thumbnail" :href="continueCourseData.href" :progress="continueCourseData.progress" :lang="currentLang" />
+        </section>
+        <section v-else class="flex flex-col items-start gap-6 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-7 sm:p-10">
+          <h2 class="max-w-md text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
+          <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
+        </section>
 
+        <!-- TODAY'S GOALS + DEADLINES -->
+        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2">
           <TodaysGoalWidget
             :initial-goals="props.todayGoals"
             :user-id="user?.id"
             :current-lang="currentLang"
             :is-loading="loading && loadingStep === 'skeleton'"
           />
+          <DashSection :title="km ? 'កាលកំណត់ខាងមុខ' : 'Coming up'" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
+            <ul v-if="upcomingEvents.length" class="divide-y divide-(--d-line)">
+              <li v-for="item in upcomingEvents.slice(0, 4)" :key="item.id">
+                <Link :href="item.href" class="group flex items-start gap-5 rounded-md py-4">
+                  <span class="w-11 shrink-0 text-center" :class="item.status === 'urgent' || item.status === 'due_soon' ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">
+                    <template v-if="eventDay(item.date)">
+                      <span class="block text-3xl font-light leading-none tabular-nums">{{ eventDay(item.date)?.day }}</span>
+                      <span class="mt-2 block text-sm leading-normal">{{ eventDay(item.date)?.month }}</span>
+                    </template>
+                    <DashIcon v-else name="quiz" surface="nav" class="mx-auto size-6" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ km ? (item.title_km || item.title) : item.title }}</span>
+                    <span class="mt-0.5 block text-[13px] leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).when }}</span>
+                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).course }}</span>
+                  </span>
+                </Link>
+              </li>
+            </ul>
+            <p v-else class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.' }}</p>
+          </DashSection>
         </div>
 
         <!-- NUMBERS: one ruled strip -->
@@ -899,7 +857,7 @@ const valueParts = (value: string | number) => {
                 </span>
                 <span class="relative z-[2] flex flex-1 flex-col px-5 pb-5 sm:px-6">
                   <span class="course-mark nav-motion -mt-8 grid size-14 place-items-center rounded-[14px] border border-(color:--d-line-strong) bg-(--d-canvas) text-(color:--d-ink) transition-colors duration-200">
-                    <component :is="COURSE_ICONS[course.iconType || ''] || BookOpen" class="size-6" :stroke-width="1.6" aria-hidden="true" />
+                    <component :is="courseIcon(course.iconType)" class="size-6" :stroke-width="1.6" aria-hidden="true" />
                   </span>
                   <span class="mt-5 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2">{{ km ? (course.title_kh || course.title) : course.title }}</span>
                   <span class="mb-6 mt-1 text-sm leading-relaxed text-(color:--d-muted) line-clamp-1">{{ km ? (course.major_kh || course.major_name) : course.major_name }}</span>
@@ -936,9 +894,8 @@ const valueParts = (value: string | number) => {
           <Link :href="props.skillPractice?.href || '/student/skill-practice'" class="dash-outline h-11 px-6 text-sm">{{ practiceAction }}</Link>
         </section>
 
-        <!-- RECENT ACTIVITY + DEADLINES -->
-        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-3">
-          <DashSection class="xl:col-span-2" :title="km ? 'សកម្មភាពថ្មីៗ' : 'Recent activity'" href="/student/progress/learning-time" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
+        <!-- RECENT ACTIVITY -->
+          <DashSection :title="km ? 'សកម្មភាពថ្មីៗ' : 'Recent activity'" href="/student/progress/learning-time" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
             <ul v-if="allRecentActivities.length" class="divide-y divide-(--d-line)">
               <li v-for="act in allRecentActivities.slice(0, 5)" :key="act.id">
                 <Link :href="act.href" class="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-5 rounded-md py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_6rem_6.5rem]">
@@ -957,28 +914,6 @@ const valueParts = (value: string | number) => {
             <p v-else class="py-8 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'មិនទាន់មានសកម្មភាពថ្មីៗនៅឡើយទេ។' : 'No recent learning activity yet.' }}</p>
           </DashSection>
 
-          <DashSection :title="km ? 'កាលកំណត់ខាងមុខ' : 'Coming up'" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
-            <ul v-if="upcomingEvents.length" class="divide-y divide-(--d-line)">
-              <li v-for="item in upcomingEvents.slice(0, 4)" :key="item.id">
-                <Link :href="item.href" class="group flex items-start gap-5 rounded-md py-4">
-                  <span class="w-11 shrink-0 text-center" :class="item.status === 'urgent' || item.status === 'due_soon' ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">
-                    <template v-if="eventDay(item.date)">
-                      <span class="block text-3xl font-light leading-none tabular-nums">{{ eventDay(item.date)?.day }}</span>
-                      <span class="mt-2 block text-sm leading-normal">{{ eventDay(item.date)?.month }}</span>
-                    </template>
-                    <DashIcon v-else name="quiz" surface="nav" class="mx-auto size-6" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ km ? (item.title_km || item.title) : item.title }}</span>
-                    <span class="mt-0.5 block text-[13px] leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).when }}</span>
-                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).course }}</span>
-                  </span>
-                </Link>
-              </li>
-            </ul>
-            <p v-else class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.' }}</p>
-          </DashSection>
-        </div>
 
         <StudyTimePanel :breakdown="props.studyTimeBreakdown" :lang="currentLang" />
       </div>

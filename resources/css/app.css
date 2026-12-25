@@ -999,8 +999,21 @@ html.dark .border-beam-btn:hover .border-beam-track::before,
   --d-accent-soft: #eab59f;
   --d-on-accent: #fff;
   --d-done: #1c7a4d;
+  --color-indigo-50: #fdf1ec;   --color-violet-50: #fdf1ec;   --color-purple-50: #fdf1ec;
+  --color-indigo-100: #fbe1d8;   --color-violet-100: #fbe1d8;   --color-purple-100: #fbe1d8;
+  --color-indigo-200: #f6c5b5;   --color-violet-200: #f6c5b5;   --color-purple-200: #f6c5b5;
+  --color-indigo-300: #ff9d85;   --color-violet-300: #ff9d85;   --color-purple-300: #ff9d85;
+  --color-indigo-400: #ff7a5a;   --color-violet-400: #ff7a5a;   --color-purple-400: #ff7a5a;
+  --color-indigo-500: #dd4a22;   --color-violet-500: #dd4a22;   --color-purple-500: #dd4a22;
+  --color-indigo-600: #bf3d12;   --color-violet-600: #bf3d12;   --color-purple-600: #bf3d12;
+  --color-indigo-700: #a03310;   --color-violet-700: #a03310;   --color-purple-700: #a03310;
+  --color-indigo-800: #7d2a10;   --color-violet-800: #7d2a10;   --color-purple-800: #7d2a10;
+  --color-indigo-900: #5a2010;   --color-violet-900: #5a2010;   --color-purple-900: #5a2010;
+  --color-indigo-950: #3d1a10;   --color-violet-950: #3d1a10;   --color-purple-950: #3d1a10;
+  --d-paper: #fdf0ea;
+  --d-paper-line: #ecc3b2;
 
-  .student-dashboard {
+  main {
     --color-slate-50: #f8f7f4;
     --color-slate-100: #efede8;
     --color-slate-200: #e3e0d9;
@@ -1073,6 +1086,12 @@ html:not(.dark) .dashboard-shell {
     [data-topbar="search"] span, [data-topbar="profile"] .block { color: var(--d-muted); }
     [data-topbar="profile"] .font-bold.block { color: var(--d-ink); }
     kbd { color: #4d4f56; background: #fff; border-color: var(--d-line); }
+    :is(a.rounded-full, [data-topbar="smart"]):not([data-topbar="search"], [data-topbar="profile"]) {
+      color: var(--d-ink);
+      background: #f8f7f4;
+      border-color: var(--d-line);
+      svg { color: var(--d-muted); }
+    }
     [data-topbar]:focus-visible { outline: 2px solid var(--d-accent) !important; }
   }
 }
@@ -1093,13 +1112,15 @@ html.dark .dashboard-shell {
   --d-ink: #f4f3f1;
   --d-muted: #a4a7ae;
   --d-accent: #ff5c38;
-  --d-accent-fill: #ff5c38;
-  --d-accent-hover: #ff7a5a;
+  --d-accent-fill: #d13c17;
+  --d-accent-hover: #e0451c;
   --d-accent-soft: #74301f;
-  --d-on-accent: #1d0f09;
+  --d-on-accent: #fff;
   --d-done: #6fcf9f;
+  --d-paper: linear-gradient(160deg, #3a1c17, #1b1213 55%, #2b1613);
+  --d-paper-line: #6e392c;
 
-  .student-dashboard {
+  main {
     --color-slate-100: #ececea;
     --color-slate-200: #d6d7d9;
     --color-slate-300: #b9bbc0;
@@ -1147,12 +1168,6 @@ html.dark .dashboard-shell {
 .dashboard-shell a:is(:hover, :focus-visible) .course-mark { border-color: var(--d-accent); color: var(--d-accent); }
 
 html.dark .dashboard-shell {
-  --color-violet-300: #ff9d85;
-  --color-violet-400: #ff7a5a;
-  --color-violet-500: #ff5c38;
-  --color-purple-300: #ff9d85;
-  --color-purple-400: #ff7a5a;
-  --color-purple-500: #ff5c38;
   /* a few still specks, and a trace of warmth behind the course row */
   background-image:
     radial-gradient(circle, #ffffff40 0 1px, transparent 1.5px),
@@ -1191,3 +1206,9 @@ html.dark .dashboard-shell.dashboard-shell {
   .portal-search .custom-scrollbar { scrollbar-color: var(--d-line-strong) transparent; }
   :is(.portal-panel, .portal-search) .bg-\[\#7045F5\] { background-color: var(--d-accent); color: var(--d-on-accent); }
 }
+
+/* Pages with purple gradient buttons: one flat accent instead. */
+.dashboard-shell [class*="from-(--d-accent-fill)"] { background-image: none; background-color: var(--d-accent-fill); }
+.dashboard-shell [class*="from-(--d-accent-fill)"]:is(button, a):hover { background-color: var(--d-accent-hover); }
+.dashboard-shell main button[class*="from-[#7045F5]"] { background-image: none; background-color: var(--d-accent-fill); }
+.dashboard-shell button[class*="from-(--d-accent-fill)"]:disabled { background-color: var(--d-raised); color: var(--d-muted); opacity: 1; }

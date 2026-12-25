@@ -43,7 +43,7 @@ const statusLabel = computed(() => {
 <template>
   <section
     :aria-label="isKm ? 'វឌ្ឍនភាពវគ្គសិក្សា' : 'Course progress'"
-    class="relative overflow-hidden bg-gradient-to-br from-white via-white to-indigo-50/45 dark:from-[#1e1f20] dark:via-[#1e1f20] dark:to-indigo-950/20 border border-slate-200/80 dark:border-[#2d2f31] rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4"
+    class="relative overflow-hidden bg-gradient-to-br from-white via-white to-indigo-50/45 dark:from-student-panel dark:via-student-panel dark:to-indigo-950/20 border border-slate-200/80 dark:border-student-line rounded-[22px] p-5 shadow-[0_4px_24px_rgba(15,23,42,0.035)] space-y-4"
   >
     <div class="flex items-center gap-4">
       <!-- Animated SVG Circular Progress Ring -->
@@ -51,8 +51,8 @@ const statusLabel = computed(() => {
         <svg class="w-[78px] h-[78px] -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
           <defs>
             <linearGradient id="lessonProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#6366f1" />
-              <stop offset="100%" stop-color="#7c3aed" />
+              <stop offset="0%" style="stop-color: var(--d-accent)" />
+              <stop offset="100%" style="stop-color: var(--d-accent)" />
             </linearGradient>
             <linearGradient id="lessonProgressDoneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#10b981" />
@@ -65,7 +65,7 @@ const statusLabel = computed(() => {
             :r="radius"
             fill="none"
             stroke-width="6.5"
-            class="stroke-slate-100 dark:stroke-[#282a2c]"
+            class="stroke-slate-100 dark:stroke-student-raised"
           />
           <circle
             cx="40"

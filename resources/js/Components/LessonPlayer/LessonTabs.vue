@@ -66,7 +66,7 @@ const handleKeydown = (e: KeyboardEvent, currentIdx: number) => {
 </script>
 
 <template>
-  <div class="border-b border-slate-100 dark:border-[#2d2f31] px-4 sm:px-6 pt-2 bg-slate-50/40 dark:bg-[#1a1b1d]">
+  <div class="border-b border-slate-100 dark:border-student-line px-4 sm:px-6 pt-2 bg-slate-50/40 dark:bg-student-panel">
     <div role="tablist" :aria-label="isKm ? 'ផ្នែកមេរៀន' : 'Lesson sections'" class="relative flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar">
       <button
         v-for="(tab, idx) in tabs"
@@ -111,7 +111,7 @@ const handleKeydown = (e: KeyboardEvent, currentIdx: number) => {
       <!-- Animated sliding underline -->
       <span
         aria-hidden="true"
-        class="absolute bottom-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#6366f1] to-[#7c3aed] transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        class="absolute bottom-0 h-[2.5px] rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
         :style="indicatorStyle"
       ></span>
     </div>
