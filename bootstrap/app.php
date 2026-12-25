@@ -44,8 +44,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'telegram/*',
             'telegram-webhook',
             'webhook/telegram',
-            'auth/clerk',
-            'auth/clerk/*',
             'auth/google',
             'auth/google/*',
             'auth/email-otp/*',
