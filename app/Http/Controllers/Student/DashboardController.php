@@ -88,6 +88,7 @@ class DashboardController extends Controller
             $payload['dashboardStale'] = $stale;
             $payload['dashboardUnavailable'] = false;
 
+            $payload['platform'] = $this->platformInfo($request);
             $response = Inertia::render('Student/Dashboard', $payload);
             if ($forceFresh) {
                 $response = $response->toResponse($request);
@@ -104,6 +105,19 @@ class DashboardController extends Controller
 
             return $this->renderFallbackDashboard($user);
         }
+    }
+
+    /** What the site really runs on, for the technology strip. */
+    private function platformInfo(Request $request): array
+    {
+        $gtm = (bool) config('services.analytics.gtm');
+
+        return [
+            'database' => (string) config('database.default'),
+            'cdn' => $request->headers->has('CF-Ray'),
+            'ga4' => !$gtm && (bool) config('services.analytics.ga4'),
+            'gtm' => $gtm,
+        ];
     }
 
     /** A small live skill-practice card, kept outside the expensive dashboard payload cache. */

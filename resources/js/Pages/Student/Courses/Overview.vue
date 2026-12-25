@@ -6,7 +6,7 @@ import { useLanguage } from '@/Services/i18n'
 import DashSection from '@/Components/Student/DashSection.vue'
 import CourseStage from '@/Components/Student/CourseStage.vue'
 import SunsetScene from '@/Components/Student/SunsetScene.vue'
-import { courseIconFromText } from '@/Components/Student/courseIcons'
+import CourseMark from '@/Components/Student/CourseMark.vue'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -410,7 +410,7 @@ onMounted(() => {
       <section class="grid items-center gap-10 pb-16 pt-6 sm:pb-24 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
         <div class="order-2 min-w-0 lg:order-1">
           <span class="hidden size-[72px] place-items-center rounded-[18px] border border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-ink) lg:grid">
-            <component :is="courseIconFromText(`${course.title} ${course.category || ''}`)" class="size-8" :stroke-width="1.5" aria-hidden="true" />
+            <CourseMark :title="course.title" :major="course.category" class="size-9" />
           </span>
           <h1 class="text-[32px] font-light leading-[1.45] text-(color:--d-ink) sm:text-5xl sm:leading-[1.4] lg:mt-8">{{ localizedCourseTitle }}</h1>
           <p v-if="localizedCourseSubtitle" class="mt-4 max-w-xl text-[15px] leading-[1.8] text-(color:--d-muted)">{{ localizedCourseSubtitle }}</p>

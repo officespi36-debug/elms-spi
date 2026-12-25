@@ -66,6 +66,12 @@ return [
         'app_id' => env('CLERK_APP_ID', 'app_3HuqsrwyUIBYDv90aKgOiwfsKkx'),
     ],
 
+    // Optional. Tag Manager wins when both are set (add GA4 inside its container then).
+    'analytics' => [
+        'ga4' => preg_match('/^G-[A-Z0-9]{4,20}$/', (string) env('GA4_MEASUREMENT_ID')) ? env('GA4_MEASUREMENT_ID') : null,
+        'gtm' => preg_match('/^GTM-[A-Z0-9]{4,12}$/', (string) env('GTM_CONTAINER_ID')) ? env('GTM_CONTAINER_ID') : null,
+    ],
+
     'turnstile' => [
         'key' => env('VITE_TURNSTILE_SITE_KEY', '0x4AAAAAAEXbfl90rlcdniVI'),
         'secret' => env('TURNSTILE_SECRET_KEY', '0x4AAAAAAEXbfkIFYCt1IyL5NESxUocpEvo'),

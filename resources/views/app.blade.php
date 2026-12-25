@@ -229,6 +229,11 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if (config('services.analytics.gtm'))
+        <meta name="gtm-id" content="{{ config('services.analytics.gtm') }}">
+    @elseif (config('services.analytics.ga4'))
+        <meta name="ga4-id" content="{{ config('services.analytics.ga4') }}">
+    @endif
 
     <!-- Primary Meta Tags & SEO Snippet -->
     <title inertia>E-LMS | Smart Learning Management System — Saint Paul Institute</title>

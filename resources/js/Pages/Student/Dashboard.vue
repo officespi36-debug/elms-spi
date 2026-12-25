@@ -4,7 +4,11 @@ import { Link, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import CourseStage from '@/Components/Student/CourseStage.vue'
-import { courseIcon } from '@/Components/Student/courseIcons'
+import CourseMark from '@/Components/Student/CourseMark.vue'
+import HeroScene from '@/Components/Student/HeroScene.vue'
+import StepBars from '@/Components/Student/StepBars.vue'
+import TechStack from '@/Components/Student/TechStack.vue'
+import type { PlatformInfo } from '@/Components/Student/platform'
 import CourseProgressChart from '@/Components/Student/CourseProgressChart.vue'
 import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
@@ -31,6 +35,7 @@ const props = defineProps<{
   // true when the server showed its stored copy and is rebuilding it in the background
   dashboardStale?: boolean
   dashboardUnavailable?: boolean
+  platform?: PlatformInfo
   studentProfile?: {
     id: number
     student_id?: string | number
@@ -485,7 +490,7 @@ const quickAccess = computed(() => {
   const c = continueCourseData.value
   return [
     { icon: Play, title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
-    { icon: Bot, title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
+    { icon: Bot, image: '/images/ai-robot-avatar.png', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
     { icon: FlaskConical, title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
     { icon: Trophy, title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
   ].filter((q) => canOpen(q.href, allowed))
@@ -528,6 +533,19 @@ const greeting = computed(() => {
 })
 const latinDigits = (text: string) => text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
 
+const platformInfo = computed<PlatformInfo>(() => props.platform ?? { database: 'mysql', cdn: false, ga4: false, gtm: false })
+// Ticked from the student's own records.
+const learningPath = computed(() => {
+  const list = coursesToDisplay.value
+  const o = props.overview
+  return [
+    { icon: BookOpen, label: km.value ? 'ចុះឈ្មោះ' : 'Enrol', done: list.length > 0 },
+    { icon: Play, label: km.value ? 'រៀន' : 'Learn', done: list.some((c) => (c.lessons_done ?? 0) > 0) },
+    { icon: ClipboardList, label: km.value ? 'ធ្វើតេស្ត' : 'Test', done: (o?.scoredQuizzes ?? 0) + (o?.gradedAssignments ?? 0) > 0 },
+    { icon: Award, label: km.value ? 'វិញ្ញាបនបត្រ' : 'Certificate', done: (props.stats?.certificatesCount ?? 0) > 0 },
+  ]
+})
+
 const continueIcon = computed(() => coursesToDisplay.value.find((c) => c.id === continueCourseData.value?.id)?.iconType)
 const continueTitle = computed(() => {
   const c = continueCourseData.value
@@ -552,17 +570,28 @@ const valueParts = (value: string | number) => {
     <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-2 notranslate" translate="no">
 
       <!-- GREETING -->
-      <header class="flex flex-col items-center gap-7 pb-10 pt-4 text-center sm:pb-16 sm:pt-8">
-        <div class="flex min-w-0 flex-col items-center">
-          <p class="flex flex-wrap items-center justify-center gap-x-3 text-sm leading-relaxed text-(color:--d-muted)">
+      <header class="grid items-center gap-12 pb-12 pt-4 sm:pb-16 sm:pt-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div class="flex min-w-0 flex-col items-start">
+          <p class="flex flex-wrap items-center gap-x-3 rounded-full border border-(color:--d-line-strong) px-4 py-1.5 text-sm leading-relaxed text-(color:--d-muted)">
+            <span class="size-1.5 rounded-full bg-(--d-accent)" aria-hidden="true"></span>
             <span class="tabular-nums">{{ studentCode }}</span>
             <span v-if="majorName" class="border-l border-(color:--d-line-strong) pl-3">{{ majorName }}</span>
           </p>
-          <h1 class="mt-3 text-[34px] font-light leading-[1.4] text-(color:--d-ink) sm:text-5xl sm:leading-[1.35] xl:text-[60px]">
-            {{ greeting }} <span class="text-(color:--d-accent)">{{ studentName }}</span>
+          <h1 class="mt-6 max-w-full text-[38px] font-light leading-[1.4] text-(color:--d-ink) sm:text-6xl sm:leading-[1.4]">
+            {{ greeting }}
+            <span class="hero-name block w-fit max-w-full pb-2 text-(color:--d-accent)">{{ studentName }}</span>
           </h1>
-        </div>
-        <div class="flex min-w-0 flex-wrap items-center justify-center gap-2.5">
+          <ol class="mt-8 flex w-full max-w-[440px]" :aria-label="km ? 'ផ្លូវសិក្សារបស់អ្នក' : 'Your learning path'">
+            <li v-for="(step, i) in learningPath" :key="step.label" class="relative flex flex-1 flex-col items-center gap-2.5 text-center">
+              <span v-if="i" class="absolute right-1/2 top-6 mr-7 h-px w-[calc(100%-3.5rem)]" :class="step.done ? 'bg-(--d-done)' : 'bg-(--d-line-strong)'" aria-hidden="true"></span>
+              <span class="relative grid size-12 place-items-center rounded-full border" :class="step.done ? 'border-(--d-done) text-(color:--d-done)' : 'border-(--d-line-strong) text-(color:--d-muted)'">
+                <component :is="step.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
+                <span v-if="step.done" class="absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full bg-(--d-done) text-(color:--d-canvas)"><Check class="size-3" :stroke-width="3" aria-hidden="true" /></span>
+              </span>
+              <span class="text-[13px] leading-relaxed" :class="step.done ? 'text-(color:--d-ink)' : 'text-(color:--d-muted)'">{{ step.label }}<span v-if="step.done" class="sr-only"> {{ km ? 'រួចរាល់' : 'done' }}</span></span>
+            </li>
+          </ol>
+        <div class="mt-9 flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
           <Link
             v-if="props.academicTerm?.en || props.academicTerm?.km"
             href="/student/calendar/academic-events"
@@ -588,6 +617,8 @@ const valueParts = (value: string | number) => {
             }}</span>
           </button>
         </div>
+        </div>
+        <HeroScene class="hidden xl:block" :platform="platformInfo" />
       </header>
 
       <p v-if="dashboardUnavailable" role="alert" class="rounded-[14px] border border-amber-400/40 bg-amber-50 p-5 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
@@ -626,7 +657,7 @@ const valueParts = (value: string | number) => {
         <section v-if="continueCourseData" :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div class="order-2 min-w-0 lg:order-1">
             <span class="hidden size-[72px] place-items-center rounded-[18px] border border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-ink) lg:grid">
-              <component :is="courseIcon(continueIcon)" class="size-8" :stroke-width="1.5" aria-hidden="true" />
+              <CourseMark :title="continueCourseData.title || ''" :type="continueIcon" class="size-9" />
             </span>
             <h2 class="text-[30px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[42px] sm:leading-[1.45] lg:mt-8">{{ continueTitle }}</h2>
             <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 text-sm text-(color:--d-muted)">
@@ -646,11 +677,14 @@ const valueParts = (value: string | number) => {
               </Link>
               <Link v-if="continueCourseData.overviewHref" :href="continueCourseData.overviewHref" prefetch cache-for="30s" class="dash-outline h-13 px-6 text-[15px]">{{ km ? 'ព័ត៌មានវគ្គ' : 'About this course' }}</Link>
             </div>
-            <div class="mt-8 h-1.5 max-w-lg overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
-              <div class="h-full rounded-full bg-(--d-accent)" :style="{ width: continueCourseData.progress + '%' }"></div>
+            <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
+              <StepBars :progress="continueCourseData.progress" :lang="km ? 'km' : 'en'" />
+              <div class="min-w-0 max-w-[260px]">
+                <p class="text-4xl font-light leading-tight tabular-nums text-(color:--d-ink)">{{ continueCourseData.progress }}<span class="ml-1 text-xl text-(color:--d-accent)">%</span></p>
+                <p class="mt-2 text-sm leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនបាន ${continueCourseData.lessons_done || 0} នៃ ${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_done || 0} of ${continueCourseData.lessons_total || 0} lessons done` }}</p>
+                <p v-if="continueCourseData.progress < 100" class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'បញ្ចប់មេរៀនទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ។' : 'Finish every lesson to earn the certificate.' }}</p>
+              </div>
             </div>
-            <p class="mt-3 text-sm leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនបាន ${continueCourseData.lessons_done || 0} នៃ ${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_done || 0} of ${continueCourseData.lessons_total || 0} lessons done` }}</p>
-            <p v-if="continueCourseData.progress < 100" class="mt-2 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'បញ្ចប់មេរៀនទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ។' : 'Finish every lesson to earn the certificate.' }}</p>
           </div>
           <CourseStage class="order-1 lg:order-2" :title="continueTitle" :image="continueCourseData.thumbnail" :href="continueCourseData.href" :progress="continueCourseData.progress" :lang="currentLang" />
         </section>
@@ -670,7 +704,8 @@ const valueParts = (value: string | number) => {
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
                 <Link :href="q.href" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3">
                   <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
-                    <component :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
+                    <img v-if="q.image" :src="q.image" alt="" decoding="async" class="size-8 rounded-full object-cover" />
+                    <component v-else :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
@@ -733,7 +768,7 @@ const valueParts = (value: string | number) => {
                 </span>
                 <span class="relative z-[2] flex flex-1 flex-col px-5 pb-5 sm:px-6">
                   <span class="course-mark nav-motion -mt-8 grid size-14 place-items-center rounded-[14px] border border-(color:--d-line-strong) bg-(--d-canvas) text-(color:--d-ink) transition-colors duration-200">
-                    <component :is="courseIcon(course.iconType)" class="size-6" :stroke-width="1.6" aria-hidden="true" />
+                    <CourseMark :title="course.title" :type="course.iconType" class="size-7" />
                   </span>
                   <span class="mt-5 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2">{{ km ? (course.title_kh || course.title) : course.title }}</span>
                   <span class="mb-6 mt-1 text-sm leading-relaxed text-(color:--d-muted) line-clamp-1">{{ km ? (course.major_kh || course.major_name) : course.major_name }}</span>
@@ -792,6 +827,9 @@ const valueParts = (value: string | number) => {
 
 
         <StudyTimePanel :breakdown="props.studyTimeBreakdown" :lang="currentLang" />
+
+        <!-- TECHNOLOGY -->
+        <TechStack :platform="platformInfo" :lang="km ? 'km' : 'en'" />
       </div>
     </div>
   </StudentLayout>
@@ -809,4 +847,5 @@ const valueParts = (value: string | number) => {
     animation-iteration-count: 1 !important;
   }
 }
+.hero-name { background: linear-gradient(to right, var(--d-accent), transparent) left bottom / 100% 2px no-repeat; overflow-wrap: anywhere; }
 </style>

@@ -5,6 +5,7 @@ import '@fontsource/noto-sans-khmer/700.css'
 
 import { createApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, router } from '@inertiajs/vue3'
+import { startAnalytics } from './analytics'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createPinia } from 'pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -105,6 +106,7 @@ createInertiaApp({
     }
     syncStudentPortal(props.initialPage.component)
     router.on('navigate', ({ detail }) => syncStudentPortal(detail.page.component))
+    startAnalytics()
     const vueApp = createApp({ render: () => h(App, props) })
       .use(plugin)
       .use(createPinia())
