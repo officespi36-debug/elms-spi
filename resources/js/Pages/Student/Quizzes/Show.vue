@@ -1,164 +1,170 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { Link, router } from '@inertiajs/vue3'
+import { ArrowLeft, Clock } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { useLanguage } from '@/Services/i18n'
 import { useLearningSession } from '@/Services/useLearningSession'
 
+interface Question { id: number; type: string; question: string; options: string[] | null; points: number }
+
 const props = defineProps<{
-  quiz: any,
-  attempts_used: number,
+  quiz: {
+    id: number
+    course_id: number | null
+    title: string
+    time_limit_minutes: number | null
+    passing_score: number | string | null
+    max_attempts: number | null
+    course?: { title: string; title_kh: string | null } | null
+    questions: Question[]
+  }
+  attempts_used: number
   attempt_number: number
+  opened_at: string
 }>()
 
-const currentQuestionIndex = ref(0)
-const answers = ref<Record<number, any>>({})
+const { currentLang } = useLanguage()
+const km = computed(() => currentLang.value === 'km')
+const index = ref(0)
+const answers = ref<Record<number, string>>({})
 const isSubmitting = ref(false)
-const result = ref<any>(null)
+const error = ref('')
+const result = ref<{ score: number; passed: boolean; certificate_issued?: boolean } | null>(null)
+
 useLearningSession({
   courseId: () => Number(props.quiz.course_id || 0) || null,
   activityType: 'quiz',
   enabled: computed(() => !result.value),
 })
 
-const currentQuestion = computed(() => {
-  return props.quiz.questions[currentQuestionIndex.value]
+const questions = computed(() => props.quiz.questions)
+const question = computed(() => questions.value[index.value])
+const isLast = computed(() => index.value === questions.value.length - 1)
+const isAnswered = (q: Question) => Boolean(answers.value[q.id]?.trim())
+const left = computed(() => questions.value.filter((q) => !isAnswered(q)).length)
+const choices = computed(() => {
+  const q = question.value
+  if (!q) return []
+  if (q.type === 'true_false') return [{ value: 'true', label: km.value ? 'ត្រូវ' : 'True' }, { value: 'false', label: km.value ? 'ខុស' : 'False' }]
+  if (q.type === 'mcq' || q.type === 'multiple_choice') return (q.options || []).filter(Boolean).map((o) => ({ value: o, label: o }))
+  return []
 })
+const canRetry = computed(() => !props.quiz.max_attempts || props.attempt_number < props.quiz.max_attempts)
 
-const isLastQuestion = computed(() => {
-  return currentQuestionIndex.value === props.quiz.questions.length - 1
+// Counted on this device from the moment the page opened, so a wrong clock changes nothing.
+const seconds = ref((props.quiz.time_limit_minutes || 0) * 60)
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  if (!seconds.value || !questions.value.length) return
+  const end = performance.now() + seconds.value * 1000
+  timer = setInterval(() => {
+    seconds.value = Math.max(0, Math.round((end - performance.now()) / 1000))
+    if (!seconds.value) { clearInterval(timer); submit() }
+  }, 500)
 })
+onUnmounted(() => clearInterval(timer))
+const clock = computed(() => `${Math.floor(seconds.value / 60)}:${String(seconds.value % 60).padStart(2, '0')}`)
 
-const allAnswered = computed(() => {
-  return props.quiz.questions.every((q: any) => {
-    return answers.value[q.id] !== undefined && answers.value[q.id] !== '' && answers.value[q.id] !== null
-  })
-})
-
-const nextQuestion = () => {
-  if (!isLastQuestion.value) {
-    currentQuestionIndex.value++
-  }
-}
-
-const prevQuestion = () => {
-  if (currentQuestionIndex.value > 0) {
-    currentQuestionIndex.value--
-  }
-}
-
-const submitQuiz = () => {
+// The same id on every try, so a repeated send is saved once.
+const attemptId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${props.quiz.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+const submit = async () => {
+  if (isSubmitting.value || result.value) return
   isSubmitting.value = true
-  fetch(route('student.quiz.submit', props.quiz.id), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': (document.head.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
-    },
-    body: JSON.stringify({
-      answers: answers.value,
-      client_uuid: crypto.randomUUID()
+  error.value = ''
+  try {
+    const response = await fetch(`/student/quiz/${props.quiz.id}/submit`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '',
+      },
+      body: JSON.stringify({ answers: answers.value, client_uuid: attemptId, started_at: props.opened_at }),
     })
-  }).then(res => res.json()).then(data => {
+    if (!response.ok) throw new Error(String(response.status))
+    result.value = await response.json()
+    clearInterval(timer)
+    router.flushAll()
+  } catch {
+    error.value = km.value ? 'មិនទាន់បានផ្ញើចម្លើយទេ។ ចម្លើយរបស់អ្នកនៅដដែល សូមព្យាយាមម្ដងទៀត។' : 'Your answers were not sent. They are still here, please try again.'
+  } finally {
     isSubmitting.value = false
-    result.value = data
-  }).catch(() => {
-    isSubmitting.value = false
-    alert('Failed to submit quiz. Please try again.')
-  })
+  }
 }
 </script>
 
 <template>
   <StudentLayout :title="quiz.title">
-    <div class="max-w-4xl mx-auto p-6">
-      
-      <div v-if="result" class="bg-white dark:bg-student-raised rounded-xl shadow p-8 text-center border border-gray-100 dark:border-student-line">
-        <i v-if="result.passed" class="pi pi-check-circle text-6xl text-green-500 mb-4"></i>
-        <i v-else class="pi pi-times-circle text-6xl text-red-500 mb-4"></i>
-        
-        <h1 class="text-3xl font-bold mb-2">{{ result.passed ? 'Congratulations!' : 'Keep Trying!' }}</h1>
-        <p class="text-gray-500 mb-6">You scored {{ result.score }}% on this quiz.</p>
-        
-        <div class="flex justify-center gap-4">
-          <button @click="router.get(route('student.courses'))" class="bg-primary text-white px-6 py-2 rounded-lg font-bold hover:bg-primary/90">
-            Back to Courses
-          </button>
-          <button v-if="!result.passed && Number(attempts_used) + 1 < quiz.max_attempts" @click="router.reload()" class="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-6 py-2 rounded-lg font-bold">
-            Retake Quiz
-          </button>
+    <div class="mx-auto max-w-3xl space-y-6 pb-10 text-(color:--d-ink)">
+      <section v-if="result" class="dash-glow flex flex-col items-center gap-3 rounded-[18px] px-6 py-12 text-center" role="status">
+        <p class="text-sm text-(color:--d-muted)">{{ quiz.title }}</p>
+        <p class="text-6xl font-light tabular-nums" :class="result.passed ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ Math.round(Number(result.score)) }}%</p>
+        <h1 class="text-xl leading-normal">{{ result.passed ? (km ? 'អ្នកប្រឡងជាប់ហើយ' : 'You passed') : (km ? 'មិនទាន់ជាប់ទេ' : 'Not passed yet') }}</h1>
+        <p class="text-sm text-(color:--d-muted)">{{ km ? `ពិន្ទុជាប់ ${Math.round(Number(quiz.passing_score ?? 50))}%` : `Pass mark ${Math.round(Number(quiz.passing_score ?? 50))}%` }}</p>
+        <p v-if="result.certificate_issued" class="text-sm text-(color:--d-done)">{{ km ? 'វិញ្ញាបនបត្ររបស់វគ្គនេះបានចេញហើយ' : 'Your course certificate has been issued' }}</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-3">
+          <Link href="/student/quizzes/scores" class="dash-solid h-11 px-6 text-sm">{{ km ? 'ពិនិត្យចម្លើយ' : 'Review answers' }}</Link>
+          <Link v-if="canRetry && !result.passed" :href="`/student/quiz/${quiz.id}`" :preserve-state="false" class="dash-outline h-11 px-6 text-sm">{{ km ? 'ធ្វើម្ដងទៀត' : 'Try again' }}</Link>
+          <Link href="/student/quizzes/practice" class="dash-outline h-11 px-6 text-sm">{{ km ? 'Quiz ផ្សេងទៀត' : 'Other quizzes' }}</Link>
         </div>
-      </div>
-      
-      <div v-else>
-        <div class="mb-6 flex items-end justify-between">
-          <div>
-            <button @click="router.get(route('student.courses'))" class="text-primary hover:underline mb-2 inline-block text-sm">
-              &larr; Back to Course
-            </button>
-            <h1 class="text-2xl font-bold">{{ quiz.title }}</h1>
-            <p class="text-sm text-gray-500">Attempt {{ attempt_number }} of {{ quiz.max_attempts }}</p>
-          </div>
-          <div class="text-sm font-bold bg-primary/10 text-primary px-3 py-1 rounded">
-            Question {{ currentQuestionIndex + 1 }} / {{ quiz.questions.length }}
-          </div>
-        </div>
+      </section>
 
-        <div class="bg-white dark:bg-student-raised rounded-xl shadow p-6 md:p-8 border border-gray-100 dark:border-student-line">
-          
-          <div v-if="currentQuestion">
-            <h3 class="text-xl font-bold mb-6">{{ currentQuestion.question }}</h3>
-            
-            <div v-if="currentQuestion.type === 'multiple_choice'" class="space-y-3">
-              <label v-for="(opt, idx) in currentQuestion.options" :key="idx" 
-                class="flex items-center p-4 border dark:border-student-line rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                :class="{'bg-primary/5 border-primary': answers[currentQuestion.id] === opt}">
-                <input type="radio" :name="`q_${currentQuestion.id}`" :value="opt" v-model="answers[currentQuestion.id]" class="w-5 h-5 text-primary border-gray-300 focus:ring-primary" />
-                <span class="ml-3">{{ opt }}</span>
+      <template v-else>
+        <header>
+          <Link href="/student/quizzes/practice" class="mb-3 inline-flex items-center gap-1.5 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)"><ArrowLeft class="h-4 w-4" aria-hidden="true" />{{ km ? 'Quiz ទាំងអស់' : 'All quizzes' }}</Link>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0">
+              <h1 class="text-2xl font-normal leading-normal">{{ quiz.title }}</h1>
+              <p class="text-sm text-(color:--d-muted)">
+                {{ km ? quiz.course?.title_kh || quiz.course?.title : quiz.course?.title }}
+                · {{ km ? `លើកទី ${attempt_number}` : `Attempt ${attempt_number}` }}{{ quiz.max_attempts ? `/${quiz.max_attempts}` : '' }}
+              </p>
+            </div>
+            <p v-if="quiz.time_limit_minutes && questions.length" class="inline-flex items-center gap-2 text-lg tabular-nums" :class="seconds < 60 && 'text-(color:--d-accent)'" role="timer"><Clock class="h-5 w-5" aria-hidden="true" /><span class="sr-only">{{ km ? 'ពេលនៅសល់' : 'Time left' }}</span>{{ clock }}</p>
+          </div>
+        </header>
+
+        <section v-if="!question" class="dash-glow flex flex-col items-center gap-4 rounded-[18px] px-6 py-14 text-center">
+          <h2 class="text-lg">{{ km ? 'គ្រូមិនទាន់ដាក់សំណួរក្នុង Quiz នេះទេ' : 'Your teacher has not added questions to this quiz yet' }}</h2>
+          <Link href="/student/quizzes/practice" class="dash-outline h-10 px-5 text-sm">{{ km ? 'មើល Quiz ផ្សេងទៀត' : 'See other quizzes' }}</Link>
+        </section>
+
+        <form v-else class="dash-glow rounded-[18px] p-5 sm:p-8" @submit.prevent="isLast ? submit() : index++">
+          <nav class="mb-6 flex flex-wrap gap-2" :aria-label="km ? 'សំណួរ' : 'Questions'">
+            <button
+              v-for="(q, i) in questions" :key="q.id" type="button" class="h-9 min-w-9 rounded-lg border px-2 text-sm tabular-nums"
+              :class="i === index ? 'border-(--d-accent) text-(color:--d-accent)' : isAnswered(q) ? 'border-(--d-line-strong) bg-(--d-raised)' : 'border-(--d-line) text-(color:--d-muted)'"
+              :aria-current="i === index ? 'step' : undefined" :aria-label="`${km ? 'សំណួរទី' : 'Question'} ${i + 1}${isAnswered(q) ? (km ? ', បានឆ្លើយ' : ', answered') : ''}`" @click="index = i"
+            >{{ i + 1 }}</button>
+          </nav>
+
+          <fieldset :key="question.id">
+            <legend class="mb-5 whitespace-pre-line break-words text-lg leading-relaxed">{{ question.question }}</legend>
+            <div v-if="choices.length" class="space-y-3">
+              <label
+                v-for="c in choices" :key="c.value"
+                class="flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-[15px] leading-relaxed transition-colors has-focus-visible:outline-2 has-focus-visible:outline-(--d-accent)"
+                :class="answers[question.id] === c.value ? 'border-(--d-accent) bg-(--d-raised)' : 'border-(--d-line-strong) hover:border-(--d-ink)'"
+              >
+                <input v-model="answers[question.id]" type="radio" :name="`q_${question.id}`" :value="c.value" class="h-4 w-4 shrink-0 accent-(--d-accent)" />
+                <span class="min-w-0 break-words">{{ c.label }}</span>
               </label>
             </div>
-            
-            <div v-else-if="currentQuestion.type === 'true_false'" class="space-y-3">
-              <label class="flex items-center p-4 border dark:border-student-line rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                :class="{'bg-primary/5 border-primary': answers[currentQuestion.id] === 'true'}">
-                <input type="radio" :name="`q_${currentQuestion.id}`" value="true" v-model="answers[currentQuestion.id]" class="w-5 h-5 text-primary border-gray-300 focus:ring-primary" />
-                <span class="ml-3">True</span>
-              </label>
-              <label class="flex items-center p-4 border dark:border-student-line rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-                :class="{'bg-primary/5 border-primary': answers[currentQuestion.id] === 'false'}">
-                <input type="radio" :name="`q_${currentQuestion.id}`" value="false" v-model="answers[currentQuestion.id]" class="w-5 h-5 text-primary border-gray-300 focus:ring-primary" />
-                <span class="ml-3">False</span>
-              </label>
-            </div>
-            
-            <div v-else-if="currentQuestion.type === 'fill_blank'">
-              <input type="text" v-model="answers[currentQuestion.id]" class="w-full px-4 py-3 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-student-line bg-white dark:bg-student-panel" placeholder="Type your answer here..." />
-            </div>
+            <textarea v-else-if="question.type === 'essay'" v-model="answers[question.id]" rows="6" :aria-label="km ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" :placeholder="km ? 'សរសេរចម្លើយរបស់អ្នក' : 'Write your answer'" class="w-full rounded-xl border border-(--d-line-strong) bg-transparent p-4 text-[15px] leading-relaxed placeholder:text-(color:--d-muted)" />
+            <input v-else v-model="answers[question.id]" type="text" autocomplete="off" :aria-label="km ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" :placeholder="km ? 'វាយចម្លើយរបស់អ្នក' : 'Type your answer'" class="h-12 w-full rounded-xl border border-(--d-line-strong) bg-transparent px-4 text-[15px] placeholder:text-(color:--d-muted)" />
+          </fieldset>
 
-            <div v-else-if="currentQuestion.type === 'essay'">
-              <textarea v-model="answers[currentQuestion.id]" rows="5" class="w-full px-4 py-3 border rounded-lg focus:ring-primary focus:border-primary border-gray-300 dark:border-student-line bg-white dark:bg-student-panel" placeholder="Write your essay answer here..."></textarea>
-            </div>
+          <p v-if="error" class="mt-5 text-sm leading-relaxed text-(color:--d-accent)" role="alert">{{ error }}</p>
+          <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-(--d-line) pt-5">
+            <button type="button" class="dash-outline h-11 px-5 text-sm" :disabled="index === 0" @click="index--">{{ km ? 'ថយក្រោយ' : 'Back' }}</button>
+            <span class="text-[13px] text-(color:--d-muted)">{{ left ? (km ? `នៅសល់ ${left} សំណួរ` : `${left} to answer`) : (km ? 'បានឆ្លើយគ្រប់សំណួរ' : 'All answered') }}</span>
+            <button v-if="!isLast" key="next" type="submit" class="dash-solid h-11 px-6 text-sm">{{ km ? 'បន្ទាប់' : 'Next' }}</button>
+            <button v-else key="send" type="submit" class="dash-solid h-11 px-6 text-sm" :disabled="left > 0 || isSubmitting">{{ isSubmitting ? (km ? 'កំពុងផ្ញើ...' : 'Sending...') : (km ? 'ផ្ញើចម្លើយ' : 'Submit answers') }}</button>
           </div>
-          <div v-else class="text-center text-gray-500 py-8">
-            No questions available in this quiz.
-          </div>
-
-          <!-- Controls -->
-          <div class="mt-8 pt-6 border-t dark:border-student-line flex justify-between items-center">
-            <button @click="prevQuestion" :disabled="currentQuestionIndex === 0" class="px-6 py-2 rounded-lg font-bold border dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
-              Previous
-            </button>
-            
-            <button v-if="!isLastQuestion" @click="nextQuestion" class="bg-primary text-white px-6 py-2 rounded-lg font-bold hover:bg-primary/90">
-              Next
-            </button>
-            
-            <button v-if="isLastQuestion" @click="submitQuiz" :disabled="!allAnswered || isSubmitting" class="bg-green-600 text-white px-8 py-2 rounded-lg font-bold hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
-              {{ isSubmitting ? 'Submitting...' : 'Submit Quiz' }}
-            </button>
-          </div>
-        </div>
-      </div>
-      
+        </form>
+      </template>
     </div>
   </StudentLayout>
 </template>

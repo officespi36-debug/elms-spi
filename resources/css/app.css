@@ -70,11 +70,11 @@ html body {
 
 html.dark {
   color-scheme: dark;
-  background-color: #162033 !important;
+  background-color: #0f1013 !important;
 }
 
 html.dark body {
-  background-color: #162033 !important;
+  background-color: #0f1013 !important;
   color: #eef2f9 !important;
 }
 
@@ -1237,3 +1237,30 @@ html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
 .dashboard-shell [class*="from-(--d-accent-fill)"]:is(button, a):hover { background-color: var(--d-accent-hover); }
 .dashboard-shell main button[class*="from-[#7045F5]"] { background-image: none; background-color: var(--d-accent-fill); }
 .dashboard-shell button[class*="from-(--d-accent-fill)"]:disabled { background-color: var(--d-raised); color: var(--d-muted); opacity: 1; }
+
+/* Student pages that still name the old navy colours directly: one near-black family at night. */
+html.dark .dashboard-shell main {
+  --color-slate-500: #8f939b;
+  --color-slate-600: #5a5f69;
+  --color-slate-700: #33363c;
+  --color-slate-800: #23262b;
+  --color-slate-900: #181b21;
+  --color-gray-500: #8f939b;
+  --color-gray-600: #5a5f69;
+  --color-gray-700: #33363c;
+  --color-gray-800: #23262b;
+  --color-gray-900: #181b21;
+
+  :is([class*="bg-[#0F172A]"], [class*="bg-[#0f172a]"], [class*="bg-[#0a1b42]"], [class*="bg-[#0c1e4a]"]):not([class*="hover:bg-[#0"], [class*="gradient"]) { background-color: var(--d-panel); }
+  :is([class*="bg-[#1E293B]"], [class*="bg-[#1e293b]"], [class*="bg-[#142850]"]):not([class*="hover:bg-[#1"], [class*="gradient"]) { background-color: var(--d-raised); }
+}
+html.dark .dashboard-shell select { background-color: var(--d-panel) !important; }
+html.dark .dashboard-shell select option { background-color: var(--d-panel) !important; }
+/* The old purple accent, wherever a page still names it. */
+html.dark .dashboard-shell main {
+  :is([class~="bg-[#7045F5]"], [class~="bg-[#6a3df0]"]) { background-color: var(--d-accent-fill); }
+  :is([class~="bg-[#7045F5]"], [class~="bg-[#6a3df0]"]):is(a, button):hover { background-color: var(--d-accent-hover); }
+  :is([class*="bg-[#7045F5]/1"], [class*="bg-[#7045F5]/5"], [class*="bg-[#7045F5]/8"], [class*="bg-[#7045F5]/20"]):not([class*="hover:bg-[#7045F5]/"]) { background-color: #ff5c381f; }
+  :is([class~="text-[#7045F5]"], [class~="text-[#6a3df0]"]) { color: var(--d-accent); }
+  [class~="border-[#7045F5]"] { border-color: var(--d-accent); }
+}

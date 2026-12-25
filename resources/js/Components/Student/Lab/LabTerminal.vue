@@ -14,7 +14,7 @@ const terminal = new Terminal({
   fontSize: 13,
   screenReaderMode: true,
   scrollback: 5000,
-  theme: { background: '#0f172a', foreground: '#e2e8f0', cursor: '#e2e8f0', red: '#fca5a5', green: '#86efac', brightBlack: '#94a3b8' },
+  theme: { background: '#0e0f11', foreground: '#e2e8f0', cursor: '#e2e8f0', red: '#fca5a5', green: '#86efac', brightBlack: '#94a3b8' },
 })
 const fit = new FitAddon()
 terminal.loadAddon(fit)

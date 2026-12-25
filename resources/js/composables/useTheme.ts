@@ -14,7 +14,7 @@ export function initTheme() {
       isDark.value = true
       document.documentElement.classList.add('dark')
       document.documentElement.style.colorScheme = 'dark'
-      document.documentElement.style.backgroundColor = '#162033'
+      document.documentElement.style.backgroundColor = '#0f1013'
     } else {
       isDark.value = false
       document.documentElement.classList.remove('dark')
@@ -97,7 +97,7 @@ export function useTheme() {
         if (nextDark) {
           document.documentElement.classList.add('dark')
           document.documentElement.style.colorScheme = 'dark'
-          document.documentElement.style.backgroundColor = '#162033'
+          document.documentElement.style.backgroundColor = '#0f1013'
           localStorage.setItem('theme', 'dark')
         } else {
           document.documentElement.classList.remove('dark')
@@ -154,7 +154,7 @@ export function useTheme() {
       if (isDark.value) {
         document.documentElement.classList.add('dark')
         document.documentElement.style.colorScheme = 'dark'
-        document.documentElement.style.backgroundColor = '#162033'
+        document.documentElement.style.backgroundColor = '#0f1013'
         localStorage.setItem('theme', 'dark')
       } else {
         document.documentElement.classList.remove('dark')

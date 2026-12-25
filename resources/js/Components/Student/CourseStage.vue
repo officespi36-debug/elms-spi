@@ -3,12 +3,15 @@ import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { Award, Play } from 'lucide-vue-next'
 
-// The course picture standing in front of the certificate it leads to.
+// The lesson ring: one arc per lesson around the course picture. Finished lessons light up
+// clockwise and the last one reaches the certificate seal at the top.
 const props = defineProps<{
   title: string
   image?: string | null
   href?: string | null
   progress: number
+  done: number
+  total: number
   lang: 'km' | 'en'
 }>()
 
@@ -18,55 +21,69 @@ const onImgError = (e: Event) => {
   const img = e.target as HTMLImageElement
   if (!img.src.endsWith(FALLBACK)) img.src = FALLBACK
 }
+
+const complete = computed(() => props.progress >= 100)
+const R = 274
+const START = 21 // degrees kept free on each side of the seal
+const point = (deg: number) => {
+  const a = ((deg - 90) * Math.PI) / 180
+  return `${(300 + R * Math.cos(a)).toFixed(2)} ${(300 + R * Math.sin(a)).toFixed(2)}`
+}
+const arc = (from: number, to: number) => `M${point(from)}A${R} ${R} 0 ${to - from > 180 ? 1 : 0} 1 ${point(to)}`
+
+// Beyond 30 lessons the arcs would be too thin to tell apart, so the ring is one line.
+const arcs = computed(() => {
+  const span = 360 - 2 * START
+  if (props.total < 1 || props.total > 30) {
+    const to = START + (span * Math.min(100, Math.max(0, props.progress))) / 100
+    return [{ d: arc(START, 360 - START), state: 'left' }, ...(to > START ? [{ d: arc(START, to), state: 'done' }] : [])]
+  }
+  const gap = props.total > 1 ? 4.5 : 0
+  const size = (span - gap * (props.total - 1)) / props.total
+  return Array.from({ length: props.total }, (_, i) => {
+    const from = START + i * (size + gap)
+    return { d: arc(from, from + size), state: i < props.done ? 'done' : i === props.done && props.href ? 'next' : 'left' }
+  })
+})
+
+const action = computed(() => {
+  if (complete.value) return km.value ? 'ពិនិត្យឡើងវិញ' : 'Review'
+  return props.progress > 0 ? (km.value ? 'រៀនបន្ត' : 'Continue') : km.value ? 'ចាប់ផ្តើមរៀន' : 'Start learning'
+})
+const summary = computed(() => (km.value ? `រៀនបាន ${props.done} នៃ ${props.total} មេរៀន` : `${props.done} of ${props.total} lessons done`))
 </script>
 
 <template>
-  <div class="stage relative mx-auto w-full max-w-[600px]">
-    <div class="stage-paper absolute inset-x-[11%] inset-y-0 flex flex-col justify-between rounded-[18px] p-2" aria-hidden="true">
-      <div class="flex h-full flex-col justify-between rounded-[12px] border border-(color:--d-paper-line) px-4 py-3.5 sm:px-6 sm:py-5">
-        <div class="flex items-center gap-3">
-          <img :src="'/images/logo.png'" alt="" class="stage-seal size-8 shrink-0 rounded-full object-cover sm:size-12" />
-          <div class="min-w-0">
-            <p class="truncate text-sm leading-relaxed text-(color:--d-ink) sm:text-lg">{{ km ? 'វិញ្ញាបនបត្របញ្ចប់វគ្គសិក្សា' : 'Certificate of completion' }}</p>
-            <p class="truncate text-xs leading-relaxed text-(color:--d-muted) sm:text-[13px]">{{ title }}</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="h-1 flex-1 overflow-hidden rounded-full bg-(--d-paper-line)"><span class="block h-full bg-(--d-accent)" :style="{ width: progress + '%' }"></span></span>
-          <span class="text-xs tabular-nums text-(color:--d-ink) sm:text-[13px]">{{ km ? `រៀនបាន ${progress}%` : `${progress}% done` }}</span>
-          <Award class="size-6 shrink-0 text-(color:--d-accent) sm:size-8" :stroke-width="1.4" />
-        </div>
-      </div>
-    </div>
+  <div class="relative mx-auto aspect-square w-full max-w-[520px]">
+    <svg viewBox="0 0 600 600" class="absolute inset-0 size-full" role="img" :aria-label="summary">
+      <path v-for="(a, i) in arcs" :key="i" :d="a.d" fill="none" stroke-width="16" stroke-linecap="round" :class="`arc-${a.state}`" />
+    </svg>
 
     <component
       :is="href ? Link : 'div'"
-      v-bind="href ? { href, 'aria-label': title } : {}"
-      class="stage-front shot absolute inset-x-0 block overflow-hidden rounded-[20px] border border-(color:--d-line-strong) bg-(--d-raised)"
+      v-bind="href ? { href, 'aria-label': `${action}: ${title}` } : {}"
+      class="group absolute inset-[10%] block rounded-full"
     >
-      <img :src="image || FALLBACK" alt="" fetchpriority="high" decoding="async" class="nav-motion absolute inset-0 size-full object-cover transition-[filter] duration-300" @error="onImgError" />
-      <span class="stage-play absolute inset-0 z-[2] m-auto grid size-16 place-items-center rounded-full border-2 border-white/80 bg-black/70 text-white sm:size-24">
-        <Play class="ml-1 size-6 fill-current sm:size-9" aria-hidden="true" />
+      <span class="absolute inset-0 overflow-hidden rounded-full bg-(--d-raised)">
+        <img :src="image || FALLBACK" alt="" fetchpriority="high" decoding="async" class="nav-motion size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" @error="onImgError" />
+      </span>
+      <span v-if="href" class="absolute bottom-[7%] left-1/2 inline-flex h-12 -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full bg-(--d-accent-fill) px-6 text-[15px] font-medium text-(color:--d-on-accent) transition-colors group-hover:bg-(--d-accent-hover) sm:h-14 sm:px-8 sm:text-base">
+        <Play class="size-4 fill-current sm:size-5" aria-hidden="true" />{{ action }}
       </span>
     </component>
+
+    <span
+      class="absolute left-1/2 top-[4.3%] grid size-[15%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2"
+      :class="complete ? 'border-(color:--d-done) bg-(--d-done) text-(color:--d-canvas)' : 'border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-muted)'"
+      role="img"
+      :aria-label="complete ? (km ? 'បានវិញ្ញាបនបត្រ' : 'Certificate earned') : (km ? 'វិញ្ញាបនបត្រនៅចុងវគ្គ' : 'Certificate at the end')"
+      :title="km ? 'វិញ្ញាបនបត្របញ្ចប់វគ្គសិក្សា' : 'Certificate of completion'"
+    ><Award class="size-1/2" :stroke-width="1.5" aria-hidden="true" /></span>
   </div>
 </template>
 
 <style scoped>
-.stage { aspect-ratio: 6 / 5.2; perspective: 1500px; }
-.stage-paper {
-  background: var(--d-paper);
-  border: 1px solid var(--d-paper-line);
-  transform: rotateY(-9deg) rotateX(3deg);
-}
-.stage-front {
-  top: 21%;
-  bottom: 17%;
-  box-shadow: 0 26px 50px -22px rgb(0 0 0 / .55);
-  transform: rotateY(-9deg) rotateX(3deg) translateZ(30px);
-}
-.stage-front.shot::after { background: linear-gradient(to bottom, transparent 60%, rgb(0 0 0 / .45)); }
-.stage-play { transition: background-color .2s; }
-.stage-front:is(:hover, :focus-visible) .stage-play { background: var(--d-accent-fill); }
-.stage-seal { box-shadow: 0 0 0 3px var(--d-paper-line); }
+.arc-left { stroke: var(--d-line-strong); opacity: .55; }
+.arc-next { stroke: var(--d-accent); }
+.arc-done { stroke: var(--d-done); }
 </style>

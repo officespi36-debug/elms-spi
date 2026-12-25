@@ -976,7 +976,7 @@ const skillBarColor = (item: SkillProgressItem) => {
                     : (step.status === 'CURRENT'
                       ? 'bg-purple-600 text-white hover:bg-purple-700 shadow-xs'
                       : (step.status === 'AI_RECOMMENDED'
-                        ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-xs'
+                        ? 'bg-amber-700 text-white hover:bg-amber-600 shadow-xs'
                         : 'bg-slate-200/80 text-slate-700 hover:bg-slate-200 dark:bg-student-raised dark:text-slate-200'))"
                 >
                   <span>
@@ -1154,7 +1154,7 @@ const skillBarColor = (item: SkillProgressItem) => {
               v-if="pathState.aiNextStep.canPracticeDrill"
               type="button"
               @click="startPracticeDrill"
-              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <HelpCircle class="w-3.5 h-3.5" />
               <span>{{ isKm ? pathState.aiNextStep.primaryLabel_km : pathState.aiNextStep.primaryLabel_en }}</span>
@@ -1162,7 +1162,7 @@ const skillBarColor = (item: SkillProgressItem) => {
             <Link
               v-else
               :href="pathState.aiNextStep.primaryHref"
-              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>{{ isKm ? pathState.aiNextStep.primaryLabel_km : pathState.aiNextStep.primaryLabel_en }}</span>
               <ArrowRight class="w-3.5 h-3.5" />

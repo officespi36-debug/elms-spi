@@ -17,10 +17,16 @@
                 }
 
                 var storedTheme = localStorage.getItem('theme');
+                // A new device has no choice of its own yet: use the one saved in the student's account.
+                var savedTheme = @json(data_get(auth()->user(), 'preferences.theme'));
+                if (!storedTheme && (savedTheme === 'dark' || savedTheme === 'light')) {
+                    storedTheme = savedTheme;
+                    localStorage.setItem('theme', savedTheme);
+                }
                 if (storedTheme === 'dark') {
                     document.documentElement.classList.add('dark');
                     document.documentElement.style.colorScheme = 'dark';
-                    document.documentElement.style.backgroundColor = '#162033';
+                    document.documentElement.style.backgroundColor = '#0f1013';
                 } else {
                     document.documentElement.classList.remove('dark');
                     document.documentElement.style.colorScheme = 'light';
@@ -38,7 +44,7 @@
 
             function syncThemeColor() {
                 document.querySelector('meta[name="theme-color"]').content =
-                    document.documentElement.classList.contains('dark') ? '#162033' : '#f8fafc';
+                    document.documentElement.classList.contains('dark') ? '#0f1013' : '#f8fafc';
             }
             syncThemeColor();
             window.addEventListener('theme-changed', syncThemeColor);
@@ -75,7 +81,7 @@
         }
 
         html.dark {
-            background-color: #162033 !important;
+            background-color: #0f1013 !important;
             color: #f8fafc !important;
         }
 
@@ -115,7 +121,7 @@
         }
 
         html.dark #initial-page-preloader {
-            background-color: #162033;
+            background-color: #0f1013;
             color: #ffffff;
         }
 

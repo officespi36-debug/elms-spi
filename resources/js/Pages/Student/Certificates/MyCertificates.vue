@@ -705,7 +705,7 @@ const resetFilters = () => {
               <button
                 @click="openShareModal(certificates[0])"
                 :disabled="certificates.length === 0"
-                class="w-8 h-8 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs flex items-center justify-center shadow-md transition-transform hover:scale-105 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+                class="w-8 h-8 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center shadow-md transition-transform hover:scale-105 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
                 title="Share on Twitter / X"
               >
                 𝕏

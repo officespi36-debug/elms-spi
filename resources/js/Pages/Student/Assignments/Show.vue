@@ -165,7 +165,7 @@ function saveDraft() {
                   <div v-if="activeTab === 'file'" class="mt-3">
                     <button type="button" @click="fileInput?.click()" @dragover.prevent="dragActive = true" @dragleave.prevent="dragActive = false" @drop.prevent="dropFile" :class="dragActive ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10' : 'border-slate-300 dark:border-student-line'" class="flex h-32 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-slate-50 text-slate-500 dark:bg-student-canvas/30 dark:text-zinc-400">
                       <UploadCloud :size="28" />
-                      <span class="mt-2 text-sm font-bold">ទាញឯកសារមកដាក់ ឬ <span class="text-violet-600">ជ្រើសឯកសារ</span></span>
+                      <span class="mt-2 text-sm font-bold">ទាញឯកសារមកដាក់ ឬ <span class="text-violet-600 dark:text-violet-400">ជ្រើសឯកសារ</span></span>
                       <span class="mt-1 text-xs">PDF, DOCX, XLSX, ZIP, PNG, JPG (អតិបរមា 10MB)</span>
                     </button>
                     <input ref="fileInput" type="file" class="hidden" accept=".pdf,.zip,.doc,.docx,.xlsx,.xls,.cpp,.c,.h,.txt,.png,.jpg,.jpeg" @change="chooseFile" />

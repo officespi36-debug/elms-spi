@@ -49,7 +49,7 @@ const majorLabs: MajorLabItem[] = [
     badge: 'Runs Real Code',
     badgeKm: 'ដំណើរការកូដភ្លាមៗ',
     accentColor: 'border-cyan-500/30 text-cyan-500 dark:text-cyan-400 bg-cyan-500/10',
-    buttonClass: 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-cyan-600/20'
+    buttonClass: 'bg-cyan-700 hover:bg-cyan-600 text-white shadow-cyan-600/20'
   },
   {
     id: 'tourism',
@@ -66,7 +66,7 @@ const majorLabs: MajorLabItem[] = [
     badge: 'Scenario Simulator',
     badgeKm: 'ក្លែងធ្វើសេណារីយ៉ូ',
     accentColor: 'border-amber-500/30 text-amber-500 dark:text-amber-400 bg-amber-500/10',
-    buttonClass: 'bg-amber-600 hover:bg-amber-500 text-white shadow-amber-600/20'
+    buttonClass: 'bg-amber-700 hover:bg-amber-600 text-white shadow-amber-600/20'
   },
   {
     id: 'english',
@@ -83,7 +83,7 @@ const majorLabs: MajorLabItem[] = [
     badge: 'AI Writing Evaluator',
     badgeKm: 'វាយតម្លៃសំណេរដោយ AI',
     accentColor: 'border-purple-500/30 text-purple-500 dark:text-purple-400 bg-purple-500/10',
-    buttonClass: 'bg-purple-600 hover:bg-purple-500 text-white shadow-purple-600/20'
+    buttonClass: 'bg-purple-700 hover:bg-purple-600 text-white shadow-purple-600/20'
   },
   {
     id: 'agronomy',
@@ -100,7 +100,7 @@ const majorLabs: MajorLabItem[] = [
     badge: 'Crop Simulator',
     badgeKm: 'ពិសោធន៍ដំណាំកសិកម្ម',
     accentColor: 'border-emerald-500/30 text-emerald-500 dark:text-emerald-400 bg-emerald-500/10',
-    buttonClass: 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20'
+    buttonClass: 'bg-emerald-700 hover:bg-emerald-600 text-white shadow-emerald-600/20'
   },
   {
     id: 'social-work',
@@ -117,7 +117,7 @@ const majorLabs: MajorLabItem[] = [
     badge: 'Counseling Lab',
     badgeKm: 'បន្ទប់ប្រឹក្សាជាក់ស្តែង',
     accentColor: 'border-rose-500/30 text-rose-500 dark:text-rose-400 bg-rose-500/10',
-    buttonClass: 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/20'
+    buttonClass: 'bg-rose-700 hover:bg-rose-600 text-white shadow-rose-600/20'
   }
 ]
 

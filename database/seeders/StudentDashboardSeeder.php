@@ -9,7 +9,6 @@ use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\Major;
 use App\Models\Quiz;
-use App\Models\QuizAttempt;
 use App\Models\StudyDaily;
 use App\Models\User;
 use Carbon\Carbon;
@@ -127,7 +126,6 @@ class StudentDashboardSeeder extends Seeder
                 'cert_num'    => 'CERT-SPI-CP101-001',
                 'grade'       => 'A',
                 'score'       => 94,
-                'quiz_score'  => 92,
                 'enrolled_at' => now()->subDays(60),
             ],
             // Completed: English Grammar (Course 59)
@@ -139,7 +137,6 @@ class StudentDashboardSeeder extends Seeder
                 'cert_num'    => 'CERT-SPI-EG101-002',
                 'grade'       => 'A',
                 'score'       => 90,
-                'quiz_score'  => 88,
                 'enrolled_at' => now()->subDays(55),
             ],
             // Not Started / Recently Enrolled: Hotel Management (Course 55)
@@ -222,22 +219,6 @@ class StudentDashboardSeeder extends Seeder
                         'status'               => 'issued',
                         'show_reason_publicly' => true,
                     ]);
-
-                    // 3.4 Quiz Attempt
-                    $quiz = $course->quizzes()->first();
-                    if ($quiz) {
-                        QuizAttempt::updateOrCreate([
-                            'user_id' => $studentUser->id,
-                            'quiz_id' => $quiz->id,
-                        ], [
-                            'answers'        => json_encode(['q1' => 'A', 'q2' => 'B', 'q3' => 'C', 'score' => $item['quiz_score']]),
-                            'score'          => $item['quiz_score'],
-                            'passed'         => true,
-                            'attempt_number' => 1,
-                            'started_at'     => now()->subDays(16),
-                            'submitted_at'   => now()->subDays(16)->addMinutes(25),
-                        ]);
-                    }
                 } else {
                     Certificate::where('student_id', $studentUser->id)
                         ->where('course_id', $course->id)

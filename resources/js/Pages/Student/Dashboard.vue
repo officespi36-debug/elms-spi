@@ -6,7 +6,6 @@ import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import CourseStage from '@/Components/Student/CourseStage.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import HeroScene from '@/Components/Student/HeroScene.vue'
-import StepBars from '@/Components/Student/StepBars.vue'
 import { canInstall, installApp } from '@/offline/install'
 import CourseProgressChart from '@/Components/Student/CourseProgressChart.vue'
 import { canOpen } from '@/Components/Student/studentNav'
@@ -723,7 +722,6 @@ const valueParts = (value: string | number) => {
               <Link v-if="continueCourseData.overviewHref" :href="continueCourseData.overviewHref" prefetch cache-for="30s" class="dash-outline h-13 px-6 text-[15px]">{{ km ? 'ព័ត៌មានវគ្គ' : 'About this course' }}</Link>
             </div>
             <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
-              <StepBars :progress="continueCourseData.progress" :lang="km ? 'km' : 'en'" />
               <div class="min-w-0 max-w-[260px]">
                 <p class="text-4xl font-light leading-tight tabular-nums text-(color:--d-ink)">{{ continueCourseData.progress }}<span class="ml-1 text-xl text-(color:--d-accent)">%</span></p>
                 <p class="mt-2 text-sm leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនបាន ${continueCourseData.lessons_done || 0} នៃ ${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_done || 0} of ${continueCourseData.lessons_total || 0} lessons done` }}</p>
@@ -731,7 +729,7 @@ const valueParts = (value: string | number) => {
               </div>
             </div>
           </div>
-          <CourseStage class="order-1 lg:order-2" :title="continueTitle" :image="continueCourseData.thumbnail" :href="continueCourseData.href" :progress="continueCourseData.progress" :lang="currentLang" />
+          <CourseStage class="order-1 lg:order-2" :title="continueTitle" :image="continueCourseData.thumbnail" :href="continueCourseData.href" :progress="continueCourseData.progress" :done="continueCourseData.lessons_done || 0" :total="continueCourseData.lessons_total || 0" :lang="currentLang" />
         </section>
         <section v-else class="flex flex-col items-start gap-6 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-7 sm:p-10">
           <h2 class="max-w-md text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>

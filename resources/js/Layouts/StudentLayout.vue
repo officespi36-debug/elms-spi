@@ -486,8 +486,9 @@ const topbarMenuLabel = computed(() => {
 const isRefreshingPage = ref(false)
 const isDashboard = computed(() => page.component === 'Student/Dashboard')
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
-const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/Browse/Index']
-const isEmberPage = computed(() => EMBER_PAGES.includes(page.component))
+const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show']
+// At night every student page shares it, so moving between pages never changes the colours.
+const isEmberPage = computed(() => isDark.value || EMBER_PAGES.includes(page.component))
 
 const refreshPageData = () => {
   if (isRefreshingPage.value) return
@@ -666,13 +667,6 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'Progress & Analytics', href: '/student/progress/overview' },
       { label: 'Learning Overview' }
-    ]
-  }
-  if (url.startsWith('/student/quizzes/history')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Quiz & Assessment', href: '/student/quizzes/practice' },
-      { label: 'My Quiz Attempts' }
     ]
   }
   if (url.startsWith('/student/quizzes/scores')) {

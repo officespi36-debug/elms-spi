@@ -14,7 +14,6 @@ use App\Services\CertificateService;
 use App\Services\CourseProgressService;
 use App\Services\DashboardAnalyticsService;
 use App\Services\GradingService;
-use App\Services\QuizAttemptHistoryService;
 use App\Services\QuizResultService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -23,74 +22,9 @@ use Inertia\Inertia;
 
 class QuizController extends Controller
 {
-    public function index(Request $request)
-    {
-        $user = $request->user();
-        $tab = $request->query('tab', 'pretest');
-
-        $preTestData = $this->buildTypedQuizzesPayload($user, 'pre_test');
-        $postTestData = $this->buildTypedQuizzesPayload($user, 'post_test');
-        $practiceData = app(AvailableQuizService::class)->getAvailableQuizzesData($user);
-        $assignmentsData = app(AssessmentService::class)->getAssessmentsData($user);
-        $historyData = app(QuizAttemptHistoryService::class)->getAttemptsHistoryData($user);
-        $scoresData = app(QuizResultService::class)->getQuizResultsData($user);
-
-        return Inertia::render('Student/Quizzes/Index', [
-            'activeTab'       => $tab,
-            'preTestData'     => $preTestData,
-            'postTestData'    => $postTestData,
-            'practiceData'    => $practiceData,
-            'assignmentsData' => $assignmentsData,
-            'historyData'     => $historyData,
-            'scoresData'      => $scoresData,
-        ]);
-    }
-
-    public function preTest(Request $request)
-    {
-        $data = $this->buildTypedQuizzesPayload($request->user(), 'pre_test');
-
-        return Inertia::render('Student/Quizzes/PreTest', [
-            'quizzesData' => $data,
-        ]);
-    }
-
     public function practice(Request $request)
     {
-        $category = $request->query('category', 'all');
-        $course = $request->query('course', 'all');
-        $difficulty = $request->query('difficulty', 'all');
-        $status = $request->query('status', 'available');
-        $search = $request->query('search', '');
-
-        $data = app(AvailableQuizService::class)->getAvailableQuizzesData(
-            $request->user(),
-            $category,
-            $course,
-            $difficulty,
-            $status,
-            $search
-        );
-
-        return Inertia::render('Student/Quizzes/Practice', [
-            'analytics' => $data,
-            'filters'   => [
-                'category'   => $category,
-                'course'     => $course,
-                'difficulty' => $difficulty,
-                'status'     => $status,
-                'search'     => $search,
-            ],
-        ]);
-    }
-
-    public function postTest(Request $request)
-    {
-        $data = $this->buildTypedQuizzesPayload($request->user(), 'post_test');
-
-        return Inertia::render('Student/Quizzes/PostTest', [
-            'quizzesData' => $data,
-        ]);
+        return Inertia::render('Student/Quizzes/Practice', app(AvailableQuizService::class)->getAvailableQuizzesData($request->user()));
     }
 
     public function assignments(Request $request)
@@ -190,71 +124,26 @@ class QuizController extends Controller
         return back()->with('success', 'កិច្ចការត្រូវបានដាក់ស្នើដោយជោគជ័យ! (Assignment submitted successfully.)');
     }
 
-    public function history(Request $request)
-    {
-        $status = $request->query('status', 'all');
-        $dateRange = $request->query('date_range', 'all');
-        $search = $request->query('search', '');
-        $page = (int) $request->query('page', 1);
-
-        $data = app(QuizAttemptHistoryService::class)->getAttemptsHistoryData(
-            $request->user(),
-            $status,
-            $dateRange,
-            $search,
-            $page
-        );
-
-        return Inertia::render('Student/Quizzes/History', [
-            'analytics' => $data,
-            'filters'   => [
-                'status'     => $status,
-                'date_range' => $dateRange,
-                'search'     => $search,
-                'page'       => $page,
-            ],
-        ]);
-    }
-
     public function scores(Request $request)
     {
-        $status = $request->query('status', 'all');
-        $course = $request->query('course', 'all');
-        $category = $request->query('category', 'all');
-        $difficulty = $request->query('difficulty', 'all');
-        $dateRange = $request->query('date_range', 'all');
-        $search = $request->query('search', '');
-        $page = (int) $request->query('page', 1);
-
-        $data = app(QuizResultService::class)->getQuizResultsData(
-            $request->user(),
-            $status,
-            $course,
-            $category,
-            $difficulty,
-            $dateRange,
-            $search,
-            $page
-        );
+        $filters = [
+            'status' => $request->string('status', 'all')->toString(),
+            'course' => $request->string('course', 'all')->toString(),
+            'search' => $request->string('search')->toString(),
+        ];
 
         return Inertia::render('Student/Quizzes/Scores', [
-            'analytics' => $data,
-            'filters'   => [
-                'status'     => $status,
-                'course'     => $course,
-                'category'   => $category,
-                'difficulty' => $difficulty,
-                'date_range' => $dateRange,
-                'search'     => $search,
-                'page'       => $page,
-            ],
+            'analytics' => app(QuizResultService::class)->getQuizResultsData(
+                $request->user(), $filters['status'], $filters['course'], $filters['search'], $request->integer('page', 1)
+            ),
+            'filters' => $filters,
         ]);
     }
 
     public function show(Request $request, Quiz $quiz)
     {
         $quiz->load([
-            'course:id,title',
+            'course:id,title,title_kh',
             'module:id,title',
             'questions' => function ($q) {
                 $q->select('id', 'quiz_id', 'type', 'question', 'options', 'points')
@@ -276,6 +165,7 @@ class QuizController extends Controller
             'quiz'           => $quiz,
             'attempts_used'  => $attempts,
             'attempt_number' => $attempts + 1,
+            'opened_at'      => now()->toIso8601String(),
         ]);
     }
 
@@ -310,6 +200,9 @@ class QuizController extends Controller
             403,
             'Maximum quiz attempt limit reached.'
         );
+
+        // Without questions there is nothing to grade, and the try would be lost.
+        abort_if($quiz->questions()->doesntExist(), 422, 'This quiz has no questions yet.');
 
         [$score, $passed, $breakdown] = app(GradingService::class)->grade($quiz, $data['answers']);
 
@@ -419,146 +312,5 @@ class QuizController extends Controller
             'attempt_number'     => $attempt->attempt_number,
             'certificate_issued' => $certificateIssued,
         ]);
-    }
-
-    /**
-     * Build real DB payload for Pre-Test or Post-Test screens.
-     */
-    protected function buildTypedQuizzesPayload($user, string $quizType): array
-    {
-        if (!$user) {
-            return [
-                'summary'   => [
-                    'total_count'     => 0,
-                    'completed_count' => 0,
-                    'passed_count'    => 0,
-                    'average_score'   => 0,
-                ],
-                'available' => [],
-                'completed' => [],
-            ];
-        }
-
-        $enrolledCourseIds = Enrollment::where('student_id', $user->id)
-            ->whereIn('status', ['active', 'completed'])
-            ->pluck('course_id')
-            ->unique()
-            ->filter()
-            ->values()
-            ->all();
-
-        if (empty($enrolledCourseIds)) {
-            return [
-                'summary'   => [
-                    'total_count'     => 0,
-                    'completed_count' => 0,
-                    'passed_count'    => 0,
-                    'average_score'   => 0,
-                ],
-                'available' => [],
-                'completed' => [],
-            ];
-        }
-
-        $quizzes = Quiz::whereIn('course_id', $enrolledCourseIds)
-            ->where('type', $quizType)
-            ->where(function ($q) {
-                $q->where('status', 'published')->orWhereNull('status');
-            })
-            ->with(['course:id,title,code', 'module:id,title,order'])
-            ->withCount('questions')
-            ->orderBy('course_id')
-            ->orderBy('id')
-            ->get();
-
-        if ($quizzes->isEmpty()) {
-            return [
-                'summary'   => [
-                    'total_count'     => 0,
-                    'completed_count' => 0,
-                    'passed_count'    => 0,
-                    'average_score'   => 0,
-                ],
-                'available' => [],
-                'completed' => [],
-            ];
-        }
-
-        $quizIds = $quizzes->pluck('id')->all();
-        $attempts = QuizAttempt::where('user_id', $user->id)
-            ->whereIn('quiz_id', $quizIds)
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
-            ->get()
-            ->groupBy('quiz_id');
-
-        $available = [];
-        $completed = [];
-        $completedScores = [];
-        $passedQuizzesCount = 0;
-
-        foreach ($quizzes as $quiz) {
-            $qAttempts = $attempts->get($quiz->id, collect());
-            $attemptsUsed = $qAttempts->count();
-            $maxAttempts = ($quiz->max_attempts !== null && (int) $quiz->max_attempts > 0)
-                ? (int) $quiz->max_attempts
-                : null;
-            $canRetake = $maxAttempts === null || $attemptsUsed < $maxAttempts;
-
-            $bestAttempt = $qAttempts->sortByDesc('score')->first();
-            $latestAttempt = $qAttempts->first();
-            $hasPassed = $qAttempts->contains(fn ($a) => (bool) $a->passed);
-
-            if ($hasPassed) {
-                $passedQuizzesCount++;
-            }
-
-            $item = [
-                'id'                 => $quiz->id,
-                'course_id'          => $quiz->course_id,
-                'course_title'       => $quiz->course?->title ?? 'Course',
-                'module_title'       => $quiz->module?->title ?? null,
-                'title'              => $quiz->title,
-                'type'               => $quiz->type,
-                'questions_count'    => (int) ($quiz->questions_count ?? 0),
-                'time_limit_minutes' => (int) ($quiz->time_limit_minutes ?? 0),
-                'passing_score'      => (int) round((float) ($quiz->passing_score ?? 50)),
-                'max_attempts'       => $maxAttempts,
-                'attempts_used'      => $attemptsUsed,
-                'can_attempt'        => $canRetake,
-                'best_score'         => $bestAttempt ? (int) round((float) $bestAttempt->score) : null,
-                'latest_score'       => $latestAttempt ? (int) round((float) $latestAttempt->score) : null,
-                'passed'             => $hasPassed,
-                'taken_at'           => ($latestAttempt?->submitted_at ?? $latestAttempt?->created_at)?->format('M j, Y h:i A'),
-                'quiz_url'           => "/student/quiz/{$quiz->id}",
-                'course_url'         => "/student/learn/{$quiz->course_id}",
-            ];
-
-            if ($attemptsUsed > 0) {
-                $completed[] = $item;
-                $completedScores[] = $item['best_score'] ?? 0;
-                // If student hasn't passed yet and still has attempts left, also keep in available!
-                if ($quizType === 'post_test' && !$hasPassed && $canRetake) {
-                    $available[] = $item;
-                }
-            } else {
-                $available[] = $item;
-            }
-        }
-
-        $avgScore = !empty($completedScores)
-            ? (int) round(array_sum($completedScores) / count($completedScores))
-            : 0;
-
-        return [
-            'summary'   => [
-                'total_count'     => $quizzes->count(),
-                'completed_count' => count($completed),
-                'passed_count'    => $passedQuizzesCount,
-                'average_score'   => $avgScore,
-            ],
-            'available' => $available,
-            'completed' => $completed,
-        ];
     }
 }

@@ -686,14 +686,14 @@ Route::middleware(['auth'])->group(function () {
             ->name('assignments.submit');
         Route::get('/results', fn () => redirect('/student/quizzes/scores'));
 
-        Route::get('/quizzes', [Student\QuizController::class, 'index'])->name('quizzes');
+        Route::get('/quizzes', fn () => redirect('/student/quizzes/practice'))->name('quizzes');
         Route::prefix('quizzes')->name('quizzes.')->group(function () {
-            Route::get('/pre-test', [Student\QuizController::class, 'preTest'])->name('pre-test');
+            Route::get('/pre-test', fn () => redirect('/student/quizzes/practice?type=pre_test'))->name('pre-test');
             Route::get('/practice', [Student\QuizController::class, 'practice'])->name('practice');
-            Route::get('/post-test', [Student\QuizController::class, 'postTest'])->name('post-test');
+            Route::get('/post-test', fn () => redirect('/student/quizzes/practice?type=post_test'))->name('post-test');
             Route::get('/assignments', fn () => redirect('/student/assignments'))->name('assignments');
             Route::post('/assignments/{quiz}/submit', [Student\AssignmentController::class, 'submit'])->name('assignments.submit');
-            Route::get('/history', [Student\QuizController::class, 'history'])->name('history');
+            Route::get('/history', fn () => redirect('/student/quizzes/scores'))->name('history');
             Route::get('/scores', [Student\QuizController::class, 'scores'])->name('scores');
         });
 

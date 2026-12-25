@@ -9,14 +9,15 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * AssignmentSeeder used to give every student a graded submission (88) that nobody handed in,
- * and put the C programming tasks on English courses. This finds exactly those rows.
+ * and put the C programming tasks on English courses. StudentDashboardSeeder gave quiz marks (92, 88)
+ * for quizzes that have no questions. This finds exactly those rows.
  * It only lists them, unless --apply is given. Everything it changes can be put back.
  */
 class RemoveDemoSubmissionsCommand extends Command
 {
     protected $signature = 'assignments:remove-demo {--apply : Save the change} {--rollback : Put everything back}';
 
-    protected $description = 'List or remove the invented graded submissions of the old AssignmentSeeder';
+    protected $description = 'List or remove the marks that the old seeders invented';
 
     private const BACKUP = 'demo_submission_backups';
     private const NOTES = 'ចម្លើយបន្ថែមសម្រាប់កិច្ចការនេះ។';
@@ -49,6 +50,9 @@ class RemoveDemoSubmissionsCommand extends Command
         }
         $this->info('C tasks on English courses, to be hidden: ' . ($misplaced->map(fn ($q) => "{$q->id} {$q->title} ({$q->course})")->implode('; ') ?: 'none'));
 
+        $attempts = DB::table('quiz_attempts')->get()->filter(fn ($a) => $this->isInvented($a))->values();
+        $this->info("Invented quiz marks: {$attempts->count()} (of " . DB::table('quiz_attempts')->count() . ' in all), students: ' . $attempts->pluck('user_id')->unique()->count());
+
         if (!$this->option('apply')) {
             $this->comment('Nothing was changed. Save with: php artisan assignments:remove-demo --apply');
 
@@ -66,7 +70,7 @@ class RemoveDemoSubmissionsCommand extends Command
             });
         }
 
-        DB::transaction(function () use ($demo, $misplaced) {
+        DB::transaction(function () use ($demo, $misplaced, $attempts) {
             $keep = fn (string $table, object $row) => DB::table(self::BACKUP)->insert([
                 'table_name' => $table, 'row_id' => $row->id, 'data' => json_encode($row, JSON_UNESCAPED_UNICODE), 'created_at' => now(),
             ]);
@@ -79,6 +83,10 @@ class RemoveDemoSubmissionsCommand extends Command
                     throw new \RuntimeException("Submission {$row->id} changed while this ran. Nothing was saved; run it again.");
                 }
             }
+            foreach ($attempts as $row) {
+                $keep('quiz_attempts', $row);
+                DB::table('quiz_attempts')->where('id', $row->id)->delete();
+            }
             foreach ($misplaced as $quiz) {
                 $keep('quizzes', $quiz);
                 DB::table('quizzes')->where('id', $quiz->id)->update(['status' => 'draft']);
@@ -87,6 +95,17 @@ class RemoveDemoSubmissionsCommand extends Command
         $this->info('Saved. Undo with: php artisan assignments:remove-demo --rollback');
 
         return self::SUCCESS;
+    }
+
+    /** The seeder's own answer sheet: real answers are keyed by question number and never hold a score. */
+    private function isInvented(object $attempt): bool
+    {
+        $answers = json_decode((string) $attempt->answers, true);
+        $answers = is_string($answers) ? json_decode($answers, true) : $answers;
+
+        return is_array($answers) && array_diff_key($answers, ['score' => 0]) == ['q1' => 'A', 'q2' => 'B', 'q3' => 'C']
+            && (float) ($answers['score'] ?? -1) === (float) $attempt->score
+            && DB::table('questions')->where('quiz_id', $attempt->quiz_id)->where('created_at', '<=', $attempt->submitted_at)->doesntExist();
     }
 
     private function rollback(): int
@@ -104,6 +123,9 @@ class RemoveDemoSubmissionsCommand extends Command
                 $row = json_decode($saved->data, true);
                 if ($saved->table_name === 'quizzes') {
                     DB::table('quizzes')->where('id', $row['id'])->where('status', 'draft')->update(['status' => $row['status']]);
+                    $back++;
+                } elseif ($saved->table_name === 'quiz_attempts') {
+                    DB::table('quiz_attempts')->insert($row);
                     $back++;
                 } elseif (DB::table('assignment_submissions')->where('user_id', $row['user_id'])->where('quiz_id', $row['quiz_id'])->exists()) {
                     // The student has handed in real work since then.

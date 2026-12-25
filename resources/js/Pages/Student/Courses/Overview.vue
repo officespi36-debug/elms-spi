@@ -449,14 +449,11 @@ onMounted(() => {
           </div>
 
           <template v-if="isEnrolledComputed">
-            <div class="mt-8 h-1.5 max-w-lg overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
-              <div class="h-full rounded-full bg-(--d-accent)" :style="{ width: course.progress + '%' }"></div>
-            </div>
-            <p class="mt-3 text-sm leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនបាន ${course.completedLessons} នៃ ${course.totalLessons} មេរៀន` : `${course.completedLessons} of ${course.totalLessons} lessons done` }}</p>
+            <p class="mt-8 text-sm leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនបាន ${course.completedLessons} នៃ ${course.totalLessons} មេរៀន` : `${course.completedLessons} of ${course.totalLessons} lessons done` }}</p>
             <p v-if="course.progress < 100" class="mt-2 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'បញ្ចប់មេរៀនទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ។' : 'Finish every lesson to earn the certificate.' }}</p>
           </template>
         </div>
-        <CourseStage class="order-1 lg:order-2" :title="localizedCourseTitle" :image="course.bannerUrl" :href="isEnrolledComputed ? course.continueHref : null" :progress="isEnrolledComputed ? course.progress : 0" :lang="km ? 'km' : 'en'" />
+        <CourseStage class="order-1 lg:order-2" :title="localizedCourseTitle" :image="course.bannerUrl" :href="isEnrolledComputed ? course.continueHref : null" :progress="isEnrolledComputed ? course.progress : 0" :done="isEnrolledComputed ? course.completedLessons : 0" :total="course.totalLessons" :lang="km ? 'km' : 'en'" />
       </section>
 
       <!-- WHAT YOU WILL LEARN -->
