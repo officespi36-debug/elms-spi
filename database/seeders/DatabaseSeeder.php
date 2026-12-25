@@ -10,7 +10,6 @@ use App\Models\Faculty;
 use App\Models\IdCard;
 use App\Models\Major;
 use App\Models\Setting;
-use App\Models\StudentGoal;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -182,15 +181,6 @@ class DatabaseSeeder extends Seeder
                     );
                 }
 
-                StudentGoal::firstOrCreate(
-                    ['user_id' => $superAdmin->id, 'title' => 'Complete Chapter 1 on Web Development'],
-                    [
-                        'title_km'     => 'បញ្ចប់ជំពូកទី ១ ស្តីពីការអភិវឌ្ឍគេហទំព័រ',
-                        'is_completed' => false,
-                        'target_route' => '/student/my-courses/enrolled',
-                        'goal_date'    => now()->toDateString(),
-                    ]
-                );
             }
         } catch (\Throwable $e) {
             // Non-blocking

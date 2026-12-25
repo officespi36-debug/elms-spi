@@ -10,7 +10,6 @@ use App\Models\LessonProgress;
 use App\Models\Major;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
-use App\Models\StudentGoal;
 use App\Models\StudyDaily;
 use App\Models\User;
 use Carbon\Carbon;
@@ -269,41 +268,6 @@ class StudentDashboardSeeder extends Seeder
                 }
             }
 
-            // 5. Seed Real Student Goals in MySQL
-            if (Schema::hasTable('student_goals')) {
-                $todayDate = Carbon::now('Asia/Phnom_Penh')->toDateString();
-                $goals = [
-                    [
-                        'title'        => 'Review Unit 2: Core Methodologies in Web Dev',
-                        'title_km'     => 'ពិនិត្យឡើងវិញមេរៀនទី២៖ Core Methodologies ក្នុង Web Dev',
-                        'is_completed' => true,
-                        'target_route' => '/student/my-courses/enrolled',
-                    ],
-                    [
-                        'title'        => 'Complete Quiz: Hotel & Hospitality Practice',
-                        'title_km'     => 'ធ្វើតេស្ត Quiz៖ ការអនុវត្តគ្រប់គ្រងបដិសណ្ឋារកិច្ច',
-                        'is_completed' => false,
-                        'target_route' => '/student/assessment/quizzes',
-                    ],
-                    [
-                        'title'        => 'Submit Assignment: Tourism Marketing Plan',
-                        'title_km'     => 'ដាក់កិច្ចការ Assignment៖ ផែនការទីផ្សារទេសចរណ៍',
-                        'is_completed' => false,
-                        'target_route' => '/student/assessment/assignments',
-                    ],
-                ];
-                foreach ($goals as $g) {
-                    StudentGoal::firstOrCreate([
-                        'user_id' => $studentUser->id,
-                        'title'   => $g['title'],
-                    ], [
-                        'title_km'     => $g['title_km'],
-                        'is_completed' => $g['is_completed'],
-                        'target_route' => $g['target_route'],
-                        'goal_date'    => $todayDate,
-                    ]);
-                }
-            }
         }
     }
 }

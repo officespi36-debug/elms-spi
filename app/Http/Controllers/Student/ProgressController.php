@@ -147,7 +147,7 @@ class ProgressController extends Controller
             'target_date'  => ['nullable', 'date'],
         ]);
 
-        $studentGoal = StudentGoal::where('user_id', $user->id)->first();
+        $studentGoal = StudentGoal::where('user_id', $user->id)->own()->first();
         if ($studentGoal) {
             $studentGoal->update([
                 'title'     => $validated['title'],
@@ -269,7 +269,7 @@ class ProgressController extends Controller
                 $userGoal = null;
             }
         }
-        $studentGoal = StudentGoal::where('user_id', $user->id)->first();
+        $studentGoal = StudentGoal::where('user_id', $user->id)->own()->first();
 
         $goalTitle = $userGoal?->path?->title
             ?: ($studentGoal?->title ?: ($studentGoal?->title_km ?: 'កំណត់គោលដៅសិក្សារបស់អ្នក'));
