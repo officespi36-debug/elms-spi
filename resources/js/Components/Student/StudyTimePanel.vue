@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { TrendingDown, TrendingUp } from 'lucide-vue-next'
-import DashCard from '@/Components/Student/DashCard.vue'
+import DashSection from '@/Components/Student/DashSection.vue'
 
 interface StudyTimeBreakdown {
   total?: string
@@ -30,6 +30,7 @@ const axisLabel = (sec: number) => {
   if (!h) return `${m}m`
   return m ? `${h}h${m}m` : `${h}h`
 }
+const hasStudyTime = computed(() => series.value.length > 1 && series.value.some((d) => Number(d.seconds) > 0))
 const chart = computed(() => {
   const max = Math.max(0, ...series.value.map((d) => Number(d.seconds) || 0))
   const step = STEPS.find((s) => s * 4 >= max) ?? Math.ceil(max / 4 / 3600) * 3600
@@ -72,20 +73,19 @@ const split = computed(() => {
 </script>
 
 <template>
-  <DashCard
-    dash-icon="study_time"
+  <DashSection
     :title="km ? 'ពេលវេលាសិក្សា' : 'Study time'"
     href="/student/progress/learning-time"
     :href-label="km ? 'មើលទាំងអស់' : 'View all'"
   >
-    <div v-if="series.length > 1" class="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_14.5rem] gap-6 lg:gap-8">
+    <div v-if="hasStudyTime" class="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_14.5rem] gap-6 lg:gap-8">
       <div class="min-w-0 flex flex-col">
-        <p class="font-inter text-[28px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
+        <p class="font-inter text-4xl font-light leading-tight tabular-nums text-slate-900 dark:text-white">
           {{ breakdown?.total || '0h 0m' }}
         </p>
         <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
           <span>{{ km ? 'ក្នុង 7 ថ្ងៃចុងក្រោយ' : 'in the last 7 days' }}</span>
-          <span v-if="trend" class="inline-flex items-center gap-1 font-medium" :class="trend.down ? 'text-slate-700 dark:text-slate-200' : 'text-emerald-700 dark:text-[#82d9b4]'">
+          <span v-if="trend" class="inline-flex items-center gap-1 font-medium" :class="trend.down ? 'text-slate-700 dark:text-slate-200' : 'text-(color:--d-done)'">
             <component :is="trend.down ? TrendingDown : TrendingUp" class="w-4 h-4" aria-hidden="true" />
             {{ trend.text }}
           </span>
@@ -118,7 +118,7 @@ const split = computed(() => {
                   role="img"
                   tabindex="0"
                   :aria-label="`${day.name}: ${day.value}`"
-                  class="relative outline-none rounded-md focus-visible:outline-2 focus-visible:outline-[#7045F5]"
+                  class="relative outline-none rounded-md focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
                   @mouseenter="active = i"
                   @mouseleave="active = null"
                   @focus="active = i"
@@ -126,7 +126,7 @@ const split = computed(() => {
                 >
                   <span
                     class="nav-motion absolute bottom-0 left-1/2 -translate-x-1/2 w-6 max-w-[70%] rounded-t-[4px] transition-colors duration-200"
-                    :class="i === labelled ? 'bg-[#6a3df0] dark:bg-[#a196f1]' : 'bg-[#b7a6f8] dark:bg-[#564d8c]'"
+                    :class="i === labelled ? 'bg-(--d-accent-fill)' : 'bg-(--d-accent-soft)'"
                     :style="{ height: day.height > 0 ? `max(3px, ${day.height}%)` : '0' }"
                   ></span>
                   <span
@@ -160,15 +160,15 @@ const split = computed(() => {
             <dd>
               <span class="block font-inter text-xl font-semibold leading-snug tabular-nums text-slate-900 dark:text-white">{{ row.time }}</span>
               <span class="mt-2 block h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                <span class="nav-motion block h-full rounded-full bg-[#6a3df0] dark:bg-[#a196f1] transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
+                <span class="nav-motion block h-full rounded-full bg-(--d-accent-fill) transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
               </span>
             </dd>
           </div>
         </dl>
       </div>
     </div>
-    <p v-else class="flex-1 flex items-center justify-center text-center text-sm text-slate-500 dark:text-slate-400 py-12">
+    <p v-else class="pb-4 text-[15px] leading-relaxed text-slate-500 dark:text-slate-400">
       {{ km ? 'មិនទាន់មានពេលសិក្សាក្នុង 7 ថ្ងៃចុងក្រោយទេ។ បើកមេរៀនមួយដើម្បីចាប់ផ្តើម។' : 'No study time in the last 7 days yet. Open a lesson to start.' }}
     </p>
-  </DashCard>
+  </DashSection>
 </template>
