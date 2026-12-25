@@ -1078,24 +1078,24 @@ html:not(.dark) .dashboard-shell {
 }
 
 html.dark .dashboard-shell {
-  --student-nav: #131417;
-  --color-student-canvas: #0e0f11;
+  --student-nav: #101114;
+  --color-student-canvas: #0f1013;
   --color-student-inset: #0e0f11;
-  --color-student-panel: #17191d;
+  --color-student-panel: #191c23;
   --color-student-raised: #23262b;
   --color-student-line: #33363c;
-  --d-canvas: #0e0f11;
-  --d-panel: #17191d;
-  --d-raised: #23262b;
-  --d-line: #292c31;
-  --d-line-solid: #292c31;
+  --d-canvas: #0f1013;
+  --d-panel: #181b21;
+  --d-raised: #252932;
+  --d-line: #2a2e37;
+  --d-line-solid: #2a2e37;
   --d-line-strong: #4b4f57;
   --d-ink: #f4f3f1;
   --d-muted: #a4a7ae;
-  --d-accent: #ff7a50;
-  --d-accent-fill: #ff7a50;
-  --d-accent-hover: #ff9471;
-  --d-accent-soft: #6b3a2a;
+  --d-accent: #ff5c38;
+  --d-accent-fill: #ff5c38;
+  --d-accent-hover: #ff7a5a;
+  --d-accent-soft: #74301f;
   --d-on-accent: #1d0f09;
   --d-done: #6fcf9f;
 
@@ -1132,4 +1132,62 @@ html.dark .dashboard-shell {
   .student-rail .nav-sub:not(.is-here) .nav-icon { color: #a4a7ae; }
   .student-rail .nav-flyout { background: var(--d-panel); }
   .portal-bar kbd { color: #d6d7d9; background: #23262b; border-color: #4b4f57; }
+}
+
+/* Pictures melt into their card. At night they share one ember tone until the pointer reaches them. */
+.dashboard-shell .shot {
+  isolation: isolate;
+  &::before, &::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  &::before { opacity: 0; transition: opacity .3s; }
+  &::after { background: linear-gradient(to bottom, transparent 45%, var(--d-panel) 100%); }
+}
+@media (min-width: 48rem) {
+  .dashboard-shell .shot-side::after { background: linear-gradient(to right, transparent 60%, var(--d-panel) 100%); }
+}
+.dashboard-shell a:is(:hover, :focus-visible) .course-mark { border-color: var(--d-accent); color: var(--d-accent); }
+
+html.dark .dashboard-shell {
+  --color-violet-300: #ff9d85;
+  --color-violet-400: #ff7a5a;
+  --color-violet-500: #ff5c38;
+  --color-purple-300: #ff9d85;
+  --color-purple-400: #ff7a5a;
+  --color-purple-500: #ff5c38;
+  /* a few still specks, and a trace of warmth behind the course row */
+  background-image:
+    radial-gradient(circle, #ffffff40 0 1px, transparent 1.5px),
+    radial-gradient(circle, #ffffff2b 0 1px, transparent 1.5px),
+    radial-gradient(circle, #ff9d8538 0 1px, transparent 1.5px),
+    radial-gradient(70rem 46rem at 55% 68rem, #ff5c380d, transparent);
+  background-size: 310px 270px, 430px 390px, 590px 510px, 100% 100%;
+  background-position: 40px 90px, 210px 160px, 330px 60px, 0 0;
+  background-repeat: repeat, repeat, repeat, no-repeat;
+
+  .shot img { filter: grayscale(1) brightness(.72) contrast(1.3); }
+  .shot-side img { filter: grayscale(1) brightness(.5) contrast(1.45); }
+  .shot::before { opacity: 1; background: #ff7d52; mix-blend-mode: multiply; }
+  :is(a:hover, a:focus-visible) .shot img, .shot:is(:hover, :focus-visible) img { filter: none; }
+  :is(a:hover, a:focus-visible) .shot::before, .shot:is(:hover, :focus-visible)::before { opacity: 0; }
+
+  --color-slate-950: #08090b;
+  /* the avatar colour is an inline style */
+  [data-topbar="profile"] > span.w-8 { background: var(--d-accent) !important; color: var(--d-on-accent); }
+  button[aria-label^="SPI AI Tutor"] { background: var(--d-raised); box-shadow: 0 0 0 1px var(--d-accent); }
+}
+html.dark .dashboard-shell.dashboard-shell {
+  .portal-bar :is(button, a).rounded-full:hover { background-color: #ffffff12; border-color: var(--d-line-strong); }
+  .portal-bar [data-topbar="search"], .portal-bar [data-topbar="search"] span { color: #b9bbc0; }
+  .portal-bar kbd { color: #d6d7d9; background: var(--d-raised); border-color: var(--d-line-strong); }
+  .portal-panel, .portal-search {
+    background: var(--d-panel);
+    border-color: var(--d-line);
+    box-shadow: 0 22px 56px -18px #000c;
+  }
+  .portal-search > div:first-child:focus-within { border-color: var(--d-accent); box-shadow: none; }
+  .portal-search input { caret-color: var(--d-accent); }
+  .portal-search input::placeholder { color: var(--d-muted); }
+  .portal-search [data-selected="true"] { background: var(--d-raised); box-shadow: inset 0 0 0 1px var(--d-line-strong); }
+  .portal-search [data-selected="true"] p + p { color: #b9bbc0; }
+  .portal-search .custom-scrollbar { scrollbar-color: var(--d-line-strong) transparent; }
+  :is(.portal-panel, .portal-search) .bg-\[\#7045F5\] { background-color: var(--d-accent); color: var(--d-on-accent); }
 }

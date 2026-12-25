@@ -10,6 +10,14 @@ import type { DashIconName } from '@/Components/Student/dashIcons'
 import { i18n } from '@/Services/i18n'
 import {
   Play,
+  BookOpen,
+  CodeXml,
+  Languages,
+  Palmtree,
+  Sprout,
+  HeartHandshake,
+  Database,
+  Palette,
   RefreshCw,
   Check,
 } from 'lucide-vue-next'
@@ -663,6 +671,15 @@ const greeting = computed(() => {
   const text = km.value ? props.studentProfile?.greeting_kh : props.studentProfile?.greeting_en
   return text?.split('•')[0].trim().replace('Good night', 'Good evening').replace(/[,!]+$/, '') || (km.value ? 'សួស្តី' : 'Hello')
 })
+const COURSE_ICONS: Record<string, any> = {
+  code: CodeXml,
+  english: Languages,
+  tourism: Palmtree,
+  agriculture: Sprout,
+  social_work: HeartHandshake,
+  db: Database,
+  design: Palette,
+}
 const latinDigits = (text: string) => text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
 
 const nextDeadline = computed(() => {
@@ -708,13 +725,13 @@ const valueParts = (value: string | number) => {
     <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-2 notranslate" translate="no">
 
       <!-- GREETING -->
-      <header class="flex flex-col gap-6 pb-8 pt-4 sm:pb-10 sm:pt-8 xl:flex-row xl:items-end xl:justify-between">
-        <div class="min-w-0">
-          <p class="flex flex-wrap items-center gap-x-3 text-[13px] leading-relaxed text-(color:--d-muted)">
+      <header class="flex flex-col items-center gap-7 pb-10 pt-6 text-center sm:pb-14 sm:pt-12">
+        <div class="flex min-w-0 flex-col items-center">
+          <p class="flex flex-wrap items-center justify-center gap-x-3 text-sm leading-relaxed text-(color:--d-muted)">
             <span class="tabular-nums">{{ studentCode }}</span>
             <span v-if="majorName" class="border-l border-(color:--d-line-strong) pl-3">{{ majorName }}</span>
           </p>
-          <h1 class="mt-2 text-[34px] font-light leading-[1.4] text-(color:--d-ink) sm:text-5xl sm:leading-[1.35] xl:text-[56px]">
+          <h1 class="mt-3 text-[34px] font-light leading-[1.4] text-(color:--d-ink) sm:text-5xl sm:leading-[1.35] xl:text-[60px]">
             {{ greeting }} <span class="text-(color:--d-accent)">{{ studentName }}</span>
           </h1>
           <p v-if="nextDeadline" class="mt-3 max-w-2xl text-[15px] leading-relaxed text-(color:--d-muted)">
@@ -722,7 +739,7 @@ const valueParts = (value: string | number) => {
             {{ km ? `${nextDeadline.day.day} ${nextDeadline.day.month}` : `${nextDeadline.day.month} ${nextDeadline.day.day}` }}<Link :href="nextDeadline.item.href" class="nav-motion ml-3 border-b border-(color:--d-line-strong) pb-0.5 text-(color:--d-ink) transition-colors hover:border-(color:--d-accent)">{{ km ? (nextDeadline.item.title_km || nextDeadline.item.title) : nextDeadline.item.title }}</Link>
           </p>
         </div>
-        <div class="flex min-w-0 flex-wrap items-center gap-2.5 xl:shrink-0 xl:pb-2">
+        <div class="flex min-w-0 flex-wrap items-center justify-center gap-2.5">
           <Link
             v-if="props.academicTerm?.en || props.academicTerm?.km"
             href="/student/calendar/academic-events"
@@ -763,17 +780,17 @@ const valueParts = (value: string | number) => {
                 :href="continueCourseData.href"
                 :aria-label="continueTitle"
                 prefetch cache-for="30s"
-                class="group relative block aspect-video shrink-0 overflow-hidden bg-(--d-raised) md:aspect-auto md:min-h-[25rem] md:w-[46%]"
+                class="shot shot-side group relative block aspect-video shrink-0 overflow-hidden bg-(--d-raised) md:aspect-auto md:min-h-[25rem] md:w-[46%]"
               >
                 <img
                   :src="continueCourseData.thumbnail || DEFAULT_COURSE_THUMB"
                   alt=""
                   fetchpriority="high"
                   decoding="async"
-                  class="nav-motion absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  class="nav-motion absolute inset-0 size-full object-cover transition-[filter] duration-300 ease-out"
                   @error="handleCourseImgError"
                 />
-                <span class="absolute bottom-5 left-5 grid size-14 place-items-center rounded-full bg-(--d-accent-fill) text-(color:--d-on-accent)">
+                <span class="absolute bottom-5 left-5 z-[2] grid size-14 place-items-center rounded-full bg-(--d-accent-fill) text-(color:--d-on-accent)">
                   <Play class="ml-0.5 size-5 fill-current" aria-hidden="true" />
                 </span>
               </Link>
@@ -865,34 +882,38 @@ const valueParts = (value: string | number) => {
         </section>
 
         <!-- OTHER COURSES -->
-        <section v-if="courseProgressList.length" class="pb-4 pt-10 sm:pb-6 sm:pt-14">
-          <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <div class="min-w-0">
-              <h2 class="text-[28px] font-light leading-[1.45] text-(color:--d-ink) sm:text-4xl sm:leading-[1.4]">
-                <template v-if="km">វគ្គសិក្សា<span class="text-(color:--d-accent)">របស់អ្នក</span></template>
-                <template v-else>Your <span class="text-(color:--d-accent)">courses</span></template>
-              </h2>
-              <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? `វឌ្ឍនភាពមធ្យមគ្រប់វគ្គ ${avgCourseProgress}%` : `Average progress across all courses: ${avgCourseProgress}%` }}</p>
-            </div>
-            <Link href="/student/my-courses/enrolled" prefetch cache-for="30s" class="dash-outline h-11 px-6 text-sm">{{ km ? `មើលទាំង ${totalCoursesCount} វគ្គ` : `View all ${totalCoursesCount}` }}</Link>
+        <section v-if="courseProgressList.length" class="py-14 sm:py-20">
+          <header class="text-center">
+            <p class="text-sm leading-relaxed text-(color:--d-muted)">{{ km ? `វគ្គសិក្សារបស់អ្នក រៀនបានមធ្យម ${avgCourseProgress}%` : `Your courses, ${avgCourseProgress}% done on average` }}</p>
+            <h2 class="mt-3 text-[30px] font-light leading-[1.45] text-(color:--d-ink) sm:text-5xl sm:leading-[1.35]">
+              <template v-if="km">រៀនបន្តឲ្យដល់ <span class="text-(color:--d-accent)">គោលដៅ</span></template>
+              <template v-else>Keep going to <span class="text-(color:--d-accent)">the finish</span></template>
+            </h2>
           </header>
 
-          <ul class="course-row relative mt-7 flex snap-x gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 xl:grid-cols-4">
+          <ul class="course-row relative mt-9 sm:mt-12 flex snap-x gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 xl:grid-cols-4">
             <li v-for="course in courseProgressList" :key="course.id" class="nav-motion w-[78%] shrink-0 snap-start transition-opacity duration-200 sm:w-auto">
               <Link :href="course.continue_url || course.href" class="nav-motion flex h-full flex-col overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel) transition-colors duration-200 hover:border-(color:--d-accent)">
-                <img :src="course.thumbnail || DEFAULT_COURSE_THUMB" alt="" loading="lazy" decoding="async" class="aspect-video w-full bg-(--d-raised) object-cover" @error="handleCourseImgError" />
-                <span class="flex flex-1 flex-col p-5">
-                  <span class="text-[13px] leading-relaxed text-(color:--d-muted) line-clamp-1">{{ km ? (course.major_kh || course.major_name) : course.major_name }}</span>
-                  <span class="mt-1.5 text-[17px] font-medium leading-[1.6] text-(color:--d-ink) line-clamp-2">{{ km ? (course.title_kh || course.title) : course.title }}</span>
-                  <span class="mb-5 mt-1.5 text-[13px] leading-relaxed text-(color:--d-muted) line-clamp-1">{{ km ? (course.teacher_kh || course.teacher) : course.teacher }}</span>
+                <span class="shot relative block aspect-video overflow-hidden bg-(--d-raised)">
+                  <img :src="course.thumbnail || DEFAULT_COURSE_THUMB" alt="" loading="lazy" decoding="async" class="nav-motion size-full object-cover transition-[filter] duration-300" @error="handleCourseImgError" />
+                </span>
+                <span class="relative z-[2] flex flex-1 flex-col px-5 pb-5 sm:px-6">
+                  <span class="course-mark nav-motion -mt-8 grid size-14 place-items-center rounded-[14px] border border-(color:--d-line-strong) bg-(--d-canvas) text-(color:--d-ink) transition-colors duration-200">
+                    <component :is="COURSE_ICONS[course.iconType || ''] || BookOpen" class="size-6" :stroke-width="1.6" aria-hidden="true" />
+                  </span>
+                  <span class="mt-5 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2">{{ km ? (course.title_kh || course.title) : course.title }}</span>
+                  <span class="mb-6 mt-1 text-sm leading-relaxed text-(color:--d-muted) line-clamp-1">{{ km ? (course.major_kh || course.major_name) : course.major_name }}</span>
                   <span class="mt-auto flex items-baseline justify-between gap-3 border-t border-(color:--d-line) pt-4 text-[13px] leading-relaxed text-(color:--d-muted)">
-                    <span>{{ km ? `${course.lessons_done ?? 0}/${course.lessons_total ?? 0} មេរៀន` : `${course.lessons_done ?? 0}/${course.lessons_total ?? 0} lessons` }}</span>
-                    <span class="font-medium" :class="course.progress === 100 ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ course.progress === 100 ? (km ? 'រៀនចប់' : 'Completed') : `${course.progress}%` }}</span>
+                    <span class="min-w-0 truncate">{{ km ? `${course.lessons_done ?? 0}/${course.lessons_total ?? 0} មេរៀន` : `${course.lessons_done ?? 0}/${course.lessons_total ?? 0} lessons` }} · {{ km ? (course.teacher_kh || course.teacher) : course.teacher }}</span>
+                    <span class="shrink-0 font-semibold" :class="course.progress === 100 ? 'text-(color:--d-done)' : 'text-(color:--d-ink)'">{{ course.progress === 100 ? (km ? 'រៀនចប់' : 'Completed') : `${course.progress}%` }}</span>
                   </span>
                 </span>
               </Link>
             </li>
           </ul>
+          <div class="mt-9 text-center">
+            <Link href="/student/my-courses/enrolled" prefetch cache-for="30s" class="dash-outline h-12 px-7 text-[15px]">{{ km ? `មើលទាំង ${totalCoursesCount} វគ្គ` : `View all ${totalCoursesCount}` }}</Link>
+          </div>
         </section>
 
         <!-- SKILL PRACTICE -->
