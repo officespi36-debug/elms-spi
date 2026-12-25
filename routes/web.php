@@ -385,6 +385,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('notifications/scheduled', [Admin\NotificationController::class, 'scheduled'])->name('notifications.scheduled');
         Route::get('notifications/history', [Admin\NotificationController::class, 'notifications'])->name('notifications.history');
         Route::post('notifications/announcement', [Admin\NotificationController::class, 'storeAnnouncement'])->name('notifications.announcement.store');
+        Route::put('notifications/announcement/{announcement}', [Admin\NotificationController::class, 'updateAnnouncement'])->name('notifications.announcement.update');
+        Route::delete('notifications/announcement/{announcement}', [Admin\NotificationController::class, 'destroyAnnouncement'])->name('notifications.announcement.destroy');
         Route::post('notifications/push', [Admin\NotificationController::class, 'storePush'])->name('notifications.push.store');
         Route::get('discussions', [Admin\DiscussionController::class, 'discussions'])->name('discussions');
         Route::get('discussions/board', [Admin\DiscussionController::class, 'discussions'])->name('discussions.board');

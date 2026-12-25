@@ -9,12 +9,9 @@ use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\Major;
 use App\Models\Quiz;
-use App\Models\StudyDaily;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 
 class StudentDashboardSeeder extends Seeder
 {
@@ -225,30 +222,6 @@ class StudentDashboardSeeder extends Seeder
                         ->delete();
                 }
             }
-
-            // 4. Seed Study Daily Time in MySQL
-            if (Schema::hasTable('study_daily')) {
-                $days = [
-                    ['days_ago' => 6, 'kind' => 'lesson',   'seconds' => 5400],  // 1.5h
-                    ['days_ago' => 5, 'kind' => 'practice', 'seconds' => 7200],  // 2h
-                    ['days_ago' => 4, 'kind' => 'lesson',   'seconds' => 9000],  // 2.5h
-                    ['days_ago' => 3, 'kind' => 'quiz',     'seconds' => 3600],  // 1h
-                    ['days_ago' => 2, 'kind' => 'lesson',   'seconds' => 10800], // 3h
-                    ['days_ago' => 1, 'kind' => 'practice', 'seconds' => 12600], // 3.5h
-                    ['days_ago' => 0, 'kind' => 'lesson',   'seconds' => 7200],  // 2h
-                ];
-                foreach ($days as $d) {
-                    $date = Carbon::now('Asia/Phnom_Penh')->subDays($d['days_ago'])->toDateString();
-                    StudyDaily::updateOrCreate([
-                        'user_id'    => $studentUser->id,
-                        'study_date' => $date,
-                        'kind'       => $d['kind'],
-                    ], [
-                        'seconds' => $d['seconds'],
-                    ]);
-                }
-            }
-
         }
     }
 }

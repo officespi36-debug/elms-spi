@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
 use App\Models\Enrollment;
 use App\Models\Lesson;
@@ -149,49 +150,16 @@ class StudentNotificationService
     {
         $items = [];
         $userCreatedAt = $user->created_at ? Carbon::parse($user->created_at) : null;
-        $now = Carbon::now();
 
         // 1. Announcements Table (strictly published/sent & scheduled_at <= now())
         try {
-            $announcementsQuery = DB::table('announcements')
-                ->where(function ($q) {
-                    $q->whereNull('audience_type')
-                      ->orWhereIn('audience_type', [
-                          'everyone',
-                          'students',
-                          'all_students',
-                          'students_by_major',
-                          'course_students',
-                          'course',
-                          'All Students & Teachers',
-                          'Active Students',
-                      ]);
-                })
-                ->where(function ($q) {
-                    $q->whereNull('status')
-                      ->orWhereIn('status', ['sent', 'published', 'Sent', 'Published']);
-                })
-                ->where(function ($q) use ($now) {
-                    $q->whereNull('scheduled_at')
-                      ->orWhere('scheduled_at', '<=', $now);
-                });
-
-            if ($userCreatedAt) {
-                $announcementsQuery->where(function ($q) use ($userCreatedAt) {
-                    $q->whereNull('created_at')
-                      ->orWhere('created_at', '>=', $userCreatedAt);
-                });
-            }
-
-            $announcements = $announcementsQuery
-                ->orderByDesc('is_pinned')
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
-                ->take(5)
-                ->get();
+            // Announcements from before the account existed are not news to its owner.
+            $announcements = Announcement::visibleTo($user)
+                ->filter(fn ($a) => !$userCreatedAt || !$a->shownAt() || $a->shownAt()->greaterThanOrEqualTo($userCreatedAt))
+                ->take(5);
 
             foreach ($announcements as $a) {
-                $rawTs = $a->created_at ?? $a->scheduled_at ?? $a->updated_at;
+                $rawTs = $a->shownAt() ?? $a->updated_at;
                 $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
 
                 $items[] = [
@@ -483,6 +451,7 @@ class StudentNotificationService
 
         Cache::forget("student_notif_payload_{$user->id}");
         Cache::forget("student.{$user->id}.notifications");
+        app(DashboardAnalyticsService::class)->invalidateUserCache($user->id); // its unread number
     }
 
     /**
@@ -501,6 +470,7 @@ class StudentNotificationService
 
         Cache::forget("student_notif_payload_{$user->id}");
         Cache::forget("student.{$user->id}.notifications");
+        app(DashboardAnalyticsService::class)->invalidateUserCache($user->id); // its unread number
     }
 
     /**
@@ -554,6 +524,7 @@ class StudentNotificationService
 
         Cache::forget("student_notif_payload_{$user->id}");
         Cache::forget("student.{$user->id}.notifications");
+        app(DashboardAnalyticsService::class)->invalidateUserCache($user->id); // its unread number
     }
 
     /**
@@ -565,32 +536,9 @@ class StudentNotificationService
     public static function collectAllStudentNotificationKeys(User $user): array
     {
         $keys = [];
-        $now = Carbon::now();
 
         try {
-            $announcementIds = DB::table('announcements')
-                ->where(function ($q) {
-                    $q->whereNull('audience_type')
-                      ->orWhereIn('audience_type', [
-                          'everyone',
-                          'students',
-                          'all_students',
-                          'students_by_major',
-                          'course_students',
-                          'course',
-                          'All Students & Teachers',
-                          'Active Students',
-                      ]);
-                })
-                ->where(function ($q) {
-                    $q->whereNull('status')
-                      ->orWhereIn('status', ['sent', 'published', 'Sent', 'Published']);
-                })
-                ->where(function ($q) use ($now) {
-                    $q->whereNull('scheduled_at')
-                      ->orWhere('scheduled_at', '<=', $now);
-                })
-                ->pluck('id');
+            $announcementIds = Announcement::visibleTo($user)->pluck('id');
 
             foreach ($announcementIds as $id) {
                 $keys[] = 'announcement:' . (int) $id;

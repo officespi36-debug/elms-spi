@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
+use App\Models\AttendanceRecord;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\Deadline;
@@ -37,7 +38,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v22';
+    private const DASHBOARD_CACHE_VERSION = 'v23';
     private const DASHBOARD_FRESH_SECONDS = 60;
 
     /**
@@ -86,6 +87,8 @@ class DashboardController extends Controller
             ]);
             $payload['skillPractice'] = $this->skillPracticeDashboardData($user);
             $payload['dashboardStale'] = $stale;
+            // Lets the page notice that it was opened from a stored copy and ask for new numbers.
+            $payload['dashboardSentAt'] = now()->getTimestampMs();
             $payload['dashboardUnavailable'] = false;
 
             $response = Inertia::render('Student/Dashboard', $payload);
@@ -110,10 +113,10 @@ class DashboardController extends Controller
     private function skillPracticeDashboardData(User $user): array
     {
         $empty = [
-            'majorCode' => $user->major?->code ?: 'IT',
-            'majorName' => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា'),
-            'majorNameEn' => $user->major?->name ?: 'Information Technology',
-            'majorNameKh' => $user->major?->name_kh ?: ($user->major?->name ?: 'ព័ត៌មានវិទ្យា'),
+            'majorCode' => $user->major?->code ?: '',
+            'majorName' => $user->major?->name_kh ?: ($user->major?->name ?: ''),
+            'majorNameEn' => $user->major?->name ?: '',
+            'majorNameKh' => $user->major?->name_kh ?: ($user->major?->name ?: ''),
             'remaining' => 0,
             'total' => 0,
             'streak' => 0,
@@ -350,6 +353,7 @@ class DashboardController extends Controller
             'academicTerm'             => $academicTerm,
             'announcements'            => $announcementsList,
             'unreadAnnouncementsCount' => $unreadAnnouncementsCount,
+            'attendance'               => $this->buildAttendance($user),
             'hasStudiedBefore'         => $hasStudiedBefore,
             'enrollments'              => $enrollments->map(fn ($e) => [
                 'id'        => $e->id,
@@ -389,9 +393,10 @@ class DashboardController extends Controller
             'avatar'       => $user->avatar ? (str_starts_with($user->avatar, 'http') || str_starts_with($user->avatar, '/') ? $user->avatar : (Storage::disk('public')->exists(ltrim($user->avatar, '/')) ? asset('storage/' . ltrim($user->avatar, '/')) : null)) : null,
                 'avatar_url'   => $user->avatar_url,
             ],
-            'academicTerm'             => ['en' => 'Semester 1 • Academic Year 2026-2027', 'km' => 'ឆមាសទី ១ • ឆ្នាំសិក្សា ២០២៦-២០២៧'],
+            'academicTerm'             => $this->resolveActiveAcademicTerm(),
             'announcements'            => [],
             'unreadAnnouncementsCount' => 0,
+            'attendance'               => null,
             'hasStudiedBefore'         => false,
             'enrollments'              => [],
             'stats'                    => [
@@ -662,27 +667,18 @@ class DashboardController extends Controller
         $semester = null;
 
         try {
-            if ($this->hasTableCached('academic_years')) {
-                $year = AcademicYear::where('is_active', true)
-                    ->orWhere('status', 'active')
-                    ->orderByDesc('is_active')
-                    ->orderByDesc('id')
-                    ->first() ?? AcademicYear::latest('id')->first();
-            }
+            // The calendar decides. Several years and semesters can be marked active at once.
+            $today = now(DashboardAnalyticsService::TIMEZONE)->toDateString();
+            $current = fn ($query) => $query->where('start_date', '<=', $today)->where('end_date', '>=', $today)
+                ->orderByDesc('is_active')->orderByDesc('id')->first()
+                ?? $query->getModel()->newQuery()->whereNull('start_date')->where('is_active', true)->latest('id')->first();
 
             if ($this->hasTableCached('semesters')) {
-                $semQuery = Semester::query();
-                if ($year) {
-                    $semQuery->where('academic_year_id', $year->id);
-                }
-                $semester = (clone $semQuery)
-                    ->where(function ($q) {
-                        $q->where('is_active', true)->orWhere('status', 'active');
-                    })
-                    ->orderByDesc('is_active')
-                    ->orderByDesc('id')
-                    ->first()
-                    ?? Semester::where('is_active', true)->orWhere('status', 'active')->orderByDesc('is_active')->orderByDesc('id')->first();
+                $semester = $current(Semester::query());
+            }
+            if ($this->hasTableCached('academic_years')) {
+                $year = ($semester ? AcademicYear::find($semester->academic_year_id) : null)
+                    ?? $current(AcademicYear::query());
             }
         } catch (\Throwable $e) {
             $year = null;
@@ -801,8 +797,8 @@ class DashboardController extends Controller
                 ? "/student/my-courses/{$course->id}/lessons/{$currentLesson->id}"
                 : "/student/my-courses/{$course->id}/continue";
 
-            $majorName = $course->major?->name ?? 'Information Technology';
-            $majorKh = $course->major?->name_kh ?: ($course->major?->name ?? 'បច្ចេកវិទ្យាព័ត៌មាន');
+            $majorName = $course->major?->name ?? '';
+            $majorKh = $course->major?->name_kh ?: $majorName;
             $lessonsTotal = !empty($item['lessons_total'])
                 ? (int) $item['lessons_total']
                 : (!empty($item['total_lessons'])
@@ -945,8 +941,8 @@ class DashboardController extends Controller
             'title_kh'      => $activeCourse->title_kh ?: $activeCourse->title,
             'chapter'       => $activeCourse->major?->name ?? 'Course Curriculum',
             'chapter_kh'    => $activeCourse->major?->name_kh ?: ($activeCourse->major?->name ?? 'កម្មវិធីសិក្សា'),
-            'major_name'    => $activeCourseItem['major_name'] ?? ($activeCourse->major?->name ?? 'Information Technology'),
-            'major_kh'      => $activeCourseItem['major_kh'] ?? ($activeCourse->major?->name_kh ?: 'បច្ចេកវិទ្យាព័ត៌មាន'),
+            'major_name'    => $activeCourseItem['major_name'] ?? ($activeCourse->major?->name ?? ''),
+            'major_kh'      => $activeCourseItem['major_kh'] ?? ($activeCourse->major?->name_kh ?: ''),
             'lessons_total'    => $contTotal,
             'lessons_done'     => $contDone,
             'last_accessed'    => $activeCourseItem['last_accessed'] ?? null,
@@ -1438,37 +1434,14 @@ class DashboardController extends Controller
                 return [[], 0];
             }
 
-            $rows = Announcement::whereIn('audience_type', ['everyone', 'students', 'All Students & Teachers', 'Active Students'])
-                ->where(function ($q) {
-                    $q->whereNull('status')->orWhereIn('status', ['sent', 'scheduled', 'published']);
-                })
-                ->where(function ($q) {
-                    $q->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now());
-                })
-                ->orderByDesc('is_pinned')
-                ->latest('id')
-                ->get();
+            $rows = Announcement::visibleTo($user);
 
             $readKeyMap = StudentNotificationService::getReadKeyMap($user);
             $readIds = Cache::get("user_{$user->id}_read_notifications", []);
-            $seen = [];
             $items = [];
             $unreadCount = 0;
 
             foreach ($rows as $a) {
-                $filters = is_array($a->audience_filters)
-                    ? $a->audience_filters
-                    : (is_string($a->audience_filters) ? json_decode($a->audience_filters, true) : []);
-                if (!empty($filters['major_id']) && !empty($user->major_id) && (int) $filters['major_id'] !== (int) $user->major_id) {
-                    continue;
-                }
-
-                $dedupeKey = trim((string) ($a->title_en ?: $a->title_kh)) . '|' . trim((string) ($a->body_en ?: $a->body_kh));
-                if (isset($seen[$dedupeKey])) {
-                    continue;
-                }
-                $seen[$dedupeKey] = true;
-
                 $notifKey = 'announcement:' . (int) $a->id;
                 $isRead = isset($readKeyMap[$notifKey])
                     || in_array(1000 + (int) $a->id, is_array($readIds) ? $readIds : [], true);
@@ -1476,7 +1449,7 @@ class DashboardController extends Controller
                     $unreadCount++;
                 }
 
-                $createdAt = $a->created_at ? Carbon::parse($a->created_at)->timezone(DashboardAnalyticsService::TIMEZONE) : now();
+                $shownAt = $a->shownAt();
                 $items[] = [
                     'id'         => $a->id,
                     'title_en'   => $a->title_en ?: ($a->title_kh ?: 'Announcement'),
@@ -1486,14 +1459,47 @@ class DashboardController extends Controller
                     'priority'   => $a->priority ?: 'normal',
                     'is_pinned'  => (bool) $a->is_pinned,
                     'is_read'    => $isRead,
-                    'created_at' => $createdAt->format('M d, Y'),
+                    'created_at' => $shownAt?->copy()->timezone(DashboardAnalyticsService::TIMEZONE)->format('M d, Y') ?? '',
+                    'published_at' => $shownAt?->toIso8601String(),
                     'href'       => '/student/notifications/announcements',
                 ];
             }
 
             return [$items, $unreadCount];
         } catch (\Throwable $e) {
+            Log::warning('Dashboard announcements failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+
             return [[], 0];
+        }
+    }
+
+    /** The register the teachers keep; null until a teacher has taken attendance of this student. */
+    protected function buildAttendance(User $user): ?array
+    {
+        try {
+            if (!$this->hasTableCached('attendance_records')) {
+                return null;
+            }
+            $records = AttendanceRecord::where('student_id', $user->id)->whereHas('session.course')
+                ->with('session.course:id,title,title_kh')->get();
+            if ($records->isEmpty()) {
+                return null;
+            }
+            $last = $records->sortByDesc(fn ($record) => $record->session->held_on->format('Y-m-d') . $record->session->period)->first();
+
+            return AttendanceRecord::summary($records->countBy('status')) + [
+                'classes' => $records->count(),
+                'last' => [
+                    'date' => $last->session->held_on->format('Y-m-d'),
+                    'status' => $last->status,
+                    'course' => $last->session->course->title,
+                    'course_km' => $last->session->course->title_kh ?: $last->session->course->title,
+                ],
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Dashboard attendance failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+
+            return null;
         }
     }
 }

@@ -60,4 +60,9 @@ class Major extends Model
     {
         return $this->hasManyThrough(Enrollment::class, Course::class);
     }
+
+    public function users()
+    {
+        return $this->hasMany(User::class);
+    }
 }

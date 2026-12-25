@@ -288,7 +288,9 @@ class AdminDashboardService
 
     public function waitingAnnouncements(): Builder
     {
-        return Announcement::where(fn ($q) => $q->where('status', 'scheduled')->orWhereNull('status'));
+        return Announcement::where(fn ($q) => $q->whereNull('status')
+            // Once its time has come, students already see it.
+            ->orWhere(fn ($q) => $q->where('status', 'scheduled')->where(fn ($q) => $q->whereNull('scheduled_at')->orWhere('scheduled_at', '>', now()))));
     }
 
     private function recentActivities(): array

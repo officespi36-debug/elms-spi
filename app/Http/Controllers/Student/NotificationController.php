@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiRecommendation;
+use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
 use App\Models\LessonComment;
 use App\Models\Notification;
@@ -11,6 +12,7 @@ use App\Models\Payment;
 use App\Models\StudentQuestion;
 use App\Models\User;
 use App\Services\StudentNotificationService;
+use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -192,65 +194,20 @@ class NotificationController extends Controller
      */
     protected function buildAnnouncementsData(User $user, array $readKeyMap): array
     {
-        $now = Carbon::now();
+        $rows = Announcement::visibleTo($user);
 
-        $rows = DB::table('announcements')
-            ->where(function ($q) {
-                $q->whereNull('audience_type')
-                  ->orWhereIn('audience_type', [
-                      'everyone',
-                      'students',
-                      'all_students',
-                      'students_by_major',
-                      'course_students',
-                      'course',
-                      'All Students & Teachers',
-                      'Active Students',
-                  ]);
-            })
-            ->where(function ($q) {
-                $q->whereNull('status')
-                  ->orWhereIn('status', ['sent', 'published', 'Sent', 'Published']);
-            })
-            ->where(function ($q) use ($now) {
-                $q->whereNull('scheduled_at')
-                  ->orWhere('scheduled_at', '<=', $now);
-            })
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get();
-
-        $seen = [];
         $announcements = [];
         $teacherCount = 0;
         $systemCount = 0;
         $unreadCount = 0;
 
         foreach ($rows as $row) {
-            $dedupeKey = trim((string) ($row->title_en ?: $row->title_kh)) . '|' . trim((string) ($row->body_en ?: $row->body_kh));
-            if ($dedupeKey !== '|' && isset($seen[$dedupeKey])) {
-                continue;
-            }
-            $seen[$dedupeKey] = true;
-
-            $filters = [];
-            if (!empty($row->audience_filters)) {
-                $decoded = json_decode((string) $row->audience_filters, true);
-                if (is_array($decoded)) {
-                    $filters = $decoded;
-                }
-            }
-
-            // If announcement targets a specific major_id and student has a different major_id, skip
-            if (!empty($filters['major_id']) && !empty($user->major_id) && (int) $filters['major_id'] !== (int) $user->major_id) {
-                continue;
-            }
+            $filters = $row->audience_filters ?: [];
 
             $isTeacherSource = in_array((string) $row->audience_type, ['course_students', 'course'], true)
                 || !empty($filters['teacher_id'])
                 || !empty($filters['teacher_name'])
-                || !empty($filters['course_id']);
+                || (!empty($filters['course_id']) && $row->audience_type !== 'specific_course');
 
             $sourceType = $isTeacherSource ? 'teacher' : 'system';
             if ($isTeacherSource) {
@@ -265,16 +222,8 @@ class NotificationController extends Controller
                 $unreadCount++;
             }
 
-            $attachments = [];
-            if (!empty($row->attachments)) {
-                $decodedAtt = json_decode((string) $row->attachments, true);
-                if (is_array($decodedAtt)) {
-                    $attachments = $decodedAtt;
-                }
-            }
-
-            $rawTs = $row->scheduled_at ?? $row->created_at ?? $row->updated_at;
-            $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
+            $attachments = $row->attachments ?: [];
+            $parsedTs = LocalTime::fromUtc($row->shownAt() ?? $row->updated_at);
 
             $announcements[] = [
                 'id'               => (int) $row->id,

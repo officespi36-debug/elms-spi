@@ -10,6 +10,8 @@ import { canInstall, installApp } from '@/offline/install'
 import CourseProgressChart from '@/Components/Student/CourseProgressChart.vue'
 import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
+import { STATUSES, day, statusName, type Status, type Summary } from '@/Components/Attendance/attendance'
+import { formatMoment } from '@/composables/cambodiaTime'
 import DashIcon from '@/Components/Student/DashIcon.vue'
 import StudyTimePanel from '@/Components/Student/StudyTimePanel.vue'
 import type { DashIconName } from '@/Components/Student/dashIcons'
@@ -63,9 +65,12 @@ const props = defineProps<{
     is_pinned?: boolean
     is_read?: boolean
     created_at?: string
+    published_at?: string | null
     href?: string
   }>
   unreadAnnouncementsCount?: number
+  attendance?: (Summary & { classes: number; last: { date: string; status: Status; course: string; course_km: string } }) | null
+  dashboardSentAt?: number
   hasStudiedBefore?: boolean
   stats?: {
     enrolledCount: number
@@ -278,6 +283,8 @@ const refreshDashboard = () => {
       'quizPerformance',
       'unreadAnnouncementsCount',
       'announcements',
+      'attendance',
+      'dashboardSentAt',
       'academicTerm',
     ],
     onSuccess: () => {
@@ -294,9 +301,22 @@ const refreshDashboard = () => {
   })
 }
 
+// The page can come from a stored copy (hover prefetch, Back button) or stay open for hours.
+// Ask the server again, quietly, whenever the numbers on screen are older than this.
+const FRESH_FOR_MS = 20_000
+let checkingAgain = false
+const reloadIfOld = () => {
+  if (checkingAgain || document.hidden || Math.abs(Date.now() - (props.dashboardSentAt ?? 0)) < FRESH_FOR_MS) return
+  checkingAgain = true
+  router.reload({ async: true, showProgress: false, preserveScroll: true, preserveState: true, onFinish: () => { checkingAgain = false } } as any)
+}
+
 onMounted(() => {
   if (props.dashboardStale) scheduleFreshReload()
+  else reloadIfOld()
+  document.addEventListener('visibilitychange', reloadIfOld)
 })
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', reloadIfOld))
 
 // Hover-prefetch only list pages, so a click shows the page at once. Lesson, quiz and AI chat
 // pages are left out because opening them records something (seen_at, attempts, chats).
@@ -465,6 +485,12 @@ const kpiCards = computed<KpiCardData[]>(() => {
 })
 
 const km = computed(() => currentLang.value === 'km')
+const notices = computed(() => (props.announcements ?? []).slice(0, 3).map((a) => ({
+  ...a,
+  title: km.value ? a.title_kh || a.title_en : a.title_en || a.title_kh,
+  body: km.value ? a.body_kh || a.body_en : a.body_en || a.body_kh,
+  when: a.published_at ? formatMoment(a.published_at, km.value, false) : '',
+})))
 const notStartedYet = computed(() => continueCourseData.value?.state === 'not_started')
 
 const chartCourses = computed(() =>
@@ -768,6 +794,38 @@ const valueParts = (value: string | number) => {
           </DashSection>
         </div>
 
+        <!-- NOTICES + ATTENDANCE: shown once the school has written some -->
+        <div v-if="notices.length || props.attendance" class="grid grid-cols-1 items-start gap-5 sm:gap-6" :class="{ 'xl:grid-cols-2': notices.length && props.attendance }">
+          <DashSection v-if="notices.length" :title="km ? 'សេចក្តីប្រកាស' : 'Notices'" href="/student/notifications/announcements" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
+            <ul class="divide-y divide-(--d-line)">
+              <li v-for="a in notices" :key="a.id">
+                <Link :href="a.href || '/student/notifications/announcements'" class="group block rounded-md py-4">
+                  <span class="flex items-start justify-between gap-4">
+                    <span class="nav-motion min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ a.title }}</span>
+                    <span v-if="!a.is_read" class="shrink-0 rounded-full border border-(--d-accent) px-2.5 py-0.5 text-xs leading-relaxed text-(color:--d-accent)">{{ km ? 'ថ្មី' : 'New' }}</span>
+                  </span>
+                  <span class="mt-1 block text-[13px] leading-relaxed text-(color:--d-muted) line-clamp-2">{{ a.body }}</span>
+                  <span class="mt-1 block text-[13px] leading-relaxed text-(color:--d-muted)">{{ a.when }}</span>
+                </Link>
+              </li>
+            </ul>
+          </DashSection>
+          <DashSection v-if="props.attendance" :title="km ? 'វត្តមាន' : 'Attendance'" href="/student/attendance" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
+            <p class="text-[42px] font-light leading-[1.1] tabular-nums text-(color:--d-ink) sm:text-6xl">
+              <template v-if="props.attendance.rate !== null">{{ props.attendance.rate }}<span class="ml-1 text-xl text-(color:--d-accent) sm:text-2xl">%</span></template>
+              <template v-else>–</template>
+            </p>
+            <p class="mt-3 text-[13px] leading-relaxed text-(color:--d-muted)">{{ km ? `ស្រង់វត្តមាន ${props.attendance.classes} លើក` : `${props.attendance.classes} classes recorded` }}</p>
+            <dl class="mt-5 grid grid-cols-4 gap-3 border-t border-(color:--d-line) pt-5">
+              <div v-for="s in STATUSES" :key="s">
+                <dt class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ statusName(s) }}</dt>
+                <dd class="mt-1 text-2xl font-light tabular-nums text-(color:--d-ink)">{{ props.attendance[s] }}</dd>
+              </div>
+            </dl>
+            <p class="mt-5 text-[13px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុងក្រោយ' : 'Latest' }} {{ day(props.attendance.last.date) }}, {{ km ? props.attendance.last.course_km : props.attendance.last.course }}: <span class="text-(color:--d-ink)">{{ statusName(props.attendance.last.status) }}</span></p>
+          </DashSection>
+        </div>
+
         <!-- OTHER COURSES -->
         <section v-if="courseProgressList.length" class="py-14 sm:py-20">
           <header class="text-center">
@@ -808,7 +866,7 @@ const valueParts = (value: string | number) => {
           <div class="min-w-0 flex-1">
             <h2 class="text-xl font-normal leading-normal text-(color:--d-ink) sm:text-2xl">{{ km ? 'អនុវត្តជំនាញ' : 'Skill practice' }}</h2>
             <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">
-              {{ km ? (props.skillPractice?.majorNameKh || props.skillPractice?.majorName || 'ព័ត៌មានវិទ្យា') : (props.skillPractice?.majorNameEn || 'Information Technology') }}<template v-if="props.skillPractice?.newCount">{{ km ? ` មានលំហាត់ថ្មី ${props.skillPractice.newCount}` : `, ${props.skillPractice.newCount} new` }}</template><template v-else-if="props.skillPractice?.streak">{{ km ? ` ${props.skillPractice.streak} ថ្ងៃជាប់គ្នា` : `, ${props.skillPractice.streak}-day streak` }}</template>
+              {{ km ? (props.skillPractice?.majorNameKh || props.skillPractice?.majorName || '') : (props.skillPractice?.majorNameEn || '') }}<template v-if="props.skillPractice?.newCount">{{ km ? ` មានលំហាត់ថ្មី ${props.skillPractice.newCount}` : `, ${props.skillPractice.newCount} new` }}</template><template v-else-if="props.skillPractice?.streak">{{ km ? ` ${props.skillPractice.streak} ថ្ងៃជាប់គ្នា` : `, ${props.skillPractice.streak}-day streak` }}</template>
             </p>
           </div>
           <div class="lg:w-64">

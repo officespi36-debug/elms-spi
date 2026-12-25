@@ -4,12 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
+use App\Models\Course;
 use App\Models\EmailTemplate;
+use App\Models\Enrollment;
+use App\Models\Major;
 use App\Models\PushNotification;
 use App\Models\NotificationAutomation;
 use App\Models\NotificationLog;
 use App\Models\SmtpSetting;
+use App\Models\User;
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class NotificationController extends Controller
@@ -37,133 +44,100 @@ class NotificationController extends Controller
     /**
      * 1. 📢 Announcements View
      */
-    public function announcements(Request $request)
+    public function announcements()
     {
-        $announcements = Announcement::latest()->get();
-        if ($announcements->isEmpty()) {
-            // Seed rich default mock announcements matching SPI 5 majors
-            $announcements = collect([
-                [
-                    'id' => 1,
-                    'title_kh' => 'ការចុះឈ្មោះមុខវិជ្ជាឆមាសទី១ ឆ្នាំ២០២៦',
-                    'title_en' => 'Semester 1 Course Registration 2026',
-                    'message_kh' => 'សូមជម្រាបជូននិស្សិតដេប៉ាតឺម៉ង់ព័ត៌មានវិទ្យាទាំងអស់ ការចុះឈ្មោះមុខវិជ្ជាសម្រាប់ឆមាសទី១ បានបើកហើយ។ សូមចូលទៅកាន់ Course Registration មុនថ្ងៃទី ១០ តុលា។',
-                    'message_en' => 'Notice to all IT students: Semester 1 course registration is now officially open. Please register before October 10th.',
-                    'audience_type' => 'students_by_major',
-                    'audience_label' => 'Students by Major',
-                    'major' => 'Information Technology',
-                    'course' => 'All Year 2 IT Courses',
-                    'academic_year' => '2026',
-                    'published_date' => '2026-09-28 08:30',
-                    'status' => 'Published',
-                    'priority' => 'high',
-                    'attachment' => 'IT_Course_Catalog_2026.pdf',
-                    'sent_count' => 520,
-                    'read_rate' => '94%',
-                    'is_pinned' => true,
-                ],
-                [
-                    'id' => 2,
-                    'title_kh' => 'កាលវិភាគប្រឡងបញ្ចប់វគ្គសិក្សាផ្លូវការ',
-                    'title_en' => 'Official Final Examination Schedule',
-                    'message_kh' => 'វិទ្យាស្ថានសូមជូនដំណឹងអំពីកាលវិភាគប្រឡងបញ្ចប់វគ្គសិក្សា សម្រាប់និស្សិតគ្រប់ជំនាញទាំង ៥ សូមពិនិត្យកាលវិភាគលម្អិតក្នុងឯកសារភ្ជាប់។',
-                    'message_en' => 'The institute announces the official final examination schedule for all 5 majors. Check the attached document for details.',
-                    'audience_type' => 'all_students',
-                    'audience_label' => 'All Students',
-                    'major' => 'All Majors',
-                    'course' => 'All Courses',
-                    'academic_year' => '2026',
-                    'published_date' => '2026-09-30 09:00',
-                    'status' => 'Published',
-                    'priority' => 'urgent',
-                    'attachment' => 'SPI_Final_Exam_Schedule_2026.pdf',
-                    'sent_count' => 2458,
-                    'read_rate' => '96%',
-                    'is_pinned' => true,
-                ],
-                [
-                    'id' => 3,
-                    'title_kh' => 'ដំណើរសិក្សាស្រាវជ្រាវជីវជាតិដីកសិកម្ម (Field Trip)',
-                    'title_en' => 'Soil Science Field Trip & Research Workshop',
-                    'message_kh' => 'ជូនដំណឹងដល់និស្សិតជំនាញកសិកម្ម ដំណើរសិក្សាស្រាវជ្រាវដី និងសារធាតុចិញ្ចឹមដំណាំនឹងប្រព្រឹត្តទៅនៅស្រុកបន្ទាយស្រី។',
-                    'message_en' => 'Field study research on soil nutrition for Agriculture students will be conducted at Banteay Srei district.',
-                    'audience_type' => 'students_by_major',
-                    'audience_label' => 'Students by Major',
-                    'major' => 'Agriculture',
-                    'course' => 'Soil Science & Plant Nutrition',
-                    'academic_year' => '2026',
-                    'published_date' => '2026-10-05 07:30',
-                    'status' => 'Scheduled',
-                    'priority' => 'medium',
-                    'attachment' => 'Field_Trip_Guide_Agriculture.pdf',
-                    'sent_count' => 380,
-                    'read_rate' => '0%',
-                    'is_pinned' => false,
-                ],
-                [
-                    'id' => 4,
-                    'title_kh' => 'កិច្ចប្រជុំគណៈកម្មការកែលម្អកម្មវិធីសិក្សា',
-                    'title_en' => 'Curriculum Revision & Faculty Board Meeting',
-                    'message_kh' => 'សូមអញ្ជើញលោកគ្រូ-អ្នកគ្រូប្រធានដេប៉ាតឺម៉ង់ និងសាស្ត្រាចារ្យទាំងអស់ចូលរួមកិច្ចប្រជុំត្រួតពិនិត្យ Syllabus នៅបន្ទប់សន្និសីទ។',
-                    'message_en' => 'All department heads and faculty members are invited to the curriculum and syllabus review meeting.',
-                    'audience_type' => 'all_teachers',
-                    'audience_label' => 'All Teachers',
-                    'major' => 'All Departments',
-                    'course' => '-',
-                    'academic_year' => '2026',
-                    'published_date' => '2026-09-29 14:00',
-                    'status' => 'Published',
-                    'priority' => 'high',
-                    'attachment' => 'Curriculum_Agenda_Agenda.pdf',
-                    'sent_count' => 145,
-                    'read_rate' => '91%',
-                    'is_pinned' => false,
-                ],
-                [
-                    'id' => 5,
-                    'title_kh' => 'គោលការណ៍ណែនាំកិច្ចការស្រាវជ្រាវទេសចរណ៍',
-                    'title_en' => 'Tourism Operations Midterm Assignment Guidelines',
-                    'message_kh' => 'និស្សិតដែលរៀនមុខវិជ្ជា Tourism Operations & Booking Systems ត្រូវទាញយកទម្រង់ assignment គំរូ និងបញ្ជូនមុនថ្ងៃផុតកំណត់។',
-                    'message_en' => 'Students enrolled in Tourism Operations & Booking Systems must review the assignment rubric and submit on time.',
-                    'audience_type' => 'specific_course',
-                    'audience_label' => 'Specific Course',
-                    'major' => 'Tourism Management',
-                    'course' => 'Tourism Operations & Booking Systems',
-                    'academic_year' => '2026',
-                    'published_date' => '2026-10-08 09:00',
-                    'status' => 'Scheduled',
-                    'priority' => 'medium',
-                    'attachment' => 'Tourism_Assignment_Rubric.pdf',
-                    'sent_count' => 245,
-                    'read_rate' => '0%',
-                    'is_pinned' => false,
-                ],
-                [
-                    'id' => 6,
-                    'title_kh' => 'សេចក្តីព្រាង៖ ការចុះអនុវត្តការងារសង្គមកិច្ចសហគមន៍',
-                    'title_en' => 'Draft: Social Work Community Practicum Guidelines',
-                    'message_kh' => 'សេចក្តីព្រាងបទបញ្ញត្តិស្តីពីការចុះកម្មសិក្សាផ្ទាល់នៅអង្គការដៃគូ និងមន្ទីរសង្គមកិច្ចខេត្តសៀមរាប។',
-                    'message_en' => 'Drafting internship protocols with NGO partners and Siem Reap Social Affairs Department.',
-                    'audience_type' => 'students_by_major',
-                    'audience_label' => 'Students by Major',
-                    'major' => 'Social Work',
-                    'course' => 'Child Protection Protocols',
-                    'academic_year' => '2026',
-                    'published_date' => '-',
-                    'status' => 'Draft',
-                    'priority' => 'low',
-                    'attachment' => '',
-                    'sent_count' => 0,
-                    'read_rate' => '0%',
-                    'is_pinned' => false,
-                ]
-            ]);
-        }
+        $majors = Major::withCount(['users as students_count' => fn ($q) => $q->where('role', 'student')])
+            ->orderByDesc('students_count')->orderBy('name')->get();
+        $courses = Course::where('status', 'published')->orderBy('title')->get(['id', 'title', 'code'])
+            ->each(fn ($course) => $course->students_count = $this->recipients('specific_course', null, $course->id));
+        $majorNames = $majors->pluck('name', 'id');
+        $courseTitles = Course::pluck('title', 'id');
 
         return Inertia::render('Admin/NotificationModule/Announcements', [
-            'announcements' => $announcements,
-            'topStats' => $this->getCommonStats(),
+            'announcements' => Announcement::orderByDesc('is_pinned')->latest('id')->get()->map(function (Announcement $row) use ($majorNames, $courseTitles) {
+                $majorId = $row->audience_filters['major_id'] ?? null;
+                $courseId = $row->audience_filters['course_id'] ?? null;
+                $waiting = $row->status === 'scheduled' && $row->scheduled_at?->isFuture();
+
+                return [
+                    'id' => $row->id,
+                    'title_kh' => $row->title_kh,
+                    'title_en' => (string) $row->title_en,
+                    'message_kh' => $row->body_kh,
+                    'message_en' => (string) $row->body_en,
+                    'audience_type' => $row->audience_type,
+                    'major_id' => $majorId,
+                    'course_id' => $courseId,
+                    'major' => $majorId ? ($majorNames[$majorId] ?? '') : '',
+                    'course' => $courseId ? ($courseTitles[$courseId] ?? '') : '',
+                    'published_at' => $row->shownAt()?->toIso8601String(),
+                    'status' => $row->status === 'draft' ? 'Draft' : ($waiting ? 'Scheduled' : 'Published'),
+                    'priority' => $row->priority,
+                    'is_pinned' => $row->is_pinned,
+                    'sent_count' => $row->sent_count,
+                ];
+            }),
+            'majors' => $majors->map(fn ($major) => $major->only(['id', 'name', 'code', 'students_count'])),
+            'courses' => $courses->map(fn ($course) => $course->only(['id', 'title', 'code', 'students_count'])),
+            'studentsTotal' => $this->recipients('all_students'),
         ]);
+    }
+
+    /** How many active students an announcement is meant for. */
+    private function recipients(string $audience, ?int $majorId = null, ?int $courseId = null): int
+    {
+        return User::where('role', 'student')
+            ->when($audience === 'students_by_major', fn ($q) => $q->where('major_id', $majorId))
+            ->when($audience === 'specific_course', fn ($q) => $q->whereIn('id', Enrollment::where('course_id', $courseId)
+                ->whereIn('status', ['active', 'completed'])->select('student_id')))
+            ->count();
+    }
+
+    private function announcementData(Request $request): array
+    {
+        $data = $request->validate([
+            'title_kh' => 'required|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'message_kh' => 'required|string|max:5000',
+            'message_en' => 'nullable|string|max:5000',
+            'audience_type' => ['required', Rule::in(['all_students', 'students_by_major', 'specific_course'])],
+            'major_id' => 'nullable|required_if:audience_type,students_by_major|exists:majors,id',
+            'course_id' => 'nullable|required_if:audience_type,specific_course|exists:courses,id',
+            'status' => ['required', Rule::in(['Published', 'Scheduled', 'Draft'])],
+            // Typed in Cambodia time.
+            'publish_at' => ['nullable', 'required_if:status,Scheduled', 'date_format:Y-m-d\TH:i'],
+            'priority' => ['required', Rule::in(['low', 'medium', 'high', 'urgent'])],
+            'is_pinned' => 'boolean',
+        ]);
+
+        $audience = $data['audience_type'];
+        $majorId = $audience === 'students_by_major' ? (int) $data['major_id'] : null;
+        $courseId = $audience === 'specific_course' ? (int) $data['course_id'] : null;
+        $scheduledAt = null;
+        if ($data['status'] === 'Scheduled') {
+            $scheduledAt = LocalTime::toUtc(...explode('T', $data['publish_at']));
+            if ($scheduledAt->isPast()) {
+                throw ValidationException::withMessages(['publish_at' => 'សូមជ្រើសរើសពេលវេលាខាងមុខ។ (Choose a time in the future.)']);
+            }
+        }
+
+        return [
+            'title_kh' => $data['title_kh'],
+            'title_en' => $data['title_en'] ?? '',
+            'body_kh' => $data['message_kh'],
+            'body_en' => $data['message_en'] ?? '',
+            'audience_type' => $audience,
+            'audience_filters' => array_filter([
+                'major_id' => $majorId,
+                'course_id' => $courseId,
+                'course_name' => $courseId ? Course::whereKey($courseId)->value('title') : null,
+            ]) ?: null,
+            'priority' => $data['priority'],
+            'is_pinned' => $data['is_pinned'] ?? false,
+            'status' => ['Published' => 'sent', 'Scheduled' => 'scheduled', 'Draft' => 'draft'][$data['status']],
+            'scheduled_at' => $scheduledAt,
+            'sent_count' => $data['status'] === 'Published' ? $this->recipients($audience, $majorId, $courseId) : 0,
+        ];
     }
 
     /**
@@ -377,26 +351,35 @@ class NotificationController extends Controller
      */
     public function storeAnnouncement(Request $request)
     {
-        $validated = $request->validate([
-            'title_kh' => 'required|string',
-            'body_kh' => 'required|string',
-            'priority' => 'required|string',
-        ]);
+        Announcement::create($this->announcementData($request) + ['delivery_channels' => ['in_app'], 'read_rate' => 0]);
 
-        Announcement::create([
-            'title_kh' => $validated['title_kh'],
-            'title_en' => $request->input('title_en', ''),
-            'body_kh' => $validated['body_kh'],
-            'body_en' => $request->input('body_en', ''),
-            'audience_type' => $request->input('audience_type', 'everyone'),
-            'priority' => $validated['priority'],
-            'delivery_channels' => $request->input('delivery_channels', ['in_app', 'email']),
-            'status' => 'sent',
-            'sent_count' => 245,
-            'read_rate' => 0.00,
-        ]);
+        return back()->with('success', 'បានរក្សាទុកសេចក្តីប្រកាស។ (Announcement saved.)');
+    }
 
-        return back()->with('success', 'Announcement published successfully!');
+    public function updateAnnouncement(Request $request, Announcement $announcement)
+    {
+        $data = $this->announcementData($request);
+        if ($data['status'] === 'sent') {
+            if ($announcement->status === 'draft') {
+                // A draft goes out now, not on the day it was first written.
+                $announcement->created_at = now();
+            } elseif ($announcement->scheduled_at?->isPast()) {
+                // Already out: editing must not move it to another day.
+                $data['scheduled_at'] = $announcement->scheduled_at;
+            } elseif ($announcement->scheduled_at) {
+                $announcement->created_at = now();
+            }
+        }
+        $announcement->update($data);
+
+        return back()->with('success', 'បានកែសេចក្តីប្រកាស។ (Announcement updated.)');
+    }
+
+    public function destroyAnnouncement(Announcement $announcement)
+    {
+        $announcement->delete();
+
+        return back()->with('success', 'បានលុបសេចក្តីប្រកាស។ (Announcement deleted.)');
     }
 
     public function storePush(Request $request)
