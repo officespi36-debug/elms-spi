@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import CourseStage from '@/Components/Student/CourseStage.vue'
 import { courseIcon } from '@/Components/Student/courseIcons'
+import CourseProgressChart from '@/Components/Student/CourseProgressChart.vue'
+import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
 import DashIcon from '@/Components/Student/DashIcon.vue'
 import StudyTimePanel from '@/Components/Student/StudyTimePanel.vue'
@@ -14,6 +16,11 @@ import {
   GraduationCap,
   RefreshCw,
   Check,
+  ArrowRight,
+  Bot,
+  FlaskConical,
+  Play,
+  Trophy,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -67,6 +74,15 @@ const props = defineProps<{
     studyHours?: number
     studyMinutes?: number
     averageScoreNum?: number
+  }
+  overview?: {
+    courses: number
+    learningProgress: number
+    pendingAssignments: number
+    overdueAssignments: number
+    averageScore: number | null
+    scoredQuizzes: number
+    gradedAssignments: number
   }
   continueCourse?: {
     id?: number
@@ -221,21 +237,10 @@ const practiceAction = computed(() => {
   return km ? 'បន្តអនុវត្ត' : 'Continue practicing'
 })
 
-// Determine whether student has actually studied before
-const formatStudyDuration = (timeStr?: string | null): string => {
-  if (!timeStr) return currentLang.value === 'km' ? '0h 0m' : '0h 0m'
-  return timeStr
-}
-
-// Loading & Animation System (zero-flash when Inertia props are already hydrated)
-const loading = ref(!props.stats)
-const loadingStep = ref<'skeleton' | 'counting' | 'ready'>(props.stats ? 'ready' : 'skeleton')
+const loading = computed(() => !props.stats)
 const isRefreshing = ref(false)
 const justSynced = ref(false)
 let syncedTimer: ReturnType<typeof setTimeout> | null = null
-const error = ref('')
-const liveStats = ref<any>(props.stats || null)
-
 const DEFAULT_COURSE_THUMB = '/images/courses/default-study-book.png'
 const handleCourseImgError = (e: Event) => {
   const img = e.target as HTMLImageElement | null
@@ -259,6 +264,7 @@ const refreshDashboard = () => {
       'enrollments',
       'hasStudiedBefore',
       'stats',
+      'overview',
       'continueCourse',
       'dbCourses',
       'recentActivities',
@@ -285,121 +291,7 @@ const refreshDashboard = () => {
   })
 }
 
-// Animated count-up values
-const animatedEnrolled = ref(0)
-const animatedInProgress = ref(0)
-const animatedCompleted = ref(0)
-const animatedCertificates = ref(0)
-const animatedStudyHours = ref(0)
-const animatedStudyMinutes = ref(0)
-
-const parseStudyTime = (timeStr: string) => {
-  if (!timeStr) return { hours: 0, minutes: 0 }
-  const hMatch = timeStr.match(/(\d+)\s*h/)
-  const mMatch = timeStr.match(/(\d+)\s*m/)
-  return {
-    hours: hMatch ? parseInt(hMatch[1], 10) : 0,
-    minutes: mMatch ? parseInt(mMatch[1], 10) : 0,
-  }
-}
-
-function runCountUp(targets: {
-  enrolled: number
-  inProgress: number
-  completed: number
-  certificates: number
-  studyHours: number
-  studyMinutes: number
-}) {
-  const prefersReduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  if (prefersReduced) {
-    animatedEnrolled.value = targets.enrolled
-    animatedInProgress.value = targets.inProgress
-    animatedCompleted.value = targets.completed
-    animatedCertificates.value = targets.certificates
-    animatedStudyHours.value = targets.studyHours
-    animatedStudyMinutes.value = targets.studyMinutes
-    loadingStep.value = 'ready'
-    loading.value = false
-    return
-  }
-
-  loadingStep.value = 'counting'
-  const duration = 450
-  const startTime = performance.now()
-
-  function step(currentTime: number) {
-    const elapsed = currentTime - startTime
-    const progress = Math.min(elapsed / duration, 1)
-    const easeOut = 1 - Math.pow(1 - progress, 3)
-
-    animatedEnrolled.value = Math.round(targets.enrolled * easeOut)
-    animatedInProgress.value = Math.round(targets.inProgress * easeOut)
-    animatedCompleted.value = Math.round(targets.completed * easeOut)
-    animatedCertificates.value = Math.round(targets.certificates * easeOut)
-    animatedStudyHours.value = Math.round(targets.studyHours * easeOut)
-    animatedStudyMinutes.value = Math.round(targets.studyMinutes * easeOut)
-
-    if (progress < 1) {
-      requestAnimationFrame(step)
-    } else {
-      loadingStep.value = 'ready'
-      loading.value = false
-    }
-  }
-
-  requestAnimationFrame(step)
-}
-
-async function loadDashboard() {
-  error.value = ''
-  if (props.stats) {
-    liveStats.value = props.stats
-    loading.value = false
-    loadingStep.value = 'ready'
-    return
-  }
-
-  loading.value = true
-  loadingStep.value = 'skeleton'
-  try {
-    const response = await fetch('/api/student/dashboard', {
-      credentials: 'same-origin',
-      headers: {
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest'
-      }
-    })
-    if (response.ok) {
-      const data = await response.json()
-      liveStats.value = data.stats || data
-    }
-  } catch (err: any) {
-    console.warn('Dashboard API fallback:', err)
-  }
-
-  const activeStats = liveStats.value || props.stats || {}
-  const targetEnrolled = Number(activeStats.enrolledCount ?? 0)
-  const targetInProgress = Number(activeStats.inProgressCount ?? 0)
-  const targetCompleted = Number(activeStats.completedCount ?? 0)
-  const targetCerts = Number(activeStats.certificatesCount ?? 0)
-  const parsedTime = parseStudyTime(activeStats.learningTime || '0h 0m')
-  const targetHours = Number(activeStats.studyHours ?? parsedTime.hours ?? 0)
-  const targetMinutes = Number(activeStats.studyMinutes ?? parsedTime.minutes ?? 0)
-
-  runCountUp({
-    enrolled: targetEnrolled,
-    inProgress: targetInProgress,
-    completed: targetCompleted,
-    certificates: targetCerts,
-    studyHours: targetHours,
-    studyMinutes: targetMinutes,
-  })
-}
-
 onMounted(() => {
-  loadDashboard()
   if (props.dashboardStale) scheduleFreshReload()
 })
 
@@ -435,19 +327,6 @@ onBeforeUnmount(() => {
   freshReloadAttempt = FRESH_RELOAD_DELAYS.length
 })
 
-watch(() => props.stats, (newStats) => {
-  if (newStats) {
-    liveStats.value = newStats
-  }
-}, { deep: true })
-
-// "+4% vs last test" -> "+4%" so trend badges stay short.
-const shortTrend = (t?: string | null): string | null => {
-  if (!t) return null
-  const m = String(t).match(/^[+\-\u2212]?\s*\d+(?:[.,]\d+)?\s*%/)
-  return m ? m[0].replace(/\s+/g, '') : null
-}
-
 // Icon for a recent activity, keyed by type.
 const activityIcon = (type?: string): DashIconName =>
   type === 'quiz' || type === 'check' ? 'quiz' : type === 'assignment' || type === 'doc' ? 'goals' : 'in_progress'
@@ -459,78 +338,6 @@ const itemTypeLabel = (type?: string) => {
   if (type === 'live') return km ? 'ផ្ទាល់' : 'Live'
   return km ? 'មេរៀន' : 'Lesson'
 }
-
-// Share of enrolled courses that are in progress / completed, for the KPI captions.
-const statShare = computed<Record<string, number>>(() => {
-  const s: any = liveStats.value || props.stats || {}
-  const enrolled = Number(s.enrolledCount) || 0
-  const pct = (n: unknown) => (enrolled > 0 ? Math.min(100, Math.round(((Number(n) || 0) / enrolled) * 100)) : 0)
-  return { in_progress: pct(s.inProgressCount), completed: pct(s.completedCount) }
-})
-
-const statsCards = computed(() => {
-  const activeStats = liveStats.value || props.stats || {
-    enrolledCount: 0,
-    inProgressCount: 0,
-    completedCount: 0,
-    learningTime: '0h 0m',
-  }
-
-  let enrolledDisplay = (activeStats.enrolledCount ?? 0).toString()
-  let inProgressDisplay = (activeStats.inProgressCount ?? 0).toString()
-  let completedDisplay = (activeStats.completedCount ?? 0).toString()
-  let studyTimeDisplay = activeStats.learningTime || '0h 0m'
-
-  if (loadingStep.value === 'counting') {
-    enrolledDisplay = animatedEnrolled.value.toString()
-    inProgressDisplay = animatedInProgress.value.toString()
-    completedDisplay = animatedCompleted.value.toString()
-    studyTimeDisplay = `${animatedStudyHours.value}h ${animatedStudyMinutes.value}m`
-  }
-
-  return [
-    {
-      type: 'enrolled',
-      title: currentLang.value === 'km' ? 'វគ្គសិក្សាចុះឈ្មោះ' : 'Enrolled Courses',
-      value: enrolledDisplay,
-      subtitle: currentLang.value === 'km' ? 'វគ្គដែលបានចុះឈ្មោះ' : 'All enrolled courses',
-      gradient: 'from-[#6E42E5] to-[#8C65F7]',
-      wavePath: 'M0 18 Q 20 4, 40 14 T 70 6 T 100 12 L 100 25 L 0 25 Z',
-      waveLine: 'M0 18 Q 20 4, 40 14 T 70 6 T 100 12',
-      href: '/student/my-courses/enrolled',
-    },
-    {
-      type: 'in_progress',
-      title: currentLang.value === 'km' ? 'កំពុងសិក្សា' : 'In Progress',
-      value: inProgressDisplay,
-      subtitle: currentLang.value === 'km' ? 'កំពុងដំណើរការ' : 'In Progress',
-      gradient: 'from-[#2563EB] to-[#3B82F6]',
-      wavePath: 'M0 20 Q 25 8, 45 16 T 75 4 T 100 10 L 100 25 L 0 25 Z',
-      waveLine: 'M0 20 Q 25 8, 45 16 T 75 4 T 100 10',
-      href: '/student/my-courses/current',
-    },
-    {
-      type: 'completed',
-      title: currentLang.value === 'km' ? 'បានបញ្ចប់' : 'Completed',
-      value: completedDisplay,
-      subtitle: currentLang.value === 'km' ? 'បញ្ចប់ជោគជ័យ' : 'Completed Courses',
-      gradient: 'from-[#10B981] to-[#34D399]',
-      wavePath: 'M0 16 Q 20 22, 45 8 T 75 14 T 100 4 L 100 25 L 0 25 Z',
-      waveLine: 'M0 16 Q 20 22, 45 8 T 75 14 T 100 4',
-      href: '/student/my-courses/completed',
-    },
-    {
-      type: 'study_time',
-      title: currentLang.value === 'km' ? 'ម៉ោងសិក្សា 7 ថ្ងៃចុងក្រោយ' : 'Study time · Last 7 days',
-      value: formatStudyDuration(studyTimeDisplay),
-      subtitle: currentLang.value === 'km' ? 'ម៉ោងបានកត់ត្រា' : 'Total Study Time',
-      gradient: 'from-[#0EA5E9] to-[#38BDF8]',
-      wavePath: 'M0 19 Q 25 10, 50 18 T 80 8 T 100 12 L 100 25 L 0 25 Z',
-      waveLine: 'M0 19 Q 25 10, 50 18 T 80 8 T 100 12',
-      href: '/student/progress/learning-time',
-    },
-  ]
-})
 
 // Continue Learning Course
 const continueCourseData = computed(() => {
@@ -553,12 +360,6 @@ const courseProgressList = computed(() =>
     .sort((a, b) => (STATUS_RANK[a.status] ?? 4) - (STATUS_RANK[b.status] ?? 4) || (Number(b.progress) || 0) - (Number(a.progress) || 0))
     .slice(0, 4)
 )
-const avgCourseProgress = computed(() => {
-  const list = coursesToDisplay.value
-  if (!list.length) return 0
-  return Math.round(list.reduce((sum, c) => sum + (Number(c.progress) || 0), 0) / list.length)
-})
-
 const allRecentActivities = computed(() => {
   if (!props.recentActivities || props.recentActivities.length === 0) {
     return []
@@ -623,32 +424,55 @@ type KpiCardData = {
   alert?: string | null
 }
 
-// Reuse statsCards so the count-up animation still applies.
+// The four headline numbers. Every value comes from the student's own records.
 const kpiCards = computed<KpiCardData[]>(() => {
   const km = currentLang.value === 'km'
-  const base: Record<string, any> = Object.fromEntries(statsCards.value.map(c => [c.type, c]))
-  const daily = props.studyTimeBreakdown?.dailyAverage
-  const dailyCaption = !daily
-    ? (km ? 'ម៉ោងបានកត់ត្រា' : 'Time recorded')
-    : daily.startsWith('<')
-      ? (km ? 'មធ្យមតិចជាង 1m / ថ្ងៃ' : 'Avg under 1m / day')
-      : (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`)
-  const notStarted = coursesToDisplay.value.filter((c) => c.status === 'not_started').length
-  const share = (pct: number) => (km ? `${pct}% នៃវគ្គដែលបានចុះឈ្មោះ` : `${pct}% of enrolled courses`)
+  const o = props.overview
+  const enrolled = coursesToDisplay.value
+  const inProgress = enrolled.filter((c) => c.status === 'in_progress').length
+  const finished = enrolled.filter((c) => c.status === 'completed').length
+  const scored = [
+    o?.scoredQuizzes ? `Quiz ${o.scoredQuizzes}` : '',
+    o?.gradedAssignments ? (km ? `កិច្ចការ ${o.gradedAssignments}` : `${o.gradedAssignments} assignments`) : '',
+  ].filter(Boolean).join(' · ')
   return [
-    { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value,
-      caption: km ? 'វគ្គដែលបានចុះឈ្មោះ' : 'All enrolled courses', href: base.enrolled.href },
-    { key: 'in_progress', label: base.in_progress.title, value: base.in_progress.value,
-      caption: notStarted ? (km ? `${notStarted} វគ្គមិនទាន់ចាប់ផ្តើម` : `${notStarted} not started yet`) : share(statShare.value.in_progress), href: base.in_progress.href },
-    { key: 'completed', label: base.completed.title, value: base.completed.value,
-      caption: share(statShare.value.completed), href: base.completed.href },
-    { key: 'study_time', label: base.study_time.title, value: base.study_time.value, trend: shortTrend(props.studyTimeBreakdown?.trend),
-      caption: dailyCaption, href: base.study_time.href },
+    { key: 'enrolled', label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
+      caption: km ? `កំពុងរៀន ${inProgress} · រៀនចប់ ${finished}` : `${inProgress} in progress · ${finished} completed`, href: '/student/my-courses/enrolled' },
+    { key: 'in_progress', label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
+      caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
+    { key: 'goals', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: o?.pendingAssignments ?? 0,
+      caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
+      alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
+    { key: 'quiz', label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
+      caption: scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
   ]
 })
 
 const km = computed(() => currentLang.value === 'km')
 const notStartedYet = computed(() => continueCourseData.value?.state === 'not_started')
+
+const chartCourses = computed(() =>
+  coursesToDisplay.value.filter((c) => c.status !== 'no_content').slice(0, 8).map((c) => ({
+    id: c.id,
+    name: km.value ? c.title_kh || c.title : c.title,
+    progress: Math.round(Number(c.progress) || 0),
+    done: c.lessons_done ?? 0,
+    total: c.lessons_total ?? 0,
+    href: c.overview_url || c.href,
+  }))
+)
+// Pages the Admin closed for students are left out, as in the sidebar.
+const quickAccess = computed(() => {
+  const saved = (page.props as any)?.student_permissions
+  const allowed = Array.isArray(saved) ? saved : null
+  const c = continueCourseData.value
+  return [
+    { icon: Play, title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
+    { icon: Bot, title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
+    { icon: FlaskConical, title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
+    { icon: Trophy, title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
+  ].filter((q) => canOpen(q.href, allowed))
+})
 
 // Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
 // A goal that points at one lesson or quiz is ticked by the server once that work is done.
@@ -687,14 +511,6 @@ const greeting = computed(() => {
 })
 const latinDigits = (text: string) => text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
 
-const nextDeadline = computed(() => {
-  for (const item of upcomingEvents.value) {
-    const day = eventDay(item.date)
-    if (day) return { item, day }
-  }
-  return null
-})
-
 const continueIcon = computed(() => coursesToDisplay.value.find((c) => c.id === continueCourseData.value?.id)?.iconType)
 const continueTitle = computed(() => {
   const c = continueCourseData.value
@@ -728,10 +544,6 @@ const valueParts = (value: string | number) => {
           <h1 class="mt-3 text-[34px] font-light leading-[1.4] text-(color:--d-ink) sm:text-5xl sm:leading-[1.35] xl:text-[60px]">
             {{ greeting }} <span class="text-(color:--d-accent)">{{ studentName }}</span>
           </h1>
-          <p v-if="nextDeadline" class="mt-3 max-w-2xl text-[15px] leading-relaxed text-(color:--d-muted)">
-            {{ km ? 'កាលកំណត់ជិតបំផុត ថ្ងៃទី' : 'Next up on' }}
-            {{ km ? `${nextDeadline.day.day} ${nextDeadline.day.month}` : `${nextDeadline.day.month} ${nextDeadline.day.day}` }}<Link :href="nextDeadline.item.href" class="nav-motion ml-3 border-b border-(color:--d-line-strong) pb-0.5 text-(color:--d-ink) transition-colors hover:border-(color:--d-accent)">{{ km ? (nextDeadline.item.title_km || nextDeadline.item.title) : nextDeadline.item.title }}</Link>
-          </p>
         </div>
         <div class="flex min-w-0 flex-wrap items-center justify-center gap-2.5">
           <Link
@@ -766,8 +578,33 @@ const valueParts = (value: string | number) => {
       </p>
       <div v-else class="space-y-5 sm:space-y-6">
 
+        <!-- NUMBERS: one ruled strip -->
+        <section
+          :aria-busy="loading"
+          :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'"
+          class="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-line-solid) lg:grid-cols-4"
+        >
+          <Link
+            v-for="card in kpiCards"
+            :key="card.key"
+            :href="card.href"
+            :prefetch="canPrefetch(card.href)"
+            cache-for="3m"
+            class="nav-motion group min-w-0 bg-(--d-panel) p-5 transition-colors hover:bg-(--d-raised) focus-visible:-outline-offset-2 sm:p-7"
+          >
+            <p class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ card.label }}</p>
+            <p class="mt-2 flex items-baseline gap-2 whitespace-nowrap text-4xl font-light leading-tight tabular-nums text-(color:--d-ink) sm:text-5xl">
+              <span v-if="loading" class="text-(color:--d-muted)">–</span>
+              <template v-else>
+                <span v-for="(part, i) in valueParts(card.value)" :key="i">{{ part.n }}<span v-if="part.u" class="ml-0.5 text-lg text-(color:--d-muted) sm:text-xl">{{ part.u }}</span></span>
+              </template>
+            </p>
+            <p class="mt-2 text-[13px] leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</p>
+          </Link>
+        </section>
+
         <!-- CONTINUE LEARNING -->
-        <section v-if="continueCourseData" :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="grid items-center gap-10 pb-10 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+        <section v-if="continueCourseData" :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div class="order-2 min-w-0 lg:order-1">
             <span class="hidden size-[72px] place-items-center rounded-[18px] border border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-ink) lg:grid">
               <component :is="courseIcon(continueIcon)" class="size-8" :stroke-width="1.5" aria-hidden="true" />
@@ -803,14 +640,38 @@ const valueParts = (value: string | number) => {
           <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
         </section>
 
+        <!-- PROGRESS PER COURSE + QUICK ACCESS -->
+        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Learning progress'" href="/student/my-courses/enrolled" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
+            <CourseProgressChart v-if="chartCourses.length" :courses="chartCourses" :lang="currentLang === 'km' ? 'km' : 'en'" />
+            <p v-else class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុះឈ្មោះវគ្គមួយ ដើម្បីមើលវឌ្ឍនភាពនៅទីនេះ។' : 'Enrol in a course to see your progress here.' }}</p>
+          </DashSection>
+          <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
+            <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
+              <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
+                <Link :href="q.href" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3">
+                  <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
+                    <component :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
+                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
+                  </span>
+                  <ArrowRight class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
+          </DashSection>
+        </div>
+
         <!-- TODAY'S GOALS + DEADLINES -->
-        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2" :class="{ 'items-start': upcomingEvents.length < 3 }">
           <TodaysGoalWidget
             :initial-goals="props.todayGoals"
             :suggestions="goalSuggestions"
             :user-id="user?.id"
             :current-lang="currentLang"
-            :is-loading="loading && loadingStep === 'skeleton'"
+            :is-loading="loading"
           />
           <DashSection :title="km ? 'កាលកំណត់ខាងមុខ' : 'Coming up'" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
             <ul v-if="upcomingEvents.length" class="divide-y divide-(--d-line)">
@@ -835,35 +696,10 @@ const valueParts = (value: string | number) => {
           </DashSection>
         </div>
 
-        <!-- NUMBERS: one ruled strip -->
-        <section
-          :aria-busy="loading"
-          :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'"
-          class="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-line-solid) lg:grid-cols-4"
-        >
-          <Link
-            v-for="card in kpiCards"
-            :key="card.key"
-            :href="card.href"
-            :prefetch="canPrefetch(card.href)"
-            cache-for="3m"
-            class="nav-motion group min-w-0 bg-(--d-panel) p-5 transition-colors hover:bg-(--d-raised) focus-visible:-outline-offset-2 sm:p-7"
-          >
-            <p class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ card.label }}</p>
-            <p class="mt-2 flex items-baseline gap-2 whitespace-nowrap text-4xl font-light leading-tight tabular-nums text-(color:--d-ink) sm:text-5xl">
-              <span v-if="loading && loadingStep === 'skeleton'" class="text-(color:--d-muted)">–</span>
-              <template v-else>
-                <span v-for="(part, i) in valueParts(card.value)" :key="i">{{ part.n }}<span v-if="part.u" class="ml-0.5 text-lg text-(color:--d-muted) sm:text-xl">{{ part.u }}</span></span>
-              </template>
-            </p>
-            <p class="mt-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ card.caption }}</p>
-          </Link>
-        </section>
-
         <!-- OTHER COURSES -->
         <section v-if="courseProgressList.length" class="py-14 sm:py-20">
           <header class="text-center">
-            <p class="text-sm leading-relaxed text-(color:--d-muted)">{{ km ? `វគ្គសិក្សារបស់អ្នក រៀនបានមធ្យម ${avgCourseProgress}%` : `Your courses, ${avgCourseProgress}% done on average` }}</p>
+            <p class="text-sm leading-relaxed text-(color:--d-muted)">{{ km ? `វគ្គសិក្សារបស់អ្នក រៀនបានមធ្យម ${props.overview?.learningProgress ?? 0}%` : `Your courses, ${props.overview?.learningProgress ?? 0}% done on average` }}</p>
             <h2 class="mt-3 text-[30px] font-light leading-[1.45] text-(color:--d-ink) sm:text-5xl sm:leading-[1.35]">
               <template v-if="km">រៀនបន្តឲ្យដល់ <span class="text-(color:--d-accent)">គោលដៅ</span></template>
               <template v-else>Keep going to <span class="text-(color:--d-accent)">the finish</span></template>

@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { isDark } from '@/composables/useTheme'
+
+// One bar per course, 0-100 %. Bars are clickable; the hidden list says the same to screen readers.
+const props = defineProps<{
+  courses: Array<{ id: number; name: string; progress: number; done: number; total: number; href: string }>
+  lang: 'km' | 'en'
+}>()
+
+const ApexChart = defineAsyncComponent(() => import('vue3-apexcharts'))
+
+const km = computed(() => props.lang === 'km')
+// Cut long names between letters, never inside a Khmer cluster.
+const shorten = (name: string, max: number) => {
+  const Segmenter = (Intl as any).Segmenter
+  const parts: string[] = Segmenter ? [...new Segmenter('km').segment(name)].map((s: any) => s.segment) : [...name]
+  return parts.length > max ? parts.slice(0, max).join('').trim() + '…' : name
+}
+const height = computed(() => props.courses.length * 46 + 44)
+const series = computed(() => [{ name: km.value ? 'រៀនបាន' : 'Done', data: props.courses.map((c) => c.progress) }])
+const options = computed<any>(() => {
+  const ink = isDark.value ? '#f4f3f1' : '#17181b'
+  const muted = isDark.value ? '#a4a7ae' : '#5d5f66'
+  const line = isDark.value ? '#2a2e37' : '#e3e0d9'
+  const font = "'Work Sans', 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif"
+  const axis = (max: number, width: number) => ({
+    labels: { maxWidth: width, style: { colors: ink, fontSize: '13px', fontFamily: font }, formatter: (v: any) => (typeof v === 'string' ? shorten(v, max) : v) },
+  })
+  return {
+    chart: {
+      type: 'bar', toolbar: { show: false }, background: 'transparent', fontFamily: font,
+      animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 400 },
+      events: {
+        dataPointSelection: (_e: unknown, _c: unknown, cfg: any) => {
+          const course = props.courses[cfg?.dataPointIndex]
+          if (course) router.visit(course.href)
+        },
+        dataPointMouseEnter: (e: any) => { if (e?.target?.style) e.target.style.cursor = 'pointer' },
+      },
+    },
+    theme: { mode: isDark.value ? 'dark' : 'light' },
+    colors: [isDark.value ? '#ff5c38' : '#c8431a'],
+    plotOptions: { bar: { horizontal: true, barHeight: '34%', borderRadius: 4, borderRadiusApplication: 'end', dataLabels: { position: 'top' }, colors: { backgroundBarColors: [isDark.value ? '#252932' : '#efede8'], backgroundBarRadius: 4 } } },
+    dataLabels: { enabled: false },
+    grid: { borderColor: line, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } }, padding: { left: 12, right: 18 } },
+    xaxis: {
+      categories: props.courses.map((c) => c.name), min: 0, max: 100, tickAmount: 4,
+      labels: { formatter: (v: any) => `${Math.round(Number(v))}%`, style: { colors: muted, fontSize: '12px', fontFamily: font } },
+      axisBorder: { show: false }, axisTicks: { show: false },
+    },
+    yaxis: axis(21, 240),
+    tooltip: {
+      theme: isDark.value ? 'dark' : 'light',
+      x: { formatter: (_v: any, o: any) => props.courses[o?.dataPointIndex]?.name ?? '' },
+      y: { formatter: (v: number, o: any) => {
+        const c = props.courses[o?.dataPointIndex]
+        return c ? `${v}% · ${c.done}/${c.total} ${km.value ? 'មេរៀន' : 'lessons'}` : `${v}%`
+      } },
+    },
+    states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },
+    responsive: [{ breakpoint: 640, options: { yaxis: axis(12, 120) } }],
+  }
+})
+</script>
+
+<template>
+  <div>
+    <div :style="{ minHeight: height + 'px' }" aria-hidden="true">
+      <ApexChart :key="`${lang}-${isDark}`" type="bar" :height="height" :options="options" :series="series" />
+    </div>
+    <ul class="sr-only">
+      <li v-for="c in courses" :key="c.id">{{ c.name }}: {{ c.progress }}%, {{ c.done }}/{{ c.total }}</li>
+    </ul>
+  </div>
+</template>

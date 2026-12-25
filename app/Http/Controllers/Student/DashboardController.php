@@ -11,6 +11,7 @@ use App\Models\Course;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\LessonProgress;
+use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Semester;
 use App\Models\SkillAttempt;
@@ -36,7 +37,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v19';
+    private const DASHBOARD_CACHE_VERSION = 'v20';
     private const DASHBOARD_FRESH_SECONDS = 60;
 
     /**
@@ -285,6 +286,8 @@ class DashboardController extends Controller
         // 4. Stats Strip computed from DB using pre-computed analytics
         $statsData = $this->computeStats($user, $enrollments, $computedProgress, $win7, $quizPerformanceData);
 
+        $overview = $this->buildOverview($user, $enrollments, $computedProgress);
+
         // 5. Continue Learning Course (resolved in-memory from $computedProgress without extra queries)
         try {
             $continueCourseData = $this->buildContinueCourse($user, $myCoursesList, $computedProgress, $progressService);
@@ -301,7 +304,7 @@ class DashboardController extends Controller
 
         // 7. Upcoming Quizzes & Deadlines from real DB records
         try {
-            $upcomingEventsList = $this->buildUpcomingEvents($enrollments);
+            $upcomingEventsList = $this->buildUpcomingEvents($user, $enrollments);
         } catch (\Throwable $e) {
             $upcomingEventsList = [];
         }
@@ -354,6 +357,7 @@ class DashboardController extends Controller
                 'status'    => $e->status,
             ])->values()->all(),
             'stats'                    => $statsData,
+            'overview'                 => $overview,
             'continueCourse'           => $continueCourseData,
             'dbCourses'                => $myCoursesList,
             'recentActivities'         => $recentActivitiesList,
@@ -1109,7 +1113,7 @@ class DashboardController extends Controller
         return $recentActivitiesList;
     }
 
-    protected function buildUpcomingEvents(Collection $enrollments): array
+    protected function buildUpcomingEvents(User $user, Collection $enrollments): array
     {
         $events = [];
 
@@ -1125,22 +1129,25 @@ class DashboardController extends Controller
                     ->where(function ($q) {
                         $q->whereNull('status')->orWhereIn('status', ['active', 'extended']);
                     })
-                    ->with('course:id,title,title_kh')
+                    ->with('course:id,title,title_kh,major_id')
                     ->selectRaw('MAX(id) as id, course_id, linked_type, linked_id, title, due_at')
                     ->groupBy('course_id', 'linked_type', 'linked_id', 'title', 'due_at')
                     ->orderBy('due_at')
-                    ->take(4)
+                    ->take(40)
                     ->get();
+                [$deadlines, $quizTypes] = $this->openDeadlines($user, $deadlines);
 
                 foreach ($deadlines as $d) {
                     $dueAt = $d->due_at ? Carbon::parse($d->due_at)->timezone(DashboardAnalyticsService::TIMEZONE) : null;
                     $diffHours = $dueAt ? now(DashboardAnalyticsService::TIMEZONE)->diffInHours($dueAt, false) : 999;
                     $status = $diffHours <= 24 ? 'urgent' : ($diffHours <= 72 ? 'due_soon' : 'upcoming');
                     $statusKm = $diffHours <= 24 ? 'ជិតផុតកំណត់' : ($diffHours <= 72 ? 'ជិតដល់ពេល' : 'ខាងមុខ');
-                    $isQuiz = strtolower((string) ($d->linked_type ?? '')) === 'quiz';
+                    // Assignments are stored as quizzes of type "assignment"; they have their own page.
+                    $linkedType = $quizTypes[(int) $d->linked_id] ?? null;
+                    $isQuiz = strtolower((string) ($d->linked_type ?? '')) === 'quiz' && $linkedType !== 'assignment';
                     $href = $isQuiz
                         ? (!empty($d->linked_id) ? "/student/quiz/{$d->linked_id}" : '/student/quizzes/practice')
-                        : '/student/assignments';
+                        : ($linkedType === 'assignment' ? "/student/assignments/{$d->linked_id}" : '/student/assignments');
 
                     $events[] = [
                         'id'         => 'dl-' . $d->id,
@@ -1206,6 +1213,105 @@ class DashboardController extends Controller
         return $events;
     }
 
+    /**
+     * Deadlines the student still has to act on. Left out: work already handed in, work whose
+     * quiz was deleted or unpublished, and assignments of another major (their page is closed).
+     *
+     * @return array{0: Collection, 1: array<int, string>} the deadlines and the type of each linked quiz
+     */
+    protected function openDeadlines(User $user, Collection $deadlines): array
+    {
+        $isLinked = fn ($d) => strtolower((string) $d->linked_type) === 'quiz' && !empty($d->linked_id);
+        $ids = $deadlines->filter($isLinked)->pluck('linked_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        if (!$ids) {
+            return [$deadlines->take(4), []];
+        }
+
+        $types = Quiz::whereIn('id', $ids)
+            ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))
+            ->pluck('type', 'id')->map(fn ($type) => strtolower((string) $type))->all();
+        $handedIn = AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $ids)
+            ->whereNotIn('status', ['draft', 'returned'])->pluck('quiz_id')->flip();
+        $taken = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $ids)
+            ->whereNotNull('submitted_at')->pluck('quiz_id')->flip();
+
+        $open = $deadlines->filter(function ($d) use ($isLinked, $types, $handedIn, $taken, $user) {
+            if (!$isLinked($d)) {
+                return true;
+            }
+            $id = (int) $d->linked_id;
+            if (!isset($types[$id])) {
+                return false;
+            }
+            if ($types[$id] !== 'assignment') {
+                return !$taken->has($id);
+            }
+
+            return !$handedIn->has($id)
+                && (empty($user->major_id) || (int) $d->course?->major_id === (int) $user->major_id);
+        });
+
+        return [$open->take(4)->values(), $types];
+    }
+
+    /**
+     * The four headline numbers (STU-001), only from the student's own records.
+     * averageScore is null while nothing has been scored.
+     */
+    protected function buildOverview(User $user, Collection $enrollments, Collection $computedProgress): array
+    {
+        $withLessons = $computedProgress->where('state', '!=', 'coming_soon');
+        $overview = [
+            'courses' => $computedProgress->count(),
+            'learningProgress' => $withLessons->isEmpty() ? 0 : (int) round($withLessons->avg('percent')),
+            'pendingAssignments' => 0,
+            'overdueAssignments' => 0,
+            'averageScore' => null,
+            'scoredQuizzes' => 0,
+            'gradedAssignments' => 0,
+        ];
+
+        try {
+            // Same assignments as the Assignments page: published, enrolled course, own major.
+            $courseIds = $enrollments
+                ->filter(fn ($e) => empty($user->major_id) || (int) $e->course?->major_id === (int) $user->major_id)
+                ->pluck('course_id')->all();
+            $assignmentIds = $courseIds
+                ? Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
+                    ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->pluck('id')->all()
+                : [];
+
+            $submissions = $assignmentIds
+                ? AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $assignmentIds)
+                    ->get(['id', 'quiz_id', 'status', 'score'])->keyBy('quiz_id')
+                : collect();
+            $dueAt = $assignmentIds
+                ? Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $assignmentIds)->orderBy('due_at')->pluck('due_at', 'linked_id')
+                : collect();
+            foreach ($assignmentIds as $id) {
+                $submission = $submissions->get($id);
+                if ($submission && !in_array($submission->status, ['draft', 'returned'], true)) {
+                    continue;
+                }
+                $isLate = !$submission && $dueAt->get($id) && Carbon::parse($dueAt->get($id))->isPast();
+                $overview[$isLate ? 'overdueAssignments' : 'pendingAssignments']++;
+            }
+
+            // Every quiz counts once, with its best result; every graded assignment counts once.
+            $quizScores = QuizAttempt::where('user_id', $user->id)->whereNotNull('submitted_at')->whereNotNull('score')
+                ->groupBy('quiz_id')->selectRaw('quiz_id, MAX(score) as best')->pluck('best');
+            $assignmentScores = $submissions->whereNotNull('score')->pluck('score');
+            $scores = $quizScores->concat($assignmentScores)->map(fn ($score) => (float) $score);
+            $overview['scoredQuizzes'] = $quizScores->count();
+            $overview['gradedAssignments'] = $assignmentScores->count();
+            $overview['averageScore'] = $scores->isEmpty() ? null : (int) round($scores->avg());
+        } catch (\Throwable $e) {
+            Log::warning('Dashboard overview numbers failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
+        return $overview;
+    }
+
     protected function buildTodayGoalsPayload(User $user): array
     {
         if (!$this->hasTableCached('student_goals')) {
@@ -1243,6 +1349,7 @@ class DashboardController extends Controller
     {
         $lessons = [];
         $quizzes = [];
+        $assignments = [];
         foreach ($goals as $goal) {
             if ($goal->is_completed) {
                 continue;
@@ -1252,6 +1359,8 @@ class DashboardController extends Controller
                 $lessons[(int) $m[1]][] = $goal;
             } elseif (preg_match('#^/student/quiz/(\d+)$#', $route, $m)) {
                 $quizzes[(int) $m[1]][] = $goal;
+            } elseif (preg_match('#^/student/assignments/(\d+)$#', $route, $m)) {
+                $assignments[(int) $m[1]][] = $goal;
             }
         }
 
@@ -1263,6 +1372,11 @@ class DashboardController extends Controller
         if ($quizzes) {
             $doneAt[] = [$quizzes, QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', array_keys($quizzes))
                 ->whereNotNull('submitted_at')->orderBy('submitted_at')->pluck('submitted_at', 'quiz_id')];
+        }
+
+        if ($assignments) {
+            $doneAt[] = [$assignments, AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', array_keys($assignments))
+                ->whereNotNull('submitted_at')->pluck('submitted_at', 'quiz_id')];
         }
 
         foreach ($doneAt as [$byTarget, $times]) {
