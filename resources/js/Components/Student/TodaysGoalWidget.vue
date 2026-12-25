@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { BookOpen, ClipboardCheck, Check, Plus, X } from 'lucide-vue-next'
+import { BookOpen, ClipboardCheck, Dumbbell, Check, Plus, X } from 'lucide-vue-next'
 import DashSection from '@/Components/Student/DashSection.vue'
 
 export interface GoalItem {
@@ -33,6 +33,7 @@ const props = withDefaults(
     userId?: string | number | null
     currentLang?: 'km' | 'en'
     isLoading?: boolean
+    suggestions?: Array<{ kind: 'lesson' | 'task' | 'practice'; en: string; km: string; note?: string; href: string }>
     onOpenTask?: (task: GoalItem) => void
   }>(),
   {
@@ -40,6 +41,7 @@ const props = withDefaults(
     userId: null,
     currentLang: 'en',
     isLoading: false,
+    suggestions: () => [],
     onOpenTask: undefined,
   }
 )
@@ -289,10 +291,14 @@ const saveNewGoal = async () => {
   }
 }
 
-const QUICK_GOALS = [
-  { icon: BookOpen, en: 'Complete 1 lesson today', km: 'បញ្ចប់មេរៀន 1 ថ្ងៃនេះ', href: '/student/my-courses/current' },
-  { icon: ClipboardCheck, en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' },
-]
+const SUGGESTION_ICONS = { lesson: BookOpen, task: ClipboardCheck, practice: Dumbbell }
+
+// With fewer than three goals the card has room: offer next steps that are not goals yet.
+const openSuggestions = computed(() => {
+  if (totalCount.value >= 3) return []
+  const taken = new Set(visibleGoals.value.map(g => g.targetRoute))
+  return props.suggestions.filter(s => !taken.has(s.href)).slice(0, Math.max(0, 4 - totalCount.value))
+})
 
 const quickAddGoal = async (titleEn: string, titleKm: string, targetRoute: string) => {
   if (isSaving.value) return
@@ -305,8 +311,8 @@ const quickAddGoal = async (titleEn: string, titleKm: string, targetRoute: strin
       credentials: 'same-origin',
       headers: getCsrfHeaders(),
       body: JSON.stringify({
-        title: titleEn,
-        title_km: titleKm,
+        title: titleEn.slice(0, 255),
+        title_km: titleKm.slice(0, 255),
         target_route: targetRoute,
       }),
     })
@@ -420,7 +426,8 @@ const handleOpenTask = (task: GoalItem) => {
         v-if="visibleGoals.length > 0"
         name="goal-list"
         tag="ul"
-        class="relative mt-3 flex-1 flex flex-col divide-y divide-slate-100 dark:divide-white/[0.07]"
+        class="relative mt-3 flex flex-col divide-y divide-slate-100 dark:divide-white/[0.07]"
+        :class="{ 'flex-1': !openSuggestions.length }"
       >
         <li v-for="item in visibleGoals" :key="item.id" class="group flex flex-1 items-center gap-2 py-2.5 min-h-[3.75rem] max-h-24">
           <button
@@ -459,27 +466,30 @@ const handleOpenTask = (task: GoalItem) => {
         </li>
       </TransitionGroup>
 
-      <!-- No goals yet -->
-      <div v-else-if="!isAddingGoal" class="flex-1 flex flex-col gap-4">
-        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          {{ currentLang === 'km' ? 'ជ្រើសរើសគោលដៅសម្រាប់ថ្ងៃនេះ' : 'Choose a goal for today' }}
+      <!-- The student's own next steps, one tap makes one a goal -->
+      <div v-if="!isAddingGoal && openSuggestions.length" class="flex flex-1 flex-col" :class="{ 'mt-2 border-t border-(color:--d-line) pt-5': totalCount > 0 }">
+        <p class="text-sm leading-relaxed text-(color:--d-muted)">
+          {{ currentLang === 'km' ? (totalCount > 0 ? 'ចុចដើម្បីបន្ថែមគោលដៅបន្ទាប់' : 'ចុចដើម្បីដាក់ជាគោលដៅថ្ងៃនេះ') : (totalCount > 0 ? 'Tap one to add your next goal' : 'Tap one to make it a goal for today') }}
         </p>
-        <div class="flex flex-col gap-3">
-          <button
-            v-for="q in QUICK_GOALS"
-            :key="q.en"
-            @click="quickAddGoal(q.en, q.km, q.href)"
-            :disabled="isSaving"
-            type="button"
-            class="nav-motion min-h-14 py-2 pl-2.5 pr-4 rounded-full border border-slate-200 bg-slate-50 dark:bg-white/[0.025] dark:border-white/15 flex items-center gap-2.5 text-left text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
-          >
-            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-(--d-raised) text-(color:--d-accent)">
-              <component :is="q.icon" class="size-[18px]" aria-hidden="true" />
-            </span>
-            <span class="flex-1">{{ currentLang === 'km' ? q.km : q.en }}</span>
-            <Plus class="size-4 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
-          </button>
-        </div>
+        <ul class="mt-2 flex flex-1 flex-col divide-y divide-(--d-line)">
+          <li v-for="q in openSuggestions" :key="q.href + q.en" class="flex flex-1 items-stretch">
+            <button
+              @click="quickAddGoal(q.en, q.km, q.href)"
+              :disabled="isSaving"
+              type="button"
+              class="nav-motion group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            >
+              <span class="grid size-10 shrink-0 place-items-center rounded-[10px] bg-(--d-raised) text-(color:--d-ink)">
+                <component :is="SUGGESTION_ICONS[q.kind]" class="size-[18px]" :stroke-width="1.6" aria-hidden="true" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ currentLang === 'km' ? q.km : q.en }}</span>
+                <span v-if="q.note" class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
+              </span>
+              <Plus class="size-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
       </div>
     </template>
   </DashSection>

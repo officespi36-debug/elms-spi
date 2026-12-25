@@ -2003,6 +2003,7 @@ class AiPathController extends Controller
         $items = [];
         if (Schema::hasTable('student_goals')) {
             $rows = StudentGoal::where('user_id', $user->id)
+                ->forToday()
                 ->orderBy('id')
                 ->get();
 

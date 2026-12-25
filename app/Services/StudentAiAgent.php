@@ -221,8 +221,8 @@ class StudentAiAgent
         }
 
         $reply = $this->t(
-            'មេរៀនបន្ទាប់របស់អ្នកគឺ **' . $this->pick($c, 'lastLesson') . '** ក្នុងវគ្គ **' . $this->pick($c, 'title') . '**។ អ្នករៀនបាន **' . $this->n((int) ($c['progress'] ?? 0)) . '%** (មេរៀន ' . $this->n((int) ($c['lessons_done'] ?? 0)) . '/' . $this->n((int) ($c['lessons_total'] ?? 0)) . ') ហើយបានរៀនចុងក្រោយ ' . ($c['last_accessed_km'] ?? '') . '។',
-            'Your next lesson is **' . $this->pick($c, 'lastLesson') . '** in **' . $this->pick($c, 'title') . '**. You are **' . (int) ($c['progress'] ?? 0) . '%** through (' . (int) ($c['lessons_done'] ?? 0) . '/' . (int) ($c['lessons_total'] ?? 0) . ' lessons), last studied ' . ($c['last_accessed'] ?? '') . '.'
+            'មេរៀនបន្ទាប់របស់អ្នកគឺ **' . $this->pick($c, 'lastLesson') . '** ក្នុងវគ្គ **' . $this->pick($c, 'title') . '**។ អ្នករៀនបាន **' . $this->n((int) ($c['progress'] ?? 0)) . '%** (មេរៀន ' . $this->n((int) ($c['lessons_done'] ?? 0)) . '/' . $this->n((int) ($c['lessons_total'] ?? 0)) . ')' . (!empty($c['last_accessed_km']) ? ' ហើយបានរៀនចុងក្រោយ ' . $c['last_accessed_km'] : ' ហើយមិនទាន់ចាប់ផ្តើមនៅឡើយ') . '។',
+            'Your next lesson is **' . $this->pick($c, 'lastLesson') . '** in **' . $this->pick($c, 'title') . '**. You are **' . (int) ($c['progress'] ?? 0) . '%** through (' . (int) ($c['lessons_done'] ?? 0) . '/' . (int) ($c['lessons_total'] ?? 0) . ' lessons)' . (!empty($c['last_accessed']) ? ', last studied ' . $c['last_accessed'] : ', not started yet') . '.'
         );
         $reply .= "\n\n" . $this->t(
             "- ចុច **បន្តរៀន** ខាងក្រោម\n- មើលវីដេអូ និងអានឯកសារមេរៀន\n- ធ្វើ Quiz ក្រោយមេរៀន ដើម្បីរក្សាវឌ្ឍនភាព",

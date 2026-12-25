@@ -36,7 +36,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v18';
+    private const DASHBOARD_CACHE_VERSION = 'v19';
     private const DASHBOARD_FRESH_SECONDS = 60;
 
     /**
@@ -814,8 +814,9 @@ class DashboardController extends Controller
                         ? (int) $item['doneCount']
                         : 0));
 
-            $lastActivityEn = 'Recently';
-            $lastActivityKm = 'ថ្មីៗនេះ';
+            // Never opened: send nothing, so the page does not claim recent activity.
+            $lastActivityEn = null;
+            $lastActivityKm = null;
             if (!empty($item['last_activity_ms']) && (int) $item['last_activity_ms'] > 0) {
                 try {
                     $dt = Carbon::createFromTimestampMs((int) $item['last_activity_ms'])->timezone(DashboardAnalyticsService::TIMEZONE);
@@ -944,11 +945,12 @@ class DashboardController extends Controller
             'major_kh'      => $activeCourseItem['major_kh'] ?? ($activeCourse->major?->name_kh ?: 'បច្ចេកវិទ្យាព័ត៌មាន'),
             'lessons_total'    => $contTotal,
             'lessons_done'     => $contDone,
-            'last_accessed'    => $activeCourseItem['last_accessed'] ?? 'Recently',
-            'last_accessed_km' => $activeCourseItem['last_accessed_km'] ?? 'ថ្មីៗនេះ',
+            'last_accessed'    => $activeCourseItem['last_accessed'] ?? null,
+            'last_accessed_km' => $activeCourseItem['last_accessed_km'] ?? null,
             'teacher'       => $activeCourseItem['teacher'] ?? $progressService->cleanTeacherName($activeCourse->teacher, $activeCourse),
             'teacher_kh'    => $activeCourseItem['teacher_kh'] ?? $progressService->cleanTeacherNameKh($activeCourse->teacher, $activeCourse),
             'progress'      => (int) ($activeItem['percent'] ?? 0),
+            'state'         => $activeItem['state'] ?? 'not_started',
             'lastLesson'    => $nextLesson?->title ?? ($allCompleted ? 'All Lessons Completed' : 'Start Course'),
             'lastLesson_kh' => $nextLesson?->kh_title ?: ($nextLesson?->title ?? ($allCompleted ? 'បានបញ្ចប់មេរៀនទាំងអស់' : 'ចាប់ផ្តើមមេរៀន')),
             'timeLeft'      => $formattedTimeLeft,
@@ -1216,8 +1218,10 @@ class DashboardController extends Controller
         }
 
         $rows = StudentGoal::where('user_id', $user->id)
+            ->forToday()
             ->orderBy('id')
             ->get();
+        $this->completeReachedGoals($user, $rows);
 
         $items = $rows->map(fn (StudentGoal $g) => $this->formatGoal($g))->values()->all();
         $completedCount = collect($items)->where('isCompleted', true)->count();
@@ -1229,6 +1233,47 @@ class DashboardController extends Controller
             'percentage'     => $totalCount > 0 ? (int) round(($completedCount / $totalCount) * 100) : 0,
             'items'          => $items,
         ];
+    }
+
+    /**
+     * Tick goals that point at one lesson or quiz once the student has really finished it.
+     * Only work done after the goal last changed counts, so unticking a goal by hand holds.
+     */
+    protected function completeReachedGoals(User $user, Collection $goals): void
+    {
+        $lessons = [];
+        $quizzes = [];
+        foreach ($goals as $goal) {
+            if ($goal->is_completed) {
+                continue;
+            }
+            $route = (string) $goal->target_route;
+            if (preg_match('#^/student/my-courses/\d+/lessons/(\d+)$#', $route, $m)) {
+                $lessons[(int) $m[1]][] = $goal;
+            } elseif (preg_match('#^/student/quiz/(\d+)$#', $route, $m)) {
+                $quizzes[(int) $m[1]][] = $goal;
+            }
+        }
+
+        $doneAt = [];
+        if ($lessons) {
+            $doneAt[] = [$lessons, LessonProgress::where('user_id', $user->id)->whereIn('lesson_id', array_keys($lessons))
+                ->whereNotNull('completed_at')->pluck('completed_at', 'lesson_id')];
+        }
+        if ($quizzes) {
+            $doneAt[] = [$quizzes, QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', array_keys($quizzes))
+                ->whereNotNull('submitted_at')->orderBy('submitted_at')->pluck('submitted_at', 'quiz_id')];
+        }
+
+        foreach ($doneAt as [$byTarget, $times]) {
+            foreach ($times as $targetId => $time) {
+                foreach ($byTarget[$targetId] ?? [] as $goal) {
+                    if (!$goal->updated_at || Carbon::parse($time)->greaterThanOrEqualTo($goal->updated_at)) {
+                        $goal->update(['is_completed' => true]);
+                    }
+                }
+            }
+        }
     }
 
     protected function normalizeGoalRoute(?string $route): string

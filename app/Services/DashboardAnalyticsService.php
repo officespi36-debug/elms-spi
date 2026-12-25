@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\LearningActivity;
 use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
 use App\Models\StudyDaily;
@@ -73,6 +74,57 @@ class DashboardAnalyticsService
     }
 
     /**
+     * New study time was recorded (every 15 s while a lesson is open): refresh only the
+     * study-time numbers and the dashboard that shows them.
+     */
+    public function invalidateStudyTime(int $userId): void
+    {
+        foreach ([7, 30, 90] as $days) {
+            Cache::forget("student_analytics_{$userId}_{$days}_v3");
+        }
+        Cache::put(self::dashboardGenerationKey($userId), bin2hex(random_bytes(6)), 2 * 86400);
+    }
+
+    /**
+     * Seconds measured by the study timer (learning_activities), as [date][kind].
+     * Documents count as lesson time; assignments and other work count as practice.
+     */
+    private function trackedSeconds(int $userId, string $from, string $to): array
+    {
+        $out = [];
+        try {
+            if (!Schema::hasTable('learning_activities')) {
+                return [];
+            }
+            $rows = LearningActivity::where('user_id', $userId)
+                ->whereBetween('activity_date', [$from, $to])
+                ->groupBy('activity_date', 'activity_type')
+                ->selectRaw('activity_date, activity_type, SUM(duration_seconds) as seconds')
+                ->get();
+            foreach ($rows as $row) {
+                $out[Carbon::parse($row->activity_date)->format('Y-m-d')][$row->activity_type] = (int) $row->seconds;
+            }
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Join the older per-kind totals of one day with the study timer. The same minutes can be in
+     * both, so the larger value counts (the Learning Time page uses the same rule).
+     */
+    private function mergeTracked(array $day, array $tracked): array
+    {
+        return [
+            'lesson' => max((int) ($day['lesson'] ?? 0), $tracked['lesson'] ?? 0) + ($tracked['document'] ?? 0),
+            'practice' => max((int) ($day['practice'] ?? 0), $tracked['other'] ?? 0) + ($tracked['assignment'] ?? 0),
+            'quiz' => max((int) ($day['quiz'] ?? 0), $tracked['quiz'] ?? 0),
+        ];
+    }
+
+    /**
      * Invalidate cached dashboard/analytics/enrolled payloads for a user.
      */
     public function invalidateUserCache(int $userId): void
@@ -138,7 +190,7 @@ class DashboardAnalyticsService
             $todayDateStr = $today->toDateString();
 
             $rows = collect();
-            $prevTotalSeconds = 0;
+            $prevRows = collect();
 
             try {
                 if (Schema::hasTable('study_daily')) {
@@ -146,13 +198,26 @@ class DashboardAnalyticsService
                         ->whereBetween('study_date', [$startDateStr, $todayDateStr])
                         ->get(['study_date', 'kind', 'seconds']);
 
-                    $prevTotalSeconds = (int) StudyDaily::where('user_id', $user->id)
+                    $prevRows = StudyDaily::where('user_id', $user->id)
                         ->whereBetween('study_date', [$prevStart->toDateString(), $prevEnd->toDateString()])
-                        ->sum('seconds');
+                        ->get(['study_date', 'kind', 'seconds']);
                 }
             } catch (\Throwable $e) {
                 $rows = collect();
-                $prevTotalSeconds = 0;
+                $prevRows = collect();
+            }
+
+            $tracked = $this->trackedSeconds($user->id, $prevStart->toDateString(), $todayDateStr);
+            $prevByDate = [];
+            foreach ($prevRows as $row) {
+                $key = Carbon::parse($row->study_date)->format('Y-m-d');
+                $kind = in_array($row->kind, ['lesson', 'practice', 'quiz'], true) ? $row->kind : 'lesson';
+                $prevByDate[$key][$kind] = ($prevByDate[$key][$kind] ?? 0) + max(0, (int) $row->seconds);
+            }
+            $prevTotalSeconds = 0;
+            for ($i = 0; $i < $days; $i++) {
+                $key = $prevStart->copy()->addDays($i)->format('Y-m-d');
+                $prevTotalSeconds += min(self::MAX_DAILY_SECONDS, array_sum($this->mergeTracked($prevByDate[$key] ?? [], $tracked[$key] ?? [])));
             }
 
             $sdByDateAndKind = [];
@@ -219,6 +284,10 @@ class DashboardAnalyticsService
                 $dayLesson = $sdByDateAndKind[$key]['lesson'] ?? $lpByDate[$key] ?? 0;
                 $dayPractice = $sdByDateAndKind[$key]['practice'] ?? $qaByDateAndKind[$key]['practice'] ?? 0;
                 $dayQuiz = $sdByDateAndKind[$key]['quiz'] ?? $qaByDateAndKind[$key]['quiz'] ?? 0;
+                ['lesson' => $dayLesson, 'practice' => $dayPractice, 'quiz' => $dayQuiz] = $this->mergeTracked(
+                    ['lesson' => $dayLesson, 'practice' => $dayPractice, 'quiz' => $dayQuiz],
+                    $tracked[$key] ?? []
+                );
 
                 $secs = min(self::MAX_DAILY_SECONDS, $dayLesson + $dayPractice + $dayQuiz);
                 $byDate[$key] = $secs;

@@ -134,6 +134,7 @@ class LearningSessionService
 
         if (($result['accepted_seconds'] ?? 0) > 0 || !empty($result['expired'])) {
             app(LearningActivityService::class)->invalidateUserCache($user->id);
+            app(DashboardAnalyticsService::class)->invalidateStudyTime($user->id);
         }
 
         return $result;

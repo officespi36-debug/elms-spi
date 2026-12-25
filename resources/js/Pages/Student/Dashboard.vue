@@ -83,6 +83,7 @@ const props = defineProps<{
     teacher: string
     teacher_kh?: string
     progress: number
+    state?: string
     lastLesson: string
     lastLesson_kh?: string
     timeLeft: string
@@ -632,12 +633,13 @@ const kpiCards = computed<KpiCardData[]>(() => {
     : daily.startsWith('<')
       ? (km ? 'មធ្យមតិចជាង 1m / ថ្ងៃ' : 'Avg under 1m / day')
       : (km ? `មធ្យម ${daily.replace(/\/\s*day\b/, '/ ថ្ងៃ')}` : `Avg ${daily}`)
+  const notStarted = coursesToDisplay.value.filter((c) => c.status === 'not_started').length
   const share = (pct: number) => (km ? `${pct}% នៃវគ្គដែលបានចុះឈ្មោះ` : `${pct}% of enrolled courses`)
   return [
     { key: 'enrolled', label: base.enrolled.title, value: base.enrolled.value,
       caption: km ? 'វគ្គដែលបានចុះឈ្មោះ' : 'All enrolled courses', href: base.enrolled.href },
     { key: 'in_progress', label: base.in_progress.title, value: base.in_progress.value,
-      caption: share(statShare.value.in_progress), href: base.in_progress.href },
+      caption: notStarted ? (km ? `${notStarted} វគ្គមិនទាន់ចាប់ផ្តើម` : `${notStarted} not started yet`) : share(statShare.value.in_progress), href: base.in_progress.href },
     { key: 'completed', label: base.completed.title, value: base.completed.value,
       caption: share(statShare.value.completed), href: base.completed.href },
     { key: 'study_time', label: base.study_time.title, value: base.study_time.value, trend: shortTrend(props.studyTimeBreakdown?.trend),
@@ -646,6 +648,24 @@ const kpiCards = computed<KpiCardData[]>(() => {
 })
 
 const km = computed(() => currentLang.value === 'km')
+const notStartedYet = computed(() => continueCourseData.value?.state === 'not_started')
+
+// Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
+// A goal that points at one lesson or quiz is ticked by the server once that work is done.
+const goalSuggestions = computed(() => {
+  const out: Array<{ kind: 'lesson' | 'task' | 'practice'; en: string; km: string; note?: string; href: string }> = []
+  const c = continueCourseData.value
+  if (c && c.progress < 100 && c.href.includes('/lessons/')) {
+    out.push({ kind: 'lesson', en: `Finish: ${c.lastLesson}`, km: `បញ្ចប់ ${c.lastLesson_kh || c.lastLesson}`, note: continueTitle.value, href: c.href })
+  }
+  for (const e of upcomingEvents.value) {
+    if (out.length >= 3) break
+    if (e.type === 'live') continue
+    out.push({ kind: 'task', en: `Do: ${e.title}`, km: `ធ្វើ ${e.title_km || e.title}`, note: eventMeta(e).when, href: e.href })
+  }
+  out.push({ kind: 'practice', en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' })
+  return out
+})
 const studentName = computed(() => {
   const p = props.studentProfile
   const u: any = user.value
@@ -758,15 +778,15 @@ const valueParts = (value: string | number) => {
                 <span class="grid size-8 place-items-center rounded-full bg-(--d-raised)"><GraduationCap class="size-4" aria-hidden="true" /></span>
                 {{ km ? (continueCourseData.teacher_kh || continueCourseData.teacher) : continueCourseData.teacher }}
               </span>
-              <span>{{ km ? `${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_total || 0} lessons` }}<template v-if="continueCourseData.last_accessed"> · {{ km ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed) : continueCourseData.last_accessed }}</template></span>
+              <span>{{ km ? `${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_total || 0} lessons` }}<template v-if="notStartedYet"> · {{ km ? 'មិនទាន់ចាប់ផ្តើម' : 'Not started yet' }}</template><template v-else-if="continueCourseData.last_accessed"> · {{ km ? (continueCourseData.last_accessed_km || continueCourseData.last_accessed) : continueCourseData.last_accessed }}</template></span>
             </div>
             <p class="mt-6 text-[15px] leading-relaxed text-(color:--d-muted)">
-              {{ continueCourseData.progress === 100 ? (km ? 'មេរៀនចុងក្រោយ' : 'Last lesson') : (km ? 'មេរៀនបន្ទាប់' : 'Up next') }}
+              {{ continueCourseData.progress === 100 ? (km ? 'មេរៀនចុងក្រោយ' : 'Last lesson') : notStartedYet ? (km ? 'មេរៀនដំបូង' : 'First lesson') : (km ? 'មេរៀនបន្ទាប់' : 'Up next') }}
               <span class="ml-2 text-(color:--d-ink)">{{ km ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}</span>
             </p>
             <div class="mt-6 flex flex-wrap items-center gap-3">
               <Link :href="continueCourseData.href" prefetch cache-for="30s" class="dash-solid h-13 px-8 text-base">
-                {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : (km ? 'រៀនបន្ត' : 'Continue') }}
+                {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : notStartedYet ? (km ? 'ចាប់ផ្តើមរៀន' : 'Start learning') : (km ? 'រៀនបន្ត' : 'Continue') }}
               </Link>
               <Link v-if="continueCourseData.overviewHref" :href="continueCourseData.overviewHref" prefetch cache-for="30s" class="dash-outline h-13 px-6 text-[15px]">{{ km ? 'ព័ត៌មានវគ្គ' : 'About this course' }}</Link>
             </div>
@@ -787,6 +807,7 @@ const valueParts = (value: string | number) => {
         <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2">
           <TodaysGoalWidget
             :initial-goals="props.todayGoals"
+            :suggestions="goalSuggestions"
             :user-id="user?.id"
             :current-lang="currentLang"
             :is-loading="loading && loadingStep === 'skeleton'"

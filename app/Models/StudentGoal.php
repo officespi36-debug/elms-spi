@@ -20,6 +20,14 @@ class StudentGoal extends Model
         'goal_date'    => 'date',
     ];
 
+    /** Goals to show for today: everything still open, plus what was finished today. */
+    public function scopeForToday($query)
+    {
+        $todayStart = now(\App\Services\DashboardAnalyticsService::TIMEZONE)->startOfDay()->utc();
+
+        return $query->where(fn ($q) => $q->where('is_completed', false)->orWhere('updated_at', '>=', $todayStart));
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
