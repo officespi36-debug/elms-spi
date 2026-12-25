@@ -1,0 +1,7 @@
+.venv/
+data/
+models/
+*.gguf
+*.jsonl
+__pycache__/
+.pytest_cache/

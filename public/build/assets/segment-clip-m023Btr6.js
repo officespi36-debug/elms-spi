@@ -1,0 +1,1 @@
+function u({x:n,y:r},{x:f,y:l},{x0:a,y0:m,x1:s,y1:c}){let e=0,t=1;for(const[o,i]of[[-f,n-a],[f,s-n],[-l,r-m],[l,c-r]])if(o===0){if(i<0)return}else o<0?e=Math.max(e,i/o):t=Math.min(t,i/o);return e<=t?[e,t]:void 0}export{u as t};

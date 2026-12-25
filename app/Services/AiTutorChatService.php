@@ -311,7 +311,7 @@ class AiTutorChatService
     }
 
     /**
-     * Call configured real AI providers in order: Gemini -> OpenAI -> Cloudflare Workers AI.
+     * Call configured real AI providers in order: the institute's own model -> Gemini -> OpenAI -> Cloudflare Workers AI.
      *
      * @param array<int, array{role: string, body: string}> $historyMessages
      * @return array{body: string, provider: string, model: string, latency_ms: int, tokens: int|null}
@@ -320,6 +320,16 @@ class AiTutorChatService
     {
         $systemPrompt = $this->buildSystemPrompt($safeCourseContext);
         $trimmedHistory = array_slice($historyMessages, -self::MAX_HISTORY);
+
+        // 0. The institute's own model, with passages from the student's courses
+        $local = app(LocalAiService::class);
+        if ($local->enabled()) {
+            $passages = $local->search($cleanUserPrompt, auth()->user());
+            $answer = $local->chat($this->buildChatMessages($systemPrompt.$local->asContext($passages), $trimmedHistory, $cleanUserPrompt), $passages);
+            if ($answer !== null) {
+                return ['body' => $this->sanitizeAssistantText($answer['body'])] + $answer;
+            }
+        }
 
         // 1. Primary Provider: Google Gemini API
         $geminiKey = $this->getConfiguredSetting('gemini_api_key', 'services.gemini.api_key');
@@ -360,6 +370,14 @@ class AiTutorChatService
      */
     public function generateStructuredOrCustomText(string $systemPrompt, string $userPrompt): array
     {
+        $local = app(LocalAiService::class);
+        if ($local->enabled()) {
+            $answer = $local->chat($this->buildChatMessages($systemPrompt, [], $userPrompt));
+            if ($answer !== null) {
+                return ['body' => $this->sanitizeAssistantText($answer['body'])] + $answer;
+            }
+        }
+
         $geminiKey = $this->getConfiguredSetting('gemini_api_key', 'services.gemini.api_key');
         if ($geminiKey !== '') {
             $geminiResult = $this->callGemini($geminiKey, $systemPrompt, [], $userPrompt);

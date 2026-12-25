@@ -1,0 +1,1 @@
+import{t as e}from"./cell-layout-HXi1c4kb.js";async function d(o,i,c,t){if(!o.ascii&&!i.loadAscii)return;const s=o[e];s&&!t.has(o)&&t.set(o,await s());const r=o.ascii?.bind(o)??c.hook;if(r||!i.loadAscii)return r;const a=await i.loadAscii();if(typeof a!="function")throw new TypeError(`The ascii entry of "${i.id}" has no ascii function`);return c.hook=a,a}export{d as loadAscii};

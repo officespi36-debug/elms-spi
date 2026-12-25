@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { labRequest } from '@/lab/api'
 
 const soilPh = ref(6.2)
 const cropType = ref('Phka Rumduol Jasmine Rice')
@@ -19,6 +20,7 @@ const calculatedNpk = ref({
 const symptomText = ref('ស្លឹកស្រូវមានស្នាមរាងត្រីកោណពណ៌ត្នោត កណ្ដាលប្រផេះ (Spindle-shaped brown lesions on leaves)')
 const isDiagnosing = ref(false)
 const diagnosisResult = ref<any>(null)
+const aiError = ref('')
 const selectedPreset = ref('blast')
 
 const samplePresets = [
@@ -35,37 +37,16 @@ const selectPreset = (p: typeof samplePresets[0]) => {
 
 const runAiDiagnosis = async () => {
   isDiagnosing.value = true
+  diagnosisResult.value = null
+  aiError.value = ''
   try {
-    const res = await fetch('/api/ai/agri-diagnosis', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        symptoms: symptomText.value,
-        crop_type: cropType.value,
-        soil_ph: soilPh.value
-      })
-    })
-    const data = await res.json()
-    if (data.success && data.diagnosis) {
-      diagnosisResult.value = data.diagnosis
-    }
-  } catch (e) {
-    diagnosisResult.value = {
-      disease_name: 'Rice Blast / ជំងឺប្លាស់ស្រូវ (Magnaporthe oryzae)',
-      causal_agent: 'Fungal Pathogen',
-      confidence_score: 92,
-      symptoms_analysis: 'Spindle-shaped lesions indicate active fungal sporulation exacerbated by high humidity and excess nitrogen.',
-      treatment_steps: [
-        'ផ្អាកការបាចជីអ៊ុយរ៉េ (Nitrogen) ជាបន្ទាន់ដើម្បីកុំឱ្យមេរោគរាលដាល។',
-        'រក្សាកម្រិតទឹកក្នុងស្រែពី ៣-៥ សង់ទីម៉ែត្រដើម្បីកាត់បន្ថយការហោះហើរនៃ Spores។',
-        'បាញ់ថ្នាំជីវសាស្ត្រ Trichoderma នៅពេលព្រឹកព្រលឹម។'
-      ],
-      preventive_measures: 'ប្រើប្រាស់ពូជស្រូវធន់នឹងជំងឺ និងដុត/ភ្ជួរលប់ជញ្ជ្រាំងក្រោយច្រូតកាត់។',
-      recommended_fertilizer_adjustment: 'បង្កើនការប្រើប្រាស់ជីប៉ូតាស្យូម (K) ដើម្បីពង្រឹងកោសិកាស្លឹក។'
-    }
+    diagnosisResult.value = (await labRequest<any>('/ai/crop', 'POST', {
+      symptoms: symptomText.value,
+      crop_type: cropType.value,
+      soil_ph: soilPh.value
+    })).diagnosis
+  } catch (error) {
+    aiError.value = (error as Error).message
   } finally {
     isDiagnosing.value = false
   }
@@ -216,6 +197,7 @@ const runAiDiagnosis = async () => {
         </div>
 
         <!-- Diagnosis Results Card -->
+        <p v-if="aiError" role="alert" class="rounded-2xl border border-red-500/40 bg-red-950 p-4 text-sm text-red-100">{{ aiError }}</p>
         <div v-if="diagnosisResult" class="p-5 rounded-2xl bg-slate-900/90 border border-emerald-500/40 space-y-4 animate-in fade-in duration-200">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center gap-2">

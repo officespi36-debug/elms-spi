@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { labRequest } from '@/lab/api'
 
 const activeCase = ref({
   id: 'SW-2026-041',
@@ -19,41 +20,19 @@ const studentResponse = ref(`សួស្តីអ្នកមីង! ខ្ញ�
 
 const isSubmitting = ref(false)
 const evaluationResult = ref<any>(null)
+const aiError = ref('')
 
 const evaluateResponse = async () => {
   isSubmitting.value = true
+  evaluationResult.value = null
+  aiError.value = ''
   try {
-    const res = await fetch('/api/ai/social-work-case', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        scenario: activeCase.value.scenario,
-        response: studentResponse.value
-      })
-    })
-    const data = await res.json()
-    if (data.success && data.evaluation) {
-      evaluationResult.value = data.evaluation
-    }
-  } catch (e) {
-    evaluationResult.value = {
-      empathy_score: 92,
-      ethics_score: 95,
-      communication_analysis: 'ការឆ្លើយតបរបស់អ្នកបង្ហាញពីការយល់ចិត្ត (Empathy) ខ្ពស់ ការគោរពសិទ្ធិស្វ័យសម្រេចរបស់ Client និងការបញ្ជាក់យ៉ាងច្បាស់ពីការរក្សាការសម្ងាត់ (Confidentiality)។',
-      ethical_strengths: [
-        'Upholds client autonomy and self-determination.',
-        'Explicit reassurance of confidentiality to alleviate stigma.',
-        'Warm, culturally respectful language appropriate for Cambodian community context.'
-      ],
-      areas_to_improve: [
-        'Highlight specific local support groups or school counseling focal points.',
-        'Ask open-ended question inviting the mother to express her immediate priority.'
-      ],
-      suggested_supervisor_response: 'ជំរាបសួរអ្នកមីង! ខ្ញុំសូមកោតសរសើរចំពោះការខិតខំប្រឹងប្រែងមើលថែកូនៗរបស់អ្នកមីងកន្លងមក។ ពួកយើងមកទីនេះដើម្បីស្តាប់ និងគាំទ្រតាមបំណងរបស់អ្នកមីង...'
-    }
+    evaluationResult.value = (await labRequest<any>('/ai/case', 'POST', {
+      scenario: activeCase.value.scenario,
+      response: studentResponse.value
+    })).evaluation
+  } catch (error) {
+    aiError.value = (error as Error).message
   } finally {
     isSubmitting.value = false
   }
@@ -133,6 +112,7 @@ const evaluateResponse = async () => {
       </div>
 
       <!-- AI Evaluation Feedback Card -->
+      <p v-if="aiError" role="alert" class="rounded-2xl border border-red-500/40 bg-red-950 p-4 text-sm text-red-100">{{ aiError }}</p>
       <div 
         v-if="evaluationResult"
         class="bg-gradient-to-br from-rose-950 via-slate-900 to-pink-950 border border-rose-500/40 rounded-3xl p-6 shadow-2xl space-y-4 animate-in fade-in duration-200"

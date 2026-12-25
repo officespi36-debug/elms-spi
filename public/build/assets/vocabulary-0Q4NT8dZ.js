@@ -1,0 +1,1 @@
+var r=["borderColorArray","bkgColorArray","cScale","cScaleInv","cScaleLabel","seriesColorArray","plotColorArray","git","gitInv","gitBranchLabel"],a=new RegExp(`^(${r.join("|")})(0|[1-9]\\d?)$`);export{r as n,a as t};

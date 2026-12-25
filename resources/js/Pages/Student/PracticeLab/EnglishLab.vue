@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { labRequest } from '@/lab/api'
 
 const targetLevel = ref('B1')
 const essayTitle = ref('The Impact of Artificial Intelligence on Higher Education in Cambodia')
@@ -11,36 +12,19 @@ Firstly, AI tools assist instructors in evaluating student submissions and provi
 
 const isChecking = ref(false)
 const reviewResult = ref<any>(null)
+const aiError = ref('')
 
 const runGrammarEvaluation = async () => {
   isChecking.value = true
+  reviewResult.value = null
+  aiError.value = ''
   try {
-    const res = await fetch('/api/ai/english-review', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        text: essayBody.value,
-        target_level: targetLevel.value
-      })
-    })
-    const data = await res.json()
-    if (data.success && data.review) {
-      reviewResult.value = data.review
-    }
-  } catch (e) {
-    reviewResult.value = {
-      corrected_text: essayBody.value,
-      score: 92,
-      grammar_corrections: [],
-      vocabulary_improvements: [
-        { basic_word: 'enhance', advanced_synonym: 'augment / foster' },
-        { basic_word: 'improved', advanced_synonym: 'elevated / substantially enriched' }
-      ],
-      encouraging_feedback: 'Excellent paragraph structure and academic cohesion. Your topic sentences and supporting transitions are logically organized!'
-    }
+    reviewResult.value = (await labRequest<any>('/ai/writing', 'POST', {
+      text: essayBody.value,
+      target_level: targetLevel.value
+    })).review
+  } catch (error) {
+    aiError.value = (error as Error).message
   } finally {
     isChecking.value = false
   }
@@ -136,6 +120,7 @@ const runGrammarEvaluation = async () => {
       </div>
 
       <!-- AI Evaluation Results Card -->
+      <p v-if="aiError" role="alert" class="rounded-2xl border border-red-500/40 bg-red-950 p-4 text-sm text-red-100">{{ aiError }}</p>
       <div 
         v-if="reviewResult"
         class="bg-gradient-to-br from-purple-950 via-slate-900 to-indigo-950 border border-purple-500/40 rounded-3xl p-6 shadow-2xl space-y-4 animate-in fade-in duration-200"
@@ -149,7 +134,7 @@ const runGrammarEvaluation = async () => {
             </div>
           </div>
           <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
-            Score: {{ reviewResult.score || 88 }}/100
+            Score: {{ reviewResult.score ?? '–' }}/100
           </span>
         </div>
 

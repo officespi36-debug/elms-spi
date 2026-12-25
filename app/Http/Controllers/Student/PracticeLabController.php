@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\LabProject;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
 class PracticeLabController extends Controller
@@ -18,7 +20,13 @@ class PracticeLabController extends Controller
 
     public function it(Request $request)
     {
-        return Inertia::render('Student/PracticeLab/ItLab');
+        return Inertia::render('Student/PracticeLab/ItLab', [
+            'projects' => Schema::hasTable('lab_projects')
+                ? LabProject::where('user_id', $request->user()->id)
+                    ->orderByDesc('updated_at')
+                    ->get(['id', 'title', 'language', 'in_portfolio'])
+                : [],
+        ]);
     }
 
     public function tourism(Request $request)

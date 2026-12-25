@@ -1,0 +1,6 @@
+# Knowledge search service
+fastapi>=0.115
+uvicorn>=0.32
+numpy>=1.26
+faiss-cpu>=1.9
+sentence-transformers>=3.3

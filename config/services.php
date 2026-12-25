@@ -82,6 +82,14 @@ return [
         'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
     ],
 
+    // The institute's own AI (local-ai/README.md). Empty addresses switch it off.
+    'local_ai' => [
+        'chat_url'      => env('LOCAL_AI_CHAT_URL'),      // llama.cpp server, for example http://127.0.0.1:8081
+        'knowledge_url' => env('LOCAL_AI_KNOWLEDGE_URL'), // knowledge search service, for example http://127.0.0.1:8090
+        'key'           => env('LOCAL_AI_KEY'),
+        'timeout'       => (int) env('LOCAL_AI_TIMEOUT', 60),
+    ],
+
     'ai_tutor' => [
         'daily_quota' => (int) env('AI_TUTOR_DAILY_QUOTA', 60),
     ],

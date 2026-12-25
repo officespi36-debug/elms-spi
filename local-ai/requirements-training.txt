@@ -1,0 +1,6 @@
+# Fine-tuning. Install the PyTorch build for your GPU first: https://pytorch.org/get-started/locally/
+torch>=2.4
+transformers>=4.46
+peft>=0.13
+datasets>=3.0
+accelerate>=1.0

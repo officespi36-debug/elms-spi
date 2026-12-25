@@ -42,7 +42,7 @@ export default defineConfig({
       devOptions: { enabled: true, type: 'module' },
     }),
   ],
-  resolve: { alias: { '@': path.resolve(__dirname, 'resources/js') } },
+  resolve: { alias: { '@': path.resolve(__dirname, 'resources/js'), stream: path.resolve(__dirname, 'resources/js/lab/node-stream.ts') } },
   build: {
     target: 'es2020',
     cssTarget: 'safari14',

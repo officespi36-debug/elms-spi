@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { labRequest } from '@/lab/api'
 
 const selectedScenario = ref('angkor-tour')
 
@@ -29,6 +30,7 @@ const scenarios = [
 const activeDialogue = ref(scenarios[0].defaultDialogue)
 const isEvaluating = ref(false)
 const aiFeedback = ref<any>(null)
+const aiError = ref('')
 
 const selectScenario = (sc: typeof scenarios[0]) => {
   selectedScenario.value = sc.id
@@ -39,32 +41,15 @@ const selectScenario = (sc: typeof scenarios[0]) => {
 const evaluateDialogue = async () => {
   isEvaluating.value = true
   const current = scenarios.find(s => s.id === selectedScenario.value) || scenarios[0]
+  aiFeedback.value = null
+  aiError.value = ''
   try {
-    const res = await fetch('/api/ai/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        message: `Act as a 5-Star Hospitality Director & Tour Consultant at Saint Paul Institute.
-Scenario: "${current.title} - ${current.context}"
-Student Speaking Script / Response: "${activeDialogue.value}"
-Evaluate the response for Professional Hospitality Tone, Cultural Etiquette, Service Recovery, and give 2 improvement tips. Provide output in clear bullet points in Khmer & English.`
-      })
-    })
-    const data = await res.json()
-    if (data.success && data.reply) {
-      aiFeedback.value = {
-        reply: data.reply,
-        score: 94
-      }
-    }
-  } catch (e) {
-    aiFeedback.value = {
-      reply: "🛎️ **ការវាយតម្លៃពី AI Hospitality Consultant**\n\n• **ភាពរួសរាយ និងវិជ្ជាជីវៈ (Hospitality Tone):** ខ្ពស់ (Excellent). ការប្រើពាក្យគួរសម និងការបង្ហាញការយល់ចិត្តបានល្អ។\n• **ការគោរពវប្បធម៌ (Cultural Etiquette):** បានបញ្ជាក់ច្បាស់ពីសម្លៀកបំពាក់ និងការគោរពទីសក្ការបូជា។\n• **គន្លឹះកែលម្អ (Key Tips):** បន្ថែមព័ត៌មានពីប្រវត្តិសង្ខេបមុនពេលដើរចូលប្រាសាទ ដើម្បីបង្កើនបទពិសោធន៍ភ្ញៀវ!",
-      score: 92
-    }
+    aiFeedback.value = (await labRequest<any>('/ai/hospitality', 'POST', {
+      scenario: `${current.title} - ${current.context}`,
+      response: activeDialogue.value
+    })).review
+  } catch (error) {
+    aiError.value = (error as Error).message
   } finally {
     isEvaluating.value = false
   }
@@ -172,6 +157,7 @@ Evaluate the response for Professional Hospitality Tone, Cultural Etiquette, Ser
         </div>
 
         <!-- AI Feedback Result -->
+        <p v-if="aiError" role="alert" class="rounded-2xl border border-red-500/40 bg-red-950 p-4 text-sm text-red-100">{{ aiError }}</p>
         <div v-if="aiFeedback" class="p-5 rounded-2xl bg-slate-900/90 border border-amber-500/40 space-y-3 animate-in fade-in duration-200">
           <div class="flex items-center justify-between">
             <h4 class="font-bold text-amber-300 text-xs uppercase tracking-wider flex items-center gap-2">
@@ -183,7 +169,7 @@ Evaluate the response for Professional Hospitality Tone, Cultural Etiquette, Ser
           </div>
 
           <div class="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
-            {{ aiFeedback.reply }}
+            {{ [aiFeedback.feedback, ...(aiFeedback.improvements || [])].join('\n• ') }}
           </div>
         </div>
       </div>

@@ -26,7 +26,7 @@ const TITLES: Record<AdminInboxItem['type'], [string, string]> = {
   reports: ['មាតិកាត្រូវបានរាយការណ៍', 'Reported content'],
 }
 
-const ago = (iso: string | null, km: boolean) => {
+export const ago = (iso: string | null, km: boolean) => {
   if (!iso) return ''
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
   if (minutes < 1) return km ? 'ឥឡូវនេះ' : 'Just now'

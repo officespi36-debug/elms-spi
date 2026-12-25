@@ -734,6 +734,22 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/english', [Student\PracticeLabController::class, 'english'])->name('english');
             Route::get('/agronomy', [Student\PracticeLabController::class, 'agronomy'])->name('agronomy');
             Route::get('/social-work', [Student\PracticeLabController::class, 'socialWork'])->name('social-work');
+
+            Route::get('/projects/{project}', [Student\LabProjectController::class, 'show'])->whereNumber('project')->name('projects.show');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::post('/projects', [Student\LabProjectController::class, 'store'])->name('projects.store');
+                Route::put('/projects/{project}', [Student\LabProjectController::class, 'update'])->whereNumber('project')->name('projects.update');
+                Route::delete('/projects/{project}', [Student\LabProjectController::class, 'destroy'])->whereNumber('project')->name('projects.destroy');
+            });
+
+            // AI feedback in the labs
+            Route::middleware('throttle:12,1')->prefix('ai')->name('ai.')->group(function () {
+                Route::post('/code', [\App\Http\Controllers\Api\CloudflareAIController::class, 'codeReview'])->name('code');
+                Route::post('/crop', [\App\Http\Controllers\Api\CloudflareAIController::class, 'agriDiagnosis'])->name('crop');
+                Route::post('/writing', [\App\Http\Controllers\Api\CloudflareAIController::class, 'englishReview'])->name('writing');
+                Route::post('/case', [\App\Http\Controllers\Api\CloudflareAIController::class, 'socialWorkCase'])->name('case');
+                Route::post('/hospitality', [\App\Http\Controllers\Api\CloudflareAIController::class, 'hospitalityReview'])->name('hospitality');
+            });
         });
 
         // 7.1 Simulations / Branching Scenarios (Practice & Assignments)

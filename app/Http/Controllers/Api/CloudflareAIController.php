@@ -231,10 +231,7 @@ You can respond in Khmer or English matching the student's question language.";
 
         $review = $this->aiService->reviewCode($validated['code'], $lang, $task);
 
-        return response()->json([
-            'success' => true,
-            'review' => $review,
-        ]);
+        return $this->feedback('review', $review);
     }
 
     /**
@@ -256,10 +253,7 @@ You can respond in Khmer or English matching the student's question language.";
 
         $diagnosis = $this->aiService->diagnoseCropDisease($symptoms, $crop);
 
-        return response()->json([
-            'success' => true,
-            'diagnosis' => $diagnosis,
-        ]);
+        return $this->feedback('diagnosis', $diagnosis);
     }
 
     /**
@@ -275,10 +269,7 @@ You can respond in Khmer or English matching the student's question language.";
         $level = $validated['target_level'] ?? 'B1';
         $review = $this->aiService->checkEnglishGrammar($validated['text'], $level);
 
-        return response()->json([
-            'success' => true,
-            'review' => $review,
-        ]);
+        return $this->feedback('review', $review);
     }
 
     /**
@@ -293,9 +284,30 @@ You can respond in Khmer or English matching the student's question language.";
 
         $evaluation = $this->aiService->evaluateSocialWorkScenario($validated['scenario'], $validated['response']);
 
-        return response()->json([
-            'success' => true,
-            'evaluation' => $evaluation,
+        return $this->feedback('evaluation', $evaluation);
+    }
+
+    /**
+     * 10. Tourism & Hospitality Service Feedback
+     */
+    public function hospitalityReview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'scenario' => 'required|string|max:2000',
+            'response' => 'required|string|max:3000',
         ]);
+
+        return $this->feedback('review', $this->aiService->reviewHospitality($validated['scenario'], $validated['response']));
+    }
+
+    private function feedback(string $key, ?array $result): JsonResponse
+    {
+        return $result
+            ? response()->json(['success' => true, $key => $result])
+            : response()->json([
+                'success' => false,
+                'error_code' => 'provider_unavailable',
+                'message' => 'សេវា AI មិនអាចឆ្លើយតបបាននៅពេលនេះទេ សូមសាកល្បងម្ដងទៀត (The AI service is not available right now, please try again).',
+            ], 503);
     }
 }

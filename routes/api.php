@@ -16,11 +16,10 @@ Route::match(['get', 'post'], '/confidential/{any?}', [\App\Http\Controllers\Sec
 Route::match(['get', 'post'], '/trap/{token?}', [\App\Http\Controllers\Security\HoneypotController::class, 'capture']);
 
 // A starting server asks this one to release its database connections (see App\Support\DatabaseHandover).
-Route::post('/system/db-handover', function (\Illuminate\Http\Request $request) {
+Route::post('/system/db-release', function (\Illuminate\Http\Request $request) {
     abort_unless(\App\Support\DatabaseHandover::isValid((int) $request->input('time'), (string) $request->input('signature')), 403);
-    abort_unless(touch(\App\Support\DatabaseHandover::markerPath()), 500);
 
-    return response()->noContent();
+    return response()->json(\App\Support\DatabaseHandover::release());
 });
 
 // System Diagnostic & Database Migration Endpoint

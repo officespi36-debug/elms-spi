@@ -49,6 +49,14 @@ class FeatureAccess
         'api/v1/sync/quiz-attempt' => ['Take Quiz'],
         'api/v1/token/sync/quiz-attempt' => ['Take Quiz'],
 
+        // Practice lab and AI assistant
+        'student/practice-lab' => ['Use Practice Lab'],
+        'student/practice-lab/ai' => ['Use Practice Lab', 'Use AI Assistant'],
+        'student/ai-tutor' => ['Use AI Assistant'],
+        'student/ai' => ['Use AI Assistant'],
+        'student/api/ai-tutor' => ['Use AI Assistant'],
+        'student/learn/ai-tutor' => ['View Courses', 'Use AI Assistant'],
+
         // Own progress. The study timer keeps recording, whatever the student may view.
         'student/progress' => ['View Own Analytics'],
         'api/student/learning-time' => ['View Own Analytics'],

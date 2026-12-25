@@ -50,19 +50,19 @@ export const STUDENT_NAV: NavItem[] = [
   {
     key: 'virtualLab', name: 'Virtual Lab & Projects', khName: 'បន្ទប់ពិសោធន៍ និងគម្រោង', icon: 'flask',
     children: [
-      { key: 'practiceHub', name: 'Virtual Practice Hub', khName: 'មជ្ឈមណ្ឌលអនុវត្ត', href: '/student/practice-lab', icon: 'flask' },
-      { key: 'labAgriculture', name: 'Agriculture (AG)', khName: 'កសិកម្ម (AG)', href: '/student/practice-lab/agronomy', icon: 'plant', nested: true },
-      { key: 'labSocialWork', name: 'Social Work (SW)', khName: 'ការងារសង្គម (SW)', href: '/student/practice-lab/social-work', icon: 'hand-heart', nested: true },
-      { key: 'labEnglish', name: 'English (ENG)', khName: 'ភាសាអង់គ្លេស (ENG)', href: '/student/practice-lab/english', icon: 'translate', nested: true },
-      { key: 'labTourism', name: 'Tourism (TUM)', khName: 'ទេសចរណ៍ (TUM)', href: '/student/practice-lab/tourism', icon: 'airplane-tilt', nested: true },
-      { key: 'labIt', name: 'IT / Digital Skills', khName: 'IT / ជំនាញឌីជីថល', href: '/student/practice-lab/it', icon: 'code', nested: true },
+      { key: 'practiceHub', name: 'Virtual Practice Hub', khName: 'មជ្ឈមណ្ឌលអនុវត្ត', href: '/student/practice-lab', icon: 'flask', permission: 'Use Practice Lab' },
+      { key: 'labAgriculture', name: 'Agriculture (AG)', khName: 'កសិកម្ម (AG)', href: '/student/practice-lab/agronomy', icon: 'plant', permission: 'Use Practice Lab', nested: true },
+      { key: 'labSocialWork', name: 'Social Work (SW)', khName: 'ការងារសង្គម (SW)', href: '/student/practice-lab/social-work', icon: 'hand-heart', permission: 'Use Practice Lab', nested: true },
+      { key: 'labEnglish', name: 'English (ENG)', khName: 'ភាសាអង់គ្លេស (ENG)', href: '/student/practice-lab/english', icon: 'translate', permission: 'Use Practice Lab', nested: true },
+      { key: 'labTourism', name: 'Tourism (TUM)', khName: 'ទេសចរណ៍ (TUM)', href: '/student/practice-lab/tourism', icon: 'airplane-tilt', permission: 'Use Practice Lab', nested: true },
+      { key: 'labIt', name: 'IT / Digital Skills', khName: 'IT / ជំនាញឌីជីថល', href: '/student/practice-lab/it', icon: 'code', permission: 'Use Practice Lab', nested: true },
       { key: 'portfolio', name: 'Project Portfolio', khName: 'សំណុំស្នាដៃគម្រោង', href: '/student/portfolio', icon: 'briefcase' },
     ],
   },
   {
     key: 'smartAi', name: 'Smart AI', khName: 'AI ឆ្លាតវៃ', icon: 'brain',
     children: [
-      { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots' },
+      { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots', permission: 'Use AI Assistant' },
       { key: 'aiRecommendations', name: 'AI Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
       { key: 'analytics', name: 'Learning Analytics', khName: 'វិភាគការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up', permission: 'View Own Analytics' },
     ],

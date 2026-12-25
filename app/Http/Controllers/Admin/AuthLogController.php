@@ -21,6 +21,7 @@ class AuthLogController extends Controller
         'View Dashboard', 'Manage Users', 'Create Courses', 'View Courses', 'Create Quiz', 'Take Quiz',
         'Upload Content', 'Download Content', 'Issue Certificate', 'Send Notifications', 'View All Analytics',
         'View Own Analytics', 'System Settings', 'Configure AI Rules', 'Manage Payments',
+        'Use Practice Lab', 'Use AI Assistant',
         // For administrators
         'Manage Academic Structure', 'Approve Courses', 'Manage Enrollment', 'Manage Support',
     ];
@@ -292,7 +293,8 @@ class AuthLogController extends Controller
         ];
 
         $defaultStudentPerms = [
-            'View Dashboard', 'View Courses', 'Take Quiz', 'Download Content', 'View Own Analytics'
+            'View Dashboard', 'View Courses', 'Take Quiz', 'Download Content', 'View Own Analytics',
+            'Use Practice Lab', 'Use AI Assistant',
         ];
 
         $savedTeacherPerms = Setting::get('role_permissions_Teacher', $defaultTeacherPerms);

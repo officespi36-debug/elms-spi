@@ -23,22 +23,26 @@ class DatabaseHandoverCommand extends Command
 
         $time = time();
         try {
-            $status = Http::timeout(10)->acceptJson()->post(rtrim($url, '/') . '/' . DatabaseHandover::PATH, [
+            $response = Http::timeout(30)->acceptJson()->post(rtrim($url, '/') . '/' . DatabaseHandover::PATH, [
                 'time' => $time,
                 'signature' => DatabaseHandover::sign($time),
-            ])->status();
+            ]);
         } catch (\Throwable $e) {
             $this->warn('Database handover: the running server did not answer (' . $e->getMessage() . ').');
 
             return self::FAILURE;
         }
 
-        if ($status !== 204) {
-            $this->warn("Database handover: the running server answered {$status}.");
+        if (! $response->successful()) {
+            $this->warn("Database handover: the running server answered {$response->status()}.");
 
             return self::FAILURE;
         }
-        $this->info('Database handover accepted by the running server.');
+        $this->info(sprintf(
+            'Database handover accepted: %d connections closed, %d still open.',
+            $response->json('closed'),
+            $response->json('left'),
+        ));
 
         return self::SUCCESS;
     }

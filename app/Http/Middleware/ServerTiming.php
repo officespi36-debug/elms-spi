@@ -15,8 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   app      total time in Laravel for this request
  *   db       time in database queries, with the query count
  *   db-first the first query, which also includes opening the database connection
+ *   db-error the MySQL error number, when no database connection could be opened
  *
- * Only durations and driver names are sent; no SQL, hosts or data.
+ * Only durations, driver names and that number are sent; no SQL, hosts or data.
  */
 class ServerTiming
 {
@@ -41,6 +42,9 @@ class ServerTiming
         ];
         if ($firstMs !== null) {
             $metrics[] = sprintf('db-first;dur=%.1f', $firstMs);
+        }
+        if (isset($response->exception) && preg_match('/SQLSTATE\[\w+\] \[(\d+)\]/', $response->exception->getMessage(), $error)) {
+            $metrics[] = sprintf('db-error;desc="%s"', $error[1]);
         }
         $metrics[] = sprintf(
             'stores;desc="db=%s cache=%s session=%s"',

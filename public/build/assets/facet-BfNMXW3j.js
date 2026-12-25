@@ -1,0 +1,1 @@
+var r=(s,a)=>({start:s,end:a});function c(s,a,e=!1){let{start:n,end:t}=a;for(;n<t&&/\s/.test(s[n]);)n++;for(;t>n&&/\s/.test(s[t-1]);)t--;return n<t||!e?r(n,t):r(a.start,a.end)}function h(s){const a=s.match(/`+/g)??[],e="`".repeat(Math.max(0,...a.map(t=>t.length))+1),n=s.startsWith("`")||s.endsWith("`")||s===""?" ":"";return`${e}${n}${s}${n}${e}`}export{r as n,c as r,h as t};

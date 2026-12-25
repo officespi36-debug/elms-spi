@@ -20,7 +20,9 @@ interface Project {
 }
 interface Exercise { id: number; title: string; percent: number; date: string | null; href: string | null }
 
-defineProps<{ projects: Project[]; exercises: Exercise[] }>()
+interface LabProject { id: number; title: string; language: string; date: string | null }
+
+defineProps<{ projects: Project[]; exercises: Exercise[]; labProjects: LabProject[] }>()
 
 const isKm = computed(() => i18n.locale.value === 'km')
 const t = (km: string, en: string) => (isKm.value ? km : en)
@@ -90,6 +92,18 @@ const titleLink = 'hover:text-blue-700 dark:hover:text-blue-300 hover:underline 
             {{ t('មើលកិច្ចការ', 'View assignments') }}
           </Link>
         </div>
+      </section>
+
+      <section v-if="labProjects.length" aria-labelledby="portfolio-lab">
+        <h2 id="portfolio-lab" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">
+          {{ t('គម្រោងពីមន្ទីរអនុវត្ត', 'Practice lab projects') }} ({{ labProjects.length }})
+        </h2>
+        <ul role="list" :class="[panel, 'divide-y divide-slate-200 dark:divide-student-line']">
+          <li v-for="work in labProjects" :key="work.id" class="px-5 py-4">
+            <Link :href="`/student/practice-lab/it?project=${work.id}`" :class="['font-medium text-slate-900 dark:text-white break-words', titleLink]">{{ work.title }}</Link>
+            <p class="text-sm text-slate-600 dark:text-slate-300">{{ [work.language === 'mermaid' ? t('ដ្យាក្រាម', 'Diagram') : work.language, work.date].filter(Boolean).join(' · ') }}</p>
+          </li>
+        </ul>
       </section>
 
       <section aria-labelledby="portfolio-skills">

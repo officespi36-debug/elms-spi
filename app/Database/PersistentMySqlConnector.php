@@ -29,11 +29,25 @@ class PersistentMySqlConnector extends MySqlConnector
     /** How long a page waits for a free connection before it fails. */
     private const FULL_WAIT_SECONDS = 15;
 
+    private bool $wait = true;
+
     public function connect(array $config)
     {
-        // A new server is taking over: hold no connection between requests.
+        // A new server is taking over: hold no connection between requests. If none is free, go on
+        // below: this worker may still have its persistent one.
         if (! empty($config['options'][PDO::ATTR_PERSISTENT]) && DatabaseHandover::isActive()) {
-            $config['options'][PDO::ATTR_PERSISTENT] = false;
+            $once = $config;
+            $once['options'][PDO::ATTR_PERSISTENT] = false;
+            $this->wait = false;
+            try {
+                return parent::connect($once);
+            } catch (PDOException $e) {
+                if (! $this->isFull($e)) {
+                    throw $e;
+                }
+            } finally {
+                $this->wait = true;
+            }
         }
 
         if (empty($config['options'][PDO::ATTR_PERSISTENT]) || isset($config['isolation_level'])) {
@@ -66,7 +80,7 @@ class PersistentMySqlConnector extends MySqlConnector
             try {
                 return parent::createConnection($dsn, $config, $options);
             } catch (PDOException $e) {
-                if (! $this->isFull($e) || microtime(true) >= $deadline) {
+                if (! $this->wait || ! $this->isFull($e) || microtime(true) >= $deadline) {
                     throw $e;
                 }
                 usleep(random_int(300_000, 700_000));

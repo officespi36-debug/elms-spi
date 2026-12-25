@@ -23,11 +23,10 @@ php artisan config:clear || true
 php artisan route:clear || true
 php artisan view:clear || true
 
-# The server still running holds database connections; ask it to release them, and give it time to
+# The server still running holds database connections; ask it to release them
 # (see app/Support/DatabaseHandover.php). A deploy goes on without it.
-HANDOVER=/var/www/html/storage/framework/db-handover
-rm -f "$HANDOVER"
-if php artisan db:handover; then sleep 4; fi
+rm -f /var/www/html/storage/framework/db-handover
+php artisan db:handover || true
 
 # Run database migrations with retry (handles transient DB connection limits on rolling deploy), seeding, and storage link
 for attempt in 1 2 3 4 5; do
@@ -57,23 +56,6 @@ chmod 666 /var/www/html/storage/logs/laravel.log || true
 # Start php-fpm in background and nginx in foreground
 echo "Starting HTTP on port $PORT"
 php-fpm -D
-
-# The other side of the handover: when the next server asks, restart the PHP workers so their open
-# database connections close. SIGQUIT lets a worker finish its page first. The second round catches
-# pages that were still running. If this server is still here after 10 minutes, go back to normal.
-(
-    while :; do
-        if [ -f "$HANDOVER" ]; then
-            echo "Database handover: releasing connections"
-            pkill -QUIT -f 'php-fpm: pool' || true
-            sleep 5
-            pkill -QUIT -f 'php-fpm: pool' || true
-            sleep 600
-            rm -f "$HANDOVER"
-        fi
-        sleep 1
-    done
-) &
 
 exec nginx -g "daemon off;"
 

@@ -117,6 +117,8 @@ const defaultPermissions = [
   'System Settings',
   'Configure AI Rules',
   'Manage Payments',
+  'Use Practice Lab',
+  'Use AI Assistant',
   'Manage Academic Structure',
   'Approve Courses',
   'Manage Enrollment',
@@ -150,6 +152,8 @@ const getPermissionIcon = (perm: string) => {
     case 'Manage Academic Structure': return '/images/nav/sub/all-courses.svg'
     case 'Approve Courses': return '/images/nav/courses.svg'
     case 'Manage Enrollment': return '/images/nav/enrollment.svg'
+    case 'Use Practice Lab': return '/images/nav/sub/self-study.svg'
+    case 'Use AI Assistant': return '/images/nav/ai.svg'
     case 'Manage Support': return '/images/nav/users.svg'
     default: return '/images/nav/auth.svg'
   }
@@ -184,6 +188,12 @@ const permissionCategories = computed(() => {
       name: i18n.t('cat_quizzes', 'Quiz & Assessment'),
       iconUrl: '/images/nav/quiz.svg',
       items: ['Create Quiz', 'Take Quiz', 'Issue Certificate']
+    },
+    {
+      key: 'labs',
+      name: i18n.t('cat_labs', 'Practice Lab & AI Assistant'),
+      iconUrl: '/images/nav/ai.svg',
+      items: ['Use Practice Lab', 'Use AI Assistant']
     },
     {
       key: 'system',

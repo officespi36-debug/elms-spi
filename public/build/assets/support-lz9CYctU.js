@@ -1,0 +1,1 @@
+import{r as s}from"./entities-BXfuDyvH.js";function n(r){return!r.includes("ﬂ")&&!r.includes("¶ß")?r:r.replace(/ﬂ°(?!°)(\w+)¶ß/g,(c,e)=>s(`&${e};`,0)?c:`#${e};`).replace(/ﬂ°°/g,"&#").replace(/ﬂ°/g,"&").replace(/¶ß/g,";")}var a=r=>r.includes("#")?r.replace(/#(\w+);/g,(c,e)=>{const l=/^\d+$/.test(e)?`&#${e};`:`&${e};`;return l[1]==="#"||s(l,0)?l:c}):r;export{n,a as t};

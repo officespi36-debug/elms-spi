@@ -652,7 +652,7 @@ Output strictly in valid JSON format:
     /**
      * AI Code Reviewer & Debugger (For IT Students).
      */
-    public function reviewCode(string $code, string $language = 'c', string $task = ''): array
+    public function reviewCode(string $code, string $language = 'c', string $task = ''): ?array
     {
         $prompt = "
 Review the following {$language} source code submitted by an IT student.
@@ -669,41 +669,17 @@ Provide a comprehensive code review in valid JSON format:
   \"bugs\": [\"Bug 1 description\", \"Bug 2 description\"],
   \"best_practices\": [\"Improvement tip 1\", \"Improvement tip 2\"],
   \"suggested_code\": \"Corrected or optimized code snippet\",
-  \"rating\": 8.5
+  \"rating\": <number 0-10>
 }
 ";
 
-        $res = $this->runModel($this->defaultModel, [
-            'messages' => [
-                ['role' => 'system', 'content' => 'You are a senior code reviewer. Output strictly valid JSON.'],
-                ['role' => 'user', 'content' => $prompt]
-            ],
-            'temperature' => 0.2,
-            'max_tokens' => 1200,
-        ]);
-
-        $parsed = $this->parseJsonObject($this->extractResponseText($res));
-        if ($parsed && isset($parsed['summary'])) {
-            return $parsed;
-        }
-
-        return [
-            'status' => 'passed',
-            'summary' => 'កូដរបស់អ្នកដំណើរការបានល្អ និងមានរចនាសម្ព័ន្ធត្រឹមត្រូវ! (Code runs with clean logic and syntax).',
-            'bugs' => [],
-            'best_practices' => [
-                'Ensure dynamic memory is always released with free() when allocated.',
-                'Use const qualifiers for read-only pointer parameters.'
-            ],
-            'suggested_code' => $code,
-            'rating' => 9.0
-        ];
+        return $this->askForJson('You are a senior code reviewer. Output strictly valid JSON.', $prompt, 'summary');
     }
 
     /**
      * AI Crop Disease Diagnostic Advisor (For Agronomy Students).
      */
-    public function diagnoseCropDisease(string $description, ?string $cropType = null): array
+    public function diagnoseCropDisease(string $description, ?string $cropType = null): ?array
     {
         $prompt = "
 Act as an Agronomy Plant Pathologist at Saint Paul Institute in Cambodia.
@@ -715,7 +691,7 @@ Provide diagnosis and treatment advice in valid JSON format:
 {
   \"disease_name\": \"Name of disease / pest in Khmer & English\",
   \"causal_agent\": \"Fungal / Bacterial / Insect / Nutrient Deficiency\",
-  \"confidence_score\": 92,
+  \"confidence_score\": <number 0-100>,
   \"symptoms_analysis\": \"Analysis of symptoms\",
   \"treatment_steps\": [\"Step 1\", \"Step 2\", \"Step 3\"],
   \"preventive_measures\": \"Long term preventative advice\",
@@ -723,39 +699,13 @@ Provide diagnosis and treatment advice in valid JSON format:
 }
 ";
 
-        $res = $this->runModel($this->defaultModel, [
-            'messages' => [
-                ['role' => 'system', 'content' => 'You are an Agronomy Plant Pathologist. Output strictly valid JSON.'],
-                ['role' => 'user', 'content' => $prompt]
-            ],
-            'temperature' => 0.3,
-            'max_tokens' => 1000,
-        ]);
-
-        $parsed = $this->parseJsonObject($this->extractResponseText($res));
-        if ($parsed && isset($parsed['disease_name'])) {
-            return $parsed;
-        }
-
-        return [
-            'disease_name' => 'Rice Blast / ជំងឺប្លាស់ស្រូវ (Magnaporthe oryzae)',
-            'causal_agent' => 'Fungal Pathogen',
-            'confidence_score' => 88,
-            'symptoms_analysis' => 'Spindle-shaped lesions with brown borders and gray centers on leaves indicating early fungal spore development.',
-            'treatment_steps' => [
-                'Reduce excessive nitrogen fertilizer application immediately.',
-                'Maintain balanced field water depth (3-5 cm) to suppress airborne spore germination.',
-                'Apply organic Trichoderma bio-fungicide during early morning hours.'
-            ],
-            'preventive_measures' => 'Rotate seed varieties and practice crop residue sanitation after harvest.',
-            'recommended_fertilizer_adjustment' => 'Increase Potassium (K) to reinforce leaf cell walls and reduce susceptibility.'
-        ];
+        return $this->askForJson('You are an Agronomy Plant Pathologist. Output strictly valid JSON.', $prompt, 'disease_name');
     }
 
     /**
      * AI English Writing & Grammar Reviewer (For English Students).
      */
-    public function checkEnglishGrammar(string $text, string $targetLevel = 'B1'): array
+    public function checkEnglishGrammar(string $text, string $targetLevel = 'B1'): ?array
     {
         $prompt = "
 Act as an ESL Writing Assessor at Saint Paul Institute.
@@ -766,7 +716,7 @@ Student Submission:
 Provide structured grammar feedback in valid JSON format:
 {
   \"corrected_text\": \"Polished natural English version\",
-  \"score\": 85,
+  \"score\": <number 0-100>,
   \"grammar_corrections\": [
     {\"original\": \"...\", \"replacement\": \"...\", \"rule\": \"...\"}
   ],
@@ -777,36 +727,13 @@ Provide structured grammar feedback in valid JSON format:
 }
 ";
 
-        $res = $this->runModel($this->defaultModel, [
-            'messages' => [
-                ['role' => 'system', 'content' => 'You are an ESL writing evaluator. Output strictly valid JSON.'],
-                ['role' => 'user', 'content' => $prompt]
-            ],
-            'temperature' => 0.2,
-            'max_tokens' => 1000,
-        ]);
-
-        $parsed = $this->parseJsonObject($this->extractResponseText($res));
-        if ($parsed && isset($parsed['corrected_text'])) {
-            return $parsed;
-        }
-
-        return [
-            'corrected_text' => $text,
-            'score' => 85,
-            'grammar_corrections' => [],
-            'vocabulary_improvements' => [
-                ['basic_word' => 'good', 'advanced_synonym' => 'exceptional / commendable'],
-                ['basic_word' => 'help', 'advanced_synonym' => 'facilitate / assist']
-            ],
-            'encouraging_feedback' => 'Your sentences are clear and communicative. Keep practicing daily to enhance fluency and vocabulary range!'
-        ];
+        return $this->askForJson('You are an ESL writing evaluator. Output strictly valid JSON.', $prompt, 'corrected_text');
     }
 
     /**
      * AI Social Work Roleplay Simulation & Ethics Review.
      */
-    public function evaluateSocialWorkScenario(string $scenario, string $studentResponse): array
+    public function evaluateSocialWorkScenario(string $scenario, string $studentResponse): ?array
     {
         $prompt = "
 Act as a Social Work Academic Supervisor at Saint Paul Institute.
@@ -816,8 +743,8 @@ Student Response: \"{$studentResponse}\"
 Evaluate the student response for Empathy, Active Listening, Ethics (Confidentiality & Self-Determination), and Action Plan.
 Output strictly in valid JSON format:
 {
-  \"empathy_score\": 90,
-  \"ethics_score\": 85,
+  \"empathy_score\": <number 0-100>,
+  \"ethics_score\": <number 0-100>,
   \"communication_analysis\": \"Analysis of student tone and phrasing\",
   \"ethical_strengths\": [\"Strength 1\", \"Strength 2\"],
   \"areas_to_improve\": [\"Improvement 1\", \"Improvement 2\"],
@@ -825,34 +752,46 @@ Output strictly in valid JSON format:
 }
 ";
 
-        $res = $this->runModel($this->defaultModel, [
-            'messages' => [
-                ['role' => 'system', 'content' => 'You are a social work supervisor. Output strictly valid JSON.'],
-                ['role' => 'user', 'content' => $prompt]
-            ],
-            'temperature' => 0.3,
-            'max_tokens' => 1000,
-        ]);
+        return $this->askForJson('You are a social work supervisor. Output strictly valid JSON.', $prompt, 'communication_analysis');
+    }
 
-        $parsed = $this->parseJsonObject($this->extractResponseText($res));
-        if ($parsed && isset($parsed['communication_analysis'])) {
-            return $parsed;
+    /**
+     * Feedback on a hospitality student's words to a guest.
+     */
+    public function reviewHospitality(string $scenario, string $studentResponse): ?array
+    {
+        $prompt = "
+Act as a hospitality director and tour consultant at Saint Paul Institute.
+Scenario: \"{$scenario}\"
+Student Response: \"{$studentResponse}\"
+
+Evaluate professional tone, cultural etiquette and service recovery.
+Output strictly in valid JSON format:
+{
+  \"score\": <number 0-100>,
+  \"feedback\": \"Evaluation in Khmer & English\",
+  \"improvements\": [\"Tip 1\", \"Tip 2\"]
+}
+";
+
+        return $this->askForJson('You are a hospitality training director. Output strictly valid JSON.', $prompt, 'feedback');
+    }
+
+    /**
+     * The answer of the first AI provider that works, or null. A student must never be shown
+     * an invented score, so there is no stand-in answer.
+     */
+    protected function askForJson(string $system, string $prompt, string $requiredKey): ?array
+    {
+        try {
+            $answer = app(AiTutorChatService::class)->generateStructuredOrCustomText($system, $prompt)['body'];
+        } catch (\RuntimeException) {
+            return null;
         }
 
-        return [
-            'empathy_score' => 88,
-            'ethics_score' => 92,
-            'communication_analysis' => 'Your response demonstrates good empathetic understanding and respectful communication tone.',
-            'ethical_strengths' => [
-                'Maintained non-judgmental stance.',
-                'Respected client autonomy in decision making.'
-            ],
-            'areas_to_improve' => [
-                'Clarify safety planning details more explicitly.',
-                'Highlight available community referral services.'
-            ],
-            'suggested_supervisor_response' => 'I hear how challenging this situation has been for you. We are here to support you in exploring the best options together at your own pace.'
-        ];
+        $parsed = $this->parseJsonObject($answer);
+
+        return empty($parsed[$requiredKey]) ? null : $parsed;
     }
 
     /**

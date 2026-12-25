@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\AssignmentSubmission;
 use App\Models\Enrollment;
+use App\Models\LabProject;
 use App\Models\SkillAttempt;
 use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
-/** The student's own finished work: assignments handed in and skill exercises completed. */
+/** The student's own finished work: assignments handed in, lab projects and skill exercises completed. */
 class PortfolioController extends Controller
 {
     public function index(Request $request)
@@ -79,6 +80,18 @@ class PortfolioController extends Controller
         return Inertia::render('Student/Portfolio/Index', [
             'projects' => $projects,
             'exercises' => $exercises,
+            'labProjects' => Schema::hasTable('lab_projects')
+                ? LabProject::where('user_id', $user->id)
+                    ->where('in_portfolio', true)
+                    ->orderByDesc('updated_at')
+                    ->get(['id', 'title', 'language', 'updated_at'])
+                    ->map(fn (LabProject $work) => [
+                        'id' => $work->id,
+                        'title' => $work->title,
+                        'language' => $work->language,
+                        'date' => LocalTime::fromUtc($work->updated_at)?->format('d/m/Y'),
+                    ])
+                : [],
         ]);
     }
 }
