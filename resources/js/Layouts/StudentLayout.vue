@@ -486,7 +486,7 @@ const topbarMenuLabel = computed(() => {
 const isRefreshingPage = ref(false)
 const isDashboard = computed(() => page.component === 'Student/Dashboard')
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
-const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse']
+const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/Browse/Index']
 const isEmberPage = computed(() => EMBER_PAGES.includes(page.component))
 
 const refreshPageData = () => {
