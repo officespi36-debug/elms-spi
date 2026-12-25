@@ -37,7 +37,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v20';
+    private const DASHBOARD_CACHE_VERSION = 'v21';
     private const DASHBOARD_FRESH_SECONDS = 60;
 
     /**
@@ -1005,7 +1005,7 @@ class DashboardController extends Controller
                 ->select(['id', 'user_id', 'lesson_id', 'percent', 'seconds_watched', 'completed_at', 'updated_at'])
                 ->with(['lesson:id,course_id,module_id,title,kh_title', 'lesson.course:id,title,title_kh', 'lesson.module:id,course_id', 'lesson.module.course:id,title,title_kh'])
                 ->latest('updated_at')
-                ->take(4)
+                ->take(6)
                 ->get()->unique('lesson_id');
 
             foreach ($recentLessons as $lp) {
@@ -1038,8 +1038,9 @@ class DashboardController extends Controller
                 ->whereNotNull('submitted_at')
                 ->latest('submitted_at')
                 ->latest('id')
-                ->take(3)
-                ->get()->unique('quiz_id');
+                // Several tries of one quiz are one activity.
+                ->take(20)
+                ->get()->unique('quiz_id')->take(6);
 
             foreach ($recentQuizzes as $qa) {
                 if ($qa->quiz && $qa->quiz->course) {
@@ -1068,17 +1069,24 @@ class DashboardController extends Controller
             // 3. Recent assignment submissions
             if ($this->hasTableCached('assignment_submissions')) {
                 $recentAssignments = AssignmentSubmission::where('user_id', $user->id)
-                    ->select(['id', 'user_id', 'course_id', 'title', 'score', 'status', 'submitted_at', 'updated_at'])
-                    ->with('course:id,title,title_kh')
+                    ->select(['id', 'user_id', 'quiz_id', 'course_id', 'title', 'score', 'status', 'submitted_at', 'updated_at'])
+                    ->with(['course:id,title,title_kh,major_id', 'quiz:id,course_id,title', 'quiz.course:id,title,title_kh,major_id'])
+                    // A draft has not been handed in yet.
+                    ->where(fn ($q) => $q->where('status', '!=', 'draft')->orWhereNull('status'))
                     ->latest('submitted_at')
-                    ->take(3)
+                    ->take(6)
                     ->get();
 
                 foreach ($recentAssignments as $as) {
+                    // The task itself knows its course and current name.
+                    $asCourse = $as->quiz?->course ?? $as->course;
+                    $asTitle = $as->quiz?->title ?: $as->title;
+                    // The page of one task is closed to students of another major.
+                    $canOpenTask = $as->quiz && (empty($user->major_id) || (int) $asCourse?->major_id === (int) $user->major_id);
                     $asScore = $as->score !== null ? (int) $as->score : null;
                     $asStatusRaw = strtolower((string) ($as->status ?? 'submitted'));
-                    $asStatusEn = $asStatusRaw === 'graded' ? 'Graded' : ($asStatusRaw === 'late' ? 'Submitted Late' : 'Submitted');
-                    $asStatusKm = $asStatusRaw === 'graded' ? 'បានដាក់ពិន្ទុ' : ($asStatusRaw === 'late' ? 'ប្រគល់យឺត' : 'បានប្រគល់');
+                    $asStatusEn = ['graded' => 'Graded', 'late' => 'Submitted late', 'returned' => 'Needs changes'][$asStatusRaw] ?? 'Submitted';
+                    $asStatusKm = ['graded' => 'បានដាក់ពិន្ទុ', 'late' => 'ប្រគល់យឺត', 'returned' => 'ត្រូវកែ'][$asStatusRaw] ?? 'បានប្រគល់';
                     $asTime = $as->submitted_at
                         ? Carbon::parse($as->submitted_at)->timezone(DashboardAnalyticsService::TIMEZONE)
                         : ($as->updated_at ? $as->updated_at->copy()->timezone(DashboardAnalyticsService::TIMEZONE) : null);
@@ -1086,13 +1094,13 @@ class DashboardController extends Controller
                         'id'          => 'as-' . $as->id,
                         'type'        => 'assignment',
                         'iconBg'      => 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300',
-                        'title'       => $as->title ?: 'Assignment Submission',
-                        'title_km'    => $as->title ?: 'កិច្ចការបានបញ្ជូន',
-                        'course'      => $as->course?->title ?? 'Course',
-                        'course_km'   => $as->course?->title_kh ?: ($as->course?->title ?? 'វគ្គសិក្សា'),
+                        'title'       => $asTitle ?: 'Assignment Submission',
+                        'title_km'    => $asTitle ?: 'កិច្ចការបានបញ្ជូន',
+                        'course'      => $asCourse?->title ?? 'Course',
+                        'course_km'   => $asCourse?->title_kh ?: ($asCourse?->title ?? 'វគ្គសិក្សា'),
                         'time'        => $asTime ? $asTime->copy()->locale('en')->diffForHumans() : 'Recently',
                         'time_km'     => $asTime ? $asTime->copy()->locale('km')->diffForHumans() : 'ថ្មីៗនេះ',
-                        'href'        => '/student/assignments',
+                        'href'        => $canOpenTask ? "/student/assignments/{$as->quiz_id}" : '/student/assignments',
                         'timestamp'   => $asTime ? $asTime->timestamp : 0,
                         'progress'    => $asScore !== null ? $asScore : 100,
                         'score'       => $asScore !== null ? $asScore . '%' : null,
@@ -1107,6 +1115,7 @@ class DashboardController extends Controller
             usort($recentActivitiesList, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
             $recentActivitiesList = array_slice($recentActivitiesList, 0, 6);
         } catch (\Throwable $e) {
+            Log::warning('Dashboard recent activity failed: ' . $e->getMessage(), ['user_id' => $user->id]);
             $recentActivitiesList = [];
         }
 

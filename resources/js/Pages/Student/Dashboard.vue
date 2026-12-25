@@ -24,11 +24,7 @@ import {
   BookOpen,
   ClipboardList,
   Download,
-  TrendingUp,
-  Bot,
-  FlaskConical,
   Play,
-  Trophy,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -336,7 +332,7 @@ onBeforeUnmount(() => {
 })
 
 const activityIcon = (type?: string) =>
-  type === 'quiz' || type === 'check' ? Trophy : type === 'assignment' || type === 'doc' ? ClipboardList : BookOpen
+  type === 'quiz' || type === 'check' ? 'quiz' : type === 'assignment' || type === 'doc' ? 'assignment' : 'lesson'
 // What came out of it: the score, "done", or how far the lesson got. A pass reads green.
 const activityResult = (act: any): { text: string; good: boolean } => {
   const km = currentLang.value === 'km'
@@ -435,7 +431,7 @@ type KpiCardData = {
   value: string | number
   caption: string
   href: string
-  icon: any
+  icon: string
   bar: Array<{ pct: number; tone: string }>
   alert?: string | null
 }
@@ -457,14 +453,14 @@ const kpiCards = computed<KpiCardData[]>(() => {
   const open = (o?.pendingAssignments ?? 0) + (o?.overdueAssignments ?? 0)
   const work = open + (o?.gradedAssignments ?? 0)
   return [
-    { key: 'enrolled', icon: BookOpen, bar: parts(part(finished, enrolled.length, 'bg-(--d-done)'), part(inProgress, enrolled.length, 'bg-(--d-accent)')), label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
+    { key: 'enrolled', icon: 'courses', bar: parts(part(finished, enrolled.length, 'bg-(--d-done)'), part(inProgress, enrolled.length, 'bg-(--d-accent)')), label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
       caption: km ? `កំពុងរៀន ${inProgress} · រៀនចប់ ${finished}` : `${inProgress} in progress · ${finished} completed`, href: '/student/my-courses/enrolled' },
-    { key: 'in_progress', icon: TrendingUp, bar: parts(part(o?.learningProgress ?? 0, 100, 'bg-(--d-accent)')), label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
+    { key: 'in_progress', icon: 'progress', bar: parts(part(o?.learningProgress ?? 0, 100, 'bg-(--d-accent)')), label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
       caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
-    { key: 'goals', icon: ClipboardList, bar: parts(part(o?.gradedAssignments ?? 0, work, 'bg-(--d-done)'), part(o?.overdueAssignments ?? 0, work, 'bg-(--d-accent)')), label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: o?.pendingAssignments ?? 0,
+    { key: 'goals', icon: 'assignment', bar: parts(part(o?.gradedAssignments ?? 0, work, 'bg-(--d-done)'), part(o?.overdueAssignments ?? 0, work, 'bg-(--d-accent)')), label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: o?.pendingAssignments ?? 0,
       caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments} ទៀត` : `${o.overdueAssignments} more overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
-    { key: 'quiz', icon: Award, bar: parts(part(o?.averageScore ?? 0, 100, (o?.averageScore ?? 0) >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)')), label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
+    { key: 'quiz', icon: 'score', bar: parts(part(o?.averageScore ?? 0, 100, (o?.averageScore ?? 0) >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)')), label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
       caption: scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
   ]
 })
@@ -488,15 +484,15 @@ const quickAccess = computed(() => {
   const allowed = Array.isArray(saved) ? saved : null
   const c = continueCourseData.value
   return [
-    { icon: Play, title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
-    { icon: Bot, image: '/images/ai-robot-avatar.png', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
-    { icon: FlaskConical, title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
-    { icon: Trophy, title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
+    { image: '/images/icons/play.svg', title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
+    { image: '/images/ai-robot-avatar.png', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
+    { image: '/images/icons/lab.svg', title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
+    { image: '/images/icons/results.svg', title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
   ]
     .filter((q) => canOpen(q.href, allowed))
     .map((q) => ({ ...q, install: false }))
     // Only while the browser really offers to install the app.
-    .concat(canInstall.value ? [{ icon: Download, image: '/images/logo.png', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
+    .concat(canInstall.value ? [{ image: '/images/logo.png', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
 })
 
 // Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
@@ -663,7 +659,7 @@ const valueParts = (value: string | number) => {
           >
             <span class="flex items-start justify-between gap-2">
               <span class="min-w-0 pt-1 text-[13px] leading-relaxed text-(color:--d-muted) sm:text-sm">{{ card.label }}</span>
-              <span class="dash-tile size-9 rounded-[11px] sm:size-11 sm:rounded-[13px]"><component :is="card.icon" class="size-[18px] sm:size-5" :stroke-width="1.7" aria-hidden="true" /></span>
+              <span class="dash-tile size-9 rounded-[11px] sm:size-11 sm:rounded-[13px]"><img :src="`/images/icons/${card.icon}.svg`" alt="" class="size-6 sm:size-7" /></span>
             </span>
             <span class="mt-3 flex items-baseline whitespace-nowrap text-[42px] font-light leading-[1.1] tabular-nums text-(color:--d-ink) sm:mt-4 sm:text-6xl">
               <span v-if="loading" class="text-(color:--d-muted)">–</span>
@@ -689,8 +685,7 @@ const valueParts = (value: string | number) => {
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
                 <component :is="q.install ? 'button' : Link" v-bind="q.install ? { type: 'button', onClick: installApp } : { href: q.href }" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left">
                   <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
-                    <img v-if="q.image" :src="q.image" alt="" decoding="async" class="size-8 rounded-full object-cover" />
-                    <component v-else :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
+                    <img :src="q.image" alt="" decoding="async" class="object-contain" :class="q.image.endsWith('.svg') ? 'size-7' : 'size-8 rounded-full'" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
@@ -835,7 +830,7 @@ const valueParts = (value: string | number) => {
             <ul v-if="allRecentActivities.length" class="-mx-2 sm:-mx-3">
               <li v-for="act in allRecentActivities.slice(0, 5)" :key="act.id">
                 <Link :href="act.href" class="nav-motion group flex items-center gap-4 rounded-[14px] px-2 py-3 transition-colors hover:bg-(--d-raised) sm:px-3">
-                  <span class="dash-tile size-11 rounded-[13px]"><component :is="activityIcon(act.type)" class="size-5" :stroke-width="1.6" aria-hidden="true" /></span>
+                  <span class="dash-tile size-11 rounded-[13px]"><img :src="`/images/icons/${activityIcon(act.type)}.svg`" alt="" class="size-7" /></span>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-[15px] leading-relaxed text-(color:--d-ink) sm:text-base">{{ act.cleanTitle }}</span>
                     <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ itemTypeLabel(act.type) }} · {{ km ? (act.course_km || act.course) : act.course }}</span>

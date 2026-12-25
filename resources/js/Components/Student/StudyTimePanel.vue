@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { BookOpen, FlaskConical, TrendingDown, TrendingUp, Trophy } from 'lucide-vue-next'
+import { TrendingDown, TrendingUp } from 'lucide-vue-next'
 import DashSection from '@/Components/Student/DashSection.vue'
 
 interface StudyTimeBreakdown {
@@ -73,9 +73,9 @@ const trend = computed(() => {
 const split = computed(() => {
   const b = props.breakdown
   return [
-    { key: 'lessons', label: km.value ? 'មេរៀន' : 'Lessons', pct: Number(b?.lessonsPct) || 0, icon: BookOpen, time: duration(b?.lessonsSeconds ?? 0) },
-    { key: 'practice', label: km.value ? 'ការអនុវត្ត' : 'Practice', pct: Number(b?.practicePct) || 0, icon: FlaskConical, time: duration(b?.practiceSeconds ?? 0) },
-    { key: 'quiz', label: 'Quiz', pct: Number(b?.quizPct) || 0, icon: Trophy, time: duration(b?.quizSeconds ?? 0) },
+    { key: 'lessons', label: km.value ? 'មេរៀន' : 'Lessons', pct: Number(b?.lessonsPct) || 0, icon: 'lesson', time: duration(b?.lessonsSeconds ?? 0) },
+    { key: 'practice', label: km.value ? 'ការអនុវត្ត' : 'Practice', pct: Number(b?.practicePct) || 0, icon: 'lab', time: duration(b?.practiceSeconds ?? 0) },
+    { key: 'quiz', label: 'Quiz', pct: Number(b?.quizPct) || 0, icon: 'quiz', time: duration(b?.quizSeconds ?? 0) },
   ].sort((a, c) => c.pct - a.pct)
 })
 </script>
@@ -162,7 +162,7 @@ const split = computed(() => {
         <h4 class="text-sm font-semibold text-slate-900 dark:text-white">{{ km ? 'ចំណាយពេលលើ' : 'Where the time went' }}</h4>
         <dl class="mt-4 grid flex-1 gap-5 sm:grid-cols-3 lg:grid-cols-1 lg:content-center">
           <div v-for="row in split" :key="row.key" class="flex items-center gap-3.5">
-            <span class="dash-tile size-11 rounded-[13px]" aria-hidden="true"><component :is="row.icon" class="size-5" :stroke-width="1.6" /></span>
+            <span class="dash-tile size-11 rounded-[13px]" aria-hidden="true"><img :src="`/images/icons/${row.icon}.svg`" alt="" class="size-7" /></span>
             <div class="min-w-0 flex-1">
               <dt class="flex items-baseline justify-between gap-3 text-[13px] leading-relaxed text-(color:--d-muted)">
                 {{ row.label }}

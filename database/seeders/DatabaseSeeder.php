@@ -167,7 +167,10 @@ class DatabaseSeeder extends Seeder
             $this->call(AcademicSeeder::class);
             $this->call(CourseApprovalAndEnrollmentSeeder::class);
             $this->call(CourseMultilingualSeeder::class);
-            $this->call(StudentDashboardSeeder::class);
+            // Sample progress, marks and certificates belong on a developer's computer only.
+            if (app()->environment(['local', 'testing'])) {
+                $this->call(StudentDashboardSeeder::class);
+            }
 
             // Ensure primary superAdmin / student has active enrolled courses & study goals
             if ($superAdmin) {

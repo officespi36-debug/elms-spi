@@ -1,14 +1,12 @@
-import { BookOpen, CodeXml, Database, HeartHandshake, Languages, Palette, Palmtree, Sprout } from 'lucide-vue-next'
-
-// Keys match `iconType` from the dashboard controller.
-const ICONS: Record<string, any> = {
-  code: CodeXml,
-  english: Languages,
-  tourism: Palmtree,
-  agriculture: Sprout,
-  social_work: HeartHandshake,
-  db: Database,
-  design: Palette,
+// Keys match `iconType` from the dashboard controller; pictures are in public/images/icons.
+const PICTURES: Record<string, string> = {
+  code: 'code',
+  english: 'english',
+  tourism: 'tourism',
+  agriculture: 'agriculture',
+  social_work: 'social',
+  db: 'database',
+  design: 'design',
 }
 const WORDS: Array<[RegExp, string]> = [
   [/english|language|literature/i, 'english'],
@@ -20,9 +18,9 @@ const WORDS: Array<[RegExp, string]> = [
   [/program|web|software|network|computer|technology|python|java/i, 'code'],
 ]
 
-export const courseIcon = (type?: string | null) => ICONS[type || ''] || BookOpen
-// For pages that only know the English course title and major.
-export const courseIconFromText = (text: string) => courseIcon(WORDS.find(([re]) => re.test(text))?.[1])
+// Pages that do not know the type pass the English course title and major.
+export const coursePicture = (type: string | null | undefined, text: string) =>
+  `/images/icons/${PICTURES[type || WORDS.find(([re]) => re.test(text))?.[1] || ''] || 'courses'}.svg`
 
 // Real technology logos in public/images/tech (gilbarbara/logos, CC0). Matched on the English title.
 const LOGOS: Array<[RegExp, string]> = [

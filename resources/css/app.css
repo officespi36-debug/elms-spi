@@ -1227,10 +1227,10 @@ html.dark .dashboard-shell .dash-glow {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: var(--d-accent);
-  border: 1px solid var(--d-paper-line);
-  background: var(--d-paper);
+  border: 1px solid var(--d-line);
+  background: var(--d-raised);
 }
+html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
 
 /* Pages with purple gradient buttons: one flat accent instead. */
 .dashboard-shell [class*="from-(--d-accent-fill)"] { background-image: none; background-color: var(--d-accent-fill); }
