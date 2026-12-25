@@ -17,6 +17,10 @@ import {
   RefreshCw,
   Check,
   ArrowRight,
+  Award,
+  BookOpen,
+  ClipboardList,
+  TrendingUp,
   Bot,
   FlaskConical,
   Play,
@@ -327,9 +331,16 @@ onBeforeUnmount(() => {
   freshReloadAttempt = FRESH_RELOAD_DELAYS.length
 })
 
-// Icon for a recent activity, keyed by type.
-const activityIcon = (type?: string): DashIconName =>
-  type === 'quiz' || type === 'check' ? 'quiz' : type === 'assignment' || type === 'doc' ? 'goals' : 'in_progress'
+const activityIcon = (type?: string) =>
+  type === 'quiz' || type === 'check' ? Trophy : type === 'assignment' || type === 'doc' ? ClipboardList : BookOpen
+// What came out of it: the score, "done", or how far the lesson got. A pass reads green.
+const activityResult = (act: any): { text: string; good: boolean } => {
+  const km = currentLang.value === 'km'
+  if (act.score != null && act.score !== '') return { text: String(act.score), good: (parseFloat(act.score) || 0) >= 50 }
+  if (act.type === 'assignment') return { text: km ? act.status_km || 'បានប្រគល់' : act.status || 'Submitted', good: false }
+  if (act.type === 'quiz') return { text: `${act.progress}%`, good: act.progress >= 50 }
+  return act.progress >= 100 ? { text: km ? 'រៀនចប់' : 'Done', good: true } : { text: `${act.progress}%`, good: false }
+}
 
 const itemTypeLabel = (type?: string) => {
   const km = currentLang.value === 'km'
@@ -420,7 +431,8 @@ type KpiCardData = {
   value: string | number
   caption: string
   href: string
-  trend?: string | null
+  icon: any
+  bar: Array<{ pct: number; tone: string }>
   alert?: string | null
 }
 
@@ -435,15 +447,20 @@ const kpiCards = computed<KpiCardData[]>(() => {
     o?.scoredQuizzes ? `Quiz ${o.scoredQuizzes}` : '',
     o?.gradedAssignments ? (km ? `កិច្ចការ ${o.gradedAssignments}` : `${o.gradedAssignments} assignments`) : '',
   ].filter(Boolean).join(' · ')
+  // The thin bar under each number shows what the number is made of.
+  const part = (n: number, total: number, tone: string) => ({ pct: total > 0 ? (n / total) * 100 : 0, tone })
+  const parts = (...list: Array<{ pct: number; tone: string }>) => list.filter((x) => x.pct > 0)
+  const open = (o?.pendingAssignments ?? 0) + (o?.overdueAssignments ?? 0)
+  const work = open + (o?.gradedAssignments ?? 0)
   return [
-    { key: 'enrolled', label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
+    { key: 'enrolled', icon: BookOpen, bar: parts(part(finished, enrolled.length, 'bg-(--d-done)'), part(inProgress, enrolled.length, 'bg-(--d-accent)')), label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
       caption: km ? `កំពុងរៀន ${inProgress} · រៀនចប់ ${finished}` : `${inProgress} in progress · ${finished} completed`, href: '/student/my-courses/enrolled' },
-    { key: 'in_progress', label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
+    { key: 'in_progress', icon: TrendingUp, bar: parts(part(o?.learningProgress ?? 0, 100, 'bg-(--d-accent)')), label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
       caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
-    { key: 'goals', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: o?.pendingAssignments ?? 0,
-      caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
+    { key: 'goals', icon: ClipboardList, bar: parts(part(o?.gradedAssignments ?? 0, work, 'bg-(--d-done)'), part(o?.overdueAssignments ?? 0, work, 'bg-(--d-accent)')), label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: o?.pendingAssignments ?? 0,
+      caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments} ទៀត` : `${o.overdueAssignments} more overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
-    { key: 'quiz', label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
+    { key: 'quiz', icon: Award, bar: parts(part(o?.averageScore ?? 0, 100, (o?.averageScore ?? 0) >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)')), label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
       caption: scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
   ]
 })
@@ -578,28 +595,30 @@ const valueParts = (value: string | number) => {
       </p>
       <div v-else class="space-y-5 sm:space-y-6">
 
-        <!-- NUMBERS: one ruled strip -->
-        <section
-          :aria-busy="loading"
-          :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'"
-          class="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-line-solid) lg:grid-cols-4"
-        >
+        <!-- NUMBERS -->
+        <section :aria-busy="loading" :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
           <Link
             v-for="card in kpiCards"
             :key="card.key"
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
-            class="nav-motion group min-w-0 bg-(--d-panel) p-5 transition-colors hover:bg-(--d-raised) focus-visible:-outline-offset-2 sm:p-7"
+            class="dash-glow nav-motion flex min-w-0 flex-col rounded-[18px] p-4 sm:p-6"
           >
-            <p class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ card.label }}</p>
-            <p class="mt-2 flex items-baseline gap-2 whitespace-nowrap text-4xl font-light leading-tight tabular-nums text-(color:--d-ink) sm:text-5xl">
+            <span class="flex items-start justify-between gap-2">
+              <span class="min-w-0 pt-1 text-[13px] leading-relaxed text-(color:--d-muted) sm:text-sm">{{ card.label }}</span>
+              <span class="dash-tile size-9 rounded-[11px] sm:size-11 sm:rounded-[13px]"><component :is="card.icon" class="size-[18px] sm:size-5" :stroke-width="1.7" aria-hidden="true" /></span>
+            </span>
+            <span class="mt-3 flex items-baseline whitespace-nowrap text-[42px] font-light leading-[1.1] tabular-nums text-(color:--d-ink) sm:mt-4 sm:text-6xl">
               <span v-if="loading" class="text-(color:--d-muted)">–</span>
               <template v-else>
-                <span v-for="(part, i) in valueParts(card.value)" :key="i">{{ part.n }}<span v-if="part.u" class="ml-0.5 text-lg text-(color:--d-muted) sm:text-xl">{{ part.u }}</span></span>
+                <span v-for="(part, i) in valueParts(card.value)" :key="i">{{ part.n }}<span v-if="part.u" class="ml-1 text-xl text-(color:--d-accent) sm:text-2xl">{{ part.u }}</span></span>
               </template>
-            </p>
-            <p class="mt-2 text-[13px] leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</p>
+            </span>
+            <span class="mt-5 flex h-1.5 gap-1 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
+              <span v-for="(seg, i) in card.bar" :key="i" class="h-full rounded-full" :class="seg.tone" :style="{ width: seg.pct + '%' }"></span>
+            </span>
+            <span class="mt-3 text-[13px] leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</span>
           </Link>
         </section>
 
@@ -753,18 +772,18 @@ const valueParts = (value: string | number) => {
 
         <!-- RECENT ACTIVITY -->
           <DashSection :title="km ? 'សកម្មភាពថ្មីៗ' : 'Recent activity'" href="/student/progress/learning-time" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
-            <ul v-if="allRecentActivities.length" class="divide-y divide-(--d-line)">
+            <ul v-if="allRecentActivities.length" class="-mx-2 sm:-mx-3">
               <li v-for="act in allRecentActivities.slice(0, 5)" :key="act.id">
-                <Link :href="act.href" class="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-5 rounded-md py-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_6rem_6.5rem]">
-                  <span class="nav-motion truncate text-[15px] leading-relaxed text-(color:--d-ink) transition-colors group-hover:text-(color:--d-accent)">{{ act.cleanTitle }}</span>
-                  <span class="order-3 truncate text-[13px] leading-relaxed text-(color:--d-muted) md:order-none">{{ km ? (act.course_km || act.course) : act.course }}</span>
-                  <span class="text-right text-sm leading-relaxed" :class="act.type === 'lesson' && act.progress >= 100 ? 'text-(color:--d-done)' : 'text-(color:--d-ink)'">
-                    <template v-if="act.type === 'quiz'">{{ act.score || (act.progress + '%') }}</template>
-                    <template v-else-if="act.type === 'assignment'">{{ km ? (act.status_km || 'បានប្រគល់') : (act.status || 'Submitted') }}</template>
-                    <template v-else-if="act.progress >= 100">{{ km ? 'រៀនចប់' : 'Done' }}</template>
-                    <template v-else>{{ act.progress }}%</template>
+                <Link :href="act.href" class="nav-motion group flex items-center gap-4 rounded-[14px] px-2 py-3 transition-colors hover:bg-(--d-raised) sm:px-3">
+                  <span class="dash-tile size-11 rounded-[13px]"><component :is="activityIcon(act.type)" class="size-5" :stroke-width="1.6" aria-hidden="true" /></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[15px] leading-relaxed text-(color:--d-ink) sm:text-base">{{ act.cleanTitle }}</span>
+                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ itemTypeLabel(act.type) }} · {{ km ? (act.course_km || act.course) : act.course }}</span>
                   </span>
-                  <span class="order-4 text-right text-[13px] leading-relaxed text-(color:--d-muted) md:order-none">{{ km ? (act.time_km || act.time) : act.time }}</span>
+                  <span class="shrink-0 text-right">
+                    <span class="inline-flex h-7 items-center rounded-full border px-3 text-[13px] tabular-nums" :class="activityResult(act).good ? 'border-(--d-done)/40 bg-(--d-done)/10 text-(color:--d-done)' : 'border-(--d-line-strong) text-(color:--d-ink)'">{{ activityResult(act).text }}</span>
+                    <span class="mt-1 block text-xs leading-relaxed text-(color:--d-muted)">{{ km ? (act.time_km || act.time) : act.time }}</span>
+                  </span>
                 </Link>
               </li>
             </ul>

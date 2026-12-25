@@ -25,7 +25,7 @@ const onImgError = (e: Event) => {
     <div class="stage-paper absolute inset-x-[11%] inset-y-0 flex flex-col justify-between rounded-[18px] p-2" aria-hidden="true">
       <div class="flex h-full flex-col justify-between rounded-[12px] border border-(color:--d-paper-line) px-4 py-3.5 sm:px-6 sm:py-5">
         <div class="flex items-center gap-3">
-          <img :src="'/images/spi-logo.png'" alt="" class="size-9 shrink-0 object-contain sm:size-11" />
+          <img :src="'/images/logo.png'" alt="" class="stage-seal size-8 shrink-0 rounded-full object-cover sm:size-12" />
           <div class="min-w-0">
             <p class="truncate text-sm leading-relaxed text-(color:--d-ink) sm:text-lg">{{ km ? 'វិញ្ញាបនបត្របញ្ចប់វគ្គសិក្សា' : 'Certificate of completion' }}</p>
             <p class="truncate text-xs leading-relaxed text-(color:--d-muted) sm:text-[13px]">{{ title }}</p>
@@ -68,4 +68,5 @@ const onImgError = (e: Event) => {
 .stage-front.shot::after { background: linear-gradient(to bottom, transparent 60%, rgb(0 0 0 / .45)); }
 .stage-play { transition: background-color .2s; }
 .stage-front:is(:hover, :focus-visible) .stage-play { background: var(--d-accent-fill); }
+.stage-seal { box-shadow: 0 0 0 3px var(--d-paper-line); }
 </style>

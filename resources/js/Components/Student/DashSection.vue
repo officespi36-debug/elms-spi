@@ -10,7 +10,7 @@ withDefaults(
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-5 sm:p-7">
+  <section class="flex min-w-0 flex-col rounded-[18px] dash-glow p-5 sm:p-7">
     <header class="mb-5 flex min-h-9 items-center justify-between gap-4">
       <h2 class="min-w-0 text-lg font-normal leading-normal text-(color:--d-ink) sm:text-xl">{{ title }}</h2>
       <div class="flex shrink-0 items-center gap-2">

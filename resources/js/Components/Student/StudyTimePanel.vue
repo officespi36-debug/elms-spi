@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TrendingDown, TrendingUp } from 'lucide-vue-next'
+import { BookOpen, FlaskConical, TrendingDown, TrendingUp, Trophy } from 'lucide-vue-next'
 import DashSection from '@/Components/Student/DashSection.vue'
 
 interface StudyTimeBreakdown {
@@ -9,6 +9,9 @@ interface StudyTimeBreakdown {
   quiz?: string
   practice?: string
   dailyAverage?: string
+  lessonsSeconds?: number
+  practiceSeconds?: number
+  quizSeconds?: number
   lessonsPct?: number
   quizPct?: number
   practicePct?: number
@@ -21,16 +24,21 @@ const props = defineProps<{ breakdown?: StudyTimeBreakdown | null; lang: 'km' | 
 const km = computed(() => props.lang === 'km')
 const series = computed(() => (Array.isArray(props.breakdown?.series) ? props.breakdown!.series! : []))
 
-// Round y-axis steps, in seconds (5 min ... 12 h); four steps always cover the tallest day.
-const STEPS = [300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 28800, 36000, 43200]
-const axisLabel = (sec: number) => {
-  if (sec <= 0) return '0'
-  const h = Math.floor(sec / 3600)
-  const m = Math.round((sec % 3600) / 60)
-  if (!h) return `${m}m`
-  return m ? `${h}h${m}m` : `${h}h`
+// Short times are shown in seconds, so a first minute of study never reads as "0h 0m".
+const duration = (sec: number) => {
+  const n = Math.max(0, Math.round(Number(sec) || 0))
+  const h = Math.floor(n / 3600)
+  const m = Math.floor((n % 3600) / 60)
+  if (n < 60) return `${n}s`
+  return h ? `${h}h ${m}m` : `${m}m`
 }
-const hasStudyTime = computed(() => series.value.length > 1 && series.value.some((d) => Number(d.seconds) > 0))
+const parts = (text: string) => [...text.matchAll(/(\d+)([a-z]+)/g)].map((x) => ({ n: x[1], u: x[2] }))
+const totalSeconds = computed(() => series.value.reduce((sum, d) => sum + (Number(d.seconds) || 0), 0))
+
+// Round y-axis steps, in seconds (5 s ... 12 h); four steps always cover the tallest day.
+const STEPS = [5, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 28800, 36000, 43200]
+const axisLabel = (sec: number) => (sec <= 0 ? '0' : duration(sec).replace(' 0m', '').replace(' ', ''))
+const hasStudyTime = computed(() => series.value.length > 1 && totalSeconds.value > 0)
 const chart = computed(() => {
   const max = Math.max(0, ...series.value.map((d) => Number(d.seconds) || 0))
   const step = STEPS.find((s) => s * 4 >= max) ?? Math.ceil(max / 4 / 3600) * 3600
@@ -40,7 +48,7 @@ const chart = computed(() => {
     days: series.value.map((d, i) => ({
       key: d.date || String(i),
       name: i === last ? (km.value ? 'ថ្ងៃនេះ' : 'Today') : km.value ? d.label_km || d.label : d.label,
-      value: d.formatted,
+      value: duration(d.seconds),
       height: ((Number(d.seconds) || 0) / (step * 4)) * 100,
     })),
   }
@@ -65,9 +73,9 @@ const trend = computed(() => {
 const split = computed(() => {
   const b = props.breakdown
   return [
-    { key: 'lessons', label: km.value ? 'មេរៀន' : 'Lessons', pct: Number(b?.lessonsPct) || 0, time: b?.lessons || '0h 0m' },
-    { key: 'practice', label: km.value ? 'ការអនុវត្ត' : 'Practice', pct: Number(b?.practicePct) || 0, time: b?.practice || '0h 0m' },
-    { key: 'quiz', label: 'Quiz', pct: Number(b?.quizPct) || 0, time: b?.quiz || '0h 0m' },
+    { key: 'lessons', label: km.value ? 'មេរៀន' : 'Lessons', pct: Number(b?.lessonsPct) || 0, icon: BookOpen, time: duration(b?.lessonsSeconds ?? 0) },
+    { key: 'practice', label: km.value ? 'ការអនុវត្ត' : 'Practice', pct: Number(b?.practicePct) || 0, icon: FlaskConical, time: duration(b?.practiceSeconds ?? 0) },
+    { key: 'quiz', label: 'Quiz', pct: Number(b?.quizPct) || 0, icon: Trophy, time: duration(b?.quizSeconds ?? 0) },
   ].sort((a, c) => c.pct - a.pct)
 })
 </script>
@@ -80,8 +88,8 @@ const split = computed(() => {
   >
     <div v-if="hasStudyTime" class="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_14.5rem] gap-6 lg:gap-8">
       <div class="min-w-0 flex flex-col">
-        <p class="font-inter text-4xl font-light leading-tight tabular-nums text-slate-900 dark:text-white">
-          {{ breakdown?.total || '0h 0m' }}
+        <p class="flex items-baseline gap-3 text-5xl font-light leading-tight tabular-nums text-(color:--d-ink) sm:text-6xl">
+          <span v-for="t in parts(duration(totalSeconds))" :key="t.u">{{ t.n }}<span class="ml-1 text-2xl text-(color:--d-accent)">{{ t.u }}</span></span>
         </p>
         <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
           <span>{{ km ? 'ក្នុង 7 ថ្ងៃចុងក្រោយ' : 'in the last 7 days' }}</span>
@@ -124,10 +132,11 @@ const split = computed(() => {
                   @focus="active = i"
                   @blur="active = null"
                 >
+                  <span class="absolute inset-y-0 left-1/2 w-9 max-w-[72%] -translate-x-1/2 rounded-[10px] bg-(--d-raised)/60" aria-hidden="true"></span>
                   <span
-                    class="nav-motion absolute bottom-0 left-1/2 -translate-x-1/2 w-6 max-w-[70%] rounded-t-[4px] transition-colors duration-200"
-                    :class="i === labelled ? 'bg-(--d-accent-fill)' : 'bg-(--d-accent-soft)'"
-                    :style="{ height: day.height > 0 ? `max(3px, ${day.height}%)` : '0' }"
+                    class="nav-motion absolute bottom-0 left-1/2 w-9 max-w-[72%] -translate-x-1/2 rounded-[10px] transition-opacity duration-200"
+                    :class="i === labelled ? 'day-bar' : 'day-bar opacity-45'"
+                    :style="{ height: day.height > 0 ? `max(10px, ${day.height}%)` : '0' }"
                   ></span>
                   <span
                     v-if="i === labelled"
@@ -151,18 +160,21 @@ const split = computed(() => {
 
       <div class="flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-white/10 pt-5 lg:pt-0 lg:pl-8">
         <h4 class="text-sm font-semibold text-slate-900 dark:text-white">{{ km ? 'ចំណាយពេលលើ' : 'Where the time went' }}</h4>
-        <dl class="mt-4 lg:mt-1 flex-1 grid gap-5 sm:grid-cols-3 sm:gap-6 lg:grid-cols-1 lg:grid-rows-3 lg:gap-0 lg:divide-y lg:divide-slate-200 lg:dark:divide-white/10">
-          <div v-for="row in split" :key="row.key" class="flex flex-col justify-center">
-            <dt class="flex items-baseline justify-between gap-3 text-sm text-slate-700 dark:text-slate-200">
-              {{ row.label }}
-              <span class="font-inter tabular-nums text-[13px] text-slate-500 dark:text-slate-400">{{ row.pct }}%</span>
-            </dt>
-            <dd>
-              <span class="block font-inter text-xl font-semibold leading-snug tabular-nums text-slate-900 dark:text-white">{{ row.time }}</span>
-              <span class="mt-2 block h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                <span class="nav-motion block h-full rounded-full bg-(--d-accent-fill) transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
-              </span>
-            </dd>
+        <dl class="mt-4 grid flex-1 gap-5 sm:grid-cols-3 lg:grid-cols-1 lg:content-center">
+          <div v-for="row in split" :key="row.key" class="flex items-center gap-3.5">
+            <span class="dash-tile size-11 rounded-[13px]" aria-hidden="true"><component :is="row.icon" class="size-5" :stroke-width="1.6" /></span>
+            <div class="min-w-0 flex-1">
+              <dt class="flex items-baseline justify-between gap-3 text-[13px] leading-relaxed text-(color:--d-muted)">
+                {{ row.label }}
+                <span class="tabular-nums">{{ row.pct }}%</span>
+              </dt>
+              <dd>
+                <span class="block text-xl leading-snug tabular-nums text-(color:--d-ink)">{{ row.time }}</span>
+                <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
+                  <span class="nav-motion block h-full rounded-full bg-(--d-accent) transition-[width] duration-500" :style="{ width: row.pct + '%' }"></span>
+                </span>
+              </dd>
+            </div>
           </div>
         </dl>
       </div>
@@ -172,3 +184,7 @@ const split = computed(() => {
     </p>
   </DashSection>
 </template>
+
+<style scoped>
+.day-bar { background: linear-gradient(to top, var(--d-accent-fill), var(--d-accent)); }
+</style>

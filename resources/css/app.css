@@ -1207,6 +1207,31 @@ html.dark .dashboard-shell.dashboard-shell {
   :is(.portal-panel, .portal-search) .bg-\[\#7045F5\] { background-color: var(--d-accent); color: var(--d-on-accent); }
 }
 
+/* Panels that carry numbers: at night an ember light falls on them from the top corner. */
+.dashboard-shell .dash-glow {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--d-line);
+  background: var(--d-panel);
+}
+html.dark .dashboard-shell .dash-glow {
+  border-color: #353a45;
+  background:
+    radial-gradient(26rem 15rem at 100% 0, #ff5c3829, transparent 70%),
+    linear-gradient(180deg, #1f232b, #15181d);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 20px 40px -28px #000;
+}
+.dashboard-shell a.dash-glow { transition: border-color .2s; }
+.dashboard-shell.dashboard-shell a.dash-glow:is(:hover, :focus-visible) { border-color: var(--d-accent); }
+.dashboard-shell .dash-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--d-accent);
+  border: 1px solid var(--d-paper-line);
+  background: var(--d-paper);
+}
+
 /* Pages with purple gradient buttons: one flat accent instead. */
 .dashboard-shell [class*="from-(--d-accent-fill)"] { background-image: none; background-color: var(--d-accent-fill); }
 .dashboard-shell [class*="from-(--d-accent-fill)"]:is(button, a):hover { background-color: var(--d-accent-hover); }
