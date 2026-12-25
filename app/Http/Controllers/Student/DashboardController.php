@@ -117,6 +117,8 @@ class DashboardController extends Controller
             'cdn' => $request->headers->has('CF-Ray'),
             'ga4' => !$gtm && (bool) config('services.analytics.ga4'),
             'gtm' => $gtm,
+            // Shown only once Cloudflare has really answered a login check.
+            'turnstile' => Cache::get(\App\Rules\Turnstile::WORKING_CACHE_KEY) === true,
         ];
     }
 

@@ -533,7 +533,7 @@ const greeting = computed(() => {
 })
 const latinDigits = (text: string) => text.replace(/[\u17E0-\u17E9]/g, (d) => String(d.charCodeAt(0) - 0x17e0))
 
-const platformInfo = computed<PlatformInfo>(() => props.platform ?? { database: 'mysql', cdn: false, ga4: false, gtm: false })
+const platformInfo = computed<PlatformInfo>(() => props.platform ?? { database: 'mysql', cdn: false, ga4: false, gtm: false, turnstile: false })
 // Ticked from the student's own records.
 const learningPath = computed(() => {
   const list = coursesToDisplay.value
@@ -653,6 +653,31 @@ const valueParts = (value: string | number) => {
           </Link>
         </section>
 
+        <!-- PROGRESS PER COURSE + QUICK ACCESS -->
+        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Learning progress'" href="/student/my-courses/enrolled" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
+            <CourseProgressChart v-if="chartCourses.length" :courses="chartCourses" :lang="currentLang === 'km' ? 'km' : 'en'" />
+            <p v-else class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុះឈ្មោះវគ្គមួយ ដើម្បីមើលវឌ្ឍនភាពនៅទីនេះ។' : 'Enrol in a course to see your progress here.' }}</p>
+          </DashSection>
+          <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
+            <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
+              <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
+                <Link :href="q.href" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3">
+                  <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
+                    <img v-if="q.image" :src="q.image" alt="" decoding="async" class="size-8 rounded-full object-cover" />
+                    <component v-else :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
+                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
+                  </span>
+                  <ArrowRight class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
+          </DashSection>
+        </div>
+
         <!-- CONTINUE LEARNING -->
         <section v-if="continueCourseData" :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div class="order-2 min-w-0 lg:order-1">
@@ -692,31 +717,6 @@ const valueParts = (value: string | number) => {
           <h2 class="max-w-md text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
           <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
         </section>
-
-        <!-- PROGRESS PER COURSE + QUICK ACCESS -->
-        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Learning progress'" href="/student/my-courses/enrolled" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
-            <CourseProgressChart v-if="chartCourses.length" :courses="chartCourses" :lang="currentLang === 'km' ? 'km' : 'en'" />
-            <p v-else class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុះឈ្មោះវគ្គមួយ ដើម្បីមើលវឌ្ឍនភាពនៅទីនេះ។' : 'Enrol in a course to see your progress here.' }}</p>
-          </DashSection>
-          <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
-            <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
-              <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
-                <Link :href="q.href" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3">
-                  <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
-                    <img v-if="q.image" :src="q.image" alt="" decoding="async" class="size-8 rounded-full object-cover" />
-                    <component v-else :is="q.icon" class="size-5" :stroke-width="1.6" aria-hidden="true" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
-                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
-                  </span>
-                  <ArrowRight class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
-                </Link>
-              </li>
-            </ul>
-          </DashSection>
-        </div>
 
         <!-- TODAY'S GOALS + DEADLINES -->
         <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2" :class="{ 'items-start': upcomingEvents.length < 3 }">

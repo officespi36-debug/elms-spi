@@ -1282,7 +1282,9 @@ const submit = async () => {
       let msg = typeof firstError === 'string' ? firstError : ''
 
       if (currentLang.value === 'en') {
-        if (msg.includes('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច') || msg.includes('8 តួអក្សរ') || msg.includes('៨ តួអក្សរ')) {
+        if (errors.turnstile_token) {
+          msg = 'The security check has expired. Please do it again.'
+        } else if (msg.includes('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច') || msg.includes('8 តួអក្សរ') || msg.includes('៨ តួអក្សរ')) {
           msg = 'Password must be at least 8 characters.'
         } else if (msg.includes('សូមបញ្ចូលពាក្យសម្ងាត់')) {
           msg = 'Please enter your password.'
@@ -1302,6 +1304,8 @@ const submit = async () => {
       errorMessage.value = msg || (currentLang.value === 'km' ? 'សូមពិនិត្យមើលអាសយដ្ឋានអ៊ីមែល ឬពាក្យសម្ងាត់របស់អ្នកឡើងវិញ ហើយព្យាយាមម្តងទៀត។' : 'Please check your email or password and try again.')
 
       resetTurnstile()
+      // The security check sits on the first step, so go back there to do it again.
+      if (errors.turnstile_token) step.value = 'identifier'
       setTimeout(() => {
         showErrorModal.value = false
       }, 4500)

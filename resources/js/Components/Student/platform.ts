@@ -4,4 +4,5 @@ export interface PlatformInfo {
   cdn: boolean
   ga4: boolean
   gtm: boolean
+  turnstile: boolean
 }
