@@ -233,8 +233,8 @@ const pageTitle = computed(() => {
 // Quick Actions Dropdown items for Teacher
 const quickActions = [
   { name: 'បង្កើតវគ្គសិក្សា (Add Course)', href: '/teacher/courses/create', iconUrl: '/images/actions/add-course.svg' },
-  { name: 'បង្កើតកាលវិភាគ (Add Schedule)', href: '/teacher/calendar?tab=schedule', iconUrl: '/images/actions/announcement.svg' },
-  { name: 'កំណត់ Due Date (Set Deadline)', href: '/teacher/calendar?tab=deadlines', iconUrl: '/images/nav/sub/policies.svg' },
+  { name: 'បង្កើតកាលវិភាគ (Add Schedule)', href: '/teacher/calendar?add=1', iconUrl: '/images/actions/announcement.svg' },
+  { name: 'កំណត់ Due Date (Set Deadline)', href: '/teacher/calendar?show=assignment', iconUrl: '/images/nav/sub/policies.svg' },
   { name: 'បង្កើត Quiz (Create Quiz)', href: '/teacher/quizzes?tab=quizzes', iconUrl: '/images/nav/quiz.svg' },
   { name: 'ផ្ញើសារប្រកាស (Announcement)', href: '/teacher/discussions?tab=announcements', iconUrl: '/images/actions/announcement.svg' },
 ]

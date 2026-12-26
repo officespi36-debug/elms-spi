@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Semester;
 use App\Models\TeacherSchedule;
@@ -9,10 +10,12 @@ use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The timetable: an administrator writes classes and exams as drafts and publishes them; only then do
@@ -35,6 +38,19 @@ class TimetableService
                 }
             }
         }
+    }
+
+    /** When the teacher last reminded the students who had not handed in. */
+    public static function createReminders(): void
+    {
+        if (! Schema::hasColumn('deadlines', 'reminded_at')) {
+            Schema::table('deadlines', fn (Blueprint $table) => $table->timestamp('reminded_at')->nullable());
+        }
+    }
+
+    public static function remindersReady(): void
+    {
+        StoredFiles::ensure('deadline_reminders', fn () => Schema::hasColumn('deadlines', 'reminded_at'), fn () => self::createReminders());
     }
 
     public static function ready(): void
@@ -78,6 +94,59 @@ class TimetableService
         }
 
         return $found;
+    }
+
+    /**
+     * Checks what was typed about a class and puts it in, without saving. A clash is refused.
+     * With a teacher given, the course must be theirs.
+     */
+    public static function fill(Request $request, TeacherSchedule $class, ?int $teacherId = null): void
+    {
+        $data = $request->validate([
+            'course_id' => ['required', 'integer', 'exists:courses,id'],
+            'type' => ['required', 'in:live_class,qa_session,office_hour,exam'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'start' => ['required', 'date_format:H:i'],
+            'end' => ['required', 'date_format:H:i', 'after:start'],
+            'until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date', 'before_or_equal:'.Carbon::parse($request->date('date') ?? 'today')->addWeeks(self::MAX_WEEKS)->format('Y-m-d')],
+            'place' => ['required', 'in:room,online'],
+            'room' => ['nullable', 'required_if:place,room', 'string', 'max:60'],
+            'link' => ['nullable', 'url:http,https', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'publish' => ['boolean'],
+        ], [
+            'course_id.required' => 'សូមជ្រើសរើសវគ្គសិក្សា។ (Choose a course.)',
+            'end.after' => 'ម៉ោងបញ្ចប់ត្រូវនៅក្រោយម៉ោងចាប់ផ្តើម។ (The end must be after the start.)',
+            'until.after_or_equal' => 'ថ្ងៃចុងក្រោយត្រូវនៅក្រោយថ្ងៃដំបូង។ (The last day must be after the first.)',
+            'until.before_or_equal' => 'ដាក់បានមិនលើសពីមួយឆ្នាំទេ។ (No more than one year.)',
+            'room.required_if' => 'សូមសរសេរលេខបន្ទប់។ (Write the room.)',
+            'link.url' => 'តំណត្រូវចាប់ផ្តើមដោយ https://។ (The link must start with https://.)',
+        ]);
+        self::ready();
+        $course = Course::findOrFail($data['course_id']);
+        if ($teacherId && (int) $course->teacher_id !== $teacherId) {
+            throw ValidationException::withMessages(['course_id' => 'វគ្គនេះមិនមែនជារបស់អ្នកទេ។ (This is not your course.)']);
+        }
+        if (! $course->teacher_id) {
+            throw ValidationException::withMessages(['course_id' => 'វគ្គនេះមិនទាន់មានសាស្ត្រាចារ្យទេ។ (This course has no teacher yet.)']);
+        }
+        $inRoom = $data['place'] === 'room';
+        $class->forceFill([
+            'course_id' => $course->id, 'major_id' => $course->major_id, 'teacher_id' => $course->teacher_id,
+            'type' => $data['type'], 'title' => trim((string) ($data['title'] ?? '')) ?: ($course->title_kh ?: $course->title), 'description' => $data['note'] ?? null,
+            'start_at' => LocalTime::toUtc($data['date'], $data['start']), 'end_at' => LocalTime::toUtc($data['date'], $data['end']),
+            'repeat_rule' => empty($data['until']) ? 'none' : 'weekly', 'repeat_until' => $data['until'] ?? null,
+            'location_type' => $inRoom ? 'room' : 'online', 'room_number' => $inRoom ? trim($data['room']) : null, 'meeting_link' => $inRoom ? null : ($data['link'] ?? null),
+        ]);
+
+        if ($clash = self::clash($class)) {
+            $when = $clash['at']->format('d/m/Y H:i').'–'.$clash['until']->format('H:i');
+            $name = $clash['with']->course?->title_kh ?: ($clash['with']->course?->title ?: $clash['with']->title);
+            throw ValidationException::withMessages(['clash' => $clash['teacher']
+                ? "សាស្ត្រាចារ្យមានថ្នាក់ផ្សេងរួចហើយ៖ {$name}, {$when}។ (The teacher already has a class then.)"
+                : "បន្ទប់នេះមានគេប្រើរួចហើយ៖ {$name}, {$when}។ (The room is already taken then.)"]);
+        }
     }
 
     /** The first other class, drafts included, that needs the same teacher or the same room at the same time. */

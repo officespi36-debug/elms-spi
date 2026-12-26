@@ -32,6 +32,7 @@ class Deadline extends Model
 
     protected $casts = [
         'due_at' => 'datetime',
+        'reminded_at' => 'datetime',
         'show_countdown' => 'boolean',
         'auto_reminder_24h' => 'boolean',
         'auto_reminder_1h' => 'boolean',

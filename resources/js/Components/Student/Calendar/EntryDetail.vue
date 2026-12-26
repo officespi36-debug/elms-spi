@@ -8,17 +8,17 @@ import { useDialog } from '@/composables/useDialog'
 import { COLOURS, courseOf, GLYPHS, isLate, label, placeOf, teacherOf, timeOf, titleOf, type Entry } from './types'
 
 // Everything about one class, exam or due date.
-const props = defineProps<{ entry: Entry | null; mayOpen: (href: string) => boolean }>()
+const props = defineProps<{ entry: Entry | null; mayOpen?: (href: string) => boolean; exportUrl?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 useDialog(computed(() => !!props.entry), panel, () => emit('close'))
 
 const go = computed(() => {
   const item = props.entry?.item
-  if (!item?.href || !props.mayOpen(item.href)) return ''
+  if (!item?.href || !props.mayOpen?.(item.href)) return ''
   return item.kind === 'quiz' ? t('បើកកម្រងសំណួរ', 'Open the quiz') : item.href.includes('/assignments/') ? t('បើកកិច្ចការ', 'Open the assignment') : t('មើលវគ្គសិក្សា', 'View the course')
 })
-const file = computed(() => (props.entry ? `/student/calendar/export?item=${encodeURIComponent(props.entry.item.key)}&lang=${i18n.locale.value}` : ''))
+const file = computed(() => (props.entry ? `${props.exportUrl ?? '/student/calendar/export'}?item=${encodeURIComponent(props.entry.item.key)}&lang=${i18n.locale.value}` : ''))
 
 const now = computed(() => (props.entry ? nowParts() : { date: '', time: '' }))
 const over = computed(() => { const e = props.entry; return !!e && (e.date < now.value.date || (e.date === now.value.date && !!e.time && (e.end || e.time) <= now.value.time)) })
@@ -73,11 +73,13 @@ const sameTitle = computed(() => !!props.entry && courseOf(props.entry.item) ===
           <div v-for="fact in facts" :key="fact.name"><dt class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ fact.name }}</dt><dd class="text-[15px] leading-relaxed">{{ fact.value }}<span v-if="fact.more" class="block text-[13px] text-(color:--d-muted)">{{ fact.more }}</span></dd></div>
         </dl>
         <p v-if="entry.item.note" class="mt-6 whitespace-pre-line rounded-xl bg-(--d-raised)/50 px-4 py-3 text-[15px] leading-relaxed">{{ entry.item.note }}</p>
+        <slot :entry="entry" :over="over" />
       </div>
 
-      <div v-if="entry.item.link || go || mayKeep" class="flex flex-col gap-2.5 border-t border-(--d-line) px-5 py-4 sm:flex-row sm:px-7">
+      <div v-if="$slots.actions || entry.item.link || go || mayKeep" class="flex flex-col gap-2.5 border-t border-(--d-line) px-5 py-4 sm:flex-row sm:px-7">
         <a v-if="entry.item.link && !over" :href="entry.item.link" target="_blank" rel="noopener noreferrer" class="dash-solid h-12 shrink-0 whitespace-nowrap px-4 text-sm sm:flex-1"><Video class="size-4" aria-hidden="true" />{{ t('ចូលរៀនអនឡាញ', 'Join online') }}</a>
         <Link v-if="go" :href="entry.item.href!" class="h-12 shrink-0 whitespace-nowrap px-4 text-sm sm:flex-1" :class="entry.item.link && !over ? 'dash-outline' : 'dash-solid'">{{ go }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
+        <slot name="actions" :entry="entry" :over="over" />
         <a v-if="mayKeep" :href="file" download class="dash-outline h-12 shrink-0 whitespace-nowrap px-4 text-sm sm:flex-1"><CalendarPlus class="size-4" aria-hidden="true" />{{ t('ដាក់ក្នុងទូរស័ព្ទ', 'Add to calendar') }}</a>
       </div>
     </div>

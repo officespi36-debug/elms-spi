@@ -517,11 +517,13 @@ class StudentNotificationService
             Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
-        // The school published or changed the timetable of the student's courses: one line, however many classes.
+        // New classes on the timetable of the student's courses: one line, however many classes.
         try {
-            $classes = TimetableService::published()->whereNotNull('created_by')->where('published_at', '>=', now()->subDays(14))
+            $classes = TimetableService::published()->where('published_at', '>=', now()->subDays(14))
                 ->whereIn('course_id', Enrollment::where('student_id', $user->id)->where('status', 'active')->select('course_id'))
-                ->latest('published_at')->get(['id', 'title', 'published_at']);
+                ->latest('published_at')->get(['id', 'title', 'published_at', 'created_by', 'created_at'])
+                // Classes from before publishing existed were marked published in one go and are not news.
+                ->filter(fn ($class) => $class->created_by || $class->created_at?->diffInMinutes($class->published_at, true) < 5)->values();
             if ($classes->isNotEmpty()) {
                 $at = $classes->first()->published_at;
                 $items[] = [
@@ -529,8 +531,8 @@ class StudentNotificationService
                     'key' => 'timetable:' . $at->timestamp,
                     'label_km' => 'កាលវិភាគ',
                     'label_en' => 'Timetable',
-                    'title_km' => 'សាលាបានផ្សាយកាលវិភាគថ្មី',
-                    'title_en' => 'The school published a new timetable',
+                    'title_km' => 'មានម៉ោងរៀនថ្មីក្នុងកាលវិភាគ',
+                    'title_en' => 'New classes on your timetable',
                     'desc_km' => Str::limit($classes->pluck('title')->unique()->implode(', '), 90),
                     'desc_en' => Str::limit($classes->pluck('title')->unique()->implode(', '), 90),
                     'time_km' => self::formatKhmerRelativeTime($at),
@@ -540,6 +542,33 @@ class StudentNotificationService
                     'read' => false,
                     'link' => '/student/calendar',
                     'created_at' => $at->toIso8601String(),
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
+        // A teacher reminded those who have not handed in yet. It goes away once the work is in.
+        try {
+            foreach (TeacherCalendarService::remindersFor($user) as $deadline) {
+                $assignment = $deadline->quiz_type === 'assignment';
+                $due = LocalTime::fromUtc($deadline->due_at);
+                $items[] = [
+                    'id' => 12000000 + (int) $deadline->id,
+                    'key' => "remind:{$deadline->id}:{$deadline->reminded_at->timestamp}",
+                    'label_km' => 'ការរំលឹក',
+                    'label_en' => 'Reminder',
+                    'title_km' => 'សាស្ត្រាចារ្យរំលឹក៖ អ្នកមិនទាន់ប្រគល់',
+                    'title_en' => 'Your teacher reminds you: not handed in yet',
+                    'desc_km' => Str::limit($deadline->title, 70).' · ផុតកំណត់ '.$due->format('d/m/Y H:i'),
+                    'desc_en' => Str::limit($deadline->title, 70).' · due '.$due->format('d/m/Y H:i'),
+                    'time_km' => self::formatKhmerRelativeTime($deadline->reminded_at),
+                    'time_en' => self::formatEnglishRelativeTime($deadline->reminded_at),
+                    'type' => $assignment ? 'assignment' : 'quiz',
+                    'defaultRead' => false,
+                    'read' => false,
+                    'link' => $assignment ? "/student/assignments/{$deadline->linked_id}" : "/student/quiz/{$deadline->linked_id}",
+                    'created_at' => $deadline->reminded_at->toIso8601String(),
                 ];
             }
         } catch (\Throwable $e) {

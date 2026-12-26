@@ -1,10 +1,13 @@
 import { t } from '@/Components/Calendar/dates'
+import type { Klass } from '@/Components/Calendar/klass'
 
 export type Kind = 'class' | 'exam' | 'quiz' | 'assignment' | 'term'
 export interface CalendarItem {
   key: string; kind: Kind; title: string; title_km: string | null; course: string | null; course_km: string | null
   starts: string[]; minutes: number; sort: string; teacher: string | null; teacher_km: string | null; room: string | null; online: boolean
   link: string | null; note: string | null; until: string | null; done: boolean; href: string | null
+  // Only on a teacher's calendar
+  received?: number | null; deadline_id?: number; loose?: boolean; course_id?: number | null; edit?: Klass | null
 }
 /** One date of an item. `time` is empty for a whole day. */
 export interface Entry { id: string; item: CalendarItem; date: string; time: string; end: string }
@@ -22,5 +25,5 @@ export const courseOf = (item: CalendarItem) => t(item.course_km || '', item.cou
 export const teacherOf = (item: CalendarItem) => t(item.teacher_km || '', item.teacher || '')
 export const placeOf = (item: CalendarItem) => (item.room ? t(`បន្ទប់ ${item.room}`, `Room ${item.room}`) : item.online ? t('អនឡាញ', 'Online') : '')
 /** Work whose due time has gone by without being handed in. */
-export const isLate = (entry: Entry, now: { date: string; time: string }) => entry.item.sort === 'due' && !entry.item.done && `${entry.date}T${entry.time}` < `${now.date}T${now.time}`
+export const isLate = (entry: Entry, now: { date: string; time: string }) => entry.item.sort === 'due' && entry.item.received === undefined && !entry.item.done && `${entry.date}T${entry.time}` < `${now.date}T${now.time}`
 export const timeOf = (entry: Entry) => (!entry.time ? t('ពេញមួយថ្ងៃ', 'All day') : entry.end ? `${entry.time} – ${entry.end}` : entry.time)

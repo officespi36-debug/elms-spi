@@ -1338,3 +1338,52 @@ html.dark .dashboard-shell main {
   :is([class~="text-[#7045F5]"], [class~="text-[#6a3df0]"]) { color: var(--d-accent); }
   [class~="border-[#7045F5]"] { border-color: var(--d-accent); }
 }
+
+/* The shared calendar on a teacher's page: the same names, in the colours of that portal. */
+.calendar-shell {
+  --d-canvas: #f8fafc;
+  --d-panel: #fff;
+  --d-raised: #eef2f7;
+  --d-line: #e2e8f0;
+  --d-line-strong: #b6c2d1;
+  --d-ink: #0f172a;
+  --d-muted: #526074;
+  --d-accent: #2563eb;
+  --d-accent-fill: #1d5be0;
+  --d-accent-hover: #1a4fc4;
+  --d-on-accent: #fff;
+  --d-done: #1c7a4d;
+
+  .dash-outline, .dash-solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    border-radius: 10px;
+    white-space: nowrap;
+    transition: background-color .18s, border-color .18s;
+    &:disabled { opacity: .6; }
+  }
+  .dash-outline {
+    border: 1px solid var(--d-line-strong);
+    color: var(--d-ink);
+    &:hover { border-color: var(--d-ink); }
+  }
+  .dash-solid {
+    background: var(--d-accent-fill);
+    color: var(--d-on-accent);
+    font-weight: 500;
+    &:hover { background: var(--d-accent-hover); }
+  }
+}
+html.dark .calendar-shell {
+  --d-canvas: #0b1220;
+  --d-panel: #111a2c;
+  --d-raised: #1e2a40;
+  --d-line: #24314a;
+  --d-line-strong: #465672;
+  --d-ink: #f1f5f9;
+  --d-muted: #a3b1c6;
+  --d-accent: #6ea0ff;
+  --d-done: #6fcf9f;
+}

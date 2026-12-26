@@ -1,588 +1,134 @@
 <script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { Link, router, useForm, usePage } from '@inertiajs/vue3'
+import { ArrowRight, BellRing, CalendarCheck2, Download, Pencil, Plus } from 'lucide-vue-next'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
-import { ref, computed, onMounted } from 'vue'
-import { formatDate, formatTime } from '@/composables/cambodiaTime'
+import ClassForm from '@/Components/Calendar/ClassForm.vue'
+import { field } from '@/Components/Attendance/attendance'
+import { longDate, nowParts, t } from '@/Components/Calendar/dates'
+import type { Course } from '@/Components/Calendar/klass'
+import CalendarView from '@/Components/Student/Calendar/CalendarView.vue'
+import EntryDetail from '@/Components/Student/Calendar/EntryDetail.vue'
+import type { CalendarItem, Entry } from '@/Components/Student/Calendar/types'
+import { formatMoment } from '@/composables/cambodiaTime'
+import { i18n } from '@/Services/i18n'
 
-// Import Sub-Components from Schedule, Deadlines, and Student View
-import ScheduleDashboard from './Schedule/ScheduleDashboard.vue'
-import ScheduleFormModal from './Schedule/ScheduleFormModal.vue'
-import LiveClassLobbyModal from './Schedule/LiveClassLobbyModal.vue'
+interface Missing { students: number; missing: { id: number; name: string; name_kh: string | null; code: string | null }[]; reminded_at: string | null; may_remind: boolean }
+const props = defineProps<{ items: CalendarItem[]; courses: Course[]; termEnd: string | null }>()
+const page = usePage()
 
-import DeadlinesDashboard from './Deadlines/DeadlinesDashboard.vue'
-import DeadlineFormModal from './Deadlines/DeadlineFormModal.vue'
-import OverdueHandlingModal from './Deadlines/OverdueHandlingModal.vue'
+const today = nowParts().date
+const opened = ref<Entry | null>(null)
+const editor = ref<InstanceType<typeof ClassForm> | null>(null)
+const rooms = computed(() => [...new Set(props.items.map(item => item.room ?? '').filter(Boolean))].sort())
+const exportAll = computed(() => `/teacher/calendar/export?lang=${i18n.locale.value}`)
+onMounted(() => { if (new URLSearchParams(page.url.split('?')[1] ?? '').has('add') && props.courses.length) editor.value?.add(today) })
+const edit = (entry: Entry) => { const klass = entry.item.edit; opened.value = null; if (klass) editor.value?.change(klass) }
 
-import StudentViewModal from './StudentViewModal.vue'
-
-const props = defineProps<{
-  teacher?: any
-  courses: Array<any>
-  modules: Array<any>
-  majors: Array<any>
-  schedules: Array<any>
-  deadlines: Array<any>
-  overdueStudents: Array<any>
-}>()
-
-// Active Tab ('calendar' | 'schedule' | 'deadlines')
-const activeTab = ref<'calendar' | 'schedule' | 'deadlines'>('calendar')
-
-// Calendar View Mode ('month' | 'week' | 'list')
-const viewMode = ref<'month' | 'week' | 'list'>('month')
-
-// Selected Month & Year
-const currentMonth = ref(4) // 0-indexed, May = 4
-const currentYear = ref(2025)
-const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-// Filter selections
-const filterCourse = ref<string | number>('all')
-const filterType = ref('all')
-
-// Modals State
-const showScheduleModal = ref(false)
-const scheduleToEdit = ref<any>(null)
-
-const showLobbyModal = ref(false)
-const selectedLobbySchedule = ref<any>(null)
-
-const showDeadlineModal = ref(false)
-const deadlineToEdit = ref<any>(null)
-
-const showOverdueModal = ref(false)
-const selectedOverdueDeadline = ref<any>(null)
-
-const showStudentPreview = ref(false)
-
-// Check URL query parameters for active tab on mount
-onMounted(() => {
-  const urlParams = new URLSearchParams(window.location.search)
-  const tabParam = urlParams.get('tab')
-  if (tabParam === 'schedule') {
-    activeTab.value = 'schedule'
-  } else if (tabParam === 'deadlines') {
-    activeTab.value = 'deadlines'
+// ---- Work that is due: who has not handed in, another date, a reminder
+const missing = ref<Missing | null>(null)
+const failed = ref(false)
+const allNames = ref(false)
+const due = useForm({ due_date: '', due_time: '' })
+const moving = ref(false)
+async function readMissing(id: number) {
+  missing.value = null
+  failed.value = false
+  try {
+    const answer = await fetch(`/teacher/calendar/deadline/${id}/students`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    if (!answer.ok) throw new Error(String(answer.status))
+    const data = await answer.json()
+    // Another date may have been opened in the meantime.
+    if (opened.value?.item.deadline_id === id) missing.value = data
+  } catch {
+    if (opened.value?.item.deadline_id === id) failed.value = true
   }
+}
+watch(opened, entry => {
+  moving.value = false
+  allNames.value = false
+  due.clearErrors()
+  if (!entry?.item.deadline_id) return
+  due.due_date = entry.date
+  due.due_time = entry.time
+  if (!entry.item.loose) readMissing(entry.item.deadline_id)
 })
-
-// Helper methods for Month Navigation
-const prevMonth = () => {
-  if (currentMonth.value === 0) {
-    currentMonth.value = 11
-    currentYear.value--
-  } else {
-    currentMonth.value--
-  }
+const move = () => { const id = opened.value?.item.deadline_id; if (id) due.put(`/teacher/calendar/deadline/${id}`, { preserveScroll: true, onSuccess: () => { opened.value = null } }) }
+const reminding = ref(false)
+const remind = () => {
+  const id = opened.value?.item.deadline_id
+  if (id) router.post(`/teacher/calendar/deadline/${id}/remind`, {}, { preserveScroll: true, onStart: () => { reminding.value = true }, onFinish: () => { reminding.value = false }, onSuccess: () => readMissing(id) })
 }
-
-const nextMonth = () => {
-  if (currentMonth.value === 11) {
-    currentMonth.value = 0
-    currentYear.value++
-  } else {
-    currentMonth.value++
-  }
-}
-
-const resetToToday = () => {
-  currentMonth.value = 4
-  currentYear.value = 2025
-}
-
-// Modal Trigger Functions
-const openCreateSchedule = (type?: string) => {
-  scheduleToEdit.value = type ? { type } : null
-  showScheduleModal.value = true
-}
-
-const openEditSchedule = (scheduleItem: any) => {
-  scheduleToEdit.value = scheduleItem
-  showScheduleModal.value = true
-}
-
-const openLobby = (scheduleItem: any) => {
-  selectedLobbySchedule.value = scheduleItem
-  showLobbyModal.value = true
-}
-
-const openCreateDeadline = () => {
-  deadlineToEdit.value = null
-  showDeadlineModal.value = true
-}
-
-const openEditDeadline = (deadlineItem: any) => {
-  deadlineToEdit.value = deadlineItem
-  showDeadlineModal.value = true
-}
-
-const openOverdue = (deadlineItem: any) => {
-  selectedOverdueDeadline.value = deadlineItem || (props.deadlines[0] ?? {})
-  showOverdueModal.value = true
-}
-
-// Color Badge Resolver
-const getEventBadgeStyle = (type: string) => {
-  switch (type) {
-    case 'live_class':
-      return 'bg-blue-600 text-white border-blue-700'
-    case 'quiz':
-      return 'bg-emerald-600 text-white border-emerald-700'
-    case 'post_test':
-    case 'exam':
-      return 'bg-red-600 text-white border-red-700 font-bold'
-    case 'assignment':
-      return 'bg-orange-600 text-white border-orange-700'
-    case 'qa_session':
-    case 'office_hour':
-      return 'bg-purple-600 text-white border-purple-700'
-    case 'payment':
-      return 'bg-yellow-500 text-slate-900 border-yellow-600 font-bold'
-    default:
-      return 'bg-slate-500 text-white border-slate-600'
-  }
-}
+const removeDate = (entry: Entry) => { if (window.confirm(t(`លុប «${entry.item.title}»?`, `Delete "${entry.item.title}"?`))) router.delete(`/teacher/calendar/deadline/${entry.item.deadline_id}`, { preserveScroll: true, onSuccess: () => { opened.value = null } }) }
+const names = computed(() => (allNames.value ? missing.value?.missing : missing.value?.missing.slice(0, 6)) ?? [])
+const nameOf = (s: Missing['missing'][number]) => t(s.name_kh || s.name, s.name)
 </script>
 
 <template>
-  <TeacherLayout title="Calendar & Deadlines Command Center">
-    <div class="space-y-6">
-      <!-- TOP HEADER & MAIN MODULE NAVIGATION TABS -->
-      <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-slate-200/80 dark:border-gray-700 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-2xl">📅</span>
-              <h1 class="text-xl font-black text-slate-800 dark:text-white leading-tight">
-                CALENDAR MODULE — TEACHER PANEL
-              </h1>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              Command Center របស់គ្រូ - ដឹងថាថ្ងៃនេះត្រូវបង្រៀនអ្វី មាន Quiz អ្វីត្រូវបិទ មាន Assignment អ្វីត្រូវដាក់ពិន្ទុ
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button
-              @click="showStudentPreview = true"
-              class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-gray-700 hover:bg-slate-200 dark:hover:bg-gray-600 text-slate-800 dark:text-slate-100 text-xs font-bold transition flex items-center gap-2 shadow-sm"
-            >
-              <span>👨‍🎓 Student View Preview</span>
-            </button>
-
-            <button
-              @click="openCreateSchedule('live_class')"
-              class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-md shadow-blue-500/20 flex items-center gap-2"
-            >
-              <span>➕ Add Schedule</span>
-            </button>
+  <TeacherLayout :title="t('ប្រតិទិនបង្រៀន', 'Teaching calendar')">
+    <div class="calendar-shell mx-auto w-full max-w-[1440px] min-w-0 pb-8 notranslate" translate="no">
+      <header class="flex flex-wrap items-center justify-between gap-5 pb-7">
+        <div class="flex min-w-0 items-center gap-4">
+          <img :src="'/images/glyphs/calendar.svg'" alt="" width="52" height="52" class="size-11 shrink-0 sm:size-[52px]" />
+          <div class="min-w-0">
+            <h1 class="text-2xl font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('ប្រតិទិនបង្រៀន', 'Teaching calendar') }}</h1>
+            <p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ longDate(today) }}</p>
           </div>
         </div>
-
-        <!-- TABS BAR -->
-        <div class="flex border-b border-slate-200 dark:border-gray-700 pt-2 gap-2">
-          <button
-            @click="activeTab = 'calendar'"
-            :class="activeTab === 'calendar' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-slate-500 font-medium hover:text-slate-800 dark:hover:text-white'"
-            class="pb-3 px-4 text-xs transition flex items-center gap-2"
-          >
-            <span>🗓️ MY CALENDAR (Main View)</span>
-          </button>
-
-          <button
-            @click="activeTab = 'schedule'"
-            :class="activeTab === 'schedule' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-slate-500 font-medium hover:text-slate-800 dark:hover:text-white'"
-            class="pb-3 px-4 text-xs transition flex items-center gap-2"
-          >
-            <span>📌 Schedule (កាលវិភាគបង្រៀន)</span>
-            <span class="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold text-[10px]">{{ schedules.length }}</span>
-          </button>
-
-          <button
-            @click="activeTab = 'deadlines'"
-            :class="activeTab === 'deadlines' ? 'border-b-2 border-orange-600 text-orange-600 font-bold' : 'text-slate-500 font-medium hover:text-slate-800 dark:hover:text-white'"
-            class="pb-3 px-4 text-xs transition flex items-center gap-2"
-          >
-            <span>⏰ Deadlines (កាលបរិច្ឆេទផុតកំណត់)</span>
-            <span class="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 font-bold text-[10px]">{{ deadlines.length }}</span>
-          </button>
+        <div class="flex flex-wrap gap-2.5">
+          <a v-if="items.length" :href="exportAll" download class="dash-outline h-11 px-5 text-sm"><Download class="size-4" aria-hidden="true" />{{ t('ទាញយក', 'Export') }}</a>
+          <button v-if="courses.length" type="button" class="dash-solid h-11 cursor-pointer px-5 text-sm" data-add @click="editor?.add(today)"><Plus class="size-4" aria-hidden="true" />{{ t('បន្ថែមម៉ោងបង្រៀន', 'Add a class') }}</button>
         </div>
+      </header>
 
-        <!-- COLOR LEGEND BAR -->
-        <div class="p-3.5 bg-slate-50 dark:bg-gray-700/50 rounded-2xl border border-slate-200/80 dark:border-gray-700 space-y-2">
-          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">🎨 COLOR LEGEND — Event Classification</div>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold">
-            <span class="px-2.5 py-1 rounded-full bg-blue-600 text-white shadow-xs">🟦 BLUE = Live Class / Teacher-Led</span>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow-xs">🟩 GREEN = Practice Quiz / Pre-Test</span>
-            <span class="px-2.5 py-1 rounded-full bg-red-600 text-white shadow-xs">🟥 RED = Post-Test / Final Exam (សំខាន់)</span>
-            <span class="px-2.5 py-1 rounded-full bg-orange-600 text-white shadow-xs">🟧 ORANGE = Assignment Deadline</span>
-            <span class="px-2.5 py-1 rounded-full bg-purple-600 text-white shadow-xs">🟪 PURPLE = Q&A / Office Hour</span>
-            <span class="px-2.5 py-1 rounded-full bg-yellow-500 text-slate-900 shadow-xs">🟨 YELLOW = Payment Deadline</span>
-            <span class="px-2.5 py-1 rounded-full bg-slate-600 text-white shadow-xs">⬜ GRAY = Meeting / General</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 1: CALENDAR MAIN VIEW -->
-      <div v-if="activeTab === 'calendar'" class="space-y-6">
-        <!-- Main Calendar Card -->
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-slate-200/80 dark:border-gray-700 space-y-5">
-          <!-- Calendar Header Controls -->
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-gray-700">
-            <div class="flex items-center gap-3">
-              <h2 class="text-lg font-black text-slate-800 dark:text-white">
-                📅 MY CALENDAR — {{ monthNames[currentMonth] }} {{ currentYear }}
-              </h2>
-              <span class="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-bold text-xs">
-                👨‍🏫 {{ teacher?.name || 'Mr. Sophea' }}
-              </span>
-            </div>
-
-            <!-- Month Controls & Views & Filters -->
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <!-- Navigation -->
-              <div class="flex items-center bg-slate-100 dark:bg-gray-700 p-1 rounded-xl font-bold">
-                <button @click="prevMonth" class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-gray-600 transition">◀ Month</button>
-                <button @click="resetToToday" class="px-3 py-1 rounded-lg hover:bg-white dark:hover:bg-gray-600 transition">Today</button>
-                <button @click="nextMonth" class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-gray-600 transition">Month ▶</button>
-              </div>
-
-              <!-- View Toggles -->
-              <div class="flex bg-slate-100 dark:bg-gray-700 p-1 rounded-xl font-bold">
-                <button
-                  @click="viewMode = 'month'"
-                  :class="viewMode === 'month' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'"
-                  class="px-3 py-1 rounded-lg transition"
-                >
-                  Month
-                </button>
-
-                <button
-                  @click="viewMode = 'week'"
-                  :class="viewMode === 'week' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'"
-                  class="px-3 py-1 rounded-lg transition"
-                >
-                  Week
-                </button>
-
-                <button
-                  @click="viewMode = 'list'"
-                  :class="viewMode === 'list' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'"
-                  class="px-3 py-1 rounded-lg transition"
-                >
-                  List
-                </button>
-              </div>
-
-              <!-- Filters -->
-              <select v-model="filterCourse" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700 font-medium">
-                <option value="all">Course: All Courses</option>
-                <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.title }}</option>
-              </select>
-
-              <select v-model="filterType" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700 font-medium">
-                <option value="all">Type: All Types</option>
-                <option value="live_class">🟦 Live Class</option>
-                <option value="quiz">🟩 Quiz</option>
-                <option value="post_test">🟥 Post-Test</option>
-                <option value="assignment">🟧 Assignment</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- MONTH VIEW GRID -->
-          <div v-if="viewMode === 'month'" class="space-y-2">
-            <!-- Day Names -->
-            <div class="grid grid-cols-7 gap-2 text-center text-xs font-black text-slate-400 py-1 uppercase tracking-wider">
-              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-            </div>
-
-            <!-- Calendar Days (May 2025 Layout demo) -->
-            <div class="grid grid-cols-7 gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-              <!-- Empty leading offset cells for May 2025 starting Thursday -->
-              <div v-for="offset in 4" :key="'offset-' + offset" class="h-28 p-2 rounded-2xl bg-slate-50/50 dark:bg-gray-800/30 border border-slate-100 dark:border-gray-800 opacity-40">
-                <span class="text-slate-300 dark:text-slate-600 font-medium">{{ 26 + offset }}</span>
-              </div>
-
-              <!-- Month Days 1 to 31 -->
-              <div
-                v-for="day in 31"
-                :key="day"
-                class="h-28 p-2 rounded-2xl border transition flex flex-col justify-between hover:border-blue-500 hover:shadow-md cursor-pointer"
-                :class="[
-                  day === 15 ? 'bg-blue-50/90 dark:bg-blue-950/50 border-blue-500 ring-2 ring-blue-400/50 font-black' : 'bg-white dark:bg-gray-800 border-slate-200/80 dark:border-gray-700'
-                ]"
-              >
-                <div class="flex items-center justify-between">
-                  <span :class="day === 15 ? 'w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold' : ''">
-                    {{ day }}
-                  </span>
-                  <span v-if="day === 15" class="text-[9px] font-black text-blue-600 dark:text-blue-300 uppercase">Today</span>
-                </div>
-
-                <!-- Event Badges on specific dates -->
-                <div class="space-y-1 overflow-hidden">
-                  <!-- May 8 -->
-                  <template v-if="day === 8">
-                    <div class="p-1 rounded-lg bg-blue-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟦 Live: C Functions
-                    </div>
-                    <div class="p-1 rounded-lg bg-emerald-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟩 Quiz Module 2
-                    </div>
-                  </template>
-
-                  <!-- May 12 -->
-                  <template v-if="day === 12">
-                    <div class="p-1 rounded-lg bg-orange-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟧 Assign Due
-                    </div>
-                  </template>
-
-                  <!-- May 13 -->
-                  <template v-if="day === 13">
-                    <div class="p-1 rounded-lg bg-red-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟥 Post-Test Mod 1
-                    </div>
-                  </template>
-
-                  <!-- May 15 (Today) -->
-                  <template v-if="day === 15">
-                    <div @click.stop="openLobby(schedules[0])" class="p-1 rounded-lg bg-blue-600 text-white text-[9px] font-bold truncate shadow-xs hover:scale-105 transition">
-                      🟦 Live: C Func (2PM)
-                    </div>
-                    <div class="p-1 rounded-lg bg-emerald-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟩 Quiz Module 2
-                    </div>
-                  </template>
-
-                  <!-- May 16 -->
-                  <template v-if="day === 16">
-                    <div class="p-1 rounded-lg bg-red-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟥 Post-Test Due
-                    </div>
-                  </template>
-
-                  <!-- May 18 -->
-                  <template v-if="day === 18">
-                    <div class="p-1 rounded-lg bg-orange-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟧 Assignment 1
-                    </div>
-                  </template>
-
-                  <!-- May 20 -->
-                  <template v-if="day === 20">
-                    <div class="p-1 rounded-lg bg-yellow-500 text-slate-900 text-[9px] font-bold truncate shadow-xs">
-                      🟨 ABA Payment
-                    </div>
-                  </template>
-
-                  <!-- May 22 -->
-                  <template v-if="day === 22">
-                    <div class="p-1 rounded-lg bg-purple-600 text-white text-[9px] font-bold truncate shadow-xs">
-                      🟪 Q&A Pointers
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- LIST VIEW fallback -->
-          <div v-else class="space-y-3 text-xs">
-            <div v-for="sched in schedules" :key="sched.id" class="p-4 rounded-2xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-700/40 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="text-xl">🟦</span>
-                <div>
-                  <h4 class="font-bold text-slate-800 dark:text-white text-sm">{{ sched.title }}</h4>
-                  <p class="text-slate-400">Course: {{ sched.course?.title || 'C Programming Basics' }}</p>
-                </div>
-              </div>
-              <div class="text-right font-bold text-blue-600">
-                <div>{{ sched.start_at ? formatDate(sched.start_at) : '—' }}</div>
-                <div v-if="sched.start_at && sched.end_at" class="text-[11px]">{{ formatTime(sched.start_at) }} - {{ formatTime(sched.end_at) }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- DUAL COLUMN BOTTOM PANELS: TODAY'S AGENDA & UPCOMING DEADLINES -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- TODAY'S AGENDA PANEL -->
-          <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-slate-200/80 dark:border-gray-700 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-gray-700 pb-3">
-              <div>
-                <h3 class="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
-                  <span>📌 TODAY'S AGENDA</span>
-                </h3>
-                <p class="text-xs text-blue-600 dark:text-blue-400 font-bold">May 15, 2025</p>
-              </div>
-
-              <button
-                @click="openCreateSchedule()"
-                class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
-              >
-                [➕ Add Schedule]
-              </button>
-            </div>
-
-            <!-- Agenda Items -->
-            <div class="space-y-3 text-xs">
-              <!-- Item 1: Practice Quiz -->
-              <div class="p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/30 space-y-1">
-                <div class="flex items-center justify-between font-bold">
-                  <span class="text-emerald-800 dark:text-emerald-300 font-black">🟩 10:00 AM Quiz Module 2</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-200 text-emerald-800 font-bold">Practice Quiz</span>
-                </div>
-                <p class="text-slate-600 dark:text-slate-300 font-medium">C Programming Basics · Online Assessment</p>
-              </div>
-
-              <!-- Item 2: Live Class -->
-              <div class="p-3.5 rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/30 space-y-2">
-                <div class="flex items-center justify-between font-bold">
-                  <span class="text-blue-800 dark:text-blue-300 font-black">🟦 02:00 PM Live: C Functions</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-600 text-white font-bold">Instructor-Led</span>
-                </div>
-                <p class="text-slate-600 dark:text-slate-300 font-medium">Deep Dive into Parameters, Return Types & Recursion</p>
-                <div class="flex items-center justify-between pt-1">
-                  <span class="text-[11px] text-slate-400 font-mono">Zoom: https://zoom.us/j/123-456-789</span>
-                  <button @click="openLobby(schedules[0])" class="px-3.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-xs transition">
-                    Join →
-                  </button>
-                </div>
-              </div>
-
-              <!-- Item 3: Assignment Deadline -->
-              <div class="p-3.5 rounded-2xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-950/30 space-y-1">
-                <div class="flex items-center justify-between font-bold">
-                  <span class="text-orange-800 dark:text-orange-300 font-black">🟧 11:59 PM Assign Due</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] bg-red-100 text-red-700 font-bold">⏳ 6h left</span>
-                </div>
-                <p class="text-slate-600 dark:text-slate-300 font-medium">First C Program · 48/60 Submitted</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- UPCOMING DEADLINES PANEL -->
-          <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-slate-200/80 dark:border-gray-700 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-gray-700 pb-3">
-              <div>
-                <h3 class="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
-                  <span>⏰ UPCOMING DEADLINES</span>
-                </h3>
-                <p class="text-xs text-slate-400">Next 7 Days</p>
-              </div>
-
-              <button
-                @click="activeTab = 'deadlines'"
-                class="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
-              >
-                [View All Deadlines →]
-              </button>
-            </div>
-
-            <!-- Deadlines List -->
-            <div class="space-y-3 text-xs">
-              <!-- Item 1: Post-Test -->
-              <div class="p-3.5 rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/30 space-y-2">
-                <div class="flex items-center justify-between font-bold text-red-700 dark:text-red-300">
-                  <span class="font-black">🔴 May 16 - Post-Test Module 1 Due 11:59 PM</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">40 At-Risk</span>
-                </div>
-                <div class="flex items-center justify-between text-slate-600 dark:text-slate-300 font-semibold">
-                  <span>120 Students - 80 Submitted</span>
-                  <button @click="openOverdue(deadlines[0])" class="text-red-600 dark:text-red-400 underline hover:text-red-800 font-bold">
-                    View Overdue Students →
-                  </button>
-                </div>
-              </div>
-
-              <!-- Item 2: Assignment -->
-              <div class="p-3.5 rounded-2xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-950/30 space-y-1.5">
-                <div class="flex items-center justify-between font-bold text-orange-800 dark:text-orange-300">
-                  <span class="font-black">🟧 May 18 - Assignment: First C Program</span>
-                  <span>11:59 PM</span>
-                </div>
-                <div class="text-slate-600 dark:text-slate-300 font-semibold">
-                  48/60 Submitted (80%)
-                </div>
-              </div>
-
-              <!-- Item 3: Payment -->
-              <div class="p-3.5 rounded-2xl border border-yellow-200 dark:border-yellow-900/50 bg-yellow-50/50 dark:bg-yellow-950/30 space-y-1.5">
-                <div class="flex items-center justify-between font-bold text-yellow-800 dark:text-yellow-300">
-                  <span class="font-black">🟨 May 20 - ABA Payment Deadline</span>
-                  <span class="px-2 py-0.5 rounded-full bg-yellow-200 text-yellow-900 text-[10px]">45 Pending</span>
-                </div>
-                <div class="text-slate-600 dark:text-slate-300 font-semibold">
-                  Course Continuation Fee
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: SCHEDULE MANAGEMENT (📌 Schedule) -->
-      <div v-if="activeTab === 'schedule'">
-        <ScheduleDashboard
-          :schedules="schedules"
-          :courses="courses"
-          @openCreate="openCreateSchedule"
-          @openEdit="openEditSchedule"
-          @openLobby="openLobby"
-        />
-      </div>
-
-      <!-- TAB 3: DEADLINES MANAGEMENT (⏰ Deadlines) -->
-      <div v-if="activeTab === 'deadlines'">
-        <DeadlinesDashboard
-          :deadlines="deadlines"
-          :courses="courses"
-          @openCreate="openCreateDeadline"
-          @openEdit="openEditDeadline"
-          @openOverdue="openOverdue"
-        />
-      </div>
-
-      <!-- MODALS -->
-      <!-- Create / Edit Schedule Modal -->
-      <ScheduleFormModal
-        :show="showScheduleModal"
-        :courses="courses"
-        :modules="modules"
-        :majors="majors"
-        :scheduleToEdit="scheduleToEdit"
-        @close="showScheduleModal = false"
+      <CalendarView
+        :items="items"
+        :empty-note="t('ម៉ោងពីកាលវិភាគសាលា និងម៉ោងដែលអ្នកបន្ថែម នឹងបង្ហាញនៅទីនេះ។', 'Classes from the school timetable, and those you add, appear here.')"
+        :ahead-note="t('មិនទាន់មានអ្វីខាងមុខទេ។', 'Nothing coming up.')"
+        @open="opened = $event"
       />
 
-      <!-- Live Class Lobby Modal -->
-      <LiveClassLobbyModal
-        :show="showLobbyModal"
-        :schedule="selectedLobbySchedule"
-        @close="showLobbyModal = false"
-      />
+      <EntryDetail :entry="opened" export-url="/teacher/calendar/export" @close="opened = null">
+        <template #default="{ entry }">
+          <p v-if="entry.item.key.startsWith('class-') && !entry.item.edit" class="mt-5 text-sm leading-relaxed text-(color:--d-muted)">{{ t('ម៉ោងនេះមកពីកាលវិភាគសាលា។ រដ្ឋបាលជាអ្នកកែ។', 'From the school timetable. The administration changes it.') }}</p>
 
-      <!-- Create / Edit Deadline Modal -->
-      <DeadlineFormModal
-        :show="showDeadlineModal"
-        :courses="courses"
-        :deadlineToEdit="deadlineToEdit"
-        @close="showDeadlineModal = false"
-      />
+          <section v-if="entry.item.deadline_id && !entry.item.loose" class="mt-6 border-t border-(--d-line) pt-5" aria-live="polite" data-missing>
+            <p v-if="failed" class="text-[15px] leading-relaxed">{{ t('អានបញ្ជីមិនបាន។', 'The list could not be read.') }} <button type="button" class="cursor-pointer underline" @click="readMissing(entry.item.deadline_id!)">{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></p>
+            <div v-else-if="!missing" class="space-y-2.5" aria-hidden="true"><span class="block h-4 w-1/2 rounded bg-(--d-raised)"></span><span class="block h-2 rounded-full bg-(--d-raised)"></span></div>
+            <template v-else>
+              <p class="flex items-baseline justify-between gap-3 text-[15px] leading-relaxed"><span>{{ t('បានប្រគល់', 'Handed in') }}</span><span class="tabular-nums"><b class="text-lg font-semibold">{{ missing.students - missing.missing.length }}</b> / {{ missing.students }}</span></p>
+              <span class="mt-1.5 block h-2 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true"><span class="block h-full rounded-full bg-(--d-done)" :style="{ width: `${missing.students ? ((missing.students - missing.missing.length) / missing.students) * 100 : 0}%` }"></span></span>
+              <p v-if="!missing.students" class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ t('វគ្គនេះមិនទាន់មាននិស្សិតទេ។', 'This course has no students yet.') }}</p>
+              <template v-else-if="missing.missing.length">
+                <h3 class="mt-5 text-sm leading-relaxed text-(color:--d-muted)">{{ t(`មិនទាន់ប្រគល់ ${missing.missing.length} នាក់`, `${missing.missing.length} not handed in`) }}</h3>
+                <ul class="mt-1 divide-y divide-(--d-line)">
+                  <li v-for="s in names" :key="s.id" class="flex items-center justify-between gap-3 py-2 text-[15px] leading-relaxed"><span class="min-w-0 truncate">{{ nameOf(s) }}</span><span class="shrink-0 text-[13px] tabular-nums text-(color:--d-muted)">{{ s.code }}</span></li>
+                </ul>
+                <button v-if="names.length < missing.missing.length" type="button" class="mt-1 cursor-pointer text-sm leading-loose text-(color:--d-accent) hover:underline" @click="allNames = true">{{ t(`មើលទាំងអស់ ${missing.missing.length} នាក់`, `Show all ${missing.missing.length}`) }}</button>
+                <button type="button" class="dash-outline mt-3 h-11 w-full cursor-pointer text-sm" :disabled="!missing.may_remind || reminding" data-remind @click="remind"><BellRing class="size-4" aria-hidden="true" />{{ t('រំលឹកអ្នកមិនទាន់ប្រគល់', 'Remind them') }}</button>
+                <p v-if="missing.reminded_at" class="mt-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('បានរំលឹកចុងក្រោយ៖', 'Last reminded:') }} {{ formatMoment(missing.reminded_at, i18n.locale.value === 'km') }}{{ missing.may_remind ? '' : t('។ អាចរំលឹកម្តងទៀតក្រោយ 12 ម៉ោង។', '. You can remind again after 12 hours.') }}</p>
+              </template>
+            </template>
+          </section>
 
-      <!-- Overdue Handling Modal -->
-      <OverdueHandlingModal
-        :show="showOverdueModal"
-        :deadline="selectedOverdueDeadline"
-        :students="overdueStudents"
-        @close="showOverdueModal = false"
-      />
-
-      <!-- Student View Preview Modal -->
-      <StudentViewModal
-        :show="showStudentPreview"
-        @close="showStudentPreview = false"
-      />
+          <form v-if="moving" class="mt-6 border-t border-(--d-line) pt-5" @submit.prevent="move">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label for="due-date" class="mb-1.5 block text-sm leading-relaxed">{{ t('ថ្ងៃផុតកំណត់ថ្មី', 'New due date') }}</label><input id="due-date" v-model="due.due_date" type="date" required :class="field" /></div>
+              <div><label for="due-time" class="mb-1.5 block text-sm leading-relaxed">{{ t('ម៉ោង', 'Time') }}</label><input id="due-time" v-model="due.due_time" type="time" required :class="field" /></div>
+            </div>
+            <p v-if="due.errors.due_date || due.errors.due_time" class="mt-2 text-sm leading-relaxed text-[#c22744] dark:text-[#ff8b9c]" role="alert">{{ due.errors.due_date || due.errors.due_time }}</p>
+            <div class="mt-3 flex gap-2.5"><button type="submit" class="dash-solid h-11 flex-1 cursor-pointer text-sm" :disabled="due.processing">{{ t('រក្សាទុកថ្ងៃថ្មី', 'Save the date') }}</button><button type="button" class="dash-outline h-11 cursor-pointer px-5 text-sm" @click="moving = false">{{ t('បោះបង់', 'Cancel') }}</button></div>
+          </form>
+          <button v-if="entry.item.loose" type="button" class="mt-5 cursor-pointer text-sm leading-loose text-[#c22744] hover:underline dark:text-[#ff8b9c]" @click="removeDate(entry)">{{ t('លុបថ្ងៃនេះ', 'Delete this date') }}</button>
+        </template>
+        <template #actions="{ entry }">
+          <button v-if="entry.item.edit" type="button" class="dash-solid h-12 shrink-0 cursor-pointer px-4 text-sm sm:flex-1" data-edit @click="edit(entry)"><Pencil class="size-4" aria-hidden="true" />{{ t('កែម៉ោងនេះ', 'Change it') }}</button>
+          <Link v-else-if="entry.item.key.startsWith('class-') && entry.item.course_id" :href="`/teacher/attendance?course=${entry.item.course_id}`" class="dash-solid h-12 shrink-0 px-4 text-sm sm:flex-1"><CalendarCheck2 class="size-4" aria-hidden="true" />{{ t('កត់វត្តមាន', 'Attendance') }}</Link>
+          <Link v-if="entry.item.href" :href="entry.item.href" class="dash-solid h-12 shrink-0 px-4 text-sm sm:flex-1">{{ entry.item.kind === 'quiz' ? t('មើលកម្រងសំណួរ', 'Open quizzes') : t('ពិនិត្យកិច្ចការ', 'Mark the work') }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
+          <button v-if="entry.item.deadline_id && !moving" type="button" class="dash-outline h-12 shrink-0 cursor-pointer px-4 text-sm sm:flex-1" data-move @click="moving = true"><Pencil class="size-4" aria-hidden="true" />{{ t('ប្តូរថ្ងៃ', 'Change date') }}</button>
+        </template>
+      </EntryDetail>
     </div>
+    <ClassForm ref="editor" base="/teacher/calendar/schedule" :courses="courses" :rooms="rooms" :term-end="termEnd" />
   </TeacherLayout>
 </template>

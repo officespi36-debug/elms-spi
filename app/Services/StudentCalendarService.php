@@ -135,7 +135,7 @@ class StudentCalendarService
         return $items;
     }
 
-    private static function term(Carbon $from, Carbon $to): Collection
+    public static function term(Carbon $from, Carbon $to): Collection
     {
         $names = [
             'start_date' => ['term', 'ចាប់ផ្តើមឆមាស', 'Semester starts'],
@@ -159,7 +159,7 @@ class StudentCalendarService
     }
 
     /** @param list<Carbon|string> $starts */
-    private static function item(string $kind, string $key, string $title, ?Course $course, array $starts, array $more): array
+    public static function item(string $kind, string $key, string $title, ?Course $course, array $starts, array $more): array
     {
         return array_merge([
             'key' => $key, 'kind' => $kind, 'title' => $title, 'title_km' => null,

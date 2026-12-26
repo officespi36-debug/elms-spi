@@ -16,6 +16,7 @@ defineProps<{ entry: Entry; when?: string; dim?: boolean; late?: boolean }>()
       </span>
       <span class="text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2">{{ titleOf(entry.item) }}</span>
       <span v-if="entry.item.done" class="flex items-center gap-1.5 text-[13px] leading-relaxed text-(color:--d-done)"><Check class="size-3.5" :stroke-width="2.6" aria-hidden="true" />{{ t('ធ្វើរួចហើយ', 'Done') }}</span>
+      <span v-else-if="typeof entry.item.received === 'number'" class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ t(`បានប្រគល់ ${entry.item.received}`, `${entry.item.received} handed in`) }} · {{ courseOf(entry.item) }}</span>
       <span v-else-if="late" class="block text-[13px] leading-relaxed text-[#c22744] dark:text-[#ff8b9c]">{{ t('ហួសកំណត់', 'Past due') }}</span>
       <span v-else-if="placeOf(entry.item) || (courseOf(entry.item) && courseOf(entry.item) !== titleOf(entry.item))" class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ [placeOf(entry.item), courseOf(entry.item) !== titleOf(entry.item) ? courseOf(entry.item) : ''].filter(Boolean).join(' · ') }}</span>
     </span>

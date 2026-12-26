@@ -550,19 +550,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('attendance', [Teacher\AttendanceController::class, 'store'])->name('attendance.store');
         Route::delete('attendance/{session}', [Teacher\AttendanceController::class, 'destroy'])->whereNumber('session')->name('attendance.destroy');
         Route::get('calendar', [Teacher\CalendarController::class, 'index'])->name('calendar.index');
-        Route::post('calendar/event', [Teacher\CalendarController::class, 'storeEvent'])->name('calendar.event');
+        Route::get('calendar/export', [Teacher\CalendarController::class, 'export'])->name('calendar.export');
+        Route::get('calendar/deadline/{deadline}/students', [Teacher\CalendarController::class, 'students'])->whereNumber('deadline')->name('calendar.deadline.students');
         Route::post('calendar/schedule', [Teacher\CalendarController::class, 'storeSchedule'])->name('calendar.schedule.store');
         Route::put('calendar/schedule/{schedule}', [Teacher\CalendarController::class, 'updateSchedule'])->name('calendar.schedule.update');
         Route::delete('calendar/schedule/{schedule}', [Teacher\CalendarController::class, 'destroySchedule'])->name('calendar.schedule.destroy');
-        Route::post('calendar/schedule/{schedule}/lobby', [Teacher\CalendarController::class, 'joinLobby'])->name('calendar.schedule.lobby');
-        Route::post('calendar/deadline', [Teacher\CalendarController::class, 'storeDeadline'])->name('calendar.deadline.store');
         Route::put('calendar/deadline/{deadline}', [Teacher\CalendarController::class, 'updateDeadline'])->name('calendar.deadline.update');
         Route::delete('calendar/deadline/{deadline}', [Teacher\CalendarController::class, 'destroyDeadline'])->name('calendar.deadline.destroy');
-        Route::post('calendar/deadline/{deadline}/extend', [Teacher\CalendarController::class, 'extendDeadline'])->name('calendar.deadline.extend');
         Route::post('calendar/deadline/{deadline}/remind', [Teacher\CalendarController::class, 'remindDeadline'])->name('calendar.deadline.remind');
-        Route::post('calendar/deadlines/bulk-extend', [Teacher\CalendarController::class, 'bulkExtendDeadlines'])->name('calendar.deadlines.bulk-extend');
-        Route::post('calendar/deadlines/bulk-remind', [Teacher\CalendarController::class, 'bulkRemindDeadlines'])->name('calendar.deadlines.bulk-remind');
-        Route::post('calendar/sync-google', [Teacher\CalendarController::class, 'syncGoogle'])->name('calendar.sync-google');
 
         // Profile
         Route::get('profile', [Teacher\ProfileController::class, 'index'])->name('profile.index');
