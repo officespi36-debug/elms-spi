@@ -6,6 +6,7 @@ import '@fontsource/noto-sans-khmer/700.css'
 import { createApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, router } from '@inertiajs/vue3'
 import { startAnalytics } from './analytics'
+import { startInstantNav } from './instantNav'
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createPinia } from 'pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -60,13 +61,15 @@ if (typeof window !== 'undefined') {
   } catch (e) { }
 }
 
+const pages = import.meta.glob<DefineComponent>('./Pages/**/*.vue')
+
 createInertiaApp({
   title: (t) => t ? `${t} | E-LMS` : 'E-LMS',
   resolve: async (name) => {
     try {
       const page = await resolvePageComponent(
         `./Pages/${name}.vue`,
-        import.meta.glob<DefineComponent>('./Pages/**/*.vue')
+        pages
       )
       try {
         sessionStorage.removeItem('chunk_reload_attempted')
@@ -107,6 +110,7 @@ createInertiaApp({
     syncStudentPortal(props.initialPage.component)
     router.on('navigate', ({ detail }) => syncStudentPortal(detail.page.component))
     startAnalytics()
+    startInstantNav(component => pages[`./Pages/${component}.vue`]?.())
     const vueApp = createApp({ render: () => h(App, props) })
       .use(plugin)
       .use(createPinia())
@@ -163,7 +167,7 @@ createInertiaApp({
               try { preloader.remove() } catch (e) { }
             }, 260)
           })
-        }, 480)
+        }, 0)
       }
     }
   },
@@ -182,49 +186,4 @@ if (typeof window !== 'undefined') {
       }, 200)
     }
   })
-
-  // 65ms Hover Intent Prefetching for GET /student/* Links
-  let prefetchTimer: any = null
-  const prefetchedUrls = new Set<string>()
-
-  document.addEventListener('mouseover', (e) => {
-    const target = (e.target as HTMLElement)?.closest('a')
-    if (!target) return
-
-    const href = target.getAttribute('href')
-    if (!href) return
-
-    // Strictly prefetch GET /student/* routes
-    if (!href.startsWith('/student/') && !href.startsWith('/student?')) return
-
-    // Never prefetch logout, delete, api, dynamic current redirect, or external endpoints
-    if (
-      href.includes('logout') ||
-      href.includes('delete') ||
-      href.includes('destroy') ||
-      href.includes('/api/') ||
-      href.includes('/my-courses/current') ||
-      href.includes('/courses/current') ||
-      target.hasAttribute('download') ||
-      target.getAttribute('target') === '_blank'
-    ) return
-
-    if (prefetchedUrls.has(href)) return
-
-    if (prefetchTimer) clearTimeout(prefetchTimer)
-
-    prefetchTimer = setTimeout(() => {
-      prefetchedUrls.add(href)
-      try {
-        router.prefetch(href, { method: 'get' })
-      } catch (err) { }
-    }, 30)
-  }, { passive: true })
-
-  document.addEventListener('mouseout', (e) => {
-    const target = (e.target as HTMLElement)?.closest('a')
-    if (target && prefetchTimer) {
-      clearTimeout(prefetchTimer)
-    }
-  }, { passive: true })
 }

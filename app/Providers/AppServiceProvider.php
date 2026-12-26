@@ -16,6 +16,10 @@ class AppServiceProvider extends ServiceProvider
         // instead of on every request (see App\Database\PersistentMySqlConnector).
         $this->app->bind('db.connector.mysql', \App\Database\PersistentMySqlConnector::class);
 
+        // Remember reads of the shared catalogue (courses, lessons, majors, ...) until someone changes
+        // it. Console commands use it too, because their writes must reach the web requests.
+        \Illuminate\Database\Connection::resolverFor('mysql', fn (...$arguments) => new \App\Database\CachedMySqlConnection(...$arguments));
+
         // Web requests: remember Schema::hasTable()/hasColumn() checks that found the table, so
         // each guard does not cost a database round-trip (see App\Database\CachedSchemaBuilder).
         // Console commands (migrations) always ask the database.

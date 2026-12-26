@@ -15,6 +15,8 @@ import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
+import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
+import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
@@ -1292,47 +1294,16 @@ let removeNavFinishListener: (() => void) | null = null
 
 const activeNavKey = computed(() => navKeyOf(pendingNavPath.value || page.url))
 
-const PREFETCH_TTL_MS = 180_000 // 3 minutes (aligned with 3m Inertia cache)
-const getPrefetchRegistry = (): Map<string, number> => {
-  if (typeof window === 'undefined') return new Map<string, number>()
-  const w = window as unknown as { __elmsPrefetchedUrls?: Map<string, number> }
-  if (!w.__elmsPrefetchedUrls) {
-    w.__elmsPrefetchedUrls = new Map<string, number>()
-  }
-  return w.__elmsPrefetchedUrls
-}
-
-const prefetchRoute = (href: string) => {
-  if (!href || href === '/student/my-courses/current' || !mayOpen(href)) return
-  const currentPath = page.url.split(/[?#]/)[0]
-  if (href === currentPath) return
-  const registry = getPrefetchRegistry()
-  const lastFetched = registry.get(href)
-  if (lastFetched && Date.now() - lastFetched < PREFETCH_TTL_MS) return
-  registry.set(href, Date.now())
-  try {
-    router.prefetch(href, {}, { cacheFor: '3m' })
-  } catch (e) {}
-}
-
-// Prefetch and resolve when the response is in (or after 8 s at most), for the sequential warm-up.
-const prefetchRouteAndWait = (href?: string | null): Promise<void> => new Promise((resolve) => {
-  if (!href || href === '/student/my-courses/current' || !mayOpen(href)) return resolve()
-  const currentPath = page.url.split(/[?#]/)[0]
-  if (href === currentPath) return resolve()
-  const registry = getPrefetchRegistry()
-  const lastFetched = registry.get(href)
-  if (lastFetched && Date.now() - lastFetched < PREFETCH_TTL_MS) return resolve()
-  registry.set(href, Date.now())
-  let done = false
-  const finish = () => { if (!done) { done = true; clearTimeout(timer); resolve() } }
-  const timer = setTimeout(finish, 8000)
-  try {
-    router.prefetch(href, { onFinish: finish, onPrefetched: finish } as any, { cacheFor: '3m' })
-  } catch (e) {
-    finish()
-  }
+// Another page is on its way: leave this one now and show the outline of the next.
+const isLeaving = computed(() => isNavLoading.value && !!pendingNavPath.value && pendingNavPath.value !== page.url.split(/[?#]/)[0])
+const leavingTo = computed(() => {
+  const pages = sidebarItems.value.flatMap<{ href?: string; name: string; khName: string }>(item => item.children ?? [item])
+  const next = pages.find(item => item.href === pendingNavPath.value)
+  return next ? (currentLang.value === 'km' ? next.khName : next.name) : ''
 })
+
+const mayPrefetch = (href?: string | null): href is string => !!href && mayOpen(href) && href !== page.url.split(/[?#]/)[0]
+const prefetchRoute = (href: string) => { if (mayPrefetch(href)) prefetchPage(href) }
 
 // One background prefetch at a time for the whole layout (warm-up and sidebar sections), so the
 // server (only a few PHP workers) always has room for the page the student clicks. The queue stops
@@ -1347,7 +1318,8 @@ const queuePrefetch = (hrefs: Array<string | null | undefined>, front = false) =
   prefetchQueueRunning = true
   ;(async () => {
     while (prefetchQueue.length && !userNavStarted && !document.hidden) {
-      await prefetchRouteAndWait(prefetchQueue.shift())
+      const href = prefetchQueue.shift()
+      if (mayPrefetch(href)) await prefetchPageAndWait(href)
     }
     prefetchQueue.length = 0
     prefetchQueueRunning = false
@@ -1355,7 +1327,7 @@ const queuePrefetch = (hrefs: Array<string | null | undefined>, front = false) =
 }
 
 const warmupPrimaryStudentRoutes = () => {
-  // Proactively warm the topbar quick-access pills & core Student routes once per TTL so clicking is instant (0ms)
+  // Proactively warm the topbar quick-access pills & core Student routes so clicking is instant (0ms)
   const priorityRoutes = [
     '/student/calendar',
     '/student/my-courses/enrolled',
@@ -1413,7 +1385,9 @@ onMounted(() => {
   // A click served from a prefetch sends no request (no start/finish), so the bar starts on
   // 'before' and ends when the new page is shown ('navigate') or the request finishes.
   removeNavBeforeListener = router.on('before', (event) => {
-    if (isBackgroundVisit(event.detail.visit)) return
+    const { visit } = event.detail
+    if (isBackgroundVisit(visit)) return
+    if (visit.method === 'get' && visit.url.pathname.startsWith('/student/')) pendingNavPath.value = visit.url.pathname
     beginUserVisit()
   })
   removeNavStartListener = router.on('start', (event) => {
@@ -1786,7 +1760,7 @@ const onIconError = (e: Event) => {
           <Link v-if="!isDashboard"
             href="/student/calendar"
             prefetch="hover"
-            cache-for="3m"
+            cache-for="10m"
             @pointerenter="prefetchRoute('/student/calendar')"
             @click="pendingNavPath = '/student/calendar'"
             :class="[topbarPill, 'hidden xl:flex']"
@@ -1799,7 +1773,7 @@ const onIconError = (e: Event) => {
           <Link v-if="!isDashboard && mayOpen('/student/my-courses/enrolled')"
             href="/student/my-courses/enrolled"
             prefetch="hover"
-            cache-for="3m"
+            cache-for="10m"
             @pointerenter="prefetchRoute('/student/my-courses/enrolled')"
             @click="pendingNavPath = '/student/my-courses/enrolled'"
             :class="[topbarPill, 'hidden 2xl:flex']"
@@ -1812,7 +1786,7 @@ const onIconError = (e: Event) => {
           <Link v-if="!isDashboard && mayOpen('/student/progress/learning-time')"
             href="/student/progress/learning-time"
             prefetch="hover"
-            cache-for="3m"
+            cache-for="10m"
             @pointerenter="prefetchRoute('/student/progress/learning-time')"
             @click="pendingNavPath = '/student/progress/learning-time'"
             :class="[topbarPill, 'hidden min-[1800px]:flex']"
@@ -1864,7 +1838,7 @@ const onIconError = (e: Event) => {
                     :key="item.href"
                     :href="item.href"
                     prefetch="hover"
-                    cache-for="3m"
+                    cache-for="10m"
                     @pointerenter="prefetchRoute(item.href)"
                     @click="pendingNavPath = item.href; isSmartMenuOpen = false"
                     :aria-current="page.url.split(/[?#]/)[0] === item.href ? 'page' : undefined"
@@ -1887,7 +1861,7 @@ const onIconError = (e: Event) => {
                   <Link
                     href="/student/ai-tutor/chat"
                     prefetch="hover"
-                    cache-for="3m"
+                    cache-for="10m"
                     @pointerenter="prefetchRoute('/student/ai-tutor/chat')"
                     @click="pendingNavPath = '/student/ai-tutor/chat'; isSmartMenuOpen = false"
                     class="group flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-violet-50 dark:bg-violet-500/10 border border-violet-100 dark:border-violet-500/20 hover:border-violet-300 dark:hover:border-violet-400/40 transition-colors"
@@ -2133,8 +2107,11 @@ const onIconError = (e: Event) => {
 
     <!-- MAIN CONTENT WRAPPER -->
     <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
-      <div class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
+      <div v-show="!isLeaving" class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
         <slot />
+      </div>
+      <div v-if="isLeaving" class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto">
+        <PageSkeleton :title="leavingTo" />
       </div>
     </main>
 

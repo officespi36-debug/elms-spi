@@ -54,11 +54,6 @@ const forgetPrefetchedDiscussions = () => {
   } catch {
     /* prefetch cache unavailable */
   }
-  if (typeof window === 'undefined') return
-  const registry = (window as unknown as { __elmsPrefetchedUrls?: Map<string, number> }).__elmsPrefetchedUrls
-  registry?.forEach((_, href) => {
-    if (href.startsWith('/student/discussions')) registry.delete(href)
-  })
 }
 
 export const toggleHelpful = async (questionId: number): Promise<HelpfulResult> => {

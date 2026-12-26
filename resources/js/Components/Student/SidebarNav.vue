@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
               v-if="!item.children"
               :href="item.href!"
               prefetch="hover"
-              cache-for="5m"
+              cache-for="10m"
               :data-row="item.key"
               :aria-label="collapsed ? text(item) : undefined"
               :aria-current="activeKey === item.key ? 'page' : undefined"
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
                       <Link
                         :href="page.href"
                         prefetch="hover"
-                        cache-for="3m"
+                        cache-for="10m"
                         :data-row="page.key"
                         :aria-current="activeKey === page.key ? 'page' : undefined"
                         :class="['nav-motion nav-row nav-sub', page.nested ? 'nav-nested' : '', rowState(page.key, zone.foot)]"
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
                   <Link
                     :href="page.href"
                     prefetch="hover"
-                    cache-for="3m"
+                    cache-for="10m"
                     :data-row="page.key"
                     :aria-current="activeKey === page.key ? 'page' : undefined"
                     :class="['nav-motion nav-row nav-sub', page.nested ? 'nav-nested' : '', activeKey === page.key ? 'is-here is-painted' : '']"
