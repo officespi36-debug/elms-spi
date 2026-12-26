@@ -1,0 +1,1 @@
+import{l as s}from"./style-CylL-MUq.js";function c(r){const e=r.themeVariables,o=new Set;if(typeof e!="object"||e===null)return o;for(const[n,t]of Object.entries(e))typeof t=="string"&&s(t)!==void 0&&o.add(n);return o}export{c as t};

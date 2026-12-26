@@ -346,6 +346,7 @@ const savePreferences = async () => {
                 v-model="searchQuery"
                 type="text"
                 placeholder="Search announcement..."
+                aria-label="Search announcements"
                 class="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
@@ -356,6 +357,7 @@ const savePreferences = async () => {
               <div class="relative">
                 <select
                   v-model="selectedCategory"
+                  aria-label="Category"
                   @change="currentPage = 1"
                   class="bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
                 >
@@ -368,6 +370,7 @@ const savePreferences = async () => {
               <div class="relative">
                 <select
                   v-model="selectedSort"
+                  aria-label="Sort by"
                   class="bg-slate-50 dark:bg-student-canvas/70 border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
                 >
                   <option value="newest">⇅ Newest First</option>

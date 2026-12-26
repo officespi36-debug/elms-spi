@@ -205,7 +205,8 @@ const generateIdCardQr = async () => {
       },
     })
   } catch (err) {
-    qrDataUrl.value = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(props.idCard.verify_url)}`
+    // The card's address stays on this site; without a picture the card shows its number only.
+    qrDataUrl.value = ''
   }
 }
 

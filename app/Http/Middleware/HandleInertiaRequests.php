@@ -132,17 +132,8 @@ class HandleInertiaRequests extends Middleware
                 })
                 : 0,
             'continue_learning_url' => fn () => $user && ($user->role === 'student' || empty($user->role))
-                ? \Illuminate\Support\Facades\Cache::flexible("student.{$user->id}.continue_learning_url", [60, self::KEEP_SECONDS], function () use ($user) {
-                    try {
-                        $resolved = app(\App\Services\ContinueLearningService::class)->resolve($user);
-                        if ($resolved && !empty($resolved['course']) && !empty($resolved['lesson'])) {
-                            return "/student/my-courses/{$resolved['course']->id}/lessons/{$resolved['lesson']->id}";
-                        }
-                    } catch (\Throwable $e) {
-                    }
-                    return '/student/my-courses/current';
-                })
-                : '/student/my-courses/current',
+                ? $this->continueLearningUrl($user)
+                : self::CONTINUE_PAGE,
             'new_enrollments_count' => fn () => $user && ($user->role === 'student' || empty($user->role))
                 ? \Illuminate\Support\Facades\Cache::flexible("student.{$user->id}.new_enrollments", [30, self::KEEP_SECONDS], function () use ($user) {
                     try {
@@ -184,5 +175,35 @@ class HandleInertiaRequests extends Middleware
                 'reset_user'        => $request->session()->get('reset_user'),
             ]),
         ];
+    }
+
+    /** This page finds the student's next lesson itself. */
+    private const CONTINUE_PAGE = '/student/my-courses/current';
+
+    /**
+     * The address of the student's next lesson. Finding it takes about 17 queries, so when nothing is
+     * stored yet (after a deploy or a change) it is looked up after the page was sent.
+     */
+    private function continueLearningUrl(\App\Models\User $user): string
+    {
+        $key = "student.{$user->id}.continue_learning_url";
+        $find = fn () => \Illuminate\Support\Facades\Cache::flexible($key, [60, self::KEEP_SECONDS], function () use ($user) {
+            try {
+                $resolved = app(\App\Services\ContinueLearningService::class)->resolve($user);
+                if ($resolved && !empty($resolved['course']) && !empty($resolved['lesson'])) {
+                    return "/student/my-courses/{$resolved['course']->id}/lessons/{$resolved['lesson']->id}";
+                }
+            } catch (\Throwable $e) {
+            }
+
+            return self::CONTINUE_PAGE;
+        });
+
+        if (\Illuminate\Support\Facades\Cache::has($key)) {
+            return $find();
+        }
+        defer(fn () => $find());
+
+        return self::CONTINUE_PAGE;
     }
 }

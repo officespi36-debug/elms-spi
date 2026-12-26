@@ -593,6 +593,7 @@ const togglePlanItem = async (itemId: number) => {
           <span class="text-xs text-slate-500 dark:text-slate-400">{{ isKm ? 'តម្រៀបតាម៖' : 'Sort by:' }}</span>
           <select
             v-model="sortBy"
+            :aria-label="isKm ? 'តម្រៀបតាម' : 'Sort by'"
             class="px-3 py-1.5 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500 cursor-pointer"
           >
             <option value="score_asc">{{ isKm ? 'ពិន្ទុ (ទាប ទៅ ខ្ពស់)' : 'Score (Low to High)' }}</option>

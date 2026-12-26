@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { i18n } from '@/Services/i18n'
 import OfficialVerifiedBadge from '@/Components/OfficialVerifiedBadge.vue'
@@ -31,7 +32,7 @@ const userEmail = computed(() => props.user?.email || '')
 const userRole = computed(() => (props.user?.role || 'admin').toLowerCase())
 const userAvatar = computed(() => {
   if (props.user?.avatar) return props.user.avatar
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(userName.value)}&background=6366f1&color=fff`
+  return initialsPicture(userName.value, '6366f1')
 })
 
 const roleBadgeLabel = computed(() => {

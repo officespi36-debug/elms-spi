@@ -226,7 +226,7 @@ const saveGoal = () => {
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </span>
-            <input
+            <input :aria-label="isKm ? 'ស្វែងរក' : 'Search'"
               v-model="searchQuery"
               type="text"
               :placeholder="isKm ? 'ស្វែងរកវគ្គសិក្សា ជំនាញ ប្រធានបទ...' : 'Search courses, skills, topics...'"
@@ -403,7 +403,7 @@ const saveGoal = () => {
 
             <!-- Dropdown Filters -->
             <div class="flex items-center gap-2">
-              <select
+              <select :aria-label="isKm ? 'រយៈពេល' : 'Period'"
                 v-model="timeRangeFilter"
                 class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none focus:border-purple-500 cursor-pointer"
               >
@@ -412,7 +412,7 @@ const saveGoal = () => {
                 <option value="year">{{ isKm ? 'ឆ្នាំនេះ' : 'This Year' }}</option>
               </select>
 
-              <select
+              <select :aria-label="isKm ? 'បង្ហាញតាម' : 'Show by'"
                 v-model="frequencyFilter"
                 class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-student-panel border border-slate-200 dark:border-student-line text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none focus:border-purple-500 cursor-pointer"
               >
@@ -964,7 +964,7 @@ const saveGoal = () => {
         <div class="space-y-4 text-xs">
           <div class="space-y-1.5">
             <label class="font-bold text-slate-700 dark:text-slate-300 uppercase text-[11px]">{{ isKm ? 'ចំណងជើងគោលដៅ' : 'Goal Title' }}</label>
-            <input
+            <input :aria-label="isKm ? 'ចំណងជើងគោលដៅ' : 'Goal title'"
               v-model="editGoalForm.title"
               type="text"
               class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 text-xs"
@@ -973,7 +973,7 @@ const saveGoal = () => {
 
           <div class="space-y-1.5">
             <label class="font-bold text-slate-700 dark:text-slate-300 uppercase text-[11px]">{{ isKm ? 'ម៉ោងសិក្សាគោលដៅប្រចាំសប្តាហ៍' : 'Weekly Target Hours' }}</label>
-            <input
+            <input :aria-label="isKm ? 'ម៉ោងសិក្សាក្នុងមួយសប្តាហ៍' : 'Study hours per week'"
               v-model.number="editGoalForm.weeklyTargetHours"
               type="number"
               min="1"

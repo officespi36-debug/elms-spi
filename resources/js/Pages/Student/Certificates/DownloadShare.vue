@@ -330,7 +330,7 @@ const resetFilters = () => {
 
             <!-- Search Input -->
             <div class="relative flex-1 min-w-[180px]">
-              <input
+              <input :aria-label="t('ស្វែងរកវិញ្ញាបនបត្រ', 'Search certificates')"
                 type="text"
                 v-model="searchQuery"
                 @keyup.enter="handleFilterChange()"
@@ -342,7 +342,7 @@ const resetFilters = () => {
 
             <!-- Filter Dropdowns -->
             <div class="flex flex-wrap items-center gap-2">
-              <select
+              <select :aria-label="t('ជំនាញ', 'Category')"
                 v-model="selectedCategory"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
@@ -351,7 +351,7 @@ const resetFilters = () => {
                 <option v-for="cat in categoryOptions" :key="cat" :value="cat">{{ cat }}</option>
               </select>
 
-              <select
+              <select :aria-label="t('វគ្គសិក្សា', 'Course')"
                 v-model="selectedCourse"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
@@ -360,7 +360,7 @@ const resetFilters = () => {
                 <option v-for="c in courseOptions" :key="c.id" :value="String(c.id)">{{ c.title }}</option>
               </select>
 
-              <select
+              <select :aria-label="t('កម្រិតសិក្សា', 'Level')"
                 v-model="selectedLevel"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
@@ -369,7 +369,7 @@ const resetFilters = () => {
                 <option v-for="lvl in levelOptions" :key="lvl" :value="lvl">{{ lvl }}</option>
               </select>
 
-              <select
+              <select :aria-label="t('តម្រៀបតាម', 'Sort by')"
                 v-model="selectedSort"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"

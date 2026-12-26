@@ -75,7 +75,7 @@ const runGrammarEvaluation = async () => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div class="flex-1 w-full">
             <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Essay Title:</label>
-            <input
+            <input aria-label="Essay title"
               v-model="essayTitle"
               type="text"
               class="w-full bg-slate-900/80 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-purple-500"
@@ -84,7 +84,7 @@ const runGrammarEvaluation = async () => {
 
           <div class="shrink-0">
             <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Target CEFR Level:</label>
-            <select
+            <select aria-label="Target CEFR level"
               v-model="targetLevel"
               class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-purple-300 font-bold"
             >
@@ -101,7 +101,7 @@ const runGrammarEvaluation = async () => {
             <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">Essay Draft Body:</label>
             <span class="text-xs text-slate-400 font-mono">Length: {{ essayBody.split(/\s+/).filter(Boolean).length }} words</span>
           </div>
-          <textarea
+          <textarea aria-label="Essay text"
             v-model="essayBody"
             rows="7"
             class="w-full bg-slate-900/90 border border-slate-700 rounded-2xl p-4 text-xs md:text-sm text-slate-100 focus:outline-none focus:border-purple-500 leading-relaxed font-serif"

@@ -583,7 +583,7 @@ onUnmounted(() => {
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </span>
-            <input
+            <input :aria-label="currentLang === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Search courses'"
               ref="searchInputRef"
               v-model="searchQuery"
               @input="onSearchInput"
@@ -664,7 +664,7 @@ onUnmounted(() => {
         <!-- Sort & View Controls -->
         <div class="flex items-center gap-2.5 self-start sm:self-auto">
           <div class="relative">
-            <select
+            <select :aria-label="currentLang === 'km' ? 'តម្រៀបតាម' : 'Sort by'"
               v-model="selectedSort"
               @change="onSortChange"
               class="appearance-none bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-1 focus:ring-purple-500/50 cursor-pointer shadow-xs"

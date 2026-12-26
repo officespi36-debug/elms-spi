@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { useTheme } from '@/composables/useTheme'
@@ -1455,7 +1456,7 @@ onUnmounted(() => {
                   <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                       <img
-                        :src="qa.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(qa.userName || 'Student')}&background=6366f1&color=fff`"
+                        :src="qa.avatar || initialsPicture(qa.userName || 'Student', '6366f1')"
                         class="w-6 h-6 rounded-full object-cover"
                       />
                       <span class="text-xs font-bold text-white">{{ qa.userName }}</span>

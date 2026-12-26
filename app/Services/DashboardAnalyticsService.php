@@ -380,8 +380,9 @@ class DashboardAnalyticsService
     public function getQuizPerformance(User $user): array
     {
         try {
-            $query = QuizAttempt::where('user_id', $user->id)->whereNotNull('score');
-            $attemptsCount = (clone $query)->count();
+            // One query; the figures below are worked out from these rows.
+            $scores = QuizAttempt::where('user_id', $user->id)->whereNotNull('score')->latest('submitted_at')->pluck('score');
+            $attemptsCount = $scores->count();
 
             if ($attemptsCount === 0) {
                 return [
@@ -396,9 +397,9 @@ class DashboardAnalyticsService
                 ];
             }
 
-            $avgNum = (int) round((float) (clone $query)->avg('score'));
-            $maxScore = (int) round((float) (clone $query)->max('score'));
-            $recentTwo = (clone $query)->latest('submitted_at')->take(2)->pluck('score');
+            $avgNum = (int) round((float) $scores->avg());
+            $maxScore = (int) round((float) $scores->max());
+            $recentTwo = $scores->take(2);
 
             $trend = null;
             if ($recentTwo->count() >= 2) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
@@ -190,7 +191,7 @@ const handlePasswordSubmit = () => {
         <div class="flex items-center gap-3 min-w-0">
           <div class="relative shrink-0">
             <img
-              :src="user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'Admin')}&background=2563eb&color=fff`"
+              :src="user.avatar || initialsPicture(user.name || 'Admin', '2563eb')"
               class="w-12 h-12 rounded-2xl object-cover ring-2 ring-blue-500/30 dark:ring-blue-400/40 shadow-sm"
               alt="Avatar"
             />

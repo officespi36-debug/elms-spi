@@ -211,7 +211,7 @@ const resetSearch = () => {
 
               <div class="flex flex-col sm:flex-row items-center gap-3 pt-1">
                 <div class="relative flex-1 w-full">
-                  <input
+                  <input aria-label="Certificate number"
                     type="text"
                     v-model="certificateIdInput"
                     @keyup.enter="handleVerify(certificateIdInput)"
@@ -246,7 +246,7 @@ const resetSearch = () => {
 
               <div class="flex flex-col sm:flex-row items-center gap-3 pt-1">
                 <div class="relative flex-1 w-full">
-                  <input
+                  <input aria-label="Verification link"
                     type="url"
                     v-model="verificationLinkInput"
                     @keyup.enter="handleVerify(verificationLinkInput)"
@@ -674,6 +674,7 @@ const resetSearch = () => {
               <input
                 type="text"
                 readonly
+                aria-label="Verification link"
                 :value="currentResult.verification_url"
                 class="flex-1 bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-[11px] text-slate-700 dark:text-slate-300 font-mono"
               />

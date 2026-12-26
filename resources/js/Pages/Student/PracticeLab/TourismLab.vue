@@ -149,7 +149,7 @@ const evaluateDialogue = async () => {
 
         <div class="space-y-2">
           <label class="block text-xs font-bold text-slate-300">Your Spoken Script / Customer Service Phrasing:</label>
-          <textarea
+          <textarea aria-label="Your spoken script"
             v-model="activeDialogue"
             rows="4"
             class="w-full bg-slate-900/90 border border-slate-700 rounded-2xl p-4 text-xs md:text-sm text-slate-100 focus:outline-none focus:border-amber-500 leading-relaxed"

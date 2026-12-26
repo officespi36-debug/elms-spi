@@ -13,7 +13,7 @@ const emit = defineEmits<{
 // 1. Institution Information
 const institutionName = ref(props.settings?.institution_name || 'Saint Paul Institute')
 const institutionCode = ref(props.settings?.institution_code || 'SPI')
-const logoUrl = ref(props.settings?.site_logo || '/images/logo-dark.png')
+const logoUrl = ref(props.settings?.site_logo || '/images/logo.png')
 const contactEmail = ref(props.settings?.contact_email || 'info@spi.edu.kh')
 const contactPhone = ref(props.settings?.contact_phone || '+855 23 888 999')
 const address = ref(props.settings?.address || 'National Road 2, Angk Ta Saom, Tram Kak, Takeo Province, Cambodia')
@@ -198,7 +198,7 @@ function handleReset() {
           <input
             v-model="logoUrl"
             type="text"
-            placeholder="/images/logo-dark.png"
+            placeholder="/images/logo.png"
             class="bg-slate-900 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-mono w-48 sm:w-60"
           />
         </div>

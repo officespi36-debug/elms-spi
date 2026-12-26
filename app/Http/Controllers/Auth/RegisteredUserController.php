@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -24,7 +25,8 @@ class RegisteredUserController extends Controller
      */
     public function create(Request $request)
     {
-        $allowRegistration = Setting::where('key', 'allow_registration')->value('value');
+        // Remembered for a minute; store() always asks the database.
+        $allowRegistration = Cache::remember('settings.allow_registration', 60, fn () => ['value' => Setting::where('key', 'allow_registration')->value('value')])['value'];
 
         if ($allowRegistration === '0' || $allowRegistration === false) {
             return redirect()->route('login')->withErrors([

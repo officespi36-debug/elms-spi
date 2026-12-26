@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -240,7 +241,7 @@ const exportSessionsCSV = () => {
                 <div class="flex items-center gap-3">
                   <div class="relative shrink-0">
                     <img
-                      :src="session.user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(session.user?.name || 'User')}&background=6366f1&color=fff`"
+                      :src="session.user?.avatar || initialsPicture(session.user?.name || 'User', '6366f1')"
                       class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 object-cover"
                     />
                     <span

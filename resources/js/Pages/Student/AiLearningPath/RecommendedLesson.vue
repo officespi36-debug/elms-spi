@@ -1313,7 +1313,7 @@ const skillBarColor = (item: SkillProgressItem) => {
               v-model="newGoalTitle"
               type="text"
               maxlength="255"
-              :placeholder="labels.addGoalPlaceholder"
+              :placeholder="labels.addGoalPlaceholder" :aria-label="labels.addGoalPlaceholder"
               class="flex-1 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/40"
             />
             <button

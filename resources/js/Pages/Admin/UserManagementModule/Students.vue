@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -507,7 +508,7 @@ const getStudentLearningData = (student: any) => {
                 <div class="flex items-center gap-3">
                   <div class="relative">
                     <img
-                      :src="student.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=10b981&color=fff&bold=true`"
+                      :src="student.avatar || initialsPicture(student.name, '10b981')"
                       class="w-9 h-9 rounded-xl border border-emerald-500/30 object-cover shadow-xs"
                     />
                     <span
@@ -940,7 +941,7 @@ const getStudentLearningData = (student: any) => {
             <div class="flex items-center gap-4">
               <div class="relative">
                 <img
-                  :src="viewingStudent.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(viewingStudent.name)}&background=10b981&color=fff&size=128&bold=true`"
+                  :src="viewingStudent.avatar || initialsPicture(viewingStudent.name, '10b981')"
                   class="w-16 h-16 rounded-2xl border-2 border-emerald-500 shadow-md object-cover"
                 />
                 <span

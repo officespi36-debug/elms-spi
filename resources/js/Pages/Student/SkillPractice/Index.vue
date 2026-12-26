@@ -188,14 +188,14 @@ const resultDate = (value: string | null) => value ? new Date(value.replace(' ',
       </div>
 
       <div v-if="activeTab === 'practice'" class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-3 flex flex-col md:flex-row gap-3">
-        <input v-model="search" @input="onSearchInput" @keydown.enter.prevent="applyFilters" type="search" :placeholder="isKm ? 'ស្វែងរកលំហាត់...' : 'Search exercises...'" class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white" />
-        <select v-model="difficulty" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
+        <input :aria-label="isKm ? 'ស្វែងរកលំហាត់' : 'Search exercises'" v-model="search" @input="onSearchInput" @keydown.enter.prevent="applyFilters" type="search" :placeholder="isKm ? 'ស្វែងរកលំហាត់...' : 'Search exercises...'" class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white" />
+        <select :aria-label="isKm ? 'កម្រិត' : 'Difficulty'" v-model="difficulty" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
           <option value="all">{{ isKm ? 'កម្រិត៖ ទាំងអស់' : 'Difficulty: All' }}</option>
           <option value="easy">{{ isKm ? 'ងាយ' : 'Easy' }}</option>
           <option value="medium">{{ isKm ? 'មធ្យម' : 'Medium' }}</option>
           <option value="hard">{{ isKm ? 'ពិបាក' : 'Hard' }}</option>
         </select>
-        <select v-model="status" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
+        <select :aria-label="isKm ? 'ស្ថានភាព' : 'Status'" v-model="status" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
           <option value="all">{{ isKm ? 'ស្ថានភាព៖ ទាំងអស់' : 'Status: All' }}</option>
           <option value="not_started">{{ isKm ? 'មិនទាន់ធ្វើ' : 'Not started' }}</option>
           <option value="in_progress">{{ isKm ? 'កំពុងធ្វើ' : 'In progress' }}</option>

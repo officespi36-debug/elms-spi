@@ -27,7 +27,7 @@ class SettingController extends Controller
             'contact_phone' => '+855 23 888 999',
             'address' => 'National Road 2, Angk Ta Saom, Tram Kak, Takeo Province, Cambodia',
             'website_url' => 'https://spi.edu.kh',
-            'site_logo' => '/images/logo-dark.png',
+            'site_logo' => '/images/logo.png',
             'site_favicon' => '/favicon.ico',
             'timezone' => 'Asia/Phnom_Penh',
             'date_format' => 'DD/MM/YYYY',

@@ -92,7 +92,7 @@ const runAiDiagnosis = async () => {
           <div class="space-y-3">
             <div>
               <label class="block text-xs text-slate-300 mb-1">Select Crop Variety:</label>
-              <select v-model="cropType" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white">
+              <select aria-label="Crop variety" v-model="cropType" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white">
                 <option>Phka Rumduol Jasmine Rice</option>
                 <option>Cassava (KU50 Variety)</option>
                 <option>Yellow Maize / Corn</option>
@@ -105,12 +105,12 @@ const runAiDiagnosis = async () => {
                 <span>Soil pH Level:</span>
                 <span class="text-emerald-400 font-mono font-bold">{{ soilPh }} pH</span>
               </div>
-              <input type="range" min="4.5" max="8.5" step="0.1" v-model="soilPh" class="w-full accent-emerald-500" />
+              <input aria-label="Soil pH level" type="range" min="4.5" max="8.5" step="0.1" v-model="soilPh" class="w-full accent-emerald-500" />
             </div>
 
             <div>
               <label class="block text-xs text-slate-300 mb-1">Cultivation Land Size (Hectares):</label>
-              <input type="number" v-model="landSize" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white" />
+              <input aria-label="Land size in hectares" type="number" v-model="landSize" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white" />
             </div>
           </div>
         </div>
@@ -188,7 +188,7 @@ const runAiDiagnosis = async () => {
         <!-- Symptoms text box -->
         <div class="space-y-1">
           <label class="text-xs font-bold text-slate-300">Observed Symptoms (រោគសញ្ញាសង្កេតឃើញលើស្លឹក/ដើម/ឫស):</label>
-          <textarea
+          <textarea aria-label="Observed symptoms"
             v-model="symptomText"
             rows="3"
             class="w-full bg-slate-900 border border-slate-700 rounded-2xl p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-400"

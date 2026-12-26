@@ -342,7 +342,7 @@ const resetFilters = () => {
 
             <!-- Search Input -->
             <div class="relative flex-1 min-w-[200px]">
-              <input
+              <input :aria-label="t('ស្វែងរកវិញ្ញាបនបត្រ', 'Search certificates')"
                 type="text"
                 v-model="searchQuery"
                 @keyup.enter="handleFilterChange()"
@@ -354,7 +354,7 @@ const resetFilters = () => {
 
             <!-- Filter Dropdowns -->
             <div class="flex flex-wrap items-center gap-2">
-              <select
+              <select :aria-label="t('ជំនាញ', 'Category')"
                 v-model="selectedCategory"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
@@ -363,7 +363,7 @@ const resetFilters = () => {
                 <option v-for="cat in categoryOptions" :key="cat" :value="cat">{{ cat }}</option>
               </select>
 
-              <select
+              <select :aria-label="t('វគ្គសិក្សា', 'Course')"
                 v-model="selectedCourse"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
@@ -374,6 +374,7 @@ const resetFilters = () => {
 
               <select
                 v-model="selectedIssuer"
+                :aria-label="t('ស្ថាប័នចេញផ្សាយ', 'Issuer')"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
               >
@@ -381,7 +382,7 @@ const resetFilters = () => {
                 <option v-for="iss in issuerOptions" :key="iss" :value="iss">{{ iss }}</option>
               </select>
 
-              <select
+              <select :aria-label="t('តម្រៀបតាម', 'Sort by')"
                 v-model="selectedSort"
                 @change="handleFilterChange()"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer shadow-xs"
@@ -871,7 +872,7 @@ const resetFilters = () => {
             <input
               type="text"
               readonly
-              :value="getVerifyUrl(selectedCertForModal)"
+              :value="getVerifyUrl(selectedCertForModal)" :aria-label="t('តំណផ្ទៀងផ្ទាត់', 'Verification link')"
               class="flex-1 bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300 select-all"
             />
             <button

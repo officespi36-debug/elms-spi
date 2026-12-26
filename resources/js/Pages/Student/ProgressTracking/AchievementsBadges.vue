@@ -508,7 +508,7 @@ const handleFilterChange = () => {
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-2">
             <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'ប្រភេទ:' : 'Category:' }}</span>
-            <select
+            <select :aria-label="isKhmer ? 'ប្រភេទ' : 'Category'"
               v-model="selectedCategory"
               @change="handleFilterChange"
               class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-800 dark:text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
@@ -522,7 +522,7 @@ const handleFilterChange = () => {
 
           <div class="flex items-center gap-2">
             <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ isKhmer ? 'តម្រៀបតាម:' : 'Sort by:' }}</span>
-            <select
+            <select :aria-label="isKhmer ? 'តម្រៀបតាម' : 'Sort by'"
               v-model="selectedSort"
               @change="handleFilterChange"
               class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-800 dark:text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
@@ -860,6 +860,7 @@ const handleFilterChange = () => {
               {{ isKhmer ? 'និន្នាការរីកចម្រើនជំនាញ' : 'Skill Progress Over Time' }}
             </h3>
             <select
+              :aria-label="isKhmer ? 'រយៈពេល' : 'Period'"
               class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-[11px] font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-2.5 py-1 focus:outline-none focus:border-purple-500 cursor-pointer"
             >
               <option>{{ isKhmer ? 'ខែនេះ' : 'This Month' }}</option>

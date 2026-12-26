@@ -92,7 +92,7 @@ const evaluateResponse = async () => {
           <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">
             Your Counseling Response / Initial Dialogue (ការសន្ទនា និងការផ្ដល់ប្រឹក្សាដំបូង):
           </label>
-          <textarea
+          <textarea aria-label="Your counselling response"
             v-model="studentResponse"
             rows="5"
             class="w-full bg-slate-900/90 border border-slate-700 rounded-2xl p-4 text-xs md:text-sm text-slate-100 focus:outline-none focus:border-rose-500 leading-relaxed"

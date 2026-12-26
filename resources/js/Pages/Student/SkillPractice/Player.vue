@@ -230,7 +230,7 @@ const goNext = () => {
         <div v-else-if="inputKind === 'matching'" class="mt-5 space-y-3">
           <div v-for="pair in current.payload.pairs" :key="pair[0]" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr] gap-2 items-center">
             <span class="rounded-xl border border-slate-200 dark:border-student-line px-3 py-2 text-sm font-bold text-slate-800 dark:text-slate-200">{{ pair[0] }}</span>
-            <select :value="(answers[current.id] || {})[pair[0]]" :disabled="submitted" @change="setMatching(current.id, pair[0], ($event.target as HTMLSelectElement).value)" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white disabled:opacity-60">
+            <select :aria-label="pair[0]" :value="(answers[current.id] || {})[pair[0]]" :disabled="submitted" @change="setMatching(current.id, pair[0], ($event.target as HTMLSelectElement).value)" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white disabled:opacity-60">
               <option value="">{{ isKm ? 'ជ្រើសរើស' : 'Choose an answer' }}</option>
               <option v-for="option in current.payload.pairs.map((p: string[]) => p[1])" :key="option" :value="option">{{ option }}</option>
             </select>
@@ -238,7 +238,7 @@ const goNext = () => {
         </div>
 
         <div v-else-if="inputKind === 'code'" class="mt-5">
-          <textarea v-model="answers[current.id]" :disabled="submitted" rows="12" :placeholder="current.payload.placeholder || '// SQL ឬកូដរបស់អ្នក...'" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-950 px-4 py-3 font-mono text-sm text-slate-100 disabled:opacity-60"></textarea>
+          <textarea :aria-label="isKm ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" v-model="answers[current.id]" :disabled="submitted" rows="12" :placeholder="current.payload.placeholder || '// SQL ឬកូដរបស់អ្នក...'" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-950 px-4 py-3 font-mono text-sm text-slate-100 disabled:opacity-60"></textarea>
           <div v-if="current.payload.run_enabled" class="mt-3 space-y-3">
             <button type="button" :disabled="running || submitted" @click="runCode" class="rounded-xl bg-slate-900 dark:bg-white px-4 py-2 text-sm font-bold text-white dark:text-slate-900 disabled:opacity-60">
               {{ running ? (isKm ? 'កំពុងរត់...' : 'Running...') : (isKm ? 'រត់កូដ' : 'Run code') }}
@@ -262,8 +262,8 @@ const goNext = () => {
         </div>
 
         <div v-else class="mt-5">
-          <input v-if="current.payload.placeholder" v-model="answers[current.id]" :disabled="submitted" type="text" :placeholder="current.payload.placeholder" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" />
-          <textarea v-else v-model="answers[current.id]" :disabled="submitted" rows="6" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" :placeholder="isKm ? 'សរសេរចម្លើយ...' : 'Type your answer...'" />
+          <input :aria-label="isKm ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" v-if="current.payload.placeholder" v-model="answers[current.id]" :disabled="submitted" type="text" :placeholder="current.payload.placeholder" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" />
+          <textarea :aria-label="isKm ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" v-else v-model="answers[current.id]" :disabled="submitted" rows="6" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" :placeholder="isKm ? 'សរសេរចម្លើយ...' : 'Type your answer...'" />
         </div>
 
         <div class="mt-5 flex flex-wrap items-center gap-2">

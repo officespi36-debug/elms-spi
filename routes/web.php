@@ -234,7 +234,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/dashboard/intervene-at-risk', [Admin\DashboardController::class, 'interveneAtRisk'])->name('dashboard.intervene-at-risk');
         Route::post('/dashboard/broadcast-announcement', [Admin\DashboardController::class, 'broadcastAnnouncement'])->name('dashboard.broadcast-announcement');
         Route::get('/dashboard/export-report', [Admin\DashboardController::class, 'exportReport'])->name('dashboard.export-report');
-        Route::resource('users', Admin\UserController::class);
+        Route::redirect('users/create', '/admin/users'); // users are added in a window on that page
+        Route::resource('users', Admin\UserController::class)->except(['create', 'edit', 'show']);
         Route::get('user-management', [Admin\UserController::class, 'allUsers'])->name('user-management.all');
         Route::get('user-management/all', [Admin\UserController::class, 'allUsers']);
         Route::get('user-management/administrators', [Admin\UserController::class, 'administrators'])->name('user-management.administrators');

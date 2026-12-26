@@ -121,7 +121,7 @@ onMounted(() => {
 
       <!-- Filters -->
       <div class="flex flex-wrap items-center gap-2">
-        <select
+        <select :aria-label="isKm ? 'វគ្គសិក្សា' : 'Course'"
           v-model="selectedCourseId"
           class="rounded-xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
         >
@@ -131,7 +131,7 @@ onMounted(() => {
           </option>
         </select>
 
-        <select
+        <select :aria-label="isKm ? 'ស្ថានភាព' : 'Status'"
           v-model="selectedStatus"
           class="rounded-xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
         >

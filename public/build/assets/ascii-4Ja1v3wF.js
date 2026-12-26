@@ -1,0 +1,1 @@
+import{t as o}from"./canvas-BYEVt3kT.js";import{r as s}from"./draw-rfYi2P6v.js";function m(e,r,n){const t=new o(0,0,n.styleCells);return s(t,0,0,r.text),t.ownership?.finish(0,0,[]),t.toString()}export{m as ascii};

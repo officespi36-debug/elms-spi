@@ -617,7 +617,7 @@ watch(() => props.activeTab, (newTab) => {
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative">
               <Search class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
+              <input :aria-label="isKm ? 'ស្វែងរកព្រឹត្តិការណ៍' : 'Search events'"
                 v-model="searchQuery"
                 type="text"
                 :placeholder="isKm ? 'ស្វែងរកព្រឹត្តិការណ៍...' : 'Search events...'"
@@ -625,7 +625,7 @@ watch(() => props.activeTab, (newTab) => {
               />
             </div>
 
-            <select
+            <select :aria-label="isKm ? 'វគ្គសិក្សា' : 'Course'"
               v-model="selectedCourseId"
               class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
             >
@@ -635,7 +635,7 @@ watch(() => props.activeTab, (newTab) => {
               </option>
             </select>
 
-            <select
+            <select :aria-label="isKm ? 'ស្ថានភាព' : 'Status'"
               v-model="selectedStatus"
               class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-raised px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7045F5]/40"
             >

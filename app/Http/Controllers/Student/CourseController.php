@@ -2569,6 +2569,11 @@ class CourseController extends Controller
 
     public function overview(Request $request, CourseProgressService $progressService, $course = null)
     {
+        // /student/my-courses/overview names no course: the list of the student's courses is the overview.
+        if ($course === null || $course === '') {
+            return redirect()->route('student.my-courses.enrolled');
+        }
+
         $user = $request->user();
         $courseData = null;
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -165,7 +166,7 @@ const bulkRestore = () => {
                   title="Click to view restore options and details"
                 >
                   <img
-                    :src="user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=ef4444&color=fff`"
+                    :src="user.avatar || initialsPicture(user.name, 'ef4444')"
                     class="w-9 h-9 rounded-full border border-rose-300 dark:border-red-500/30 object-cover group-hover/item:border-rose-500 dark:group-hover/item:border-red-400 transition-all shadow-xs"
                   />
                   <div>

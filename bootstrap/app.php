@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         // Outermost, so its timing includes the session read/write done by StartSession.
         $middleware->prepend(\App\Http\Middleware\ServerTiming::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->encryptCookies(except: [
             'elms_lang',
         ]);

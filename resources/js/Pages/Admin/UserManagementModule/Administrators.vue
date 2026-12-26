@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -381,7 +382,7 @@ const formatLastLogin = (admin: any) => {
                   title="Click to view Admin Profile & Permissions"
                 >
                   <img
-                    :src="admin.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(admin.name)}&background=8b5cf6&color=fff`"
+                    :src="admin.avatar || initialsPicture(admin.name, '8b5cf6')"
                     class="w-8 h-8 rounded-full border border-purple-500/30 object-cover group-hover/name:scale-105 transition-transform"
                   />
                   <div>
@@ -746,7 +747,7 @@ const formatLastLogin = (admin: any) => {
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
             <div class="flex items-center gap-4">
               <img
-                :src="viewingAdmin.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(viewingAdmin.name)}&background=8b5cf6&color=fff`"
+                :src="viewingAdmin.avatar || initialsPicture(viewingAdmin.name, '8b5cf6')"
                 class="w-14 h-14 rounded-2xl border-2 border-purple-500/40 object-cover shadow-sm"
               />
               <div>

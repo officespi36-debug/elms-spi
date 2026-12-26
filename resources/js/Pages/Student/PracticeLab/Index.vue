@@ -238,7 +238,7 @@ const toolGroups = computed(() => {
 
         <!-- Search Bar -->
         <div class="relative min-w-[200px]">
-          <input
+          <input :aria-label="isKm ? 'ស្វែងរកបន្ទប់អនុវត្ត' : 'Search labs'"
             v-model="searchQuery"
             type="text"
             :placeholder="isKm ? 'ស្វែងរកបន្ទប់អនុវត្ត ឬម៉ូឌុល...' : 'Search labs or modules...'"

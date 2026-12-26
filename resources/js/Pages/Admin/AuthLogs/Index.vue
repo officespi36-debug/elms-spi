@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -255,7 +256,7 @@ const savePolicies = () => {
                 <td class="py-3.5 px-4">
                   <div class="flex items-center gap-3">
                     <img
-                      :src="session.user?.avatar || `https://ui-avatars.com/api/?name=${session.user?.name || 'User'}&background=6366f1&color=fff`"
+                      :src="session.user?.avatar || initialsPicture(session.user?.name || 'User', '6366f1')"
                       class="w-7 h-7 rounded-full border border-slate-700"
                     />
                     <div>

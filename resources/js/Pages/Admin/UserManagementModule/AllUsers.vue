@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -372,7 +373,7 @@ const exportCSV = () => {
                   title="Click to view user profile details"
                 >
                   <img
-                    :src="user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=6366f1&color=fff`"
+                    :src="user.avatar || initialsPicture(user.name, '6366f1')"
                     class="w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 object-cover group-hover/item:border-indigo-500 transition-all shadow-xs"
                   />
                   <div>
@@ -658,7 +659,7 @@ const exportCSV = () => {
             <!-- Hero User Card Banner -->
             <div class="flex items-center gap-4 p-4 bg-gradient-to-r from-indigo-50 via-slate-50 to-blue-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/40 border border-indigo-100 dark:border-indigo-500/20 rounded-2xl shadow-xs">
               <img
-                :src="selectedUserForView.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedUserForView.name)}&background=6366f1&color=fff`"
+                :src="selectedUserForView.avatar || initialsPicture(selectedUserForView.name, '6366f1')"
                 class="w-14 h-14 rounded-2xl border-2 border-indigo-500/40 object-cover shadow-sm shadow-indigo-500/10"
               />
               <div class="space-y-1">

@@ -522,7 +522,7 @@ const onFilterChange = () => {
             </h2>
 
             <div class="flex items-center gap-2">
-              <select
+              <select :aria-label="isKm ? 'រយៈពេល' : 'Period'"
                 v-model="selectedPeriod"
                 @change="onFilterChange"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
@@ -534,7 +534,7 @@ const onFilterChange = () => {
                 <option value="all_time">{{ isKm ? 'គ្រប់ពេល' : 'All Time' }}</option>
               </select>
 
-              <select
+              <select :aria-label="isKm ? 'បង្ហាញតាម' : 'Show by'"
                 v-model="selectedGranularity"
                 @change="onFilterChange"
                 class="bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line/80 text-xs font-semibold text-slate-700 dark:text-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:border-purple-500 cursor-pointer"
@@ -876,7 +876,7 @@ const onFilterChange = () => {
             </h2>
 
             <div class="flex items-center gap-2">
-              <input
+              <input :aria-label="isKm ? 'ស្វែងរកលទ្ធផល' : 'Search results'"
                 v-model="searchResultQuery"
                 type="text"
                 :placeholder="isKm ? 'ស្វែងរកតេស្ត ឬវគ្គសិក្សា...' : 'Search quiz or course...'"

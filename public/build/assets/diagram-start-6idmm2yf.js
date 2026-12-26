@@ -1,0 +1,2 @@
+import{i as s}from"./word-space-B-ZEWhvm.js";import{t as d}from"./frontmatter-Bn6LKfMy.js";function o(e,n,i){let t=n;for(;;){for(;s(e.charCodeAt(t));)t++;if(!e.startsWith("%%",t)||e[t+2]==="{"&&i.has(t))return t;const a=e.indexOf(`
+`,t);if(a===-1)return e.length;t=a}}function f(e,n,i){const t=new Set(i.directives.map(r=>r.range.start));let a=o(e,n,t);for(const{range:r}of i.directives)if(!(r.end<=a)){if(r.start>a)break;a=o(e,r.end,t)}return a}function c(e,n){let i=f(e,n.bodyStart,n);const t=d(e,i);return t!==-1&&(i=f(e,t,n)),i}export{c as t};

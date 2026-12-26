@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Head, Link, usePage, router } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
@@ -684,7 +685,7 @@ const logout = () => {
             >
               <div class="relative shrink-0">
                 <img
-                  :src="user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(teacherDisplayName)}&background=6366f1&color=fff`"
+                  :src="user.avatar || initialsPicture(teacherDisplayName, '6366f1')"
                   alt="Teacher Profile"
                   class="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 object-cover shadow-xs group-hover:border-indigo-500/50 transition-colors"
                 />

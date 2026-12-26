@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { initialsPicture } from '@/composables/initialsPicture'
 import { ref, computed } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -438,7 +439,7 @@ const resetFilters = () => {
                   title="Click to view Teacher Profile"
                 >
                   <img
-                    :src="teacher.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.name)}&background=06b6d4&color=fff`"
+                    :src="teacher.avatar || initialsPicture(teacher.name, '06b6d4')"
                     class="w-8 h-8 rounded-full border border-cyan-500/30 object-cover group-hover/name:scale-105 transition-transform"
                   />
                   <div>
@@ -795,7 +796,7 @@ const resetFilters = () => {
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
             <div class="flex items-center gap-4">
               <img
-                :src="viewingTeacher.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(viewingTeacher.name)}&background=06b6d4&color=fff`"
+                :src="viewingTeacher.avatar || initialsPicture(viewingTeacher.name, '06b6d4')"
                 class="w-14 h-14 rounded-2xl border-2 border-cyan-500/40 object-cover shadow-sm"
               />
               <div>
