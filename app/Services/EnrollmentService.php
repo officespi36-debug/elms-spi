@@ -47,7 +47,7 @@ class EnrollmentService
                 ->where('course_id', $course->id)
                 ->first();
 
-            $semesterVal = $semester ?: ($course->semester ?: 'Semester 1');
+            $semesterVal = $semester ?: ($course->semester ?: (app(StudyTermService::class)->current() ?? 'Semester 1'));
 
             if ($existing) {
                 $isFreeSelfReactivation = ($source === 'self' && (float) ($course->price ?? 0) <= 0);

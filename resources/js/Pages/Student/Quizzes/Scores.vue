@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Minus, Printer, RotateCcw, Search, X } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, FileSpreadsheet, MessageSquareText, Minus, Printer, RotateCcw, Search, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import DashCard from '@/Components/Student/DashCard.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import { useLanguage } from '@/Services/i18n'
 import { formatMoment } from '@/composables/cambodiaTime'
-import { percent, type CourseResult } from '@/Components/courseResult'
+import { partName, percent, termName, verdict, type CourseResult, type StudyTerm } from '@/Components/courseResult'
 
 interface Review { question: string; type: string; answer: string; correct: boolean | null; right: string | null; earned: number | null; points: number }
 interface ResultRow {
@@ -38,13 +38,13 @@ const props = defineProps<{
     trend: Array<{ key: string; title: string; score: number; at: string | null }>
     improve: Array<{ quiz_id: number; title: string; course: string | null; course_km: string | null; score: number; passing_score: number; can_retry: boolean; href: string }>
     results: ResultRow[]
-    courses: Array<{ title: string; title_km: string | null }>
     total: number
     page: number
     last_page: number
     per_page: number
   }
-  filters: { status: string; course: string; search: string }
+  filters: { status: string; search: string; term: string; course: number | 'all' }
+  choices: { terms: StudyTerm[]; courses: Array<{ id: number; title: string; title_km: string | null; term: string | null }> }
   courses: CourseResult[]
   official: { gpa: string; credits: number | null } | null
 }>()
@@ -67,6 +67,7 @@ const answerText = (type: string, value: string | null) => {
 const s = computed(() => props.analytics.summary)
 const hasResults = computed(() => s.value.attempts + s.value.assignments > 0)
 const mark = (q: Review) => (q.earned === null ? '' : km.value ? `គ្រូដាក់ ${q.earned}/${q.points} ពិន្ទុ` : `${q.earned} of ${q.points} points from your teacher`)
+const tone = (c: CourseResult) => (c.result?.passed ? 'text-(color:--d-done)' : c.result?.passed === false ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)')
 const figures = computed(() => [
   { label: km.value ? 'ពិន្ទុមធ្យម' : 'Average score', value: s.value.average === null ? '–' : `${s.value.average}%`, note: km.value ? 'ពិន្ទុល្អបំផុតនៃ Quiz នីមួយៗ និងកិច្ចការ' : 'Best score of each quiz, and assignments' },
   { label: km.value ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest score', value: s.value.best ? `${s.value.best.score}%` : '–', note: s.value.best?.title || (km.value ? 'មិនទាន់មាន' : 'None yet') },
@@ -79,20 +80,35 @@ const tabs = computed(() => [
   { key: 'passed', label: km.value ? 'ជាប់' : 'Passed' },
   { key: 'failed', label: km.value ? 'មិនទាន់ជាប់' : 'Not passed' },
   { key: 'assignment', label: km.value ? 'កិច្ចការ' : 'Assignments' },
+  { key: 'feedback', label: km.value ? 'មានមតិគ្រូ' : 'With feedback' },
 ])
 const search = ref(props.filters.search)
+const term = ref(props.filters.term)
 const course = ref(props.filters.course)
-watch(() => props.filters, (f) => { search.value = f.search; course.value = f.course })
+watch(() => props.filters, (f) => { search.value = f.search; term.value = f.term; course.value = f.course })
+const subjects = computed(() => props.choices.courses.filter(c => term.value === 'all' || c.term === term.value))
+const chosen = computed(() => props.filters.term !== 'all' || props.filters.course !== 'all')
+// The report and the file hold what the page shows.
+const scope = computed(() => {
+  const q = new URLSearchParams()
+  if (props.filters.term !== 'all') q.set('term', props.filters.term)
+  if (props.filters.course !== 'all') q.set('course', String(props.filters.course))
+  return q.toString() ? `?${q}` : ''
+})
+const busy = ref(false)
 const load = (change: { status?: string; page?: number } = {}) => {
   const params: Record<string, string | number> = {}
   const status = change.status ?? props.filters.status
   if (status !== 'all') params.status = status
+  if (term.value !== 'all') params.term = term.value
   if (course.value !== 'all') params.course = course.value
   if (search.value.trim()) params.search = search.value.trim()
   if ((change.page ?? 1) > 1) params.page = change.page!
-  router.get('/student/quizzes/scores', params, { preserveState: true, preserveScroll: true, replace: true, only: ['analytics', 'filters'] })
+  router.get('/student/quizzes/scores', params, { preserveState: true, preserveScroll: true, replace: true, only: ['analytics', 'filters', 'courses'], onStart: () => { busy.value = true }, onFinish: () => { busy.value = false } })
 }
-const clear = () => { search.value = ''; course.value = 'all'; load({ status: 'all' }) }
+const pickTerm = () => { if (!subjects.value.some(c => c.id === course.value)) course.value = 'all'; load() }
+const clear = () => { search.value = ''; load({ status: 'all' }) }
+const showAll = () => { term.value = 'all'; course.value = 'all'; load() }
 const first = computed(() => (props.analytics.page - 1) * props.analytics.per_page + 1)
 // A notification or a finished quiz leads to its own result.
 const open = ref<string | null>(typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('open'))
@@ -108,11 +124,38 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
           <p class="mt-1 text-sm text-(color:--d-muted)">{{ km ? 'ពិន្ទុ Quiz ការប្រឡង និងកិច្ចការដែលគ្រូបានដាក់ពិន្ទុ' : 'Your quizzes, tests and graded assignments' }}</p>
         </div>
         <div class="flex flex-wrap gap-3">
-          <Link v-if="courses.length" href="/student/results/report" class="dash-outline h-11 px-5 text-sm" data-report-link><Printer class="h-4 w-4" aria-hidden="true" />{{ km ? 'របាយការណ៍ / PDF' : 'Report / PDF' }}</Link>
-          <Link href="/student/quizzes/practice" class="dash-solid h-11 px-5 text-sm">{{ km ? 'ទៅធ្វើ Quiz' : 'Take a quiz' }}</Link>
+          <template v-if="courses.length">
+            <a :href="`/student/results/export${scope}`" download class="dash-outline h-11 px-5 text-sm" data-export><FileSpreadsheet class="h-4 w-4" aria-hidden="true" />Excel (CSV)</a>
+            <Link :href="`/student/results/report${scope}`" class="dash-solid h-11 px-5 text-sm" data-report-link><Printer class="h-4 w-4" aria-hidden="true" />{{ km ? 'របាយការណ៍ PDF' : 'PDF report' }}</Link>
+          </template>
         </div>
       </header>
 
+      <div v-if="choices.courses.length" class="grid gap-3 sm:flex sm:flex-wrap sm:items-end" data-choose>
+        <label class="min-w-0 sm:w-64">
+          <span class="mb-1.5 block text-[13px] text-(color:--d-muted)">{{ km ? 'ឆមាស' : 'Semester' }}</span>
+          <span class="relative block">
+            <select v-model="term" class="h-11 w-full appearance-none truncate rounded-xl border border-(--d-line-strong) bg-(--d-panel) pl-4 pr-10 text-sm" data-term @change="pickTerm">
+              <option value="all">{{ km ? 'គ្រប់ឆមាស' : 'All semesters' }}</option>
+              <option v-for="x in choices.terms" :key="x.key" :value="x.key">{{ termName(x, km) }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+          </span>
+        </label>
+        <label class="min-w-0 sm:w-80">
+          <span class="mb-1.5 block text-[13px] text-(color:--d-muted)">{{ km ? 'មុខវិជ្ជា' : 'Subject' }}</span>
+          <span class="relative block">
+            <select v-model="course" class="h-11 w-full appearance-none truncate rounded-xl border border-(--d-line-strong) bg-(--d-panel) pl-4 pr-10 text-sm" data-subject @change="load()">
+              <option value="all">{{ km ? 'គ្រប់មុខវិជ្ជា' : 'All subjects' }}</option>
+              <option v-for="c in subjects" :key="c.id" :value="c.id">{{ km ? c.title_km || c.title : c.title }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+          </span>
+        </label>
+        <button v-if="chosen" type="button" class="dash-outline h-11 px-5 text-sm" data-show-all @click="showAll">{{ km ? 'បង្ហាញទាំងអស់' : 'Show all' }}</button>
+      </div>
+
+      <div class="space-y-6 transition-opacity" :class="busy && 'opacity-60'" :aria-busy="busy">
       <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div v-for="f in figures" :key="f.label" class="dash-glow flex min-w-0 flex-col rounded-[18px] p-4 sm:p-5">
           <dt class="text-sm text-(color:--d-muted)">{{ f.label }}</dt>
@@ -132,33 +175,48 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
           <p v-if="official" class="text-sm text-(color:--d-muted)">{{ km ? 'GPA ដែលសាលាបានកត់ត្រា' : 'GPA recorded by the school' }} <span class="text-(color:--d-ink)">{{ official.gpa }}</span></p>
         </div>
         <ul class="divide-y divide-(--d-line) border-t border-(--d-line)">
-          <li v-for="c in courses" :key="c.course_id" class="grid gap-x-6 gap-y-4 p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)_5rem] lg:items-center" :data-course-result="c.course_id">
+          <li v-for="c in courses" :key="c.course_id" class="grid gap-x-6 gap-y-4 p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)_8rem] lg:items-center" :data-course-result="c.course_id">
             <div class="flex min-w-0 items-start justify-between gap-4">
               <div class="min-w-0">
                 <Link :href="`/student/courses/${c.course_id}/overview`" class="text-[15px] leading-relaxed underline-offset-4 hover:underline">{{ courseName(c) }}</Link>
+                <span v-if="c.term" class="block text-[13px] text-(color:--d-muted)">{{ termName(c.term, km) }}</span>
                 <span class="mt-2 flex items-center gap-3 text-[13px] text-(color:--d-muted)"><span class="h-1.5 w-28 overflow-hidden rounded-full bg-(--d-raised)"><span class="block h-full rounded-full bg-(--d-done)" :style="{ width: `${c.lessons.percent}%` }" /></span>{{ km ? `មេរៀន ${c.lessons.done}/${c.lessons.total}` : `Lessons ${c.lessons.done}/${c.lessons.total}` }}</span>
                 <Link v-if="c.certificate" href="/student/certificates" class="mt-1 inline-block text-[13px] text-(color:--d-done) underline-offset-4 hover:underline">{{ km ? 'មានវិញ្ញាបនបត្រ' : 'Certificate issued' }}</Link>
               </div>
-              <p class="shrink-0 text-2xl font-light tabular-nums lg:hidden"><span class="sr-only">{{ km ? 'ពិន្ទុមធ្យម' : 'Average' }}</span>{{ percent(c.average) }}</p>
+              <p class="shrink-0 text-2xl font-light tabular-nums text-right lg:hidden"><span class="sr-only">{{ km ? 'លទ្ធផល' : 'Result' }}</span>{{ percent(c.average) }}<span v-if="c.result" class="block text-[13px] font-normal" :class="tone(c)">{{ verdict(c.result, km) }}</span></p>
             </div>
             <dl class="grid grid-cols-3 gap-3 text-[13px] text-(color:--d-muted)">
               <div><dt>{{ km ? 'កម្រងសំណួរ' : 'Quizzes' }}</dt><dd class="text-base tabular-nums text-(color:--d-ink)">{{ percent(c.quizzes.average) }}</dd><dd>{{ km ? `ធ្វើ ${c.quizzes.done}/${c.quizzes.total}` : `${c.quizzes.done} of ${c.quizzes.total} done` }}</dd></div>
               <div><dt>{{ km ? 'កិច្ចការ' : 'Assignments' }}</dt><dd class="text-base tabular-nums text-(color:--d-ink)">{{ percent(c.assignments.average) }}</dd><dd>{{ km ? `ផ្ញើ ${c.assignments.done}/${c.assignments.total}` : `${c.assignments.done} of ${c.assignments.total} sent` }}</dd></div>
               <div><dt>{{ km ? 'វត្តមាន' : 'Attendance' }}</dt><dd class="text-base tabular-nums text-(color:--d-ink)">{{ percent(c.attendance.rate) }}</dd><dd>{{ c.attendance.rate === null ? (km ? 'មិនទាន់ស្រង់' : 'Not taken yet') : km ? `អវត្តមាន ${c.attendance.absent}` : `${c.attendance.absent} missed` }}</dd></div>
             </dl>
-            <p class="text-right text-2xl font-light tabular-nums max-lg:hidden"><span class="sr-only">{{ km ? 'ពិន្ទុមធ្យម' : 'Average' }}</span>{{ percent(c.average) }}</p>
+            <p class="text-right text-2xl font-light tabular-nums max-lg:hidden"><span class="sr-only">{{ km ? 'លទ្ធផល' : 'Result' }}</span>{{ percent(c.average) }}<span v-if="c.result" class="block text-[13px] font-normal" :class="tone(c)" data-verdict>{{ verdict(c.result, km) }}</span></p>
+            <details v-if="c.result" class="group text-[13px] lg:col-span-3" data-how>
+              <summary class="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-(color:--d-muted) hover:text-(color:--d-ink) [&::-webkit-details-marker]:hidden"><ChevronDown class="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />{{ km ? 'លទ្ធផលនេះគណនាដូចម្តេច?' : 'How is this worked out?' }}</summary>
+              <div class="mt-2 rounded-xl border border-(--d-line) p-4 leading-relaxed">
+                <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                  <li v-for="p in c.result.parts" :key="p.key">
+                    <p class="flex flex-wrap justify-between gap-x-4 text-sm"><span>{{ partName(p.key, km) }} <span class="text-(color:--d-muted)">{{ km ? `មានទម្ងន់ ${p.weight}%` : `counts ${p.weight}%` }}</span></span><span class="tabular-nums">{{ percent(p.score) }}</span></p>
+                    <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-(--d-raised)"><span class="block h-full rounded-full bg-(--d-done)" :style="{ width: `${p.score ?? 0}%` }" /></span>
+                    <p v-if="p.open" class="mt-1 text-(color:--d-muted)">{{ km ? `នៅសល់ ${p.open} មិនទាន់មានពិន្ទុ` : `${p.open} without a score yet` }}</p>
+                  </li>
+                </ul>
+                <p class="mt-4 text-(color:--d-muted)">{{ km ? `ពិន្ទុជាប់ ${c.result.pass_mark}%។` : `Pass mark ${c.result.pass_mark}%.` }} <template v-if="!c.result.final">{{ km ? 'លទ្ធផលនៅអាចប្រែប្រួល រហូតដល់ការងារទាំងអស់មានពិន្ទុ។' : 'The result can still change until all work has a score.' }}</template></p>
+              </div>
+            </details>
           </li>
         </ul>
       </section>
 
       <section v-if="!hasResults && !analytics.waiting.length" class="dash-glow flex flex-col items-center gap-3 rounded-[18px] px-6 py-14 text-center">
         <span class="dash-tile h-14 w-14 rounded-2xl"><ClipboardCheck class="h-6 w-6 text-(color:--d-accent)" aria-hidden="true" /></span>
-        <h2 class="text-lg">{{ km ? 'អ្នកមិនទាន់មានលទ្ធផលទេ' : 'You have no results yet' }}</h2>
+        <h2 class="text-lg">{{ chosen ? (km ? 'មិនទាន់មានលទ្ធផលសម្រាប់ជម្រើសនេះទេ' : 'No results for this choice yet') : km ? 'អ្នកមិនទាន់មានលទ្ធផលទេ' : 'You have no results yet' }}</h2>
         <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'ពិន្ទុនឹងបង្ហាញនៅទីនេះ ក្រោយពេលអ្នកធ្វើ Quiz ឬគ្រូដាក់ពិន្ទុកិច្ចការរបស់អ្នក។' : 'Scores appear here after you take a quiz or a teacher grades your work.' }}</p>
+        <Link v-if="!chosen" href="/student/quizzes/practice" class="dash-solid h-11 px-5 text-sm">{{ km ? 'ទៅធ្វើ Quiz' : 'Take a quiz' }}</Link>
       </section>
 
       <div v-else-if="hasResults" class="grid gap-6 lg:grid-cols-3">
-        <DashCard class="lg:col-span-2" :title="km ? 'បញ្ជីលទ្ធផល' : 'All results'">
+        <DashCard class="lg:col-span-2" :title="km ? 'ប្រវត្តិពិន្ទុ' : 'Score history'">
           <div class="mb-4 flex flex-wrap items-center gap-2">
             <button
               v-for="t in tabs" :key="t.key" type="button" :aria-pressed="filters.status === t.key"
@@ -173,14 +231,6 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
               <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
               <input v-model="search" type="search" :placeholder="km ? 'ស្វែងរក Quiz ឬវគ្គ' : 'Search a quiz or course'" class="h-10 w-full rounded-[10px] border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
             </label>
-            <label class="relative min-w-0 max-sm:w-full">
-              <span class="sr-only">{{ km ? 'វគ្គសិក្សា' : 'Course' }}</span>
-              <select v-model="course" class="h-10 w-full appearance-none truncate rounded-[10px] border border-(--d-line-strong) pl-3 pr-9 text-sm sm:max-w-60" @change="load()">
-                <option value="all">{{ km ? 'វគ្គទាំងអស់' : 'All courses' }}</option>
-                <option v-for="c in analytics.courses" :key="c.title" :value="c.title">{{ km ? c.title_km || c.title : c.title }}</option>
-              </select>
-              <ChevronDown class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            </label>
           </form>
 
           <ul v-if="analytics.results.length" class="divide-y divide-(--d-line)">
@@ -191,6 +241,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
                   <span class="line-clamp-2 text-[15px] leading-normal">{{ r.title }}</span>
                   <span class="block truncate text-[13px] text-(color:--d-muted)">{{ courseName(r) }}</span>
                   <span class="block text-[13px] text-(color:--d-muted)">{{ when(r.at) }}</span>
+                  <span v-if="r.feedback && open !== r.key" class="mt-1 flex items-start gap-1.5 text-[13px] leading-relaxed" data-feedback><MessageSquareText class="mt-0.5 h-4 w-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /><span class="line-clamp-1 break-words">{{ r.feedback }}</span></span>
                 </span>
                 <span class="shrink-0 text-right">
                   <span class="block text-xl font-light tabular-nums">{{ r.score }}%</span>
@@ -267,6 +318,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
             </ul>
           </DashCard>
         </div>
+      </div>
       </div>
     </div>
   </StudentLayout>

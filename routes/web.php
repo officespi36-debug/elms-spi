@@ -523,6 +523,7 @@ Route::middleware(['auth'])->group(function () {
         // How the students stand
         Route::get('reports', [Teacher\ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/export', [Teacher\ReportController::class, 'export'])->name('reports.export');
+        Route::put('reports/courses/{course}/rule', [Teacher\ReportController::class, 'rule'])->whereNumber('course')->name('reports.rule');
         Route::get('reports/students/{student}', [Teacher\ReportController::class, 'student'])->whereNumber('student')->name('reports.student');
         Route::redirect('students', '/teacher/reports')->name('students.index');
         Route::redirect('progress', '/teacher/reports')->name('progress.index');
@@ -685,6 +686,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('assignments.submit');
         Route::get('/results', fn () => redirect('/student/quizzes/scores'));
         Route::get('/results/report', [Student\QuizController::class, 'report'])->name('results.report');
+        Route::get('/results/export', [Student\QuizController::class, 'exportResults'])->name('results.export');
 
         Route::get('/quizzes', fn () => redirect('/student/quizzes/practice'))->name('quizzes');
         Route::prefix('quizzes')->name('quizzes.')->group(function () {

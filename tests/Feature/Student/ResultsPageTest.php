@@ -59,4 +59,27 @@ class ResultsPageTest extends TestCase
         $this->get("/teacher/reports?course={$this->course->id}")->assertNotFound();
         $this->getJson("/teacher/reports/students/{$this->student->id}")->assertForbidden();
     }
+
+    public function test_the_semester_and_subject_choose_the_results(): void
+    {
+        $this->course->update(['academic_year' => 'Academic Year 2026 – 2027', 'semester' => 'Semester 2']);
+        $this->actingAs($this->student)->get('/student/quizzes/scores?term=2026-2027-2')->assertInertia(fn ($page) => $page
+            ->where('filters.term', '2026-2027-2')->has('courses', 1)->where('courses.0.term.number', 2)->where('analytics.summary.average', 70));
+        $this->get('/student/quizzes/scores?term=1999-2000-1')->assertInertia(fn ($page) => $page->where('filters.term', 'all')->has('courses', 1));
+        $this->assertStringContainsString('COURSE RESULT', $this->get("/student/results/export?course={$this->course->id}")->assertOk()->streamedContent());
+    }
+
+    public function test_the_teachers_rule_decides_the_result(): void
+    {
+        $url = "/teacher/reports/courses/{$this->course->id}/rule";
+        $rule = ['quizzes' => 20, 'exams' => 0, 'assignments' => 80, 'attendance' => 0, 'pass_mark' => 60];
+        $this->actingAs($this->teacher)->put($url, ['quizzes' => 10] + $rule)->assertSessionHasErrors('total');
+        $this->put($url, $rule)->assertSessionHasNoErrors();
+        // 80 x 20% + 60 x 80%; returned work keeps it open.
+        $this->actingAs($this->student)->get('/student/quizzes/scores')->assertInertia(fn ($page) => $page
+            ->where('courses.0.average', 64)->where('courses.0.result.final', false)->where('courses.0.result.passed', null));
+        AssignmentSubmission::where('status', 'returned')->update(['status' => 'graded']);
+        $this->get('/student/quizzes/scores')->assertInertia(fn ($page) => $page
+            ->where('courses.0.average', 44)->where('courses.0.result.final', true)->where('courses.0.result.passed', false));
+    }
 }

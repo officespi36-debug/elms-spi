@@ -19,7 +19,8 @@ use Illuminate\Support\Collection;
  */
 class QuizResultService
 {
-    public function getQuizResultsData(User $user, string $status = 'all', string $course = 'all', string $search = '', int $page = 1, int $perPage = 8): array
+    /** @param list<int>|null $only the courses the student chose; null means all of them */
+    public function getQuizResultsData(User $user, string $status = 'all', ?array $only = null, string $search = '', int $page = 1, int $perPage = 8): array
     {
         QuizSittingService::ready();
         app(QuizSittingService::class)->closeExpired(QuizSitting::where('user_id', $user->id));
@@ -28,10 +29,10 @@ class QuizResultService
             ->whereNotNull('submitted_at')
             ->with('quiz.course:id,title,title_kh')
             ->get()
-            ->filter(fn (QuizAttempt $a) => $a->quiz !== null);
+            ->filter(fn (QuizAttempt $a) => $a->quiz !== null && ($only === null || in_array((int) $a->quiz->course_id, $only, true)));
         // Written answers the teacher has not marked: no score yet, so they count nowhere.
         [$unmarked, $attempts] = $all->partition(fn (QuizAttempt $a) => $a->score === null);
-        $assignments = $this->gradedAssignments($user);
+        $assignments = $this->gradedAssignments($user)->when($only !== null, fn ($rows) => $rows->filter(fn ($s) => in_array((int) $s->quiz->course_id, $only, true)));
         $used = $all->countBy('quiz_id');
         $closed = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $used->keys())->oldest('id')->get()->keyBy('linked_id')
             ->filter(fn ($d) => StudentAssignmentService::closed($d));
@@ -80,7 +81,7 @@ class QuizResultService
             ->when($status === 'passed', fn (Collection $r) => $r->whereStrict('passed', true))
             ->when($status === 'failed', fn (Collection $r) => $r->whereStrict('passed', false))
             ->when($status === 'assignment', fn (Collection $r) => $r->where('kind', 'assignment'))
-            ->when($course !== 'all', fn (Collection $r) => $r->where('course', $course))
+            ->when($status === 'feedback', fn (Collection $r) => $r->filter(fn ($row) => filled($row['feedback'])))
             ->when(trim($search) !== '', fn (Collection $r) => $r->filter(
                 fn ($row) => mb_stripos($row['title'] . ' ' . $row['course'] . ' ' . $row['course_km'], trim($search)) !== false
             ))->values();
@@ -123,7 +124,6 @@ class QuizResultService
 
                 return $row + ['reveal' => $reveal, 'questions' => $this->review($attempt, $reveal)];
             })->all(),
-            'courses'   => $rows->whereNotNull('course')->unique('course')->map(fn ($r) => ['title' => $r['course'], 'title_km' => $r['course_km']])->values()->all(),
             'total'     => $filtered->count(),
             'page'      => $page,
             'last_page' => $lastPage,

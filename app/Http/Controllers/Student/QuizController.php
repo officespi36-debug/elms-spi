@@ -10,6 +10,9 @@ use App\Models\QuizSitting;
 use App\Services\AvailableQuizService;
 use App\Services\CourseResultService;
 use App\Services\QuizResultService;
+use App\Services\StudyTermService;
+use App\Support\Csv;
+use App\Support\LocalTime;
 use App\Services\QuizSittingService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,33 +28,77 @@ class QuizController extends Controller
 
     public function scores(Request $request)
     {
+        $chosen = $this->chosen($request);
         $filters = [
             'status' => $request->string('status', 'all')->toString(),
-            'course' => $request->string('course', 'all')->toString(),
             'search' => $request->string('search')->toString(),
+            'term' => $chosen['term']['key'] ?? 'all',
+            'course' => $chosen['course']['id'] ?? 'all',
         ];
 
         return Inertia::render('Student/Quizzes/Scores', [
             'analytics' => app(QuizResultService::class)->getQuizResultsData(
-                $request->user(), $filters['status'], $filters['course'], $filters['search'], $request->integer('page', 1)
+                $request->user(), $filters['status'], $chosen['ids'], $filters['search'], $request->integer('page', 1)
             ),
             'filters' => $filters,
-            'courses' => fn () => app(CourseResultService::class)->forStudent($request->user()),
+            'choices' => $chosen['choices'],
+            'courses' => fn () => app(CourseResultService::class)->forStudent($request->user(), only: $chosen['ids']),
             'official' => fn () => CourseResultService::official($request->user()),
         ]);
     }
 
-    /** Every result on one sheet, to print or save as a PDF. */
+    /** The chosen results on one sheet, to print or save as a PDF. */
     public function report(Request $request)
     {
         $results = app(CourseResultService::class);
+        $chosen = $this->chosen($request);
+        $query = array_filter(['term' => $chosen['term']['key'] ?? null, 'course' => $chosen['course']['id'] ?? null]);
 
         return Inertia::render('Reports/ResultSheet', [
             'student' => $results->person($request->user()),
-            'courses' => $results->forStudent($request->user(), items: true),
+            'courses' => $results->forStudent($request->user(), items: true, only: $chosen['ids']),
+            'term' => $chosen['term'],
             'printedAt' => now()->toIso8601String(),
-            'back' => '/student/quizzes/scores',
+            'back' => '/student/quizzes/scores'.($query ? '?'.http_build_query($query) : ''),
         ]);
+    }
+
+    /** The same results as a file for Excel. */
+    public function exportResults(Request $request)
+    {
+        $chosen = $this->chosen($request);
+        $rows = [];
+        foreach (app(CourseResultService::class)->forStudent($request->user(), items: true, only: $chosen['ids']) as $c) {
+            $term = $c['term'] ? "Semester {$c['term']['number']} {$c['term']['year']}" : null;
+            foreach ($c['items'] as $i) {
+                $rows[] = [$term, $c['code'], $c['course'], $i['title'],
+                    ['practice' => 'Practice', 'pre_test' => 'Pre-test', 'post_test' => 'Exam', 'assignment' => 'Assignment'][$i['kind']] ?? $i['kind'],
+                    $i['at'] ? LocalTime::fromUtc(new \DateTime($i['at']))->format('Y-m-d') : null, $i['score'],
+                    ['scored' => 'Marked', 'waiting' => 'Waiting', 'returned' => 'To be corrected', 'todo' => 'Not done'][$i['state']], $i['feedback']];
+            }
+            $result = $c['result'];
+            $rows[] = [$term, $c['code'], $c['course'], 'COURSE RESULT', null, null, $c['average'],
+                match (true) { ! $result => 'Average', ! $result['final'] => 'Not final', default => $result['passed'] ? 'Passed' : 'Not passed' }, null];
+        }
+
+        return Csv::download('my-results-'.now(LocalTime::TIMEZONE)->format('Y-m-d').'.csv',
+            ['Semester', 'Course code', 'Course', 'Work', 'Type', 'Date', 'Score (%)', 'State', 'Feedback'], $rows);
+    }
+
+    /**
+     * The semester and course from the address. Anything the student does not have counts as "all".
+     *
+     * @return array{choices: array, term: array|null, course: array|null, ids: list<int>|null}
+     */
+    private function chosen(Request $request): array
+    {
+        $choices = app(StudyTermService::class)->choices($request->user());
+        $term = collect($choices['terms'])->firstWhere('key', $request->string('term')->toString());
+        $courses = collect($choices['courses'])->when($term, fn ($rows) => $rows->where('term', $term['key']));
+        $course = $courses->firstWhere('id', $request->integer('course'));
+
+        return ['choices' => $choices, 'term' => $term, 'course' => $course,
+            'ids' => $course ? [$course['id']] : ($term ? $courses->pluck('id')->values()->all() : null)];
     }
 
     /** The rules of the quiz first; the questions only once the student has started. */

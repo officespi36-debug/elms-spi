@@ -4,13 +4,14 @@ import { Head, Link } from '@inertiajs/vue3'
 import { ArrowLeft, Printer } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
 import { formatMoment } from '@/composables/cambodiaTime'
-import { percent, type CourseResult, type ResultItem } from '@/Components/courseResult'
+import { partName, percent, termName, verdict, type CourseResult, type ResultItem, type StudyTerm } from '@/Components/courseResult'
 
 // A paper sheet: always dark on white, on the screen and in print. The browser turns it into a PDF,
 // which keeps Khmer letters right.
 const props = defineProps<{
   student: { id: number; name: string; name_km: string | null; code: string | null; major: string | null; major_km: string | null; official: { gpa: string; credits: number | null } | null }
   courses: CourseResult[]
+  term?: StudyTerm | null
   printedAt: string
   back: string
 }>()
@@ -44,29 +45,32 @@ const came = (c: CourseResult) => c.attendance.present + c.attendance.late
         <div class="flex gap-2"><dt class="text-slate-600">{{ t('ឈ្មោះ៖', 'Name:') }}</dt><dd class="font-semibold">{{ name }}</dd></div>
         <div class="flex gap-2"><dt class="text-slate-600">{{ t('លេខសម្គាល់៖', 'Student ID:') }}</dt><dd class="font-semibold">{{ student.code || '–' }}</dd></div>
         <div v-if="student.major" class="flex gap-2"><dt class="text-slate-600">{{ t('ជំនាញ៖', 'Major:') }}</dt><dd>{{ km && student.major_km ? student.major_km : student.major }}</dd></div>
+        <div v-if="term" class="flex gap-2"><dt class="text-slate-600">{{ t('ឆមាស៖', 'Semester:') }}</dt><dd class="font-semibold">{{ termName(term, km) }}</dd></div>
         <div class="flex gap-2"><dt class="text-slate-600">{{ t('គិតត្រឹម៖', 'As of:') }}</dt><dd>{{ formatMoment(printedAt, km) }}</dd></div>
-        <div class="flex gap-2"><dt class="text-slate-600">{{ t('ពិន្ទុមធ្យម៖', 'Average score:') }}</dt><dd class="font-semibold">{{ percent(average) }}</dd></div>
+        <div class="flex gap-2"><dt class="text-slate-600">{{ t('ពិន្ទុមធ្យមនៃការងារទាំងអស់៖', 'Average of all work:') }}</dt><dd class="font-semibold">{{ percent(average) }}</dd></div>
         <div v-if="student.official" class="flex gap-2"><dt class="text-slate-600">{{ t('GPA ដែលសាលាបានកត់ត្រា៖', 'GPA recorded by the school:') }}</dt><dd class="font-semibold">{{ student.official.gpa }}<template v-if="student.official.credits"> ({{ t(`${student.official.credits} ក្រេឌីត`, `${student.official.credits} credits`) }})</template></dd></div>
       </dl>
 
       <section v-for="c in courses" :key="c.course_id" class="mt-8" :data-sheet-course="c.course_id">
         <div class="flex items-baseline justify-between gap-4 break-after-avoid">
           <h2 class="text-base font-bold">{{ km && c.course_km ? c.course_km : c.course }}<span v-if="c.code" class="ml-2 text-sm font-normal text-slate-600">{{ c.code }}</span></h2>
-          <p class="shrink-0 text-base font-bold tabular-nums">{{ percent(c.average) }}</p>
+          <p class="shrink-0 text-base font-bold tabular-nums">{{ percent(c.average) }}<template v-if="c.result"> · {{ verdict(c.result, km) }}</template></p>
         </div>
         <p class="text-sm text-slate-700">
           {{ t(`មេរៀន ${c.lessons.done}/${c.lessons.total}`, `Lessons ${c.lessons.done} of ${c.lessons.total}`) }}<template v-if="c.attendance.rate !== null"> · {{ t(`វត្តមាន ${came(c)}/${came(c) + c.attendance.absent} (${c.attendance.rate}%)`, `Attendance ${came(c)} of ${came(c) + c.attendance.absent} (${c.attendance.rate}%)`) }}</template><template v-if="c.teacher"> · {{ t('គ្រូ', 'Teacher') }} {{ km && c.teacher_km ? c.teacher_km : c.teacher }}</template>
         </p>
+        <p v-if="c.term && !term" class="text-sm text-slate-700">{{ termName(c.term, km) }}</p>
+        <p v-if="c.result" class="text-sm text-slate-700">{{ t('លក្ខខណ្ឌ៖', 'Rule:') }} <template v-for="p in c.result.parts" :key="p.key">{{ partName(p.key, km) }} {{ percent(p.score) }} × {{ p.weight }}% · </template>{{ t(`ពិន្ទុជាប់ ${c.result.pass_mark}%`, `pass mark ${c.result.pass_mark}%`) }}</p>
         <p v-if="c.certificate" class="text-sm text-slate-700">{{ t('វិញ្ញាបនបត្រលេខ', 'Certificate') }} {{ c.certificate.number }}</p>
         <table v-if="c.items?.length" class="mt-2 w-full border-collapse text-left text-sm">
           <thead><tr class="border-y border-slate-400"><th scope="col" class="py-1.5 pr-3 font-semibold">{{ t('ការងារ', 'Work') }}</th><th scope="col" class="py-1.5 pr-3 font-semibold max-sm:hidden print:table-cell">{{ t('ប្រភេទ', 'Type') }}</th><th scope="col" class="py-1.5 pr-3 font-semibold max-sm:hidden print:table-cell">{{ t('ថ្ងៃ', 'Date') }}</th><th scope="col" class="py-1.5 text-right font-semibold">{{ t('លទ្ធផល', 'Result') }}</th></tr></thead>
-          <tbody><tr v-for="i in c.items" :key="i.id" class="break-inside-avoid border-b border-slate-200"><td class="break-words py-1.5 pr-3">{{ i.title }}</td><td class="py-1.5 pr-3 max-sm:hidden print:table-cell">{{ kind(i) }}</td><td class="whitespace-nowrap py-1.5 pr-3 max-sm:hidden print:table-cell">{{ i.at ? formatMoment(i.at, km, false) : '–' }}</td><td class="py-1.5 text-right tabular-nums">{{ result(i) }}</td></tr></tbody>
+          <tbody><tr v-for="i in c.items" :key="i.id" class="break-inside-avoid border-b border-slate-200"><td class="break-words py-1.5 pr-3">{{ i.title }}<span v-if="i.feedback" class="block whitespace-pre-line text-[13px] text-slate-600">{{ t('មតិគ្រូ៖', 'Teacher:') }} {{ i.feedback }}</span></td><td class="py-1.5 pr-3 max-sm:hidden print:table-cell">{{ kind(i) }}</td><td class="whitespace-nowrap py-1.5 pr-3 max-sm:hidden print:table-cell">{{ i.at ? formatMoment(i.at, km, false) : '–' }}</td><td class="py-1.5 text-right tabular-nums">{{ result(i) }}</td></tr></tbody>
         </table>
         <p v-else class="mt-2 text-sm text-slate-600">{{ t('វគ្គនេះមិនទាន់មានកម្រងសំណួរ ឬកិច្ចការទេ', 'This course has no quizzes or assignments yet') }}</p>
       </section>
       <p v-if="!courses.length" class="mt-8 text-sm">{{ t('មិនទាន់ចុះឈ្មោះវគ្គសិក្សាទេ', 'Not enrolled in a course yet') }}</p>
 
-      <footer class="mt-10 border-t border-slate-400 pt-3 text-[13px] text-slate-600">{{ t('ពិន្ទុមធ្យមគិតពិន្ទុល្អបំផុតនៃកម្រងសំណួរនីមួយៗ និងកិច្ចការដែលបានដាក់ពិន្ទុ។ ឯកសារនេះចេញពី E-LMS មិនមែនជាព្រឹត្តិបត្រពិន្ទុផ្លូវការរបស់សាលាទេ។', 'The average uses the best score of each quiz and each graded assignment. This sheet comes from E-LMS and is not the school’s official transcript.') }}</footer>
+      <footer class="mt-10 border-t border-slate-400 pt-3 text-[13px] text-slate-600">{{ t('ពិន្ទុមធ្យមគិតពិន្ទុល្អបំផុតនៃកម្រងសំណួរនីមួយៗ និងកិច្ចការដែលបានដាក់ពិន្ទុ។ វគ្គដែលគ្រូបានកំណត់លក្ខខណ្ឌ គិតតាមលក្ខខណ្ឌនោះ។ ឯកសារនេះចេញពី E-LMS មិនមែនជាព្រឹត្តិបត្រពិន្ទុផ្លូវការរបស់សាលាទេ។', 'The average uses the best score of each quiz and each graded assignment. A course with a rule follows that rule. This sheet comes from E-LMS and is not the school’s official transcript.') }}</footer>
     </article>
   </div>
 </template>

@@ -7,6 +7,7 @@ use App\Models\AssignmentSubmission;
 use App\Models\AttendanceRecord;
 use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\CourseGradeRule;
 use App\Models\Enrollment;
 use App\Models\LessonProgress;
 use App\Models\Question;
@@ -23,7 +24,7 @@ use Illuminate\Support\Collection;
  *
  * The student's results page, the teacher's report and the printed sheet all read it, so they agree.
  * The average counts each quiz once with its best score and each graded assignment once. Work that is
- * not done or not marked yet counts nowhere.
+ * not done or not marked yet counts nowhere. A course with a grade rule uses the teacher's weights instead.
  */
 class CourseResultService
 {
@@ -32,12 +33,18 @@ class CourseResultService
 
     public const LOW_AVERAGE = 50;
 
-    public function __construct(private CourseProgressService $progress) {}
+    public function __construct(private CourseProgressService $progress, private StudyTermService $terms) {}
 
-    /** The courses of one student. @return list<array<string, mixed>> */
-    public function forStudent(User $student, ?int $teacherId = null, ?int $courseId = null, bool $items = false): array
+    /**
+     * The courses of one student; with $only, no others than these.
+     *
+     * @param  list<int>|null  $only
+     * @return list<array<string, mixed>>
+     */
+    public function forStudent(User $student, ?int $teacherId = null, ?int $courseId = null, bool $items = false, ?array $only = null): array
     {
         $courses = Enrollment::where('student_id', $student->id)->whereIn('status', ['active', 'completed'])
+            ->when($only !== null, fn ($q) => $q->whereIn('course_id', $only))
             ->whereHas('course', fn ($q) => $q->when($teacherId, fn ($c) => $c->where('teacher_id', $teacherId))->when($courseId, fn ($c) => $c->whereKey($courseId)))
             ->pluck('course_id');
 
@@ -68,13 +75,15 @@ class CourseResultService
             ->get(['user_id', 'lesson_id', 'completed_at', 'updated_at'])->groupBy('user_id');
 
         QuizSittingService::ready();
+        CourseGradeRule::ready();
+        $rules = CourseGradeRule::whereIn('course_id', $courseIds)->get()->keyBy('course_id');
         $work = Quiz::whereIn('course_id', $courseIds)->where('title', '!=', 'General Question Bank Vault')->orderBy('id')
             ->get(['id', 'course_id', 'title', 'type', 'status', 'passing_score'])->keyBy('id');
         app(QuizSittingService::class)->closeExpired(QuizSitting::whereIn('quiz_id', $work->keys())->whereIn('user_id', $students));
         $attempts = QuizAttempt::whereIn('user_id', $students)->whereIn('quiz_id', $work->where('type', '!=', 'assignment')->keys())
-            ->whereNotNull('submitted_at')->get(['id', 'user_id', 'quiz_id', 'score', 'passed', 'submitted_at'])->groupBy('user_id');
+            ->whereNotNull('submitted_at')->get(['id', 'user_id', 'quiz_id', 'score', 'passed', 'feedback', 'submitted_at'])->groupBy('user_id');
         $submissions = AssignmentSubmission::whereIn('user_id', $students)->whereIn('quiz_id', $work->where('type', 'assignment')->keys())
-            ->get(['id', 'user_id', 'quiz_id', 'score', 'status', 'submitted_at', 'graded_at', 'updated_at'])->groupBy('user_id');
+            ->get(['id', 'user_id', 'quiz_id', 'score', 'status', 'feedback', 'submitted_at', 'graded_at', 'updated_at'])->groupBy('user_id');
 
         $attendance = AttendanceRecord::whereIn('student_id', $students)
             ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')
@@ -85,7 +94,7 @@ class CourseResultService
         $certificates = Certificate::where('status', 'valid')->whereIn('course_id', $courseIds)->whereIn('student_id', $students)
             ->latest('id')->get(['student_id', 'course_id', 'certificate_number', 'verification_code'])->keyBy(fn ($c) => "{$c->course_id}:{$c->student_id}");
 
-        return $enrollments->map(function (Enrollment $enrollment) use ($courses, $lessons, $progress, $work, $attempts, $submissions, $attendance, $certificates, $items) {
+        return $enrollments->map(function (Enrollment $enrollment) use ($courses, $lessons, $progress, $work, $attempts, $submissions, $attendance, $certificates, $rules, $items) {
             $key = "{$enrollment->course_id}:{$enrollment->student_id}";
             $course = $courses[$enrollment->course_id];
             $seen = $progress->get($enrollment->student_id, collect())->whereIn('lesson_id', $lessons[$course->id]);
@@ -104,13 +113,20 @@ class CourseResultService
             $latest = collect([$seen->max('updated_at'), $list->max('at')])->filter()->map(fn ($at) => Carbon::parse($at))->max();
             $certificate = $certificates->get($key);
             $counts = $attendance->get($key, collect())->pluck('total', 'status');
-            $average = $this->average($scored);
+            $came = AttendanceRecord::summary($counts);
+            $kinds = ['quizzes' => $quizzes->where('kind', '!=', 'post_test'), 'exams' => $quizzes->where('kind', 'post_test'), 'assignments' => $assignments];
+            $result = $rules->get($course->id)?->result(
+                array_map(fn ($rows) => $this->average($rows->whereNotNull('score')), $kinds) + ['attendance' => $came['rate']],
+                array_map(fn ($rows) => $rows->whereNull('score')->count(), $kinds),
+            );
+            $average = $result ? $result['average'] : $this->average($scored);
 
             return [
                 'course_id' => $course->id,
                 'course' => $course->title,
                 'course_km' => $course->title_kh,
                 'code' => $course->code,
+                'term' => $this->terms->of($enrollment, $course),
                 'teacher' => $course->teacher?->name,
                 'teacher_km' => $course->teacher?->name_kh,
                 'student_id' => $enrollment->student_id,
@@ -123,10 +139,11 @@ class CourseResultService
                 'assignments' => ['done' => $assignments->whereNotIn('state', ['todo', 'returned'])->count(), 'total' => $assignments->count(), 'average' => $this->average($assignments->whereNotNull('score'))],
                 'waiting' => $list->where('state', 'waiting')->count(),
                 'average' => $average,
-                'attendance' => AttendanceRecord::summary($counts),
+                'result' => $result,
+                'attendance' => $came,
                 'certificate' => $certificate ? ['number' => $certificate->certificate_number, 'code' => $certificate->verification_code] : null,
                 'last_active' => $latest?->toIso8601String(),
-                'needs_help' => ! $finished && (($average !== null && $average < self::LOW_AVERAGE)
+                'needs_help' => ! $finished && (($average !== null && $average < ($result['pass_mark'] ?? self::LOW_AVERAGE))
                     || ($latest ?? $enrollment->created_at)?->lt(now()->subDays(self::QUIET_DAYS)) === true),
             ] + ($items ? ['items' => $list->map(fn ($row) => array_diff_key($row, ['open' => 1]))->all()] : []);
         })->values();
@@ -148,6 +165,7 @@ class CourseResultService
                     default => 'waiting',
                 },
                 'at' => ($sent?->graded_at ?? $sent?->submitted_at)?->toIso8601String(),
+                'feedback' => $score === null ? null : $sent->feedback,
             ];
         }
         $best = $tries?->whereNotNull('score')->sortByDesc(fn ($a) => (float) $a->score)->first();
@@ -156,6 +174,7 @@ class CourseResultService
             'score' => $best ? (float) $best->score : null,
             'state' => $best ? 'scored' : ($tries ? 'waiting' : 'todo'),
             'at' => ($best ?? $tries?->last())?->submitted_at?->toIso8601String(),
+            'feedback' => $best?->feedback,
         ];
     }
 

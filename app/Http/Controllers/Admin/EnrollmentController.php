@@ -170,7 +170,7 @@ class EnrollmentController extends Controller
             ]);
         }
 
-        $semesterVal = !empty($validated['semester']) ? $validated['semester'] : ($course->semester ?: 'Semester 1');
+        $semesterVal = !empty($validated['semester']) ? $validated['semester'] : ($course->semester ?: (app(\App\Services\StudyTermService::class)->current() ?? 'Semester 1'));
 
         // Enroll Student using canonical EnrollmentService (sets active, seen_at null, sends notification)
         $enr = $enrollmentService->enroll($student, $course, 'admin', $request->user(), $semesterVal);

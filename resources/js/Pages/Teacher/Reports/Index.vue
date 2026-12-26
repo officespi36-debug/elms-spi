@@ -5,7 +5,8 @@ import { ChevronRight, Download, Search, Users } from 'lucide-vue-next'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 import { i18n } from '@/Services/i18n'
 import { formatMoment } from '@/composables/cambodiaTime'
-import { percent, type CourseResult } from '@/Components/courseResult'
+import { percent, verdict, type CourseResult, type GradeWeights } from '@/Components/courseResult'
+import GradeRule from './GradeRule.vue'
 import { card, field, quiet, soft } from '../Quizzes/styles'
 
 const props = defineProps<{
@@ -15,6 +16,7 @@ const props = defineProps<{
   modules: Array<{ id: number; title: string; title_km: string | null; lessons: number; finished: number }>
   hard: Array<{ id: number; quiz_id: number; quiz: string; question: string; answered: number; wrong: number }>
   rule: { days: number; average: number }
+  weights: GradeWeights | null
 }>()
 
 const km = computed(() => i18n.locale.value === 'km')
@@ -74,6 +76,8 @@ const active = (row: CourseResult) => (row.last_active ? formatMoment(row.last_a
         </div>
       </div>
 
+      <GradeRule v-if="courseId" :key="courseId" :course-id="courseId" :weights="weights" />
+
       <div v-if="!rows.length" :class="[card, 'px-6 py-14 text-center']">
         <Users class="mx-auto h-10 w-10 text-slate-400 dark:text-slate-500" aria-hidden="true" />
         <p :class="['mt-4', soft]">{{ courses.length ? t('វគ្គនេះមិនទាន់មានសិស្សចុះឈ្មោះទេ', 'No students are enrolled in this course yet') : t('សូមបង្កើតវគ្គសិក្សាជាមុនសិន', 'Create a course first') }}</p>
@@ -97,20 +101,20 @@ const active = (row: CourseResult) => (row.last_active ? formatMoment(row.last_a
               </select>
             </div>
           </div>
-          <p v-if="show === 'help'" :class="[soft, 'px-4 pb-4 sm:px-5']">{{ t(`មិនទាន់រៀនចប់ ហើយពិន្ទុមធ្យមក្រោម ${rule.average}% ឬគ្មានសកម្មភាព ${rule.days} ថ្ងៃ`, `Not finished, and an average below ${rule.average}% or no activity for ${rule.days} days`) }}</p>
+          <p v-if="show === 'help'" :class="[soft, 'px-4 pb-4 sm:px-5']">{{ t(`មិនទាន់រៀនចប់ ហើយពិន្ទុមធ្យមក្រោម ${weights?.pass_mark ?? rule.average}% ឬគ្មានសកម្មភាព ${rule.days} ថ្ងៃ`, `Not finished, and an average below ${weights?.pass_mark ?? rule.average}% or no activity for ${rule.days} days`) }}</p>
 
           <!-- Phone: one block each. Wider: a table. -->
           <ul class="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800 lg:hidden">
             <li v-for="row in shown" :key="row.student_id">
               <Link :href="`/teacher/reports/students/${row.student_id}?course=${courseId}`" class="flex items-center gap-3 p-4">
                 <span class="min-w-0 flex-1"><span class="block text-[15px] font-semibold leading-relaxed text-slate-900 dark:text-white">{{ nameOf(row) }}</span><span :class="['block', soft]">{{ t(`មេរៀន ${row.lessons.percent}%`, `Lessons ${row.lessons.percent}%`) }}<template v-if="row.attendance.rate !== null"> · {{ t(`វត្តមាន ${row.attendance.rate}%`, `Attendance ${row.attendance.rate}%`) }}</template></span><span :class="['block', soft]">{{ active(row) }}</span></span>
-                <span class="text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{{ percent(row.average) }}</span><ChevronRight class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <span class="text-lg font-semibold tabular-nums text-slate-900 dark:text-white">{{ percent(row.average) }}<span v-if="row.result" class="block text-right text-[13px] font-normal text-slate-600 dark:text-slate-400">{{ verdict(row.result, km) }}</span></span><ChevronRight class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
               </Link>
             </li>
           </ul>
           <table class="hidden w-full text-left text-sm text-slate-800 dark:text-slate-200 lg:table">
             <thead><tr class="border-y border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300">
-              <th scope="col" class="px-5 py-3 font-semibold">{{ t('សិស្ស', 'Student') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('មេរៀន', 'Lessons') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('កម្រងសំណួរ', 'Quizzes') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('កិច្ចការ', 'Assignments') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('វត្តមាន', 'Attendance') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('ចូលរៀនចុងក្រោយ', 'Last active') }}</th><th scope="col" class="px-5 py-3 text-right font-semibold">{{ t('ពិន្ទុមធ្យម', 'Average') }}</th>
+              <th scope="col" class="px-5 py-3 font-semibold">{{ t('សិស្ស', 'Student') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('មេរៀន', 'Lessons') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('កម្រងសំណួរ', 'Quizzes') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('កិច្ចការ', 'Assignments') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('វត្តមាន', 'Attendance') }}</th><th scope="col" class="px-3 py-3 font-semibold">{{ t('ចូលរៀនចុងក្រោយ', 'Last active') }}</th><th scope="col" class="px-5 py-3 text-right font-semibold">{{ weights ? t('លទ្ធផល', 'Result') : t('ពិន្ទុមធ្យម', 'Average') }}</th>
             </tr></thead>
             <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
               <tr v-for="row in shown" :key="row.student_id" :data-student="row.student_id" class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
@@ -120,7 +124,7 @@ const active = (row: CourseResult) => (row.last_active ? formatMoment(row.last_a
                 <td class="px-3 py-3 tabular-nums">{{ percent(row.assignments.average) }} <span class="text-slate-600 dark:text-slate-400">({{ row.assignments.done }}/{{ row.assignments.total }})</span></td>
                 <td class="px-3 py-3 tabular-nums">{{ percent(row.attendance.rate) }}</td>
                 <td class="px-3 py-3">{{ active(row) }}</td>
-                <td class="px-5 py-3 text-right text-base font-semibold tabular-nums text-slate-900 dark:text-white">{{ percent(row.average) }}<span v-if="row.waiting" class="block text-[13px] font-normal text-amber-800 dark:text-amber-200">{{ t(`រង់ចាំដាក់ពិន្ទុ ${row.waiting}`, `${row.waiting} to mark`) }}</span></td>
+                <td class="px-5 py-3 text-right text-base font-semibold tabular-nums text-slate-900 dark:text-white">{{ percent(row.average) }}<span v-if="row.result" class="block text-[13px] font-normal" :class="row.result.passed ? 'text-emerald-700 dark:text-emerald-300' : row.result.passed === false ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-400'" data-verdict>{{ verdict(row.result, km) }}</span><span v-if="row.waiting" class="block text-[13px] font-normal text-amber-800 dark:text-amber-200">{{ t(`រង់ចាំដាក់ពិន្ទុ ${row.waiting}`, `${row.waiting} to mark`) }}</span></td>
               </tr>
             </tbody>
           </table>
