@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
+use App\Services\AttendanceService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,32 +15,28 @@ class AttendanceController extends Controller
 {
     public function index(Request $request): Response
     {
-        $records = Schema::hasTable('attendance_records')
-            ? AttendanceRecord::where('student_id', $request->user()->id)
-                ->with('session.course:id,title,title_kh')
-                ->get()
-                ->filter(fn (AttendanceRecord $record) => $record->session?->course)
-                ->sortByDesc(fn (AttendanceRecord $record) => $record->session->held_on->format('Y-m-d').$record->session->period)
-            : collect();
+        return Inertia::render('Student/Attendance/Index', AttendanceService::forStudent($request->user()) + ['maxRequests' => AttendanceService::MAX_REQUESTS]);
+    }
 
-        return Inertia::render('Student/Attendance/Index', [
-            'courses' => $records->groupBy('session.course_id')->map(fn ($group) => [
-                'id' => $group->first()->session->course_id,
-                'title' => $group->first()->session->course->title,
-                'title_kh' => $group->first()->session->course->title_kh,
-            ] + AttendanceRecord::summary($group->countBy('status')))->values(),
-            'total' => AttendanceRecord::summary($records->countBy('status')),
-            'records' => $records->take(200)->map(fn (AttendanceRecord $record) => [
-                'id' => $record->id,
-                'course_id' => $record->session->course_id,
-                'title' => $record->session->course->title,
-                'title_kh' => $record->session->course->title_kh,
-                'date' => $record->session->held_on->format('Y-m-d'),
-                'period' => $record->session->period,
-                'topic' => $record->session->topic,
-                'status' => $record->status,
-                'note' => $record->note,
-            ])->values(),
+    /** Asks the administration to correct one of the student's own records. */
+    public function ask(Request $request, int $record): RedirectResponse
+    {
+        $data = $request->validate([
+            'wanted' => ['required', Rule::in(AttendanceRecord::STATUSES)],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'wanted.*' => 'សូមជ្រើសស្ថានភាពត្រឹមត្រូវ។ (Choose the right status.)',
+            'reason.*' => 'សូមសរសេរមូលហេតុ ពី 5 ទៅ 500 តួអក្សរ។ (Write a reason of 5 to 500 characters.)',
         ]);
+        AttendanceService::ask($request->user(), $record, $data['wanted'], $data['reason']);
+
+        return back()->with('success', 'បានផ្ញើសំណើទៅរដ្ឋបាល។ (Your request was sent.)');
+    }
+
+    public function withdraw(Request $request, int $attendanceRequest): RedirectResponse
+    {
+        return AttendanceService::withdraw($request->user(), $attendanceRequest)
+            ? back()->with('success', 'បានដកសំណើវិញ។ (Your request was withdrawn.)')
+            : back()->with('error', 'សំណើនេះត្រូវបានសម្រេចរួចហើយ។ (This request has already been decided.)');
     }
 }

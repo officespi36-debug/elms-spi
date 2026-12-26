@@ -123,7 +123,7 @@ const nameOf = (s: Missing['missing'][number]) => t(s.name_kh || s.name, s.name)
         </template>
         <template #actions="{ entry }">
           <button v-if="entry.item.edit" type="button" class="dash-solid h-12 shrink-0 cursor-pointer px-4 text-sm sm:flex-1" data-edit @click="edit(entry)"><Pencil class="size-4" aria-hidden="true" />{{ t('កែម៉ោងនេះ', 'Change it') }}</button>
-          <Link v-else-if="entry.item.key.startsWith('class-') && entry.item.course_id" :href="`/teacher/attendance?course=${entry.item.course_id}`" class="dash-solid h-12 shrink-0 px-4 text-sm sm:flex-1"><CalendarCheck2 class="size-4" aria-hidden="true" />{{ t('កត់វត្តមាន', 'Attendance') }}</Link>
+          <Link v-else-if="entry.item.key.startsWith('class-') && entry.item.course_id" :href="`/teacher/attendance?course=${entry.item.course_id}&date=${entry.date}`" class="dash-solid h-12 shrink-0 px-4 text-sm sm:flex-1"><CalendarCheck2 class="size-4" aria-hidden="true" />{{ t('កត់វត្តមាន', 'Attendance') }}</Link>
           <Link v-if="entry.item.href" :href="entry.item.href" class="dash-solid h-12 shrink-0 px-4 text-sm sm:flex-1">{{ entry.item.kind === 'quiz' ? t('មើលកម្រងសំណួរ', 'Open quizzes') : t('ពិនិត្យកិច្ចការ', 'Mark the work') }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
           <button v-if="entry.item.deadline_id && !moving" type="button" class="dash-outline h-12 shrink-0 cursor-pointer px-4 text-sm sm:flex-1" data-move @click="moving = true"><Pencil class="size-4" aria-hidden="true" />{{ t('ប្តូរថ្ងៃ', 'Change date') }}</button>
         </template>

@@ -30,7 +30,7 @@ export interface AdminPage {
   institution?: boolean
   // Found by search only; the page it belongs to has its own tabs.
   searchOnly?: boolean
-  badge?: 'courses' | 'payments' | 'tickets' | 'reports'
+  badge?: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance'
 }
 
 // Every admin page. The ones that share a menu are tabs at the top of each other's page.
@@ -67,7 +67,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'assessment', name: 'Teacher Analytics', khName: 'ការវិភាគសាស្ត្រាចារ្យ', href: '/admin/reports?tab=teachers', permission: 'View All Analytics', searchOnly: true },
 
   { menu: 'support', name: 'Class Calendar', khName: 'កាលវិភាគថ្នាក់', href: '/admin/calendar', permission: 'View Courses' },
-  { menu: 'support', name: 'Attendance', khName: 'វត្តមាន', href: '/admin/attendance', permission: 'View Courses' },
+  { menu: 'support', name: 'Attendance', khName: 'វត្តមាន', href: '/admin/attendance', permission: 'View Courses', badge: 'attendance' },
   { menu: 'support', name: 'Support Tickets', khName: 'សំណើជំនួយ', href: '/admin/discussions/tickets', permission: 'Manage Support', badge: 'tickets' },
   { menu: 'support', name: 'Student Questions', khName: 'សំណួរនិស្សិត', href: '/admin/discussions/questions', permission: 'Manage Support' },
 

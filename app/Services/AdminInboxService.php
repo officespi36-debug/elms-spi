@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AttendanceRequest;
 use App\Models\Course;
 use App\Models\Payment;
 use App\Models\ReportedContent;
@@ -12,7 +13,7 @@ use App\Support\FeatureAccess;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-/** What waits for an administrator: courses to approve, payments to check, tickets and reports to handle. */
+/** What waits for an administrator: courses to approve, payments to check, tickets, reports and attendance requests to handle. */
 class AdminInboxService
 {
     private const LATEST = 5;
@@ -25,7 +26,7 @@ class AdminInboxService
             ->remember(self::key($access['faculty_id']), 60, fn () => self::read($access['faculty_id'] === null));
 
         // Only what this administrator may open.
-        $pages = ['courses' => 'admin/course-module/approval', 'payments' => 'admin/payments', 'tickets' => 'admin/discussions/tickets', 'reports' => 'admin/discussions/reports'];
+        $pages = ['courses' => 'admin/course-module/approval', 'payments' => 'admin/payments', 'tickets' => 'admin/discussions/tickets', 'reports' => 'admin/discussions/reports', 'attendance' => 'admin/attendance'];
         $open = array_filter($pages, fn ($uri) => FeatureAccess::adminMay($admin, $uri));
 
         return [
@@ -54,9 +55,12 @@ class AdminInboxService
         // A report has no faculty, so only whole-institution administrators handle them.
         $reports = ReportedContent::where('status', 'pending')->when(! $wholeInstitution, fn ($q) => $q->whereRaw('1 = 0'));
 
-        // One question to the database for all four counts.
+        AttendanceService::ready();
+        $attendance = AttendanceRequest::where('status', AttendanceRequest::PENDING);
+
+        // One question to the database for all the counts.
         $query = DB::query();
-        foreach (compact('courses', 'payments', 'tickets', 'reports') as $name => $rows) {
+        foreach (compact('courses', 'payments', 'tickets', 'reports', 'attendance') as $name => $rows) {
             $query->selectSub((clone $rows)->toBase()->selectRaw('count(*)'), $name);
         }
         $counts = array_map('intval', (array) $query->first());
@@ -80,6 +84,9 @@ class AdminInboxService
         ]);
         $add('reports', $reports, fn ($row) => [
             'subject' => $row->reason, 'who' => $row->reported_by, 'link' => '/admin/discussions/reports',
+        ]);
+        $add('attendance', $attendance->with(['student:id,name', 'course:id,title']), fn ($row) => [
+            'subject' => $row->course?->title, 'who' => $row->student?->name, 'link' => '/admin/attendance',
         ]);
 
         return ['counts' => $counts, 'items' => $items->sortByDesc('at')->take(12)->values()->all()];

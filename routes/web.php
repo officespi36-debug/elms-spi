@@ -440,6 +440,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('calendar/{schedule}', [Admin\CalendarController::class, 'update'])->whereNumber('schedule')->name('calendar.update');
         Route::delete('calendar/{schedule}', [Admin\CalendarController::class, 'destroy'])->whereNumber('schedule')->name('calendar.destroy');
         Route::get('attendance', [Admin\AttendanceController::class, 'index'])->name('attendance');
+        Route::put('attendance/requests/{attendanceRequest}', [Admin\AttendanceController::class, 'decide'])->whereNumber('attendanceRequest')->name('attendance.decide');
         Route::get('labs', [Admin\LabController::class, 'index'])->name('labs');
         Route::post('labs', [Admin\LabController::class, 'update'])->name('labs.update');
     });
@@ -855,6 +856,8 @@ Route::middleware(['auth'])->group(function () {
         });
 
         Route::get('/attendance', [Student\AttendanceController::class, 'index'])->name('attendance');
+        Route::post('/attendance/{record}/request', [Student\AttendanceController::class, 'ask'])->whereNumber('record')->middleware('throttle:20,1')->name('attendance.ask');
+        Route::delete('/attendance/requests/{attendanceRequest}', [Student\AttendanceController::class, 'withdraw'])->whereNumber('attendanceRequest')->name('attendance.withdraw');
 
         Route::get('/portfolio', [Student\PortfolioController::class, 'index'])->name('portfolio');
         Route::get('/offline', fn () => Inertia::render('Student/Offline/Index'))->name('offline');

@@ -22,3 +22,10 @@ export const card = 'rounded-2xl border border-slate-200 dark:border-slate-700 b
 export const field = 'w-full h-10 px-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-600 text-sm text-slate-900 dark:text-slate-100 dark:[color-scheme:dark]'
 export const th = 'px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300'
 export const td = 'px-4 py-3 text-sm text-slate-800 dark:text-slate-100'
+
+export const statusGlyph: Record<Status, string> = { present: '/images/glyphs/present.svg', late: '/images/glyphs/late.svg', excused: '/images/glyphs/excused.svg', absent: '/images/glyphs/absent.svg' }
+export const statusColour: Record<Status, string> = { present: '#2fae6a', late: '#f59e2a', excused: '#3d8bff', absent: '#f0506e' }
+/** A student's request to correct one record. */
+export interface Correction { id: number; from_status: Status; wanted: Status; reason: string; status: 'pending' | 'approved' | 'rejected'; result: Status | null; answer: string | null; asked_at: string | null; reviewed_at: string | null }
+export const correctionName = (state: Correction['status']) => ({ pending: t('កំពុងរង់ចាំពិនិត្យ', 'Waiting for review'), approved: t('បានអនុម័ត', 'Approved'), rejected: t('មិនបានអនុម័ត', 'Not approved') })[state]
+export const area = 'block w-full resize-y rounded-xl border border-(--d-line-strong) bg-transparent px-4 py-3 text-[15px] leading-relaxed text-(color:--d-ink) outline-none placeholder:text-(color:--d-muted) focus:border-(--d-accent)'

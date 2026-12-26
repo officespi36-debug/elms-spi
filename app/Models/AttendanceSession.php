@@ -18,6 +18,11 @@ class AttendanceSession extends Model
         return $this->belongsTo(Course::class);
     }
 
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'taken_by');
+    }
+
     public function records(): HasMany
     {
         return $this->hasMany(AttendanceRecord::class, 'session_id');

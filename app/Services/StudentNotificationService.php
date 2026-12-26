@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
+use App\Models\AttendanceRequest;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Lesson;
@@ -569,6 +570,34 @@ class StudentNotificationService
                     'read' => false,
                     'link' => $assignment ? "/student/assignments/{$deadline->linked_id}" : "/student/quiz/{$deadline->linked_id}",
                     'created_at' => $deadline->reminded_at->toIso8601String(),
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
+        // What was decided about the student's requests to correct the attendance.
+        try {
+            AttendanceService::ready();
+            foreach (AttendanceRequest::where('student_id', $user->id)->where('reviewed_at', '>=', now()->subDays(14))
+                ->with('course:id,title,title_kh')->latest('reviewed_at')->take(3)->get() as $r) {
+                $yes = $r->status === AttendanceRequest::APPROVED;
+                $items[] = [
+                    'id' => 13000000 + (int) $r->id,
+                    'key' => 'attendance:' . (int) $r->id,
+                    'label_km' => 'វត្តមាន',
+                    'label_en' => 'Attendance',
+                    'title_km' => $yes ? 'វត្តមានរបស់អ្នកត្រូវបានកែ' : 'សំណើកែវត្តមានមិនត្រូវបានអនុម័ត',
+                    'title_en' => $yes ? 'Your attendance was corrected' : 'Your attendance was not changed',
+                    'desc_km' => Str::limit($r->answer ?: ($r->course?->title_kh ?: (string) $r->course?->title), 90),
+                    'desc_en' => Str::limit($r->answer ?: (string) $r->course?->title, 90),
+                    'time_km' => self::formatKhmerRelativeTime($r->reviewed_at),
+                    'time_en' => self::formatEnglishRelativeTime($r->reviewed_at),
+                    'type' => 'attendance',
+                    'defaultRead' => false,
+                    'read' => false,
+                    'link' => "/student/attendance?open={$r->record_id}",
+                    'created_at' => $r->reviewed_at->toIso8601String(),
                 ];
             }
         } catch (\Throwable $e) {
