@@ -14,6 +14,7 @@ import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
+import { startEdgeLight } from '@/edgeLight'
 import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
@@ -1245,6 +1246,7 @@ const warmupPrimaryStudentRoutes = () => {
 }
 
 onMounted(() => {
+  startEdgeLight()
   initTheme()
   const storedLocalTheme = typeof window !== 'undefined' ? localStorage.getItem('theme') : null
   if (!storedLocalTheme && userPrefs.value.theme && (userPrefs.value.theme === 'dark' || userPrefs.value.theme === 'light')) {

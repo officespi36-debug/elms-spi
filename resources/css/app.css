@@ -1220,6 +1220,37 @@ html.dark .dashboard-shell .dash-glow {
   box-shadow: inset 0 1px 0 #ffffff12, 0 20px 40px -28px #000;
 }
 .dashboard-shell a.dash-glow { transition: border-color .2s; }
+/* Clickable cards: pointed at, the edge lights up where the pointer is (edgeLight.ts), in the
+   colour of the card's own icon when it sets --edge. */
+.edge-light { --edge: #3d8bff; --edge-text: color-mix(in srgb, var(--edge) 60%, #000); }
+html.dark .edge-light { --edge-text: var(--edge); }
+.edge-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 2px;
+  border-radius: inherit;
+  background: radial-gradient(18rem circle at var(--edge-x, 100%) var(--edge-y, 100%), var(--edge) 15%, transparent 75%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease-out;
+}
+.edge-light .edge-title { transition: color .2s ease-out; }
+.edge-light .edge-arrow { transition: color .2s ease-out, transform .25s cubic-bezier(.22, 1, .36, 1); }
+.edge-light:is(:focus-visible, :has(.card-link:focus-visible))::after { opacity: 1; }
+.edge-light:focus-visible .edge-title { color: var(--edge-text); }
+@media (hover: hover) {
+  .edge-light:hover::after { opacity: 1; }
+  .edge-light:hover .edge-title,
+  .edge-light:hover .edge-arrow { color: var(--edge-text); }
+  .edge-light:hover .edge-arrow { transform: translateX(5px); }
+  .edge-light:hover .edge-arrow.is-down { transform: translateY(3px); }
+  .dashboard-shell.dashboard-shell a.edge-light.dash-glow:hover { border-color: var(--d-line); }
+}
+/* A row in a list has no edge of its own, only the title and the arrow answer. */
+.edge-light.is-row::after { content: none; }
 .dashboard-shell.dashboard-shell a.dash-glow:is(:hover, :focus-visible) { border-color: var(--d-accent); }
 .dashboard-shell .dash-tile {
   display: grid;

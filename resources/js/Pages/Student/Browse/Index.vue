@@ -936,7 +936,7 @@ onUnmounted(() => {
             <li
               v-for="course in catalogItems"
               :key="course.id"
-              :class="['course-card nav-motion group relative flex flex-col overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel) transition-[border-color,opacity] duration-200 hover:border-(color:--d-accent)', viewMode === 'list' && 'sm:flex-row']"
+              :class="['course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel) transition-[border-color,opacity] duration-200', viewMode === 'list' && 'sm:flex-row']"
             >
               <CourseCover :title="course.title" :major="course.category" :image="course.thumbnail" :class="viewMode === 'list' && 'shrink-0 sm:aspect-auto sm:min-h-[180px] sm:w-[300px] lg:w-[340px]'" />
               <button
@@ -956,7 +956,7 @@ onUnmounted(() => {
                   <CourseMark :title="course.title" :major="course.category" class="size-7" />
                 </span>
                 <h2 :class="['mt-4 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2', viewMode === 'list' && 'sm:mt-0']">
-                  <Link :href="course.overviewHref" prefetch cache-for="30s" class="card-link">{{ localizedCourseTitle(course) }}</Link>
+                  <Link :href="course.overviewHref" prefetch cache-for="30s" class="card-link edge-title nav-motion">{{ localizedCourseTitle(course) }}</Link>
                 </h2>
                 <p v-if="localizedCourseDescription(course)" class="mt-1 text-sm leading-[1.75] text-(color:--d-muted) line-clamp-2">{{ localizedCourseDescription(course) }}</p>
 

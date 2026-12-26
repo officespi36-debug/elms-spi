@@ -456,6 +456,10 @@ type KpiCardData = {
 }
 
 // The four headline numbers. Every value comes from the student's own records.
+// The light on a card's edge has the colour of its icon (public/images/glyphs).
+const EDGE: Record<string, string> = { courses: '#a78bff', progress: '#46c2b6', assignment: '#ff8a3d', score: '#ffb733', play: '#ff8a3d', ai: '#a78bff', lab: '#46c2b6' }
+const edgeOf = (icon: string) => EDGE[icon.replace(/^.*\/|\.svg$/g, '')] ?? '#4d9bff'
+
 const kpiCards = computed<KpiCardData[]>(() => {
   const km = currentLang.value === 'km'
   const o = props.overview
@@ -680,10 +684,11 @@ const valueParts = (value: string | number) => {
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
-            class="dash-glow nav-motion flex min-w-0 flex-col rounded-[18px] p-4 sm:p-6"
+            class="edge-light dash-glow nav-motion flex min-w-0 flex-col rounded-[18px] p-4 sm:p-6"
+            :style="{ '--edge': edgeOf(card.icon) }"
           >
             <span class="flex items-start justify-between gap-2">
-              <span class="min-w-0 pt-1 text-[13px] leading-relaxed text-(color:--d-muted) sm:text-sm">{{ card.label }}</span>
+              <span class="edge-title nav-motion min-w-0 pt-1 text-[13px] leading-relaxed text-(color:--d-muted) sm:text-sm">{{ card.label }}</span>
               <img :src="`/images/glyphs/${card.icon}.svg`" alt="" class="size-8 shrink-0 sm:size-10" />
             </span>
             <span class="mt-3 flex items-baseline whitespace-nowrap text-[42px] font-light leading-[1.1] tabular-nums text-(color:--d-ink) sm:mt-4 sm:text-6xl">
@@ -708,15 +713,15 @@ const valueParts = (value: string | number) => {
           <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
             <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
-                <component :is="q.install ? 'button' : Link" v-bind="q.install ? { type: 'button', onClick: installApp } : { href: q.href }" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left">
+                <component :is="q.install ? 'button' : Link" v-bind="q.install ? { type: 'button', onClick: installApp } : { href: q.href }" class="edge-light is-row group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left" :style="{ '--edge': edgeOf(q.image) }">
                   <span class="grid size-11 shrink-0 place-items-center">
                     <img :src="q.image" alt="" decoding="async" class="size-8 object-contain" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
+                    <span class="edge-title nav-motion block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
                     <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
                   </span>
-                  <component :is="q.install ? Download : ArrowRight" class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
+                  <component :is="q.install ? Download : ArrowRight" class="edge-arrow nav-motion size-4 shrink-0 text-(color:--d-muted)" :class="q.install && 'is-down'" aria-hidden="true" />
                 </component>
               </li>
             </ul>
