@@ -201,7 +201,7 @@ class QuizSittingService
     /** Hands in the tries whose time ran out. */
     public function closeExpired(Builder $sittings): void
     {
-        foreach ($sittings->whereNotNull('started_at')->where('ends_at', '<', now()->subSeconds(self::GRACE_SECONDS))->get() as $row) {
+        foreach ($sittings->whereNotNull('started_at')->where('ends_at', '<', self::overBefore())->get() as $row) {
             DB::transaction(function () use ($row) {
                 $sitting = QuizSitting::whereKey($row->id)->lockForUpdate()->first();
                 if ($sitting?->started_at && self::isOver($sitting)) {
@@ -209,6 +209,12 @@ class QuizSittingService
                 }
             });
         }
+    }
+
+    /** Tries that ended before this moment are handed in by themselves. */
+    public static function overBefore(): Carbon
+    {
+        return now()->subSeconds(self::GRACE_SECONDS);
     }
 
     private static function isOver(QuizSitting $sitting): bool

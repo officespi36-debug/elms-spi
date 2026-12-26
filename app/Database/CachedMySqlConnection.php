@@ -186,6 +186,12 @@ class CachedMySqlConnection extends MySqlConnection
         return array_values(array_filter(self::TABLES, fn (string $table) => preg_match('/\b' . $table . '\b/i', $query) === 1));
     }
 
+    /** Changes whenever this application writes to one of these shared tables. @return array<string, string> */
+    public function sharedVersions(array $tables): array
+    {
+        return $this->versions(array_intersect($tables, self::TABLES));
+    }
+
     /** @return array<string, string> */
     private function versions(array $tables): array
     {

@@ -405,11 +405,12 @@ class CourseController extends Controller
         // 5. Real categories from `majors` table (cached 1h) merged with any category present on enrolled courses
         $categoryOptionsMap = [];
         try {
-            $majors = Cache::remember('student_enrolled_majors_v1', 3600, function () {
-                return Major::query()->select(['id', 'name', 'name_kh'])->orderBy('id')->get();
+            $majors = Cache::remember('student_enrolled_majors_v2', 3600, function () {
+                // Arrays: the cache does not restore objects.
+                return Major::query()->select(['id', 'name', 'name_kh'])->orderBy('id')->get()->map->getAttributes()->all();
             });
             foreach ($majors as $m) {
-                $val = trim((string) ($m->name ?? ''));
+                $val = trim((string) ($m['name'] ?? ''));
                 if ($val === '') {
                     continue;
                 }
@@ -418,7 +419,7 @@ class CourseController extends Controller
                     $categoryOptionsMap[$key] = [
                         'value'    => $val,
                         'label_en' => $val,
-                        'label_km' => trim((string) ($m->name_kh ?: $val)),
+                        'label_km' => trim((string) ($m['name_kh'] ?: $val)),
                     ];
                 }
             }

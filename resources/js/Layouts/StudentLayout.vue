@@ -20,9 +20,8 @@ import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import {
-  Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, CalendarDays, BookOpen,
-  TrendingUp, LayoutGrid, ChevronDown, ChevronRight, Bot, PlayCircle, Compass, ClipboardCheck, Award,
-  MessageSquare, FileText, UserRound, Bell, X,
+  Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search,
+  CalendarDays, BookOpen, TrendingUp, LayoutGrid, ChevronDown, ChevronRight, Bot, PlayCircle, Compass, ClipboardCheck, Award, FileText, UserRound, Bell, X,
 } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
@@ -372,9 +371,8 @@ const onFullscreenChange = () => {
   isFullscreen.value = !!document.fullscreenElement
 }
 
-// Top bar menus: "tools" is the round menu button (AI Support, tutorial), "smart" the Smart Menu pill.
+// Top bar menus: "tools" is the round help button (AI Support, tutorial).
 const isToolsMenuOpen = ref(false)
-const isSmartMenuOpen = ref(false)
 
 const closeAllDropdowns = () => {
   isSearchOpen.value = false
@@ -384,17 +382,15 @@ const closeAllDropdowns = () => {
   isLangOpen.value = false
   isStatusOpen.value = false
   isToolsMenuOpen.value = false
-  isSmartMenuOpen.value = false
 }
 
-const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' | 'lang' | 'status' | 'tools' | 'smart') => {
+const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' | 'lang' | 'status' | 'tools') => {
   const current = target === 'search' ? isSearchOpen.value
     : target === 'notification' ? isNotificationOpen.value
     : target === 'profile' ? isProfileOpen.value
     : target === 'quick' ? isQuickActionOpen.value
     : target === 'lang' ? isLangOpen.value
     : target === 'tools' ? isToolsMenuOpen.value
-    : target === 'smart' ? isSmartMenuOpen.value
     : isStatusOpen.value
 
   closeAllDropdowns()
@@ -406,29 +402,16 @@ const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' 
   else if (target === 'lang') isLangOpen.value = !current
   else if (target === 'status') isStatusOpen.value = !current
   else if (target === 'tools') isToolsMenuOpen.value = !current
-  else if (target === 'smart') isSmartMenuOpen.value = !current
 }
 
 // --- Navy top bar & sidebar ---
-// Round icon buttons and pills on the navy top bar.
+// Round icon buttons on the navy top bar.
 // (No display class here: callers add 'flex' or 'hidden sm:flex'.)
 const topbarBtn = 'relative w-10 h-10 shrink-0 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 hover:border-white/[0.16] items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-white/50!'
-const topbarPill = 'h-10 px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Icon buttons inside the grouped tool capsule (no own background until hovered).
 const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justify-center hover:bg-white/[0.1] transition-colors cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40'
 // Dropdown panels under the top bar: white in Light Mode, navy card in Dark Mode.
 const topbarPanel = 'portal-panel rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(2,6,23,0.65)] overflow-hidden z-50'
-
-// "December 2026" / "ខែធ្នូ ២០២៦" for the calendar pill.
-const topbarMonthLabel = computed(() => {
-  const now = new Date()
-  if (currentLang.value === 'km') {
-    const months = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
-    const kmDigits = String(now.getFullYear()).replace(/\d/g, d => '០១២៣៤៥៦៧៨៩'[Number(d)])
-    return `ខែ${months[now.getMonth()]} ${kmDigits}`
-  }
-  return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-})
 
 const openAiSupport = () => {
   closeAllDropdowns()
@@ -479,91 +462,11 @@ const topbarMenuLabel = computed(() => {
     : (km ? 'បង្រួមម៉ឺនុយ' : 'Collapse sidebar')
 })
 
-// Reload the current page's data without a full page load.
-const isRefreshingPage = ref(false)
-const isDashboard = computed(() => page.component === 'Student/Dashboard')
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
 const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show']
 // At night every student page shares it, so moving between pages never changes the colours.
 const isEmberPage = computed(() => isDark.value || EMBER_PAGES.includes(page.component))
 
-const refreshPageData = () => {
-  if (isRefreshingPage.value) return
-  isRefreshingPage.value = true
-  router.reload({
-    onFinish: () => { isRefreshingPage.value = false },
-  })
-}
-
-// Smart Menu: the pages students open most, as a grid of shortcuts.
-const smartMenuLinks = computed(() => {
-  const km = currentLang.value === 'km'
-  return [
-    {
-      href: '/student/browse',
-      icon: Compass,
-      tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
-      hoverBorder: 'hover:border-sky-300/80 dark:hover:border-sky-500/40',
-      label: km ? 'ស្វែងរកវគ្គ' : 'Browse',
-    },
-    {
-      href: '/student/my-courses/enrolled',
-      icon: BookOpen,
-      tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
-      hoverBorder: 'hover:border-emerald-300/80 dark:hover:border-emerald-500/40',
-      label: km ? 'វគ្គរបស់ខ្ញុំ' : 'My courses',
-    },
-    {
-      href: '/student/content',
-      icon: FileText,
-      tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300',
-      hoverBorder: 'hover:border-indigo-300/80 dark:hover:border-indigo-500/40',
-      label: km ? 'ឯកសារមេរៀន' : 'Materials',
-    },
-    {
-      href: '/student/quizzes/scores',
-      icon: ClipboardCheck,
-      tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
-      hoverBorder: 'hover:border-amber-300/80 dark:hover:border-amber-500/40',
-      label: km ? 'ពិន្ទុ Quiz' : 'Quiz scores',
-    },
-    {
-      href: '/student/progress/learning-time',
-      icon: TrendingUp,
-      tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
-      hoverBorder: 'hover:border-violet-300/80 dark:hover:border-violet-500/40',
-      label: km ? 'វឌ្ឍនភាព' : 'Progress',
-    },
-    {
-      href: '/student/calendar',
-      icon: CalendarDays,
-      tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300',
-      hoverBorder: 'hover:border-orange-300/80 dark:hover:border-orange-500/40',
-      label: km ? 'ប្រតិទិន' : 'Calendar',
-    },
-    {
-      href: '/student/certificates/my-certificates',
-      icon: Award,
-      tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
-      hoverBorder: 'hover:border-rose-300/80 dark:hover:border-rose-500/40',
-      label: km ? 'វិញ្ញាបនបត្រ' : 'Certificates',
-    },
-    {
-      href: '/student/discussions',
-      icon: MessageSquare,
-      tone: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300',
-      hoverBorder: 'hover:border-cyan-300/80 dark:hover:border-cyan-500/40',
-      label: km ? 'ការពិភាក្សា' : 'Discussions',
-    },
-    {
-      href: '/student/profile',
-      icon: UserRound,
-      tone: 'bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300',
-      hoverBorder: 'hover:border-slate-300 dark:hover:border-slate-500/50',
-      label: km ? 'ព័ត៌មានខ្ញុំ' : 'My profile',
-    },
-  ]
-})
 
 const handleKeydown = (e: KeyboardEvent) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1327,7 +1230,7 @@ const queuePrefetch = (hrefs: Array<string | null | undefined>, front = false) =
 }
 
 const warmupPrimaryStudentRoutes = () => {
-  // Proactively warm the topbar quick-access pills & core Student routes so clicking is instant (0ms)
+  // Proactively warm the core Student routes so clicking is instant (0ms)
   const priorityRoutes = [
     '/student/calendar',
     '/student/my-courses/enrolled',
@@ -1343,7 +1246,7 @@ const warmupPrimaryStudentRoutes = () => {
 
   // Goes through the shared one-at-a-time queue (see queuePrefetch).
   const run = () => queuePrefetch(priorityRoutes)
-  // Start promptly once the current page is loaded and idle so topbar pills open instantaneously.
+  // Start promptly once the current page is loaded and idle so these pages open at once.
   const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => number)
   const start = () => (idle ? idle(run, { timeout: 1200 }) : setTimeout(run, 400))
   if (document.readyState === 'complete') start()
@@ -1716,19 +1619,6 @@ const onIconError = (e: Event) => {
                 </div>
               </transition>
             </div>
-
-            <!-- Refresh this page's data -->
-            <button
-              v-if="!isDashboard"
-              type="button"
-              data-topbar="refresh"
-              @click="refreshPageData"
-              :class="[topbarToolBtn, 'hidden sm:flex']"
-              :title="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
-              :aria-label="currentLang === 'km' ? 'ធ្វើបច្ចុប្បន្នភាពទិន្នន័យ' : 'Refresh data'"
-            >
-              <RefreshCw :class="['w-[16px] h-[16px] text-slate-300', isRefreshingPage ? 'animate-spin' : '']" :stroke-width="2.2" />
-            </button>
           </div>
         </div>
 
@@ -1738,8 +1628,7 @@ const onIconError = (e: Event) => {
             type="button"
             data-topbar="search"
             @click.stop="toggleDropdown('search')"
-            :class="isDashboard ? 'max-w-2xl' : 'max-w-md'"
-            class="hidden md:flex w-full items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            class="hidden md:flex w-full max-w-2xl items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
             <Search class="w-4 h-4 text-slate-300 shrink-0" :stroke-width="2.2" />
@@ -1748,7 +1637,7 @@ const onIconError = (e: Event) => {
           </button>
         </div>
 
-        <!-- Right: shortcuts, language, notifications and profile -->
+        <!-- Right: the same few buttons on every page (no page links here; those are in the sidebar): language, notifications and profile -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <!-- Search icon on phones -->
           <button
@@ -1760,131 +1649,6 @@ const onIconError = (e: Event) => {
           >
             <Search class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.2" />
           </button>
-
-          <Link v-if="!isDashboard"
-            href="/student/calendar"
-            prefetch="hover"
-            cache-for="10m"
-            @pointerenter="prefetchRoute('/student/calendar')"
-            @click="pendingNavPath = '/student/calendar'"
-            :class="[topbarPill, 'hidden xl:flex']"
-            :title="currentLang === 'km' ? 'ប្រតិទិនខែនេះ' : 'This month\'s calendar'"
-          >
-            <CalendarDays class="w-4 h-4 text-slate-300" :stroke-width="2.1" />
-            <span>{{ topbarMonthLabel }}</span>
-          </Link>
-
-          <Link v-if="!isDashboard && mayOpen('/student/my-courses/enrolled')"
-            href="/student/my-courses/enrolled"
-            prefetch="hover"
-            cache-for="10m"
-            @pointerenter="prefetchRoute('/student/my-courses/enrolled')"
-            @click="pendingNavPath = '/student/my-courses/enrolled'"
-            :class="[topbarPill, 'hidden 2xl:flex']"
-          >
-            <BookOpen class="w-4 h-4 text-slate-300" :stroke-width="2.1" />
-            <span>{{ currentLang === 'km' ? 'វគ្គរបស់ខ្ញុំ' : 'My courses' }}</span>
-            <span class="min-w-5 h-5 px-1.5 rounded-full bg-white/[0.12] text-[10px] font-bold flex items-center justify-center tabular-nums">{{ enrolledCoursesCount }}</span>
-          </Link>
-
-          <Link v-if="!isDashboard && mayOpen('/student/progress/learning-time')"
-            href="/student/progress/learning-time"
-            prefetch="hover"
-            cache-for="10m"
-            @pointerenter="prefetchRoute('/student/progress/learning-time')"
-            @click="pendingNavPath = '/student/progress/learning-time'"
-            :class="[topbarPill, 'hidden min-[1800px]:flex']"
-          >
-            <TrendingUp class="w-4 h-4 text-slate-300" :stroke-width="2.2" />
-            <span>{{ currentLang === 'km' ? 'វឌ្ឍនភាព' : 'Progress' }}</span>
-          </Link>
-
-          <!-- Smart Menu -->
-          <div v-if="!isDashboard" class="relative nav-dropdown-scope hidden lg:block">
-            <button
-              type="button"
-              data-topbar="smart"
-              @click.stop="toggleDropdown('smart')"
-              :class="[topbarPill, 'flex', isSmartMenuOpen ? 'bg-white/[0.14]! border-white/[0.18]!' : '']"
-              :aria-expanded="isSmartMenuOpen"
-              aria-haspopup="menu"
-            >
-              <LayoutGrid class="w-4 h-4 text-slate-300" :stroke-width="2.1" />
-              <span>{{ currentLang === 'km' ? 'ម៉ឺនុយរហ័ស' : 'Smart Menu' }}</span>
-              <ChevronDown :class="['w-3.5 h-3.5 text-white/60 transition-transform duration-200', isSmartMenuOpen ? 'rotate-180' : '']" />
-            </button>
-            <transition
-              enter-active-class="transition duration-200 ease-out"
-              enter-from-class="opacity-0 -translate-y-1"
-              leave-active-class="transition duration-150 ease-in"
-              leave-to-class="opacity-0 -translate-y-1"
-            >
-              <div
-                v-if="isSmartMenuOpen"
-                @click.stop
-                :class="[topbarPanel, 'absolute right-0 mt-3 w-[23rem]']"
-              >
-                <div class="px-4 pt-3.5 pb-3 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06]">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300">
-                      <LayoutGrid class="w-4 h-4" :stroke-width="2.2" />
-                    </span>
-                    <div class="min-w-0">
-                      <p class="text-[13px] font-bold text-slate-900 dark:text-white leading-tight">{{ currentLang === 'km' ? 'ផ្លូវកាត់រហ័ស' : 'Quick Shortcuts' }}</p>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 truncate">{{ currentLang === 'km' ? 'ចូលទំព័រសំខាន់ៗដោយចុចតែម្តង' : 'Jump straight to key pages' }}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="p-3 grid grid-cols-3 gap-2">
-                  <Link
-                    v-for="item in smartMenuLinks"
-                    :key="item.href"
-                    :href="item.href"
-                    prefetch="hover"
-                    cache-for="10m"
-                    @pointerenter="prefetchRoute(item.href)"
-                    @click="pendingNavPath = item.href; isSmartMenuOpen = false"
-                    :aria-current="page.url.split(/[?#]/)[0] === item.href ? 'page' : undefined"
-                    :class="[
-                      'group relative flex flex-col items-center justify-center gap-2 px-2 py-3 rounded-xl border text-center transition-colors duration-150',
-                      page.url.split(/[?#]/)[0] === item.href
-                        ? 'border-[#7045F5]/40 bg-violet-50 dark:bg-violet-500/[0.12]'
-                        : 'border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-white/[0.02] hover:bg-slate-50 dark:hover:bg-white/[0.05]',
-                      item.hoverBorder,
-                    ]"
-                  >
-                    <span :class="['w-10 h-10 rounded-xl flex items-center justify-center', item.tone]">
-                      <component :is="item.icon" class="w-5 h-5" :stroke-width="2" />
-                    </span>
-                    <span class="text-[11.5px] font-semibold leading-tight text-slate-700 dark:text-slate-200 group-hover:text-slate-950 dark:group-hover:text-white transition-colors">{{ item.label }}</span>
-                  </Link>
-                </div>
-
-                <div class="px-3 pb-3">
-                  <Link
-                    href="/student/ai-tutor/chat"
-                    prefetch="hover"
-                    cache-for="10m"
-                    @pointerenter="prefetchRoute('/student/ai-tutor/chat')"
-                    @click="pendingNavPath = '/student/ai-tutor/chat'; isSmartMenuOpen = false"
-                    class="group flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-violet-50 dark:bg-violet-500/10 border border-violet-100 dark:border-violet-500/20 hover:border-violet-300 dark:hover:border-violet-400/40 transition-colors"
-                  >
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-8 h-8 rounded-lg bg-[#7045F5] text-white flex items-center justify-center shrink-0">
-                        <Bot class="w-4 h-4" :stroke-width="2.2" />
-                      </span>
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ currentLang === 'km' ? 'សួរជំនួយការ AI Tutor' : 'Ask AI Tutor' }}</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? 'ជួយពន្យល់មេរៀន និងឆ្លើយសំណួរ 24/7' : 'Instant study help & answers 24/7' }}</p>
-                      </div>
-                    </div>
-                    <ChevronRight class="w-4 h-4 text-[#7045F5] dark:text-violet-300 transition-transform duration-200 group-hover:translate-x-0.5 shrink-0" />
-                  </Link>
-                </div>
-              </div>
-            </transition>
-          </div>
 
           <!-- Language -->
           <button

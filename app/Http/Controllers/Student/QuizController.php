@@ -10,6 +10,7 @@ use App\Models\QuizSitting;
 use App\Services\AvailableQuizService;
 use App\Services\CourseResultService;
 use App\Services\QuizResultService;
+use App\Services\ResultsPageCache;
 use App\Services\StudyTermService;
 use App\Support\Csv;
 use App\Support\LocalTime;
@@ -28,23 +29,37 @@ class QuizController extends Controller
 
     public function scores(Request $request)
     {
+        $status = $request->string('status', 'all')->toString();
+        $term = $request->string('term')->toString();
+        $page = $request->integer('page', 1);
+        $build = fn () => $this->results($request, $status, $page);
+        // Free text and made-up values are answered but not kept.
+        $usual = in_array($status, ['all', 'passed', 'failed', 'assignment', 'feedback'], true) && $page >= 1 && $page <= 50
+            && preg_match('/^(all|\d{4}-\d{4}-\d)?$/', $term) === 1 && $request->string('search')->trim()->isEmpty();
+
+        return Inertia::render('Student/Quizzes/Scores', $usual
+            ? app(ResultsPageCache::class)->remember($request->user(), [$status, $term, $request->integer('course'), $page], $build)
+            : $build());
+    }
+
+    /** @return array<string, mixed> */
+    private function results(Request $request, string $status, int $page): array
+    {
         $chosen = $this->chosen($request);
         $filters = [
-            'status' => $request->string('status', 'all')->toString(),
+            'status' => $status,
             'search' => $request->string('search')->toString(),
             'term' => $chosen['term']['key'] ?? 'all',
             'course' => $chosen['course']['id'] ?? 'all',
         ];
 
-        return Inertia::render('Student/Quizzes/Scores', [
-            'analytics' => app(QuizResultService::class)->getQuizResultsData(
-                $request->user(), $filters['status'], $chosen['ids'], $filters['search'], $request->integer('page', 1)
-            ),
+        return [
+            'analytics' => app(QuizResultService::class)->getQuizResultsData($request->user(), $status, $chosen['ids'], $filters['search'], $page),
             'filters' => $filters,
             'choices' => $chosen['choices'],
-            'courses' => fn () => app(CourseResultService::class)->forStudent($request->user(), only: $chosen['ids']),
-            'official' => fn () => CourseResultService::official($request->user()),
-        ]);
+            'courses' => app(CourseResultService::class)->forStudent($request->user(), only: $chosen['ids']),
+            'official' => CourseResultService::official($request->user()),
+        ];
     }
 
     /** The chosen results on one sheet, to print or save as a PDF. */
