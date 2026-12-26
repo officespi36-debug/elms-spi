@@ -84,6 +84,9 @@ class QuizController extends Controller
                 'used' => $status['used'],
                 'limit' => $status['limit'],
                 'due_at' => $status['due']?->toIso8601String(),
+                'opens_at' => $status['opens']?->toIso8601String(),
+                'opens_in' => $status['state'] === 'soon' ? max(0, (int) ceil(now()->diffInSeconds($status['opens'], false))) : null,
+                'results_later' => $quiz->keepsResults(),
                 'closes' => (bool) \App\Services\StudentAssignmentService::deadline($quiz)?->auto_lock,
             ],
             'attempts' => QuizAttempt::where('user_id', $request->user()->id)->where('quiz_id', $quiz->id)->latest('id')->take(10)->get()
@@ -133,9 +136,11 @@ class QuizController extends Controller
         return response()->json([
             'attempt_id' => $attempt->id,
             'waiting' => $attempt->score === null,
+            'to_mark' => $rows->contains(fn ($row) => $row->answered_at === null),
             'score' => $attempt->score === null ? null : (float) $attempt->score,
             'passed' => $attempt->passed,
-            'right' => $rows->where('is_correct', true)->count(),
+            // Nothing about the result before it is published.
+            'right' => $attempt->score === null ? null : $rows->where('is_correct', true)->count(),
             'questions' => $rows->count(),
             'can_retry' => $this->sittings->status($request->user(), $quiz)['state'] === 'open',
             'certificate_issued' => $attempt->passed && Certificate::where('student_id', $request->user()->id)->where('course_id', $quiz->course_id)
@@ -176,6 +181,7 @@ class QuizController extends Controller
             'questions' => QuizSittingService::paper($sitting),
             'answers' => (object) ($sitting->answers ?? []),
             // Seconds, not a clock time, so a wrong clock on the student's device changes nothing.
+            'seconds' => $sitting->ends_at ? (int) round($sitting->started_at->diffInSeconds($sitting->ends_at)) : null,
             'seconds_left' => $sitting->ends_at ? max(0, (int) round(now()->diffInSeconds($sitting->ends_at, false))) : null,
         ];
     }

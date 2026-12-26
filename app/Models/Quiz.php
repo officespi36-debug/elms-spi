@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property float|null $passing_score
  * @property int|null $max_attempts
  * @property string|null $status
+ * @property \Illuminate\Support\Carbon|null $opens_at
+ * @property bool|null $hold_results
+ * @property \Illuminate\Support\Carbon|null $results_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Course|null $course
@@ -22,8 +25,20 @@ class Quiz extends Model
 {
     protected $fillable = [
         'course_id', 'module_id', 'lesson_id', 'title', 'type', 'time_limit_minutes',
-        'passing_score', 'max_attempts', 'status'
+        'passing_score', 'max_attempts', 'status', 'opens_at', 'hold_results', 'results_at',
     ];
+
+    protected $casts = [
+        'opens_at' => 'datetime',
+        'hold_results' => 'boolean',
+        'results_at' => 'datetime',
+    ];
+
+    /** The teacher keeps the scores back until they publish them. */
+    public function keepsResults(): bool
+    {
+        return $this->hold_results && ! $this->results_at;
+    }
 
     public function lesson()
     {

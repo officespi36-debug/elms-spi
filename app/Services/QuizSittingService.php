@@ -29,7 +29,9 @@ use Illuminate\Support\Str;
  * clock or a changed request does not give more time or more tries. A try whose time ran out is
  * handed in with the answers kept so far, the next time anybody looks at it.
  *
- * A handed-in try with written answers has no score until the teacher has marked them.
+ * A handed-in try with written answers has no score until the teacher has marked them, and a
+ * quiz whose results are kept back gives no score until the teacher publishes them. Everything
+ * a student sees skips tries without a score, so nothing leaks before that.
  */
 class QuizSittingService
 {
@@ -61,11 +63,18 @@ class QuizSittingService
                 Schema::table('quiz_attempts', fn (Blueprint $table) => $table->{$type}($column)->nullable());
             }
         }
+        foreach (['opens_at' => 'timestamp', 'hold_results' => 'boolean', 'results_at' => 'timestamp'] as $column => $type) {
+            if (! Schema::hasColumn('quizzes', $column)) {
+                Schema::table('quizzes', function (Blueprint $table) use ($column, $type) {
+                    $type === 'boolean' ? $table->boolean($column)->default(false) : $table->timestamp($column)->nullable();
+                });
+            }
+        }
     }
 
     public static function ready(): void
     {
-        StoredFiles::ensure('quiz_sittings', fn () => Schema::hasTable('quiz_sittings') && Schema::hasColumn('quiz_attempts', 'graded_at'), fn () => self::createSchema());
+        StoredFiles::ensure('quiz_schedule', fn () => Schema::hasTable('quiz_sittings') && Schema::hasColumn('quiz_attempts', 'graded_at') && Schema::hasColumn('quizzes', 'results_at'), fn () => self::createSchema());
     }
 
     /** Quizzes and tests, without the assignments and the old container of loose questions. */
@@ -85,7 +94,7 @@ class QuizSittingService
         return $quiz->max_attempts ? (int) $quiz->max_attempts + (int) $sitting?->extra_tries : null;
     }
 
-    /** @return array{sitting: ?QuizSitting, open: bool, used: int, limit: ?int, due: ?Carbon, closed: bool, state: string} */
+    /** @return array{sitting: ?QuizSitting, open: bool, used: int, limit: ?int, due: ?Carbon, opens: ?Carbon, closed: bool, state: string} */
     public function status(User $user, Quiz $quiz): array
     {
         self::ready();
@@ -104,14 +113,16 @@ class QuizSittingService
         $due = LocalTime::fromUtc($deadline?->due_at);
         $closed = StudentAssignmentService::closed($deadline);
         $open = (bool) $sitting?->started_at;
+        $opens = LocalTime::fromUtc($quiz->opens_at);
 
         return [
-            'sitting' => $sitting, 'open' => $open, 'used' => $used, 'limit' => $limit, 'due' => $due, 'closed' => $closed,
+            'sitting' => $sitting, 'open' => $open, 'used' => $used, 'limit' => $limit, 'due' => $due, 'opens' => $opens, 'closed' => $closed,
             'state' => match (true) {
                 $open => 'resume',
                 ! $questions => 'empty',
                 $limit !== null && $used >= $limit => 'used_up',
                 $closed => 'closed',
+                (bool) $opens?->isFuture() => 'soon',
                 default => 'open',
             },
         ];
@@ -251,11 +262,9 @@ class QuizSittingService
     /** Works out the score from the points of each answer, once every written answer is marked. */
     private function settle(QuizAttempt $attempt): QuizAttempt
     {
-        $quiz = $attempt->quiz()->with('questions')->first();
-        $rows = QuizAttemptAnswer::where('attempt_id', $attempt->id)->get();
-        $waiting = $rows->contains(fn ($row) => $row->answered_at === null);
-        $total = (float) $quiz->questions->whereIn('id', $rows->pluck('question_id'))->sum('points');
-        $score = $waiting ? null : ($total > 0 ? round((float) $rows->sum('points_earned') / $total * 100, 2) : 0.0);
+        $quiz = $attempt->quiz()->first();
+        // A score the student has already seen stays visible when it is corrected.
+        $score = $quiz->keepsResults() && $attempt->score === null ? null : self::worth([$attempt->id])[$attempt->id];
         $this->write($attempt, ['score' => $score, 'passed' => $score !== null && $score >= (float) ($quiz->passing_score ?? 50)]);
 
         self::forget($attempt->user_id, $quiz);
@@ -264,6 +273,62 @@ class QuizSittingService
         }
 
         return $attempt;
+    }
+
+    /**
+     * What each try is worth in percent; null while a written answer still has to be marked.
+     *
+     * @param  array<int, int>  $attempts
+     * @return array<int, float|null>
+     */
+    public static function worth(array $attempts): array
+    {
+        $rows = DB::table('quiz_attempt_answers as a')->join('questions as q', 'q.id', '=', 'a.question_id')->whereIn('a.attempt_id', $attempts)
+            ->groupBy('a.attempt_id')->selectRaw('a.attempt_id, sum(a.points_earned) as earned, sum(q.points) as total, sum(case when a.answered_at is null then 1 else 0 end) as unmarked')
+            ->get()->keyBy('attempt_id');
+
+        return collect($attempts)->mapWithKeys(function ($id) use ($rows) {
+            $row = $rows->get($id);
+
+            return [$id => ! $row || $row->unmarked > 0 ? null : ($row->total <= 0 ? 0.0 : round($row->earned / $row->total * 100, 2))];
+        })->all();
+    }
+
+    /**
+     * Gives every student their score, in one go. Tries with written answers still to be marked
+     * follow when the teacher marks them.
+     *
+     * @return int how many scores went out
+     */
+    public function publishResults(Quiz $quiz): int
+    {
+        self::ready();
+        $this->closeExpired(QuizSitting::where('quiz_id', $quiz->id));
+        $out = DB::transaction(function () use ($quiz) {
+            Quiz::whereKey($quiz->id)->lockForUpdate()->first();
+            $quiz->update(['results_at' => now()]);
+            $ids = QuizAttempt::where('quiz_id', $quiz->id)->whereNotNull('submitted_at')->whereNull('score')->pluck('id')->all();
+            $scores = array_filter($ids ? self::worth($ids) : [], fn ($score) => $score !== null);
+            // Tries with the same score are saved together: a class is a few queries, not hundreds.
+            foreach (collect($scores)->groupBy(fn ($score) => (string) $score, true) as $score => $same) {
+                QuizAttempt::whereIn('id', $same->keys())->update([
+                    'score' => $score, 'passed' => (float) $score >= (float) ($quiz->passing_score ?? 50), 'graded_at' => now(), 'started_at' => DB::raw('started_at'),
+                ]);
+            }
+            DB::table('notification_reads')->whereIn('notification_key', array_map(fn ($id) => "quiz_mark:{$id}", array_keys($scores)))->delete();
+
+            return QuizAttempt::whereIn('id', array_keys($scores))->get();
+        });
+        $quiz->loadMissing('course:id,teacher_id');
+        $out->unique('user_id')->each(fn ($attempt) => self::forget($attempt->user_id, $quiz));
+
+        // Certificates take a while for a whole class; the teacher does not wait for them.
+        $passed = $out->where('passed', true)->unique('user_id')->values();
+        if ($passed->isNotEmpty()) {
+            dispatch(fn () => $passed->each(fn ($attempt) => app(self::class)->certificate($attempt)))->afterResponse();
+        }
+
+        return $out->count();
     }
 
     /** MySQL moves started_at to the present on every change of the row unless it is named. */
@@ -327,7 +392,7 @@ class QuizSittingService
     }
 
     /** A passed quiz can be the last thing a finished course was waiting for. */
-    private function certificate(QuizAttempt $attempt): void
+    public function certificate(QuizAttempt $attempt): void
     {
         try {
             $user = $attempt->user;
@@ -367,7 +432,7 @@ class QuizSittingService
     /** Handed in, with written answers the teacher has not marked. */
     public static function waiting(Builder $attempts): Builder
     {
-        return $attempts->whereNotNull('submitted_at')->whereNull('score');
+        return $attempts->whereNotNull('submitted_at')->whereNull('score')->whereHas('answersDetails', fn ($q) => $q->whereNull('answered_at'));
     }
 
     /**

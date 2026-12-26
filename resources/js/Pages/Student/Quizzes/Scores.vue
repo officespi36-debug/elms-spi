@@ -122,7 +122,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
       </dl>
 
       <section v-if="analytics.waiting.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-waiting>
-        <h2 class="text-base">{{ km ? 'រង់ចាំគ្រូពិនិត្យ' : 'Waiting for your teacher' }}</h2>
+        <h2 class="text-base">{{ km ? 'រង់ចាំលទ្ធផលពីគ្រូ' : 'Waiting for the result' }}</h2>
         <ul class="mt-1 divide-y divide-(--d-line)"><li v-for="w in analytics.waiting" :key="w.id" class="flex flex-wrap items-baseline justify-between gap-x-4 py-3 text-sm leading-relaxed"><span>{{ w.title }} <span class="text-(color:--d-muted)">{{ courseName(w) }}</span></span><span class="text-[13px] text-(color:--d-muted)">{{ when(w.at) }}</span></li></ul>
       </section>
 

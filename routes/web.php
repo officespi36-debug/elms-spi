@@ -490,6 +490,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('quizzes/{quiz}', [Teacher\QuizController::class, 'update'])->name('quizzes.update');
         Route::delete('quizzes/{quiz}', [Teacher\QuizController::class, 'destroy'])->name('quizzes.destroy');
         Route::patch('quizzes/{quiz}/status', [Teacher\QuizController::class, 'status'])->name('quizzes.status');
+        Route::post('quizzes/{quiz}/publish-results', [Teacher\QuizController::class, 'publishResults'])->name('quizzes.publish-results');
         Route::post('quizzes/{quiz}/copy', [Teacher\QuizController::class, 'copy'])->name('quizzes.copy');
         Route::post('quizzes/{quiz}/allow-retake', [Teacher\QuizController::class, 'allowRetake'])->name('quizzes.allow-retake');
         Route::get('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'index'])->name('quizzes.questions.index');

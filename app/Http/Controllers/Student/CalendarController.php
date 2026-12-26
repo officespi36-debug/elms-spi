@@ -463,7 +463,7 @@ class CalendarController extends Controller
                 $dueAt = $this->localDateTime($linkedDl?->due_at);
                 $quizAttempts = $attemptsByQuiz->get($quiz->id, collect());
                 $attemptsCount = $quizAttempts->count();
-                $bestScore = $attemptsCount > 0 ? (float) $quizAttempts->max('score') : null;
+                $bestScore = $quizAttempts->whereNotNull('score')->isNotEmpty() ? (float) $quizAttempts->max('score') : null;
                 $hasPassed = $quizAttempts->contains(fn ($a) => (bool) ($a->passed ?? false));
 
                 $attemptStatus = $hasPassed
@@ -495,6 +495,22 @@ class CalendarController extends Controller
                     'due_date_formatted' => $dueAt ? $dueAt->format('M j, Y · h:i A') : null,
                     'start_href'         => "/student/quiz/{$quiz->id}",
                 ];
+
+                $opensAt = $this->localDateTime($quiz->opens_at);
+                if ($opensAt && $opensAt->isFuture()) {
+                    $calendarEvents[] = [
+                        'id'              => 'quiz_opens_' . $quiz->id,
+                        'date'            => $opensAt->format('Y-m-d'),
+                        'type'            => 'quiz',
+                        'title'           => $quiz->title,
+                        'course_id'       => $quiz->course_id,
+                        'course_title'    => $quiz->course?->title,
+                        'course_title_kh' => ($quiz->course?->title_kh ?? null) ?: $quiz->course?->title,
+                        'time'            => $opensAt->format('h:i A'),
+                        'status'          => 'upcoming',
+                        'href'            => "/student/quiz/{$quiz->id}",
+                    ];
+                }
 
                 if ($dueAt) {
                     $calendarEvents[] = [

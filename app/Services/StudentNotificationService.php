@@ -361,13 +361,15 @@ class StudentNotificationService
 
                 foreach ($tasks->except($soon->pluck('linked_id')->all())->filter(fn ($q) => $isNews($q->course_id, $q))->take(3) as $q) {
                     $isTask = $q->type === 'assignment';
+                    $opens = LocalTime::fromUtc($q->opens_at);
+                    $later = $opens?->isFuture();
                     $items[] = $taskItem($q) + [
                         'id'         => 4000000 + (int) $q->id,
                         'key'        => 'quiz:' . (int) $q->id,
-                        'label_km'   => $isTask ? 'កិច្ចការថ្មី' : 'Quiz ថ្មី',
-                        'label_en'   => $isTask ? 'New assignment' : 'New quiz',
-                        'desc_km'    => $q->course?->title_kh ?: ($q->course?->title ?? ''),
-                        'desc_en'    => $q->course?->title ?? '',
+                        'label_km'   => $isTask ? 'កិច្ចការថ្មី' : ($later ? 'Quiz ខាងមុខ' : 'Quiz ថ្មី'),
+                        'label_en'   => $isTask ? 'New assignment' : ($later ? 'Coming quiz' : 'New quiz'),
+                        'desc_km'    => $later ? 'បើកថ្ងៃទី ' . $opens->format('d/m') . ' ម៉ោង ' . $opens->format('H:i') : ($q->course?->title_kh ?: ($q->course?->title ?? '')),
+                        'desc_en'    => $later ? 'Opens ' . $opens->format('j M') . ' at ' . $opens->format('H:i') : ($q->course?->title ?? ''),
                         'time_km'    => self::formatKhmerRelativeTime($q->created_at),
                         'time_en'    => self::formatEnglishRelativeTime($q->created_at),
                         'created_at' => $q->created_at->toIso8601String(),

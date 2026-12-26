@@ -20,15 +20,16 @@ class AvailableQuizService
             return ['quizzes' => [], 'upcoming' => []];
         }
 
+        QuizSittingService::ready();
         $quizzes = Quiz::whereIn('course_id', $courseIds)
             ->where('title', '!=', 'General Question Bank Vault')
             ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))
             ->where(fn ($q) => $q->where('type', '!=', 'assignment')->orWhereNull('type'))
+            ->has('questions') // an empty one cannot be taken
             ->with(['course:id,title,title_kh,level', 'module:id,title'])
             ->withCount('questions')->withSum('questions', 'points')
             ->latest()->get();
 
-        QuizSittingService::ready();
         app(QuizSittingService::class)->closeExpired(QuizSitting::where('user_id', $user->id));
         $sittings = QuizSitting::where('user_id', $user->id)->get()->keyBy('quiz_id');
         $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $quizzes->pluck('id'))->oldest('id')->get()->keyBy('linked_id');
@@ -36,9 +37,9 @@ class AvailableQuizService
         $attempts = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $quizzes->pluck('id'))
             ->get(['id', 'quiz_id', 'score', 'passed', 'submitted_at'])->groupBy('quiz_id');
 
-        $upcoming = Deadline::whereIn('course_id', $courseIds)->where('due_at', '>', now())
-            ->where(fn ($q) => $q->where(fn ($l) => $l->where('linked_type', 'quiz')->whereIn('linked_id', $quizzes->pluck('id')))
-                ->orWhereIn('deadline_type', ['quiz', 'exam', 'pre_test', 'post_test']))
+        // Exam dates the school has set without a quiz on this site; a quiz shows its own dates.
+        $upcoming = Deadline::whereIn('course_id', $courseIds)->where('due_at', '>', now())->whereNull('linked_id')
+            ->whereIn('deadline_type', ['quiz', 'exam', 'pre_test', 'post_test'])
             ->with('course:id,title,title_kh')->orderBy('due_at')->take(5)->get();
 
         return [
@@ -64,6 +65,10 @@ class AvailableQuizService
                     'max_attempts'  => $status['limit'],
                     'waiting'       => $mine->contains(fn ($a) => $a->submitted_at && $a->score === null),
                     'due_at'        => $status['due']?->toIso8601String(),
+                    'opens_at'      => $status['opens']?->toIso8601String(),
+                    'opens_in'      => $status['state'] === 'soon' ? max(0, (int) ceil(now()->diffInSeconds($status['opens'], false))) : null,
+                    'seconds_left'  => $status['open'] && $status['sitting']->ends_at ? max(0, (int) round(now()->diffInSeconds($status['sitting']->ends_at, false))) : null,
+                    'last_at'       => $mine->max('submitted_at')?->toIso8601String(),
                     'best_score'    => $best === null ? null : (int) round((float) $best),
                     'passed'        => $mine->contains('passed', true),
                     'href'          => "/student/quiz/{$q->id}",

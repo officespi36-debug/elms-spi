@@ -22,6 +22,10 @@ export interface TeacherQuiz {
   passing_score: number
   max_attempts: number
   due_at: string | null
+  opens_at: string | null
+  hold_results: boolean
+  results_at: string | null
+  held: number
   questions: number
   points: number
   students: number

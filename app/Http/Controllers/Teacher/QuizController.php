@@ -16,6 +16,7 @@ use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /** Quizzes, tests and their results. The own.course middleware has checked that the records are the teacher's. */
@@ -58,6 +59,7 @@ class QuizController extends Controller
     public function store(Request $request, Course $course)
     {
         $data = $this->validated($request, $course->id);
+        QuizSittingService::ready();
         $quiz = DB::transaction(function () use ($request, $course, $data) {
             $quiz = $course->quizzes()->create($this->fields($data) + ['status' => 'draft']); // no questions yet
             $this->saveDue($request, $quiz, $data);
@@ -68,14 +70,21 @@ class QuizController extends Controller
         return redirect("/teacher/assessment?tab=quizzes&quiz={$quiz->id}")->with('success', 'បានបង្កើត។ សូមបន្ថែមសំណួរ (Created. Now add the questions)');
     }
 
-    public function update(Request $request, Quiz $quiz)
+    public function update(Request $request, Quiz $quiz, QuizSittingService $sittings)
     {
         $this->mustBeQuiz($quiz);
         $data = $this->validated($request, $quiz->course_id);
+        QuizSittingService::ready();
+        $kept = $quiz->refresh()->keepsResults();
         DB::transaction(function () use ($request, $quiz, $data) {
-            $quiz->update($this->fields($data));
+            $fields = $this->fields($data);
+            // Switched on again: the next tries wait for a new decision.
+            $quiz->update($fields + ($fields['hold_results'] && ! $quiz->hold_results ? ['results_at' => null] : []));
             $this->saveDue($request, $quiz, $data);
         });
+        if ($kept && ! $quiz->hold_results) {
+            $sittings->publishResults($quiz);
+        }
         QuizSittingService::forgetCourse($quiz->course_id);
 
         return back()->with('success', 'បានរក្សាទុកការកែប្រែ (Changes saved)');
@@ -95,13 +104,24 @@ class QuizController extends Controller
         return back()->with('success', $status === 'published' ? 'បានផ្សាយ។ សិស្សធ្វើបានហើយ (Published. Students can take it now)' : 'បានលាក់ពីសិស្ស (Hidden from students)');
     }
 
+    /** Gives students the scores that were kept back. */
+    public function publishResults(Quiz $quiz, QuizSittingService $sittings)
+    {
+        $this->mustBeQuiz($quiz);
+        QuizSittingService::ready();
+        $count = $sittings->publishResults($quiz->refresh());
+
+        return back()->with('success', "បានផ្សាយលទ្ធផល {$count} ជូនសិស្ស ({$count} results published to students)");
+    }
+
     /** A draft with the same questions, for another course or to change a quiz students have already taken. */
     public function copy(Request $request, Quiz $quiz)
     {
         $this->mustBeQuiz($quiz);
         $courseId = (int) ($request->validate(['course_id' => 'nullable|integer|exists:courses,id'])['course_id'] ?? $quiz->course_id);
+        QuizSittingService::ready();
         $copy = DB::transaction(function () use ($quiz, $courseId) {
-            $copy = $quiz->replicate(['questions_count'])->fill(['title' => mb_substr($quiz->title, 0, 240).' (2)', 'status' => 'draft', 'course_id' => $courseId, 'lesson_id' => null]);
+            $copy = $quiz->replicate(['questions_count'])->fill(['title' => mb_substr($quiz->title, 0, 240).' (2)', 'status' => 'draft', 'course_id' => $courseId, 'lesson_id' => null, 'opens_at' => null, 'results_at' => null]);
             if ($courseId !== (int) $quiz->course_id) {
                 $copy->module_id = null;
             }
@@ -143,7 +163,7 @@ class QuizController extends Controller
         $page = $attempts->orderByRaw('case when score is null then 0 else 1 end')->latest('submitted_at')->latest('id')->paginate(self::PER_PAGE);
 
         return response()->json([
-            'rows' => collect($page->items())->map(fn ($row) => TeacherQuizService::attempt($row)),
+            'rows' => TeacherQuizService::withHeld(collect($page->items()))->map(fn ($row) => TeacherQuizService::attempt($row)),
             'total' => $page->total(),
             'waiting' => $waiting,
             'more' => $page->hasMorePages(),
@@ -189,6 +209,7 @@ class QuizController extends Controller
     {
         $data = $request->validate(['quiz' => 'nullable|integer', 'course' => 'nullable|integer']);
         $rows = TeacherQuizService::attempts($request->user()->id, $data['quiz'] ?? null, $course?->id ?? $data['course'] ?? null)->latest('submitted_at')->get();
+        TeacherQuizService::withHeld($rows);
         // A cell that starts like a formula would run in Excel.
         $safe = fn ($value) => is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
 
@@ -200,7 +221,7 @@ class QuizController extends Controller
                 $a = TeacherQuizService::attempt($row);
                 fputcsv($out, array_map($safe, [
                     $a['student_code'], $a['student'], $a['course'], $a['quiz'], ['pre_test' => 'Pre-test', 'post_test' => 'Post-test'][$a['type']] ?? 'Practice', $a['number'],
-                    $a['score'], $a['score'] === null ? 'To mark' : ($a['passed'] ? 'Passed' : 'Not passed'),
+                    $a['score'], $a['score'] === null ? 'To mark' : ($a['passed'] ? 'Passed' : 'Not passed').($a['held'] ? ' (not published)' : ''),
                     $a['seconds'] === null ? null : round($a['seconds'] / 60, 1), LocalTime::fromUtc($row->submitted_at)->format('Y-m-d H:i'),
                 ]), escape: '');
             }
@@ -224,7 +245,7 @@ class QuizController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, int $courseId): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:pre_test,practice,post_test'],
             'module_id' => ['nullable', Rule::exists('modules', 'id')->where('course_id', $courseId)],
@@ -233,7 +254,15 @@ class QuizController extends Controller
             'max_attempts' => ['nullable', 'integer', 'min:1', 'max:100'],
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'due_time' => ['nullable', 'required_with:due_date', 'date_format:H:i'],
+            'open_date' => ['nullable', 'date_format:Y-m-d'],
+            'open_time' => ['nullable', 'required_with:open_date', 'date_format:H:i'],
+            'hold_results' => ['boolean'],
         ]);
+        if (! empty($data['open_date']) && ! empty($data['due_date']) && LocalTime::toUtc($data['open_date'], $data['open_time'])->gte(LocalTime::toUtc($data['due_date'], $data['due_time']))) {
+            throw ValidationException::withMessages(['open_date' => 'ម៉ោងបើកត្រូវមុនម៉ោងបិទ (It must open before it closes)']);
+        }
+
+        return $data;
     }
 
     private function fields(array $data): array
@@ -245,6 +274,8 @@ class QuizController extends Controller
             'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
             'passing_score' => $data['passing_score'],
             'max_attempts' => $data['max_attempts'] ?? 0, // any number
+            'opens_at' => empty($data['open_date']) ? null : LocalTime::toUtc($data['open_date'], $data['open_time']),
+            'hold_results' => (bool) ($data['hold_results'] ?? false),
         ];
     }
 

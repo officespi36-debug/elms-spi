@@ -2120,7 +2120,7 @@ const onIconError = (e: Event) => {
     </main>
 
     <!-- 24/7 AI Tutor Assistant Floating Button & Drawer -->
-    <AiTutorFloatingWidget v-if="!$page.url.startsWith('/student/ai-tutor') && !$page.url.startsWith('/student/ai-path/next-course') && !$page.url.startsWith('/student/ai-path/weak-topics')" />
+    <AiTutorFloatingWidget v-if="!$page.url.startsWith('/student/quiz/') && !$page.url.startsWith('/student/ai-tutor') && !$page.url.startsWith('/student/ai-path/next-course') && !$page.url.startsWith('/student/ai-path/weak-topics')" />
 
     <!-- Opened from the top bar menu -->
     <AiSupportModal />

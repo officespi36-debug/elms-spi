@@ -8,7 +8,7 @@ import { formatMoment } from '@/composables/cambodiaTime'
 import { api } from '@/Components/Teacher/api'
 import { card, field, label, primary, quiet, soft, wrong, type QuizQuestion, type TeacherQuiz } from './styles'
 
-interface Row { id: number; quiz_id: number; quiz: string; course: string | null; student_id: number; student: string | null; student_code: string | null; number: number; score: number | null; passed: boolean; seconds: number | null; submitted_at: string }
+interface Row { id: number; quiz_id: number; quiz: string; course: string | null; student_id: number; student: string | null; student_code: string | null; number: number; score: number | null; held: boolean; passed: boolean; seconds: number | null; submitted_at: string }
 interface Answer extends QuizQuestion { id: number; given: string | null; right: boolean | null; earned: number; to_mark: boolean; marked: boolean }
 interface Review extends Row { feedback: string | null; answers: Answer[] }
 
@@ -53,6 +53,7 @@ watch([quiz, onlyWaiting], () => load())
 const exportHref = computed(() => `/teacher/quiz-results/export${quiz.value ? `?quiz=${quiz.value}` : ''}`)
 const minutes = (s: number | null) => (s === null ? '' : s < 60 ? t(`${s} វិនាទី`, `${s} s`) : t(`${Math.round(s / 60)} នាទី`, `${Math.round(s / 60)} min`))
 const resultText = (row: Row) => (row.score === null ? t('រង់ចាំពិនិត្យ', 'To mark') : row.passed ? t('ជាប់', 'Passed') : t('មិនជាប់', 'Not passed'))
+const unseen = (row: Row) => (row.held ? t('មិនទាន់ផ្សាយ', 'Not published') : null)
 const look = (row: Row) => (row.score === null ? 'bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200' : row.passed ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200' : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200')
 
 // ---- One student's answers
@@ -82,6 +83,7 @@ const back = () => {
   review.value = null
   nextTick(() => document.querySelector<HTMLElement>(`[data-attempt="${id}"] button`)?.focus())
 }
+const holds = computed(() => { const row = props.quizzes.find(q => q.id === review.value?.quiz_id); return !!row?.hold_results && !row.results_at })
 const written = computed(() => review.value?.answers.filter(a => a.to_mark) ?? [])
 const mark = async () => {
   const bad = written.value.find(a => points.value[a.id] === '' || Number(points.value[a.id]) < 0 || Number(points.value[a.id]) > a.points)
@@ -92,9 +94,10 @@ const mark = async () => {
     const { attempt } = await api(`/teacher/quiz-attempts/${review.value!.id}`, 'PATCH', { points: points.value, feedback: feedback.value })
     const first = review.value!.score === null
     fill(attempt)
-    rows.value = rows.value.map(row => (row.id === attempt.id ? { ...row, score: attempt.score, passed: attempt.passed } : row))
+    rows.value = rows.value.map(row => (row.id === attempt.id ? { ...row, score: attempt.score, held: attempt.held, passed: attempt.passed } : row))
     if (first) waiting.value--
-    toast.success(t(`បានផ្សាយពិន្ទុ ${Math.round(attempt.score)}% ជូន ${attempt.student ?? 'សិស្ស'}`, `${Math.round(attempt.score)}% published to ${attempt.student ?? 'the student'}`))
+    if (attempt.held) toast.success(t(`បានដាក់ពិន្ទុ ${Math.round(attempt.score)}%។ សិស្សនឹងឃើញពេលអ្នកផ្សាយលទ្ធផល។`, `${Math.round(attempt.score)}% saved. The student sees it when you publish the results.`))
+    else toast.success(t(`បានផ្សាយពិន្ទុ ${Math.round(attempt.score)}% ជូន ${attempt.student ?? 'សិស្ស'}`, `${Math.round(attempt.score)}% published to ${attempt.student ?? 'the student'}`))
     router.reload({ only: ['quizzes', 'teacher_inbox'], async: true, showProgress: false } as any)
     emit('changed')
   } catch { problem.value = t('រក្សាទុកមិនបាន។ សូមព្យាយាមម្តងទៀត។', 'Not saved. Please try again.') } finally { saving.value = false }
@@ -123,6 +126,7 @@ const said = (a: Answer, value: string | null) => (a.type === 'true_false' && va
         <div class="text-right">
           <p class="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white" data-score>{{ review.score === null ? '–' : `${Math.round(review.score)}%` }}</p>
           <span :class="['mt-1 inline-block rounded-full px-3 py-1 text-xs font-semibold', look(review)]">{{ resultText(review) }}</span>
+          <p v-if="review.held" :class="[soft, 'mt-1']">{{ unseen(review) }}</p>
         </div>
       </div>
 
@@ -146,7 +150,7 @@ const said = (a: Answer, value: string | null) => (a.type === 'true_false' && va
           <p v-if="problem" role="alert" :class="['mt-2', wrong]" data-mark-problem>{{ problem }}</p>
         </template>
         <div :class="['flex flex-wrap items-center gap-2', written.length && 'mt-4']">
-          <button v-if="written.length" type="submit" :disabled="saving" :class="primary" data-mark>{{ saving ? t('កំពុងផ្សាយ…', 'Publishing…') : review.score === null ? t('ផ្សាយពិន្ទុ', 'Publish score') : t('ផ្សាយពិន្ទុដែលបានកែ', 'Publish new score') }}</button>
+          <button v-if="written.length" type="submit" :disabled="saving" :class="primary" data-mark>{{ saving ? t('កំពុងរក្សាទុក…', 'Saving…') : review.held || (review.score === null && holds) ? t('រក្សាទុកពិន្ទុ', 'Save score') : review.score === null ? t('ផ្សាយពិន្ទុ', 'Publish score') : t('ផ្សាយពិន្ទុដែលបានកែ', 'Publish new score') }}</button>
           <button type="button" :class="quiet" data-again @click="again"><RotateCcw class="h-4 w-4" aria-hidden="true" />{{ t('ឲ្យធ្វើម្ដងទៀត', 'Allow another try') }}</button>
         </div>
       </div>
@@ -165,7 +169,7 @@ const said = (a: Answer, value: string | null) => (a.type === 'true_false' && va
         <ul :class="[card, 'divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden']">
           <li v-for="row in rows" :key="row.id" :data-attempt="row.id">
             <button type="button" :disabled="opening === row.id" class="flex w-full cursor-pointer items-center gap-4 px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 sm:px-5" @click="open(row)">
-              <span class="min-w-0 flex-1"><span class="block text-[15px] font-semibold leading-relaxed text-slate-900 dark:text-white">{{ row.student ?? t('សិស្ស', 'Student') }}</span><span :class="['block', soft]">{{ [row.student_code, choose ? row.quiz : null, t(`លើកទី ${row.number}`, `Try ${row.number}`), formatMoment(row.submitted_at, km)].filter(Boolean).join(' · ') }}</span></span>
+              <span class="min-w-0 flex-1"><span class="block text-[15px] font-semibold leading-relaxed text-slate-900 dark:text-white">{{ row.student ?? t('សិស្ស', 'Student') }}</span><span :class="['block', soft]">{{ [row.student_code, choose ? row.quiz : null, t(`លើកទី ${row.number}`, `Try ${row.number}`), formatMoment(row.submitted_at, km), unseen(row)].filter(Boolean).join(' · ') }}</span></span>
               <span class="shrink-0 text-right"><span class="block text-base font-semibold tabular-nums text-slate-900 dark:text-white">{{ row.score === null ? '–' : `${Math.round(row.score)}%` }}</span><span :class="['mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold', look(row)]">{{ opening === row.id ? t('កំពុងបើក…', 'Opening…') : resultText(row) }}</span></span>
             </button>
           </li>

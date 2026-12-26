@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
-import { ArrowLeft, Copy, Eye, EyeOff, ListChecks, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
+import { ArrowLeft, Copy, Eye, EyeOff, ListChecks, Pencil, Plus, Send, Trash2, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
 import { formatMoment, toInputParts } from '@/composables/cambodiaTime'
 import QuestionEditor from './QuestionEditor.vue'
@@ -56,7 +56,7 @@ const remove = (row: TeacherQuiz) => {
 // ---- New quiz, or the settings of one
 const dialog = ref<HTMLDialogElement | null>(null)
 const editId = ref<number | null>(null)
-const blank = () => ({ course_id: '' as number | '', module_id: '' as number | '', title: '', type: 'practice', timed: true, time_limit_minutes: 20 as number | '', passing_score: 50 as number | '', limited: true, max_attempts: 3 as number | '', closes: false, due_date: '', due_time: '23:59' })
+const blank = () => ({ course_id: '' as number | '', module_id: '' as number | '', title: '', type: 'practice', timed: true, time_limit_minutes: 20 as number | '', passing_score: 50 as number | '', limited: true, max_attempts: 3 as number | '', opens: false, open_date: '', open_time: '08:00', closes: false, due_date: '', due_time: '23:59', hold_results: false })
 const form = useForm(blank())
 const modules = computed(() => props.courses.find(row => row.id === form.course_id)?.modules ?? [])
 const openForm = (row?: TeacherQuiz) => {
@@ -64,10 +64,12 @@ const openForm = (row?: TeacherQuiz) => {
   Object.assign(form, blank())
   editId.value = row?.id ?? null
   if (row) {
+    const start = row.opens_at ? toInputParts(row.opens_at) : { date: '', time: '08:00' }
     const due = row.due_at ? toInputParts(row.due_at) : { date: '', time: '23:59' }
     Object.assign(form, {
       course_id: row.course_id, module_id: row.module_id ?? '', title: row.title, type: row.type, timed: !!row.minutes, time_limit_minutes: row.minutes ?? 20,
       passing_score: row.passing_score, limited: !!row.max_attempts, max_attempts: row.max_attempts || 3, closes: !!row.due_at, due_date: due.date, due_time: due.time,
+      opens: !!row.opens_at, open_date: start.date, open_time: start.time, hold_results: row.hold_results,
     })
   } else form.course_id = course.value || props.courses[0]?.id || ''
   dialog.value?.showModal()
@@ -78,9 +80,17 @@ const saveForm = () => {
     title: data.title, type: data.type, module_id: data.module_id || null, passing_score: data.passing_score,
     time_limit_minutes: data.timed ? data.time_limit_minutes : null, max_attempts: data.limited ? data.max_attempts : null,
     due_date: data.closes ? data.due_date : null, due_time: data.closes ? data.due_time : null,
+    open_date: data.opens ? data.open_date : null, open_time: data.opens ? data.open_time : null, hold_results: data.hold_results,
   }))
   if (editId.value) form.put(`/teacher/quizzes/${editId.value}`, done)
   else form.post(`/teacher/courses/${form.course_id}/quizzes`, done)
+}
+// For an exam the results usually wait until everybody has taken it.
+const pickType = () => { if (!editId.value) form.hold_results = form.type === 'post_test' }
+const keeps = (row: TeacherQuiz) => row.hold_results && !row.results_at
+const publishResults = (row: TeacherQuiz) => {
+  const later = row.waiting ? t(` ចម្លើយ ${row.waiting} ដែលមិនទាន់ពិនិត្យ នឹងផ្សាយពេលអ្នកដាក់ពិន្ទុរួច។`, ` The ${row.waiting} not marked yet go out when you mark them.`) : ''
+  if (window.confirm(t(`ផ្សាយលទ្ធផល ${row.held} ជូនសិស្ស? ដកវិញមិនបានទេ។`, `Publish ${row.held} results to students? This cannot be undone.`) + later)) send('post', `/teacher/quizzes/${row.id}/publish-results`)
 }
 const facts = (row: TeacherQuiz) => [
   t(`${row.questions} សំណួរ`, `${row.questions} questions`),
@@ -102,6 +112,7 @@ const facts = (row: TeacherQuiz) => [
             <h2 ref="heading" tabindex="-1" class="mt-2 text-lg font-bold leading-relaxed text-slate-900 dark:text-white focus:outline-none">{{ current.title }}</h2>
             <p :class="soft">{{ [typeName(current.type), current.course, current.module].filter(Boolean).join(' · ') }}</p>
             <p :class="soft">{{ facts(current) }}</p>
+            <p v-if="current.opens_at" :class="soft" data-opens>{{ new Date(current.opens_at) > new Date() ? t('បើកនៅ', 'Opens') : t('បានបើកនៅ', 'Opened') }} {{ formatMoment(current.opens_at, km) }}</p>
             <p v-if="current.due_at" :class="soft">{{ t('បិទនៅ', 'Closes') }} {{ formatMoment(current.due_at, km) }}</p>
           </div>
           <button type="button" :disabled="busy || (!current.questions && current.status !== 'published')" :class="current.status === 'published' ? quiet : primary" data-publish-quiz @click="publish(current)">
@@ -114,6 +125,14 @@ const facts = (row: TeacherQuiz) => [
           <button type="button" :disabled="busy" :class="quiet" data-copy-quiz @click="send('post', `/teacher/quizzes/${current.id}/copy`)"><Copy class="w-4 h-4" aria-hidden="true" />{{ t('ចម្លង', 'Make a copy') }}</button>
           <button v-if="!current.took && !current.working" type="button" :disabled="busy" :class="quiet" data-delete-quiz @click="remove(current)"><Trash2 class="w-4 h-4" aria-hidden="true" />{{ t('លុប', 'Delete') }}</button>
         </div>
+      </div>
+
+      <div v-if="keeps(current) && (current.took || current.status === 'published')" :class="[card, 'flex flex-wrap items-center justify-between gap-4 p-5']" data-held>
+        <div class="min-w-0 flex-1 basis-72">
+          <h3 class="text-base font-semibold text-slate-900 dark:text-white">{{ t('លទ្ធផលមិនទាន់ផ្សាយ', 'Results are not published') }}</h3>
+          <p :class="[soft, 'mt-0.5']">{{ current.took ? t(`រួចរាល់ ${current.held} · មិនទាន់ពិនិត្យ ${current.waiting} · កំពុងធ្វើ ${current.working}`, `${current.held} ready · ${current.waiting} to mark · ${current.working} working now`) : t('សិស្សនឹងឃើញពិន្ទុ ពេលអ្នកផ្សាយនៅទីនេះ។', 'Students see their scores when you publish them here.') }}</p>
+        </div>
+        <button v-if="current.took" type="button" :disabled="busy || !current.held" :class="primary" data-publish-results @click="publishResults(current)"><Send class="w-4 h-4" aria-hidden="true" />{{ t('ផ្សាយលទ្ធផល', 'Publish results') }}</button>
       </div>
 
       <div role="tablist" class="flex gap-6 border-b border-slate-200 dark:border-slate-800">
@@ -147,6 +166,8 @@ const facts = (row: TeacherQuiz) => [
           </div>
           <p :class="soft">{{ [typeName(row.type), row.course].filter(Boolean).join(' · ') }}</p>
           <p :class="soft">{{ facts(row) }}</p>
+          <p v-if="row.opens_at && new Date(row.opens_at) > new Date()" :class="soft">{{ t('បើកនៅ', 'Opens') }} {{ formatMoment(row.opens_at, km) }}</p>
+          <p v-if="row.held" class="text-sm font-semibold leading-relaxed text-amber-800 dark:text-amber-200">{{ t(`លទ្ធផល ${row.held} រង់ចាំផ្សាយ`, `${row.held} results to publish`) }}</p>
           <dl class="mt-4 mb-5 grid grid-cols-3 gap-3 text-sm">
             <div><dt class="text-slate-600 dark:text-slate-400">{{ t('បានធ្វើ', 'Taken by') }}</dt><dd class="mt-0.5 font-semibold text-slate-900 dark:text-white">{{ row.took }} / {{ row.students }}</dd></div>
             <div><dt class="text-slate-600 dark:text-slate-400">{{ t('ជាប់', 'Passed') }}</dt><dd class="mt-0.5 font-semibold text-slate-900 dark:text-white">{{ row.passed }}</dd></div>
@@ -176,7 +197,7 @@ const facts = (row: TeacherQuiz) => [
           <legend :class="label">{{ t('ប្រភេទ', 'Type') }}</legend>
           <div class="grid gap-2 sm:grid-cols-3">
             <label v-for="row in types" :key="row.key" :class="['cursor-pointer rounded-xl border p-3 has-focus-visible:ring-2 has-focus-visible:ring-blue-500', form.type === row.key ? 'border-blue-600 dark:border-blue-400' : 'border-slate-300 dark:border-slate-700']">
-              <input v-model="form.type" type="radio" name="quiz-type" :value="row.key" class="sr-only" />
+              <input v-model="form.type" type="radio" name="quiz-type" :value="row.key" class="sr-only" @change="pickType" />
               <span :class="['block text-sm font-semibold', form.type === row.key && 'text-blue-700 dark:text-blue-300']">{{ row.label }}</span><span class="block text-xs leading-relaxed text-slate-600 dark:text-slate-300">{{ row.note }}</span>
             </label>
           </div>
@@ -195,10 +216,16 @@ const facts = (row: TeacherQuiz) => [
           <p v-if="form.errors.max_attempts" role="alert" :class="[wrong, 'w-full']">{{ form.errors.max_attempts }}</p>
         </div>
         <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
-          <label class="flex items-center gap-2.5 text-sm"><input v-model="form.closes" type="checkbox" class="h-5 w-5 accent-blue-600" />{{ t('បិទនៅថ្ងៃកំណត់', 'Close on a date') }}</label>
+          <label class="flex items-center gap-2.5 text-sm"><input id="q-opens" v-model="form.opens" type="checkbox" class="h-5 w-5 accent-blue-600" />{{ t('បើកនៅថ្ងៃកំណត់', 'Open on a date') }}</label>
+          <template v-if="form.opens"><input id="q-open-date" v-model="form.open_date" type="date" required :aria-label="t('ថ្ងៃបើក', 'Opening date')" :class="[field, '!w-auto']" /><input id="q-open-time" v-model="form.open_time" type="time" required :aria-label="t('ម៉ោងបើក', 'Opening time')" :class="[field, '!w-auto']" /></template>
+          <p v-if="(form.errors as any).open_date || (form.errors as any).open_time" role="alert" :class="[wrong, 'w-full']">{{ (form.errors as any).open_date || (form.errors as any).open_time }}</p>
+        </div>
+        <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
+          <label class="flex items-center gap-2.5 text-sm"><input id="q-closes" v-model="form.closes" type="checkbox" class="h-5 w-5 accent-blue-600" />{{ t('បិទនៅថ្ងៃកំណត់', 'Close on a date') }}</label>
           <template v-if="form.closes"><input id="q-date" v-model="form.due_date" type="date" required :aria-label="t('ថ្ងៃបិទ', 'Closing date')" :class="[field, '!w-auto']" /><input id="q-time" v-model="form.due_time" type="time" required :aria-label="t('ម៉ោងបិទ', 'Closing time')" :class="[field, '!w-auto']" /></template>
           <p v-if="form.errors.due_date || form.errors.due_time" role="alert" :class="[wrong, 'w-full']">{{ form.errors.due_date || form.errors.due_time }}</p>
         </div>
+        <label class="flex items-start gap-2.5 text-sm"><input id="q-hold" v-model="form.hold_results" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" /><span>{{ t('ទុកលទ្ធផលសិន រហូតដល់ខ្ញុំផ្សាយ', 'Keep the results until I publish them') }}<span class="block text-xs leading-relaxed text-slate-600 dark:text-slate-300">{{ t('បើមិនជ្រើស សិស្សឃើញពិន្ទុភ្លាមៗក្រោយផ្ញើ។', 'Otherwise students see their score right after they hand in.') }}</span></span></label>
         <div class="flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800 pt-4">
           <button type="button" :class="quiet" @click="dialog?.close()">{{ t('បោះបង់', 'Cancel') }}</button>
           <button type="submit" :disabled="form.processing" :class="primary">{{ form.processing ? t('កំពុងរក្សាទុក…', 'Saving…') : editId ? t('រក្សាទុក', 'Save') : t('បង្កើត ហើយបន្ថែមសំណួរ', 'Create and add questions') }}</button>

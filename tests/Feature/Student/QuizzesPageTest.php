@@ -88,6 +88,28 @@ class QuizzesPageTest extends TestCase
         $this->assertSame(0, QuizSitting::count());
     }
 
+    public function test_an_exam_stays_closed_until_its_opening_time(): void
+    {
+        $this->quiz->update(['opens_at' => now()->addHour()]);
+        $this->actingAs($this->student)->postJson("/student/quiz/{$this->quiz->id}/start")->assertConflict()->assertJson(['state' => 'soon']);
+        $this->get('/student/quizzes/practice')->assertInertia(fn ($page) => $page->where('quizzes.0.state', 'soon'));
+        $this->travel(61)->minutes();
+        $this->start();
+    }
+
+    public function test_kept_results_reach_students_only_when_published(): void
+    {
+        $this->quiz->update(['hold_results' => true]);
+        $uuid = $this->start();
+        $this->postJson("/student/quiz/{$this->quiz->id}/submit", ['sitting' => $uuid, 'answers' => [$this->choice->id => 'A']])->assertOk()->assertJson(['waiting' => true, 'score' => null, 'right' => null]);
+        $this->assertNull(QuizAttempt::sole()->score);
+        $this->post("/teacher/quizzes/{$this->quiz->id}/publish-results")->assertForbidden();
+        $this->actingAs($this->teacher)->getJson('/teacher/quiz-attempts')->assertOk()->assertJson(['waiting' => 0, 'rows' => [['score' => 100, 'held' => true, 'passed' => true]]]);
+        $this->post("/teacher/quizzes/{$this->quiz->id}/publish-results")->assertRedirect();
+        $this->assertSame('100.00', QuizAttempt::sole()->score);
+        $this->assertTrue(QuizAttempt::sole()->passed);
+    }
+
     public function test_the_teacher_page_invents_no_quizzes(): void
     {
         $this->quiz->delete();
