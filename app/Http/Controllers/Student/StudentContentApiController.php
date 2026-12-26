@@ -172,6 +172,12 @@ class StudentContentApiController extends Controller
         $storagePath = $resolved['storage_path'] ?? null;
         $externalUrl = $resolved['external_url'] ?? null;
         $downloadName = $resolved['file_name'] ?: ($resolved['title'] ?: 'document');
+        $extension = pathinfo((string) $storagePath, PATHINFO_EXTENSION);
+        if ($extension !== '' && !str_ends_with(mb_strtolower($downloadName), '.' . mb_strtolower($extension))) {
+            $downloadName .= '.' . $extension;
+        }
+        // Not allowed in a file name.
+        $downloadName = str_replace(['/', '\\'], '-', $downloadName);
 
         // Increment download_count for CourseMaterial downloads (non-inline)
         if (!$inline && !empty($resolved['material_id'])) {
@@ -657,7 +663,8 @@ class StudentContentApiController extends Controller
                 'material_id'  => (int) $mat->id,
                 'title'        => $mat->title,
                 'file_name'    => $mat->file_name,
-                'storage_path' => $mat->file_path,
+                // Some rows keep a file of this site in file_url ("/storage/...").
+                'storage_path' => $mat->file_path ?: (str_starts_with((string) $mat->file_url, '/storage/') ? $mat->file_url : null),
                 'external_url' => $mat->file_url,
             ];
         }

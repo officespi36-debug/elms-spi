@@ -263,7 +263,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                       </span>
 
                       <span
-                        v-if="lsn.duration_formatted"
+                        v-if="/[1-9]/.test(lsn.duration_formatted || '')"
                         :class="lsn.id === currentLessonId
                           ? 'bg-white/90 dark:bg-student-canvas/85 text-indigo-700 dark:text-indigo-200 font-bold border border-transparent dark:border-indigo-500/25'
                           : 'text-slate-500 dark:text-slate-400 font-medium'"

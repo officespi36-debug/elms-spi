@@ -4,6 +4,8 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import LessonHeader from '@/Components/LessonPlayer/LessonHeader.vue'
 import LessonHero from '@/Components/LessonPlayer/LessonHero.vue'
+import LinkedVideo from '@/Components/LessonPlayer/LinkedVideo.vue'
+import { parseVideoLink } from '@/composables/videoLink'
 import LessonTabs from '@/Components/LessonPlayer/LessonTabs.vue'
 import CourseContentSidebar from '@/Components/LessonPlayer/CourseContentSidebar.vue'
 import StickyActionBar from '@/Components/LessonPlayer/StickyActionBar.vue'
@@ -904,7 +906,8 @@ const displayDurationSeconds = computed(() => {
 
 const displayDurationFormatted = computed(() => {
   if (displayDurationSeconds.value > 0) return formatSeconds(displayDurationSeconds.value)
-  return props.currentLesson?.duration_formatted || ''
+  const saved = props.currentLesson?.duration_formatted || ''
+  return /[1-9]/.test(saved) ? saved : ''
 })
 
 const progressFillPercentage = computed(() => {
@@ -914,15 +917,11 @@ const progressFillPercentage = computed(() => {
 })
 
 // Video Provider Detection
+const linkedVideo = computed(() => parseVideoLink(props.currentLesson?.video_url))
 const videoProvider = computed<'youtube' | 'vimeo' | 'mp4' | 'none'>(() => {
   const url = props.currentLesson?.video_url?.trim()
   if (!url) return 'none'
-  if (props.currentLesson?.video_provider) {
-    return props.currentLesson.video_provider as any
-  }
-  if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube'
-  if (url.includes('vimeo.com')) return 'vimeo'
-  return 'mp4'
+  return linkedVideo.value?.provider ?? 'mp4'
 })
 
 const learningActivityType = computed(() => {
@@ -940,16 +939,33 @@ const learningSession = useLearningSession({
   requiresPlayback: computed(() => videoProvider.value !== 'none'),
 })
 
-const youtubeEmbedUrl = computed(() => {
-  const url = props.currentLesson?.video_url || ''
-  let videoId = ''
-  if (url.includes('v=')) {
-    videoId = url.split('v=')[1]?.split('&')[0]
-  } else if (url.includes('youtu.be/')) {
-    videoId = url.split('youtu.be/')[1]?.split('?')[0]
-  }
-  return videoId ? `https://www.youtube.com/embed/${videoId}?enablejsapi=1&start=${Math.floor(currentSeconds.value)}` : url
+// YouTube and Vimeo report where the student is; the rules are the same as for our own player.
+const linkedStart = computed(() => {
+  const saved = Number(props.currentLesson?.watched_seconds || 0)
+  return props.currentLesson?.is_completed ? 0 : saved
 })
+const handleLinkedTime = (seconds: number, duration: number) => {
+  if (duration > 0) {
+    currentDuration.value = Math.max(1, Math.round(duration))
+    actualDurationSeconds.value = currentDuration.value
+  }
+  hasMediaActivity.value = true
+  currentSeconds.value = seconds
+  if (seconds > maxWatchedSeconds.value) maxWatchedSeconds.value = seconds
+  if (Date.now() - lastProgressSaveAt >= 15000) {
+    lastProgressSaveAt = Date.now()
+    saveVideoProgress(seconds)
+  }
+}
+const handleLinkedPlaying = (on: boolean) => {
+  isVideoPlaying.value = on
+  if (on) hasStartedVideoOnce.value = true
+  else if (hasMediaActivity.value) saveVideoProgress(currentSeconds.value)
+}
+const handleLinkedEnd = () => {
+  isVideoPlaying.value = false
+  if (hasMediaActivity.value) saveVideoProgress(currentDuration.value)
+}
 
 // ─── YouTube-Style Hover to Play Preview Handlers ───
 const handleVideoMouseEnter = () => {
@@ -988,7 +1004,6 @@ watch(isVideoPlaying, (playing) => {
 })
 
 // ─── Video Progress Tracking API (Monotonic, Backoff Retry, CSRF Handled) ───
-let progressTimer: any = null
 let retryTimer: any = null
 const consecutiveFailures = ref(0)
 const lastFailedPayload = ref<{ seconds: number; duration: number } | null>(null)
@@ -1166,32 +1181,6 @@ const handleHtml5TimeUpdate = () => {
     lastProgressSaveAt = nowMs
     saveVideoProgress(pos)
   }
-}
-
-// Fallback timer only for non-HTML5 providers where native timeupdate is unavailable
-const startPlaybackSimulation = () => {
-  if (progressTimer) clearInterval(progressTimer)
-  if (videoProvider.value === 'none' || videoProvider.value === 'mp4') return
-
-  progressTimer = setInterval(() => {
-    if (isVideoPlaying.value) {
-      if (currentSeconds.value < currentDuration.value) {
-        hasMediaActivity.value = true
-        currentSeconds.value += 1
-        if (currentSeconds.value > maxWatchedSeconds.value) {
-          maxWatchedSeconds.value = currentSeconds.value
-        }
-
-        // Post progress every 15 seconds
-        if (Math.floor(currentSeconds.value) % 15 === 0) {
-          saveVideoProgress(currentSeconds.value)
-        }
-      } else {
-        isVideoPlaying.value = false
-        saveVideoProgress(currentSeconds.value)
-      }
-    }
-  }, 1000)
 }
 
 const togglePlayPause = () => {
@@ -2398,11 +2387,10 @@ onMounted(() => {
     window.addEventListener('click', closeCommentMenu)
     discussionPollTimer = setInterval(pollForNewComments, 30000)
   }
-  startPlaybackSimulation()
 })
 
 onUnmounted(() => {
-  if (progressTimer) clearInterval(progressTimer)
+
   if (codeAnimationTimer) clearInterval(codeAnimationTimer)
   if (retryTimer) clearTimeout(retryTimer)
   if (discussionPollTimer) clearInterval(discussionPollTimer)
@@ -2662,15 +2650,17 @@ onUnmounted(() => {
               </transition>
             </template>
 
-            <!-- 2. YouTube Iframe Player (If YouTube URL) -->
-            <div v-else-if="videoProvider === 'youtube'" class="w-full h-full bg-black">
-              <iframe
-                :src="youtubeEmbedUrl"
-                class="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen
-              ></iframe>
-            </div>
+            <!-- 2. YouTube or Vimeo -->
+            <LinkedVideo
+              v-else-if="linkedVideo"
+              :key="`${currentLesson.id}-${linkedVideo.id}`"
+              :video="linkedVideo"
+              :start-at="linkedStart"
+              :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
+              @time="handleLinkedTime"
+              @playing="handleLinkedPlaying"
+              @ended="handleLinkedEnd"
+            />
 
             <!-- 3. FLOATING GLASSMORPHIC PRO CONTROL BAR (MP4) -->
             <div
@@ -3192,7 +3182,7 @@ onUnmounted(() => {
             :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
             :description="currentLesson.summary || course.description"
             :lesson-type="currentLesson.type === 'lab' ? 'lab' : 'reading'"
-            :duration-formatted="displayDurationFormatted || formatSeconds(currentLesson.duration_seconds)"
+            :duration-formatted="displayDurationFormatted"
             :lesson-number="(currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1)"
             :total-lessons="allOrderedLessons.length || totalLessonsCount || 1"
             :resources-count="localResources?.length || 0"
@@ -3392,7 +3382,7 @@ onUnmounted(() => {
                   :href="res.download_url || `/student/lessons/${currentLesson.id}/resources/${res.id}`"
                   target="_blank"
                   rel="noopener"
-                  class="px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-bold shadow-[0_3px_10px_rgba(16,185,129,0.24)] transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0"
+                  class="dash-outline h-10 shrink-0 px-4 text-sm"
                 >
                   <Download class="w-3.5 h-3.5" />
                   <span>{{ isKm ? 'ទាញយក' : 'Download' }}</span>

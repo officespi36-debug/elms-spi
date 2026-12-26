@@ -44,10 +44,10 @@ class LessonCompletionPolicyService
             ? (int) round($durationSeconds * (self::WATCH_REQUIRED_PERCENT / 100))
             : 0;
 
+        // While the length of a video is unknown nothing counts as watched; the player reports it on first play.
         $watchSatisfied = !$hasVideo
             || $isCompleted
-            || $requiredSeconds <= 0
-            || $watchedSeconds >= $requiredSeconds
+            || ($requiredSeconds > 0 && $watchedSeconds >= $requiredSeconds)
             || $watchedPercent >= self::WATCH_REQUIRED_PERCENT;
 
         $assessments = $this->linkedAssessments($user, $course, $lesson);

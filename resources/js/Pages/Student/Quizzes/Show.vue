@@ -12,6 +12,7 @@ const props = defineProps<{
   quiz: {
     id: number
     course_id: number | null
+    lesson_id?: number | null
     title: string
     time_limit_minutes: number | null
     passing_score: number | string | null
@@ -93,6 +94,8 @@ const submit = async () => {
     isSubmitting.value = false
   }
 }
+// A quiz that belongs to a lesson leads back to it, where the lesson can now be finished.
+const lessonHref = props.quiz.course_id && props.quiz.lesson_id ? `/student/my-courses/${props.quiz.course_id}/lessons/${props.quiz.lesson_id}` : null
 </script>
 
 <template>
@@ -105,7 +108,8 @@ const submit = async () => {
         <p class="text-sm text-(color:--d-muted)">{{ km ? `ពិន្ទុជាប់ ${Math.round(Number(quiz.passing_score ?? 50))}%` : `Pass mark ${Math.round(Number(quiz.passing_score ?? 50))}%` }}</p>
         <p v-if="result.certificate_issued" class="text-sm text-(color:--d-done)">{{ km ? 'វិញ្ញាបនបត្ររបស់វគ្គនេះបានចេញហើយ' : 'Your course certificate has been issued' }}</p>
         <div class="mt-4 flex flex-wrap justify-center gap-3">
-          <Link href="/student/quizzes/scores" class="dash-solid h-11 px-6 text-sm">{{ km ? 'ពិនិត្យចម្លើយ' : 'Review answers' }}</Link>
+          <Link v-if="lessonHref" :href="lessonHref" class="dash-solid h-11 px-6 text-sm">{{ km ? 'ត្រឡប់ទៅមេរៀន' : 'Back to the lesson' }}</Link>
+          <Link href="/student/quizzes/scores" class="h-11 px-6 text-sm" :class="lessonHref ? 'dash-outline' : 'dash-solid'">{{ km ? 'ពិនិត្យចម្លើយ' : 'Review answers' }}</Link>
           <Link v-if="canRetry && !result.passed" :href="`/student/quiz/${quiz.id}`" :preserve-state="false" class="dash-outline h-11 px-6 text-sm">{{ km ? 'ធ្វើម្ដងទៀត' : 'Try again' }}</Link>
           <Link href="/student/quizzes/practice" class="dash-outline h-11 px-6 text-sm">{{ km ? 'Quiz ផ្សេងទៀត' : 'Other quizzes' }}</Link>
         </div>

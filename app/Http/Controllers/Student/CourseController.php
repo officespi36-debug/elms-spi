@@ -1236,7 +1236,7 @@ class CourseController extends Controller
         });
 
         // 6. Resources (lesson_resources + course_materials, cached 5m) & Comments for this lesson
-        $resources = Cache::remember("course_{$course->id}_lesson_{$lesson->id}_resources_v2", 300, function () use ($course, $lesson) {
+        $resources = Cache::remember("course_{$course->id}_lesson_{$lesson->id}_resources_v3", 300, function () use ($course, $lesson) {
             $items = [];
 
             try {
@@ -1253,7 +1253,7 @@ class CourseController extends Controller
                         'file_extension' => $ext,
                         'mime'           => $lr->mime ?? null,
                         'formatted_size' => $lr->formatted_size ?? null,
-                        'download_url'   => "/student/lessons/{$lesson->id}/resources/{$lr->id}",
+                        'download_url'   => "/api/student/content/res-{$lr->id}/download",
                         'source'         => 'lesson_resources',
                     ];
                 }
@@ -1262,28 +1262,21 @@ class CourseController extends Controller
 
             try {
                 if (Schema::hasTable('course_materials')) {
+                    // Files of this lesson, and those meant for the whole course.
                     $courseMats = CourseMaterial::where('course_id', $course->id)
+                        ->where(fn ($q) => $q->whereNull('lesson_id')->orWhere('lesson_id', $lesson->id))
+                        ->orderByRaw('CASE WHEN lesson_id IS NULL THEN 1 ELSE 0 END')
                         ->orderBy('id')
                         ->get();
 
                     foreach ($courseMats as $cm) {
-                        $mUrl = $cm->file_url;
-                        if (!$mUrl && $cm->file_path) {
-                            $fp = trim((string) $cm->file_path);
-                            $mUrl = (str_starts_with($fp, 'http://') || str_starts_with($fp, 'https://') || str_starts_with($fp, '/'))
-                                ? $fp
-                                : asset('storage/' . ltrim($fp, '/'));
-                        }
-                        if (!$mUrl) {
-                            continue;
-                        }
                         $items[] = [
                             'id'             => 'cm-' . $cm->id,
                             'title'          => $cm->title,
                             'file_extension' => strtoupper((string) ($cm->type ?: 'PDF')),
                             'mime'           => null,
                             'formatted_size' => $cm->file_size ?: ($cm->file_name ?: null),
-                            'download_url'   => $mUrl,
+                            'download_url'   => "/api/student/content/mat-{$cm->id}/download",
                             'source'         => 'course_materials',
                         ];
                     }
@@ -2715,7 +2708,7 @@ class CourseController extends Controller
                     'title'         => $l->title,
                     'titleKh'       => $l->kh_title ?: $l->title,
                     'type'          => $l->type ?: 'video',
-                    'duration'      => $secs > 0 ? sprintf('%02d:%02d', $m, $s) : '—',
+                    'duration'      => $secs > 0 ? sprintf('%02d:%02d', $m, $s) : '',
                     'durationSeconds' => $secs,
                     'completed'     => in_array($l->id, $completedLessonIds, true),
                     'isFreePreview' => (bool) ($l->is_free_preview ?? false),
@@ -2834,13 +2827,6 @@ class CourseController extends Controller
                         ->orderBy('id')
                         ->get();
                     foreach ($dbMaterials as $cm) {
-                        $mUrl = $cm->file_url;
-                        if (!$mUrl && $cm->file_path) {
-                            $fp = trim((string) $cm->file_path);
-                            $mUrl = (str_starts_with($fp, 'http://') || str_starts_with($fp, 'https://') || str_starts_with($fp, '/'))
-                                ? $fp
-                                : asset('storage/' . ltrim($fp, '/'));
-                        }
                         $materials[] = [
                             'id'            => 'cm-' . $cm->id,
                             'title'         => $cm->title,
@@ -2848,7 +2834,7 @@ class CourseController extends Controller
                             'fileName'      => $cm->file_name ?: $cm->title,
                             'fileSize'      => $cm->file_size ?: null,
                             'downloadCount' => (int) ($cm->download_count ?? 0),
-                            'downloadUrl'   => $mUrl,
+                            'downloadUrl'   => "/api/student/content/mat-{$cm->id}/download",
                             'source'        => 'course_materials',
                         ];
                     }
@@ -2875,7 +2861,7 @@ class CourseController extends Controller
                             'fileName'      => $lr->original_name ?: $lr->title,
                             'fileSize'      => $sizeLabel,
                             'downloadCount' => 0,
-                            'downloadUrl'   => "/student/lessons/{$lr->lesson_id}/resources/{$lr->id}",
+                            'downloadUrl'   => "/api/student/content/res-{$lr->id}/download",
                             'source'        => 'lesson_resources',
                         ];
                     }
@@ -3119,51 +3105,12 @@ class CourseController extends Controller
     /**
      * Download an attached lesson resource (guarded by enrollment check).
      */
-    public function downloadResource(Request $request, Lesson $lesson, LessonResource $resource)
+    /** Old address of a lesson file; access is checked where it is served. */
+    public function downloadResource(Lesson $lesson, LessonResource $resource)
     {
-        $user = $request->user();
-        $course = $lesson->course ?: Course::find($lesson->course_id);
+        abort_unless((int) $resource->lesson_id === (int) $lesson->id, 404);
 
-        if (!$course) {
-            abort(404, 'Course not found');
-        }
-
-        $isEnrolled = Enrollment::where('student_id', $user->id)
-            ->where('course_id', $course->id)
-            ->exists();
-
-        if (!$isEnrolled && $user->role !== 'admin' && $user->role !== 'teacher') {
-            abort(403, 'Unauthorized access to course resources');
-        }
-
-        if ($resource->lesson_id !== $lesson->id) {
-            abort(404, 'Resource does not belong to this lesson');
-        }
-
-        $path = $resource->disk_path;
-        $name = $resource->original_name ?: $resource->title;
-
-        if ($path && Storage::disk('public')->exists($path)) {
-            return Storage::disk('public')->download($path, $name);
-        }
-
-        if ($path && file_exists(storage_path('app/' . $path))) {
-            return response()->download(storage_path('app/' . $path), $name);
-        }
-
-        if ($path && file_exists(public_path($path))) {
-            return response()->download(public_path($path), $name);
-        }
-
-        // On-the-fly generated notes file if storage file not uploaded yet
-        $cleanTitle = preg_replace('/[^A-Za-z0-9_\-]/', '_', $resource->title);
-        $filename = ($cleanTitle ?: 'lesson_resource') . '.txt';
-        $content = "Course: {$course->title}\nLesson: {$lesson->title}\nResource: {$resource->title}\n\n"
-                 . ($lesson->summary ?: "Study materials for {$lesson->title}.\n\nSPI E-LMS: https://spilms.tech");
-
-        return response($content)
-            ->header('Content-Type', 'text/plain; charset=UTF-8')
-            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        return redirect("/api/student/content/res-{$resource->id}/download");
     }
 
     /**
