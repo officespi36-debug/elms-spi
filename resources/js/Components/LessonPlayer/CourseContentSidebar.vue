@@ -31,7 +31,7 @@ const openButton = ref<HTMLButtonElement | null>(null)
 // Only the panel scrolls to the open lesson, never the page.
 onMounted(() => {
   const row = aside.value?.querySelector<HTMLElement>('[aria-current="step"]')
-  if (row && aside.value) aside.value.scrollTop = Math.max(0, row.offsetTop - aside.value.clientHeight / 2)
+  if (row && aside.value) aside.value.scrollTop += row.getBoundingClientRect().top - aside.value.getBoundingClientRect().top - aside.value.clientHeight / 2
 })
 const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') drawerOpen.value = false }
 watch(drawerOpen, async open => {
@@ -58,7 +58,7 @@ const choose = (lesson: SidebarLesson) => {
     <div v-if="drawerOpen" class="fixed inset-0 z-50 flex items-end bg-black/60" @click.self="drawerOpen = false">
       <div role="dialog" aria-modal="true" :aria-label="t('មាតិកាវគ្គសិក្សា', 'Course content')" class="relative max-h-[82vh] w-full overflow-y-auto rounded-t-[18px] bg-(--d-panel)">
         <button ref="closeButton" type="button" class="absolute right-3 top-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full text-(color:--d-muted)" :aria-label="t('បិទ', 'Close')" @click="drawerOpen = false"><X class="size-5" aria-hidden="true" /></button>
-        <LessonOutline v-bind="outline" @toggle-chapter="emit('toggle-chapter', $event)" @toggle-expand-all="emit('toggle-expand-all')" @select-lesson="choose" @prefetch-lesson="emit('prefetch-lesson', $event)" />
+        <LessonOutline v-bind="outline" class="pt-10" @toggle-chapter="emit('toggle-chapter', $event)" @toggle-expand-all="emit('toggle-expand-all')" @select-lesson="choose" @prefetch-lesson="emit('prefetch-lesson', $event)" />
       </div>
     </div>
   </div>
