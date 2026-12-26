@@ -29,6 +29,8 @@ const currentLocale = ref<LanguageCode>(savedLocale === 'en' ? 'en' : 'km')
 export const i18n = {
   locale: currentLocale,
   currentLocale,
+  /** True once the person switched the language since the site was opened. */
+  chosen: false,
 
   t(keyOrKhmer: string, enTextOrDefault?: string): string {
     const lang = currentLocale.value

@@ -3,7 +3,6 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/composables/useTheme'
-import { useLoading } from '@/composables/useLoading'
 import GlobalToast from '@/Components/GlobalToast.vue'
 import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import OfficialVerifiedBadge from '@/Components/OfficialVerifiedBadge.vue'
@@ -17,7 +16,6 @@ import { useAdminInbox } from '@/composables/useAdminInbox'
 import { Search, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme } = useTheme()
-const { showLoading, hideLoading } = useLoading()
 
 const logoUrl = '/images/logo.png'
 
@@ -248,16 +246,7 @@ const selectLanguage = (code: string) => {
   const nextLang = (code === 'en' ? 'en' : 'km') as 'km' | 'en'
   playTopBarSound()
   isLangOpen.value = false
-  showLoading(nextLang === 'km' ? 'សូមរង់ចាំ កំពុងដំណើរការ...' : 'Please wait while loading')
   i18n.setLanguage(nextLang)
-  try {
-    router.reload({
-      onFinish: () => hideLoading(150),
-      onError: () => hideLoading(150)
-    })
-  } catch {
-    hideLoading(150)
-  }
 }
 
 // Web Audio API Sound Synthesizer for Language Switch (Sweet chime identical to Login form)
@@ -285,16 +274,7 @@ const playTopBarSound = async () => {
 const toggleLanguage = () => {
   playTopBarSound()
   const nextLang = currentLang.value === 'km' ? 'en' : 'km'
-  showLoading(nextLang === 'km' ? 'សូមរង់ចាំ កំពុងដំណើរការ...' : 'Please wait while loading')
   i18n.setLanguage(nextLang)
-  try {
-    router.reload({
-      onFinish: () => hideLoading(150),
-      onError: () => hideLoading(150)
-    })
-  } catch {
-    hideLoading(150)
-  }
 }
 
 // ---- Sidebar

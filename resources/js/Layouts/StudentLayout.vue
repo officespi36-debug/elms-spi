@@ -3,7 +3,6 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Head, Link, usePage, router } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/composables/useTheme'
-import { useLoading } from '@/composables/useLoading'
 import { useAppToast } from '@/composables/useAppToast'
 import GlobalToast from '@/Components/GlobalToast.vue'
 import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
@@ -25,7 +24,6 @@ import {
 } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
-const { showLoading, hideLoading } = useLoading()
 
 const logoUrl = '/images/logo.png'
 const actionBtnIcon = '/images/actions/action-button.svg'
@@ -269,20 +267,13 @@ const playTopBarSound = async () => {
   return
 }
 
-const toggleLanguage = async () => {
+// Every text is on the page in both languages, so the switch is instant; the choice is saved behind it.
+const toggleLanguage = () => {
   playTopBarSound()
   const nextLang = currentLang.value === 'km' ? 'en' : 'km'
-  showLoading(nextLang === 'km' ? 'សូមរង់ចាំ កំពុងដំណើរការ...' : 'Please wait while loading')
   i18n.setLanguage(nextLang)
-  await saveUserPreferences({ locale: nextLang })
-  try {
-    router.reload({
-      onFinish: () => hideLoading(150),
-      onError: () => hideLoading(150)
-    })
-  } catch {
-    hideLoading(150)
-  }
+  i18n.chosen = true
+  saveUserPreferences({ locale: nextLang })
 }
 
 const isOnline = ref(typeof window !== 'undefined' ? window.navigator.onLine : true)
@@ -1262,7 +1253,8 @@ onMounted(() => {
     }
   }
 
-  if (userPrefs.value.locale && (userPrefs.value.locale === 'km' || userPrefs.value.locale === 'en')) {
+  // Pages loaded before the switch still carry the old saved language; the choice made here wins.
+  if (!i18n.chosen && userPrefs.value.locale && (userPrefs.value.locale === 'km' || userPrefs.value.locale === 'en')) {
     if (userPrefs.value.locale !== currentLang.value) {
       i18n.setLanguage(userPrefs.value.locale)
     }
@@ -1659,11 +1651,8 @@ const onIconError = (e: Event) => {
             :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
             :aria-label="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស' : 'Switch to Khmer'"
           >
-            <img
-              :src="currentLang === 'km' ? '/images/flags/km.svg' : '/images/flags/en.svg'"
-              :alt="currentLang"
-              class="w-5 h-3.5 object-cover rounded-[3px] ring-1 ring-white/20"
-            />
+            <!-- Both flags stay loaded, so the switch never waits for a picture. -->
+            <img v-for="lang in languages" v-show="currentLang === lang.code" :key="lang.code" :src="lang.flagUrl" :alt="lang.name" class="w-5 h-3.5 object-cover rounded-[3px] ring-1 ring-white/20" />
           </button>
 
           <!-- Notifications -->

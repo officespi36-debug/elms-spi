@@ -3,7 +3,6 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { Head, Link, usePage, router } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
 import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/composables/useTheme'
-import { useLoading } from '@/composables/useLoading'
 import GlobalToast from '@/Components/GlobalToast.vue'
 import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
 import OfficialVerifiedBadge from '@/Components/OfficialVerifiedBadge.vue'
@@ -16,7 +15,6 @@ import { Search, X } from 'lucide-vue-next'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 
 const { isDark, toggleTheme } = useTheme()
-const { showLoading, hideLoading } = useLoading()
 
 const logoUrl = '/images/logo.png'
 const actionBtnIcon = '/images/actions/action-button.svg'
@@ -129,16 +127,7 @@ const playTopBarSound = async () => {
 const toggleLanguage = () => {
   playTopBarSound()
   const nextLang = currentLang.value === 'km' ? 'en' : 'km'
-  showLoading(nextLang === 'km' ? 'សូមរង់ចាំ កំពុងដំណើរការ...' : 'Please wait while loading')
   i18n.setLanguage(nextLang)
-  try {
-    router.reload({
-      onFinish: () => hideLoading(150),
-      onError: () => hideLoading(150)
-    })
-  } catch {
-    hideLoading(150)
-  }
 }
 
 const isOnline = ref(typeof window !== 'undefined' ? window.navigator.onLine : true)
