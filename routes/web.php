@@ -403,6 +403,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('discussions/board', [Admin\DiscussionController::class, 'discussions'])->name('discussions.board');
         Route::get('discussions/questions', [Admin\DiscussionController::class, 'questions'])->name('discussions.questions');
         Route::get('discussions/tickets', [Admin\DiscussionController::class, 'tickets'])->name('discussions.tickets');
+        Route::patch('discussions/tickets/{ticket}', [Admin\DiscussionController::class, 'updateTicket'])->name('discussions.tickets.update');
         Route::get('discussions/reports', [Admin\DiscussionController::class, 'reports'])->name('discussions.reports');
         Route::get('calendar', [Admin\CalendarController::class, 'index'])->name('calendar');
         Route::get('attendance', [Admin\AttendanceController::class, 'index'])->name('attendance');
@@ -551,7 +552,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('discussions', [Teacher\DiscussionController::class, 'index'])->name('discussions.index');
         Route::get('discussion', [Teacher\DiscussionController::class, 'index'])->name('discussion.index');
         Route::post('discussions/answer/{id}', [Teacher\DiscussionController::class, 'answerQuestion'])->name('discussions.answer');
+        Route::post('discussions/topics', [Teacher\DiscussionController::class, 'storeTopic'])->name('discussions.topics.store');
+        Route::post('discussions/topics/{thread}/comments', [Teacher\DiscussionController::class, 'replyTopic'])->name('discussions.topics.reply');
+        Route::patch('discussions/topics/{thread}', [Teacher\DiscussionController::class, 'updateTopic'])->name('discussions.topics.update');
+        Route::delete('discussions/topics/{thread}', [Teacher\DiscussionController::class, 'destroyTopic'])->name('discussions.topics.destroy');
         Route::post('discussions/announcement', [Teacher\DiscussionController::class, 'storeAnnouncement'])->name('discussions.announcement');
+        Route::put('discussions/announcement/{id}', [Teacher\DiscussionController::class, 'updateAnnouncement'])->whereNumber('id')->name('discussions.announcement.update');
+        Route::delete('discussions/announcement/{id}', [Teacher\DiscussionController::class, 'destroyAnnouncement'])->whereNumber('id')->name('discussions.announcement.destroy');
 
         // Calendar
         Route::get('attendance', [Teacher\AttendanceController::class, 'index'])->name('attendance.index');
@@ -659,11 +666,9 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/content', [Student\LearningController::class, 'content'])->name('content');
         Route::prefix('learning-content')->name('learning-content.')->group(function () {
-            Route::get('/videos', [Student\LearningController::class, 'videos'])->name('videos');
-            Route::get('/pdfs', [Student\LearningController::class, 'pdfs'])->name('pdfs');
-            Route::get('/slides', [Student\LearningController::class, 'slides'])->name('slides');
-            Route::get('/notes', [Student\LearningController::class, 'notes'])->name('notes');
-            Route::get('/links', [Student\LearningController::class, 'links'])->name('links');
+            foreach (['videos', 'pdfs', 'slides', 'notes', 'links'] as $kind) {
+                Route::redirect("/{$kind}", '/student/content')->name($kind);
+            }
         });
 
         Route::post('/courses/{course}/enroll', [Student\EnrollmentController::class, 'store'])
@@ -714,17 +719,17 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/quiz/{quiz}/submit', [Student\QuizController::class, 'submit'])->name('quiz.submit');
         Route::get('/payments/{course}/upload', [Student\PaymentController::class, 'create'])->name('payments.create');
         Route::post('/payments/{course}', [Student\PaymentController::class, 'store'])->name('payments.store');
-        Route::get('/ai-path', [Student\AiPathController::class, 'index'])->name('ai-path');
+        Route::get('/ai-path', [Student\AiPathController::class, 'recommended'])->name('ai-path');
         Route::prefix('ai-path')->name('ai-path.')->group(function () {
             Route::get('/recommended', [Student\AiPathController::class, 'recommended'])->name('recommended');
             Route::post('/reanalyze', [Student\AiPathController::class, 'reanalyze'])->middleware('throttle:10,1')->name('reanalyze');
-            Route::get('/review', [Student\AiPathController::class, 'review'])->name('review');
+            Route::redirect('/review', '/student/ai-path/weak-topics')->name('review');
             Route::get('/weak-topics', [Student\AiPathController::class, 'weakTopics'])->name('weak-topics');
             Route::post('/weak-topics/{topic}/practice-quiz', [Student\AiPathController::class, 'practiceQuiz'])->middleware('throttle:30,1')->name('weak-topics.practice-quiz');
             Route::post('/weak-topics/study-plan', [Student\AiPathController::class, 'startStudyPlan'])->middleware('throttle:20,1')->name('weak-topics.study-plan');
             Route::patch('/weak-topics/study-plan/items/{item}', [Student\AiPathController::class, 'toggleStudyPlanItem'])->middleware('throttle:60,1')->name('weak-topics.study-plan.item');
             Route::get('/weak-topics/{topic}/resources', [Student\AiPathController::class, 'topicResources'])->middleware('throttle:60,1')->name('weak-topics.resources');
-            Route::get('/next-module', [Student\AiPathController::class, 'nextModule'])->name('next-module');
+            Route::redirect('/next-module', '/student/ai-path/next-course')->name('next-module');
             Route::get('/next-course', [Student\AiPathController::class, 'nextCourse'])->name('next-course');
             Route::get('/goal', [Student\AiPathController::class, 'showGoal'])->middleware('throttle:30,1')->name('goal.show');
             Route::put('/goal', [Student\AiPathController::class, 'updateGoal'])->middleware('throttle:20,1')->name('goal.update');
@@ -733,9 +738,9 @@ Route::middleware(['auth'])->group(function () {
         // 6. AI Assistant / Tutor
         Route::get('/ai-tutor', [Student\AiTutorController::class, 'index'])->name('ai-tutor');
         Route::prefix('ai-tutor')->name('ai-tutor.')->group(function () {
-            Route::get('/english', [Student\AiTutorController::class, 'english'])->name('english');
-            Route::get('/chat', [Student\AiTutorController::class, 'chat'])->name('chat');
-            Route::get('/feedback', [Student\AiTutorController::class, 'feedback'])->name('feedback');
+            Route::redirect('/english', '/student/practice-lab/english')->name('english');
+            Route::get('/chat', [Student\AiTutorController::class, 'index'])->name('chat');
+            Route::redirect('/feedback', '/student/quizzes/scores')->name('feedback');
         });
         Route::prefix('ai')->name('ai.')->group(function () {
             Route::post('/conversations', [Student\AiTutorController::class, 'storeConversation'])->middleware('throttle:30,1')->name('conversations.store');
@@ -810,15 +815,19 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/discussions', [Student\DiscussionController::class, 'index'])->name('discussions');
         Route::prefix('discussions')->name('discussions.')->group(function () {
-            Route::get('/ask', [Student\DiscussionController::class, 'ask'])->name('ask');
-            Route::get('/my-questions', [Student\DiscussionController::class, 'myQuestions'])->name('my-questions');
-            Route::get('/course-discussions', [Student\DiscussionController::class, 'courseDiscussions'])->name('course-discussions');
-            Route::get('/faq', [Student\DiscussionController::class, 'faq'])->name('faq');
-            Route::get('/tickets', [Student\DiscussionController::class, 'tickets'])->name('tickets');
+            Route::get('/ask', [Student\DiscussionController::class, 'index'])->defaults('section', 'ask')->name('ask');
+            Route::get('/my-questions', [Student\DiscussionController::class, 'index'])->defaults('section', 'questions')->name('my-questions');
+            Route::get('/course-discussions', [Student\DiscussionController::class, 'index'])->defaults('section', 'topics')->name('course-discussions');
+            Route::get('/faq', [Student\DiscussionController::class, 'index'])->defaults('section', 'answers')->name('faq');
+            Route::get('/tickets', [Student\DiscussionController::class, 'index'])->defaults('section', 'support')->name('tickets');
 
             // Write actions (questions, threads, replies, tickets)
             Route::post('/questions', [Student\DiscussionController::class, 'storeQuestion'])->middleware('throttle:10,1')->name('questions.store');
             Route::post('/questions/{question}/helpful', [Student\DiscussionController::class, 'voteHelpful'])->middleware('throttle:30,1')->name('questions.helpful');
+            Route::post('/questions/{question}/solve', [Student\DiscussionController::class, 'solveQuestion'])->middleware('throttle:30,1')->name('questions.solve');
+            Route::delete('/questions/{question}', [Student\DiscussionController::class, 'destroyQuestion'])->middleware('throttle:30,1')->name('questions.destroy');
+            Route::post('/threads/{thread}/solve', [Student\DiscussionController::class, 'solveThread'])->middleware('throttle:30,1')->name('threads.solve');
+            Route::delete('/threads/{thread}', [Student\DiscussionController::class, 'destroyThread'])->middleware('throttle:30,1')->name('threads.destroy');
             Route::post('/questions/{question}/view', [Student\DiscussionController::class, 'viewQuestion'])->middleware('throttle:120,1')->name('questions.view');
             Route::post('/threads', [Student\DiscussionController::class, 'storeThread'])->middleware('throttle:10,1')->name('threads.store');
             Route::post('/threads/{thread}/comments', [Student\DiscussionController::class, 'storeComment'])->middleware('throttle:20,1')->name('threads.comments.store');
@@ -875,7 +884,7 @@ Route::middleware(['auth'])->group(function () {
 
         // Route Aliases for Direct Dashboard Links
         Route::get('/materials', [Student\LearningController::class, 'content'])->name('materials');
-        Route::get('/learning-content/resources', [Student\LearningController::class, 'notes'])->name('learning-content.resources');
+        Route::redirect('/learning-content/resources', '/student/content')->name('learning-content.resources');
         Route::get('/certificates/achievements', [Student\ProgressController::class, 'achievementsBadges'])->name('certificates.achievements');
 
         // 14. 24/7 AI Academic Tutor Endpoint

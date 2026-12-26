@@ -18,6 +18,12 @@ class TeacherInboxService
         Cache::forget("teacher.{$teacherId}.inbox");
     }
 
+    /** Questions nobody answered yet; the badge and the questions page both count these. */
+    public static function openQuestions(array $courseIds): \Illuminate\Database\Eloquent\Builder
+    {
+        return StudentQuestion::whereIn('course_id', $courseIds)->where(fn ($q) => $q->whereNull('final_answer')->orWhere('final_answer', ''));
+    }
+
     /** @return array{pending_grading: int, open_questions: int, items: list<array<string, mixed>>} */
     public static function for(int $teacherId): array
     {
@@ -31,9 +37,7 @@ class TeacherInboxService
             // The same rows as the grading page counts, so the badge and the page agree.
             $assignmentIds = Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')->pluck('course_id', 'id');
             $submissions = AssignmentSubmission::whereIn('quiz_id', $assignmentIds->keys())->waiting();
-            $questions = StudentQuestion::whereIn('course_id', $courseIds)
-                ->whereIn('status', ['new', 'pending', 'open'])
-                ->whereNull('final_answer');
+            $questions = self::openQuestions($courseIds);
 
             $items = (clone $submissions)->with('user:id,name')->latest('submitted_at')->take(self::LATEST)->get()
                 ->map(fn ($row) => [
@@ -50,10 +54,10 @@ class TeacherInboxService
                         'id' => 'question-'.$row->id,
                         'type' => 'question',
                         'student' => $row->student?->name,
-                        'subject' => $row->question_text,
+                        'subject' => trim(strtok((string) $row->question_text, "\r\n")),
                         'course' => $courses[$row->course_id] ?? null,
                         'at' => $row->created_at?->toIso8601String(),
-                        'link' => '/teacher/discussions?tab=questions',
+                        'link' => "/teacher/discussions?tab=questions&open={$row->id}",
                     ]))
                 ->sortByDesc('at')->take(self::LATEST)->values()->all();
 

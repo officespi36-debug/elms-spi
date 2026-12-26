@@ -356,7 +356,7 @@ class StudentNotificationService
                     ];
                 }
 
-                foreach ($tasks->except($soon->pluck('linked_id'))->filter(fn ($q) => $isNews($q->course_id, $q))->take(3) as $q) {
+                foreach ($tasks->except($soon->pluck('linked_id')->all())->filter(fn ($q) => $isNews($q->course_id, $q))->take(3) as $q) {
                     $isTask = $q->type === 'assignment';
                     $items[] = $taskItem($q) + [
                         'id'         => 4000000 + (int) $q->id,

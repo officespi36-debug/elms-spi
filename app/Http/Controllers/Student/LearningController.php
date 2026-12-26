@@ -22,29 +22,6 @@ use Inertia\Inertia;
 
 class LearningController extends Controller
 {
-    /**
-     * Helper to gather real learning content across a student's enrolled courses.
-     */
-    protected function buildEnrolledContentPayload($user): array
-    {
-        if (!$user) {
-            return [
-                'enrolledCourses' => [],
-                'videos'          => [],
-                'pdfs'            => [],
-                'slides'          => [],
-                'materials'       => [],
-                'resources'       => [],
-                'notes'           => [],
-                'links'           => [],
-            ];
-        }
-
-        return Cache::remember("student_learning_content_{$user->id}_v1", 120, function () use ($user) {
-            return $this->computeEnrolledContentPayload($user);
-        });
-    }
-
     protected function computeEnrolledContentPayload($user): array
     {
 
@@ -280,62 +257,6 @@ class LearningController extends Controller
                 'q'      => (string) $request->query('q', ''),
                 'sort'   => (string) $request->query('sort', 'newest'),
             ],
-        ]);
-    }
-
-    public function videos(Request $request)
-    {
-        $payload = $this->buildEnrolledContentPayload($request->user());
-
-        return Inertia::render('Student/LearningContent/Videos', [
-            'videos'          => $payload['videos'],
-            'notes'           => $payload['notes'],
-            'resources'       => $payload['resources'],
-            'enrolledCourses' => $payload['enrolledCourses'],
-        ]);
-    }
-
-    public function pdfs(Request $request)
-    {
-        $payload = $this->buildEnrolledContentPayload($request->user());
-
-        return Inertia::render('Student/LearningContent/Pdfs', [
-            'pdfs'            => $payload['pdfs'],
-            'materials'       => $payload['materials'],
-            'enrolledCourses' => $payload['enrolledCourses'],
-        ]);
-    }
-
-    public function slides(Request $request)
-    {
-        $payload = $this->buildEnrolledContentPayload($request->user());
-
-        return Inertia::render('Student/LearningContent/Slides', [
-            'slides'          => $payload['slides'],
-            'enrolledCourses' => $payload['enrolledCourses'],
-        ]);
-    }
-
-    public function notes(Request $request)
-    {
-        $payload = $this->buildEnrolledContentPayload($request->user());
-
-        return Inertia::render('Student/LearningContent/NotesDownloads', [
-            'notes'           => $payload['notes'],
-            'resources'       => $payload['resources'],
-            'materials'       => $payload['materials'],
-            'enrolledCourses' => $payload['enrolledCourses'],
-        ]);
-    }
-
-    public function links(Request $request)
-    {
-        $payload = $this->buildEnrolledContentPayload($request->user());
-
-        return Inertia::render('Student/LearningContent/UrlResources', [
-            'links'           => $payload['links'],
-            'resources'       => $payload['resources'],
-            'enrolledCourses' => $payload['enrolledCourses'],
         ]);
     }
 

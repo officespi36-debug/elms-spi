@@ -427,20 +427,18 @@ class NotificationController extends Controller
 
         // 3. Answered StudentQuestions matching student's name
         try {
-            $studentNames = array_values(array_filter([
-                trim((string) $user->name),
-                trim((string) $user->name_kh),
-            ]));
-
-            if (!empty($studentNames)) {
-                $questions = StudentQuestion::whereIn('student_name', $studentNames)
+            if ($user->id) {
+                // The bell announced the answer with a notification of its own; both share one read state.
+                $told = Notification::where('target', "user:{$user->id}")->where('message', 'like', '%/student/discussions/my-questions?open=%')->pluck('message', 'id')
+                    ->mapWithKeys(fn ($message, $id) => preg_match('/my-questions\?open=(\d+)\]/', $message, $m) ? [(int) $m[1] => "notification:{$id}"] : []);
+                $questions = StudentQuestion::where('student_id', $user->id)
                     ->whereNotNull('final_answer')
                     ->where('final_answer', '!=', '')
                     ->latest('updated_at')
                     ->get();
 
                 foreach ($questions as $sq) {
-                    $notifKey = 'question:' . (int) $sq->id;
+                    $notifKey = $told[$sq->id] ?? 'question:' . (int) $sq->id;
                     $rawTs = $sq->updated_at ?? $sq->created_at;
                     $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
 
@@ -458,7 +456,7 @@ class NotificationController extends Controller
                         'question'         => $sq->question_text,
                         'feedback'         => $sq->final_answer,
                         'status'           => $sq->status ?: 'answered',
-                        'action_href'      => '/student/discussions/my-questions',
+                        'action_href'      => "/student/discussions/my-questions?open={$sq->id}",
                         'created_at'       => $parsedTs ? $parsedTs->toIso8601String() : '',
                         'date_label'       => $parsedTs ? $parsedTs->format('d M Y · h:i A') : '—',
                     ];

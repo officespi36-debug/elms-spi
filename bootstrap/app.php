@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
         $middleware->alias([
+            'throttle' => \App\Http\Middleware\ThrottleEachRoute::class,
             'role' => \App\Http\Middleware\EnsureRole::class,
             'feature.access' => \App\Http\Middleware\EnsureFeatureAccess::class,
             'admin.guard' => \App\Http\Middleware\GuardAdmin::class,

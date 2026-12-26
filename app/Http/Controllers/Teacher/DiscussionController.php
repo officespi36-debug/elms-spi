@@ -5,293 +5,252 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Course;
+use App\Models\DiscussionThread;
+use App\Models\Enrollment;
 use App\Models\StudentQuestion;
+use App\Services\DashboardAnalyticsService;
+use App\Services\DiscussionDesk;
+use App\Services\TeacherInboxService;
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
+/** The teacher's side of the student discussions page: only rows of the teacher's own courses. */
 class DiscussionController extends Controller
 {
+    public function __construct(private DiscussionDesk $desk)
+    {
+    }
+
     public function index(Request $request)
     {
-        $teacherId = $request->user()->id;
-
-        $courses = Course::where('teacher_id', $teacherId)->get();
-        if ($courses->isEmpty()) {
-            $courses = collect([
-                (object)['id' => 1, 'title' => 'C Programming Basics', 'code' => 'CS101'],
-                (object)['id' => 2, 'title' => 'Computer Networks', 'code' => 'CS202'],
-            ]);
-        }
-
-        // 1. Student Questions Data
-        $questionsStats = [
-            'unanswered' => 3,
-            'answered' => 24,
-            'pending' => 5,
-            'urgent' => 1,
-        ];
-
-        $studentQuestions = [
-            [
-                'id' => 1,
-                'code' => 'QST-2025-001',
-                'question' => 'Why is my loop infinite? I wrote while(i<10) but it never stops.',
-                'student_name' => 'Bun Rithy',
-                'student_id_code' => 'STU24002',
-                'student_major' => 'IT & Networking',
-                'learning_mode' => 'Instructor-Led',
-                'avatar' => '👨‍💻',
-                'course_name' => 'C Programming Basics',
-                'module_name' => 'Module 2',
-                'chapter_name' => 'Ch 2.3 · Loops',
-                'status' => 'new',
-                'priority' => 'urgent',
-                'urgent' => true,
-                'replies_count' => 2,
-                'created_at' => '15m ago',
-                'attachments' => ['Screenshot_Code.png'],
-                'replies' => [
-                    [
-                        'author' => 'Bun Rithy',
-                        'role' => 'student',
-                        'avatar' => '👨‍💻',
-                        'time' => '15m ago',
-                        'text' => 'Why is my loop infinite? I wrote while(i<10) but it never stops.',
-                        'attachment' => 'Screenshot_Code.png',
-                    ]
-                ]
-            ],
-            [
-                'id' => 2,
-                'code' => 'QST-2025-002',
-                'question' => 'How do I install GCC on Mac? The video tutorial shows Windows environment.',
-                'student_name' => 'Sok Chanra',
-                'student_id_code' => 'STU24003',
-                'student_major' => 'Tourism Mgt',
-                'learning_mode' => 'Self-Paced',
-                'avatar' => '👩‍🎓',
-                'course_name' => 'C Programming Basics',
-                'module_name' => 'Module 1',
-                'chapter_name' => 'Ch 1.2 · Setup Env',
-                'status' => 'in_progress',
-                'priority' => 'normal',
-                'urgent' => false,
-                'replies_count' => 1,
-                'created_at' => '1h ago',
-                'attachments' => [],
-                'replies' => [
-                    [
-                        'author' => 'Sok Chanra',
-                        'role' => 'student',
-                        'avatar' => '👩‍🎓',
-                        'time' => '1h ago',
-                        'text' => 'How do I install GCC on Mac? The video shows Windows.',
-                    ]
-                ]
-            ],
-            [
-                'id' => 3,
-                'code' => 'QST-2025-003',
-                'question' => 'Thank you for explaining compiler and linker concepts so clearly in Chapter 1.1!',
-                'student_name' => 'Chan Dara',
-                'student_id_code' => 'STU24001',
-                'student_major' => 'IT & Networking',
-                'learning_mode' => 'Instructor-Led',
-                'avatar' => '👨‍🎓',
-                'course_name' => 'C Programming Basics',
-                'module_name' => 'Module 1',
-                'chapter_name' => 'Ch 1.1 · History',
-                'status' => 'resolved',
-                'priority' => 'normal',
-                'urgent' => false,
-                'replies_count' => 3,
-                'created_at' => '2h ago',
-                'answer' => 'You are very welcome Dara! Keep practicing the compiling commands.',
-                'attachments' => [],
-                'replies' => [
-                    [
-                        'author' => 'Chan Dara',
-                        'role' => 'student',
-                        'avatar' => '👨‍🎓',
-                        'time' => '2h ago',
-                        'text' => 'Is a compiler different from an interpreter?',
-                    ],
-                    [
-                        'author' => 'Mr. Sophea (Teacher)',
-                        'role' => 'teacher',
-                        'avatar' => '👨‍🏫',
-                        'time' => '1h 45m ago',
-                        'text' => 'Yes! A compiler translates the entire source code into binary before execution, while an interpreter translates line-by-line.',
-                    ],
-                    [
-                        'author' => 'Chan Dara',
-                        'role' => 'student',
-                        'avatar' => '👨‍🎓',
-                        'time' => '1h 30m ago',
-                        'text' => 'Thank you for explaining compiler concept clearly! 🙏',
-                    ],
-                ]
-            ],
-        ];
-
-        // 2. FAQs Data
-        $faqs = [
-            [
-                'id' => 1,
-                'question' => 'What is a compiler in C programming?',
-                'answer' => 'A compiler is a special program that translates high-level C source code into executable machine code for CPU execution.',
-                'course' => 'C Programming Basics',
-                'module' => 'Module 1',
-                'added_by' => 'Mr. Sophea',
-                'views' => 142,
-            ],
-            [
-                'id' => 2,
-                'question' => 'Why does my loop execute infinitely?',
-                'answer' => 'An infinite loop occurs when the loop termination condition (e.g. counter variable update like i++) is missing or never evaluates to false inside the loop body.',
-                'course' => 'C Programming Basics',
-                'module' => 'Module 2',
-                'added_by' => 'Mr. Sophea',
-                'views' => 98,
-            ],
-        ];
-
-        // 3. Announcements Data
-        $announcementsList = [
-            [
-                'id' => 1,
-                'title_kh' => 'Module 3 បានបើកហើយ — សូមចាប់ផ្តើមរៀន',
-                'title_en' => 'New Module 3: Control Flow is Ready',
-                'category' => 'Course Update',
-                'audience' => 'IT & Networking (520 Students)',
-                'priority' => 'high',
-                'status' => 'published',
-                'created_at' => '16 Jun 2025',
-                'pinned' => true,
-                'content_kh' => 'សូមជម្រាបជូនសិស្ស IT & Networking ថា Module 3: Control Flow បានបើកហើយ។ សូមប្រើពេលវេលារៀនមេរៀននេះឱ្យបានល្អ។',
-                'content_en' => 'Dear IT & Networking students, Module 3 is now open. Please complete previous modules before starting this one.',
-                'action_text_kh' => 'ចាប់ផ្តើមរៀន',
-                'action_text_en' => 'Start Learning',
-                'action_url' => '/student/courses/c-programming/module-3',
-                'analytics' => [
-                    'views' => 320,
-                    'total_students' => 520,
-                    'views_pct' => 62,
-                    'clicks' => 120,
-                    'email_open' => 58,
-                    'push_open' => 64,
-                    'in_app' => 82,
-                    'teacher_led_views' => 98,
-                    'teacher_led_clicks' => 72,
-                    'self_paced_views' => 85,
-                    'self_paced_clicks' => 45,
-                    'ai_insight' => 'Students who clicked "Start Learning" within 2 hours completed Module 3 30% faster than those who delayed.',
-                ]
-            ],
-            [
-                'id' => 2,
-                'title_kh' => 'ការរំលឹកកាលបរិច្ឆេទបង់ប្រាក់សិក្សា (ABA Pay)',
-                'title_en' => 'Payment Deadline Reminder for Pending Enrollees',
-                'category' => 'Payment',
-                'audience' => 'IT & Net (45 Pending)',
-                'priority' => 'high',
-                'status' => 'scheduled',
-                'created_at' => '20 Jun 2025',
-                'pinned' => false,
-                'content_kh' => 'សូមជម្រាបជូនសិស្សដែលមានស្ថានភាព Pending ឱ្យបំពេញការបង់ប្រាក់ត្រឹមថ្ងៃទី ២០ ខែមិថុនា។',
-                'content_en' => 'Please settle tuition fee payment via ABA Pay before 20 June to retain course access.',
-                'action_text_kh' => 'បង់ប្រាក់ឥឡូវនេះ',
-                'action_text_en' => 'Pay Now',
-                'action_url' => '/student/payments',
-                'analytics' => [
-                    'views' => 45,
-                    'total_students' => 45,
-                    'views_pct' => 100,
-                    'clicks' => 38,
-                    'email_open' => 90,
-                    'push_open' => 85,
-                    'in_app' => 100,
-                    'teacher_led_views' => 100,
-                    'teacher_led_clicks' => 88,
-                    'self_paced_views' => 100,
-                    'self_paced_clicks' => 80,
-                    'ai_insight' => 'Immediate push notifications increased payment verification rate by 40%.',
-                ]
-            ],
-            [
-                'id' => 3,
-                'title_kh' => 'Quiz Post-Test Module 1 បានបើកហើយ',
-                'title_en' => 'Quiz Post-Test Module 1 is Now Open',
-                'category' => 'Quiz',
-                'audience' => 'IT & Net (All)',
-                'priority' => 'normal',
-                'status' => 'published',
-                'created_at' => '10 Jun 2025',
-                'pinned' => false,
-                'content_kh' => 'សូមចូលធ្វើ Quiz Post-Test ដើម្បើប្រឡងវាយតម្លៃចំណេះដឹង Module 1។',
-                'content_en' => 'Post-Test for Module 1 is open. You have 2 attempts.',
-                'action_text_kh' => 'ប្រឡង Quiz',
-                'action_text_en' => 'Take Quiz',
-                'action_url' => '/student/quiz/1',
-                'analytics' => [
-                    'views' => 480,
-                    'total_students' => 520,
-                    'views_pct' => 92,
-                    'clicks' => 410,
-                    'email_open' => 75,
-                    'push_open' => 80,
-                    'in_app' => 95,
-                    'teacher_led_views' => 95,
-                    'teacher_led_clicks' => 90,
-                    'self_paced_views' => 88,
-                    'self_paced_clicks' => 80,
-                    'ai_insight' => 'Post-test participation peaked within 24h of announcement.',
-                ]
-            ],
-        ];
+        $teacher = $request->user();
+        $tab = in_array($request->query('tab'), ['topics', 'announcements'], true) ? $request->query('tab') : 'questions';
+        $courses = Course::where('teacher_id', $teacher->id)->orderBy('title')->get(['id', 'title', 'title_kh']);
+        $ids = $courses->pluck('id')->all();
 
         return Inertia::render('Teacher/Discussions/Index', [
-            'courses' => $courses,
-            'questionsStats' => $questionsStats,
-            'questions' => $studentQuestions,
-            'faqs' => $faqs,
-            'announcements' => $announcementsList,
+            'tab' => $tab,
+            'open' => $request->integer('open') ?: null,
+            'courses' => $courses->map(fn ($c) => ['id' => (int) $c->id, 'title' => $c->title, 'title_kh' => $c->title_kh ?: $c->title])->all(),
+            'counts' => fn () => [
+                'questions' => TeacherInboxService::openQuestions($ids)->count(),
+                'topics' => DiscussionThread::whereIn('course_id', $ids)->count(),
+                'announcements' => $this->own($teacher->id)->count(),
+            ],
+            'rows' => fn () => match ($tab) {
+                'topics' => $this->desk->topics($ids, $teacher, false),
+                'announcements' => $this->announcements($teacher->id),
+                // Unanswered first, urgent and oldest on top; then the latest answers.
+                default => $this->desk->questions(
+                    StudentQuestion::whereIn('course_id', $ids)
+                        ->with(['course:id,title,title_kh', 'lesson:id,title,kh_title', 'student:id,name,name_kh'])
+                        ->orderByRaw("CASE WHEN final_answer IS NULL OR final_answer = '' THEN 0 ELSE 1 END")
+                        ->orderByRaw("CASE WHEN (final_answer IS NULL OR final_answer = '') AND priority IN ('urgent', 'high') THEN 0 ELSE 1 END")
+                        ->orderByRaw("CASE WHEN final_answer IS NULL OR final_answer = '' THEN created_at END")
+                        ->latest('updated_at')->limit(200)->get(), $teacher),
+            },
         ]);
     }
 
-    public function answerQuestion(Request $request, $id)
+    private function say(string $km, string $en): string
     {
-        $request->validate([
-            'answer' => 'required|string',
-            'mark_solved' => 'nullable|boolean',
-            'add_faq' => 'nullable|boolean',
-            'priority' => 'nullable|string',
-        ]);
+        return app()->getLocale() === 'en' ? $en : $km;
+    }
 
-        return back()->with('success', 'Answer posted and student notified via Email & Push successfully!');
+    // ---------------------------------------------------------------- questions
+
+    public function answerQuestion(Request $request, int $id)
+    {
+        $teacher = $request->user();
+        $question = StudentQuestion::findOrFail($id);
+        abort_unless($question->course_id && Course::whereKey($question->course_id)->where('teacher_id', $teacher->id)->exists(), 403);
+        $data = $request->validate(
+            ['answer' => ['required', 'string', 'max:5000'], 'share' => ['nullable', 'boolean']],
+            ['answer.required' => $this->say('សូមសរសេរចម្លើយ។', 'Write an answer.')]
+        );
+
+        $first = trim((string) $question->final_answer) === '';
+        $question->update([
+            'final_answer' => trim($data['answer']),
+            'answered_by' => $teacher->name,
+            'status' => 'answered',
+            'is_faq' => !empty($data['share']),
+        ]);
+        TeacherInboxService::forget((int) $teacher->id);
+
+        if ($first && $question->student_id && $question->student?->exists) {
+            $title = trim(strtok((string) $question->question_text, "\r\n"));
+            $this->desk->tell($question->student, 'គ្រូបានផ្ញើចម្លើយ', 'Reply from your teacher', $title.' — '.$data['answer'], "/student/discussions/my-questions?open={$question->id}");
+        }
+
+        return back()->with('success', $first
+            ? $this->say('បានផ្ញើចម្លើយទៅនិស្សិត។', 'Your answer was sent to the student.')
+            : $this->say('បានកែចម្លើយ។', 'Answer updated.'));
+    }
+
+    // ---------------------------------------------------------------- topics
+
+    private function ownTopic(Request $request, DiscussionThread $thread): DiscussionThread
+    {
+        abort_unless($thread->course_id && Course::whereKey($thread->course_id)->where('teacher_id', $request->user()->id)->exists(), 403);
+
+        return $thread;
+    }
+
+    public function storeTopic(Request $request)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'content' => ['required', 'string', 'max:5000'],
+            'course_id' => ['required', 'integer', Rule::exists('courses', 'id')->where('teacher_id', $request->user()->id)],
+        ]);
+        $thread = $this->desk->openTopic($request->user(), Course::findOrFail($data['course_id']), trim($data['title']), trim($data['content']));
+
+        return redirect("/teacher/discussions?tab=topics&open={$thread->id}")->with('success', $this->say('បានបង្ហោះប្រធានបទ។', 'Topic posted.'));
+    }
+
+    public function replyTopic(Request $request, DiscussionThread $thread)
+    {
+        $data = $request->validate(['content' => ['required', 'string', 'max:3000']]);
+        $this->desk->reply($this->ownTopic($request, $thread), $request->user(), trim($data['content']));
+
+        return back();
+    }
+
+    /** Pin, close or mark as solved. */
+    public function updateTopic(Request $request, DiscussionThread $thread)
+    {
+        $data = $request->validate(['pinned' => ['sometimes', 'boolean'], 'locked' => ['sometimes', 'boolean'], 'solved' => ['sometimes', 'boolean']]);
+        $changes = [];
+        foreach (['pinned' => 'is_pinned', 'locked' => 'is_locked', 'solved' => 'is_solved'] as $name => $column) {
+            if (array_key_exists($name, $data)) {
+                $changes[$column] = (bool) $data[$name];
+            }
+        }
+        if (isset($data['solved'])) {
+            $changes['status'] = $data['solved'] ? 'solved' : 'open';
+        }
+        $this->ownTopic($request, $thread)->update($changes);
+
+        return back();
+    }
+
+    public function destroyTopic(Request $request, DiscussionThread $thread)
+    {
+        $this->desk->deleteTopic($this->ownTopic($request, $thread));
+
+        return redirect('/teacher/discussions?tab=topics')->with('success', $this->say('បានលុបប្រធានបទ។', 'Topic deleted.'));
+    }
+
+    // ---------------------------------------------------------------- announcements
+
+    private function own(int $teacherId)
+    {
+        return Announcement::where('audience_filters->teacher_id', $teacherId);
+    }
+
+    private function announcements(int $teacherId): array
+    {
+        $rows = $this->own($teacherId)->orderByDesc('is_pinned')->latest('id')->limit(100)->get();
+        $reads = DB::table('notification_reads')->whereIn('notification_key', $rows->map(fn ($a) => "announcement:{$a->id}"))
+            ->selectRaw('notification_key, count(distinct user_id) as n')->groupBy('notification_key')->pluck('n', 'notification_key');
+
+        return $rows->map(fn (Announcement $a) => [
+            'id' => (int) $a->id,
+            'title' => $a->title_kh,
+            'title_en' => $a->title_en,
+            'body' => $a->body_kh,
+            'body_en' => $a->body_en,
+            'course_id' => (int) ($a->audience_filters['course_id'] ?? 0),
+            'urgent' => $a->priority === 'high',
+            'pinned' => (bool) $a->is_pinned,
+            'later' => $a->scheduled_at && $a->scheduled_at->isFuture(),
+            'at' => $a->shownAt()?->toIso8601String(),
+            'reads' => (int) ($reads["announcement:{$a->id}"] ?? 0),
+            'students' => (int) $a->sent_count,
+        ])->all();
+    }
+
+    private function announcementData(Request $request): array
+    {
+        $teacher = $request->user();
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'body' => ['required', 'string', 'max:5000'],
+            'title_en' => ['nullable', 'string', 'max:200'],
+            'body_en' => ['nullable', 'string', 'max:5000'],
+            'course_id' => ['required', 'integer', Rule::exists('courses', 'id')->where('teacher_id', $teacher->id)],
+            'urgent' => ['nullable', 'boolean'],
+            'pinned' => ['nullable', 'boolean'],
+            'date' => ['nullable', 'date_format:Y-m-d', 'required_with:time'],
+            'time' => ['nullable', 'date_format:H:i', 'required_with:date'],
+        ], [
+            'title.required' => $this->say('សូមសរសេរចំណងជើង។', 'Write a title.'),
+            'body.required' => $this->say('សូមសរសេរខ្លឹមសារ។', 'Write the text.'),
+            'course_id.*' => $this->say('សូមជ្រើសវគ្គ។', 'Choose a course.'),
+        ]);
+        $course = Course::findOrFail($data['course_id']);
+
+        return [
+            'title_kh' => trim($data['title']),
+            'title_en' => trim((string) ($data['title_en'] ?? '')) ?: null,
+            'body_kh' => trim($data['body']),
+            'body_en' => trim((string) ($data['body_en'] ?? '')) ?: null,
+            'audience_type' => 'course_students',
+            'audience_filters' => [
+                'course_id' => (int) $course->id, 'course_name' => $course->title,
+                'teacher_id' => (int) $teacher->id, 'teacher_name' => $teacher->name, 'category' => 'Course Updates',
+            ],
+            'priority' => !empty($data['urgent']) ? 'high' : 'normal',
+            'is_pinned' => !empty($data['pinned']),
+            'scheduled_at' => !empty($data['date']) ? LocalTime::toUtc($data['date'], $data['time']) : null,
+            'sent_count' => Enrollment::where('course_id', $course->id)->whereIn('status', ['active', 'completed'])->distinct()->count('student_id'),
+        ];
+    }
+
+    /** Students see a new or changed notice at once, not after their bell's cache runs out. */
+    private function refreshBells(int ...$courseIds): void
+    {
+        Enrollment::whereIn('course_id', $courseIds)->whereIn('status', ['active', 'completed'])->distinct()->pluck('student_id')
+            ->each(function ($id) {
+                Cache::forget("student_notif_payload_{$id}");
+                Cache::forget("student.{$id}.notifications");
+                Cache::put(DashboardAnalyticsService::dashboardGenerationKey((int) $id), bin2hex(random_bytes(6)), 2 * 86400);
+            });
     }
 
     public function storeAnnouncement(Request $request)
     {
-        $request->validate([
-            'title_kh' => 'nullable|string',
-            'title_en' => 'nullable|string',
-            'content_kh' => 'nullable|string',
-            'content_en' => 'nullable|string',
-            'category' => 'nullable|string',
-            'priority' => 'nullable|string',
-        ]);
+        $data = $this->announcementData($request);
+        $row = Announcement::create($data + ['status' => $data['scheduled_at'] ? 'scheduled' : 'sent']);
+        $this->refreshBells($data['audience_filters']['course_id']);
 
-        return back()->with('success', 'Announcement published & broadcasted to students successfully!');
+        return back()->with('success', $row->scheduled_at?->isFuture()
+            ? $this->say('បានកំណត់ពេលផ្សាយ។', 'Announcement scheduled.')
+            : $this->say("បានផ្សាយទៅនិស្សិត {$row->sent_count} នាក់។", "Published to {$row->sent_count} students."));
     }
 
-    public function storeFaq(Request $request)
+    public function updateAnnouncement(Request $request, int $id)
     {
-        $request->validate([
-            'question' => 'required|string',
-            'answer' => 'required|string',
-        ]);
+        $row = $this->own($request->user()->id)->findOrFail($id);
+        $before = (int) ($row->audience_filters['course_id'] ?? 0);
+        $data = $this->announcementData($request);
+        $row->update($data + ['status' => $data['scheduled_at'] ? 'scheduled' : 'sent']);
+        $this->refreshBells($before, $data['audience_filters']['course_id']);
 
-        return back()->with('success', 'New FAQ added to course knowledge base!');
+        return back()->with('success', $this->say('បានរក្សាទុក។', 'Saved.'));
+    }
+
+    public function destroyAnnouncement(Request $request, int $id)
+    {
+        $row = $this->own($request->user()->id)->findOrFail($id);
+        $row->delete();
+        $this->refreshBells((int) ($row->audience_filters['course_id'] ?? 0));
+
+        return back()->with('success', $this->say('បានលុប។', 'Deleted.'));
     }
 }

@@ -339,21 +339,6 @@ class AiTutorController extends Controller
         ]);
     }
 
-    public function english(Request $request)
-    {
-        return Inertia::render('Student/AiTutor/EnglishTutor');
-    }
-
-    public function chat(Request $request)
-    {
-        return Inertia::render('Student/AiTutor/ChatSupport');
-    }
-
-    public function feedback(Request $request)
-    {
-        return Inertia::render('Student/AiTutor/InstantFeedback');
-    }
-
     public function askTutor(Request $request, AiTutorChatService $chatService)
     {
         $request->validate([

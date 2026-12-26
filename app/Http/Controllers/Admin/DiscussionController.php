@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\DiscussionDesk;
 use App\Models\DiscussionThread;
 use App\Models\DiscussionComment;
 use App\Models\StudentQuestion;
@@ -177,79 +178,28 @@ class DiscussionController extends Controller
         ]);
     }
 
-    /**
-     * 3. 🎫 Support Tickets View (Kanban Board + Table)
-     */
-    public function tickets(Request $request)
+    /** Support requests of students, oldest waiting first. */
+    public function tickets(Request $request, DiscussionDesk $desk)
     {
-        $tickets = SupportTicket::latest()->get();
-        if ($tickets->isEmpty()) {
-            $tickets = collect([
-                [
-                    'ticket_code' => 'TK-001',
-                    'student_name' => 'Chan Dara',
-                    'student_email' => 'dara@example.com',
-                    'subject' => 'Can\'t login after ABA payment',
-                    'category' => 'Login',
-                    'priority' => 'high',
-                    'assigned_to' => 'Admin User',
-                    'sla_time_left' => '⏰ 2h left',
-                    'status' => 'new',
-                    'message' => 'I paid $45 via ABA Bank app yesterday but my account is still showing locked status.',
-                    'evidence_url' => 'ABA_receipt.jpg',
-                    'created_at' => '26/05 10:50 AM',
-                    'timeline' => [
-                        ['time' => '10:50 AM', 'event' => '🎫 Ticket Created (Web)'],
-                        ['time' => '10:52 AM', 'event' => '🤖 System: Auto-linked to Transaction TXN-05781 ✅ Success'],
-                        ['time' => '10:55 AM', 'event' => '👤 Admin User: Internal Note "Payment verified, need to unlock manually"'],
-                    ]
-                ],
-                [
-                    'ticket_code' => 'TK-002',
-                    'student_name' => 'Bun Rithy',
-                    'student_email' => 'rithy@example.com',
-                    'subject' => 'ABA transaction failed twice',
-                    'category' => 'Payment',
-                    'priority' => 'high',
-                    'assigned_to' => 'Finance Dept',
-                    'sla_time_left' => '⏰ Overdue',
-                    'status' => 'open',
-                    'message' => 'Money was deducted from my account but order status failed.',
-                    'created_at' => '25/05 14:00 PM',
-                ],
-                [
-                    'ticket_code' => 'TK-003',
-                    'student_name' => 'Sok Channa',
-                    'student_email' => 'channa@example.com',
-                    'subject' => 'Video not playing on iOS Safari',
-                    'category' => 'Content',
-                    'priority' => 'medium',
-                    'assigned_to' => 'Content Admin',
-                    'sla_time_left' => '18h left',
-                    'status' => 'waiting',
-                    'message' => 'The video stream buffers continuously on my iPad.',
-                    'created_at' => '25/05 09:15 AM',
-                ],
-                [
-                    'ticket_code' => 'TK-004',
-                    'student_name' => 'Pov Sreynich',
-                    'student_email' => 'sreynich@example.com',
-                    'subject' => 'Certificate download error solved',
-                    'category' => 'Account',
-                    'priority' => 'low',
-                    'assigned_to' => 'Support Desk',
-                    'sla_time_left' => 'Resolved',
-                    'status' => 'resolved',
-                    'message' => 'Thank you for fixing my certificate PDF generation.',
-                    'created_at' => '24/05 11:00 AM',
-                ],
-            ]);
-        }
-
         return Inertia::render('Admin/DiscussionModule/SupportTickets', [
-            'tickets' => $tickets,
-            'topStats' => $this->getTopStats(),
+            'open' => $request->integer('open') ?: null,
+            'tickets' => SupportTicket::with('student:id,name')
+                ->orderByRaw("CASE WHEN status IN ('resolved', 'closed') THEN 2 WHEN status = 'waiting' THEN 1 ELSE 0 END")
+                ->orderByRaw("CASE WHEN status IN ('resolved', 'closed') THEN NULL ELSE created_at END")
+                ->latest('id')->limit(300)->get()->map(fn ($t) => $desk->ticket($t))->all(),
         ]);
+    }
+
+    /** Answer the student, or change the state of the request. */
+    public function updateTicket(Request $request, SupportTicket $ticket, DiscussionDesk $desk)
+    {
+        $data = $request->validate([
+            'message' => ['required_without:status', 'nullable', 'string', 'max:2000'],
+            'status' => ['nullable', 'in:open,resolved'],
+        ]);
+        $desk->updateTicket($ticket, $request->user(), trim((string) ($data['message'] ?? '')) ?: null, $data['status'] ?? null);
+
+        return back();
     }
 
     /**

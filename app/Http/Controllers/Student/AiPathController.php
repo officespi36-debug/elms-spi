@@ -35,27 +35,10 @@ use Inertia\Inertia;
 
 class AiPathController extends Controller
 {
-    public function index(Request $request)
-    {
-        $tab = $request->query('tab', 'recommended');
-        return Inertia::render('Student/AiLearningPath/Index', array_merge(
-            ['activeTab' => $tab],
-            $this->buildAiPathPayload($request->user(), $request)
-        ));
-    }
-
     public function recommended(Request $request)
     {
         return Inertia::render(
             'Student/AiLearningPath/RecommendedLesson',
-            $this->buildAiPathPayload($request->user(), $request)
-        );
-    }
-
-    public function review(Request $request)
-    {
-        return Inertia::render(
-            'Student/AiLearningPath/ReviewLesson',
             $this->buildAiPathPayload($request->user(), $request)
         );
     }
@@ -66,14 +49,6 @@ class AiPathController extends Controller
             'weakTopicsData' => $weakTopicService->getWeakTopicsPayload($request->user()),
             'csrfToken'      => $request->session()->token(),
         ]);
-    }
-
-    public function nextModule(Request $request)
-    {
-        return Inertia::render(
-            'Student/AiLearningPath/NextModule',
-            $this->buildAiPathPayload($request->user(), $request)
-        );
     }
 
     public function nextCourse(Request $request, PathProgressService $pathProgressService)

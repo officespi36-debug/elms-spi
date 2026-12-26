@@ -62,7 +62,7 @@ const runGrammarEvaluation = async () => {
             All Major Labs
           </Link>
           <Link
-            href="/student/ai-tutor/english"
+            href="/student/ai-tutor/chat"
             class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-colors"
           >
             🗣️ English Tutor
