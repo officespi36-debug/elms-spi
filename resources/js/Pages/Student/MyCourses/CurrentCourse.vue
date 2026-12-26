@@ -2271,10 +2271,9 @@ const smartActionLabel = computed(() => {
     return isKm.value ? 'ធ្វើកិច្ចការខាងក្រោមសិន' : 'Do the work below first'
   }
   if (!reqWatchSatisfied.value) {
-    const pct = Math.min(100, Math.max(0, reqWatchedPercent.value))
     return isKm.value
-      ? `សម្គាល់ថារៀនចប់ (${pct}%)`
-      : `Mark as done (${pct}%)`
+      ? 'សម្គាល់ថារៀនចប់'
+      : 'Mark as done'
   }
   if (nextLessonItem.value) {
     return isKm.value ? 'សម្គាល់ថារៀនចប់' : 'Mark as done'
@@ -2612,30 +2611,12 @@ onUnmounted(() => {
                 </div>
               </transition>
 
-              <!-- Cinema Top Subtle Badge (Shows only when controls visible) -->
-              <div
-                class="absolute top-0 inset-x-0 z-20 px-4 pt-3.5 pb-8 bg-gradient-to-b from-black/65 via-black/25 to-transparent flex items-center justify-between gap-2 transition-opacity duration-300 pointer-events-none"
-                :class="showControlsOverlay || !isVideoPlaying ? 'opacity-100' : 'opacity-0'"
-              >
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white/95 text-[11px] font-semibold truncate max-w-[260px] sm:max-w-md">
-                    {{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}
-                  </span>
-                </div>
-                <span
-                  :class="watchedMilestonePercent >= 100 || isLessonCompletedLocally
-                    ? 'bg-emerald-500/85 text-white border-emerald-300/40'
-                    : 'bg-black/45 text-white/90 border-white/15'"
-                  class="px-2.5 py-1 rounded-full backdrop-blur-md border text-[11px] font-bold tabular-nums shrink-0 inline-flex items-center gap-1"
-                >
-                  <CheckCircle2 v-if="watchedMilestonePercent >= 100 || isLessonCompletedLocally" class="w-3 h-3" />
-                  <span>{{ watchedMilestonePercent >= 100 || isLessonCompletedLocally
-                    ? (isKm ? 'បានទស្សនាគ្រប់' : 'Watched')
-                    : `${watchedMilestonePercent}%` }}</span>
-                </span>
+              <!-- The lesson's name, only in fullscreen: on the page it stands right below the video -->
+              <div v-if="isFullscreen" class="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/65 to-transparent px-5 pb-10 pt-4 transition-opacity duration-300" :class="showControlsOverlay || !isVideoPlaying ? 'opacity-100' : 'opacity-0'">
+                <span class="text-base text-white">{{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}</span>
               </div>
 
-              <!-- Gorgeous Central Play Button Overlay (When Paused) -->
+              <!-- Large play button while paused -->
               <transition
                 enter-active-class="transition duration-200 ease-out"
                 enter-from-class="opacity-0 scale-95"
@@ -2647,9 +2628,9 @@ onUnmounted(() => {
                 <div
                   v-if="!isVideoPlaying"
                   @click="togglePlayPause"
-                  class="absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/30 backdrop-blur-[1.5px] cursor-pointer group/overlay transition-all"
+                  class="absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/15 cursor-pointer group/overlay transition-all"
                 >
-                  <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/70 group-hover/overlay:bg-(--d-accent-fill) text-white flex items-center justify-center  ring-4 ring-white/20 group-hover/overlay:scale-110 group-hover/overlay:ring-white/35 transition-all duration-200">
+                  <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-(--d-accent-fill) group-hover/overlay:bg-(--d-accent-hover) text-white flex items-center justify-center transition-colors duration-200">
                     <Play class="w-7 h-7 sm:w-8 sm:h-8 fill-white ml-1" />
                   </div>
                 </div>
@@ -2721,28 +2702,28 @@ onUnmounted(() => {
                     type="button"
                     @click="togglePlayPause"
                     :title="isVideoPlaying ? (isKm ? 'ផ្អាក (Space)' : 'Pause (Space)') : (isKm ? 'ចាក់វីដេអូ (Space)' : 'Play (Space)')"
-                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-indigo-500 text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                    class="size-10 rounded-full text-white hover:bg-white/15 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                   >
-                    <Play v-if="!isVideoPlaying" class="w-3.5 h-3.5 fill-white ml-0.5" />
-                    <Pause v-else class="w-3.5 h-3.5 fill-white" />
+                    <Play v-if="!isVideoPlaying" class="size-5 fill-white" />
+                    <Pause v-else class="size-5 fill-white" />
                   </button>
 
                   <button
                     type="button"
                     @click="skipBySeconds(-10)"
                     :title="isKm ? 'ថយក្រោយ 10 វិនាទី' : 'Rewind 10s'"
-                    class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                    class="size-10 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                   >
-                    <RotateCcw class="w-4 h-4" />
+                    <RotateCcw class="size-5" />
                   </button>
 
                   <button
                     type="button"
                     @click="skipBySeconds(10)"
                     :title="isKm ? 'ទៅមុខ 10 វិនាទី' : 'Forward 10s'"
-                    class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                    class="size-10 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                   >
-                    <RotateCw class="w-4 h-4" />
+                    <RotateCw class="size-5" />
                   </button>
 
                   <!-- Mute + Smooth Expandable Volume Slider -->
@@ -2751,11 +2732,11 @@ onUnmounted(() => {
                       type="button"
                       @click="toggleMute"
                       :title="isMuted ? (isKm ? 'បើកសំឡេង (M)' : 'Unmute (M)') : (isKm ? 'បិទសំឡេង (M)' : 'Mute (M)')"
-                      class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                      class="size-10 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                     >
-                      <VolumeX v-if="isMuted || videoVolume === 0" class="w-4 h-4 text-rose-400" />
-                      <Volume1 v-else-if="videoVolume < 0.5" class="w-4 h-4" />
-                      <Volume2 v-else class="w-4 h-4" />
+                      <VolumeX v-if="isMuted || videoVolume === 0" class="size-5 text-rose-400" />
+                      <Volume1 v-else-if="videoVolume < 0.5" class="size-5" />
+                      <Volume2 v-else class="size-5" />
                     </button>
                     <div class="w-0 overflow-hidden group-hover/vol:w-16 focus-within:w-16 transition-all duration-200 flex items-center">
                       <input
@@ -2771,7 +2752,7 @@ onUnmounted(() => {
                     </div>
                   </div>
 
-                  <span class="whitespace-nowrap pl-1 font-mono text-[13px] tabular-nums text-white/90">
+                  <span class="whitespace-nowrap pl-1 text-sm tabular-nums text-white/90">
                     {{ currentWatchedFormatted }}
                     <span class="text-white/45 mx-0.5">/</span>
                     <span class="text-white/70">{{ currentDurationFormatted }}</span>
@@ -2784,9 +2765,9 @@ onUnmounted(() => {
                     type="button"
                     @click="jumpToNoteAtCurrentTime"
                     :title="isKm ? 'កត់ត្រា ឬសួរសំណួរនៅនាទីនេះ' : 'Take note / ask at current timestamp'"
-                    class="hidden sm:inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-white/10 hover:bg-indigo-500/80 text-white/90 hover:text-white text-[11px] font-semibold transition-all cursor-pointer"
+                    class="hidden sm:inline-flex items-center gap-1 h-9 px-3 rounded-full bg-white/10 hover:bg-white/22 text-white/90 hover:text-white text-sm transition-all cursor-pointer"
                   >
-                    <BookmarkPlus class="w-3.5 h-3.5" />
+                    <BookmarkPlus class="size-4" />
                     <span class="hidden md:inline">{{ isKm ? 'កត់ត្រា' : 'Note' }}</span>
                   </button>
 
@@ -2796,7 +2777,7 @@ onUnmounted(() => {
                       type="button"
                       @click.stop="showSpeedMenu = !showSpeedMenu"
                       :title="isKm ? 'ល្បឿនវីដេអូ' : 'Playback speed'"
-                      class="h-7 px-2.5 rounded-full bg-white/12 hover:bg-white/22 text-[11px] font-bold text-white transition-colors cursor-pointer tabular-nums"
+                      class="h-9 px-3 rounded-full bg-white/12 hover:bg-white/22 text-sm text-white transition-colors cursor-pointer tabular-nums"
                     >
                       {{ videoSpeed }}
                     </button>
@@ -2818,7 +2799,7 @@ onUnmounted(() => {
                           :key="spd"
                           type="button"
                           @click="selectPlaybackSpeed(spd)"
-                          class="w-full px-3 py-1.5 text-left text-[11px] font-semibold flex items-center justify-between transition-colors cursor-pointer tabular-nums"
+                          class="w-full px-3 py-1.5 text-left text-sm flex items-center justify-between transition-colors cursor-pointer tabular-nums"
                           :class="videoSpeed === spd ? 'text-indigo-300 bg-indigo-500/20 font-bold' : 'text-slate-200 hover:bg-white/10'"
                         >
                           <span>{{ spd }}</span>
@@ -2833,10 +2814,10 @@ onUnmounted(() => {
                     type="button"
                     @click.stop="togglePictureInPicture"
                     :title="isPipActive || isMiniPlayer ? (isKm ? 'ចាកចេញពីអេក្រង់តូច (I)' : 'Exit Picture-in-Picture (I)') : (isKm ? 'បង្ហាញអេក្រង់តូច (PiP / I)' : 'Picture-in-Picture (I)')"
-                    class="hidden sm:flex w-8 h-8 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
+                    class="hidden sm:flex size-10 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
                     :class="isPipActive || isMiniPlayer ? 'text-indigo-300 bg-indigo-500/25' : 'text-white/90 hover:text-white'"
                   >
-                    <PictureInPicture2 class="w-4 h-4" />
+                    <PictureInPicture2 class="size-5" />
                   </button>
 
                   <!-- Theater / Wide Mode (Desktop) -->
@@ -2844,10 +2825,10 @@ onUnmounted(() => {
                     type="button"
                     @click="isTheaterMode = !isTheaterMode"
                     :title="isTheaterMode ? (isKm ? 'ទំហំធម្មតា' : 'Default view') : (isKm ? 'ទំហំធំ (Theater Mode)' : 'Theater mode')"
-                    class="hidden lg:flex w-8 h-8 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
+                    class="hidden lg:flex size-10 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
                     :class="isTheaterMode ? 'text-indigo-300 bg-indigo-500/25' : 'text-white/90 hover:text-white'"
                   >
-                    <RectangleHorizontal class="w-4 h-4" />
+                    <RectangleHorizontal class="size-5" />
                   </button>
 
                   <!-- Fullscreen -->
@@ -2855,10 +2836,10 @@ onUnmounted(() => {
                     type="button"
                     @click="toggleFullscreenPlayer"
                     :title="isFullscreen ? (isKm ? 'ចាកចេញពីពេញអេក្រង់ (F)' : 'Exit fullscreen (F)') : (isKm ? 'ពេញអេក្រង់ (F)' : 'Fullscreen (F)')"
-                    class="w-8 h-8 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    class="size-10 rounded-full hover:bg-white/15 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <Minimize v-if="isFullscreen" class="w-4 h-4" />
-                    <Maximize v-else class="w-4 h-4" />
+                    <Minimize v-if="isFullscreen" class="size-5" />
+                    <Maximize v-else class="size-5" />
                   </button>
                 </div>
               </div>
