@@ -2,10 +2,10 @@
 import { computed, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { ArrowRight, CalendarPlus, Check, Clock, GraduationCap, MapPin, Repeat, Video, X } from 'lucide-vue-next'
-import { dayName, longDate, shortDate, t, weekday } from '@/Components/Calendar/dates'
+import { dayName, longDate, nowParts, shortDate, t, weekday } from '@/Components/Calendar/dates'
 import { i18n } from '@/Services/i18n'
 import { useDialog } from '@/composables/useDialog'
-import { COLOURS, courseOf, label, placeOf, teacherOf, timeOf, titleOf, type Entry } from './types'
+import { COLOURS, GLYPHS, courseOf, isLate, label, placeOf, teacherOf, timeOf, titleOf, type Entry } from './types'
 
 // Everything about one class, exam or due date.
 const props = defineProps<{ entry: Entry | null; mayOpen: (href: string) => boolean }>()
@@ -37,12 +37,13 @@ const rows = computed(() => {
       <span class="block h-1.5" :style="{ background: COLOURS[entry.item.kind] }" aria-hidden="true"></span>
       <div class="p-5 sm:p-7">
         <div class="flex items-start justify-between gap-4">
-          <p class="pt-2 text-sm leading-relaxed text-(color:--d-muted)">{{ label(entry.item) }}</p>
+          <p class="flex items-center gap-3 text-[15px] leading-relaxed text-(color:--d-muted)"><img :src="GLYPHS[entry.item.kind]" alt="" width="44" height="44" class="size-11 shrink-0" />{{ label(entry.item) }}</p>
           <button type="button" class="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="emit('close')"><X class="size-5" aria-hidden="true" /></button>
         </div>
-        <h2 id="entry-title" class="text-2xl font-normal leading-[1.6]">{{ titleOf(entry.item) }}</h2>
+        <h2 id="entry-title" class="mt-3 text-2xl font-normal leading-[1.6]">{{ titleOf(entry.item) }}</h2>
         <p v-if="courseOf(entry.item) && courseOf(entry.item) !== titleOf(entry.item)" class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ courseOf(entry.item) }}</p>
         <p v-if="entry.item.done" class="mt-2 inline-flex items-center gap-1.5 text-sm text-(color:--d-done)"><Check class="size-4" :stroke-width="2.6" aria-hidden="true" />{{ t('ធ្វើរួចហើយ', 'Done') }}</p>
+        <p v-else-if="isLate(entry, nowParts())" class="mt-2 text-sm text-[#c22744] dark:text-[#ff8b9c]">{{ t('ហួសកំណត់ មិនទាន់ប្រគល់', 'Past due, not handed in') }}</p>
 
         <ul class="mt-6 space-y-4">
           <li v-for="(row, i) in rows" :key="i" class="flex items-start gap-3.5">
