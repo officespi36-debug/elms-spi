@@ -29,7 +29,8 @@ class TeacherAssignmentService
         $students = Enrollment::whereIn('course_id', $assignments->pluck('course_id')->unique())
             ->whereIn('status', ['active', 'completed'])
             ->selectRaw('course_id, count(distinct student_id) as total')->groupBy('course_id')->pluck('total', 'course_id');
-        $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $ids)->get()->keyBy('linked_id');
+        $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $ids)->oldest('id')->get()->keyBy('linked_id');
+        $briefs = StudentAssignmentService::briefNames($ids);
 
         return $assignments->map(fn (Quiz $quiz) => [
             'id' => $quiz->id,
@@ -38,7 +39,10 @@ class TeacherAssignmentService
             'course' => $quiz->course?->title,
             'module' => $quiz->module?->title,
             'status' => $quiz->status,
+            'module_id' => $quiz->module_id,
             'instructions' => $deadlines->get($quiz->id)?->message_kh,
+            'closes' => (bool) $deadlines->get($quiz->id)?->auto_lock,
+            'brief' => $briefs->get($quiz->id),
             'due_at' => LocalTime::fromUtc($deadlines->get($quiz->id)?->due_at)?->toIso8601String(),
             'received' => (int) ($received[$quiz->id] ?? 0),
             'waiting' => (int) ($waiting[$quiz->id] ?? 0),
@@ -49,22 +53,15 @@ class TeacherAssignmentService
     /** @return array<string, mixed> */
     public static function submission(AssignmentSubmission $row): array
     {
-        $isWaiting = $row->status === 'submitted' && $row->score === null && $row->graded_at === null;
-
         return [
             'id' => $row->id,
             'student' => $row->user?->name,
             'student_code' => $row->user?->student_code,
-            'state' => $isWaiting ? 'waiting' : ($row->status === 'returned' ? 'returned' : 'graded'),
+            'state' => ['submitted' => 'waiting', 'returned' => 'returned'][StudentAssignmentService::state($row)] ?? 'graded',
             'answer' => $row->notes,
             'message' => $row->teacher_message,
-            'link_url' => preg_match('#^https?://#i', (string) $row->link_url) ? $row->link_url : null,
-            'file' => $row->file_path ? [
-                'name' => $row->file_name ?: basename($row->file_path),
-                'size' => $row->file_size,
-                // Uploads do not survive a new release of the site, so the file may be gone.
-                'url' => is_file(public_path(ltrim($row->file_path, '/'))) ? $row->file_path : null,
-            ] : null,
+            'link_url' => StudentAssignmentService::webLink($row->link_url),
+            'file' => StudentAssignmentService::file($row),
             'score' => $row->score === null ? null : (float) $row->score,
             'feedback' => $row->feedback,
             'submitted_at' => $row->submitted_at?->toIso8601String(),

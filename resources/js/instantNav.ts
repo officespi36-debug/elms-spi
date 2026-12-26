@@ -12,7 +12,7 @@ import { router } from '@inertiajs/vue3'
 const REFRESH_AFTER_MS = 15_000
 
 /** Pages with a running player, attempt or chat: never refreshed under the student's hands. */
-const isLive = (href: string) => /\/lessons\/|\/quizzes\/\d|\/practice-lab|\/skill-practice|\/ai-tutor|\/payments/.test(href)
+const isLive = (href: string) => /\/lessons\/|\/quizzes\/\d|\/practice-lab|\/skill-practice|\/ai-tutor|\/payments|\/assignments\/\d/.test(href)
 
 export const keepFor = (href: string) => (isLive(href) ? '30s' : '10m')
 

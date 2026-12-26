@@ -2,82 +2,81 @@
 
 namespace Tests\Feature\Student;
 
+use App\Models\AssignmentSubmission;
 use App\Models\Course;
+use App\Models\Department;
 use App\Models\Enrollment;
 use App\Models\Faculty;
-use App\Models\Department;
 use App\Models\Major;
 use App\Models\Quiz;
 use App\Models\User;
-use App\Services\AssessmentService;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class AssignmentsPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * @return User&Authenticatable
-     */
-    private function makeUser(string $role = 'student'): User
+    private User $teacher;
+
+    private User $student;
+
+    private Quiz $assignment;
+
+    protected function setUp(): void
     {
-        /** @var User&Authenticatable $user */
-        $user = User::factory()->createOne(['role' => $role]);
-
-        return $user;
-    }
-
-    public function test_assignments_page_loads_successfully_without_500_error(): void
-    {
-        $student = $this->makeUser('student');
-
-        $response = $this->actingAs($student)->get('/student/quizzes/assignments');
-
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page
-            ->component('Student/Quizzes/Assignments')
-            ->has('analytics')
-            ->has('filters')
-        );
-    }
-
-    public function test_assessment_service_returns_data_with_published_courses(): void
-    {
-        $teacher = $this->makeUser('teacher');
-        $student = $this->makeUser('student');
-
+        parent::setUp();
+        $this->teacher = User::factory()->createOne(['role' => 'teacher']);
         $faculty = Faculty::create(['code' => 'F-1', 'name' => 'IT', 'is_active' => true]);
-        $dept = Department::create(['faculty_id' => $faculty->id, 'code' => 'D-1', 'name' => 'Computer Science', 'is_active' => true]);
-        $major = Major::create(['department_id' => $dept->id, 'code' => 'M-1', 'name' => 'Software Eng', 'is_active' => true]);
+        $department = Department::create(['faculty_id' => $faculty->id, 'code' => 'D-1', 'name' => 'Computer Science', 'is_active' => true]);
+        $major = Major::create(['department_id' => $department->id, 'code' => 'M-1', 'name' => 'Software Eng', 'is_active' => true]);
+        $this->student = User::factory()->createOne(['role' => 'student', 'major_id' => $major->id]);
+        $course = Course::create(['major_id' => $major->id, 'teacher_id' => $this->teacher->id, 'title' => 'Web', 'code' => 'CRS-1', 'credit' => 3, 'status' => 'published', 'is_approved' => true]);
+        Enrollment::create(['student_id' => $this->student->id, 'course_id' => $course->id, 'status' => 'active']);
+        $this->assignment = Quiz::create(['course_id' => $course->id, 'title' => 'Capstone', 'type' => 'assignment', 'passing_score' => 50, 'status' => 'published']);
+    }
 
-        $course = Course::create([
-            'major_id'    => $major->id,
-            'teacher_id'  => $teacher->id,
-            'title'       => 'Full Stack Web Development',
-            'code'        => 'CRS-IT-001',
-            'credit'      => 3,
-            'status'      => 'published',
-            'is_approved' => true,
-        ]);
+    public function test_the_list_shows_real_assignments_and_invents_none(): void
+    {
+        $this->actingAs($this->student)->get('/student/assignments')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('Student/Assignments/Index')->has('assignments', 1)->where('assignments.0.state', 'todo'));
 
-        $quiz = Quiz::create([
-            'course_id'          => $course->id,
-            'title'              => 'Capstone Web Project',
-            'type'               => 'assignment',
-            'passing_score'      => 70,
-            'time_limit_minutes' => null,
-            'status'             => 'published',
-        ]);
+        $this->assignment->delete();
+        $this->get('/student/assignments')->assertInertia(fn ($page) => $page->has('assignments', 0));
+        $this->assertSame(0, Quiz::count());
+    }
 
-        $service = app(AssessmentService::class);
-        $data = $service->getAssessmentsData($student);
+    public function test_work_goes_from_hand_in_to_return_to_grade(): void
+    {
+        $address = "/student/assignments/{$this->assignment->id}/submit";
+        $this->actingAs($this->student)->postJson($address, ['answer' => ' '])->assertUnprocessable();
+        $this->postJson($address, ['answer' => 'First', 'file' => UploadedFile::fake()->create('work.pdf', 20)])->assertOk();
+        $work = AssignmentSubmission::sole();
+        $this->assertSame('submitted', $work->status);
 
-        $this->assertIsArray($data);
-        $this->assertArrayHasKey('summary', $data);
-        $this->assertArrayHasKey('assessments', $data);
-        $this->assertGreaterThanOrEqual(1, $data['total_count']);
-        $this->assertEquals('Capstone Web Project', $data['assessments'][0]['title']);
+        $grade = "/teacher/submissions/{$work->id}/grade";
+        $this->actingAs($this->teacher)->patchJson($grade, ['action' => 'return', 'submitted_at' => $work->submitted_at->toIso8601String()])->assertUnprocessable();
+        $this->patchJson($grade, ['action' => 'return', 'feedback' => 'Explain more', 'submitted_at' => $work->submitted_at->toIso8601String()])->assertOk();
+        $this->assertSame('returned', $work->refresh()->status);
+
+        $this->actingAs($this->student)->postJson($address, ['answer' => 'Second'])->assertOk();
+        $work->refresh();
+        $this->actingAs($this->teacher)->patchJson($grade, ['score' => 90, 'feedback' => 'Good', 'submitted_at' => $work->submitted_at->toIso8601String()])->assertOk();
+
+        $this->actingAs($this->student)->postJson($address, ['answer' => 'Third'])->assertUnprocessable();
+        $this->assertEquals(90, $work->refresh()->score);
+        $this->assertSame('Second', $work->notes);
+    }
+
+    public function test_only_the_student_and_the_course_teacher_open_the_file(): void
+    {
+        $this->actingAs($this->student)->postJson("/student/assignments/{$this->assignment->id}/submit", ['file' => UploadedFile::fake()->create('work.pdf', 20)])->assertOk();
+        $file = '/assignment-files/'.AssignmentSubmission::sole()->id;
+
+        $this->get($file)->assertOk();
+        $this->actingAs($this->teacher)->get($file)->assertOk();
+        $this->actingAs(User::factory()->createOne(['role' => 'teacher']))->get($file)->assertNotFound();
+        $this->actingAs(User::factory()->createOne(['role' => 'student']))->get($file)->assertNotFound();
     }
 }

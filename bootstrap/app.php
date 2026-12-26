@@ -65,6 +65,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*')
                 || (($request->is('teacher/submissions/*') || $request->is('teacher/assignments/*')) && $request->expectsJson())
-                || (($request->is('student/ai/*') || $request->is('student/ai-path/*') || $request->is('student/practice-lab/*') || $request->is('student/goals') || $request->is('student/goals/*')) && $request->expectsJson()),
+                || (($request->is('student/assignments/*') || $request->is('student/ai/*') || $request->is('student/ai-path/*') || $request->is('student/practice-lab/*') || $request->is('student/goals') || $request->is('student/goals/*')) && $request->expectsJson()),
         );
     })->create();

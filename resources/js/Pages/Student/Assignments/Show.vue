@@ -1,231 +1,260 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { Link, useForm } from '@inertiajs/vue3'
-import { ArrowLeft, CheckCircle2, Download, FileText, RotateCcw, UploadCloud, X } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Link, router, useForm } from '@inertiajs/vue3'
+import { ArrowLeft, Check, Download, ExternalLink, FileText, Lock, RotateCcw, UploadCloud, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import { useAssignmentWords, type AssignmentBase } from '@/Components/Student/Assignments/assignment'
 
-interface Resource {
-  id: string | number
-  name: string
-  type: string
-  size?: string | null
-  download_url?: string | null
-  url?: string | null
-}
-
-interface AssignmentDetail {
-  id: number
-  title: string
-  course: string
-  teacher: string
-  instructions: string
-  points: number
-  due_at?: string | null
-  due_date: string
-  status_type: 'pending' | 'draft' | 'submitted' | 'returned' | 'overdue' | 'graded'
-  can_submit: boolean
-  allow_resubmit: boolean
-  resources: Resource[]
-  submission?: {
+interface Detail extends AssignmentBase {
+  module: string | null
+  module_km: string | null
+  instructions: string | null
+  instructions_en: string | null
+  locks: boolean
+  files: Array<{ name: string; url: string }>
+  types: string[]
+  max_mb: number
+  submission: {
     id: number
-    answer?: string | null
-    link_url?: string | null
-    teacher_message?: string | null
-    file_name?: string | null
-    file_path?: string | null
-    file_size?: string | null
-    submitted_on?: string | null
-    score?: number | null
-    feedback?: string | null
+    answer: string | null
+    link_url: string | null
+    message: string | null
+    file: { name: string; size: string | null; url: string | null } | null
+    score: number | null
+    feedback: string | null
+    reviewed_at: string | null
+    saved_at: string | null
   } | null
 }
 
-const props = defineProps<{ assignment: AssignmentDetail }>()
-const fileInput = ref<HTMLInputElement | null>(null)
-const dragActive = ref(false)
-const confirmed = ref(false)
-const selectedFile = ref<File | null>(null)
-const activeTab = ref<'file' | 'text' | 'link'>('file')
+const props = defineProps<{ assignment: Detail }>()
+const { km, t, when, isPast, left, isPressing, courseName, teacherName, score } = useAssignmentWords()
+const a = computed(() => props.assignment)
+const work = computed(() => a.value.submission)
+const state = computed(() => a.value.state)
+const instructions = computed(() => (km.value ? a.value.instructions : a.value.instructions_en || a.value.instructions) || '')
+const moduleName = computed(() => (km.value ? a.value.module_km || a.value.module : a.value.module) || '')
 
-const form = useForm({
-  answer: props.assignment.submission?.answer || '',
-  link_url: props.assignment.submission?.link_url || '',
-  teacher_message: props.assignment.submission?.teacher_message || '',
-  action: 'submit',
+// ---- The work
+const values = () => ({
+  answer: work.value?.answer ?? '',
+  link_url: work.value?.link_url ?? '',
+  teacher_message: work.value?.message ?? '',
+  remove_file: false,
   file: null as File | null,
 })
+const form = useForm(values())
+const editing = ref(false)
+const showForm = computed(() => a.value.can_submit && (state.value !== 'submitted' || editing.value))
+const picker = ref<HTMLInputElement | null>(null)
+const dragging = ref(false)
+const fileError = ref('')
+const sending = ref<'submit' | 'draft' | ''>('')
+const kept = computed(() => (form.remove_file || form.file ? null : work.value?.file ?? null))
+const problem = computed(() => (form.errors as Record<string, string>).work ?? '')
 
-const submitted = computed(() => props.assignment.status_type === 'submitted')
-const graded = computed(() => props.assignment.status_type === 'graded')
-const countdown = computed(() => {
-  if (!props.assignment.due_at) return ''
-  const diff = new Date(props.assignment.due_at).getTime() - Date.now()
-  if (diff <= 0) return 'ហួសកំណត់'
-  const hours = Math.ceil(diff / 36e5)
-  if (hours < 24) return `នៅសល់ ${hours} ម៉ោងទៀត`
-  const days = Math.ceil(hours / 24)
-  return `នៅសល់ ${days} ថ្ងៃទៀត`
-})
-
-function chooseFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0] || null
-  setFile(file)
-}
-
-function setFile(file: File | null) {
+const size = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
+const take = (file?: File | null) => {
   if (!file) return
-  if (file.size > 10 * 1024 * 1024) {
-    alert('ទំហំឯកសារអតិបរមា 10MB')
+  fileError.value = ''
+  if (!a.value.types.includes(file.name.split('.').pop()?.toLowerCase() ?? '')) fileError.value = t('ប្រភេទឯកសារនេះប្រើមិនបានទេ។', 'This type of file cannot be used.')
+  else if (file.size > a.value.max_mb * 1048576) fileError.value = t(`ឯកសារត្រូវតូចជាង ${a.value.max_mb} MB។`, `The file must be smaller than ${a.value.max_mb} MB.`)
+  else if (!file.size) fileError.value = t('ឯកសារនេះទទេ។', 'This file is empty.')
+  else form.file = file
+}
+const pick = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  take(input.files?.[0])
+  input.value = '' // the same file can be chosen again
+}
+const drop = (event: DragEvent) => { dragging.value = false; take(event.dataTransfer?.files?.[0]) }
+const dropFile = () => {
+  if (form.file) form.file = null
+  else form.remove_file = true
+}
+
+const nothing = computed(() => !form.file && !kept.value && !form.answer.trim() && !form.link_url.trim())
+const send = (action: 'submit' | 'draft') => {
+  fileError.value = ''
+  form.clearErrors()
+  if (action === 'submit' && nothing.value) {
+    form.setError('work' as any, t('សូមភ្ជាប់ឯកសារ សរសេរចម្លើយ ឬដាក់តំណ មុនពេលប្រគល់។', 'Add a file, an answer or a link before you hand in.'))
     return
   }
-  selectedFile.value = file
-  form.file = file
+  sending.value = action
+  form.transform(data => ({ ...data, link_url: data.link_url.trim() && !/^https?:\/\//i.test(data.link_url.trim()) ? `https://${data.link_url.trim()}` : data.link_url.trim(), remove_file: data.remove_file ? 1 : 0, action, lang: km.value ? 'km' : 'en' }))
+    .post(`/student/assignments/${a.value.id}/submit`, {
+      forceFormData: true,
+      preserveScroll: action === 'draft',
+      onSuccess: () => restore(),
+      onFinish: () => { sending.value = '' },
+    })
 }
-
-function dropFile(event: DragEvent) {
-  dragActive.value = false
-  setFile(event.dataTransfer?.files?.[0] || null)
+const restore = () => {
+  form.defaults(values())
+  form.reset()
+  fileError.value = ''
+  editing.value = false
 }
+watch(() => a.value.id, restore)
 
-function removeFile() {
-  selectedFile.value = null
-  form.file = null
-  if (fileInput.value) fileInput.value.value = ''
-}
-
-function submit() {
-  if (!confirmed.value) {
-    alert('សូមពិនិត្យចម្លើយរបស់អ្នក និងធីកជម្រើសបញ្ជាក់មុនប្រគល់')
-    return
-  }
-  form.action = 'submit'
-  form.post(`/student/assignments/${props.assignment.id}/submit`, {
-    forceFormData: true,
-    preserveScroll: true,
+// ---- Nothing typed here is lost by leaving the page
+const dirty = computed(() => showForm.value && form.isDirty && !form.processing)
+const warnClose = (event: BeforeUnloadEvent) => { if (dirty.value) event.preventDefault() }
+let stop: (() => void) | undefined
+onMounted(() => {
+  window.addEventListener('beforeunload', warnClose)
+  stop = router.on('before', (event) => {
+    const visit = event.detail.visit as any
+    if (!dirty.value || visit.prefetch || visit.only?.length || visit.method !== 'get') return
+    return window.confirm(t('អ្នកមានការកែប្រែដែលមិនទាន់រក្សាទុក។ ចាកចេញមែនទេ?', 'You have changes that are not saved. Leave this page?'))
   })
-}
+})
+onBeforeUnmount(() => { window.removeEventListener('beforeunload', warnClose); stop?.() })
 
-function saveDraft() {
-  form.action = 'draft'
-  form.post(`/student/assignments/${props.assignment.id}/submit`, {
-    forceFormData: true,
-    preserveScroll: true,
-  })
-}
+// ---- Where the work stands
+const steps = computed(() => {
+  const sent = ['submitted', 'graded', 'returned'].includes(state.value)
+  return [
+    { label: t('អ្នកធ្វើកិច្ចការ', 'You do the work'), note: state.value === 'draft' ? t(`ព្រាងរក្សាទុក ${when(work.value?.saved_at ?? null)}`, `Draft saved ${when(work.value?.saved_at ?? null)}`) : '', done: sent, here: !sent },
+    { label: t('ប្រគល់ជូនគ្រូ', 'Handed in'), note: sent ? when(a.value.submitted_at) + (a.value.late ? ` · ${t('យឺត', 'Late')}` : '') : '', done: sent, here: false },
+    { label: state.value === 'returned' ? t('គ្រូសុំឲ្យកែ', 'Teacher asked for changes') : t('គ្រូពិនិត្យ', 'Teacher reviews'), note: state.value === 'submitted' ? t('កំពុងរង់ចាំគ្រូ', 'Waiting for your teacher') : state.value === 'returned' ? when(work.value?.reviewed_at ?? null) : '', done: state.value === 'graded', here: state.value === 'submitted' || state.value === 'returned' },
+    { label: t('ពិន្ទុ និងមតិយោបល់', 'Score and comment'), note: state.value === 'graded' ? when(work.value?.reviewed_at ?? null) : '', done: state.value === 'graded', here: false },
+  ]
+})
+const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transparent px-3.5 text-[15px] leading-relaxed placeholder:text-(color:--d-muted)'
 </script>
 
 <template>
-  <StudentLayout>
-    <div class="min-h-full px-3 py-5 sm:px-5 lg:px-8">
-      <div class="mx-auto max-w-5xl">
-        <Link href="/student/assignments" class="mb-4 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-violet-600 dark:text-zinc-300">
-          <ArrowLeft :size="17" /> ត្រឡប់ក្រោយ
-        </Link>
+  <StudentLayout :title="assignment.title">
+    <div class="mx-auto max-w-6xl pb-10 text-(color:--d-ink)" data-assignment-page :data-state="state">
+      <Link href="/student/assignments" class="inline-flex min-h-11 items-center gap-2 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)"><ArrowLeft class="h-4 w-4" aria-hidden="true" />{{ t('កិច្ចការទាំងអស់', 'All assignments') }}</Link>
 
-        <article class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-student-line dark:bg-student-panel">
-          <header class="border-b border-slate-200 px-5 py-5 dark:border-student-line sm:px-7">
-            <p class="text-xs font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-400">{{ assignment.course }}</p>
-            <h1 class="mt-1 text-xl font-extrabold text-slate-950 dark:text-white sm:text-2xl">{{ assignment.title }}</h1>
-            <div class="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400">
-              <span class="rounded-full bg-slate-100 px-3 py-1.5 dark:bg-student-raised">មុខវិជ្ជា៖ {{ assignment.course }}</span>
-              <span class="rounded-full bg-slate-100 px-3 py-1.5 dark:bg-student-raised">👨‍🏫 {{ assignment.teacher }}</span>
-              <span class="rounded-full bg-slate-100 px-3 py-1.5 dark:bg-student-raised">{{ assignment.points }} ពិន្ទុ</span>
-              <span :class="assignment.status_type === 'overdue' ? 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'" class="rounded-full px-3 py-1.5">ផុតកំណត់៖ {{ assignment.due_date }}</span>
-              <span class="rounded-full bg-sky-100 px-3 py-1.5 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">{{ countdown }}</span>
+      <header class="mt-2 mb-6">
+        <h1 class="max-w-3xl text-2xl font-normal leading-relaxed sm:text-3xl sm:leading-relaxed">{{ assignment.title }}</h1>
+        <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ [courseName(assignment), moduleName, teacherName(assignment)].filter(Boolean).join(' · ') }}</p>
+      </header>
+
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="min-w-0 space-y-6">
+          <!-- The teacher's answer comes first -->
+          <section v-if="state === 'graded'" class="dash-glow flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[18px] p-5 sm:p-7" data-result>
+            <p class="shrink-0"><span class="text-6xl font-light tabular-nums" :class="(work?.score ?? 0) >= 50 ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ score(work?.score) }}</span><span class="text-lg text-(color:--d-muted)"> / 100</span></p>
+            <div class="min-w-0 flex-1 basis-64">
+              <h2 class="text-sm text-(color:--d-muted)">{{ t('មតិយោបល់របស់គ្រូ', 'Comment from your teacher') }}</h2>
+              <p class="mt-1 whitespace-pre-line break-words text-[15px] leading-relaxed">{{ work?.feedback || t('គ្រូមិនបានសរសេរមតិយោបល់ទេ។', 'Your teacher left no comment.') }}</p>
             </div>
-          </header>
+          </section>
+          <section v-else-if="state === 'returned'" class="rounded-[18px] border border-(--d-accent) bg-(--d-panel) p-5 sm:p-7" data-returned>
+            <h2 class="flex items-center gap-2 text-lg"><RotateCcw class="h-5 w-5 text-(color:--d-accent)" aria-hidden="true" />{{ t('គ្រូសុំឲ្យអ្នកកែ', 'Your teacher asked for changes') }}</h2>
+            <p class="mt-3 whitespace-pre-line break-words text-[15px] leading-relaxed">{{ work?.feedback }}</p>
+          </section>
 
-          <div class="grid md:grid-cols-[minmax(0,1fr)_280px]">
-            <div class="p-5 sm:p-7">
-              <section>
-                <h2 class="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white"><FileText :size="18" class="text-violet-600" /> សេចក្តីណែនាំរបស់គ្រូ</h2>
-                <p class="mt-3 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700 dark:bg-student-canvas/40 dark:text-zinc-300">{{ assignment.instructions }}</p>
-              </section>
+          <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7">
+            <h2 class="text-lg">{{ t('លក្ខខណ្ឌ និងសេចក្ដីណែនាំ', 'What to do') }}</h2>
+            <p v-if="instructions" class="mt-3 whitespace-pre-line break-words text-[15px] leading-loose">{{ instructions }}</p>
+            <p v-else class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ t('គ្រូមិនបានសរសេរសេចក្ដីណែនាំបន្ថែមទេ។ បើមិនច្បាស់ សូមសួរគ្រូ។', 'Your teacher added no instructions. Ask them if anything is unclear.') }}</p>
+            <ul v-if="assignment.files.length" class="mt-5 space-y-2">
+              <li v-for="file in assignment.files" :key="file.url">
+                <a :href="file.url" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm hover:border-(--d-line-strong)">
+                  <FileText class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 flex-1 truncate">{{ file.name }}</span><Download class="h-4 w-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </section>
 
-              <section v-if="assignment.resources.length" class="mt-6">
-                <h2 class="font-extrabold text-slate-900 dark:text-white">ឯកសារពីគ្រូ</h2>
-                <div class="mt-3 space-y-2">
-                  <a v-for="resource in assignment.resources" :key="resource.id" :href="resource.download_url || resource.url || '#'" class="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm hover:border-violet-300 dark:border-student-line dark:hover:border-violet-500">
-                    <span class="flex items-center gap-2 font-bold text-slate-700 dark:text-zinc-200"><FileText :size="16" /> {{ resource.name }}</span>
-                    <span class="flex items-center gap-1 text-xs text-violet-600"><Download :size="14" /> ទាញយក</span>
-                  </a>
-                </div>
-              </section>
+          <!-- Hand in -->
+          <form v-if="showForm" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" novalidate data-work-form @submit.prevent="send('submit')">
+            <h2 class="text-lg">{{ t('កិច្ចការរបស់អ្នក', 'Your work') }}</h2>
+            <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('ភ្ជាប់ឯកសារ សរសេរចម្លើយ ឬដាក់តំណ។ យ៉ាងហោចណាស់មួយ។', 'Add a file, write an answer or paste a link. At least one of them.') }}</p>
 
-              <template v-if="assignment.can_submit && (assignment.status_type !== 'submitted' || assignment.allow_resubmit)">
-                <section class="mt-7">
-                  <h2 class="font-extrabold text-slate-900 dark:text-white">ការប្រគល់កិច្ចការរបស់អ្នក</h2>
-                  <div class="mt-3 grid grid-cols-3 rounded-xl border border-slate-200 p-1 dark:border-student-line">
-                    <button type="button" @click="activeTab = 'file'" :class="activeTab === 'file' ? 'bg-violet-600 text-white' : 'text-slate-600 dark:text-zinc-300'" class="rounded-lg py-2 text-xs font-bold">Upload ឯកសារ</button>
-                    <button type="button" @click="activeTab = 'text'" :class="activeTab === 'text' ? 'bg-violet-600 text-white' : 'text-slate-600 dark:text-zinc-300'" class="rounded-lg py-2 text-xs font-bold">សរសេរអត្ថបទ</button>
-                    <button type="button" @click="activeTab = 'link'" :class="activeTab === 'link' ? 'bg-violet-600 text-white' : 'text-slate-600 dark:text-zinc-300'" class="rounded-lg py-2 text-xs font-bold">ភ្ជាប់ Link</button>
-                  </div>
-
-                  <div v-if="activeTab === 'file'" class="mt-3">
-                    <button type="button" @click="fileInput?.click()" @dragover.prevent="dragActive = true" @dragleave.prevent="dragActive = false" @drop.prevent="dropFile" :class="dragActive ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10' : 'border-slate-300 dark:border-student-line'" class="flex h-32 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-slate-50 text-slate-500 dark:bg-student-canvas/30 dark:text-zinc-400">
-                      <UploadCloud :size="28" />
-                      <span class="mt-2 text-sm font-bold">ទាញឯកសារមកដាក់ ឬ <span class="text-violet-600 dark:text-violet-400">ជ្រើសឯកសារ</span></span>
-                      <span class="mt-1 text-xs">PDF, DOCX, XLSX, ZIP, PNG, JPG (អតិបរមា 10MB)</span>
-                    </button>
-                    <input ref="fileInput" type="file" class="hidden" accept=".pdf,.zip,.doc,.docx,.xlsx,.xls,.cpp,.c,.h,.txt,.png,.jpg,.jpeg" @change="chooseFile" />
-                    <div v-if="selectedFile" class="mt-2 flex items-center justify-between rounded-xl bg-slate-100 px-3 py-2 text-sm dark:bg-student-raised">
-                      <span class="font-bold">✓ {{ selectedFile.name }} ({{ Math.max(1, Math.round(selectedFile.size / 1024)) }} KB)</span>
-                      <button type="button" @click="removeFile" class="text-slate-500 hover:text-red-600"><X :size="16" /></button>
-                    </div>
-                  </div>
-
-                  <div v-else-if="activeTab === 'text'" class="mt-3">
-                    <textarea v-model="form.answer" rows="10" placeholder="សរសេរកូដ ឬអត្ថបទចម្លើយ..." class="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-6 outline-none focus:border-violet-500 dark:border-student-line dark:bg-student-canvas/40 dark:text-white"></textarea>
-                  </div>
-
-                  <div v-else class="mt-3">
-                    <input v-model="form.link_url" type="url" placeholder="https://github.com/... ឬ Google Drive / Canva" class="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-violet-500 dark:border-student-line dark:bg-student-canvas/40 dark:text-white" />
-                  </div>
-
-                  <label class="mt-4 block text-xs font-bold text-slate-700 dark:text-zinc-300">
-                    សារផ្ញើទៅគ្រូ (Optional)
-                    <input v-model="form.teacher_message" type="text" maxlength="2000" class="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-normal outline-none focus:border-violet-500 dark:border-student-line dark:bg-student-canvas/40 dark:text-white" />
-                  </label>
-                </section>
-
-                <label v-if="assignment.can_submit" class="mt-6 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-zinc-300">
-                  <input v-model="confirmed" type="checkbox" class="h-4 w-4 rounded accent-violet-600" />
-                  ខ្ញុំបានពិនិត្យចម្លើយរបស់ខ្ញុំរួចហើយ
-                </label>
-                <div class="mt-5 flex justify-end gap-2">
-                  <Link href="/student/assignments" class="h-11 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 dark:border-student-line dark:text-zinc-200">បោះបង់</Link>
-                  <button type="button" @click="saveDraft" :disabled="form.processing" class="h-11 rounded-xl border border-slate-300 px-5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-student-line dark:text-zinc-200">
-                    💾 រក្សាទុកជាព្រាង
-                  </button>
-                  <button v-if="assignment.can_submit" type="button" @click="submit" :disabled="form.processing" class="h-11 rounded-xl bg-violet-600 px-5 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-60">
-                    {{ form.processing ? 'កំពុងដាក់...' : '✓ ប្រគល់កិច្ចការ' }}
-                  </button>
-                </div>
-              </template>
+            <div class="mt-5">
+              <p id="file-label" class="mb-2 text-sm">{{ t('ឯកសារ', 'File') }}</p>
+              <div v-if="form.file || kept" class="flex min-h-16 items-center gap-3 rounded-xl border border-(--d-line-strong) px-4 py-3" data-chosen>
+                <FileText class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" />
+                <span class="min-w-0 flex-1"><span class="block truncate text-sm">{{ form.file?.name ?? kept?.name }}</span><span class="block text-[13px] text-(color:--d-muted)">{{ form.file ? size(form.file.size) : kept?.url ? kept.size : t('ឯកសារចាស់នេះបាត់ពីប្រព័ន្ធ សូមដាក់ម្ដងទៀត', 'This older file is gone. Please add it again.') }}</span></span>
+                <button type="button" class="dash-outline h-10 px-3 text-[13px]" @click="picker?.click()">{{ t('ប្ដូរ', 'Replace') }}</button>
+                <button type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('ដកឯកសារចេញ', 'Remove the file')" @click="dropFile"><X class="h-4 w-4" aria-hidden="true" /></button>
+              </div>
+              <button
+                v-else type="button" aria-describedby="file-hint" class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors" data-drop
+                :class="dragging ? 'border-(--d-accent) bg-(--d-raised)' : 'border-(--d-line-strong) hover:border-(--d-accent)'"
+                @click="picker?.click()" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="drop"
+              >
+                <UploadCloud class="h-7 w-7 text-(color:--d-accent)" aria-hidden="true" />
+                <span class="text-[15px]">{{ t('ជ្រើសឯកសារ ឬអូសមកដាក់ទីនេះ', 'Choose a file or drop it here') }}</span>
+                <span id="file-hint" class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ t(`PDF, Word, Excel, PowerPoint, រូបភាព, កូដ ឬ ZIP។ មិនលើស ${assignment.max_mb} MB`, `PDF, Word, Excel, PowerPoint, images, code or ZIP, up to ${assignment.max_mb} MB`) }}</span>
+              </button>
+              <input ref="picker" type="file" class="hidden" :accept="assignment.types.map(type => `.${type}`).join(',')" aria-labelledby="file-label" @change="pick" />
+              <p v-if="fileError || form.errors.file" role="alert" class="mt-2 text-sm text-(color:--d-accent)">{{ fileError || form.errors.file }}</p>
             </div>
 
-            <aside class="border-t border-slate-200 p-5 dark:border-student-line md:border-l md:border-t-0">
-              <div v-if="submitted" class="rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-500/20 dark:bg-sky-500/10">
-                <h2 class="flex items-center gap-2 font-extrabold text-sky-800 dark:text-sky-300"><CheckCircle2 :size="18" /> បានប្រគល់រួច</h2>
-                <p class="mt-2 text-sm text-sky-700 dark:text-sky-300">រង់ចាំគ្រូពិនិត្យ...</p>
-                <p class="mt-2 text-xs text-sky-600">{{ assignment.submission?.submitted_on }}</p>
-                <a v-if="assignment.submission?.file_path" :href="assignment.submission.file_path" class="mt-4 inline-flex items-center gap-1 text-sm font-bold text-sky-700"><Download :size="15" /> ទាញយកចម្លើយ</a>
-                <Link v-if="assignment.allow_resubmit" :href="`/student/assignments/${assignment.id}`" class="mt-4 inline-flex items-center gap-1 text-sm font-bold text-sky-700"><RotateCcw :size="15" /> ដាក់ឡើងវិញ</Link>
-              </div>
+            <div class="mt-5">
+              <label for="w-answer" class="mb-2 block text-sm">{{ t('ចម្លើយជាអត្ថបទ', 'Written answer') }}</label>
+              <textarea id="w-answer" v-model="form.answer" name="answer" rows="6" maxlength="15000" :class="[field, 'block resize-y py-3']" :aria-invalid="!!form.errors.answer"></textarea>
+              <p v-if="form.errors.answer" role="alert" class="mt-2 text-sm text-(color:--d-accent)">{{ form.errors.answer }}</p>
+            </div>
+            <div class="mt-5">
+              <label for="w-link" class="mb-2 block text-sm">{{ t('តំណ', 'Link') }}</label>
+              <input id="w-link" v-model="form.link_url" name="link_url" type="url" inputmode="url" maxlength="2048" placeholder="https://github.com/…" :class="[field, 'h-12']" :aria-invalid="!!form.errors.link_url" />
+              <p v-if="form.errors.link_url" role="alert" class="mt-2 text-sm text-(color:--d-accent)">{{ form.errors.link_url }}</p>
+            </div>
+            <div class="mt-5">
+              <label for="w-message" class="mb-2 block text-sm">{{ t('សារជូនគ្រូ (មិនបង្ខំ)', 'Message to your teacher (optional)') }}</label>
+              <input id="w-message" v-model="form.teacher_message" name="teacher_message" maxlength="2000" :class="[field, 'h-12']" />
+            </div>
 
-              <div v-if="graded" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                <h2 class="font-extrabold text-emerald-800 dark:text-emerald-300">🏆 ពិន្ទុ៖ {{ assignment.submission?.score ?? '-' }} / {{ assignment.points }}</h2>
-                <p class="mt-3 text-sm text-emerald-800 dark:text-emerald-300">💬 {{ assignment.submission?.feedback || 'មិនទាន់មានមតិគ្រូ' }}</p>
-              </div>
+            <p v-if="problem" role="alert" class="mt-5 rounded-xl border border-(--d-accent) px-4 py-3 text-sm leading-relaxed" data-problem>{{ problem }}</p>
+            <div v-if="form.progress && form.file" class="mt-5" role="status">
+              <p class="mb-2 text-sm text-(color:--d-muted)">{{ (form.progress.percentage ?? 0) < 100 ? t(`កំពុងផ្ញើឯកសារ ${form.progress.percentage ?? 0}%`, `Sending the file ${form.progress.percentage ?? 0}%`) : t('កំពុងរក្សាទុកឯកសារ…', 'Saving the file…') }}</p>
+              <span class="block h-1.5 overflow-hidden rounded-full bg-(--d-raised)"><span class="block h-full rounded-full bg-(--d-accent)" :style="{ width: `${form.progress.percentage ?? 0}%` }" /></span>
+            </div>
 
-              <div v-if="assignment.submission && !submitted && !graded" class="rounded-2xl border border-slate-200 p-4 text-sm dark:border-student-line">
-                <p class="font-bold text-slate-800 dark:text-zinc-200">ឯកសារដែលបានដាក់</p>
-                <p class="mt-2 text-slate-500">{{ assignment.submission.file_name || 'មិនមានឯកសារ' }}</p>
-              </div>
-            </aside>
-          </div>
-        </article>
+            <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-(--d-line) pt-5">
+              <button type="submit" class="dash-solid h-12 px-7 text-[15px] max-sm:w-full" :disabled="form.processing" data-submit>{{ sending === 'submit' ? t('កំពុងប្រគល់…', 'Handing in…') : state === 'submitted' ? t('ផ្ញើការកែប្រែ', 'Send changes') : state === 'returned' ? t('ប្រគល់ម្ដងទៀត', 'Hand in again') : t('ប្រគល់កិច្ចការ', 'Hand in') }}</button>
+              <button v-if="state !== 'submitted'" type="button" class="dash-outline h-12 px-5 text-sm max-sm:w-full" :disabled="form.processing" data-draft @click="send('draft')">{{ sending === 'draft' ? t('កំពុងរក្សាទុក…', 'Saving…') : t('រក្សាទុកជាព្រាង', 'Save draft') }}</button>
+              <button v-else type="button" class="dash-outline h-12 px-5 text-sm max-sm:w-full" :disabled="form.processing" @click="restore">{{ t('បោះបង់', 'Cancel') }}</button>
+              <p class="text-[13px] leading-relaxed text-(color:--d-muted) max-sm:w-full">{{ t('អ្នកអាចកែបាន រហូតដល់គ្រូដាក់ពិន្ទុ។', 'You can change it until your teacher grades it.') }}</p>
+            </div>
+          </form>
+
+          <!-- What was handed in -->
+          <section v-else-if="work && (work.answer || work.link_url || work.file || work.message)" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-sent>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-lg">{{ state === 'draft' ? t('សេចក្ដីព្រាងរបស់អ្នក', 'Your draft') : t('កិច្ចការដែលអ្នកបានប្រគល់', 'What you handed in') }}</h2>
+              <button v-if="assignment.can_submit" type="button" class="dash-outline h-10 px-4 text-[13px]" data-edit @click="editing = true">{{ t('កែកិច្ចការ', 'Change it') }}</button>
+            </div>
+            <a v-if="work.file?.url" :href="work.file.url" target="_blank" rel="noopener" class="mt-4 flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm hover:border-(--d-line-strong)" data-file>
+              <FileText class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 flex-1 truncate">{{ work.file.name }}</span><span class="shrink-0 text-(color:--d-muted)">{{ work.file.size }}</span>
+            </a>
+            <p v-else-if="work.file" class="mt-4 text-sm leading-relaxed text-(color:--d-muted)">{{ t(`ឯកសារ ${work.file.name} បាត់ពីប្រព័ន្ធ។`, `The file ${work.file.name} is no longer on the system.`) }}</p>
+            <a v-if="work.link_url" :href="work.link_url" target="_blank" rel="noopener noreferrer" class="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm hover:border-(--d-line-strong)">
+              <ExternalLink class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 truncate">{{ work.link_url }}</span>
+            </a>
+            <p v-if="work.answer" class="mt-4 whitespace-pre-line break-words text-[15px] leading-loose">{{ work.answer }}</p>
+            <p v-if="work.message" class="mt-4 break-words text-sm leading-relaxed text-(color:--d-muted)">{{ t('សារជូនគ្រូ៖', 'Message to your teacher:') }} {{ work.message }}</p>
+          </section>
+          <section v-else-if="assignment.closed && state !== 'graded' && state !== 'submitted'" class="flex items-start gap-3 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-closed>
+            <Lock class="mt-1 h-5 w-5 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
+            <div><h2 class="text-lg">{{ t('កិច្ចការនេះបិទទទួលហើយ', 'This assignment is closed') }}</h2><p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('ថ្ងៃកំណត់បានហួស។ បើអ្នកមានហេតុផល សូមទាក់ទងគ្រូ។', 'The due date has passed. Contact your teacher if you had a reason.') }}</p></div>
+          </section>
+        </div>
+
+        <aside class="max-lg:order-first lg:sticky lg:top-24 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 lg:p-6">
+          <p class="text-sm text-(color:--d-muted)">{{ t('ថ្ងៃផុតកំណត់', 'Due') }}</p>
+          <p class="mt-1 text-xl font-normal leading-relaxed">{{ when(assignment.due_at) }}</p>
+          <p v-if="assignment.due_at && ['todo', 'draft'].includes(state)" class="text-sm leading-relaxed" :class="isPressing(assignment.due_at) ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ left(assignment.due_at) }}</p>
+          <p v-if="assignment.due_at && ['todo', 'draft'].includes(state) && !assignment.closed" class="mt-1 text-[13px] leading-relaxed text-(color:--d-muted)">{{ assignment.locks ? t('ហួសម៉ោងនេះ ប្រគល់មិនបានទេ។', 'You cannot hand in after this time.') : isPast(assignment.due_at) ? t('នៅប្រគល់បាន តែគ្រូនឹងឃើញថាយឺត។', 'You can still hand in; it will be marked late.') : t('ហួសម៉ោងនេះ នឹងកត់ថាយឺត។', 'After this time it is marked late.') }}</p>
+
+          <ol class="mt-5 border-t border-(--d-line) pt-5 max-lg:hidden">
+            <li v-for="(step, i) in steps" :key="i" class="relative flex gap-3 pb-5 last:pb-0" :aria-current="step.here ? 'step' : undefined">
+              <span v-if="i < steps.length - 1" class="absolute bottom-0 left-[11px] top-7 w-px" :class="step.done ? 'bg-(--d-done)' : 'bg-(--d-line-strong)'" aria-hidden="true" />
+              <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border" :class="step.done ? 'border-(--d-done) text-(color:--d-done)' : step.here ? 'border-(--d-accent)' : 'border-(--d-line-strong)'"><Check v-if="step.done" class="h-3.5 w-3.5" aria-hidden="true" /><span v-else-if="step.here" class="h-2 w-2 rounded-full bg-(--d-accent)" /></span>
+              <span class="min-w-0"><span class="block text-sm leading-relaxed" :class="!step.done && !step.here && 'text-(color:--d-muted)'">{{ step.label }}</span><span v-if="step.note" class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ step.note }}</span></span>
+            </li>
+          </ol>
+          <p v-if="state === 'submitted'" class="mt-3 text-sm leading-relaxed text-(color:--d-done) lg:hidden">{{ t('បានប្រគល់ · កំពុងរង់ចាំគ្រូ', 'Handed in, waiting for your teacher') }}</p>
+        </aside>
       </div>
     </div>
   </StudentLayout>

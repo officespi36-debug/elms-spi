@@ -4,163 +4,168 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssignmentSubmission;
-use App\Models\CourseMaterial;
-use App\Models\Deadline;
-use App\Models\LessonResource;
+use App\Models\Enrollment;
 use App\Models\Quiz;
-use App\Services\AssessmentService;
 use App\Services\DashboardAnalyticsService;
-use App\Support\LocalTime;
+use App\Services\StoredFiles;
+use App\Services\StudentAssignmentService;
+use App\Services\TeacherInboxService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class AssignmentController extends Controller
 {
+    public function __construct(private StudentAssignmentService $assignments) {}
+
     public function index(Request $request)
     {
-        $data = app(AssessmentService::class)->getAssessmentsData(
-            $request->user(),
-            (string) $request->query('status', 'all'),
-            (string) $request->query('course', 'all'),
-            (string) $request->query('date_range', 'all'),
-            (string) $request->query('search', ''),
-            max(1, (int) $request->query('page', 1))
-        );
-
         return Inertia::render('Student/Assignments/Index', [
-            'analytics' => $data,
-            'filters' => [
-                'status' => (string) $request->query('status', 'all'),
-                'course' => (string) $request->query('course', 'all'),
-                'date_range' => (string) $request->query('date_range', 'all'),
-                'search' => (string) $request->query('search', ''),
-                'sort' => (string) $request->query('sort', 'due_date'),
-            ],
+            'assignments' => $this->assignments->all($request->user()),
         ]);
     }
 
     public function show(Request $request, Quiz $assignment)
     {
-        $this->authorizeAssignment($request, $assignment);
-
-        $payload = $this->detailPayload($request, $assignment);
-
-        return Inertia::render('Student/Assignments/Show', [
-            'assignment' => $payload,
+        return $this->turnedAway($request, $assignment) ?? Inertia::render('Student/Assignments/Show', [
+            'assignment' => $this->assignments->detail($request->user(), $assignment),
         ]);
+    }
+
+    /** The file the teacher added to the instructions. */
+    public function brief(Request $request, Quiz $assignment)
+    {
+        if ($away = $this->turnedAway($request, $assignment)) {
+            return $away;
+        }
+        $name = StudentAssignmentService::briefNames([$assignment->id])->get($assignment->id);
+        abort_unless($name, 404);
+
+        return StoredFiles::stream(StudentAssignmentService::briefSlot($assignment->id), $name, true);
     }
 
     public function submit(Request $request, Quiz $assignment)
     {
-        $this->authorizeAssignment($request, $assignment);
-
-        $validated = $request->validate([
-            'answer' => ['nullable', 'string', 'max:50000'],
-            'link_url' => ['nullable', 'url', 'max:2048'],
+        if ($away = $this->turnedAway($request, $assignment)) {
+            return $away;
+        }
+        $say = fn (string $km, string $en) => $request->input('lang') === 'en' ? $en : $km;
+        $size = $say('ឯកសារត្រូវតូចជាង 10 MB។', 'The file must be smaller than 10 MB.');
+        $data = $request->validate([
+            'answer' => ['nullable', 'string', 'max:15000'],
+            'link_url' => ['nullable', 'url:http,https', 'max:2048'],
             'teacher_message' => ['nullable', 'string', 'max:2000'],
-            'action' => ['nullable', 'string', 'in:draft,submit'],
-            'file' => ['nullable', 'file', 'max:10240', 'mimes:pdf,zip,doc,docx,cpp,c,h,txt'],
+            'action' => ['nullable', 'in:draft,submit'],
+            'remove_file' => ['nullable', 'boolean'],
+            'file' => ['nullable', 'file', 'max:'.StudentAssignmentService::MAX_FILE_KB, 'extensions:'.implode(',', StudentAssignmentService::FILE_TYPES)],
+        ], [
+            'answer.max' => $say('ចម្លើយវែងពេក។ សូមផ្ញើជាឯកសារវិញ។', 'The answer is too long. Please send it as a file.'),
+            'link_url.*' => $say('តំណមិនត្រឹមត្រូវ។ តំណត្រូវចាប់ផ្ដើមដោយ https://', 'This link is not valid. It must start with https://'),
+            'teacher_message.max' => $say('សារជូនគ្រូវែងពេក។', 'The message to your teacher is too long.'),
+            'file.max' => $size,
+            'file.uploaded' => $size,
+            'file.extensions' => $say('ប្រភេទឯកសារនេះប្រើមិនបានទេ។', 'This type of file cannot be used.'),
         ]);
 
         $user = $request->user();
-        $existing = AssignmentSubmission::where('user_id', $user->id)
-            ->where('quiz_id', $assignment->id)
-            ->first();
+        $isDraft = ($data['action'] ?? 'submit') === 'draft';
+        /** @var UploadedFile|null $file */
+        $file = $request->file('file');
+        $refuse = fn (string $km, string $en) => throw ValidationException::withMessages(['work' => $say($km, $en)]);
+        StoredFiles::ready();
 
-        $filePath = $existing?->file_path;
-        $fileName = $existing?->file_name;
-        $fileSize = $existing?->file_size;
+        DB::transaction(function () use ($user, $assignment, $data, $isDraft, $file, $refuse) {
+            // One request at a time for this student and course, so a double click cannot save the work twice.
+            Enrollment::where('student_id', $user->id)->where('course_id', $assignment->course_id)->lockForUpdate()->get();
+            $work = AssignmentSubmission::where('user_id', $user->id)->where('quiz_id', $assignment->id)->latest('id')->lockForUpdate()->first();
+            $state = StudentAssignmentService::state($work);
 
-        if ($request->hasFile('file')) {
-            $uploaded = $request->file('file');
-            $safeBase = Str::slug(pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'assignment';
-            $storedName = $user->id . '_' . $assignment->id . '_' . time() . '_' . $safeBase . '.' . strtolower($uploaded->getClientOriginalExtension() ?: 'bin');
-            $destination = public_path('uploads/assignments');
-            if (!is_dir($destination)) {
-                mkdir($destination, 0755, true);
+            if ($state === 'graded') {
+                $refuse('គ្រូបានដាក់ពិន្ទុរួចហើយ។ កិច្ចការនេះកែមិនបានទៀតទេ។', 'This work is already graded and can no longer be changed.');
             }
-            $uploaded->move($destination, $storedName);
+            if ($state !== 'returned' && StudentAssignmentService::closed(StudentAssignmentService::deadline($assignment))) {
+                $refuse('កិច្ចការនេះបានបិទទទួលហើយ ព្រោះហួសថ្ងៃកំណត់។', 'This assignment is closed. The due date has passed.');
+            }
+            if ($isDraft && $state === 'submitted') {
+                $refuse('កិច្ចការនេះបានប្រគល់រួចហើយ។ សូមប្រើ «ផ្ញើការកែប្រែ»។', 'This work is already handed in. Send your changes instead.');
+            }
 
-            $filePath = '/uploads/assignments/' . $storedName;
-            $fileName = $uploaded->getClientOriginalName();
-            $bytes = (int) $uploaded->getSize();
-            $fileSize = $bytes >= 1048576
-                ? round($bytes / 1048576, 1) . ' MB'
-                : max(1, (int) round($bytes / 1024)) . ' KB';
-        }
-
-        $answer = array_key_exists('answer', $validated)
-            ? trim((string) $validated['answer'])
-            : ($existing?->notes ?? '');
-
-        $isDraft = ($validated['action'] ?? 'submit') === 'draft';
-
-        $submission = AssignmentSubmission::updateOrCreate(
-            ['user_id' => $user->id, 'quiz_id' => $assignment->id],
-            [
+            $work ??= new AssignmentSubmission(['user_id' => $user->id, 'quiz_id' => $assignment->id]);
+            $keepsFile = ! $file && $work->file_path && ! ($data['remove_file'] ?? false);
+            $work->fill([
                 'course_id' => $assignment->course_id,
                 'title' => $assignment->title,
-                'notes' => $answer,
-                'link_url' => $validated['link_url'] ?? $existing?->link_url,
-                'teacher_message' => $validated['teacher_message'] ?? $existing?->teacher_message,
-                'file_path' => $filePath,
-                'file_name' => $fileName,
-                'file_size' => $fileSize,
-                'status' => $isDraft ? 'draft' : 'submitted',
-                'score' => null,
-                'feedback' => null,
-                'submitted_at' => $isDraft ? null : now(),
-                'graded_at' => $isDraft ? null : null,
-            ]
-        );
+                'notes' => trim((string) ($data['answer'] ?? '')) ?: null,
+                'link_url' => $data['link_url'] ?? null,
+                'teacher_message' => trim((string) ($data['teacher_message'] ?? '')) ?: null,
+            ]);
+            if (! $isDraft && ! $file && ! $keepsFile && ! $work->notes && ! $work->link_url) {
+                $refuse('សូមភ្ជាប់ឯកសារ សរសេរចម្លើយ ឬដាក់តំណ មុនពេលប្រគល់។', 'Add a file, an answer or a link before you hand in.');
+            }
+            if ($isDraft) {
+                // Work that was sent back stays "sent back" while the student corrects it.
+                $work->status = $state === 'returned' ? 'returned' : 'draft';
+            } else {
+                $work->fill(['status' => 'submitted', 'score' => null, 'submitted_at' => now(), 'graded_at' => null]);
+            }
+            if (! $file && ! $keepsFile) {
+                $work->fill(['file_path' => null, 'file_name' => null, 'file_size' => null]);
+            }
+            $work->save();
+
+            $slot = StudentAssignmentService::slot($work);
+            if ($file) {
+                StoredFiles::put($slot, $file, StoredFiles::imageType($file) ?? ($file->getMimeType() === 'application/pdf' ? 'application/pdf' : 'application/octet-stream'));
+                $bytes = (int) $file->getSize();
+                $work->update([
+                    'file_path' => "/assignment-files/{$work->id}",
+                    'file_name' => mb_substr($file->getClientOriginalName(), 0, 200),
+                    'file_size' => $bytes >= 1048576 ? round($bytes / 1048576, 1).' MB' : max(1, (int) round($bytes / 1024)).' KB',
+                ]);
+            } elseif (! $keepsFile) {
+                StoredFiles::delete($slot);
+            }
+        });
 
         app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
-
-        if ($request->wantsJson() && !$request->header('X-Inertia')) {
-            return response()->json([
-                'success' => true,
-                'message' => 'កិច្ចការត្រូវបានដាក់ស្នើដោយជោគជ័យ',
-                'submission' => $submission,
-            ]);
+        Cache::forget("student_notif_payload_{$user->id}");
+        if ($teacher = $assignment->course?->teacher_id) {
+            TeacherInboxService::forget($teacher);
         }
 
-        return back()->with('success', 'កិច្ចការត្រូវបានដាក់ស្នើដោយជោគជ័យ');
+        $message = $isDraft
+            ? $say('បានរក្សាទុកសេចក្ដីព្រាង។ គ្រូមិនទាន់ឃើញទេ។', 'Draft saved. Your teacher cannot see it yet.')
+            : $say('បានប្រគល់កិច្ចការ។ គ្រូនឹងពិនិត្យ ហើយដាក់ពិន្ទុ។', 'Work handed in. Your teacher will review and grade it.');
+
+        return $request->expectsJson() && ! $request->header('X-Inertia')
+            ? response()->json(['success' => true, 'message' => $message, 'data' => $this->assignments->detail($user, $assignment)])
+            : redirect("/student/assignments/{$assignment->id}")->with('success', $message);
     }
 
     public function apiIndex(Request $request)
     {
-        $data = app(AssessmentService::class)->getAssessmentsData(
-            $request->user(),
-            (string) $request->query('status', 'all'),
-            (string) $request->query('course', 'all'),
-            (string) $request->query('date_range', 'all'),
-            (string) $request->query('search', ''),
-            max(1, (int) $request->query('page', 1))
-        );
-
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json(['success' => true, 'data' => $this->assignments->all($request->user())]);
     }
 
     public function apiSummary(Request $request)
     {
-        $data = app(AssessmentService::class)->getAssessmentsData($request->user());
+        $counts = collect($this->assignments->all($request->user()))->countBy('state');
 
-        return response()->json([
-            'success' => true,
-            'summary' => $data['summary'] ?? [],
-        ]);
+        return response()->json(['success' => true, 'summary' => [
+            'to_do' => $counts->get('todo', 0) + $counts->get('draft', 0),
+            'submitted' => $counts->get('submitted', 0),
+            'returned' => $counts->get('returned', 0),
+            'graded' => $counts->get('graded', 0),
+        ]]);
     }
 
     public function apiShow(Request $request, Quiz $assignment)
     {
-        $this->authorizeAssignment($request, $assignment);
-
-        return response()->json([
-            'success' => true,
-            'data' => $this->detailPayload($request, $assignment),
-        ]);
+        return $this->turnedAway($request, $assignment)
+            ?? response()->json(['success' => true, 'data' => $this->assignments->detail($request->user(), $assignment)]);
     }
 
     public function apiSubmit(Request $request, Quiz $assignment)
@@ -168,134 +173,25 @@ class AssignmentController extends Controller
         return $this->submit($request, $assignment);
     }
 
-    private function authorizeAssignment(Request $request, Quiz $assignment): void
+    /** The address names a deleted assignment. */
+    public static function missing(Request $request)
     {
-        $assignment->loadMissing(['course']);
-        $user = $request->user();
+        abort_if($request->expectsJson() && ! $request->header('X-Inertia'), 404);
 
-        abort_unless(strtolower((string) $assignment->type) === 'assignment', 404);
-        abort_unless(!empty($assignment->course_id), 404);
-
-        if (!empty($user->major_id)) {
-            abort_unless((int) ($assignment->course?->major_id ?? 0) === (int) $user->major_id, 403);
-        }
-
-        $enrolled = \App\Models\Enrollment::where('student_id', $user->id)
-            ->where('course_id', $assignment->course_id)
-            ->whereIn('status', ['active', 'completed'])
-            ->exists();
-        abort_unless($enrolled, 403);
+        return redirect('/student/assignments?notice=no-assignment');
     }
 
-    private function detailPayload(Request $request, Quiz $assignment): array
+    /** Null when the student may open it; otherwise the page to go to, with the reason. */
+    private function turnedAway(Request $request, Quiz $assignment)
     {
-        $assignment->loadMissing([
-            'course.teacher',
-            'module',
-            'questions',
-            'lesson.resources',
-        ]);
-
-        $submission = AssignmentSubmission::where('user_id', $request->user()->id)
-            ->where('quiz_id', $assignment->id)
-            ->first();
-
-        $deadline = Deadline::where('course_id', $assignment->course_id)
-            ->where(function ($query) use ($assignment) {
-                $query->where(function ($linked) use ($assignment) {
-                    $linked->where('linked_type', 'quiz')->where('linked_id', $assignment->id);
-                })->orWhere(function ($fallback) use ($assignment) {
-                    $fallback->whereNull('linked_type')->where('linked_id', $assignment->id);
-                });
-            })
-            ->first();
-
-        $resources = [];
-        if (Schema::hasTable('lesson_resources') && $assignment->lesson) {
-            foreach ($assignment->lesson->resources as $resource) {
-                $name = $resource->original_name ?: $resource->title;
-                $resources[] = [
-                    'id' => $resource->id,
-                    'name' => $name,
-                    'type' => strtoupper(pathinfo($name, PATHINFO_EXTENSION) ?: 'FILE'),
-                    'size' => $resource->formatted_size,
-                    'url' => $resource->disk_path ? asset($resource->disk_path) : null,
-                    'download_url' => "/student/lessons/{$assignment->lesson_id}/resources/{$resource->id}",
-                ];
-            }
+        if ($assignment->type !== 'assignment' || $assignment->status !== 'published') {
+            return self::missing($request);
         }
-        if (Schema::hasTable('course_materials') && $assignment->lesson_id) {
-            foreach (CourseMaterial::where('course_id', $assignment->course_id)
-                ->where(function ($query) use ($assignment) {
-                    $query->where('lesson_id', $assignment->lesson_id)->orWhereNull('lesson_id');
-                })->get() as $material) {
-                $resources[] = [
-                    'id' => 'm-' . $material->id,
-                    'name' => $material->file_name ?: $material->title,
-                    'type' => strtoupper((string) ($material->type ?: pathinfo((string) ($material->file_name ?: $material->file_path), PATHINFO_EXTENSION) ?: 'FILE')),
-                    'size' => $material->file_size,
-                    'url' => $material->file_url ?: $material->file_path,
-                    'download_url' => $material->file_url ?: $material->file_path,
-                ];
-            }
+        if (StudentAssignmentService::courseIds($request->user())->contains($assignment->course_id)) {
+            return null;
         }
+        abort_if($request->expectsJson() && ! $request->header('X-Inertia'), 403);
 
-        $dueAt = LocalTime::fromUtc($deadline?->due_at);
-        $statusType = 'pending';
-        if ($submission) {
-            $statusType = match ($submission->status) {
-                'draft' => 'draft',
-                'returned' => 'returned',
-                'graded' => 'graded',
-                default => ($submission->graded_at !== null || $submission->score !== null) ? 'graded' : 'submitted',
-            };
-        } elseif ($dueAt && $dueAt->isPast()) {
-            $statusType = 'overdue';
-        }
-
-        $points = (int) $assignment->questions->sum('points');
-        if ($points <= 0) {
-            $points = 100;
-        }
-
-        $canSubmit = $statusType !== 'graded'
-            && (!$deadline || !$deadline->auto_lock || !$dueAt || !$dueAt->isPast());
-
-        return [
-            'id' => $assignment->id,
-            'title' => $assignment->title,
-            'course' => $assignment->course?->title ?? $assignment->course?->title_kh ?? 'Course',
-            'teacher' => $assignment->course?->teacher?->name_kh
-                ?? $assignment->course?->teacher?->name
-                ?? '-',
-            'instructions' => $deadline?->message_kh
-                ?: $assignment->module?->description_kh
-                ?: $assignment->module?->description
-                ?: $assignment->course?->description_kh
-                ?: $assignment->course?->description
-                ?: 'សូមអានសេចក្តីណែនាំ ហើយដាក់ចម្លើយរបស់អ្នក។',
-            'points' => $points,
-            'due_at' => $dueAt?->toIso8601String(),
-            'due_date' => $dueAt?->format('M j, Y g:i A') ?? 'មិនកំណត់',
-            'status_type' => $statusType,
-            'can_submit' => $canSubmit,
-            'allow_resubmit' => $statusType === 'submitted' && (!$dueAt || $dueAt->isFuture()),
-            'resources' => $resources,
-            'submission' => $submission ? [
-                'id' => $submission->id,
-                'answer' => $submission->notes,
-                'link_url' => $submission->link_url,
-                'teacher_message' => $submission->teacher_message,
-                'file_name' => $submission->file_name,
-                'file_path' => $submission->file_path,
-                'file_size' => $submission->file_size,
-                'submitted_at' => $submission->submitted_at?->toIso8601String(),
-                'submitted_on' => $submission->submitted_at?->format('M j, Y g:i A'),
-                'status' => $submission->status,
-                'score' => $submission->score !== null ? (int) round((float) $submission->score) : null,
-                'feedback' => $submission->feedback,
-                'graded_at' => $submission->graded_at?->toIso8601String(),
-            ] : null,
-        ];
+        return redirect('/student/assignments?notice=assignment-enrol');
     }
 }

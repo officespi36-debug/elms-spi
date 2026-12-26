@@ -45,7 +45,7 @@ const changeTab = (tab: AssessmentTabType) => {
   <TeacherLayout title="Quiz & Assessment Module">
     <div class="space-y-6 max-w-7xl mx-auto pb-12">
       <!-- MAIN MODULE HEADER BANNER -->
-      <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
+      <div v-if="activeTab !== 'assignments'" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
         <!-- Background Glow Accents -->
         <div class="absolute -top-12 -right-12 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl"></div>
         <div class="absolute -bottom-12 left-1/3 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
@@ -117,7 +117,7 @@ const changeTab = (tab: AssessmentTabType) => {
       </div>
 
       <!-- MAIN TABS SWITCHER -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl p-1.5 border border-slate-200/80 dark:border-gray-700 shadow-sm flex flex-wrap gap-1">
+      <div v-if="activeTab !== 'assignments'" class="bg-white dark:bg-gray-800 rounded-2xl p-1.5 border border-slate-200/80 dark:border-gray-700 shadow-sm flex flex-wrap gap-1">
         <button
           @click="changeTab('questions')"
           :class="[
@@ -180,12 +180,7 @@ const changeTab = (tab: AssessmentTabType) => {
 
         <button
           @click="changeTab('assignments')"
-          :class="[
-            'px-3.5 py-2 rounded-xl font-bold text-xs md:text-sm transition-all flex items-center gap-1.5 cursor-pointer',
-            activeTab === 'assignments'
-              ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-gray-700'
-          ]"
+          class="px-3.5 py-2 rounded-xl font-bold text-xs md:text-sm transition-all flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-gray-700"
         >
           <span>📁 Assignment</span>
         </button>

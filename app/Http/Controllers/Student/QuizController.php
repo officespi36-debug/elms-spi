@@ -8,7 +8,6 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
-use App\Services\AssessmentService;
 use App\Services\AvailableQuizService;
 use App\Services\CertificateService;
 use App\Services\CourseProgressService;
@@ -25,103 +24,6 @@ class QuizController extends Controller
     public function practice(Request $request)
     {
         return Inertia::render('Student/Quizzes/Practice', app(AvailableQuizService::class)->getAvailableQuizzesData($request->user()));
-    }
-
-    public function assignments(Request $request)
-    {
-        $status = $request->query('status', 'all');
-        $course = $request->query('course', 'all');
-        $dateRange = $request->query('date_range', 'all');
-        $search = $request->query('search', '');
-        $page = (int) $request->query('page', 1);
-
-        $data = app(AssessmentService::class)->getAssessmentsData(
-            $request->user(),
-            $status,
-            $course,
-            $dateRange,
-            $search,
-            $page
-        );
-
-        return Inertia::render('Student/Quizzes/Assignments', [
-            'analytics' => $data,
-            'filters'   => [
-                'status'     => $status,
-                'course'     => $course,
-                'date_range' => $dateRange,
-                'search'     => $search,
-                'page'       => $page,
-            ],
-        ]);
-    }
-
-    public function submitAssignment(Request $request, Quiz $quiz)
-    {
-        $user = $request->user();
-
-        $validated = $request->validate([
-            'notes' => 'nullable|string|max:2000',
-            'file'  => 'nullable|file|max:10240',
-        ]);
-
-        $existing = AssignmentSubmission::where('user_id', $user->id)
-            ->where('quiz_id', $quiz->id)
-            ->first();
-
-        $filePath = $existing?->file_path;
-        $fileName = $existing?->file_name;
-        $fileSize = $existing?->file_size;
-
-        if ($request->hasFile('file')) {
-            $uploaded = $request->file('file');
-            $originalName = $uploaded->getClientOriginalName();
-            $sizeBytes = (int) $uploaded->getSize();
-            $ext = strtolower($uploaded->getClientOriginalExtension() ?: 'bin');
-            $safeBase = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'assignment';
-            $storedName = $user->id . '_' . $quiz->id . '_' . time() . '_' . $safeBase . '.' . $ext;
-
-            $destDir = public_path('uploads/assignments');
-            if (!is_dir($destDir)) {
-                @mkdir($destDir, 0755, true);
-            }
-            $uploaded->move($destDir, $storedName);
-
-            $filePath = '/uploads/assignments/' . $storedName;
-            $fileName = $originalName;
-            $fileSize = $sizeBytes >= 1048576
-                ? round($sizeBytes / 1048576, 1) . ' MB'
-                : max(1, (int) round($sizeBytes / 1024)) . ' KB';
-        }
-
-        $submission = AssignmentSubmission::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'quiz_id' => $quiz->id,
-            ],
-            [
-                'course_id'    => $quiz->course_id,
-                'title'        => $quiz->title,
-                'notes'        => $validated['notes'] ?? $existing?->notes,
-                'file_path'    => $filePath,
-                'file_name'    => $fileName,
-                'file_size'    => $fileSize,
-                'status'       => 'submitted',
-                'submitted_at' => now(),
-            ]
-        );
-
-        app(DashboardAnalyticsService::class)->invalidateUserCache($user->id);
-
-        if ($request->wantsJson() && !$request->header('X-Inertia')) {
-            return response()->json([
-                'success'    => true,
-                'message'    => 'Assignment submitted successfully.',
-                'submission' => $submission,
-            ]);
-        }
-
-        return back()->with('success', 'កិច្ចការត្រូវបានដាក់ស្នើដោយជោគជ័យ! (Assignment submitted successfully.)');
     }
 
     public function scores(Request $request)

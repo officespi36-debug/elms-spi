@@ -501,6 +501,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('courses/{course}/posttest', [Teacher\QuizController::class, 'storePostTest'])->name('courses.posttest.store');
         Route::get('courses/{course}/assignments', [Teacher\QuizController::class, 'assignmentsIndex'])->name('courses.assignments.index');
         Route::post('courses/{course}/assignments', [Teacher\AssignmentController::class, 'store'])->name('courses.assignments.store');
+        Route::post('assignments/{quiz}', [Teacher\AssignmentController::class, 'update'])->name('assignments.update');
+        Route::delete('assignments/{quiz}', [Teacher\AssignmentController::class, 'destroy'])->name('assignments.destroy');
+        Route::get('assignments/{quiz}/brief', [Teacher\AssignmentController::class, 'brief'])->name('assignments.brief');
         Route::get('assignments/{quiz}/submissions', [Teacher\AssignmentController::class, 'submissions'])->name('assignments.submissions');
         Route::patch('submissions/{submission}/grade', [Teacher\AssignmentController::class, 'grade'])->name('submissions.grade');
         Route::get('courses/{course}/coding-assessments', [Teacher\QuizController::class, 'codingAssessmentsIndex'])->name('courses.coding-assessments.index');
@@ -673,7 +676,9 @@ Route::middleware(['auth'])->group(function () {
 
         // Friendly assessment aliases
         Route::get('/assignments', [Student\AssignmentController::class, 'index'])->name('assignments');
-        Route::get('/assignments/{assignment}', [Student\AssignmentController::class, 'show'])->name('assignments.show');
+        Route::get('/assignments/{assignment}', [Student\AssignmentController::class, 'show'])
+            ->missing([Student\AssignmentController::class, 'missing'])->name('assignments.show');
+        Route::get('/assignments/{assignment}/brief', [Student\AssignmentController::class, 'brief'])->name('assignments.brief');
         Route::post('/assignments/{assignment}/submit', [Student\AssignmentController::class, 'submit'])
             ->middleware('throttle:20,1')
             ->name('assignments.submit');
@@ -685,7 +690,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/practice', [Student\QuizController::class, 'practice'])->name('practice');
             Route::get('/post-test', fn () => redirect('/student/quizzes/practice?type=post_test'))->name('post-test');
             Route::get('/assignments', fn () => redirect('/student/assignments'))->name('assignments');
-            Route::post('/assignments/{quiz}/submit', [Student\AssignmentController::class, 'submit'])->name('assignments.submit');
+            Route::post('/assignments/{assignment}/submit', [Student\AssignmentController::class, 'submit'])->middleware('throttle:20,1')->name('assignments.submit');
             Route::get('/history', fn () => redirect('/student/quizzes/scores'))->name('history');
             Route::get('/scores', [Student\QuizController::class, 'scores'])->name('scores');
         });
@@ -819,7 +824,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/feedback', [Student\NotificationController::class, 'teacherFeedback'])->name('feedback');
             Route::get('/payment-alerts', [Student\NotificationController::class, 'paymentAlerts'])->name('payment-alerts');
             Route::get('/course-updates', fn () => redirect('/student/notifications?tab=announcements'));
-            Route::get('/assignments', fn () => redirect('/student/quizzes/assignments'));
+            Route::get('/assignments', fn () => redirect('/student/assignments'));
             Route::get('/exams', fn () => redirect('/student/quizzes/practice'));
         });
 
@@ -885,6 +890,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{contentKey}/bookmark', [Student\StudentContentApiController::class, 'toggleBookmark'])->middleware('throttle:60,1')->name('bookmark');
         Route::get('/{contentKey}/download', [Student\StudentContentApiController::class, 'download'])->name('download');
     });
+
+    // Work handed in by students; the controller checks who may open it.
+    Route::get('/assignment-files/{submission}', [\App\Http\Controllers\AssignmentFileController::class, 'show'])->name('assignment-files.show');
 
     Route::middleware(['role:student'])->prefix('api/student/assignments')->name('api.student.assignments.')->group(function () {
         Route::get('/summary', [Student\AssignmentController::class, 'apiSummary'])->name('summary');

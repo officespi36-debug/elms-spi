@@ -330,11 +330,7 @@ class NotificationController extends Controller
         // 1. Graded AssignmentSubmissions
         try {
             $submissions = AssignmentSubmission::where('user_id', $user->id)
-                ->where(function ($q) {
-                    $q->whereNotNull('feedback')
-                      ->orWhereNotNull('score')
-                      ->orWhere('status', 'graded');
-                })
+                ->whereIn('status', ['graded', 'returned'])
                 ->with(['quiz.course.teacher:id,name,name_kh', 'course.teacher:id,name,name_kh'])
                 ->latest('graded_at')
                 ->latest('updated_at')
@@ -361,7 +357,7 @@ class NotificationController extends Controller
                     'feedback'         => $sub->feedback,
                     'question'         => $sub->notes,
                     'status'           => $sub->status ?: 'graded',
-                    'action_href'      => '/student/assignments',
+                    'action_href'      => $sub->quiz_id ? "/student/assignments/{$sub->quiz_id}" : '/student/assignments',
                     'created_at'       => $parsedTs ? $parsedTs->toIso8601String() : '',
                     'date_label'       => $parsedTs ? $parsedTs->format('d M Y · h:i A') : '—',
                 ];

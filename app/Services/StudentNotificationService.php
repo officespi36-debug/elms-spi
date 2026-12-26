@@ -413,11 +413,7 @@ class StudentNotificationService
         // 5. Graded Assignment Submissions (Teacher Feedback)
         try {
             $gradedSubmissions = AssignmentSubmission::where('user_id', $user->id)
-                ->where(function ($q) {
-                    $q->whereNotNull('feedback')
-                      ->orWhereNotNull('score')
-                      ->orWhere('status', 'graded');
-                })
+                ->whereIn('status', ['graded', 'returned'])
                 ->with(['quiz:id,title', 'course:id,title,title_kh'])
                 ->latest('graded_at')
                 ->latest('updated_at')
@@ -432,8 +428,8 @@ class StudentNotificationService
                 $items[] = [
                     'id'          => 6000000 + (int) $sub->id,
                     'key'         => 'submission:' . (int) $sub->id,
-                    'label_km'    => $sub->score !== null ? 'ពិន្ទុ ' . (int) round((float) $sub->score) . '%' : 'មតិពីគ្រូ',
-                    'label_en'    => $sub->score !== null ? 'Marked ' . (int) round((float) $sub->score) . '%' : 'Teacher feedback',
+                    'label_km'    => $sub->status === 'returned' ? 'ត្រូវកែ' : ($sub->score !== null ? 'ពិន្ទុ ' . (int) round((float) $sub->score) . '%' : 'មតិពីគ្រូ'),
+                    'label_en'    => $sub->status === 'returned' ? 'Needs changes' : ($sub->score !== null ? 'Marked ' . (int) round((float) $sub->score) . '%' : 'Teacher feedback'),
                     'title_km'    => $titleLabel,
                     'title_en'    => $titleLabel,
                     'desc_km'     => Str::limit((string) ($sub->feedback ?: ($sub->course?->title_kh ?: $sub->course?->title)), 90),
@@ -443,7 +439,7 @@ class StudentNotificationService
                     'type'        => 'feedback',
                     'defaultRead' => false,
                     'read'        => false,
-                    'link'        => '/student/notifications/feedback',
+                    'link'        => $sub->quiz_id ? "/student/assignments/{$sub->quiz_id}" : '/student/notifications/feedback',
                     'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
                 ];
             }
@@ -630,11 +626,7 @@ class StudentNotificationService
 
         try {
             $subIds = AssignmentSubmission::where('user_id', $user->id)
-                ->where(function ($q) {
-                    $q->whereNotNull('feedback')
-                      ->orWhereNotNull('score')
-                      ->orWhere('status', 'graded');
-                })
+                ->whereIn('status', ['graded', 'returned'])
                 ->pluck('id');
             foreach ($subIds as $id) {
                 $keys[] = 'submission:' . (int) $id;

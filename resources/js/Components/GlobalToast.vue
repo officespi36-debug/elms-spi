@@ -201,6 +201,8 @@ const NOTICES: Record<string, [string, string]> = {
   'no-lesson': ['មេរៀននេះលែងមានហើយ។ សូមជ្រើសមេរៀនផ្សេង។', 'This lesson is no longer here. Please choose another.'],
   'no-course': ['រកមិនឃើញវគ្គសិក្សានេះទេ។', 'This course was not found.'],
   'course-closed': ['វគ្គនេះមិនទាន់បើកឲ្យរៀនទេ។', 'This course is not open yet.'],
+  'no-assignment': ['រកមិនឃើញកិច្ចការនេះទេ។ គ្រូប្រហែលបានលុប ឬបិទវា។', 'This assignment was not found. Your teacher may have removed or closed it.'],
+  'assignment-enrol': ['កិច្ចការនេះសម្រាប់សិស្សដែលបានចុះឈ្មោះក្នុងវគ្គនោះប៉ុណ្ណោះ។', 'This assignment is only for students enrolled in its course.'],
   'not-active': ['ការចុះឈ្មោះរបស់អ្នកក្នុងវគ្គនេះមិនទាន់សកម្មទេ។', 'Your enrollment in this course is not active.'],
 }
 const showNotice = () => {

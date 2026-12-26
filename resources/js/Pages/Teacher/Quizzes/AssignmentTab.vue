@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
-import { ArrowLeft, ClipboardList, Download, ExternalLink, Plus, X } from 'lucide-vue-next'
+import { ArrowLeft, ClipboardList, Download, ExternalLink, FileText, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
 import { useAppToast } from '@/composables/useAppToast'
-import { formatDate, formatTime } from '@/composables/cambodiaTime'
+import { formatMoment, toInputParts } from '@/composables/cambodiaTime'
 
 interface Assignment {
   id: number
@@ -12,8 +12,11 @@ interface Assignment {
   course_id: number
   course: string | null
   module: string | null
+  module_id: number | null
   status: string
   instructions: string | null
+  closes: boolean
+  brief: string | null
   due_at: string | null
   received: number
   waiting: number
@@ -38,7 +41,7 @@ const props = defineProps<{ courses?: Array<any>; assignments?: Assignment[] }>(
 const toast = useAppToast()
 const isKm = computed(() => i18n.locale.value === 'km')
 const t = (km: string, en: string) => (isKm.value ? km : en)
-const when = (iso: string | null) => (iso ? `${formatDate(iso)}, ${formatTime(iso)}` : t('មិនកំណត់', 'Not set'))
+const when = (iso: string | null) => (iso ? formatMoment(iso, isKm.value) : t('មិនកំណត់', 'Not set'))
 
 const list = computed(() => props.assignments ?? [])
 const course = ref<number | ''>('')
@@ -50,7 +53,7 @@ const openId = ref<number | null>(null)
 const current = computed(() => list.value.find(row => row.id === openId.value) ?? null)
 const submissions = ref<Submission[]>([])
 const state = ref<'loading' | 'ready' | 'failed'>('loading')
-const drafts = ref<Record<number, { score: number | string; feedback: string; error: string; busy: boolean }>>({})
+const drafts = ref<Record<number, { score: number | string; feedback: string; error: string; busy: '' | 'publish' | 'return' }>>({})
 const heading = ref<HTMLElement | null>(null)
 
 const keepInAddress = (id: number | null) => {
@@ -70,7 +73,7 @@ const call = (url: string, options: RequestInit = {}) => fetch(url, {
   },
 })
 
-const draftOf = (row: Submission) => ({ score: row.score ?? '', feedback: row.feedback ?? '', error: '', busy: false })
+const draftOf = (row: Submission) => ({ score: row.score ?? '', feedback: row.feedback ?? '', error: '', busy: '' as const })
 
 const load = async (id: number) => {
   state.value = 'loading'
@@ -106,19 +109,25 @@ onMounted(() => {
   if (list.value.some(row => row.id === id)) void open(id)
 })
 
-const save = async (row: Submission) => {
+/** Publishes the score to the student, or sends the work back to be corrected. */
+const save = async (row: Submission, action: 'publish' | 'return' = 'publish') => {
   const draft = drafts.value[row.id]
   const score = Number(draft.score)
   draft.error = ''
-  if (draft.score === '' || Number.isNaN(score) || score < 0 || score > 100) {
+  if (action === 'return' && !draft.feedback.trim()) {
+    draft.error = t('សូមសរសេរប្រាប់សិស្សថាត្រូវកែអ្វី', 'Write what the student should change')
+    document.getElementById(`feedback-${row.id}`)?.focus()
+    return
+  }
+  if (action === 'publish' && (draft.score === '' || Number.isNaN(score) || score < 0 || score > 100)) {
     draft.error = t('សូមបញ្ចូលពិន្ទុពី 0 ដល់ 100', 'Enter a score from 0 to 100')
     return
   }
-  draft.busy = true
+  draft.busy = action
   try {
     const response = await call(`/teacher/submissions/${row.id}/grade`, {
       method: 'PATCH',
-      body: JSON.stringify({ score, feedback: draft.feedback, submitted_at: row.submitted_at }),
+      body: JSON.stringify({ action, score: action === 'return' ? null : score, feedback: draft.feedback, submitted_at: row.submitted_at }),
     })
     if (response.status === 409) {
       toast.warn(t('សិស្សបានផ្ញើកិច្ចការថ្មី។ សូមពិនិត្យម្តងទៀត មុនដាក់ពិន្ទុ។', 'The student sent a new version. Check it before you grade.'))
@@ -129,35 +138,65 @@ const save = async (row: Submission) => {
     const saved: Submission = (await response.json()).submission
     submissions.value = submissions.value.map(item => (item.id === saved.id ? saved : item))
     drafts.value[saved.id] = draftOf(saved)
-    toast.success(t(`បានរក្សាទុកពិន្ទុរបស់ ${saved.student ?? 'សិស្ស'}`, `Grade saved for ${saved.student ?? 'the student'}`))
+    toast.success(action === 'return'
+      ? t(`បានផ្ញើត្រឡប់ឲ្យ ${saved.student ?? 'សិស្ស'} កែ`, `Sent back to ${saved.student ?? 'the student'}`)
+      : t(`បានផ្សាយពិន្ទុជូន ${saved.student ?? 'សិស្ស'}`, `Score published to ${saved.student ?? 'the student'}`))
     // The counts here and beside the menu.
     router.reload({ only: ['assignments', 'teacher_inbox'], async: true, showProgress: false })
   } catch {
     draft.error = t('រក្សាទុកមិនបាន។ សូមព្យាយាមម្តងទៀត។', 'Not saved. Please try again.')
   } finally {
-    if (drafts.value[row.id]) drafts.value[row.id].busy = false
+    if (drafts.value[row.id]) drafts.value[row.id].busy = ''
   }
 }
 
-// ---- New assignment
+// ---- New assignment, or changes to one
 const dialog = ref<HTMLDialogElement | null>(null)
-const form = useForm({ course_id: '' as number | '', module_id: '' as number | '', title: '', due_date: '', due_time: '23:59', instructions: '' })
+const picker = ref<HTMLInputElement | null>(null)
+const editId = ref<number | null>(null)
+const edited = computed(() => list.value.find(row => row.id === editId.value) ?? null)
+const blank = () => ({ course_id: '' as number | '', module_id: '' as number | '', title: '', due_date: '', due_time: '23:59', instructions: '', closes: false, remove_file: false, file: null as File | null })
+const form = useForm(blank())
 const modules = computed<any[]>(() => props.courses?.find(row => row.id === form.course_id)?.modules ?? [])
-const openForm = () => {
+const briefName = computed(() => form.file?.name ?? (form.remove_file ? null : edited.value?.brief ?? null))
+const openForm = (row?: Assignment) => {
   form.clearErrors()
+  if (row || editId.value) Object.assign(form, blank())
+  editId.value = row?.id ?? null
+  if (row) {
+    const due = row.due_at ? toInputParts(row.due_at) : { date: '', time: '23:59' }
+    Object.assign(form, { course_id: row.course_id, module_id: row.module_id ?? '', title: row.title, due_date: due.date, due_time: due.time, instructions: row.instructions ?? '', closes: row.closes })
+  }
   if (form.course_id === '') form.course_id = course.value || props.courses?.[0]?.id || ''
   dialog.value?.showModal()
 }
-const create = () => form
-  .transform(data => ({ ...data, module_id: data.module_id || null }))
-  .post(`/teacher/courses/${form.course_id}/assignments`, {
+const pickBrief = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  form.clearErrors('file')
+  if (file.size > 10 * 1048576) form.setError('file', t('ឯកសារត្រូវតូចជាង 10 MB។', 'The file must be smaller than 10 MB.'))
+  else form.file = file
+}
+const saveForm = () => form
+  .transform(data => ({ ...data, module_id: data.module_id || null, closes: data.closes ? 1 : 0, remove_file: data.remove_file && !data.file ? 1 : 0 }))
+  .post(editId.value ? `/teacher/assignments/${editId.value}` : `/teacher/courses/${form.course_id}/assignments`, {
+    forceFormData: true,
     preserveScroll: true,
     preserveState: true,
     onSuccess: () => {
       dialog.value?.close()
-      form.reset()
+      Object.assign(form, blank())
+      editId.value = null
     },
   })
+const removing = ref(false)
+const remove = (row: Assignment) => {
+  if (!window.confirm(t(`លុបកិច្ចការ «${row.title}»?`, `Delete the assignment "${row.title}"?`))) return
+  removing.value = true
+  router.delete(`/teacher/assignments/${row.id}`, { preserveScroll: true, onSuccess: () => { if (!list.value.some(item => item.id === row.id)) close() }, onFinish: () => { removing.value = false } })
+}
 
 const field = 'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500'
 const label = 'block mb-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200'
@@ -180,13 +219,20 @@ const stateText = computed(() => ({
       </button>
 
       <div :class="[card, 'p-5']">
-        <h2 ref="heading" tabindex="-1" class="text-lg font-bold text-slate-900 dark:text-white focus:outline-none">{{ current.title }}</h2>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <h2 ref="heading" tabindex="-1" class="min-w-0 flex-1 basis-60 text-lg font-bold leading-relaxed text-slate-900 dark:text-white focus:outline-none">{{ current.title }}</h2>
+          <div class="flex gap-2">
+            <button type="button" :class="quiet" data-edit @click="openForm(current)"><Pencil class="w-4 h-4" aria-hidden="true" />{{ t('កែ', 'Edit') }}</button>
+            <button v-if="!current.received" type="button" :class="quiet" :disabled="removing" data-delete @click="remove(current)"><Trash2 class="w-4 h-4" aria-hidden="true" />{{ t('លុប', 'Delete') }}</button>
+          </div>
+        </div>
         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ [current.course, current.module].filter(Boolean).join(' · ') }}</p>
         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          {{ t('ផុតកំណត់', 'Due') }}: {{ when(current.due_at) }} ·
+          {{ t('ផុតកំណត់', 'Due') }}: {{ when(current.due_at) }}{{ current.closes ? t(' (បិទទទួលក្រោយម៉ោងនេះ)', ' (closes then)') : '' }} ·
           {{ t(`បានដាក់ ${current.received} ក្នុងសិស្ស ${current.students} នាក់`, `${current.received} of ${current.students} students handed in`) }}
         </p>
         <p v-if="current.instructions" class="mt-3 text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">{{ current.instructions }}</p>
+        <a v-if="current.brief" :href="`/teacher/assignments/${current.id}/brief`" target="_blank" rel="noopener" :class="[quiet, 'mt-4 max-w-full']"><FileText class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ current.brief }}</span></a>
       </div>
 
       <p v-if="state === 'loading'" role="status" :class="[card, 'p-8 text-center text-sm text-slate-600 dark:text-slate-300']">{{ t('កំពុងផ្ទុកកិច្ចការសិស្ស…', 'Loading student work…') }}</p>
@@ -212,7 +258,7 @@ const stateText = computed(() => ({
           <p v-if="row.answer" class="mt-4 rounded-xl bg-slate-50 dark:bg-slate-950 p-4 text-sm leading-relaxed whitespace-pre-line break-words max-h-80 overflow-y-auto text-slate-800 dark:text-slate-200">{{ row.answer }}</p>
           <p v-if="row.message" class="mt-3 text-sm break-words text-slate-700 dark:text-slate-300"><span class="font-semibold">{{ t('សារជូនគ្រូ', 'Message to teacher') }}:</span> {{ row.message }}</p>
           <div v-if="row.file || row.link_url" class="mt-3 flex flex-wrap items-center gap-2">
-            <a v-if="row.file?.url" :href="row.file.url" :download="row.file.name" :class="[quiet, 'max-w-full']">
+            <a v-if="row.file?.url" :href="row.file.url" target="_blank" rel="noopener" :class="[quiet, 'max-w-full']" data-file>
               <Download class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ row.file.name }}</span><span v-if="row.file.size" class="shrink-0 font-normal">{{ row.file.size }}</span>
             </a>
             <p v-else-if="row.file" class="text-sm text-rose-700 dark:text-rose-300">{{ t(`ឯកសារ ${row.file.name} លែងមាននៅលើប្រព័ន្ធ។ សូមឲ្យសិស្សផ្ញើម្តងទៀត។`, `The file ${row.file.name} is no longer on the system. Ask the student to send it again.`) }}</p>
@@ -222,17 +268,24 @@ const stateText = computed(() => ({
           </div>
           <p v-if="!row.answer && !row.message && !row.file && !row.link_url" class="mt-4 text-sm text-slate-600 dark:text-slate-300">{{ t('សិស្សមិនបានភ្ជាប់ចម្លើយ ឬឯកសារទេ', 'The student attached no answer or file') }}</p>
 
-          <form class="mt-5 grid gap-4 border-t border-slate-200 dark:border-slate-800 pt-4 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end" novalidate @submit.prevent="save(row)">
-            <div>
-              <label :for="`score-${row.id}`" :class="label">{{ t('ពិន្ទុ (0–100)', 'Score (0–100)') }}</label>
-              <input :id="`score-${row.id}`" v-model="drafts[row.id].score" type="number" inputmode="decimal" min="0" max="100" step="any" :aria-invalid="!!drafts[row.id].error" :aria-describedby="drafts[row.id].error ? `error-${row.id}` : undefined" :class="field" />
+          <p v-if="row.state === 'returned'" class="mt-5 border-t border-slate-200 dark:border-slate-800 pt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300"><span class="font-semibold">{{ t('អ្នកបានផ្ញើត្រឡប់ឲ្យកែ៖', 'You sent this back:') }}</span> <span class="whitespace-pre-line break-words">{{ row.feedback }}</span></p>
+          <form v-else class="mt-5 space-y-4 border-t border-slate-200 dark:border-slate-800 pt-4" novalidate @submit.prevent="save(row)">
+            <div class="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+              <div>
+                <label :for="`score-${row.id}`" :class="label">{{ t('ពិន្ទុ (0–100)', 'Score (0–100)') }}</label>
+                <input :id="`score-${row.id}`" v-model="drafts[row.id].score" type="number" inputmode="decimal" min="0" max="100" step="any" :aria-invalid="!!drafts[row.id].error" :aria-describedby="drafts[row.id].error ? `error-${row.id}` : undefined" :class="field" />
+              </div>
+              <div>
+                <label :for="`feedback-${row.id}`" :class="label">{{ t('មតិយោបល់ជូនសិស្ស', 'Comment for the student') }}</label>
+                <textarea :id="`feedback-${row.id}`" v-model="drafts[row.id].feedback" rows="3" maxlength="5000" :class="[field, 'block leading-relaxed']"></textarea>
+              </div>
             </div>
-            <div>
-              <label :for="`feedback-${row.id}`" :class="label">{{ t('មតិយោបល់', 'Feedback') }}</label>
-              <textarea :id="`feedback-${row.id}`" v-model="drafts[row.id].feedback" rows="1" maxlength="5000" :class="[field, 'block min-h-11']"></textarea>
+            <p v-if="drafts[row.id].error" :id="`error-${row.id}`" role="alert" class="text-sm text-rose-700 dark:text-rose-300">{{ drafts[row.id].error }}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" :disabled="!!drafts[row.id].busy" :class="primary" data-publish>{{ drafts[row.id].busy === 'publish' ? t('កំពុងផ្សាយ…', 'Publishing…') : row.state === 'graded' ? t('ផ្សាយពិន្ទុដែលបានកែ', 'Publish new score') : t('ផ្សាយពិន្ទុ', 'Publish score') }}</button>
+              <button type="button" :disabled="!!drafts[row.id].busy" :class="quiet" data-return @click="save(row, 'return')">{{ drafts[row.id].busy === 'return' ? t('កំពុងផ្ញើ…', 'Sending…') : t('ផ្ញើត្រឡប់ឲ្យកែ', 'Return for changes') }}</button>
+              <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ t('សិស្សឃើញពិន្ទុ និងមតិយោបល់ភ្លាមៗ។', 'The student sees the score and comment at once.') }}</p>
             </div>
-            <button type="submit" :disabled="drafts[row.id].busy" :class="primary">{{ drafts[row.id].busy ? t('កំពុងរក្សាទុក…', 'Saving…') : row.state === 'graded' ? t('កែពិន្ទុ', 'Update grade') : t('រក្សាទុកពិន្ទុ', 'Save grade') }}</button>
-            <p v-if="drafts[row.id].error" :id="`error-${row.id}`" role="alert" class="text-sm text-rose-700 dark:text-rose-300 sm:col-span-3">{{ drafts[row.id].error }}</p>
           </form>
         </li>
       </ul>
@@ -250,7 +303,7 @@ const stateText = computed(() => ({
             <option value="">{{ t('វគ្គសិក្សាទាំងអស់', 'All courses') }}</option>
             <option v-for="row in courses" :key="row.id" :value="row.id">{{ row.title }}</option>
           </select>
-          <button v-if="courses?.length" type="button" :class="primary" @click="openForm"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('បង្កើតកិច្ចការ', 'New assignment') }}</button>
+          <button v-if="courses?.length" type="button" :class="primary" data-new @click="openForm()"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('បង្កើតកិច្ចការ', 'New assignment') }}</button>
         </div>
       </div>
 
@@ -277,9 +330,9 @@ const stateText = computed(() => ({
 
     <!-- New assignment -->
     <dialog ref="dialog" aria-labelledby="new-assignment" class="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0 text-slate-900 dark:text-white backdrop:bg-slate-950/70">
-      <form class="space-y-4 p-5 sm:p-6" @submit.prevent="create">
+      <form class="space-y-4 p-5 sm:p-6" data-form @submit.prevent="saveForm">
         <div class="flex items-center justify-between gap-3">
-          <h2 id="new-assignment" class="text-lg font-bold">{{ t('បង្កើតកិច្ចការ', 'New assignment') }}</h2>
+          <h2 id="new-assignment" class="text-lg font-bold">{{ editId ? t('កែកិច្ចការ', 'Edit assignment') : t('បង្កើតកិច្ចការ', 'New assignment') }}</h2>
           <button type="button" class="grid place-items-center w-11 h-11 -mr-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" :aria-label="t('បិទ', 'Close')" @click="dialog?.close()"><X class="w-5 h-5" aria-hidden="true" /></button>
         </div>
         <div>
@@ -287,7 +340,7 @@ const stateText = computed(() => ({
           <input id="a-title" v-model="form.title" autofocus required maxlength="255" :class="field" />
           <p v-if="form.errors.title" role="alert" class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ form.errors.title }}</p>
         </div>
-        <div>
+        <div v-if="!editId">
           <label for="a-course" :class="label">{{ t('វគ្គសិក្សា', 'Course') }}</label>
           <select id="a-course" v-model="form.course_id" required :class="field" @change="form.module_id = ''">
             <option v-for="row in courses" :key="row.id" :value="row.id">{{ row.title }}</option>
@@ -313,12 +366,22 @@ const stateText = computed(() => ({
           <p v-if="form.errors.due_date || form.errors.due_time" role="alert" class="col-span-2 text-sm text-rose-700 dark:text-rose-300">{{ form.errors.due_date || form.errors.due_time }}</p>
         </div>
         <div>
-          <label for="a-text" :class="label">{{ t('សេចក្តីណែនាំ', 'Instructions') }}</label>
-          <textarea id="a-text" v-model="form.instructions" rows="4" maxlength="5000" :class="field"></textarea>
+          <label for="a-text" :class="label">{{ t('លក្ខខណ្ឌ និងសេចក្ដីណែនាំ', 'Instructions') }}</label>
+          <textarea id="a-text" v-model="form.instructions" rows="5" maxlength="5000" :class="[field, 'leading-relaxed']"></textarea>
         </div>
+        <div>
+          <p :class="label">{{ t('ឯកសារណែនាំ (មិនបង្ខំ)', 'Instruction file (optional)') }}</p>
+          <div class="flex items-center gap-2">
+            <button type="button" :class="[quiet, 'min-w-0']" @click="picker?.click()"><FileText class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ briefName ?? t('ជ្រើសឯកសារ', 'Choose a file') }}</span></button>
+            <button v-if="briefName" type="button" class="grid place-items-center w-11 h-11 shrink-0 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" :aria-label="t('ដកឯកសារចេញ', 'Remove the file')" @click="form.file ? (form.file = null) : (form.remove_file = true)"><X class="w-4 h-4" aria-hidden="true" /></button>
+          </div>
+          <input ref="picker" type="file" class="hidden" data-brief :aria-label="t('ឯកសារណែនាំ', 'Instruction file')" @change="pickBrief" />
+          <p v-if="form.errors.file" role="alert" class="mt-1 text-sm text-rose-700 dark:text-rose-300">{{ form.errors.file }}</p>
+        </div>
+        <label class="flex items-start gap-3 text-sm leading-relaxed text-slate-800 dark:text-slate-200"><input v-model="form.closes" type="checkbox" name="closes" class="mt-1 h-4 w-4 accent-blue-600" />{{ t('បិទទទួលពេលហួសកំណត់។ បើមិនធីក សិស្សនៅប្រគល់បាន តែកត់ថាយឺត។', 'Close when the due date passes. Otherwise late work is accepted and marked late.') }}</label>
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" :class="quiet" @click="dialog?.close()">{{ t('បោះបង់', 'Cancel') }}</button>
-          <button type="submit" :disabled="form.processing" :class="primary">{{ form.processing ? t('កំពុងបង្កើត…', 'Creating…') : t('បង្កើត', 'Create') }}</button>
+          <button type="submit" :disabled="form.processing" :class="primary">{{ form.processing ? t('កំពុងរក្សាទុក…', 'Saving…') : editId ? t('រក្សាទុក', 'Save') : t('បង្កើត', 'Create') }}</button>
         </div>
       </form>
     </dialog>
