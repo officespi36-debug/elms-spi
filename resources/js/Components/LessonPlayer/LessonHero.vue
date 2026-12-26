@@ -100,7 +100,7 @@ const learnPoints = computed(() => (props.objectives || []).filter(Boolean).slic
         <button
           type="button"
           @click="emit('start-lesson')"
-          class="h-10 px-5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-sm font-bold  hover:-translate-y-0.5 active:scale-95 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+          class="h-10 px-5 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-white text-sm font-bold  hover:-translate-y-0.5 active:scale-95 transition-all inline-flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowDown class="w-3.5 h-3.5" />
           <span>{{ isKm ? 'អានខ្លឹមសារមេរៀន' : 'Read Lesson' }}</span>

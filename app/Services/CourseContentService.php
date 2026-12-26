@@ -225,10 +225,10 @@ class CourseContentService
         $courseId = $course instanceof Course ? $course->id : $course;
         $lessonIds = Lesson::where('course_id', $courseId)->orWhereIn('module_id', Module::where('course_id', $courseId)->select('id'))->pluck('id');
         foreach ($lessonIds as $id) {
-            Cache::forget("course_{$courseId}_lesson_{$id}_resources_v3");
+            Cache::forget("course_{$courseId}_lesson_{$id}_resources_v4");
         }
         foreach (Enrollment::where('course_id', $courseId)->pluck('student_id') as $student) {
-            Cache::forget("course_{$courseId}_user_{$student}_curriculum_v10");
+            Cache::forget("course_{$courseId}_user_{$student}_curriculum_v11");
             Cache::forget("student_course_overview_{$student}_{$courseId}_v1");
             Cache::forget("student_learning_content_{$student}_v1");
             Cache::forget("student_dashboard_payload_{$student}");

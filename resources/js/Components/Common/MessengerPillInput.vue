@@ -129,7 +129,7 @@ onUnmounted(() => {
         :placeholder="placeholder"
         :disabled="disabled"
         :maxlength="maxlength"
-        class="flex-1 min-w-0 bg-transparent text-xs sm:text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none py-1 disabled:cursor-not-allowed"
+        class="flex-1 min-w-0 bg-transparent text-[15px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none! py-1 disabled:cursor-not-allowed"
       />
 
       <!-- Smiley Emoji Trigger -->
@@ -172,7 +172,7 @@ onUnmounted(() => {
       :disabled="!canSubmit()"
       :aria-label="sendLabel"
       :title="sendLabel"
-      class="w-9 h-9 rounded-full bg-gradient-to-r from-[#7045F5] to-[#7c3aed] hover:opacity-95 text-white flex items-center justify-center shadow-sm transition-all active:scale-95 disabled:opacity-40 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+      class="w-9 h-9 rounded-full bg-[#7045F5] hover:bg-[#5f35e0] text-white flex items-center justify-center shadow-sm transition-all active:scale-95 disabled:opacity-40 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
     >
       <Loader2 v-if="loading" class="w-4 h-4 animate-spin" aria-hidden="true" />
       <SendHorizontal v-else class="w-4 h-4" aria-hidden="true" />

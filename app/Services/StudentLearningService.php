@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\User;
+use App\Support\LessonText;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
@@ -121,7 +122,7 @@ class StudentLearningService
      */
     public function getCourseCurriculum(User $user, Course $course): array
     {
-        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v10";
+        $cacheKey = "course_{$course->id}_user_{$user->id}_curriculum_v11";
 
         return Cache::remember($cacheKey, 60, function () use ($user, $course) {
             $course->load([
@@ -243,9 +244,9 @@ class StudentLearningService
                     'course_id'        => $l->course_id,
                     'title'            => $l->title,
                     'kh_title'         => $l->kh_title,
-                    'summary'          => $l->summary,
-                    'objectives'       => $l->objectives,
-                    'content'          => $l->content,
+                    'summary'          => LessonText::own($l->summary),
+                    'objectives'       => LessonText::ownList($l->objectives),
+                    'content'          => LessonText::own($l->content),
                     'preview_url'      => $l->preview_url ?: $resolvedVideoUrl,
                     'video_provider'   => $resolvedProvider,
                     'type'             => $l->type ?: 'video',
@@ -324,6 +325,7 @@ class StudentLearningService
                 'teacher_name'             => $course->teacher?->name ?: 'SPI Instructor',
                 'teacher_name_kh'          => $course->teacher?->name_kh ?: ($course->teacher?->name ?: 'គ្រូបង្រៀន SPI'),
                 'teacher_avatar'           => $course->teacher?->avatar,
+                'teacher_avatar_url'       => $course->teacher?->avatar_url,
                 'major_name'               => $course->major?->name ?: 'Academic Studies',
                 'lessons'                  => $flattenedLessons,
                 'chapters'                 => $chapterItems,
@@ -341,7 +343,7 @@ class StudentLearningService
      */
     public function invalidateCourseCache(int $userId, int $courseId): void
     {
-        Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v10");
+        Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v11");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v9");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v8");
         Cache::forget("course_{$courseId}_user_{$userId}_curriculum_v7");

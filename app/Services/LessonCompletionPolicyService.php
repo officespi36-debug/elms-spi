@@ -107,7 +107,8 @@ class LessonCompletionPolicyService
                 return [];
             }
 
-            $quizzes = $this->linkedQuizzes($course, $lesson);
+            // Work the student cannot open must not hold the lesson back.
+            $quizzes = $this->linkedQuizzes($course, $lesson)->filter(fn (Quiz $quiz) => LessonWorkService::canOpen($user, $course, $quiz))->values();
             if ($quizzes->isEmpty()) {
                 return [];
             }
@@ -163,7 +164,7 @@ class LessonCompletionPolicyService
                     'is_assignment' => $isAssignment,
                     'passing_score' => $passingScore,
                     'satisfied' => $satisfied,
-                    'href' => $isAssignment ? '/student/assignments' : "/student/quiz/{$quiz->id}",
+                    'href' => $isAssignment ? "/student/assignments/{$quiz->id}" : "/student/quiz/{$quiz->id}",
                 ];
             })->values()->all();
         } catch (\Throwable $e) {
@@ -175,7 +176,7 @@ class LessonCompletionPolicyService
     {
         $hasLessonCol = $this->quizzesHaveLessonId();
         $lessonType = strtolower((string) ($lesson->type ?? ''));
-        $base = Quiz::where('course_id', $course->id)->where('status', 'published');
+        $base = Quiz::where('course_id', $course->id)->where('status', 'published')->withCount('questions');
 
         $quizzes = (clone $base)
             ->where(function ($q) use ($lesson, $hasLessonCol) {

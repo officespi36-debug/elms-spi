@@ -42,10 +42,10 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
       v-if="visible"
       role="region"
       :aria-label="isKm ? 'របារសកម្មភាពមេរៀន' : 'Lesson action bar'"
-      class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl pointer-events-none"
+      class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl max-sm:left-4 max-sm:right-[5.5rem] max-sm:w-auto max-sm:translate-x-0 pointer-events-none"
     >
       <div
-        class="pointer-events-auto flex items-center justify-between gap-2.5 sm:gap-3 rounded-full bg-white/92 dark:bg-student-panel/92 backdrop-blur-xl border border-slate-200/90 dark:border-student-line shadow-[0_14px_40px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45)] p-2 pl-2.5"
+        class="pointer-events-auto flex items-center justify-between gap-2.5 sm:gap-3 rounded-full bg-white dark:bg-student-panel border border-slate-200/90 dark:border-student-line shadow-[0_14px_40px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45)] p-2 pl-2.5"
       >
         <!-- Left: Previous Lesson Pill -->
         <button
@@ -80,8 +80,8 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
             <div
               class="h-full rounded-full transition-all duration-300 ease-out"
               :class="              clampedPercent >= 100 || isCompleted
-                ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
-                : 'bg-gradient-to-r from-(--d-accent-fill) via-(--d-accent-fill) to-(--d-accent-fill)'"
+                ? 'bg-(--d-done)'
+                : 'bg-(--d-accent-fill)'"
               :style="{ width: `${isCompleted ? 100 : clampedPercent}%` }"
             ></div>
           </div>
@@ -93,8 +93,8 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
             <div
               class="h-full rounded-full transition-all duration-300"
               :class="clampedPercent >= 100 || isCompleted
-                ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
-                : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)'"
+                ? 'bg-(--d-done)'
+                : 'bg-(--d-accent-fill)'"
               :style="{ width: `${isCompleted ? 100 : clampedPercent}%` }"
             ></div>
           </div>
@@ -111,8 +111,8 @@ const clampedPercent = computed(() => Math.max(0, Math.min(100, Math.round(props
             :disabled="isCompleting || (!isCompleted && !isEligible)"
             class="h-10 px-4 sm:px-5 rounded-full text-white text-xs font-bold transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             :class="isCompleted
-              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-[0_4px_14px_rgba(16,185,129,0.3)]'
-              : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover)  hover:-translate-y-0.5'"
+              ? 'bg-(--d-accent-fill) hover:bg-(--d-accent-hover)'
+              : 'bg-(--d-accent-fill) hover:bg-(--d-accent-hover) '"
           >
             <span
               v-if="isCompleting"

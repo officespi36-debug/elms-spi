@@ -1,0 +1,1 @@
+var r=/^(https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?)$/i,a=l=>(l??"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean).flatMap(s=>{const e=s.split(/\s+/);return(e.every(t=>r.test(t))?e:[s]).map(t=>({text:t,url:r.test(t)?/^https?:\/\//i.test(t)?t:`https://${t}`:null}))});export{a as t};

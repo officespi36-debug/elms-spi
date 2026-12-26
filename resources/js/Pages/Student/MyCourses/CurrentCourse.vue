@@ -9,6 +9,10 @@ import { parseVideoLink } from '@/composables/videoLink'
 import LessonTabs from '@/Components/LessonPlayer/LessonTabs.vue'
 import CourseContentSidebar from '@/Components/LessonPlayer/CourseContentSidebar.vue'
 import StickyActionBar from '@/Components/LessonPlayer/StickyActionBar.vue'
+import LessonFiles from '@/Components/LessonPlayer/LessonFiles.vue'
+import LessonWork, { type WorkRow } from '@/Components/LessonPlayer/LessonWork.vue'
+import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
+import { formatMoment } from '@/composables/cambodiaTime'
 import LessonSkeleton from '@/Components/LessonPlayer/LessonSkeleton.vue'
 import MessengerPillInput from '@/Components/Common/MessengerPillInput.vue'
 import { useLanguage } from '@/Services/i18n'
@@ -21,14 +25,9 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
-  Download,
   FileText,
   Flag,
-  FolderOpen,
-  GraduationCap,
   ImagePlus,
   Lightbulb,
   Link2,
@@ -123,15 +122,7 @@ const props = defineProps<{
   completedLessonsCount?: number
   totalLessonsCount?: number
   resources?: Array<any>
-  assessments?: Array<{
-    id: number
-    title: string
-    title_kh?: string
-    type: string
-    time_limit_minutes?: number | null
-    passing_score?: number | null
-    href: string
-  }>
+  assessments?: WorkRow[]
   comments?: Array<any>
   discussionCounts?: {
     all: number
@@ -216,9 +207,23 @@ const getInitialTab = (): 'overview' | 'content' | 'resources' | 'assessments' |
   return 'content'
 }
 const activeTab = ref<'overview' | 'content' | 'resources' | 'assessments' | 'discussion'>(getInitialTab())
+// Without notes from the teacher there is no content tab, so the page opens on the description.
+const hasNotes = computed(() => !!props.currentLesson.content?.trim())
+watch([hasNotes, activeTab], () => {
+  if ((activeTab.value === 'content' && !hasNotes.value) || (activeTab.value === 'assessments' && !props.assessments?.length)) activeTab.value = 'overview'
+}, { immediate: true })
+const agoText = (value?: string | null) => {
+  if (!value) return ''
+  const minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60_000)
+  if (minutes < 1) return isKm.value ? 'អម្បាញ់មិញ' : 'Just now'
+  if (minutes >= 10_080) return formatMoment(value, isKm.value, false)
+  const [n, km, en] = minutes < 60 ? [minutes, 'នាទី', 'minute'] : minutes < 1440 ? [Math.floor(minutes / 60), 'ម៉ោង', 'hour'] : [Math.floor(minutes / 1440), 'ថ្ងៃ', 'day']
+  return isKm.value ? `${n} ${km}មុន` : `${n} ${en}${n === 1 ? '' : 's'} ago`
+}
 const showStickyBar = ref(false)
-const inlineActionBarRef = ref<HTMLElement | null>(null)
-const isInlineBarVisible = ref(false)
+// The dock takes over only while the button under the title is out of sight.
+const mainActionRef = ref<HTMLElement | null>(null)
+const isMainActionVisible = ref(true)
 const readingPercent = ref(0)
 const justCompleted = ref(false)
 const isSwitchingLesson = ref(false)
@@ -242,8 +247,8 @@ const handlePageScroll = () => {
   }
   const pct = Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100))
   readingPercent.value = pct
-  // Never show sticky bar when the inline bottom action bar is already visible on screen
-  showStickyBar.value = !isInlineBarVisible.value && window.scrollY > 300
+  // Never show the dock while the main action is on screen
+  showStickyBar.value = !isMainActionVisible.value && window.scrollY > 300
 }
 
 let removeInertiaStart: (() => void) | null = null
@@ -252,15 +257,15 @@ let removeInertiaFinish: (() => void) | null = null
 onMounted(() => {
   if (typeof window !== 'undefined') {
     window.addEventListener('scroll', handlePageScroll, { passive: true })
-    if ('IntersectionObserver' in window && inlineActionBarRef.value) {
+    if ('IntersectionObserver' in window && mainActionRef.value) {
       inlineBarObserver = new IntersectionObserver(
         (entries) => {
-          isInlineBarVisible.value = Boolean(entries[0]?.isIntersecting)
+          isMainActionVisible.value = Boolean(entries[0]?.isIntersecting)
           handlePageScroll()
         },
         { threshold: 0.05 }
       )
-      inlineBarObserver.observe(inlineActionBarRef.value)
+      inlineBarObserver.observe(mainActionRef.value)
     }
     handlePageScroll()
     removeInertiaStart = router.on('start', (e: any) => {
@@ -1193,7 +1198,8 @@ const togglePlayPause = () => {
     if (html5VideoRef.value) {
       html5VideoRef.value.volume = videoVolume.value
       html5VideoRef.value.muted = isMuted.value
-      html5VideoRef.value.play().catch(() => {})
+      // A player that could not start must not look as if it plays.
+      html5VideoRef.value.play().catch(() => { if (html5VideoRef.value?.paused) isVideoPlaying.value = false })
     }
   } else {
     isVideoPlaying.value = false
@@ -1545,7 +1551,7 @@ const canEditComment = (comm: any) => {
 }
 
 const toggleReplies = (commId: number) => {
-  expandedReplies.value[commId] = !expandedReplies.value[commId]
+  expandedReplies.value[commId] = !(expandedReplies.value[commId] ?? true)
 }
 
 const toggleCommentMenu = (id: number) => {
@@ -1575,7 +1581,7 @@ const renderCommentBodyHtml = (body: string) => {
   // 3. Highlight timestamps (e.g. 07:40, 1:02:15) as interactive jump chips
   const timePattern = /\b(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)\b/g
   return linkified.replace(timePattern, (match) => {
-    return `<button type="button" data-timestamp="${match}" class="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md bg-purple-100 hover:bg-purple-200 dark:bg-purple-900/40 dark:hover:bg-purple-800/60 text-purple-700 dark:text-purple-300 font-mono text-[11px] font-bold transition-all cursor-pointer select-none">⏱️ ${match}</button>`
+    return `<button type="button" data-timestamp="${match}" class="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md bg-(--d-raised) text-(color:--d-accent) font-mono text-[13px] font-bold transition-all cursor-pointer select-none"> ${match}</button>`
   })
 }
 
@@ -1790,7 +1796,7 @@ const saveEditComment = async (comm: any) => {
     editingCommentId.value = null
     editCommentText.value = ''
     toastType.value = 'success'
-    toastMessage.value = 'Comment updated successfully'
+    toastMessage.value = isKm.value ? 'បានកែរួចហើយ' : 'Comment updated'
     showToast.value = true
     setTimeout(() => { showToast.value = false }, 3000)
   } catch (err: any) {
@@ -1837,7 +1843,7 @@ const deleteComment = async (commentId: number, parentId: number | null = null) 
       }
     }
     toastType.value = 'success'
-    toastMessage.value = 'Comment deleted'
+    toastMessage.value = isKm.value ? 'បានលុបហើយ' : 'Comment deleted'
     showToast.value = true
     setTimeout(() => { showToast.value = false }, 3000)
   } catch (err: any) {
@@ -1939,7 +1945,7 @@ const submitReport = async () => {
     if (!res.ok) throw new Error('Failed to submit report')
     reportModalOpen.value = false
     toastType.value = 'success'
-    toastMessage.value = 'Report submitted to moderators'
+    toastMessage.value = isKm.value ? 'បានផ្ញើរបាយការណ៍ទៅអ្នកគ្រប់គ្រងហើយ' : 'Report sent to the moderators'
     showToast.value = true
     setTimeout(() => { showToast.value = false }, 3500)
   } catch (err: any) {
@@ -2489,7 +2495,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 @click="dockFromMiniPlayer"
-                class="px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer"
+                class="px-4 py-2 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-white text-xs font-bold shadow-md transition-all active:scale-95 cursor-pointer"
               >
                 {{ isKm ? 'ត្រឡប់ទៅអេក្រង់ធំ' : 'Return to main player' }}
               </button>
@@ -2536,7 +2542,7 @@ onUnmounted(() => {
               <button
                 @click="retryVideoPlayback"
                 type="button"
-                class="px-5 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
+                class="px-5 py-2 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw class="w-3.5 h-3.5" />
                 <span>{{ isKm ? 'ព្យាយាមម្តងទៀត' : 'Retry' }}</span>
@@ -2662,11 +2668,11 @@ onUnmounted(() => {
               @ended="handleLinkedEnd"
             />
 
-            <!-- 3. FLOATING GLASSMORPHIC PRO CONTROL BAR (MP4) -->
+            <!-- 3. Controls (MP4). Only the two rows take taps, so the play button behind the shade works on phones. -->
             <div
               v-if="videoProvider === 'mp4' && !videoPlaybackError"
-              class="absolute bottom-0 inset-x-0 z-25 px-4 pb-3.5 pt-10 bg-gradient-to-t from-black/90 via-black/55 to-transparent space-y-2.5 transition-opacity duration-300"
-              :class="showControlsOverlay || !isVideoPlaying ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+              class="pointer-events-none absolute bottom-0 inset-x-0 z-25 px-4 pb-3.5 pt-10 bg-gradient-to-t from-black/90 via-black/55 to-transparent space-y-2.5 transition-opacity duration-300"
+              :class="showControlsOverlay || !isVideoPlaying ? 'opacity-100' : 'opacity-0'"
             >
               <!-- Interactive Scrubber Bar with Buffer Track, Hover Dot & Time Tooltip -->
               <div
@@ -2675,6 +2681,7 @@ onUnmounted(() => {
                 @mouseleave="scrubHoverPercent = null"
                 :aria-label="isKm ? 'របាររំកិលវីដេអូ' : 'Seek progress bar'"
                 class="relative w-full h-4 flex items-center cursor-pointer group/bar"
+                :class="showControlsOverlay || !isVideoPlaying ? 'pointer-events-auto' : ''"
               >
                 <!-- Floating Timestamp Preview Tooltip -->
                 <div
@@ -2694,7 +2701,7 @@ onUnmounted(() => {
                   ></div>
                   <!-- Played Progress -->
                   <div
-                    class="h-full bg-gradient-to-r from-(--d-accent-fill) via-(--d-accent-fill) to-(--d-accent-fill) rounded-full transition-all duration-100 relative"
+                    class="h-full bg-(--d-accent-fill) rounded-full transition-all duration-100 relative"
                     :style="{ width: progressFillPercentage + '%' }"
                   ></div>
                 </div>
@@ -2707,7 +2714,7 @@ onUnmounted(() => {
               </div>
 
               <!-- Pro Controls Row -->
-              <div class="flex items-center justify-between gap-2 text-white">
+              <div class="flex items-center justify-between gap-2 text-white" :class="showControlsOverlay || !isVideoPlaying ? 'pointer-events-auto' : ''">
                 <!-- Left Controls: Play, -10s, +10s, Volume Slider, Timestamp -->
                 <div class="flex items-center gap-1.5 sm:gap-2">
                   <button
@@ -2739,7 +2746,7 @@ onUnmounted(() => {
                   </button>
 
                   <!-- Mute + Smooth Expandable Volume Slider -->
-                  <div class="flex items-center group/vol">
+                  <div class="flex items-center group/vol max-sm:hidden">
                     <button
                       type="button"
                       @click="toggleMute"
@@ -2764,7 +2771,7 @@ onUnmounted(() => {
                     </div>
                   </div>
 
-                  <span class="text-[11px] font-mono tabular-nums text-white/90 pl-1">
+                  <span class="whitespace-nowrap pl-1 font-mono text-[13px] tabular-nums text-white/90">
                     {{ currentWatchedFormatted }}
                     <span class="text-white/45 mx-0.5">/</span>
                     <span class="text-white/70">{{ currentDurationFormatted }}</span>
@@ -2826,7 +2833,7 @@ onUnmounted(() => {
                     type="button"
                     @click.stop="togglePictureInPicture"
                     :title="isPipActive || isMiniPlayer ? (isKm ? 'ចាកចេញពីអេក្រង់តូច (I)' : 'Exit Picture-in-Picture (I)') : (isKm ? 'បង្ហាញអេក្រង់តូច (PiP / I)' : 'Picture-in-Picture (I)')"
-                    class="flex w-8 h-8 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
+                    class="hidden sm:flex w-8 h-8 rounded-full hover:bg-white/15 items-center justify-center transition-colors cursor-pointer"
                     :class="isPipActive || isMiniPlayer ? 'text-indigo-300 bg-indigo-500/25' : 'text-white/90 hover:text-white'"
                   >
                     <PictureInPicture2 class="w-4 h-4" />
@@ -2860,6 +2867,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Lesson title and previous / next -->
+          <div ref="mainActionRef">
           <LessonHeader
             :title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"
             :teacher-name="isKm ? (teacherNameKh || teacherDisplay) : teacherDisplay"
@@ -2883,6 +2891,7 @@ onUnmounted(() => {
             @prefetch-previous="prefetchLessonById(previousLessonItem?.id)"
             @prefetch-next="prefetchLessonById(nextLessonItem?.id)"
           />
+          </div>
 
           <!-- 2b. YOUTUBE-STYLE ACTION BAR (Instructor + Thumbnail + Like + Share + Ask AI + Bookmark + More) -->
           <div
@@ -2899,7 +2908,7 @@ onUnmounted(() => {
               />
               <span
                 v-else
-                class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
+                class="w-10 h-10 rounded-full bg-(--d-accent-fill) text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
               >
                 {{ instructorInitials }}
               </span>
@@ -3166,7 +3175,7 @@ onUnmounted(() => {
                       type="button"
                       @click="saveLessonThumbnail(false)"
                       :disabled="isSavingThumbnail"
-                      class="px-5 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold  cursor-pointer disabled:opacity-60"
+                      class="px-5 py-2 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-white text-xs font-bold  cursor-pointer disabled:opacity-60"
                     >
                       {{ isSavingThumbnail ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : (isKm ? 'រក្សាទុក Thumbnail' : 'Save Thumbnail') }}
                     </button>
@@ -3196,13 +3205,14 @@ onUnmounted(() => {
           <!-- 3. UNIFIED SEAMLESS TABS + CONTENT CARD (Zero gap between tabs and panels) -->
           <div
             id="lesson-content-section"
-            class="scroll-mt-24 rounded-[22px] border border-slate-200/80 dark:border-student-line bg-white dark:bg-student-panel shadow-[0_4px_24px_rgba(15,23,42,0.03)] overflow-hidden"
+            class="scroll-mt-24 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)"
           >
             <LessonTabs
               v-model="activeTab"
+              :has-notes="hasNotes"
               :resources-count="localResources?.length || 0"
               :assessments-count="assessments?.length || 0"
-              :discussion-count="localComments?.length || 0"
+              :discussion-count="discussionCounts.all || 0"
             />
 
           <!-- TAB CONTENT: Overview -->
@@ -3213,232 +3223,48 @@ onUnmounted(() => {
             aria-labelledby="tab-overview"
             class="space-y-5 p-5 sm:p-6"
           >
-            <!-- About This Lesson Section (Only show if summary from DB exists) -->
-            <div v-if="currentLesson.summary" class="space-y-2">
-              <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                {{ isKm ? 'អំពីមេរៀននេះ' : 'About this lesson' }}
-              </h3>
-              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-['Kantumruy_Pro',sans-serif]">
-                {{ currentLesson.summary }}
-              </p>
-            </div>
+            <section v-if="currentLesson.summary">
+              <h3 class="text-base font-medium leading-relaxed text-(color:--d-ink)">{{ isKm ? 'អំពីមេរៀននេះ' : 'About this lesson' }}</h3>
+              <p class="mt-1.5 max-w-[70ch] whitespace-pre-line text-[15px] leading-[1.9] text-(color:--d-muted)">{{ currentLesson.summary }}</p>
+            </section>
 
-            <!-- What you will learn Section (Only show if objectives from DB exist) -->
-            <div v-if="currentLesson.objectives && currentLesson.objectives.length > 0" class="space-y-2.5">
-              <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                {{ isKm ? 'អ្វីដែលអ្នកនឹងរៀន' : 'What you will learn' }}
-              </h4>
-              <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif]">
-                <li v-for="(obj, idx) in currentLesson.objectives" :key="idx" class="flex items-start gap-2.5">
-                  <CheckCircle2 class="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                  <span>{{ obj }}</span>
+            <section v-if="currentLesson.objectives?.length">
+              <h3 class="text-base font-medium leading-relaxed text-(color:--d-ink)">{{ isKm ? 'អ្វីដែលអ្នកនឹងរៀន' : 'What you will learn' }}</h3>
+              <ul class="mt-2 space-y-2">
+                <li v-for="(goal, idx) in currentLesson.objectives" :key="idx" class="flex items-start gap-3 text-[15px] leading-[1.8] text-(color:--d-ink)">
+                  <CheckCircle2 class="mt-1 size-[18px] shrink-0 text-(color:--d-done)" aria-hidden="true" /><span>{{ goal }}</span>
                 </li>
               </ul>
-            </div>
+            </section>
 
-            <!-- Structured Fallback Overview if lesson summary & objectives are empty -->
-            <div
-              v-if="!currentLesson.summary && (!currentLesson.objectives || currentLesson.objectives.length === 0)"
-              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-student-canvas rounded-2xl border border-slate-200/80 dark:border-student-line space-y-3"
-            >
-              <div class="flex items-center justify-between gap-3 flex-wrap">
-                <div class="flex items-center gap-3">
-                  <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                    <BookOpen class="w-4 h-4" />
-                  </span>
-                  <div>
-                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}</h4>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                      {{ isKm ? (course.title_kh || course.title) : course.title }}
-                      <span v-if="teacherNameKh || teacherName"> • {{ isKm ? (teacherNameKh || teacherName) : teacherName }}</span>
-                    </p>
-                  </div>
-                </div>
-                <span v-if="displayDurationFormatted" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                  <Clock class="w-3.5 h-3.5 text-indigo-500" />
-                  {{ displayDurationFormatted }}
-                </span>
-              </div>
-              <p v-if="course.description" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {{ course.description }}
-              </p>
-              <p v-else class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {{ isKm
-                  ? 'សិក្សាមេរៀននេះ និងពិនិត្យមើលខ្លឹមសារមេរៀន ឬសួរ AI Assistant ដើម្បីទទួលបានការពន្យល់លម្អិត។'
-                  : 'Study this lesson and review the notes or ask the AI Assistant for detailed explanations.' }}
-              </p>
-            </div>
+            <!-- The teacher wrote nothing for this lesson: say so, and show what the course says about itself. -->
+            <section v-if="!currentLesson.summary && !currentLesson.objectives?.length" data-no-description>
+              <p class="text-[15px] leading-relaxed text-(color:--d-ink)">{{ isKm ? 'គ្រូមិនទាន់សរសេរការពិពណ៌នាសម្រាប់មេរៀននេះទេ។' : 'Your teacher has not described this lesson yet.' }}</p>
+              <template v-if="course.description">
+                <h3 class="mt-5 text-base font-medium leading-relaxed text-(color:--d-ink)">{{ isKm ? 'អំពីវគ្គសិក្សា' : 'About the course' }}</h3>
+                <p class="mt-1.5 max-w-[70ch] whitespace-pre-line text-[15px] leading-[1.9] text-(color:--d-muted)">{{ course.description }}</p>
+              </template>
+            </section>
 
-            <!-- Need help banner with Ask AI Assistant -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/70 dark:from-indigo-950/40 dark:via-student-panel dark:to-violet-950/30 border border-indigo-200/70 dark:border-indigo-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  {{ isKm ? 'ត្រូវការជំនួយក្នុងការយល់មេរៀននេះមែនទេ?' : 'Need help understanding this lesson?' }}
-                </h4>
-                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  {{ isKm
-                    ? 'សួរ AI Assistant ដើម្បីឲ្យជួយពន្យល់ សង្ខេប ឬផ្តល់ឧទាហរណ៍បន្ថែម។'
-                    : `${studentFirstName ? `Hello ${studentFirstName}! ` : ''}Ask our AI Assistant to explain or give you examples.` }}
-                </p>
-              </div>
-
-              <button
-                @click="openAiAssistant()"
-                :aria-label="isKm ? 'សួរ AI Assistant' : 'Ask AI Assistant'"
-                type="button"
-                class="px-4 py-2.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white font-bold text-xs  flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
-              >
-                <Sparkles class="w-3.5 h-3.5" />
-                <span>{{ isKm ? 'សួរ AI Assistant' : 'Ask AI Assistant' }}</span>
-                <ChevronRight class="w-3.5 h-3.5" />
-              </button>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-(--d-line) pt-5">
+              <p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ isKm ? 'មិនយល់ត្រង់ណា? AI អាចពន្យល់ ឬឲ្យឧទាហរណ៍។' : 'Stuck on something? AI can explain it or give an example.' }}</p>
+              <button type="button" class="dash-outline h-11 cursor-pointer px-5 text-sm max-sm:w-full" @click="openAiAssistant()"><Sparkles class="size-4" aria-hidden="true" />{{ isKm ? 'សួរ AI' : 'Ask AI' }}</button>
             </div>
           </div>
 
           <!-- TAB CONTENT: Lesson Content -->
-          <div
-            v-show="activeTab === 'content'"
-            id="panel-content"
-            role="tabpanel"
-            aria-labelledby="tab-content"
-            class="space-y-4 p-5 sm:p-6"
-          >
-            <div
-              v-if="currentLesson.content && currentLesson.content.trim()"
-              class="bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line p-5 sm:p-6 rounded-2xl space-y-4"
-            >
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-student-line">
-                <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <BookOpen class="w-4 h-4 text-indigo-500" />
-                  <span>{{ isKm ? 'ខ្លឹមសារមេរៀន និងកំណត់ត្រា' : 'Lesson Content & Notes' }}</span>
-                </h4>
-              </div>
-              <div
-                @click="handleContentClick"
-                class="lesson-markdown-body text-xs sm:text-sm leading-[1.85] text-slate-700 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif] max-w-[75ch] space-y-3"
-                v-html="parsedContent"
-              ></div>
-            </div>
-
-            <div
-              v-else
-              class="p-5 sm:p-6 bg-slate-50/80 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line rounded-2xl space-y-4"
-            >
-              <div class="flex items-start justify-between gap-3 flex-wrap">
-                <div class="space-y-1.5">
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold border border-indigo-200/60 dark:border-indigo-800/40">
-                    <BookOpen class="w-3.5 h-3.5" />
-                    {{ isKm ? 'មគ្គុទ្ទេសក៍សិក្សា' : 'Study Guide' }}
-                  </span>
-                  <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
-                    {{ isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title }}
-                  </h4>
-                </div>
-                <button
-                  type="button"
-                  @click="openAiAssistant()"
-                  class="min-h-[40px] px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white text-xs font-bold  hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5"
-                >
-                  <Sparkles class="w-3.5 h-3.5" />
-                  <span>{{ isKm ? 'សួរ AI Tutor សង្ខេបមេរៀន' : 'Ask AI Tutor for Notes' }}</span>
-                </button>
-              </div>
-              <p class="text-sm sm:text-[15px] text-slate-700 dark:text-slate-300 leading-relaxed">
-                {{ currentLesson.summary || course.description || (isKm
-                  ? 'សូមពិនិត្យមើលឯកសារជំនួយក្នុងផ្ទាំង ឯកសារ ឬប្រើប្រាស់ AI Tutor ដើម្បីទទួលបានការពន្យល់លម្អិតអំពីមេរៀននេះ។'
-                  : 'Check the Materials tab for study guides or use AI Tutor for a detailed explanation of this lesson.') }}
-              </p>
-            </div>
+          <div v-if="hasNotes" v-show="activeTab === 'content'" id="panel-content" role="tabpanel" aria-labelledby="tab-content" class="p-5 sm:p-6">
+            <div class="lesson-markdown-body max-w-[75ch] space-y-3 text-[15px] leading-[1.9] text-(color:--d-ink)" @click="handleContentClick" v-html="parsedContent"></div>
           </div>
 
           <!-- TAB CONTENT: Resources -->
-          <div
-            v-show="activeTab === 'resources'"
-            id="panel-resources"
-            role="tabpanel"
-            aria-labelledby="tab-resources"
-            class="space-y-3 p-5 sm:p-6"
-          >
-            <div v-if="localResources && localResources.length > 0" class="space-y-2.5">
-              <div
-                v-for="res in localResources"
-                :key="res.id"
-                class="group p-4 bg-slate-50/70 dark:bg-student-canvas hover:bg-emerald-50/35 dark:hover:bg-emerald-950/20 border border-slate-200/80 dark:border-student-line hover:border-emerald-200/80 dark:hover:border-emerald-800/40 rounded-2xl flex items-center justify-between gap-3 text-xs transition-all"
-              >
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex flex-col items-center justify-center shrink-0">
-                    <FileText class="w-4 h-4" />
-                    <span class="text-[8px] font-black uppercase leading-none mt-0.5">{{ (res.file_extension || 'FILE').slice(0, 4) }}</span>
-                  </div>
-                  <div class="min-w-0">
-                    <p class="font-bold text-slate-900 dark:text-white truncate text-xs sm:text-sm">{{ res.title }}</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                      {{ res.file_extension || 'FILE' }}
-                      <template v-if="res.formatted_size"> • {{ res.formatted_size }}</template>
-                    </p>
-                  </div>
-                </div>
-                <a
-                  :href="res.download_url || `/student/lessons/${currentLesson.id}/resources/${res.id}`"
-                  target="_blank"
-                  rel="noopener"
-                  class="dash-outline h-10 shrink-0 px-4 text-sm"
-                >
-                  <Download class="w-3.5 h-3.5" />
-                  <span>{{ isKm ? 'ទាញយក' : 'Download' }}</span>
-                </a>
-              </div>
-            </div>
-
-            <div
-              v-else
-              class="p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-student-canvas border border-dashed border-slate-200 dark:border-student-line rounded-2xl space-y-2"
-            >
-              <FolderOpen class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-              <p class="font-semibold text-slate-700 dark:text-slate-200">
-                {{ isKm ? 'គ្មានឯកសារទាញយកសម្រាប់មេរៀននេះនៅឡើយទេ។' : 'No downloadable resources for this lesson yet.' }}
-              </p>
-            </div>
+          <div v-show="activeTab === 'resources'" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" class="p-5 sm:p-6">
+            <LessonFiles :key="currentLesson.id" :files="localResources || []" />
           </div>
 
-          <!-- TAB CONTENT: Test / Assessments (Links to existing Student Assessment pages) -->
-          <div
-            v-if="assessments && assessments.length > 0"
-            v-show="activeTab === 'assessments'"
-            id="panel-assessments"
-            role="tabpanel"
-            aria-labelledby="tab-assessments"
-            class="space-y-4 p-5 sm:p-6"
-          >
-            <div class="grid grid-cols-1 gap-3">
-              <Link
-                v-for="item in assessments"
-                :key="item.id"
-                :href="item.href"
-                prefetch="hover"
-                cache-for="3m"
-                class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50/70 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line hover:border-indigo-300 dark:hover:border-indigo-700/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all group"
-              >
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
-                      {{ item.type }}
-                    </span>
-                    <span v-if="item.time_limit_minutes" class="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      <Clock class="w-3 h-3" />
-                      {{ item.time_limit_minutes }}{{ isKm ? ' នាទី' : 'm' }}
-                    </span>
-                  </div>
-                  <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 mt-1.5 truncate">
-                    {{ isKm ? (item.title_kh || item.title) : item.title }}
-                  </p>
-                </div>
-                <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) group-hover:from-(--d-accent-hover) group-hover:to-(--d-accent-hover) text-white text-xs font-bold shrink-0  transition-all">
-                  <span>{{ isKm ? 'ចូលធ្វើតេស្ត' : 'Start Test' }}</span>
-                  <ArrowRight class="w-3.5 h-3.5" />
-                </span>
-              </Link>
-            </div>
+          <!-- TAB CONTENT: Quizzes and assignments -->
+          <div v-if="assessments?.length" v-show="activeTab === 'assessments'" id="panel-assessments" role="tabpanel" aria-labelledby="tab-assessments" class="p-5 sm:p-6">
+            <LessonWork :items="assessments" />
           </div>
 
           <!-- TAB CONTENT: Discussion -->
@@ -3461,32 +3287,31 @@ onUnmounted(() => {
               <div v-if="newCommentsPillCount > 0" class="flex justify-center sticky top-2 z-20">
                 <button
                   @click="fetchComments(1, false)"
-                  class="px-4 py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xl flex items-center gap-2 cursor-pointer transition-all hover:scale-105"
+                  class="px-4 py-1.5 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-white font-bold text-sm shadow-xl flex items-center gap-2 cursor-pointer transition-all"
                 >
-                  <span class="animate-bounce">⬆</span>
-                  <span>{{ newCommentsPillCount }} new comment{{ newCommentsPillCount > 1 ? 's' : '' }} · Click to refresh</span>
+                  <span>{{ isKm ? `មានសារថ្មី ${newCommentsPillCount} · ចុចដើម្បីមើល` : `${newCommentsPillCount} new · show` }}</span>
                 </button>
               </div>
             </transition>
 
             <!-- Discussion Header Toolbar: Filters & Sorting -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <!-- Filter Chips -->
-              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   @click="discussionFilter = 'all'"
                   :class="[
                     discussionFilter === 'all'
-                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      ? 'bg-(--d-accent-fill) text-white font-bold '
                       : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
-                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                    'px-3.5 py-1.5 rounded-full text-sm transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'ទាំងអស់' : 'All' }}</span>
                   <span
                     :class="discussionFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
-                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                    class="px-1.5 py-0.5 rounded-full text-[13px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.all }}
                   </span>
@@ -3497,15 +3322,15 @@ onUnmounted(() => {
                   @click="discussionFilter = 'unanswered'"
                   :class="[
                     discussionFilter === 'unanswered'
-                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      ? 'bg-(--d-accent-fill) text-white font-bold '
                       : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
-                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                    'px-3.5 py-1.5 rounded-full text-sm transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'មិនទាន់ឆ្លើយ' : 'Unanswered' }}</span>
                   <span
                     :class="discussionFilter === 'unanswered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
-                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                    class="px-1.5 py-0.5 rounded-full text-[13px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.unanswered }}
                   </span>
@@ -3516,15 +3341,15 @@ onUnmounted(() => {
                   @click="discussionFilter = 'answered'"
                   :class="[
                     discussionFilter === 'answered'
-                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      ? 'bg-(--d-accent-fill) text-white font-bold '
                       : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
-                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                    'px-3.5 py-1.5 rounded-full text-sm transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'បានឆ្លើយរួច' : 'Answered' }}</span>
                   <span
                     :class="discussionFilter === 'answered' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
-                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                    class="px-1.5 py-0.5 rounded-full text-[13px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.answered }}
                   </span>
@@ -3535,15 +3360,15 @@ onUnmounted(() => {
                   @click="discussionFilter = 'mine'"
                   :class="[
                     discussionFilter === 'mine'
-                      ? 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold '
+                      ? 'bg-(--d-accent-fill) text-white font-bold '
                       : 'bg-slate-100/80 dark:bg-student-raised text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-student-raised font-medium',
-                    'px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
+                    'px-3.5 py-1.5 rounded-full text-sm transition-all cursor-pointer shrink-0 flex items-center gap-1.5'
                   ]"
                 >
                   <span>{{ isKm ? 'សំណួររបស់ខ្ញុំ' : 'My Questions' }}</span>
                   <span
                     :class="discussionFilter === 'mine' ? 'bg-white/20 text-white' : 'bg-white dark:bg-student-panel text-slate-600 dark:text-slate-300'"
-                    class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                    class="px-1.5 py-0.5 rounded-full text-[13px] font-bold tabular-nums"
                   >
                     {{ discussionCounts.mine }}
                   </span>
@@ -3552,13 +3377,13 @@ onUnmounted(() => {
 
               <!-- Sort Dropdown -->
               <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                  {{ isKm ? 'តម្រៀបតាម៖' : 'Sort by:' }}
+                <span class="sr-only">
+                  {{ isKm ? 'តម្រៀបតាម៖' : 'Sort by' }}
                 </span>
                 <div class="relative">
                   <select
                     v-model="discussionSort"
-                    class="appearance-none text-xs bg-white dark:bg-student-raised border border-slate-200/90 dark:border-student-line rounded-full pl-3.5 pr-8 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
+                    class="appearance-none text-sm bg-white dark:bg-student-raised border border-slate-200/90 dark:border-student-line rounded-full pl-3.5 pr-8 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-400 font-medium cursor-pointer"
                   >
                     <option value="newest">{{ isKm ? 'ថ្មីបំផុត' : 'Newest First' }}</option>
                     <option value="oldest">{{ isKm ? 'ចាស់បំផុត' : 'Oldest First' }}</option>
@@ -3570,13 +3395,13 @@ onUnmounted(() => {
             </div>
 
             <!-- Question Composer Card -->
-            <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line rounded-2xl space-y-3 transition-all">
+            <div class="space-y-3 border-b border-(--d-line) pb-5">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <MessageSquare class="w-4 h-4 text-indigo-500" />
                   <span>{{ isKm ? 'សួរសំណួរ ឬចូលរួមពិភាក្សា' : 'Ask a Question or Join Discussion' }}</span>
                 </span>
-                <span class="text-[10px] text-slate-400 tabular-nums">
+                <span class="text-[13px] text-slate-400 tabular-nums">
                   {{ newCommentText.length }}/1000
                 </span>
               </div>
@@ -3586,8 +3411,8 @@ onUnmounted(() => {
                   ref="commentTextareaRef"
                   v-model="newCommentText"
                   :placeholder="isKm
-                    ? 'Aa  សរសេរសំណួរអំពីមេរៀននេះ... (ឧ. 07:40)'
-                    : 'Aa  Ask a question about this lesson... (e.g. 07:40)'"
+                    ? 'សរសេរសំណួរអំពីមេរៀននេះ... (ឧ. 07:40)'
+                    : 'Ask a question about this lesson... (e.g. 07:40)'"
                   :loading="isPostingComment"
                   :disabled="isPostingComment"
                   :min-length="2"
@@ -3604,13 +3429,13 @@ onUnmounted(() => {
                       type="button"
                       @click="insertCurrentVideoTime"
                       :title="isKm ? 'បញ្ចូលនាទីវីដេអូបច្ចុប្បន្ន' : 'Insert current video timestamp'"
-                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold border border-indigo-200/70 dark:border-indigo-800/40 transition-colors cursor-pointer tabular-nums"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-[13px] font-semibold border border-indigo-200/70 dark:border-indigo-800/40 transition-colors cursor-pointer tabular-nums"
                     >
                       <Clock class="w-3.5 h-3.5" />
                       <span>{{ isKm ? '+ នាទីបច្ចុប្បន្ន' : '+ Current Time' }}</span>
                       <span class="opacity-80">({{ formatSeconds(currentSeconds) }})</span>
                     </button>
-                    <span class="hidden md:inline-flex items-center gap-1 text-[10px] text-slate-400">
+                    <span class="hidden md:inline-flex items-center gap-1 text-[13px] text-slate-400">
                       <Lightbulb class="w-3 h-3 text-amber-400" />
                       {{ isKm ? 'ចុចលើនាទីដើម្បីលោតទៅកាន់វីដេអូផ្ទាល់' : 'Click timestamp to jump video directly' }}
                     </span>
@@ -3642,7 +3467,7 @@ onUnmounted(() => {
                 :id="`comment-${comm.id}`"
                 :class="[
                   highlightedCommentId === comm.id
-                    ? 'ring-2 ring-purple-500 shadow-lg shadow-purple-500/20'
+                    ? 'ring-2 ring-(--d-accent) '
                     : 'border-slate-200 dark:border-student-line',
                   'p-4 sm:p-5 bg-white dark:bg-student-panel/70 border rounded-2xl shadow-2xs space-y-3 transition-all duration-300'
                 ]"
@@ -3650,30 +3475,26 @@ onUnmounted(() => {
                 <!-- Question Header -->
                 <div class="flex items-start justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
-                    <img
-                      :src="comm.user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(comm.user?.name || 'User')}&background=8b5cf6&color=fff`"
-                      :alt="comm.user?.name"
-                      class="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-student-line shrink-0"
-                    />
+                    <PersonAvatar :name="comm.user?.name" :src="comm.user?.avatar" class="w-9 h-9" />
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <span class="text-sm font-bold text-slate-900 dark:text-white truncate">
                           {{ comm.user?.name }}
                         </span>
-                        <span v-if="comm.user_id === currentUserId" class="text-[10px] text-slate-400 font-medium">
+                        <span v-if="comm.user_id === currentUserId" class="text-[13px] text-slate-400 font-medium">
                           {{ isKm ? '(អ្នក)' : '(You)' }}
                         </span>
 
                         <!-- Role Badge -->
                         <span
                           v-if="comm.role_label === 'instructor' || comm.user_id === (courseTeacherId || course?.teacher_id)"
-                          class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-purple-600 text-white shadow-2xs flex items-center gap-1 shrink-0"
+                          class="px-2 py-0.5 rounded-full text-[13px] font-bold bg-(--d-accent-fill) text-white shadow-2xs flex items-center gap-1 shrink-0"
                         >
-                          <span>✓ Instructor</span>
+                          <span>{{ isKm ? 'គ្រូបង្រៀន' : 'Teacher' }}</span>
                         </span>
                         <span
                           v-else-if="comm.role_label === 'admin' || comm.user?.role === 'admin'"
-                          class="px-2 py-0.5 rounded-full text-[9px] font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0"
+                          class="px-2 py-0.5 rounded-full text-[13px] font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0"
                         >
                           Admin
                         </span>
@@ -3681,19 +3502,18 @@ onUnmounted(() => {
                         <!-- Answered Question Badge -->
                         <span
                           v-if="comm.is_answered"
-                          class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1 shrink-0"
-                          title="This question has been answered"
+                          class="px-2 py-0.5 rounded-full text-[13px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1 shrink-0"
                         >
-                          <span>✓ Answered</span>
+                          <span>{{ isKm ? 'មានចម្លើយហើយ' : 'Answered' }}</span>
                         </span>
                       </div>
 
                       <div class="flex items-center gap-2 mt-0.5">
-                        <span class="text-[10px] text-slate-400 tabular-nums" :title="comm.created_at">
-                          {{ comm.relative_time || 'Recent' }}
+                        <span class="text-[13px] text-slate-400 tabular-nums" :title="comm.created_at">
+                          {{ agoText(comm.created_at) }}
                         </span>
-                        <span v-if="comm.edited_at" class="text-[9px] text-slate-400 italic">
-                          (edited)
+                        <span v-if="comm.edited_at" class="text-[13px] text-slate-400 italic">
+                          {{ isKm ? '(បានកែ)' : '(edited)' }}
                         </span>
                       </div>
                     </div>
@@ -3704,7 +3524,7 @@ onUnmounted(() => {
                     <button
                       type="button"
                       @click="toggleCommentMenu(comm.id)"
-                      aria-label="Comment options"
+                      :aria-label="isKm ? 'ជម្រើសផ្សេងទៀត' : 'More options'"
                       class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -3715,7 +3535,7 @@ onUnmounted(() => {
                     <!-- Dropdown Content -->
                     <div
                       v-if="activeMenuCommentId === comm.id"
-                      class="absolute right-0 mt-1 w-40 rounded-2xl bg-white dark:bg-student-panel border border-slate-200/90 dark:border-student-line shadow-xl py-1.5 z-30 text-xs"
+                      class="absolute right-0 mt-1 w-40 rounded-2xl bg-white dark:bg-student-panel border border-slate-200/90 dark:border-student-line shadow-xl py-1.5 z-30 text-sm"
                     >
                       <button
                         v-if="canEditComment(comm)"
@@ -3754,7 +3574,7 @@ onUnmounted(() => {
                   <button
                     type="button"
                     @click="seekToTimestamp(comm.video_seconds)"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold border border-indigo-200/80 dark:border-indigo-800/40 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-mono text-[13px] font-bold border border-indigo-200/80 dark:border-indigo-800/40 transition-colors cursor-pointer"
                   >
                     <Play class="w-3 h-3 fill-current" />
                     <span class="font-sans">{{ isKm ? 'លោតទៅនាទី' : 'Jump to' }}</span>
@@ -3772,13 +3592,13 @@ onUnmounted(() => {
                     <textarea
                       v-model="editCommentText"
                       rows="3"
-                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-student-canvas border border-indigo-300 dark:border-indigo-700 text-xs text-slate-900 dark:text-white focus:outline-none font-['Kantumruy_Pro',sans-serif]"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-student-canvas border border-indigo-300 dark:border-indigo-700 text-sm text-slate-900 dark:text-white focus:outline-none"
                     ></textarea>
                     <div class="flex items-center gap-2 justify-end">
                       <button
                         type="button"
                         @click="cancelEditComment"
-                        class="px-3 py-1 rounded-full text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                        class="px-3 py-1 rounded-full text-sm text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
                       >
                         {{ isKm ? 'បោះបង់' : 'Cancel' }}
                       </button>
@@ -3786,7 +3606,7 @@ onUnmounted(() => {
                         type="button"
                         @click="saveEditComment(comm)"
                         :disabled="isSavingEdit || editCommentText.trim().length < 2"
-                        class="px-4 py-1.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white font-bold text-xs disabled:opacity-40 cursor-pointer shadow-xs"
+                        class="px-4 py-1.5 rounded-full bg-(--d-accent-fill) text-white font-bold text-sm disabled:opacity-40 cursor-pointer shadow-xs"
                       >
                         <span v-if="isSavingEdit">{{ isKm ? 'កំពុងរក្សាទុក...' : 'Saving...' }}</span>
                         <span v-else>{{ isKm ? 'រក្សាទុក' : 'Save Changes' }}</span>
@@ -3797,28 +3617,28 @@ onUnmounted(() => {
                   <!-- Normal Body Text with Safe Linkified URLs & Timestamps -->
                   <div
                     v-else
-                    class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed font-['Kantumruy_Pro',sans-serif] break-words whitespace-pre-line"
+                    class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed break-words whitespace-pre-line"
                     @click="handleCommentBodyClick"
                     v-html="renderCommentBodyHtml(comm.body)"
                   ></div>
                 </div>
 
                 <!-- Action Row (Like, Reply, Replies count) -->
-                <div class="pl-12 flex flex-wrap items-center gap-4 text-xs pt-1">
+                <div class="pl-12 flex flex-wrap items-center gap-4 text-sm pt-1">
                   <!-- Like Button (Optimistic) -->
                   <button
                     type="button"
                     @click="toggleLike(comm)"
                     :class="[
                       comm.liked_by_me
-                        ? 'text-purple-600 dark:text-purple-400 font-bold'
+                        ? 'text-(color:--d-accent) font-bold'
                         : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-medium',
-                      'flex items-center gap-1.5 transition-all cursor-pointer hover:scale-105 active:scale-95'
+                      'flex items-center gap-1.5 transition-all cursor-pointer active:scale-95'
                     ]"
                   >
                     <svg
                       class="w-4 h-4 transition-transform duration-200"
-                      :class="comm.liked_by_me ? 'fill-current scale-110 text-purple-600 dark:text-purple-400' : 'fill-none'"
+                      :class="comm.liked_by_me ? 'fill-current scale-110 text-(color:--d-accent)' : 'fill-none'"
                       stroke="currentColor"
                       stroke-width="1.8"
                       viewBox="0 0 24 24"
@@ -3832,7 +3652,7 @@ onUnmounted(() => {
                   <button
                     type="button"
                     @click="replyingToId = replyingToId === comm.id ? null : comm.id"
-                    class="text-slate-600 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                    class="text-slate-600 dark:text-slate-400 hover:text-(color:--d-accent) font-semibold transition-colors cursor-pointer flex items-center gap-1"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
@@ -3845,14 +3665,14 @@ onUnmounted(() => {
                     v-if="comm.replies && comm.replies.length > 0"
                     type="button"
                     @click="toggleReplies(comm.id)"
-                    class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer flex items-center gap-1 ml-auto text-[11px]"
+                    class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer flex items-center gap-1 ml-auto text-[13px]"
                   >
                     <span>
-                      {{ expandedReplies[comm.id]
+                      {{ (expandedReplies[comm.id] ?? true)
                         ? (isKm ? `លាក់ចម្លើយ (${comm.replies.length})` : `Hide ${comm.replies.length} repl${comm.replies.length > 1 ? 'ies' : 'y'}`)
                         : (isKm ? `មើលចម្លើយ (${comm.replies.length})` : `View ${comm.replies.length} repl${comm.replies.length > 1 ? 'ies' : 'y'}`) }}
                     </span>
-                    <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="expandedReplies[comm.id] ? 'rotate-180' : ''" />
+                    <ChevronDown class="w-3.5 h-3.5 transition-transform" :class="(expandedReplies[comm.id] ?? true) ? 'rotate-180' : ''" />
                   </button>
                 </div>
 
@@ -3861,7 +3681,7 @@ onUnmounted(() => {
                   <div class="bg-slate-50/80 dark:bg-student-canvas p-2 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/40">
                     <MessengerPillInput
                       v-model="replyText"
-                      :placeholder="isKm ? 'Aa  សរសេរចម្លើយ ឬមតិយោបល់របស់អ្នក...' : 'Aa  Write a clear reply or solution...'"
+                      :placeholder="isKm ? 'សរសេរចម្លើយ ឬមតិយោបល់របស់អ្នក...' : 'Write a clear reply or solution...'"
                       :disabled="isPostingComment"
                       :loading="isPostingComment"
                       :min-length="2"
@@ -3881,42 +3701,38 @@ onUnmounted(() => {
                     :key="rep.id"
                     :id="`comment-${rep.id}`"
                     :class="[
-                      highlightedCommentId === rep.id ? 'ring-2 ring-purple-500' : '',
+                      highlightedCommentId === rep.id ? 'ring-2 ring-(--d-accent)' : '',
                       (rep.role_label === 'instructor' || rep.user_id === (courseTeacherId || course?.teacher_id))
-                        ? 'border-l-4 border-purple-600 bg-purple-50/60 dark:bg-purple-950/20 rounded-xl p-3.5 space-y-2'
+                        ? 'border-l-4 border-(--d-accent) bg-(--d-raised) rounded-xl p-3.5 space-y-2'
                         : 'bg-slate-50 dark:bg-student-raised/40 border border-slate-100 dark:border-student-line rounded-xl p-3 space-y-2'
                     ]"
                   >
                     <!-- Reply Header -->
                     <div class="flex items-center justify-between">
                       <div class="flex items-center gap-2 min-w-0">
-                        <img
-                          :src="rep.user?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(rep.user?.name || 'User')}&background=8b5cf6&color=fff`"
-                          :alt="rep.user?.name"
-                          class="w-6 h-6 rounded-full object-cover shrink-0"
-                        />
-                        <span class="font-bold text-slate-800 dark:text-slate-200 text-xs truncate">
+                        <PersonAvatar :name="rep.user?.name" :src="rep.user?.avatar" class="w-6 h-6" />
+                        <span class="font-bold text-slate-800 dark:text-slate-200 text-sm truncate">
                           {{ rep.user?.name }}
                         </span>
 
                         <!-- Instructor Badge on Reply -->
                         <span
                           v-if="rep.role_label === 'instructor' || rep.user_id === (courseTeacherId || course?.teacher_id)"
-                          class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-purple-600 text-white flex items-center gap-1 shrink-0"
+                          class="px-1.5 py-0.2 rounded-full text-[13px] font-bold bg-(--d-accent-fill) text-white flex items-center gap-1 shrink-0"
                         >
-                          <span>✓ Instructor Answer</span>
+                          <span>{{ isKm ? 'គ្រូបង្រៀន' : 'Teacher' }}</span>
                         </span>
 
                         <!-- Accepted Answer Badge -->
                         <span
                           v-if="comm.answered_comment_id === rep.id"
-                          class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-600 text-white flex items-center gap-1 shrink-0"
+                          class="px-1.5 py-0.2 rounded-full text-[13px] font-bold bg-emerald-600 text-white flex items-center gap-1 shrink-0"
                         >
-                          <span>✓ Accepted Solution</span>
+                          <span>{{ isKm ? 'ចម្លើយត្រឹមត្រូវ' : 'Accepted answer' }}</span>
                         </span>
 
-                        <span class="text-[9px] text-slate-400 tabular-nums">
-                          {{ rep.relative_time || 'Recent' }}
+                        <span class="text-[13px] text-slate-400 tabular-nums">
+                          {{ agoText(rep.created_at) }}
                         </span>
                       </div>
 
@@ -3931,12 +3747,12 @@ onUnmounted(() => {
                             comm.answered_comment_id === rep.id
                               ? 'text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300'
                               : 'text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-700/50',
-                            'px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer flex items-center gap-1'
+                            'px-2 py-0.5 rounded text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-1'
                           ]"
-                          :title="comm.answered_comment_id === rep.id ? 'Unmark as accepted answer' : 'Mark as accepted answer'"
+                          :title="comm.answered_comment_id === rep.id ? (isKm ? 'ដកការជ្រើសរើស' : 'Unmark as accepted answer') : (isKm ? 'ជ្រើសជាចម្លើយត្រឹមត្រូវ' : 'Mark as accepted answer')"
                         >
                           <span>✓</span>
-                          <span>{{ comm.answered_comment_id === rep.id ? 'Accepted' : 'Mark as Answer' }}</span>
+                          <span>{{ comm.answered_comment_id === rep.id ? (isKm ? 'បានជ្រើស' : 'Accepted') : (isKm ? 'ជ្រើសជាចម្លើយ' : 'Mark as answer') }}</span>
                         </button>
 
                         <button
@@ -3953,7 +3769,7 @@ onUnmounted(() => {
 
                     <!-- Reply Body -->
                     <div
-                      class="text-xs text-slate-700 dark:text-slate-300 font-['Kantumruy_Pro',sans-serif] pl-8 break-words whitespace-pre-line"
+                      class="text-sm text-slate-700 dark:text-slate-300 pl-8 break-words whitespace-pre-line"
                       @click="handleCommentBodyClick"
                       v-html="renderCommentBodyHtml(rep.body)"
                     ></div>
@@ -3964,11 +3780,11 @@ onUnmounted(() => {
                         type="button"
                         @click="toggleLike(rep)"
                         :class="[
-                          rep.liked_by_me ? 'text-purple-600 font-bold' : 'text-slate-400 hover:text-slate-600',
-                          'text-[10px] flex items-center gap-1 cursor-pointer'
+                          rep.liked_by_me ? 'text-(color:--d-accent) font-bold' : 'text-slate-400 hover:text-slate-600',
+                          'text-[13px] flex items-center gap-1 cursor-pointer'
                         ]"
                       >
-                        <span>👍</span>
+                        <ThumbsUp class="size-4" aria-hidden="true" />
                         <span class="tabular-nums">{{ rep.likes_count || 0 }}</span>
                       </button>
                     </div>
@@ -3982,40 +3798,23 @@ onUnmounted(() => {
                   type="button"
                   @click="fetchComments(currentCommentsPage + 1, true)"
                   :disabled="isLoadingMoreComments"
-                  class="px-5 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer"
+                  class="px-5 py-2 rounded-xl bg-slate-100 dark:bg-student-raised hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all flex items-center gap-2 cursor-pointer"
                 >
-                  <svg v-if="isLoadingMoreComments" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
-                  <span>{{ isLoadingMoreComments ? 'Loading more...' : 'Load More Questions' }}</span>
+                  
+                  <span>{{ isLoadingMoreComments ? (isKm ? 'កំពុងបើក…' : 'Loading…') : (isKm ? 'មើលសំណួរច្រើនទៀត' : 'Show more questions') }}</span>
                 </button>
               </div>
             </div>
 
             <!-- Empty State for Discussion -->
-            <div
-              v-else
-              class="p-10 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-student-canvas border border-dashed border-slate-200 dark:border-student-line rounded-2xl space-y-3"
-            >
-              <MessageSquare class="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-              <div>
-                <p class="font-bold text-slate-800 dark:text-slate-200 text-sm">
-                  {{ isKm ? 'មិនទាន់មានសំណួរនៅឡើយទេ' : 'No questions asked yet' }}
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {{ isKm
-                    ? 'មានចម្ងល់អំពីមេរៀននេះមែនទេ? សូមសួរខាងលើ ដើម្បីឲ្យគ្រូបង្រៀន ឬមិត្តរួមថ្នាក់ជួយឆ្លើយ!'
-                    : 'Have a question about this lecture? Ask above and the instructor or peers will help you!' }}
-                </p>
-              </div>
-              <button
-                type="button"
-                @click="focusComposer"
-                class="px-5 py-2 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) text-white font-bold text-xs transition-all  cursor-pointer"
-              >
-                {{ isKm ? 'សួរសំណួរដំបូង' : 'Ask the First Question' }}
-              </button>
+            <div v-else class="py-8 text-center">
+              <MessageSquare class="mx-auto size-7 text-(color:--d-muted)" aria-hidden="true" />
+              <p class="mt-3 text-base leading-relaxed text-(color:--d-ink)">
+                {{ discussionFilter === 'all' ? (isKm ? 'មិនទាន់មានសំណួរនៅឡើយទេ' : 'No questions yet') : (isKm ? 'គ្មានសំណួរក្នុងតម្រងនេះទេ' : 'No questions match this filter') }}
+              </p>
+              <p v-if="discussionFilter === 'all'" class="text-sm leading-relaxed text-(color:--d-muted)">
+                {{ isKm ? 'សួរខាងលើ ដើម្បីឲ្យគ្រូ ឬមិត្តរួមថ្នាក់ជួយឆ្លើយ។' : 'Ask above, and your teacher or classmates can answer.' }}
+              </p>
             </div>
 
             <!-- Report Comment Modal -->
@@ -4027,8 +3826,8 @@ onUnmounted(() => {
               <div class="bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-4">
                 <div class="flex items-center justify-between">
                   <h3 class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>🚩</span>
-                    <span>Report Comment</span>
+                    <Flag class="size-4" aria-hidden="true" />
+                    <span>{{ isKm ? 'រាយការណ៍សារនេះ' : 'Report this message' }}</span>
                   </h3>
                   <button
                     type="button"
@@ -4039,22 +3838,22 @@ onUnmounted(() => {
                   </button>
                 </div>
 
-                <p class="text-xs text-slate-600 dark:text-slate-400">
-                  Please let us know why you are reporting this comment. Our moderation team will review it.
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                  {{ isKm ? 'ប្រាប់មូលហេតុ ដើម្បីឲ្យអ្នកគ្រប់គ្រងពិនិត្យ។' : 'Tell the moderators why, and they will review it.' }}
                 </p>
 
                 <div class="space-y-2">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Reason</label>
+                  <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300">{{ isKm ? 'មូលហេតុ' : 'Reason' }}</label>
                   <select
                     v-model="reportReason"
-                    class="w-full text-xs bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
+                    class="w-full text-sm bg-slate-50 dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-(--d-accent)"
                   >
-                    <option value="">Select a reason...</option>
-                    <option value="Inappropriate or offensive language">Inappropriate or offensive language</option>
-                    <option value="Spam or promotional content">Spam or promotional content</option>
-                    <option value="Misinformation or incorrect code">Misinformation or incorrect code</option>
-                    <option value="Harassment or abusive behavior">Harassment or abusive behavior</option>
-                    <option value="Other">Other</option>
+                    <option value="">{{ isKm ? 'ជ្រើសមូលហេតុ' : 'Select a reason' }}</option>
+                    <option value="Inappropriate or offensive language">{{ isKm ? 'ពាក្យមិនសមរម្យ' : 'Inappropriate or offensive language' }}</option>
+                    <option value="Spam or promotional content">{{ isKm ? 'សារឥតបានការ ឬពាណិជ្ជកម្ម' : 'Spam or promotional content' }}</option>
+                    <option value="Misinformation or incorrect code">{{ isKm ? 'ព័ត៌មាន ឬកូដខុស' : 'Misinformation or incorrect code' }}</option>
+                    <option value="Harassment or abusive behavior">{{ isKm ? 'ការរំខាន ឬបំពាន' : 'Harassment or abusive behavior' }}</option>
+                    <option value="Other">{{ isKm ? 'ផ្សេងទៀត' : 'Other' }}</option>
                   </select>
                 </div>
 
@@ -4062,18 +3861,18 @@ onUnmounted(() => {
                   <button
                     type="button"
                     @click="reportModalOpen = false"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                   >
-                    Cancel
+                    {{ isKm ? 'បោះបង់' : 'Cancel' }}
                   </button>
                   <button
                     type="button"
                     @click="submitReport"
                     :disabled="isSubmittingReport || !reportReason"
-                    class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white font-bold text-xs transition-all cursor-pointer shadow-xs"
+                    class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white font-bold text-sm transition-all cursor-pointer shadow-xs"
                   >
-                    <span v-if="isSubmittingReport">Submitting...</span>
-                    <span v-else>Submit Report</span>
+                    <span v-if="isSubmittingReport">{{ isKm ? 'កំពុងផ្ញើ…' : 'Sending…' }}</span>
+                    <span v-else>{{ isKm ? 'ផ្ញើរបាយការណ៍' : 'Send report' }}</span>
                   </button>
                 </div>
               </div>
@@ -4111,58 +3910,10 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <!-- Bottom Action Buttons: Previous Lesson & Smart Completion Action -->
-          <div ref="inlineActionBarRef" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-student-line">
-            <button
-              @click="handlePreviousNav"
-              @mouseenter="previousLessonItem && prefetchLessonById(previousLessonItem.id)"
-              :disabled="!previousLessonItem"
-              :aria-label="isKm ? 'មេរៀនមុន' : 'Previous lesson'"
-              type="button"
-              :class="[
-                !previousLessonItem ? 'opacity-40 cursor-not-allowed' : 'hover:bg-slate-100 dark:hover:bg-student-raised hover:border-indigo-200 dark:hover:border-indigo-700/50 cursor-pointer active:scale-95',
-                'w-full sm:w-auto px-4 py-2.5 rounded-full bg-white dark:bg-student-panel text-slate-700 dark:text-slate-200 font-semibold text-xs border border-slate-200/90 dark:border-student-line flex items-center justify-center gap-1.5 transition-all'
-              ]"
-            >
-              <ChevronLeft class="w-4 h-4" />
-              <span>{{ isKm ? 'មេរៀនមុន' : 'Previous Lesson' }}</span>
-            </button>
-
-            <!-- Smart Complete & Next Action Button -->
-            <div class="flex flex-col items-end gap-1 w-full sm:w-auto">
-              <button
-                @click="handleSmartAction"
-                @mouseenter="nextLessonItem && !nextLessonItem.is_locked && prefetchLessonById(nextLessonItem.id)"
-                :disabled="isCompleting || (!isLessonCompletedLocally && !isEligibleToComplete)"
-                :aria-label="smartActionLabel"
-                type="button"
-                :class="[
-                  isCompleting || (!isLessonCompletedLocally && !isEligibleToComplete)
-                    ? 'cursor-not-allowed bg-(--d-raised) text-(--d-muted)'
-                    : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) hover:from-(--d-accent-hover) hover:to-(--d-accent-hover) hover:-translate-y-0.5 active:scale-95 cursor-pointer text-white',
-                  'w-full sm:w-auto px-6 py-2.5 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition-all'
-                ]"
-              >
-                <span v-if="isCompleting" class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
-                <CheckCircle2 v-else-if="isLessonCompletedLocally" class="w-4 h-4 text-emerald-300" />
-                <GraduationCap v-else-if="!nextLessonItem" class="w-4 h-4" />
-                <Sparkles v-else class="w-4 h-4" />
-                <span>{{ smartActionLabel }}</span>
-                <ArrowRight v-if="nextLessonItem && !isCompleting && !justCompleted" class="w-3.5 h-3.5" />
-              </button>
-              <span
-                v-if="completionNotice"
-                class="text-[13px] leading-relaxed text-(color:--d-muted)"
-              >
-                {{ completionNotice }}
-              </span>
-            </div>
-          </div>
-
         </div>
 
         <!-- RIGHT 4 COLUMNS (~32%): Sticky Circular Progress Ring + Course Content Accordion + Mobile Drawer -->
-        <div class="lg:col-span-4">
+        <div class="lg:col-span-4 lg:self-stretch">
           <CourseContentSidebar
             :chapters="localChapters"
             :current-lesson-id="currentLesson.id"
@@ -4170,6 +3921,7 @@ onUnmounted(() => {
             :progress-percent="localProgressPercent"
             :completed-count="localCompletedCount"
             :total-count="totalLessonsCount || allOrderedLessons.length"
+            :above-dock="showStickyBar && isEligibleToComplete"
             @toggle-chapter="toggleChapter"
             @toggle-expand-all="toggleExpandAll"
             @select-lesson="(lsn) => goToLesson(lsn.id)"
@@ -4181,7 +3933,7 @@ onUnmounted(() => {
 
       <!-- 4. Floating Glass Lesson Dock (auto-hides when inline bottom bar is visible) -->
       <StickyActionBar
-        :visible="showStickyBar"
+        :visible="showStickyBar && isEligibleToComplete"
         :has-previous="!!previousLessonItem"
         :has-next="!!nextLessonItem"
         :lesson-title="isKm ? (currentLesson.kh_title || currentLesson.title) : currentLesson.title"

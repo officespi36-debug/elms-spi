@@ -1229,37 +1229,11 @@ class CourseController extends Controller
             ['label' => $course->title_kh ?: $course->title, 'href' => "/student/courses/{$course->id}/overview"],
         ];
 
-        // 5b. Related published assessments (Quizzes & Assignments) for this course (cached 5m)
-        $assessments = Cache::remember("course_{$course->id}_published_assessments_v1", 300, function () use ($course) {
-            try {
-                $hasQuizzes = Cache::remember('schema_has_quizzes_table', 3600, fn () => Schema::hasTable('quizzes'));
-                if (!$hasQuizzes) {
-                    return [];
-                }
-                $quizRows = \App\Models\Quiz::where('course_id', $course->id)
-                    ->where('status', 'published')
-                    ->orderBy('id')
-                    ->get(['id', 'title', 'type', 'time_limit_minutes', 'passing_score']);
-
-                return $quizRows->map(function ($q) {
-                    $isAssignment = in_array(strtolower((string) $q->type), ['assignment', 'homework', 'project'], true);
-                    return [
-                        'id'                 => $q->id,
-                        'title'              => $q->title,
-                        'title_kh'           => $q->title,
-                        'type'               => $q->type ?: 'quiz',
-                        'time_limit_minutes' => $q->time_limit_minutes,
-                        'passing_score'      => $q->passing_score,
-                        'href'               => $isAssignment ? '/student/assignments' : "/student/quiz/{$q->id}",
-                    ];
-                })->values()->all();
-            } catch (\Throwable $e) {
-                return [];
-            }
-        });
+        // 5b. Quizzes and assignments of the course, with what this student has done
+        $assessments = app(\App\Services\LessonWorkService::class)->forLesson($user, $course, $lesson);
 
         // 6. Resources (lesson_resources + course_materials, cached 5m) & Comments for this lesson
-        $resources = Cache::remember("course_{$course->id}_lesson_{$lesson->id}_resources_v3", 300, function () use ($course, $lesson) {
+        $resources = Cache::remember("course_{$course->id}_lesson_{$lesson->id}_resources_v4", 300, function () use ($course, $lesson) {
             $items = [];
 
             try {
@@ -1273,9 +1247,10 @@ class CourseController extends Controller
                     $items[] = [
                         'id'             => 'lr-' . $lr->id,
                         'title'          => $lr->title,
+                        'name'           => $lr->original_name ?: basename((string) $lr->disk_path),
                         'file_extension' => $ext,
                         'mime'           => $lr->mime ?? null,
-                        'formatted_size' => $lr->formatted_size ?? null,
+                        'formatted_size' => $lr->size_bytes ? $lr->formatted_size : null,
                         'download_url'   => "/api/student/content/res-{$lr->id}/download",
                         'source'         => 'lesson_resources',
                     ];
@@ -1296,9 +1271,10 @@ class CourseController extends Controller
                         $items[] = [
                             'id'             => 'cm-' . $cm->id,
                             'title'          => $cm->title,
+                            'name'           => $cm->file_name ?: $cm->title,
                             'file_extension' => strtoupper(CourseContentService::extension($cm)),
                             'mime'           => null,
-                            'formatted_size' => $cm->file_size ?: ($cm->file_name ?: null),
+                            'formatted_size' => $cm->file_size ?: null,
                             'download_url'   => "/api/student/content/mat-{$cm->id}/download",
                             'source'         => 'course_materials',
                         ];
@@ -1339,12 +1315,14 @@ class CourseController extends Controller
             return $comm;
         });
 
-        $baseCommentQuery = LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id');
+        $asked = LessonComment::where('lesson_id', $lesson->id)->whereNull('parent_id')->toBase()
+            ->selectRaw('count(*) as total, sum(case when is_answered then 1 else 0 end) as answered, sum(case when user_id = ? then 1 else 0 end) as mine', [$user->id])
+            ->first();
         $discussionCounts = [
-            'all'        => (clone $baseCommentQuery)->count(),
-            'unanswered' => (clone $baseCommentQuery)->where('is_answered', false)->count(),
-            'answered'   => (clone $baseCommentQuery)->where('is_answered', true)->count(),
-            'mine'       => (clone $baseCommentQuery)->where('user_id', $user->id)->count(),
+            'all'        => (int) $asked->total,
+            'unanswered' => (int) $asked->total - (int) $asked->answered,
+            'answered'   => (int) $asked->answered,
+            'mine'       => (int) $asked->mine,
         ];
 
         // 7. Smart Completion Action calculation
@@ -1413,20 +1391,18 @@ class CourseController extends Controller
             'liked_by_me'       => false,
             'bookmarked_by_me'  => false,
             'enrolled_count'    => 0,
-            'instructor_avatar' => $course->teacher?->avatar_url ?: null,
+            'instructor_avatar' => $curriculum['teacher_avatar_url'] ?? null,
         ];
         try {
             $lessonEngagement['enrolled_count'] = (int) Enrollment::where('course_id', $course->id)
                 ->whereIn('status', ['active', 'completed'])
                 ->count();
             if (Schema::hasTable('lesson_likes')) {
-                $lessonEngagement['likes_count'] = (int) DB::table('lesson_likes')
-                    ->where('lesson_id', $lesson->id)
-                    ->count();
-                $lessonEngagement['liked_by_me'] = DB::table('lesson_likes')
-                    ->where('lesson_id', $lesson->id)
-                    ->where('user_id', $user->id)
-                    ->exists();
+                $likes = DB::table('lesson_likes')->where('lesson_id', $lesson->id)
+                    ->selectRaw('count(*) as total, sum(case when user_id = ? then 1 else 0 end) as mine', [$user->id])
+                    ->first();
+                $lessonEngagement['likes_count'] = (int) $likes->total;
+                $lessonEngagement['liked_by_me'] = (int) $likes->mine > 0;
             }
             if (Schema::hasTable('lesson_bookmarks')) {
                 $lessonEngagement['bookmarked_by_me'] = DB::table('lesson_bookmarks')

@@ -33,6 +33,7 @@ const props = defineProps<{
   progressPercent: number
   completedCount: number
   totalCount: number
+  aboveDock?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -102,7 +103,7 @@ const handleSelect = (lesson: SidebarLesson) => {
 
 <template>
   <!-- Desktop Sticky Sidebar -->
-  <aside class="hidden lg:block lg:sticky lg:top-24 space-y-5" :aria-label="isKm ? 'វឌ្ឍនភាព និងមាតិកាមេរៀន' : 'Course progress and curriculum'">
+  <aside class="lesson-aside hidden space-y-5 lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto" :aria-label="isKm ? 'វឌ្ឍនភាព និងមាតិកាមេរៀន' : 'Course progress and curriculum'">
     <ProgressRing
       :percent="progressPercent"
       :completed-count="completedCount"
@@ -121,7 +122,7 @@ const handleSelect = (lesson: SidebarLesson) => {
               {{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}
             </h2>
             <p class="text-[13px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-              {{ nonEmptyChapters.length }} Module · {{ totalCount }} {{ isKm ? 'មេរៀន' : 'Lessons' }}
+              {{ isKm ? `${nonEmptyChapters.length} ជំពូក · ${totalCount} មេរៀន` : `${nonEmptyChapters.length} module${nonEmptyChapters.length === 1 ? '' : 's'} · ${totalCount} lesson${totalCount === 1 ? '' : 's'}` }}
             </p>
           </div>
         </div>
@@ -149,7 +150,7 @@ const handleSelect = (lesson: SidebarLesson) => {
       </div>
 
       <!-- Chapters Accordion List -->
-      <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-0.5">
+      <div class="space-y-3">
         <div
           v-for="chap in filteredChapters"
           :key="chap.id"
@@ -186,8 +187,8 @@ const handleSelect = (lesson: SidebarLesson) => {
               <div
                 class="h-full rounded-full transition-all duration-500"
                 :class="chapterPercent(chap) >= 100
-                  ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
-                  : 'bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)'"
+                  ? 'bg-(--d-done)'
+                  : 'bg-(--d-accent-fill)'"
                 :style="{ width: `${chapterPercent(chap)}%` }"
               ></div>
             </div>
@@ -212,7 +213,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     class="group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :class="[
                       lsn.id === currentLessonId
-                        ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/75 dark:via-indigo-950/55 dark:to-violet-950/55 ring-1 ring-indigo-200/90 dark:ring-indigo-500/40 text-indigo-700 dark:text-indigo-100  '
+                        ? 'bg-indigo-50 dark:bg-indigo-950/55 ring-1 ring-indigo-200/90 dark:ring-indigo-500/40 text-indigo-700 dark:text-indigo-100  '
                         : lsn.is_locked
                           ? 'text-slate-400 dark:text-slate-500 opacity-70 cursor-not-allowed'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised cursor-pointer'
@@ -235,7 +236,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                         </span>
                         <span
                           v-else-if="lsn.id === currentLessonId"
-                          class="w-6 h-6 rounded-full bg-gradient-to-tr from-(--d-accent-fill) to-(--d-accent-fill) text-white flex items-center justify-center shrink-0 "
+                          class="w-6 h-6 rounded-full bg-(--d-accent-fill) text-white flex items-center justify-center shrink-0 "
                         >
                           <FlaskConical v-if="lsn.type === 'lab'" class="w-3 h-3" />
                           <Play v-else-if="lsn.type === 'video' || !lsn.type" class="w-3 h-3 fill-white ml-0.5" />
@@ -285,7 +286,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     >
                       <div class="flex-1 h-1 rounded-full bg-indigo-100 dark:bg-white/10 overflow-hidden">
                         <div
-                          class="h-full rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)"
+                          class="h-full rounded-full bg-(--d-accent-fill)"
                           :style="{ width: `${percentOf(lsn)}%` }"
                         ></div>
                       </div>
@@ -312,11 +313,12 @@ const handleSelect = (lesson: SidebarLesson) => {
     <button
       type="button"
       @click="mobileDrawerOpen = true"
+      :class="aboveDock ? 'bottom-20' : 'bottom-5'"
       :aria-label="isKm ? 'បើកមាតិកាវគ្គសិក្សា' : 'Open course content drawer'"
-      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white text-sm font-bold  flex items-center gap-2 cursor-pointer"
+      class="fixed left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-(--d-accent-fill) text-white text-sm font-bold  flex items-center gap-2 cursor-pointer"
     >
       <ListTree class="w-4 h-4" />
-      <span>{{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }} ({{ completedCount }}/{{ totalCount }})</span>
+      <span class="tabular-nums">{{ completedCount }}/{{ totalCount }}</span>
     </button>
 
     <Transition
@@ -391,3 +393,7 @@ const handleSelect = (lesson: SidebarLesson) => {
     </Transition>
   </div>
 </template>
+
+<style scoped>
+.lesson-aside { scrollbar-width: thin; }
+</style>
