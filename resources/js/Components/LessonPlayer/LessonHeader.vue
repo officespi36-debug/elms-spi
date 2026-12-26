@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-vue-next'
+import { Link } from '@inertiajs/vue3'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, ClipboardList, LoaderCircle, Lock } from 'lucide-vue-next'
 import { useLanguage } from '@/Services/i18n'
 
+// Title of the lesson, the button that marks it as done, and what is still missing for that.
 const props = defineProps<{
   title: string
   teacherName?: string
@@ -12,70 +14,63 @@ const props = defineProps<{
   hasPrevious: boolean
   hasNext: boolean
   isNextLocked: boolean
+  completed: boolean
+  completing: boolean
+  eligible: boolean
+  actionLabel: string
+  hasVideo: boolean
+  watched: number
+  required: number
+  tasks: { id: number; title: string; is_assignment?: boolean; satisfied?: boolean; href: string }[]
 }>()
 
-const emit = defineEmits<{
-  (e: 'previous'): void
-  (e: 'next'): void
-  (e: 'prefetch-previous'): void
-  (e: 'prefetch-next'): void
-}>()
+const emit = defineEmits<{ previous: []; next: []; action: []; 'prefetch-previous': []; 'prefetch-next': [] }>()
 
 const { currentLang } = useLanguage()
 const isKm = computed(() => currentLang.value === 'km')
-
-const nextTooltip = computed(() =>
-  isKm.value
-    ? 'បញ្ចប់មេរៀននេះដើម្បីដោះសោមេរៀនបន្ទាប់'
-    : 'Complete this lesson to unlock the next one'
-)
+const t = (kh: string, en: string) => (isKm.value ? kh : en)
+const watching = computed(() => props.hasVideo && !props.completed)
+const step = 'dash-outline size-12 cursor-pointer disabled:cursor-not-allowed'
 </script>
 
 <template>
-  <header class="flex flex-col justify-between gap-5 py-2 md:flex-row md:items-start">
-    <div class="min-w-0">
-      <p v-if="lessonNumber && totalCount" class="text-sm leading-relaxed text-(color:--d-muted)">{{ isKm ? `មេរៀនទី ${lessonNumber} នៃ ${totalCount}` : `Lesson ${lessonNumber} of ${totalCount}` }}</p>
-      <h1 class="mt-1 text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[34px]">{{ title }}</h1>
-      <p class="mt-1.5 text-sm leading-relaxed text-(color:--d-muted)">{{ [teacherName, lessonDuration].filter(Boolean).join(' · ') }}</p>
-    </div>
+  <header class="space-y-4 py-2" data-lesson-header>
+    <div class="flex flex-col justify-between gap-5 md:flex-row md:items-start">
+      <div class="min-w-0">
+        <p v-if="lessonNumber && totalCount" class="flex flex-wrap items-center gap-x-3 text-sm leading-relaxed text-(color:--d-muted)">
+          {{ t(`មេរៀនទី ${lessonNumber} នៃ ${totalCount}`, `Lesson ${lessonNumber} of ${totalCount}`) }}
+          <span v-if="completed" class="inline-flex items-center gap-1.5 text-(color:--d-done)"><Check class="size-4" aria-hidden="true" />{{ t('រៀនចប់', 'Done') }}</span>
+        </p>
+        <h1 class="mt-1 text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[34px]">{{ title }}</h1>
+        <p class="mt-1.5 text-sm leading-relaxed text-(color:--d-muted)">{{ [teacherName, lessonDuration].filter(Boolean).join(' · ') }}</p>
+      </div>
 
-    <div class="flex shrink-0 items-center gap-2 md:pt-7">
-      <button
-        type="button"
-        @click="emit('previous')"
-        @mouseenter="hasPrevious && emit('prefetch-previous')"
-        :disabled="!hasPrevious"
-        :aria-label="isKm ? 'មេរៀនមុន' : 'Previous lesson'"
-        class="dash-outline h-11 px-4 text-sm cursor-pointer disabled:cursor-not-allowed"
-      >
-        <ChevronLeft class="w-3.5 h-3.5" />
-        <span>{{ isKm ? 'មុន' : 'Prev' }}</span>
-      </button>
-
-      <div class="relative group">
-        <button
-          type="button"
-          @click="!isNextLocked && hasNext && emit('next')"
-          @mouseenter="!isNextLocked && hasNext && emit('prefetch-next')"
-          :disabled="!hasNext || isNextLocked"
-          :aria-label="isNextLocked ? nextTooltip : (isKm ? 'មេរៀនបន្ទាប់' : 'Next lesson')"
-          :title="isNextLocked ? nextTooltip : ''"
-          class="h-11 px-5 text-sm cursor-pointer disabled:cursor-not-allowed"
-          :class="!hasNext || isNextLocked ? 'dash-outline' : 'dash-solid'"
-        >
-          <Lock v-if="isNextLocked && hasNext" class="w-3 h-3 text-slate-400" />
-          <span>{{ isKm ? 'បន្ទាប់' : 'Next' }}</span>
-          <ChevronRight class="w-3.5 h-3.5" />
+      <div class="flex shrink-0 flex-wrap items-center gap-2 md:pt-6">
+        <button type="button" data-complete :disabled="completing || (!completed && !eligible)" class="h-12 flex-1 cursor-pointer px-6 text-[15px] disabled:cursor-not-allowed sm:flex-none" :class="completed || eligible ? 'dash-solid' : 'dash-outline'" @click="emit('action')" @mouseenter="hasNext && !isNextLocked && emit('prefetch-next')">
+          <LoaderCircle v-if="completing" class="size-[18px] animate-spin" aria-hidden="true" /><Check v-else-if="!completed" class="size-[18px]" aria-hidden="true" />{{ actionLabel }}<ArrowRight v-if="completed && hasNext && !completing" class="size-[18px]" aria-hidden="true" />
         </button>
-
-        <div
-          v-if="isNextLocked && hasNext"
-          role="tooltip"
-          class="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-2 w-56 p-2.5 rounded-xl bg-slate-900 text-white text-[11px] leading-relaxed shadow-xl border border-slate-700 z-30"
-        >
-          {{ nextTooltip }}
-        </div>
+        <button type="button" :disabled="!hasPrevious" :class="step" :aria-label="t('មេរៀនមុន', 'Previous lesson')" :title="t('មេរៀនមុន', 'Previous lesson')" @click="emit('previous')" @mouseenter="hasPrevious && emit('prefetch-previous')"><ChevronLeft class="size-5" /></button>
+        <button type="button" :disabled="!hasNext || isNextLocked" :class="step" :aria-label="t('មេរៀនបន្ទាប់', 'Next lesson')" :title="isNextLocked && hasNext ? t('រៀនមេរៀននេះឲ្យចប់សិន', 'Finish this lesson first') : t('មេរៀនបន្ទាប់', 'Next lesson')" @click="emit('next')" @mouseenter="hasNext && !isNextLocked && emit('prefetch-next')"><Lock v-if="isNextLocked && hasNext" class="size-4" /><ChevronRight v-else class="size-5" /></button>
       </div>
     </div>
+
+    <div v-if="watching" data-watch>
+      <div class="relative h-1.5 overflow-hidden rounded-full bg-(--d-line-strong)/60" role="progressbar" :aria-valuenow="watched" aria-valuemin="0" aria-valuemax="100" :aria-label="t('ភាគរយនៃវីដេអូដែលបានមើល', 'Share of the video watched')">
+        <span class="block h-full rounded-full transition-[width] duration-500" :class="watched >= required ? 'bg-(--d-done)' : 'bg-(--d-accent)'" :style="{ width: watched + '%' }"></span>
+      </div>
+      <p class="mt-2 text-sm leading-relaxed text-(color:--d-muted)">
+        {{ watched >= required
+          ? t('អ្នកមើលវីដេអូគ្រប់គ្រាន់ហើយ។', 'You have watched enough of the video.')
+          : t(`មើលវីដេអូឲ្យបាន ${required}% ទើបសម្គាល់ថារៀនចប់បាន។ ឥឡូវ ${watched}%។`, `Watch ${required}% of the video to mark the lesson as done. You are at ${watched}%.`) }}
+      </p>
+    </div>
+
+    <ul v-if="tasks.length && !completed" class="divide-y divide-(--d-line) rounded-[14px] border border-(color:--d-line-strong) bg-(--d-panel)">
+      <li v-for="task in tasks" :key="task.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <span class="flex min-w-0 items-center gap-3 text-[15px] leading-relaxed text-(color:--d-ink)"><Check v-if="task.satisfied" class="size-5 shrink-0 text-(color:--d-done)" aria-hidden="true" /><ClipboardList v-else class="size-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" />{{ task.title }}</span>
+        <span v-if="task.satisfied" class="text-sm text-(color:--d-done)">{{ t('ធ្វើរួច', 'Done') }}</span>
+        <Link v-else :href="task.href" class="dash-outline h-10 px-4 text-sm">{{ task.is_assignment ? t('ធ្វើកិច្ចការនេះសិន', 'Do this assignment first') : t('ធ្វើកម្រងសំណួរនេះសិន', 'Take this quiz first') }}</Link>
+      </li>
+    </ul>
   </header>
 </template>

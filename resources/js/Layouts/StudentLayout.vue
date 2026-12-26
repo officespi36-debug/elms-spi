@@ -481,7 +481,7 @@ const topbarMenuLabel = computed(() => {
 const isRefreshingPage = ref(false)
 const isDashboard = computed(() => page.component === 'Student/Dashboard')
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
-const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show']
+const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show']
 // At night every student page shares it, so moving between pages never changes the colours.
 const isEmberPage = computed(() => isDark.value || EMBER_PAGES.includes(page.component))
 

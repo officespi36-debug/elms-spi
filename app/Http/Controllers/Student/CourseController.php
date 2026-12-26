@@ -68,17 +68,14 @@ class CourseController extends Controller
 
     public function index(Request $request)
     {
-        $tab = $request->query('tab', 'enrolled');
+        // Old address: each tab is a page of its own now.
+        $tab = $request->query('tab');
 
-        $enrollments = Enrollment::where('student_id', $request->user()->id)
-            ->with(['course.teacher:id,name,avatar', 'course.major:id,name'])
-            ->latest('updated_at')
-            ->get();
-
-        return Inertia::render('Student/MyCourses/Index', [
-            'activeTab' => $tab,
-            'enrollments' => $enrollments,
-        ]);
+        return redirect('/student/'.match ($tab) {
+            'browse' => 'browse',
+            'current', 'completed', 'wishlist' => "my-courses/{$tab}",
+            default => 'my-courses/enrolled',
+        });
     }
 
     public function enrolled(Request $request, CourseProgressService $progressService)
@@ -92,11 +89,12 @@ class CourseController extends Controller
         }
         $category = (string) $request->query('category', 'all');
         $subject = (string) $request->query('subject', 'all');
-        $sort = (string) $request->query('sort', 'newest');
+        $sort = (string) $request->query('sort', 'recent');
         if (!in_array($sort, ['newest', 'oldest', 'recent', 'progress', 'title'], true)) {
-            $sort = 'newest';
+            $sort = 'recent';
         }
-        $q = substr(trim((string) $request->query('q', '')), 0, 100);
+        // Counted in letters: cutting a Khmer word in the middle of a letter breaks the page.
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 100);
         $page = max(1, (int) $request->query('page', 1));
         $perPage = 9;
 
@@ -524,7 +522,15 @@ class CourseController extends Controller
         $currentPage = min($page, $lastPage);
         $paginatedItems = $filteredValues->forPage($currentPage, $perPage)->values()->all();
 
+        // The course to go on with: the one studied last, or else one not started yet. Filters do not change it.
+        $resume = $allCoursesList->where('status', 'in_progress')->sortByDesc('lastAccessedTimeMs')->first()
+            ?? $allCoursesList->where('status', 'not_started')->sortByDesc('enrolledTimestampMs')->first();
+        $mine = $allCoursesList->pluck('category')->map(fn ($c) => mb_strtolower((string) $c, 'UTF-8'))->unique();
+
         return Inertia::render('Student/MyCourses/EnrolledCourses', [
+            'resume'          => $resume,
+            // Only majors the student has a course of; the others would show an empty page.
+            'enrolledCategories' => array_values(array_filter($categoryOptions, fn ($o) => $mine->contains(mb_strtolower($o['value'], 'UTF-8')))),
             'enrollments'     => $paginatedItems,
             'counts'          => $counts,
             'summary'         => $summary,

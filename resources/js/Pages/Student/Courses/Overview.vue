@@ -6,6 +6,7 @@ import { useLanguage } from '@/Services/i18n'
 import DashSection from '@/Components/Student/DashSection.vue'
 import CourseStage from '@/Components/Student/CourseStage.vue'
 import SunsetScene from '@/Components/Student/SunsetScene.vue'
+import LessonDeck from '@/Components/Student/LessonDeck.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import {
   ArrowLeft,
@@ -245,14 +246,24 @@ const heroMeta = computed(() => {
 })
 
 // Lesson window: one flat list with filters and a search box.
-type LessonRow = { key: string; title: string; duration: string; completed: boolean; preview: boolean; href: string | null; chapter: string }
-type LessonFilter = 'all' | 'preview' | 'done' | 'todo' | 'videos'
+type LessonRow = { module: number; key: string; title: string; duration: string; completed: boolean; preview: boolean; href: string | null; chapter: string }
+type LessonFilter = 'all' | 'preview' | 'done' | 'todo' | 'videos' | `m${number}`
 const lessonFilter = ref<LessonFilter>('all')
 const lessonSearch = ref('')
 const pick = (kh?: string, en?: string) => (km.value ? kh || en : en) || ''
-const lessonRows = computed<LessonRow[]>(() =>
-  (course.value?.chapters || []).flatMap((chap) =>
+const lessonRows = computed<LessonRow[]>(() => {
+  // Lessons open one after the other, as in the lesson player.
+  let open = true
+  return listLessons().map((r) => {
+    const row = isEnrolledComputed.value && !r.completed && !open ? { ...r, href: null } : r
+    open = r.completed
+    return row
+  })
+})
+const listLessons = (): LessonRow[] =>
+  (course.value?.chapters || []).flatMap((chap, i) =>
     chap.lessons.map((l) => ({
+      module: i,
       key: `l${l.id}`,
       title: pick(l.titleKh, l.title),
       duration: l.duration,
@@ -262,10 +273,10 @@ const lessonRows = computed<LessonRow[]>(() =>
       chapter: pick(chap.titleKh, chap.title),
     }))
   )
-)
 // Course videos that belong to no lesson; lesson videos are in the list already.
 const extraVideos = computed<LessonRow[]>(() =>
   (course.value?.videos || []).filter((v) => !v.lessonId).map((v) => ({
+    module: -1,
     key: `v${v.id}`,
     title: pick(v.titleKh, v.title),
     duration: v.duration,
@@ -280,6 +291,7 @@ const rowsFor = (key: LessonFilter) => {
   if (key === 'preview') return lessonRows.value.filter((r) => r.preview)
   if (key === 'done') return lessonRows.value.filter((r) => r.completed)
   if (key === 'todo') return lessonRows.value.filter((r) => !r.completed)
+  if (key.startsWith('m')) return lessonRows.value.filter((r) => `m${r.module}` === key)
   return lessonRows.value
 }
 const lessonFilters = computed(() => {
@@ -288,6 +300,9 @@ const lessonFilters = computed(() => {
   if (isEnrolledComputed.value) {
     list.push({ key: 'done', label: km.value ? 'រៀនចប់' : 'Done' }, { key: 'todo', label: km.value ? 'មិនទាន់រៀន' : 'To do' })
   }
+  // One entry per module, when there is more than one.
+  const modules = (course.value?.chapters || []).map((c, i) => ({ key: `m${i}` as LessonFilter, label: pick(c.titleKh, c.title) })).filter((m) => rowsFor(m.key).length)
+  if (modules.length > 1) list.push(...modules)
   if (extraVideos.value.length) list.push({ key: 'videos', label: km.value ? 'វីដេអូបន្ថែម' : 'More videos' })
   return list.map((f) => ({ ...f, count: rowsFor(f.key).length }))
 })
@@ -454,6 +469,12 @@ onMounted(() => {
           </template>
         </div>
         <CourseStage class="order-1 lg:order-2" :title="localizedCourseTitle" :image="course.bannerUrl" :href="isEnrolledComputed ? course.continueHref : null" :progress="isEnrolledComputed ? course.progress : 0" :done="isEnrolledComputed ? course.completedLessons : 0" :total="course.totalLessons" :lang="km ? 'km' : 'en'" />
+      </section>
+
+      <!-- ONE LESSON AT A TIME -->
+      <section v-if="lessonRows.length" class="pb-16 sm:pb-24" aria-labelledby="deck-title">
+        <h2 id="deck-title" class="mb-8 text-center text-[28px] font-light leading-[1.5] text-(color:--d-ink) sm:text-4xl">{{ km ? 'រៀន' : 'One lesson' }} <span class="text-(color:--d-accent)">{{ km ? 'ម្តងមួយមេរៀន' : 'at a time' }}</span></h2>
+        <LessonDeck :lessons="lessonRows" :enrolled="isEnrolledComputed" :lang="km ? 'km' : 'en'" />
       </section>
 
       <!-- WHAT YOU WILL LEARN -->

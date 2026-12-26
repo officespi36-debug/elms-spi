@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
-import { ChevronDown, Check, Lock, Play, BookOpen, FlaskConical, ListTree, X, Layers, Search } from 'lucide-vue-next'
+import { Link } from '@inertiajs/vue3'
+import { Award, ChevronDown, Check, Lock, Play, BookOpen, FlaskConical, ListTree, X, Layers, Search } from 'lucide-vue-next'
 import ProgressRing from './ProgressRing.vue'
 import { useLanguage } from '@/Services/i18n'
 
@@ -114,8 +115,8 @@ const handleSelect = (lesson: SidebarLesson) => {
             <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
               {{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }}
             </h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-              {{ nonEmptyChapters.length }} {{ isKm ? 'ជំពូក' : 'Chapters' }} · {{ totalCount }} {{ isKm ? 'មេរៀន' : 'Lessons' }}
+            <p class="text-[13px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+              {{ nonEmptyChapters.length }} Module · {{ totalCount }} {{ isKm ? 'មេរៀន' : 'Lessons' }}
             </p>
           </div>
         </div>
@@ -123,7 +124,7 @@ const handleSelect = (lesson: SidebarLesson) => {
         <button
           type="button"
           @click="emit('toggle-expand-all')"
-          class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer shrink-0"
+          class="px-2.5 py-1 rounded-full text-[13px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer shrink-0"
         >
           {{ nonEmptyChapters.length > 0 && nonEmptyChapters.every(c => c.expanded)
             ? (isKm ? 'បង្រួមទាំងអស់' : 'Collapse All')
@@ -138,7 +139,7 @@ const handleSelect = (lesson: SidebarLesson) => {
           v-model="searchQuery"
           type="text"
           :placeholder="isKm ? 'ស្វែងរកមេរៀន...' : 'Search lessons...'"
-          class="w-full pl-8 pr-3 py-2 rounded-full bg-slate-50 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+          class="w-full pl-8 pr-3 py-2 rounded-full bg-slate-50 dark:bg-student-canvas border border-slate-200/80 dark:border-student-line text-sm text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15 transition-all"
         />
       </div>
 
@@ -156,7 +157,7 @@ const handleSelect = (lesson: SidebarLesson) => {
             class="w-full px-3.5 py-3 text-left hover:bg-slate-100/70 dark:hover:bg-student-panel transition-colors cursor-pointer focus:outline-none space-y-2"
           >
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate leading-snug">
+              <span class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate leading-snug">
                 {{ isKm ? (chap.kh_title || chap.title) : chap.title }}
               </span>
               <span class="flex items-center gap-1.5 shrink-0">
@@ -164,7 +165,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                   :class="chapterPercent(chap) >= 100
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                     : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'"
-                  class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                  class="px-2 py-0.5 rounded-full text-[13px] font-bold tabular-nums"
                 >
                   {{ chap.progress }}
                 </span>
@@ -203,7 +204,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     :disabled="lsn.is_locked"
                     :aria-current="lsn.id === currentLessonId ? 'step' : undefined"
                     :title="lsn.is_locked ? lockedTooltip : ''"
-                    class="group w-full px-3 py-2.5 rounded-xl text-left text-xs transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    class="group w-full px-3 py-2.5 rounded-xl text-left text-sm transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :class="[
                       lsn.id === currentLessonId
                         ? 'bg-gradient-to-r from-indigo-50 via-indigo-50/80 to-violet-50/70 dark:from-indigo-950/75 dark:via-indigo-950/55 dark:to-violet-950/55 ring-1 ring-indigo-200/90 dark:ring-indigo-500/40 text-indigo-700 dark:text-indigo-100  '
@@ -253,7 +254,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                           </span>
                           <span
                             v-if="lsn.id === currentLessonId"
-                            class="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-500 dark:text-indigo-300 mt-0.5"
+                            class="inline-flex items-center gap-1 text-[13px] font-semibold text-indigo-500 dark:text-indigo-300 mt-0.5"
                           >
                             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-pulse"></span>
                             {{ isKm ? 'កំពុងសិក្សា' : 'Now studying' }}
@@ -266,7 +267,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                         :class="lsn.id === currentLessonId
                           ? 'bg-white/90 dark:bg-student-canvas/85 text-indigo-700 dark:text-indigo-200 font-bold border border-transparent dark:border-indigo-500/25'
                           : 'text-slate-500 dark:text-slate-400 font-medium'"
-                        class="px-2 py-0.5 rounded-full text-[10px] font-mono tabular-nums shrink-0"
+                        class="px-2 py-0.5 rounded-full text-[13px] font-mono tabular-nums shrink-0"
                       >
                         {{ lsn.duration_formatted }}
                       </span>
@@ -283,7 +284,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                           :style="{ width: `${Math.min(100, lsn.percent || 0)}%` }"
                         ></div>
                       </div>
-                      <span class="text-[9px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{{ lsn.percent }}%</span>
+                      <span class="text-[13px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{{ lsn.percent }}%</span>
                     </div>
                   </button>
                 </li>
@@ -293,6 +294,12 @@ const handleSelect = (lesson: SidebarLesson) => {
         </div>
       </div>
     </div>
+
+    <div class="rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) p-5" data-certificate>
+      <h2 class="flex items-center gap-2.5 text-[15px] font-medium leading-relaxed text-(color:--d-ink)"><Award class="size-5" :class="progressPercent >= 100 ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'" aria-hidden="true" />{{ isKm ? 'វិញ្ញាបនបត្រ' : 'Certificate' }}</h2>
+      <Link v-if="progressPercent >= 100" href="/student/certificates/my-certificates" class="mt-2 inline-block text-sm leading-relaxed text-(color:--d-accent) underline-offset-4 hover:underline">{{ isKm ? 'អ្នកបញ្ចប់វគ្គនេះហើយ។ មើលវិញ្ញាបនបត្រ' : 'You finished this course. See your certificate' }}</Link>
+      <p v-else class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ isKm ? `រៀនចប់ ${Math.max(0, totalCount - completedCount)} មេរៀនទៀត ដើម្បីទទួលបានវិញ្ញាបនបត្រ។` : `Finish ${Math.max(0, totalCount - completedCount)} more to earn the certificate.` }}</p>
+    </div>
   </aside>
 
   <!-- Mobile Floating Course Content Button + Bottom-Sheet Drawer -->
@@ -301,7 +308,7 @@ const handleSelect = (lesson: SidebarLesson) => {
       type="button"
       @click="mobileDrawerOpen = true"
       :aria-label="isKm ? 'បើកមាតិកាវគ្គសិក្សា' : 'Open course content drawer'"
-      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white text-xs font-bold  flex items-center gap-2 cursor-pointer"
+      class="fixed bottom-20 left-4 z-30 min-h-[44px] px-4 py-2.5 rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill) text-white text-sm font-bold  flex items-center gap-2 cursor-pointer"
     >
       <ListTree class="w-4 h-4" />
       <span>{{ isKm ? 'មាតិកាវគ្គសិក្សា' : 'Course Content' }} ({{ completedCount }}/{{ totalCount }})</span>
@@ -347,7 +354,7 @@ const handleSelect = (lesson: SidebarLesson) => {
               :key="`mob-${chap.id}`"
               class="rounded-2xl border border-slate-200 dark:border-student-line overflow-hidden"
             >
-              <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-student-raised/60 flex items-center justify-between text-xs font-bold">
+              <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-student-raised/60 flex items-center justify-between text-sm font-bold">
                 <span>{{ isKm ? (chap.kh_title || chap.title) : chap.title }}</span>
                 <span class="text-indigo-600 dark:text-indigo-400 tabular-nums">{{ chap.progress }}</span>
               </div>
@@ -357,7 +364,7 @@ const handleSelect = (lesson: SidebarLesson) => {
                     type="button"
                     @click="handleSelect(lsn)"
                     :disabled="lsn.is_locked"
-                    class="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2"
+                    class="w-full min-h-[44px] px-3 py-2 rounded-xl text-left text-sm flex items-center justify-between gap-2"
                     :class="
                       lsn.id === currentLessonId
                         ? 'bg-indigo-50/95 dark:bg-indigo-950/60 ring-1 ring-indigo-200/80 dark:ring-indigo-800/60 font-bold text-indigo-700 dark:text-indigo-200'
