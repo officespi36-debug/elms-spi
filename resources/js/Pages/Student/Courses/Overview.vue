@@ -137,7 +137,7 @@ const wishlistPending = ref(false)
 const enrolledOptimistic = ref(false)
 
 // Review Form State
-const reviewRating = ref<number>(props.courseData?.myReview?.rating || 5)
+const reviewRating = ref<number>(props.courseData?.myReview?.rating || 0)
 const hoverRating = ref<number>(0)
 const reviewBody = ref<string>(props.courseData?.myReview?.body || '')
 const reviewSubmitting = ref(false)
@@ -147,7 +147,7 @@ watch(() => props.courseData, (next) => {
   if (!next) return
   wishlistedState.value = Boolean(next.isWishlisted)
   if (next.myReview) {
-    reviewRating.value = next.myReview.rating || 5
+    reviewRating.value = next.myReview.rating || 0
     reviewBody.value = next.myReview.body || ''
   }
   if (next.isEnrolled) {
@@ -219,6 +219,7 @@ const activeStarDisplay = computed(() => hoverRating.value || reviewRating.value
 
 const ratingDescriptor = computed(() => {
   const r = activeStarDisplay.value
+  if (!r) return currentLang.value === 'km' ? 'ជ្រើសចំនួនផ្កាយ' : 'Choose the stars'
   if (currentLang.value === 'km') {
     if (r === 5) return 'ល្អឥតខ្ចោះ'
     if (r === 4) return 'ល្អណាស់'
@@ -370,7 +371,7 @@ const handleEnroll = () => {
 }
 
 const submitReview = () => {
-  if (!course.value || !isEnrolledComputed.value || reviewSubmitting.value) return
+  if (!course.value || !isEnrolledComputed.value || !reviewRating.value || reviewSubmitting.value) return
   reviewSubmitting.value = true
   reviewFeedback.value = null
   router.post(
@@ -586,7 +587,7 @@ onMounted(() => {
             ></textarea>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
               <span class="text-[13px] leading-relaxed" :class="reviewFeedback ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'" aria-live="polite">{{ reviewFeedback || `${reviewBody.length} / 1000` }}</span>
-              <button type="submit" :disabled="reviewSubmitting" class="dash-solid h-11 cursor-pointer px-6 text-sm">{{ reviewSubmitting ? (km ? 'កំពុងរក្សាទុក...' : 'Saving...') : course.myReview ? (km ? 'ធ្វើបច្ចុប្បន្នភាព' : 'Update review') : (km ? 'ផ្ញើការវាយតម្លៃ' : 'Submit review') }}</button>
+              <button type="submit" :disabled="reviewSubmitting || !reviewRating" class="dash-solid h-11 cursor-pointer px-6 text-sm disabled:cursor-not-allowed disabled:opacity-60">{{ reviewSubmitting ? (km ? 'កំពុងរក្សាទុក...' : 'Saving...') : course.myReview ? (km ? 'ធ្វើបច្ចុប្បន្នភាព' : 'Update review') : (km ? 'ផ្ញើការវាយតម្លៃ' : 'Submit review') }}</button>
             </div>
           </form>
           <ul v-if="course.reviews?.length" class="divide-y divide-(--d-line)">

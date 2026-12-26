@@ -4166,6 +4166,7 @@ onUnmounted(() => {
           <CourseContentSidebar
             :chapters="localChapters"
             :current-lesson-id="currentLesson.id"
+            :current-watched="reqWatchedPercent"
             :progress-percent="localProgressPercent"
             :completed-count="localCompletedCount"
             :total-count="totalLessonsCount || allOrderedLessons.length"

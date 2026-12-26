@@ -29,6 +29,7 @@ interface SidebarChapter {
 const props = defineProps<{
   chapters: SidebarChapter[]
   currentLessonId: number | string
+  currentWatched?: number
   progressPercent: number
   completedCount: number
   totalCount: number
@@ -46,6 +47,10 @@ const isKm = computed(() => currentLang.value === 'km')
 
 const mobileDrawerOpen = ref(false)
 const searchQuery = ref('')
+
+// The open lesson follows the player; the others show what was saved.
+const percentOf = (lesson: SidebarLesson) =>
+  lesson.id === props.currentLessonId && props.currentWatched != null ? props.currentWatched : Math.min(100, lesson.percent ?? 0)
 
 const lockedTooltip = computed(() =>
   isKm.value ? 'បញ្ចប់មេរៀនមុនជាមុនសិន' : 'Complete the previous unit first'
@@ -275,16 +280,16 @@ const handleSelect = (lesson: SidebarLesson) => {
 
                     <!-- Mini Watched Bar for In-Progress Lessons -->
                     <div
-                      v-if="!lsn.is_completed && (lsn.percent ?? 0) > 0 && (lsn.percent ?? 0) < 100"
+                      v-if="!lsn.is_completed && percentOf(lsn) > 0 && percentOf(lsn) < 100"
                       class="mt-2 ml-8.5 flex items-center gap-2"
                     >
                       <div class="flex-1 h-1 rounded-full bg-indigo-100 dark:bg-white/10 overflow-hidden">
                         <div
                           class="h-full rounded-full bg-gradient-to-r from-(--d-accent-fill) to-(--d-accent-fill)"
-                          :style="{ width: `${Math.min(100, lsn.percent || 0)}%` }"
+                          :style="{ width: `${percentOf(lsn)}%` }"
                         ></div>
                       </div>
-                      <span class="text-[13px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{{ lsn.percent }}%</span>
+                      <span class="text-[13px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{{ percentOf(lsn) }}%</span>
                     </div>
                   </button>
                 </li>

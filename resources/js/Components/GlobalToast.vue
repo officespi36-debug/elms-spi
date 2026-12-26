@@ -171,28 +171,49 @@ onUnmounted(() => {
   if (removeErrorListener) removeErrorListener()
 })
 
-watch(
-  () => page.props.flash,
-  (flash) => {
-    if (!flash) return
-    if (flash.success) {
-      appToast.success(flash.success, currentLang.value === 'km' ? 'ជោគជ័យ' : 'Success')
-    }
-    if (flash.error) {
-      appToast.error(flash.error, currentLang.value === 'km' ? 'បរាជ័យ' : 'Failed')
-    }
-    if (flash.info) {
-      appToast.info(localizeNoticeMessage(flash.info), currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
-    }
-    if (flash.warning || flash.warn) {
-      appToast.warn(localizeNoticeMessage(flash.warning || flash.warn), currentLang.value === 'km' ? 'ការព្រមាន' : 'Warning')
-    }
-    if (flash.status) {
-      appToast.info(flash.status, currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
-    }
-  },
-  { deep: true, immediate: true }
-)
+const showFlash = (flash: any) => {
+  if (!flash) return
+  if (flash.success) {
+    appToast.success(flash.success, currentLang.value === 'km' ? 'ជោគជ័យ' : 'Success')
+  }
+  if (flash.error) {
+    appToast.error(flash.error, currentLang.value === 'km' ? 'បរាជ័យ' : 'Failed')
+  }
+  if (flash.info) {
+    appToast.info(localizeNoticeMessage(flash.info), currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
+  }
+  if (flash.warning || flash.warn) {
+    appToast.warn(localizeNoticeMessage(flash.warning || flash.warn), currentLang.value === 'km' ? 'ការព្រមាន' : 'Warning')
+  }
+  if (flash.status) {
+    appToast.info(flash.status, currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
+  }
+}
+
+watch(() => page.props.flash, showFlash, { deep: true })
+// The message of a freshly opened page waits until <Toast> below can receive it.
+onMounted(() => { showFlash(page.props.flash); showNotice() })
+
+// Why the student was sent here instead of the page they asked for (Student\CourseController::turnBack).
+const NOTICES: Record<string, [string, string]> = {
+  'enrol-first': ['សូមចុះឈ្មោះវគ្គនេះជាមុនសិន ទើបចូលរៀនបាន។', 'Enrol in this course first to open its lessons.'],
+  'lesson-locked': ['សូមបញ្ចប់មេរៀនមុនជាមុនសិន។', 'Complete the previous lesson first.'],
+  'no-lesson': ['មេរៀននេះលែងមានហើយ។ សូមជ្រើសមេរៀនផ្សេង។', 'This lesson is no longer here. Please choose another.'],
+  'no-course': ['រកមិនឃើញវគ្គសិក្សានេះទេ។', 'This course was not found.'],
+  'course-closed': ['វគ្គនេះមិនទាន់បើកឲ្យរៀនទេ។', 'This course is not open yet.'],
+  'not-active': ['ការចុះឈ្មោះរបស់អ្នកក្នុងវគ្គនេះមិនទាន់សកម្មទេ។', 'Your enrollment in this course is not active.'],
+}
+const showNotice = () => {
+  const url = new URL(window.location.href)
+  const words = NOTICES[url.searchParams.get('notice') ?? '']
+  if (!words) return
+  const km = currentLang.value === 'km'
+  appToast.warn(words[km ? 0 : 1], km ? 'សូមជ្រាប' : 'Please note', 7000)
+  // Shown once: a refresh or a shared link should not repeat it.
+  url.searchParams.delete('notice')
+  router.replace({ url: url.pathname + url.search + url.hash, preserveState: true, preserveScroll: true })
+}
+watch(() => page.url, () => showNotice(), { flush: 'post' })
 
 watch(
   () => page.props.errors,

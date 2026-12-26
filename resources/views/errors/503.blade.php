@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => 503, 'kh' => 'ប្រព័ន្ធកំពុងធ្វើបច្ចុប្បន្នភាព', 'khHint' => 'សូមត្រឡប់មកវិញបន្តិចទៀត។', 'en' => 'The site is being updated. Please come back shortly.', 'retry' => true])

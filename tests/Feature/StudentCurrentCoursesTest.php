@@ -194,11 +194,11 @@ class StudentCurrentCoursesTest extends TestCase
         // Unauthorized student cannot access another student's course
         $this->actingAs($this->otherStudent)
             ->get("/student/my-courses/{$course->id}/continue")
-            ->assertStatus(403);
+            ->assertRedirect("/student/courses/{$course->id}/overview?notice=enrol-first");
 
         $this->actingAs($this->otherStudent)
             ->get("/student/my-courses/{$course->id}/lessons/{$l1->id}")
-            ->assertStatus(403);
+            ->assertRedirect("/student/courses/{$course->id}/overview?notice=enrol-first");
     }
 
     public function test_course_without_lessons_handles_safely(): void
@@ -222,6 +222,6 @@ class StudentCurrentCoursesTest extends TestCase
 
         $this->actingAs($this->student)
             ->get("/student/my-courses/{$emptyCourse->id}/continue")
-            ->assertRedirect("/student/courses/{$emptyCourse->id}/overview");
+            ->assertRedirect("/student/courses/{$emptyCourse->id}/overview?notice=enrol-first");
     }
 }

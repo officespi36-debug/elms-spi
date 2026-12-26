@@ -1064,6 +1064,28 @@ class CourseController extends Controller
     }
 
     /**
+     * A page the student cannot open leads to the nearest one they can; scripts still get the plain refusal.
+     * The reason travels in the address (GlobalToast.vue has the words): a flash message can be used up by
+     * a background request of the page before.
+     */
+    private function turnBack(Request $request, string $to, string $reason, int $status = 403)
+    {
+        abort_if($request->expectsJson() && !$request->header('X-Inertia'), $status);
+
+        return redirect()->to("{$to}?notice={$reason}");
+    }
+
+    /** The address names a lesson or course that was deleted. */
+    public static function lessonMissing(Request $request)
+    {
+        $course = $request->route('course');
+        $id = $course instanceof Course ? $course->id : (ctype_digit((string) $course) ? Course::whereKey($course)->value('id') : null);
+
+        return (new self)->turnBack($request, $id ? "/student/courses/{$id}/overview" : '/student/my-courses/enrolled',
+            $id ? 'no-lesson' : 'no-course', 404);
+    }
+
+    /**
      * Resolve and 302 redirect to the first incomplete lesson (or first lesson if completed) for a specific course.
      */
     public function continueCourse(Request $request, Course $course, ContinueLearningService $continueService)
@@ -1072,7 +1094,7 @@ class CourseController extends Controller
 
         // 1. Strict Enrollment & Course Availability Authorization
         if ($course->status !== 'published') {
-            abort(403, 'Unauthorized access to unpublished course.');
+            return $this->turnBack($request, '/student/my-courses/enrolled', 'course-closed');
         }
 
         $enrollment = Enrollment::where('student_id', $user->id)
@@ -1080,7 +1102,7 @@ class CourseController extends Controller
             ->first();
 
         if (!$enrollment) {
-            abort(403, 'Unauthorized access. You are not enrolled in this course.');
+            return $this->turnBack($request, "/student/courses/{$course->id}/overview", 'enrol-first');
         }
 
         if (!in_array($enrollment->status, ['active', 'completed'], true)) {
@@ -1148,12 +1170,12 @@ class CourseController extends Controller
 
         // 1. Ownership & Spoofing Protection: Verify lesson belongs to this course
         if (!$this->lessonBelongsToCourse($lesson, $course)) {
-            abort(404, 'Lesson does not belong to this course.');
+            return $this->turnBack($request, "/student/courses/{$course->id}/overview", 'no-lesson', 404);
         }
 
         // 2. Authorization: Ensure course is published and student is enrolled
         if ($course->status !== 'published') {
-            abort(403, 'Unauthorized access to unpublished course.');
+            return $this->turnBack($request, '/student/my-courses/enrolled', 'course-closed');
         }
 
         $enrollment = Enrollment::where('student_id', $user->id)
@@ -1161,15 +1183,15 @@ class CourseController extends Controller
             ->first();
 
         if (!$enrollment) {
-            abort(403, 'Unauthorized access. You are not enrolled in this course.');
+            return $this->turnBack($request, "/student/courses/{$course->id}/overview", 'enrol-first');
         }
 
         if ($enrollment->status !== 'active' && $enrollment->status !== 'completed') {
-            abort(403, 'Your enrollment in this course is not active.');
+            return $this->turnBack($request, '/student/my-courses/enrolled', 'not-active');
         }
 
         // Mark seen_at idempotently
-        if (isset($enrollment->seen_at) && $enrollment->seen_at === null) {
+        if (array_key_exists('seen_at', $enrollment->getAttributes()) && $enrollment->seen_at === null) {
             try {
                 $enrollment->update(['seen_at' => now()]);
             } catch (\Throwable $e) {}
@@ -1182,7 +1204,7 @@ class CourseController extends Controller
 
         $lessonItem = $allLessons->firstWhere('id', $lesson->id);
         if (!$lessonItem) {
-            abort(404, 'Lesson not found in curriculum.');
+            return $this->turnBack($request, "/student/courses/{$course->id}/overview", 'no-lesson', 404);
         }
 
         // 4. Sequential Lock Enforcement:
@@ -1192,8 +1214,7 @@ class CourseController extends Controller
             $firstIncomplete = $continueService->firstIncomplete($user, $course);
             $targetLessonId = $firstIncomplete ? $firstIncomplete->id : ($allLessons->firstWhere('is_locked', false)['id'] ?? $allLessons->first()['id']);
 
-            return redirect()->to("/student/my-courses/{$course->id}/lessons/{$targetLessonId}")
-                ->with('warning', 'សូមបញ្ចប់មេរៀនមុនសិន (Complete the previous lesson first).');
+            return redirect()->to("/student/my-courses/{$course->id}/lessons/{$targetLessonId}?notice=lesson-locked");
         }
 
         // 4. Calculate student first name

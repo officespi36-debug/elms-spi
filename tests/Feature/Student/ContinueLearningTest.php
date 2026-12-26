@@ -160,8 +160,7 @@ class ContinueLearningTest extends TestCase
             ->get("/student/my-courses/{$this->course->id}/lessons/{$this->lesson2->id}");
 
         $response->assertStatus(302);
-        $response->assertRedirect("/student/my-courses/{$this->course->id}/lessons/{$this->lesson1->id}");
-        $response->assertSessionHas('warning');
+        $response->assertRedirect("/student/my-courses/{$this->course->id}/lessons/{$this->lesson1->id}?notice=lesson-locked");
     }
 
     /**
