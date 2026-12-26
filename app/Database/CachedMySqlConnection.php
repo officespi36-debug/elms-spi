@@ -28,11 +28,11 @@ use Illuminate\Support\Str;
 class CachedMySqlConnection extends MySqlConnection
 {
     private const TABLES = [
-        'academic_years', 'chapters', 'course_materials', 'courses', 'departments', 'faculties',
+        'academic_years', 'chapters', 'course_grade_rules', 'course_materials', 'courses', 'deadlines', 'departments', 'faculties',
         'lessons', 'majors', 'modules', 'questions', 'quizzes', 'semesters', 'skill_exercises', 'subjects',
     ];
 
-    private const TTL_SECONDS = 300;
+    private const TTL_SECONDS = 900;
 
     /** Larger results are not worth reading from disk. */
     private const MAX_ROWS = 500;
@@ -48,6 +48,10 @@ class CachedMySqlConnection extends MySqlConnection
 
     public function select($query, $bindings = [], $useReadPdo = true, array $fetchUsing = [])
     {
+        if (self::isEmptyByDesign($query)) {
+            return [];
+        }
+
         $read = fn () => parent::select($query, $bindings, $useReadPdo, $fetchUsing);
 
         if ($this->transactions > 0 || $this->pretending() || $fetchUsing !== [] || ! self::isPlainRead($query)) {
@@ -126,6 +130,13 @@ class CachedMySqlConnection extends MySqlConnection
         }
 
         return array_map(fn ($row) => is_object($row) ? clone $row : $row, $rows);
+    }
+
+    /** Laravel writes "0 = 1" for whereIn() with an empty list. A plain list query with it has no rows. */
+    private static function isEmptyByDesign(string $query): bool
+    {
+        return preg_match('/^select (?:distinct )?(?:\*|`\w+`(?:, `\w+`)*) from `\w+` where (?:[^()]*? and )?0 = 1(?: and [^()]*?)?(?: order by [^()]*)?$/', $query) === 1
+            && preg_match('/\bor\b|\bunion\b/i', $query) !== 1;
     }
 
     /** Not a locking read, and not SQL whose answer depends on the moment or the connection. */

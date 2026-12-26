@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
 use App\Models\Deadline;
@@ -37,11 +38,10 @@ class StudentNotificationService
     {
         $cacheKey = "student_notif_payload_{$user->id}";
 
-        $payload = Cache::remember($cacheKey, 30, function () use ($user) {
-            return self::buildNotificationsPayload($user);
-        });
-
-        $readKeyMap = self::getReadKeyMap($user);
+        // Both show the last known copy at once and are read again after the page was sent.
+        $keep = HandleInertiaRequests::KEEP_SECONDS;
+        $payload = Cache::flexible($cacheKey, [30, $keep], fn () => self::buildNotificationsPayload($user));
+        $readKeyMap = Cache::flexible("student.{$user->id}.notifications", [15, $keep], fn () => self::getReadKeyMap($user));
         $items = $payload['items'] ?? [];
 
         $unreadCount = 0;

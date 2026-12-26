@@ -46,8 +46,9 @@ class StudyTermService
      */
     public function choices(User $student): array
     {
-        $courses = Enrollment::where('student_id', $student->id)->whereNotIn('status', ['pending_payment', 'cancelled'])
-            ->with('course:id,title,title_kh,academic_year,semester,semester_id')->oldest('id')->get()
+        $courses = StudentRecords::enrollments($student, null)
+            ->filter(fn ($e) => $e->status !== null && ! in_array($e->status, ['pending_payment', 'cancelled'], true))
+            ->load('course:id,title,title_kh,academic_year,semester,semester_id')
             ->filter(fn ($e) => $e->course !== null)->unique('course_id')
             ->map(fn ($e) => ['id' => $e->course_id, 'title' => $e->course->title, 'title_km' => $e->course->title_kh, 'term' => $this->of($e, $e->course)]);
 

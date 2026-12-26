@@ -16,6 +16,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
 use App\Models\QuizSitting;
 use App\Models\User;
+use App\Support\TeacherNames;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -43,12 +44,11 @@ class CourseResultService
      */
     public function forStudent(User $student, ?int $teacherId = null, ?int $courseId = null, bool $items = false, ?array $only = null): array
     {
-        $courses = Enrollment::where('student_id', $student->id)->whereIn('status', ['active', 'completed'])
-            ->when($only !== null, fn ($q) => $q->whereIn('course_id', $only))
-            ->whereHas('course', fn ($q) => $q->when($teacherId, fn ($c) => $c->where('teacher_id', $teacherId))->when($courseId, fn ($c) => $c->whereKey($courseId)))
-            ->pluck('course_id');
+        $courses = Course::whereIn('id', StudentRecords::enrollments($student)->pluck('course_id')->unique()->sort()->values())
+            ->when($teacherId, fn ($q) => $q->where('teacher_id', $teacherId))->when($courseId, fn ($q) => $q->whereKey($courseId))
+            ->pluck('id')->when($only !== null, fn ($ids) => $ids->intersect($only)->values());
 
-        return $this->rows($courses, $student->id, $items)->sortBy('course')->values()->all();
+        return $this->rows($courses, $student, $items)->sortBy('course')->values()->all();
     }
 
     /** The students of one course. @return list<array<string, mixed>> */
@@ -58,17 +58,19 @@ class CourseResultService
     }
 
     /** @param Collection<int, int> $courseIds */
-    private function rows(Collection $courseIds, ?int $studentId = null, bool $items = false): Collection
+    private function rows(Collection $courseIds, ?User $student = null, bool $items = false): Collection
     {
-        $enrollments = Enrollment::whereIn('course_id', $courseIds)->whereIn('status', ['active', 'completed'])
-            ->when($studentId, fn ($q) => $q->where('student_id', $studentId))
-            ->with('student:id,name,name_kh,student_code')->oldest('id')->get()
+        $enrollments = ($student
+            ? StudentRecords::enrollments($student)->whereIn('course_id', $courseIds)->each->setRelation('student', $student)
+            : Enrollment::whereIn('course_id', $courseIds)->whereIn('status', ['active', 'completed'])
+                ->with('student:id,name,name_kh,student_code')->oldest('id')->get())
             ->filter(fn ($e) => $e->student !== null)->unique(fn ($e) => "{$e->course_id}:{$e->student_id}");
         if ($enrollments->isEmpty()) {
             return collect();
         }
         $students = $enrollments->pluck('student_id')->unique()->values();
-        $courses = Course::whereIn('id', $courseIds)->with(['modules.lessons', 'lessons', 'teacher:id,name,name_kh'])->get()->keyBy('id');
+        $courses = Course::whereIn('id', $courseIds)->with(['modules.lessons', 'lessons'])->get()->keyBy('id');
+        TeacherNames::on($courses);
         $lessons = $courses->map(fn ($course) => $this->progress->lessonsForCourse($course)->pluck('id'));
 
         $progress = LessonProgress::whereIn('user_id', $students)->whereIn('lesson_id', $lessons->flatten()->unique())
@@ -79,11 +81,19 @@ class CourseResultService
         $rules = CourseGradeRule::whereIn('course_id', $courseIds)->get()->keyBy('course_id');
         $work = Quiz::whereIn('course_id', $courseIds)->where('title', '!=', 'General Question Bank Vault')->orderBy('id')
             ->get(['id', 'course_id', 'title', 'type', 'status', 'passing_score'])->keyBy('id');
-        app(QuizSittingService::class)->closeExpired(QuizSitting::whereIn('quiz_id', $work->keys())->whereIn('user_id', $students));
-        $attempts = QuizAttempt::whereIn('user_id', $students)->whereIn('quiz_id', $work->where('type', '!=', 'assignment')->keys())
-            ->whereNotNull('submitted_at')->get(['id', 'user_id', 'quiz_id', 'score', 'passed', 'feedback', 'submitted_at'])->groupBy('user_id');
-        $submissions = AssignmentSubmission::whereIn('user_id', $students)->whereIn('quiz_id', $work->where('type', 'assignment')->keys())
-            ->get(['id', 'user_id', 'quiz_id', 'score', 'status', 'feedback', 'submitted_at', 'graded_at', 'updated_at'])->groupBy('user_id');
+        $quizIds = $work->where('type', '!=', 'assignment')->keys();
+        $assignmentIds = $work->where('type', 'assignment')->keys();
+        if ($student) {
+            app(QuizSittingService::class)->ofStudent($student);
+            $attempts = StudentRecords::attempts($student)->whereIn('quiz_id', $quizIds)->groupBy('user_id');
+            $submissions = StudentRecords::submissions($student)->whereIn('quiz_id', $assignmentIds)->groupBy('user_id');
+        } else {
+            app(QuizSittingService::class)->closeExpired(QuizSitting::whereIn('quiz_id', $work->keys())->whereIn('user_id', $students));
+            $attempts = QuizAttempt::whereIn('user_id', $students)->whereIn('quiz_id', $quizIds)
+                ->whereNotNull('submitted_at')->get(['id', 'user_id', 'quiz_id', 'score', 'passed', 'feedback', 'submitted_at'])->groupBy('user_id');
+            $submissions = AssignmentSubmission::whereIn('user_id', $students)->whereIn('quiz_id', $assignmentIds)
+                ->get(['id', 'user_id', 'quiz_id', 'score', 'status', 'feedback', 'submitted_at', 'graded_at', 'updated_at'])->groupBy('user_id');
+        }
 
         $attendance = AttendanceRecord::whereIn('student_id', $students)
             ->join('attendance_sessions', 'attendance_sessions.id', '=', 'attendance_records.session_id')

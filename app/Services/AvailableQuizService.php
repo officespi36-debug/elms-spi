@@ -6,7 +6,6 @@ use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
-use App\Models\QuizSitting;
 use App\Models\User;
 
 /** The quizzes and tests a student can take now, from the courses the student is enrolled in. */
@@ -30,17 +29,18 @@ class AvailableQuizService
             ->withCount('questions')->withSum('questions', 'points')
             ->latest()->get();
 
-        app(QuizSittingService::class)->closeExpired(QuizSitting::where('user_id', $user->id));
-        $sittings = QuizSitting::where('user_id', $user->id)->get()->keyBy('quiz_id');
+        $sittings = app(QuizSittingService::class)->ofStudent($user);
         $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $quizzes->pluck('id'))->oldest('id')->get()->keyBy('linked_id');
 
         $attempts = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $quizzes->pluck('id'))
             ->get(['id', 'quiz_id', 'score', 'passed', 'submitted_at'])->groupBy('quiz_id');
 
         // Exam dates the school has set without a quiz on this site; a quiz shows its own dates.
-        $upcoming = Deadline::whereIn('course_id', $courseIds)->where('due_at', '>', now())->whereNull('linked_id')
+        // The time is compared here and not in the query, so the answer can be remembered.
+        $upcoming = Deadline::whereIn('course_id', $courseIds)->whereNull('linked_id')
             ->whereIn('deadline_type', ['quiz', 'exam', 'pre_test', 'post_test'])
-            ->with('course:id,title,title_kh')->orderBy('due_at')->take(5)->get();
+            ->with('course:id,title,title_kh')->orderBy('due_at')->get()
+            ->filter(fn (Deadline $d) => $d->due_at?->isFuture())->take(5)->values();
 
         return [
             'quizzes' => $quizzes->map(function (Quiz $q) use ($attempts, $sittings, $deadlines) {

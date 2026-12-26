@@ -9,6 +9,13 @@ use Inertia\Middleware;
 class HandleInertiaRequests extends Middleware
 {
     /**
+     * The numbers in the student's frame (bell, badges, "continue" link) take about 17 queries, or
+     * 2.4 s on production. A page shows the last known ones at once and they are read again after the
+     * page was sent. A change by the student or a teacher forgets them, so that is seen right away.
+     */
+    public const KEEP_SECONDS = 6 * 3600;
+
+    /**
      * The root template that's loaded on the first page visit.
      *
      * @see https://inertiajs.com/server-side-setup#root-template
@@ -110,12 +117,10 @@ class HandleInertiaRequests extends Middleware
                 ))
                 : null,
             'student_notifications' => fn () => $user && ($user->role === 'student' || empty($user->role))
-                ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.notifications", 15, function () use ($user) {
-                    return \App\Services\StudentNotificationService::getForUser($user);
-                })
+                ? \App\Services\StudentNotificationService::getForUser($user)
                 : ['items' => [], 'unread_count' => 0],
             'enrolled_courses_count' => fn () => $user && ($user->role === 'student' || empty($user->role))
-                ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.enrolled_count", 20, function () use ($user) {
+                ? \Illuminate\Support\Facades\Cache::flexible("student.{$user->id}.enrolled_count", [20, self::KEEP_SECONDS], function () use ($user) {
                     try {
                         return \App\Models\Enrollment::where('student_id', $user->id)
                             ->whereIn('status', ['active', 'completed'])
@@ -127,7 +132,7 @@ class HandleInertiaRequests extends Middleware
                 })
                 : 0,
             'continue_learning_url' => fn () => $user && ($user->role === 'student' || empty($user->role))
-                ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.continue_learning_url", 60, function () use ($user) {
+                ? \Illuminate\Support\Facades\Cache::flexible("student.{$user->id}.continue_learning_url", [60, self::KEEP_SECONDS], function () use ($user) {
                     try {
                         $resolved = app(\App\Services\ContinueLearningService::class)->resolve($user);
                         if ($resolved && !empty($resolved['course']) && !empty($resolved['lesson'])) {
@@ -139,7 +144,7 @@ class HandleInertiaRequests extends Middleware
                 })
                 : '/student/my-courses/current',
             'new_enrollments_count' => fn () => $user && ($user->role === 'student' || empty($user->role))
-                ? \Illuminate\Support\Facades\Cache::remember("student.{$user->id}.new_enrollments", 30, function () use ($user) {
+                ? \Illuminate\Support\Facades\Cache::flexible("student.{$user->id}.new_enrollments", [30, self::KEEP_SECONDS], function () use ($user) {
                     try {
                         if (!\Illuminate\Support\Facades\Schema::hasColumn('enrollments', 'seen_at')) {
                             return 0;

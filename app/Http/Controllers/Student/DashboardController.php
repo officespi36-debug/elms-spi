@@ -38,18 +38,20 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v23';
+    private const DASHBOARD_CACHE_VERSION = 'v24';
     private const DASHBOARD_FRESH_SECONDS = 60;
+    private const DASHBOARD_KEEP_SECONDS = 6 * 3600;
 
     /**
      * Build the dashboard payload and store it with the generation it was built for. The
      * generation is read before building, so an invalidation during the build keeps it stale.
      */
-    private function storeDashboardEntry(string $cacheKey, string $genKey, \Closure $build): array
+    private function storeDashboardEntry(string $cacheKey, User $user): array
     {
-        $gen = Cache::get($genKey);
-        $entry = ['data' => $build(), 'gen' => $gen];
-        Cache::put($cacheKey, $entry, self::DASHBOARD_FRESH_SECONDS);
+        $gen = Cache::get(DashboardAnalyticsService::dashboardGenerationKey($user->id));
+        $time = Cache::get(DashboardAnalyticsService::studyTimeKey($user->id));
+        $entry = ['data' => $this->buildDashboardPayload($user), 'gen' => $gen, 'time' => $time, 'at' => now()->getTimestamp()];
+        Cache::put($cacheKey, $entry, self::DASHBOARD_KEEP_SECONDS);
 
         return $entry;
     }
@@ -70,7 +72,8 @@ class DashboardController extends Controller
         try {
             [$payload, $stale] = $this->resolveDashboardPayload(
                 $user,
-                $forceFresh
+                $forceFresh,
+                true
             );
 
             // Time-of-day greeting, name and photo always reflect this request, not the stored copy.
@@ -133,54 +136,24 @@ class DashboardController extends Controller
                 return $empty;
             }
 
-            $exerciseIds = SkillExercise::query()->where('major_id', $major->id)->where('is_published', true)->pluck('id');
-            $completedIds = SkillAttempt::query()
-                ->where('student_id', $user->id)
-                ->where('status', 'completed')
-                ->whereIn('exercise_id', $exerciseIds)
-                ->distinct()
-                ->pluck('exercise_id');
-            $attemptedIds = SkillAttempt::query()
-                ->where('student_id', $user->id)
-                ->whereIn('exercise_id', $exerciseIds)
-                ->pluck('exercise_id')
-                ->unique();
-            $nextExercise = SkillExercise::query()
-                ->where('major_id', $major->id)
-                ->where('is_published', true)
-                ->whereIn('id', SkillAttempt::query()
-                    ->select('exercise_id')
-                    ->where('student_id', $user->id)
-                    ->where('status', 'in_progress'))
-                ->orderByDesc('id')
-                ->first();
-            if (!$nextExercise) {
-                $nextExercise = SkillExercise::query()
-                    ->where('major_id', $major->id)
-                    ->where('is_published', true)
-                    ->whereNotIn('id', $completedIds)
-                    ->orderByDesc('id')
-                    ->first();
-            }
-            if (!$nextExercise) {
-                $nextExercise = SkillExercise::query()
-                    ->where('major_id', $major->id)
-                    ->where('is_published', true)
-                    ->orderByDesc('id')
-                    ->first();
-            }
+            // The exercises are shared and remembered; only the student's own rows are asked for here.
+            $exercises = SkillExercise::query()->where('major_id', $major->id)->where('is_published', true)
+                ->orderByDesc('id')->get(['id', 'slug', 'created_at']);
+            $exerciseIds = $exercises->pluck('id');
+            $attempts = SkillAttempt::query()->where('student_id', $user->id)
+                ->whereIn('exercise_id', $exerciseIds)->get(['exercise_id', 'status']);
+            $attemptedIds = $attempts->pluck('exercise_id')->unique();
+            $completedIds = $attempts->where('status', 'completed')->pluck('exercise_id')->unique();
+            $nextExercise = $exercises->whereIn('id', $attempts->where('status', 'in_progress')->pluck('exercise_id'))->first()
+                ?? $exercises->whereNotIn('id', $completedIds)->first()
+                ?? $exercises->first();
 
             $stat = StudentSkillStat::query()->where('student_id', $user->id)->where('major_id', $major->id)->first();
             $lastPractice = $stat?->last_practiced_at;
             $streak = $lastPractice && $lastPractice->greaterThanOrEqualTo(now()->subDay()->startOfDay())
                 ? (int) $stat->current_streak_days
                 : 0;
-            $newCount = SkillExercise::query()
-                ->where('major_id', $major->id)
-                ->where('is_published', true)
-                ->where('created_at', '>=', now()->subDays(7))
-                ->whereNotIn('id', $attemptedIds)
-                ->count();
+            $newCount = $exercises->where('created_at', '>=', now()->subDays(7))->whereNotIn('id', $attemptedIds)->count();
 
             return [
                 'majorCode' => $major->code,
@@ -200,17 +173,39 @@ class DashboardController extends Controller
     }
 
     /** Return [payload, stale] for the dashboard and AI support. Never serve expired data. */
-    public function resolveDashboardPayload(User $user, bool $forceFresh = false): array
+    /**
+     * The stored payload, or a new one. After a change to the student's courses, work or results it
+     * is always built now. When it is only a minute old or lacks the newest study time, the page may
+     * take it as it is ($mayBeOld): it is rebuilt after the response and the page then asks again.
+     *
+     * @return array{array<string, mixed>, bool} the payload, and whether it is being rebuilt
+     */
+    public function resolveDashboardPayload(User $user, bool $forceFresh = false, bool $mayBeOld = false): array
     {
         $cacheKey = "student_dashboard_payload_{$user->id}_" . self::DASHBOARD_CACHE_VERSION;
-        $build = fn () => $this->buildDashboardPayload($user);
-        $genKey = DashboardAnalyticsService::dashboardGenerationKey($user->id);
         $entry = $forceFresh ? null : Cache::get($cacheKey);
-        if (!is_array($entry['data'] ?? null) || ($entry['gen'] ?? null) !== Cache::get($genKey)) {
-            $entry = $this->storeDashboardEntry($cacheKey, $genKey, $build);
+        if (!is_array($entry['data'] ?? null) || ($entry['gen'] ?? null) !== Cache::get(DashboardAnalyticsService::dashboardGenerationKey($user->id))) {
+            return [$this->storeDashboardEntry($cacheKey, $user)['data'], false];
+        }
+        if (now()->getTimestamp() - $entry['at'] < self::DASHBOARD_FRESH_SECONDS
+            && $entry['time'] === Cache::get(DashboardAnalyticsService::studyTimeKey($user->id))) {
+            return [$entry['data'], false];
+        }
+        if (!$mayBeOld) {
+            return [$this->storeDashboardEntry($cacheKey, $user)['data'], false];
+        }
+        // One rebuild at a time.
+        if (Cache::add("{$cacheKey}_rebuilding", 1, 20)) {
+            defer(function () use ($cacheKey, $user) {
+                try {
+                    $this->storeDashboardEntry($cacheKey, $user);
+                } finally {
+                    Cache::forget("{$cacheKey}_rebuilding");
+                }
+            });
         }
 
-        return [$entry['data'], false];
+        return [$entry['data'], true];
     }
 
     /** Builds the whole dashboard payload from the database (~80 queries). */

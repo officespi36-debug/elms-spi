@@ -82,7 +82,13 @@ class DashboardAnalyticsService
         foreach ([7, 30, 90] as $days) {
             Cache::forget("student_analytics_{$userId}_{$days}_v3");
         }
-        Cache::put(self::dashboardGenerationKey($userId), bin2hex(random_bytes(6)), 2 * 86400);
+        Cache::put(self::studyTimeKey($userId), bin2hex(random_bytes(6)), 2 * 86400);
+    }
+
+    /** Changes with new study time only: the stored dashboard may still be shown while it is rebuilt. */
+    public static function studyTimeKey(int $userId): string
+    {
+        return "student_dashboard_time_{$userId}";
     }
 
     /**

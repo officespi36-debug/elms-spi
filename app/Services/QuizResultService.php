@@ -3,12 +3,11 @@
 namespace App\Services;
 
 use App\Models\AssignmentSubmission;
+use App\Models\Course;
 use App\Models\Deadline;
-use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
-use App\Models\QuizSitting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -22,13 +21,8 @@ class QuizResultService
     /** @param list<int>|null $only the courses the student chose; null means all of them */
     public function getQuizResultsData(User $user, string $status = 'all', ?array $only = null, string $search = '', int $page = 1, int $perPage = 8): array
     {
-        QuizSittingService::ready();
-        app(QuizSittingService::class)->closeExpired(QuizSitting::where('user_id', $user->id));
-        $sittings = QuizSitting::where('user_id', $user->id)->get()->keyBy('quiz_id');
-        $all = QuizAttempt::where('user_id', $user->id)
-            ->whereNotNull('submitted_at')
-            ->with('quiz.course:id,title,title_kh')
-            ->get()
+        $sittings = app(QuizSittingService::class)->ofStudent($user);
+        $all = StudentRecords::attempts($user)->load('quiz.course:id,title,title_kh')
             ->filter(fn (QuizAttempt $a) => $a->quiz !== null && ($only === null || in_array((int) $a->quiz->course_id, $only, true)));
         // Written answers the teacher has not marked: no score yet, so they count nowhere.
         [$unmarked, $attempts] = $all->partition(fn (QuizAttempt $a) => $a->score === null);
@@ -89,6 +83,7 @@ class QuizResultService
         $page = min(max(1, $page), $lastPage);
         $shown = $filtered->forPage($page, $perPage)->values();
         (new EloquentCollection($shown->pluck('attempt_model')->filter()->pluck('quiz')->all()))->loadMissing('questions');
+        $given = QuizAttemptAnswer::whereIn('attempt_id', $shown->pluck('attempt_model')->filter()->pluck('id'))->get()->groupBy('attempt_id');
 
         return [
             'summary' => [
@@ -113,7 +108,7 @@ class QuizResultService
                 ->sortBy('score')->take(4)
                 ->map(fn ($r) => array_intersect_key($r, array_flip(['quiz_id', 'title', 'course', 'course_km', 'score', 'passing_score', 'can_retry', 'href'])))
                 ->values()->all(),
-            'results'   => $shown->map(function ($row) use ($quizRows) {
+            'results'   => $shown->map(function ($row) use ($quizRows, $given) {
                 $attempt = $row['attempt_model'] ?? null;
                 unset($row['attempt_model']);
                 if (!$attempt) {
@@ -122,7 +117,7 @@ class QuizResultService
                 // The right answers stay hidden while the student can still try this quiz for a pass.
                 $reveal = !$row['can_retry'] || $quizRows->where('quiz_id', $row['quiz_id'])->contains('passed', true);
 
-                return $row + ['reveal' => $reveal, 'questions' => $this->review($attempt, $reveal)];
+                return $row + ['reveal' => $reveal, 'questions' => $this->review($attempt, $reveal, $given->get($attempt->id, collect())->keyBy('question_id'))];
             })->all(),
             'total'     => $filtered->count(),
             'page'      => $page,
@@ -140,23 +135,20 @@ class QuizResultService
     /** Graded work on the same assignments the dashboard counts: published, enrolled course, own major. */
     private function gradedAssignments(User $user): Collection
     {
-        $courseIds = Enrollment::where('student_id', $user->id)->whereIn('status', ['active', 'completed'])
-            ->whereHas('course', fn ($q) => $q->where('status', 'published')
-                ->when($user->major_id, fn ($c) => $c->where('major_id', $user->major_id)))
-            ->pluck('course_id');
+        $courseIds = Course::whereIn('id', StudentRecords::enrollments($user)->pluck('course_id')->unique()->sort()->values())
+            ->where('status', 'published')->when($user->major_id, fn ($c) => $c->where('major_id', $user->major_id))->pluck('id');
+        $open = Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
+            ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->pluck('id');
 
-        return AssignmentSubmission::where('user_id', $user->id)->whereNotNull('score')
-            ->where(fn ($q) => $q->whereNull('status')->orWhereNotIn('status', ['draft', 'returned']))
-            ->whereIn('quiz_id', Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
-                ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->select('id'))
-            ->with('quiz.course:id,title,title_kh')->get();
+        return StudentRecords::submissions($user)
+            ->filter(fn ($s) => $s->score !== null && ! in_array($s->status, ['draft', 'returned'], true) && $open->contains($s->quiz_id))
+            ->load('quiz.course:id,title,title_kh')->values();
     }
 
-    private function review(QuizAttempt $attempt, bool $reveal): array
+    private function review(QuizAttempt $attempt, bool $reveal, Collection $given): array
     {
         $answers = is_array($attempt->answers) ? $attempt->answers : [];
         [, , $marks] = app(GradingService::class)->grade($attempt->quiz, $answers);
-        $given = QuizAttemptAnswer::where('attempt_id', $attempt->id)->get()->keyBy('question_id');
         $text = fn ($value) => is_array($value) ? implode(', ', array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $value)) : (string) $value;
 
         return $attempt->quiz->questions->map(fn ($q) => [

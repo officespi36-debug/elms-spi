@@ -11,6 +11,7 @@ use App\Models\LessonResource;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Support\LocalTime;
+use App\Support\TeacherNames;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -35,10 +36,11 @@ class StudentAssignmentService
     public function all(User $user): array
     {
         $assignments = Quiz::whereIn('course_id', self::courseIds($user))->where('type', 'assignment')->where('status', 'published')
-            ->with(['course:id,title,title_kh,teacher_id', 'course.teacher:id,name,name_kh'])->get();
+            ->with('course:id,title,title_kh,teacher_id')->get();
         if ($assignments->isEmpty()) {
             return [];
         }
+        TeacherNames::on($assignments->pluck('course'));
         $ids = $assignments->pluck('id');
         $sent = AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $ids)->oldest('id')->get()->keyBy('quiz_id');
         $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $ids)->oldest('id')->get()->keyBy('linked_id');

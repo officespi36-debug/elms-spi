@@ -180,6 +180,24 @@ class QuizSittingService
         });
     }
 
+    /**
+     * The student's tries by quiz, after handing in those whose time ran out. One query, unless there are any.
+     *
+     * @return Collection<int, QuizSitting>
+     */
+    public function ofStudent(User $user): Collection
+    {
+        self::ready();
+        $mine = fn () => QuizSitting::where('user_id', $user->id)->get();
+        $sittings = $mine();
+        if ($sittings->contains(fn (QuizSitting $sitting) => $sitting->started_at && self::isOver($sitting))) {
+            $this->closeExpired(QuizSitting::where('user_id', $user->id));
+            $sittings = $mine();
+        }
+
+        return $sittings->keyBy('quiz_id');
+    }
+
     /** Hands in the tries whose time ran out. */
     public function closeExpired(Builder $sittings): void
     {
