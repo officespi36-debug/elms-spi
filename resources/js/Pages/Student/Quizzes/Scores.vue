@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Minus, RotateCcw, Search, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
@@ -8,7 +8,7 @@ import CourseMark from '@/Components/Student/CourseMark.vue'
 import { useLanguage } from '@/Services/i18n'
 import { formatMoment } from '@/composables/cambodiaTime'
 
-interface Review { question: string; type: string; answer: string; correct: boolean | null; right: string | null }
+interface Review { question: string; type: string; answer: string; correct: boolean | null; right: string | null; earned: number | null; points: number }
 interface ResultRow {
   key: string
   kind: 'quiz' | 'assignment'
@@ -33,6 +33,7 @@ interface ResultRow {
 const props = defineProps<{
   analytics: {
     summary: { average: number | null; best: { score: number; title: string } | null; attempts: number; quizzes: number; passed: number; assignments: number }
+    waiting: Array<{ id: number; title: string; course: string | null; course_km: string | null; at: string }>
     trend: Array<{ key: string; title: string; score: number; at: string | null }>
     by_course: Array<{ course: string; course_km: string | null; score: number; count: number }>
     improve: Array<{ quiz_id: number; title: string; course: string | null; course_km: string | null; score: number; passing_score: number; can_retry: boolean; href: string }>
@@ -63,6 +64,7 @@ const answerText = (type: string, value: string | null) => {
 
 const s = computed(() => props.analytics.summary)
 const hasResults = computed(() => s.value.attempts + s.value.assignments > 0)
+const mark = (q: Review) => (q.earned === null ? '' : km.value ? `គ្រូដាក់ ${q.earned}/${q.points} ពិន្ទុ` : `${q.earned} of ${q.points} points from your teacher`)
 const figures = computed(() => [
   { label: km.value ? 'ពិន្ទុមធ្យម' : 'Average score', value: s.value.average === null ? '–' : `${s.value.average}%`, note: km.value ? 'ពិន្ទុល្អបំផុតនៃ Quiz នីមួយៗ និងកិច្ចការ' : 'Best score of each quiz, and assignments' },
   { label: km.value ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest score', value: s.value.best ? `${s.value.best.score}%` : '–', note: s.value.best?.title || (km.value ? 'មិនទាន់មាន' : 'None yet') },
@@ -90,7 +92,9 @@ const load = (change: { status?: string; page?: number } = {}) => {
 }
 const clear = () => { search.value = ''; course.value = 'all'; load({ status: 'all' }) }
 const first = computed(() => (props.analytics.page - 1) * props.analytics.per_page + 1)
-const open = ref<string | null>(null)
+// A notification or a finished quiz leads to its own result.
+const open = ref<string | null>(typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('open'))
+onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.escape(open.value)}"]`)?.scrollIntoView({ block: 'center' }) })
 </script>
 
 <template>
@@ -112,13 +116,18 @@ const open = ref<string | null>(null)
         </div>
       </dl>
 
-      <section v-if="!hasResults" class="dash-glow flex flex-col items-center gap-3 rounded-[18px] px-6 py-14 text-center">
+      <section v-if="analytics.waiting.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-waiting>
+        <h2 class="text-base">{{ km ? 'រង់ចាំគ្រូពិនិត្យ' : 'Waiting for your teacher' }}</h2>
+        <ul class="mt-1 divide-y divide-(--d-line)"><li v-for="w in analytics.waiting" :key="w.id" class="flex flex-wrap items-baseline justify-between gap-x-4 py-3 text-sm leading-relaxed"><span>{{ w.title }} <span class="text-(color:--d-muted)">{{ courseName(w) }}</span></span><span class="text-[13px] text-(color:--d-muted)">{{ when(w.at) }}</span></li></ul>
+      </section>
+
+      <section v-if="!hasResults && !analytics.waiting.length" class="dash-glow flex flex-col items-center gap-3 rounded-[18px] px-6 py-14 text-center">
         <span class="dash-tile h-14 w-14 rounded-2xl"><ClipboardCheck class="h-6 w-6 text-(color:--d-accent)" aria-hidden="true" /></span>
         <h2 class="text-lg">{{ km ? 'អ្នកមិនទាន់មានលទ្ធផលទេ' : 'You have no results yet' }}</h2>
         <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'ពិន្ទុនឹងបង្ហាញនៅទីនេះ ក្រោយពេលអ្នកធ្វើ Quiz ឬគ្រូដាក់ពិន្ទុកិច្ចការរបស់អ្នក។' : 'Scores appear here after you take a quiz or a teacher grades your work.' }}</p>
       </section>
 
-      <div v-else class="grid gap-6 lg:grid-cols-3">
+      <div v-else-if="hasResults" class="grid gap-6 lg:grid-cols-3">
         <DashCard class="lg:col-span-2" :title="km ? 'បញ្ជីលទ្ធផល' : 'All results'">
           <div class="mb-4 flex flex-wrap items-center gap-2">
             <button
@@ -145,7 +154,7 @@ const open = ref<string | null>(null)
           </form>
 
           <ul v-if="analytics.results.length" class="divide-y divide-(--d-line)">
-            <li v-for="r in analytics.results" :key="r.key">
+            <li v-for="r in analytics.results" :key="r.key" :data-result="r.key">
               <button type="button" class="flex w-full items-center gap-3 py-4 text-left sm:gap-4" :aria-expanded="open === r.key" @click="open = open === r.key ? null : r.key">
                 <span class="dash-tile h-11 w-11 rounded-xl"><CourseMark :title="r.course || r.title" class="h-6 w-6" /></span>
                 <span class="min-w-0 flex-1">
@@ -169,12 +178,14 @@ const open = ref<string | null>(null)
                     · {{ km ? `ពិន្ទុជាប់ ${r.passing_score}%` : `Pass mark ${r.passing_score}%` }}
                     <template v-if="r.seconds"> · {{ duration(r.seconds) }}</template>
                   </p>
+                  <p v-if="r.feedback" class="whitespace-pre-line break-words"><span class="text-(color:--d-muted)">{{ km ? 'មតិយោបល់គ្រូ៖' : 'From your teacher:' }}</span> {{ r.feedback }}</p>
                   <ol v-if="r.questions?.length" class="space-y-3">
                     <li v-for="(q, i) in r.questions" :key="i" class="flex gap-3">
                       <component :is="q.correct === null ? Minus : q.correct ? Check : X" class="mt-1 h-4 w-4 shrink-0" :class="q.correct ? 'text-(color:--d-done)' : q.correct === null ? 'text-(color:--d-muted)' : 'text-(color:--d-accent)'" :aria-label="q.correct === null ? (km ? 'គ្រូពិនិត្យ' : 'Marked by a teacher') : q.correct ? (km ? 'ត្រឹមត្រូវ' : 'Correct') : (km ? 'មិនត្រឹមត្រូវ' : 'Wrong')" />
                       <div class="min-w-0">
                         <p class="break-words">{{ i + 1 }}. {{ q.question }}</p>
                         <p class="break-words text-(color:--d-muted)">{{ km ? 'ចម្លើយរបស់អ្នក៖' : 'Your answer:' }} {{ answerText(q.type, q.answer) || (km ? 'មិនបានឆ្លើយ' : 'Not answered') }}</p>
+                        <p v-if="q.earned !== null">{{ mark(q) }}</p>
                         <p v-if="q.right && !q.correct" class="break-words text-(color:--d-done)">{{ km ? 'ចម្លើយត្រឹមត្រូវ៖' : 'Right answer:' }} {{ answerText(q.type, q.right) }}</p>
                       </div>
                     </li>

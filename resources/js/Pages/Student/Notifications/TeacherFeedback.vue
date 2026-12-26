@@ -11,7 +11,7 @@ interface FeedbackItem {
   id: string
   notification_key: string
   is_read: boolean
-  kind: 'assignment' | 'discussion' | 'question' | 'notification'
+  kind: 'assignment' | 'quiz' | 'discussion' | 'question' | 'notification'
   title: string
   course_title?: string | null
   course_title_kh?: string | null
@@ -31,6 +31,7 @@ const km = computed(() => i18n.locale.value === 'km')
 const t = (kh: string, en: string) => (km.value ? kh : en)
 
 const statusOf = (item: FeedbackItem) => {
+  if (item.kind === 'quiz') return t(`ពិន្ទុ ${Math.round(item.score ?? 0)}%`, `Score ${Math.round(item.score ?? 0)}%`)
   if (item.kind === 'assignment') return item.score != null ? t(`ពិន្ទុ ${item.score}`, `Score ${item.score}`) : t('បានវាយតម្លៃ', 'Reviewed')
   if (item.kind === 'notification') return t('មតិយោបល់', 'Feedback')
   return t('បានឆ្លើយ', 'Answered')
@@ -57,8 +58,8 @@ const byline = (item: FeedbackItem) => [
       :time="item.created_at ? `${formatDate(item.created_at)} · ${formatTime(item.created_at)}` : ''"
       :read="isRead(item)"
       :status="statusOf(item)"
-      :tone="item.kind === 'assignment' ? 'good' : 'plain'"
-      :action-label="item.kind === 'assignment' ? t('មើលកិច្ចការ', 'View assignment') : t('មើលលម្អិត', 'View details')"
+      :tone="item.kind === 'assignment' || item.kind === 'quiz' ? 'good' : 'plain'"
+      :action-label="item.kind === 'assignment' ? t('មើលកិច្ចការ', 'View assignment') : item.kind === 'quiz' ? t('មើលលទ្ធផល', 'View result') : t('មើលលម្អិត', 'View details')"
       :action-href="item.action_href"
       @toggle-read="setRead(item, !isRead(item))"
       @open="setRead(item)"

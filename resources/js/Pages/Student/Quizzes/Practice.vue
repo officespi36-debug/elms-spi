@@ -25,7 +25,9 @@ interface QuizCard {
   best_score: number | null
   passed: boolean
   href: string
-  state: 'open' | 'used_up' | 'empty'
+  waiting: boolean
+  due_at: string | null
+  state: 'open' | 'resume' | 'used_up' | 'closed' | 'empty'
 }
 
 const props = defineProps<{
@@ -41,10 +43,17 @@ const types = computed(() => [
   { key: 'all', label: km.value ? 'ទាំងអស់' : 'All' },
   { key: 'practice', label: km.value ? 'លំហាត់អនុវត្ត' : 'Practice' },
   { key: 'pre_test', label: km.value ? 'តេស្តមុនរៀន' : 'Pre-test' },
-  { key: 'post_test', label: km.value ? 'តេស្តក្រោយរៀន' : 'Post-test' },
+  { key: 'post_test', label: km.value ? 'ប្រឡង' : 'Exams' },
 ].map((t) => ({ ...t, count: t.key === 'all' ? props.quizzes.length : props.quizzes.filter((q) => q.type === t.key).length })))
 const typeName = (type: string) => types.value.find((t) => t.key === type)?.label
 
+const notice = computed(() => {
+  const why = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('notice')
+  if (why === 'no-quiz') return km.value ? 'កម្រងសំណួរនោះមិនមានទៀតទេ ឬគ្រូបានលាក់វា។' : 'That quiz is no longer there, or your teacher has hidden it.'
+  if (why === 'quiz-enrol') return km.value ? 'សូមចុះឈ្មោះវគ្គសិក្សានោះជាមុនសិន ដើម្បីធ្វើកម្រងសំណួររបស់វា។' : 'Enrol in that course first to take its quizzes.'
+  return ''
+})
+const away = (q: QuizCard) => (q.state === 'empty' ? (km.value ? 'គ្រូមិនទាន់ដាក់សំណួរ' : 'No questions added yet') : q.state === 'closed' ? (km.value ? 'បានបិទហើយ' : 'Closed') : km.value ? 'អស់ចំនួនដងហើយ' : 'No tries left')
 const asked = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('type') || ''
 const type = ref(['practice', 'pre_test', 'post_test'].includes(asked) ? asked : 'all')
 const course = ref('all')
@@ -58,7 +67,7 @@ const shown = computed(() => {
 })
 const clear = () => { type.value = 'all'; course.value = 'all'; search.value = '' }
 
-const ready = computed(() => props.quizzes.filter((q) => q.state === 'open').length)
+const ready = computed(() => props.quizzes.filter((q) => q.state === 'open' || q.state === 'resume').length)
 const summary = computed(() => {
   if (!props.quizzes.length) return km.value ? 'Quiz ពីវគ្គដែលអ្នកចុះឈ្មោះនឹងបង្ហាញនៅទីនេះ' : 'Quizzes of your courses appear here'
   return km.value ? `${props.quizzes.length} Quiz ពីវគ្គរបស់អ្នក · អាចធ្វើបានឥឡូវ ${ready.value}` : `${props.quizzes.length} quizzes from your courses · ${ready.value} ready to take`
@@ -75,6 +84,8 @@ const summary = computed(() => {
         </div>
         <Link href="/student/quizzes/scores" class="dash-outline h-10 px-5 text-sm">{{ km ? 'មើលលទ្ធផល' : 'My results' }}</Link>
       </header>
+
+      <p v-if="notice" class="rounded-[18px] border border-(--d-line-strong) bg-(--d-panel) px-5 py-4 text-sm leading-relaxed" role="status" data-notice>{{ notice }}</p>
 
       <template v-if="quizzes.length">
         <div class="flex flex-wrap items-center gap-2">
@@ -102,7 +113,7 @@ const summary = computed(() => {
         </div>
 
         <ul v-if="shown.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <li v-for="q in shown" :key="q.id" class="dash-glow flex min-w-0 flex-col rounded-[18px] p-5">
+          <li v-for="q in shown" :key="q.id" class="flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5">
             <div class="flex items-start gap-3">
               <span class="dash-tile h-12 w-12 rounded-xl"><CourseMark :title="q.course || q.title" class="h-7 w-7" /></span>
               <div class="min-w-0">
@@ -116,13 +127,15 @@ const summary = computed(() => {
               <span class="inline-flex items-center gap-1.5"><Clock class="h-4 w-4" aria-hidden="true" />{{ q.minutes ? (km ? `${q.minutes} នាទី` : `${q.minutes} min`) : (km ? 'មិនកំណត់ពេល' : 'No time limit') }}</span>
               <span>{{ km ? `ពិន្ទុជាប់ ${q.passing_score}%` : `Pass mark ${q.passing_score}%` }}</span>
             </div>
+            <p v-if="q.due_at && q.state !== 'closed'" class="mt-2 inline-flex items-center gap-1.5 text-[13px] text-(color:--d-muted)"><CalendarClock class="h-4 w-4" aria-hidden="true" />{{ km ? `ផុតកំណត់ ${formatMoment(q.due_at, true)}` : `Due ${formatMoment(q.due_at, false)}` }}</p>
             <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
               <p class="text-[13px]">
                 <span v-if="q.best_score !== null" :class="q.passed ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ km ? `ពិន្ទុល្អបំផុត ${q.best_score}%` : `Best score ${q.best_score}%` }}</span>
+                <span v-if="q.waiting" class="block">{{ km ? 'រង់ចាំគ្រូពិនិត្យ' : 'Waiting for your teacher' }}</span>
                 <span v-if="q.max_attempts" class="block text-(color:--d-muted)">{{ km ? `បានធ្វើ ${q.attempts_used}/${q.max_attempts} ដង` : `${q.attempts_used} of ${q.max_attempts} tries used` }}</span>
               </p>
-              <Link v-if="q.state === 'open'" :href="q.href" class="h-10 px-5 text-sm" :class="q.passed ? 'dash-outline' : 'dash-solid'">{{ q.attempts_used ? (km ? 'ធ្វើម្ដងទៀត' : 'Try again') : (km ? 'ចាប់ផ្តើម' : 'Start') }}</Link>
-              <span v-else class="text-[13px] text-(color:--d-muted)">{{ q.state === 'empty' ? (km ? 'គ្រូមិនទាន់ដាក់សំណួរ' : 'No questions added yet') : (km ? 'អស់ចំនួនដងហើយ' : 'No tries left') }}</span>
+              <Link v-if="q.state === 'open' || q.state === 'resume'" :href="q.href" class="h-10 px-5 text-sm" :class="q.passed || q.waiting ? 'dash-outline' : 'dash-solid'">{{ q.state === 'resume' ? (km ? 'បន្តធ្វើ' : 'Continue') : q.attempts_used ? (km ? 'ធ្វើម្ដងទៀត' : 'Try again') : (km ? 'ចាប់ផ្តើម' : 'Start') }}</Link>
+              <span v-else class="text-[13px] text-(color:--d-muted)">{{ away(q) }}</span>
             </div>
           </li>
         </ul>

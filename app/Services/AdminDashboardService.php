@@ -370,7 +370,7 @@ class AdminDashboardService
         for ($i = 5; $i >= 0; $i--) {
             $totals[$month->subMonths($i)->format('Y-m')] = [0, 0];
         }
-        $rows = QuizAttempt::where('submitted_at', '>=', $month->subMonths(5)->utc())->toBase()
+        $rows = QuizAttempt::where('submitted_at', '>=', $month->subMonths(5)->utc())->whereNotNull('score')->toBase()
             ->selectRaw('submitted_at as at, passed, count(*) as total')->groupBy('submitted_at', 'passed')->get();
         foreach ($rows as $row) {
             $key = CarbonImmutable::parse($row->at, 'UTC')->setTimezone(self::ZONE)->format('Y-m');

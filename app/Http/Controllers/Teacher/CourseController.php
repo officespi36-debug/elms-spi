@@ -9,6 +9,7 @@ use App\Models\Faculty;
 use App\Models\Department;
 use App\Models\Major;
 use App\Services\CloudflareAIService;
+use App\Services\QuizQuestionWriter;
 use App\Services\CourseContentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -484,115 +485,20 @@ class CourseController extends Controller
         ]);
     }
 
-    public function aiGenerateQuiz(Request $request, CloudflareAIService $cfAi)
+    /** Question ideas for the teacher to check. Nothing is made up when the AI does not answer. */
+    public function aiGenerateQuiz(Request $request, QuizQuestionWriter $writer)
     {
-        $request->validate([
-            'topic' => 'nullable|string|max:255',
-            'content' => 'nullable|string',
-            'language' => 'nullable|string|in:km,en',
-            'count' => 'nullable|integer|min:1|max:15',
-            'type' => 'nullable|string',
-            'difficulty' => 'nullable|string',
+        $data = $request->validate([
+            'topic' => 'required|string|max:2000',
+            'language' => 'nullable|in:km,en',
+            'count' => 'nullable|integer|min:1|max:8',
+            'type' => 'nullable|in:mcq,true_false,fill_blank',
         ]);
+        $questions = $writer->write($data['topic'], $data['type'] ?? 'mcq', $data['count'] ?? 4, $data['language'] ?? 'km');
 
-        $topic = $request->input('topic', 'General IT & Knowledge');
-        $content = $request->input('content') ?: $topic;
-        $language = $request->input('language', 'km');
-        $count = (int) $request->input('count', 4);
-        $type = $request->input('type', 'MCQ');
-        $difficulty = $request->input('difficulty', 'Medium');
-
-        $langInstructions = $language === 'km' 
-            ? 'Write all questions, options, and explanations in fluent, natural Khmer language.'
-            : 'Write all questions, options, and explanations in clear English.';
-
-        $prompt = "You are an expert university professor at Saint Paul Institute (SPI).
-Generate {$count} high-quality academic {$type} assessment questions with {$difficulty} difficulty level based on the following context/topic:
----
-{$content}
----
-Requirements:
-1. {$langInstructions}
-2. Output ONLY a valid JSON array of objects with the exact structure below. Do not wrap in markdown or commentary.
-JSON Structure:
-[
-  {
-    \"id\": \"Q-AI-1\",
-    \"title\": \"Question in English\",
-    \"title_kh\": \"សំណួរជាភាសាខ្មែរ\",
-    \"type\": \"{$type}\",
-    \"difficulty\": \"{$difficulty}\",
-    \"marks\": 2,
-    \"options\": [\"A. Option 1\", \"B. Option 2\", \"C. Option 3\", \"D. Option 4\"],
-    \"correct\": \"A. Option 1\",
-    \"explanation\": \"Detailed explanation of why this answer is correct.\"
-  }
-]";
-
-        $model = config('services.cloudflare.default_model', '@cf/meta/llama-3.1-8b-instruct');
-        $res = $cfAi->runModel($model, [
-            'messages' => [
-                ['role' => 'system', 'content' => 'You are an educational AI specialized in university exam creation. Return strict JSON only.'],
-                ['role' => 'user', 'content' => $prompt]
-            ],
-            'temperature' => 0.4,
-            'max_tokens' => 1500
-        ]);
-
-        $raw = $res ? ($res['result']['choices'][0]['message']['content'] ?? $res['result']['response'] ?? null) : null;
-        if ($raw) {
-            $clean = trim(preg_replace('/^```json\s*|^```\s*|\s*```$/i', '', $raw));
-            $parsed = json_decode($clean, true);
-            if (is_array($parsed) && count($parsed) > 0) {
-                return response()->json([
-                    'status' => 'success',
-                    'topic' => $topic,
-                    'questions' => $parsed
-                ]);
-            }
-        }
-
-        // Fallback intelligent questions if AI service is offline
-        $fallbackQuestions = [
-            [
-                'id' => 'Q-AI-1',
-                'title' => "What is the core principle of {$topic}?",
-                'title_kh' => "តើអ្វីជាគោលការណ៍គ្រឹះចម្បងនៃ {$topic}?",
-                'type' => $type === 'All' ? 'MCQ' : $type,
-                'difficulty' => $difficulty,
-                'marks' => 2,
-                'options' => [
-                    "A. Systematic execution and architecture",
-                    "B. Temporary memory buffering",
-                    "C. Unsynchronized event listeners",
-                    "D. Static file compression"
-                ],
-                'correct' => "A. Systematic execution and architecture",
-                'explanation' => "{$topic} relies on structured architecture for maintainability and scalability."
-            ],
-            [
-                'id' => 'Q-AI-2',
-                'title' => "How does {$topic} optimize system performance?",
-                'title_kh' => "តើ {$topic} ជួយបង្កើនប្រសិទ្ធភាពដំណើរការប្រព័ន្ធយ៉ាងដូចម្តេច?",
-                'type' => $type === 'All' ? 'MCQ' : $type,
-                'difficulty' => $difficulty,
-                'marks' => 2,
-                'options' => [
-                    "A. Reducing latency and optimizing resource utilization",
-                    "B. Increasing memory overhead",
-                    "C. Disabling security protocols",
-                    "D. Bypassing data validation"
-                ],
-                'correct' => "A. Reducing latency and optimizing resource utilization",
-                'explanation' => "Optimization in {$topic} directly focuses on minimizing overhead and latency."
-            ]
-        ];
-
-        return response()->json([
-            'status' => 'success',
-            'topic' => $topic,
-            'questions' => $fallbackQuestions
-        ]);
+        return $questions
+            ? response()->json(['questions' => $questions])
+            : response()->json(['message' => 'The AI did not answer.'], 503);
     }
 
     public function aiTranslate(Request $request)

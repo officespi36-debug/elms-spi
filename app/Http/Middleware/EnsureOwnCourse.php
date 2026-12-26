@@ -15,6 +15,7 @@ use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\StudentQuestion;
 use App\Models\TeacherSchedule;
 use App\Support\AccessDenied;
@@ -47,6 +48,7 @@ class EnsureOwnCourse
         'schedule' => TeacherSchedule::class,
         'deadline' => Deadline::class,
         'submission' => AssignmentSubmission::class,
+        'attempt' => QuizAttempt::class,
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -121,7 +123,7 @@ class EnsureOwnCourse
             $record instanceof Chapter => $record->module?->course_id,
             // Some lessons carry no course of their own, only a module.
             $record instanceof Lesson => $record->course_id ?? $record->module?->course_id ?? $record->chapter?->module?->course_id,
-            $record instanceof Question => $record->quiz?->course_id,
+            $record instanceof Question, $record instanceof QuizAttempt => $record->quiz?->course_id,
             $record instanceof AssignmentSubmission => $record->quiz?->course_id ?? $record->course_id,
             $record instanceof Quiz => $record->course_id ?? $record->module?->course_id,
             default => $record->course_id ?? $record->lesson?->course_id ?? $record->lesson?->module?->course_id,

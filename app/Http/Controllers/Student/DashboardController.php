@@ -1031,7 +1031,7 @@ class DashboardController extends Controller
             $recentQuizzes = QuizAttempt::where('user_id', $user->id)
                 ->select(['id', 'user_id', 'quiz_id', 'score', 'passed', 'submitted_at'])
                 ->with(['quiz:id,course_id,title', 'quiz.course:id,title,title_kh'])
-                ->whereNotNull('submitted_at')
+                ->whereNotNull('submitted_at')->whereNotNull('score')
                 ->latest('submitted_at')
                 ->latest('id')
                 // Several tries of one quiz are one activity.

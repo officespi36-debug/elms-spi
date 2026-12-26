@@ -24,7 +24,7 @@ class QuizAttempt extends Model
 {
     protected $fillable = [
         'user_id', 'quiz_id', 'answers', 'score', 'passed',
-        'attempt_number', 'client_uuid', 'started_at', 'submitted_at'
+        'attempt_number', 'client_uuid', 'started_at', 'submitted_at', 'feedback', 'graded_at',
     ];
 
     protected $casts = [
@@ -33,6 +33,7 @@ class QuizAttempt extends Model
         'score' => 'decimal:2',
         'started_at' => 'datetime',
         'submitted_at' => 'datetime',
+        'graded_at' => 'datetime',
     ];
 
     public function user()

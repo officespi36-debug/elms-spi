@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AssignmentSubmission;
 use App\Models\Course;
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\StudentQuestion;
 use Illuminate\Support\Facades\Cache;
 
@@ -24,19 +25,21 @@ class TeacherInboxService
         return StudentQuestion::whereIn('course_id', $courseIds)->where(fn ($q) => $q->whereNull('final_answer')->orWhere('final_answer', ''));
     }
 
-    /** @return array{pending_grading: int, open_questions: int, items: list<array<string, mixed>>} */
+    /** @return array{pending_grading: int, pending_quizzes: int, open_questions: int, items: list<array<string, mixed>>} */
     public static function for(int $teacherId): array
     {
         return Cache::remember("teacher.{$teacherId}.inbox", 60, function () use ($teacherId) {
             $courses = Course::where('teacher_id', $teacherId)->pluck('title', 'id');
             if ($courses->isEmpty()) {
-                return ['pending_grading' => 0, 'open_questions' => 0, 'items' => []];
+                return ['pending_grading' => 0, 'pending_quizzes' => 0, 'open_questions' => 0, 'items' => []];
             }
             $courseIds = $courses->keys()->all();
 
             // The same rows as the grading page counts, so the badge and the page agree.
             $assignmentIds = Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')->pluck('course_id', 'id');
             $submissions = AssignmentSubmission::whereIn('quiz_id', $assignmentIds->keys())->waiting();
+            $quizIds = Quiz::whereIn('course_id', $courseIds)->where('type', '!=', 'assignment')->pluck('course_id', 'id');
+            $written = QuizSittingService::waiting(QuizAttempt::whereIn('quiz_id', $quizIds->keys()));
             $questions = self::openQuestions($courseIds);
 
             $items = (clone $submissions)->with('user:id,name')->latest('submitted_at')->take(self::LATEST)->get()
@@ -49,6 +52,16 @@ class TeacherInboxService
                     'at' => ($row->submitted_at ?? $row->created_at)?->toIso8601String(),
                     'link' => "/teacher/assessment?tab=assignments&assignment={$row->quiz_id}",
                 ])
+                ->concat((clone $written)->with(['user:id,name', 'quiz:id,title'])->latest('submitted_at')->take(self::LATEST)->get()
+                    ->map(fn ($row) => [
+                        'id' => 'quiz-'.$row->id,
+                        'type' => 'quiz',
+                        'student' => $row->user?->name,
+                        'subject' => $row->quiz?->title,
+                        'course' => $courses[$quizIds[$row->quiz_id]] ?? null,
+                        'at' => $row->submitted_at->toIso8601String(),
+                        'link' => "/teacher/assessment?tab=results&quiz={$row->quiz_id}",
+                    ]))
                 ->concat((clone $questions)->with('student:id,name')->latest()->take(self::LATEST)->get()
                     ->map(fn ($row) => [
                         'id' => 'question-'.$row->id,
@@ -63,6 +76,7 @@ class TeacherInboxService
 
             return [
                 'pending_grading' => $submissions->count(),
+                'pending_quizzes' => $written->count(),
                 'open_questions' => $questions->count(),
                 'items' => $items,
             ];

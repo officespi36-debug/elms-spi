@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -162,20 +163,21 @@ class HandleInertiaRequests extends Middleware
                 'app_id' => config('services.clerk.app_id') ?? env('CLERK_APP_ID', 'app_3HuqsrwyUIBYDv90aKgOiwfsKkx'),
                 'is_configured' => !empty(config('services.clerk.publishable_key') ?? env('VITE_CLERK_PUBLISHABLE_KEY')),
             ],
-            'flash' => [
-                'success'           => fn () => $request->session()->get('success'),
-                'error'             => fn () => $request->session()->get('error'),
-                'info'              => fn () => $request->session()->get('info'),
-                'warning'           => fn () => $request->session()->get('warning'),
-                'status'            => fn () => $request->session()->get('status'),
-                'message'           => fn () => $request->session()->get('message'),
-                'sent_to_telegram'  => fn () => $request->session()->get('sent_to_telegram'),
-                'has_telegram'      => fn () => $request->session()->get('has_telegram'),
-                'link_telegram_url' => fn () => $request->session()->get('link_telegram_url') ?? $request->session()->get('telegram_url'),
-                'telegram_url'      => fn () => $request->session()->get('link_telegram_url') ?? $request->session()->get('telegram_url'),
-                'telegram_bot_name' => fn () => $request->session()->get('telegram_bot_name'),
-                'reset_user'        => fn () => $request->session()->get('reset_user'),
-            ],
+            // Sent with partial reloads too; otherwise the page keeps the old message and shows it again.
+            'flash' => Inertia::always(fn () => [
+                'success'           => $request->session()->get('success'),
+                'error'             => $request->session()->get('error'),
+                'info'              => $request->session()->get('info'),
+                'warning'           => $request->session()->get('warning'),
+                'status'            => $request->session()->get('status'),
+                'message'           => $request->session()->get('message'),
+                'sent_to_telegram'  => $request->session()->get('sent_to_telegram'),
+                'has_telegram'      => $request->session()->get('has_telegram'),
+                'link_telegram_url' => $request->session()->get('link_telegram_url') ?? $request->session()->get('telegram_url'),
+                'telegram_url'      => $request->session()->get('link_telegram_url') ?? $request->session()->get('telegram_url'),
+                'telegram_bot_name' => $request->session()->get('telegram_bot_name'),
+                'reset_user'        => $request->session()->get('reset_user'),
+            ]),
         ];
     }
 }

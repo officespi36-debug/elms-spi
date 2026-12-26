@@ -96,6 +96,7 @@ class AiRecommendationService
     {
         $recentAttempts = QuizAttempt::where('user_id', $user->id)
             ->where('created_at', '>', now()->subWeek())
+            ->whereNotNull('score')
             ->get();
 
         foreach ($recentAttempts as $attempt) {

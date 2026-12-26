@@ -106,6 +106,9 @@ class StudentNotificationService
         }
 
         // 1,000,000-bucket collision-free numeric IDs
+        if ($num >= 10000000) {
+            return 'quiz_mark:' . ($num - 10000000);
+        }
         if ($num >= 9000000) {
             return 'deadline:' . ($num - 9000000);
         }
@@ -370,6 +373,34 @@ class StudentNotificationService
                         'created_at' => $q->created_at->toIso8601String(),
                     ];
                 }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
+        // 3b. Quizzes whose written answers the teacher has marked
+        try {
+            QuizSittingService::ready();
+            foreach (QuizAttempt::where('user_id', $user->id)->whereNotNull('graded_at')->whereNotNull('score')
+                ->with(['quiz:id,title,course_id', 'quiz.course:id,title,title_kh'])->latest('graded_at')->take(3)->get() as $a) {
+                $score = (int) round((float) $a->score);
+                $items[] = [
+                    'id'          => 10000000 + (int) $a->id,
+                    'key'         => 'quiz_mark:' . (int) $a->id,
+                    'label_km'    => "ពិន្ទុ {$score}%",
+                    'label_en'    => "Marked {$score}%",
+                    'title_km'    => $a->quiz?->title,
+                    'title_en'    => $a->quiz?->title,
+                    'desc_km'     => Str::limit((string) ($a->feedback ?: ($a->quiz?->course?->title_kh ?: $a->quiz?->course?->title)), 90),
+                    'desc_en'     => Str::limit((string) ($a->feedback ?: $a->quiz?->course?->title), 90),
+                    'time_km'     => self::formatKhmerRelativeTime($a->graded_at),
+                    'time_en'     => self::formatEnglishRelativeTime($a->graded_at),
+                    'type'        => 'feedback',
+                    'defaultRead' => false,
+                    'read'        => false,
+                    'link'        => "/student/quizzes/scores?open=quiz-{$a->id}",
+                    'created_at'  => $a->graded_at->toIso8601String(),
+                ];
             }
         } catch (\Throwable $e) {
             Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);

@@ -6,6 +6,7 @@ use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizSitting;
 use App\Models\User;
 
 /** The quizzes and tests a student can take now, from the courses the student is enrolled in. */
@@ -27,6 +28,11 @@ class AvailableQuizService
             ->withCount('questions')->withSum('questions', 'points')
             ->latest()->get();
 
+        QuizSittingService::ready();
+        app(QuizSittingService::class)->closeExpired(QuizSitting::where('user_id', $user->id));
+        $sittings = QuizSitting::where('user_id', $user->id)->get()->keyBy('quiz_id');
+        $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $quizzes->pluck('id'))->oldest('id')->get()->keyBy('linked_id');
+
         $attempts = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $quizzes->pluck('id'))
             ->get(['id', 'quiz_id', 'score', 'passed', 'submitted_at'])->groupBy('quiz_id');
 
@@ -36,9 +42,9 @@ class AvailableQuizService
             ->with('course:id,title,title_kh')->orderBy('due_at')->take(5)->get();
 
         return [
-            'quizzes' => $quizzes->map(function (Quiz $q) use ($attempts) {
+            'quizzes' => $quizzes->map(function (Quiz $q) use ($attempts, $sittings, $deadlines) {
                 $mine = $attempts->get($q->id, collect());
-                $limit = (int) ($q->max_attempts ?? 0);
+                $status = QuizSittingService::describe($q, $sittings->get($q->id), $mine->count(), $deadlines->get($q->id), (int) $q->questions_count);
                 $best = $mine->whereNotNull('score')->max('score');
                 $isTest = in_array($q->type, ['pre_test', 'post_test'], true);
 
@@ -55,14 +61,15 @@ class AvailableQuizService
                     'minutes'       => (int) ($q->time_limit_minutes ?? 0),
                     'passing_score' => (int) round((float) ($q->passing_score ?? 50)),
                     'attempts_used' => $mine->count(),
-                    'max_attempts'  => $limit ?: null,
+                    'max_attempts'  => $status['limit'],
+                    'waiting'       => $mine->contains(fn ($a) => $a->submitted_at && $a->score === null),
+                    'due_at'        => $status['due']?->toIso8601String(),
                     'best_score'    => $best === null ? null : (int) round((float) $best),
                     'passed'        => $mine->contains('passed', true),
                     'href'          => "/student/quiz/{$q->id}",
-                    // A quiz opens only once its teacher has added questions.
-                    'state'         => !$q->questions_count ? 'empty' : ($limit && $mine->count() >= $limit ? 'used_up' : 'open'),
+                    'state'         => $status['state'],
                 ];
-            })->sortBy(fn ($q) => [$q['state'] !== 'open', $q['passed']])->values()->all(),
+            })->sortBy(fn ($q) => [array_search($q['state'], ['resume', 'open', 'used_up', 'closed', 'empty'], true) > 1, $q['state'] !== 'resume', $q['passed']])->values()->all(),
             'upcoming' => $upcoming->map(fn (Deadline $d) => [
                 'id'        => $d->id,
                 'title'     => $d->title,

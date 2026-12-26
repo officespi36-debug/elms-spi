@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\AssignmentSubmission;
+use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizAttemptAnswer;
+use App\Models\QuizSitting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -18,16 +21,23 @@ class QuizResultService
 {
     public function getQuizResultsData(User $user, string $status = 'all', string $course = 'all', string $search = '', int $page = 1, int $perPage = 8): array
     {
-        $attempts = QuizAttempt::where('user_id', $user->id)
-            ->whereNotNull('submitted_at')->whereNotNull('score')
+        QuizSittingService::ready();
+        app(QuizSittingService::class)->closeExpired(QuizSitting::where('user_id', $user->id));
+        $sittings = QuizSitting::where('user_id', $user->id)->get()->keyBy('quiz_id');
+        $all = QuizAttempt::where('user_id', $user->id)
+            ->whereNotNull('submitted_at')
             ->with('quiz.course:id,title,title_kh')
             ->get()
             ->filter(fn (QuizAttempt $a) => $a->quiz !== null);
+        // Written answers the teacher has not marked: no score yet, so they count nowhere.
+        [$unmarked, $attempts] = $all->partition(fn (QuizAttempt $a) => $a->score === null);
         $assignments = $this->gradedAssignments($user);
-        $used = $attempts->countBy('quiz_id');
+        $used = $all->countBy('quiz_id');
+        $closed = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $used->keys())->oldest('id')->get()->keyBy('linked_id')
+            ->filter(fn ($d) => StudentAssignmentService::closed($d));
 
-        $rows = $attempts->map(function (QuizAttempt $a) use ($used) {
-            $limit = (int) ($a->quiz->max_attempts ?? 0);
+        $rows = $attempts->map(function (QuizAttempt $a) use ($used, $sittings, $closed) {
+            $limit = QuizSittingService::limit($a->quiz, $sittings->get($a->quiz_id));
 
             return [
                 'key'           => "quiz-{$a->id}",
@@ -40,8 +50,9 @@ class QuizResultService
                 'passing_score' => (int) round((float) ($a->quiz->passing_score ?? 50)),
                 'passed'        => (bool) $a->passed,
                 'attempt'       => (int) $a->attempt_number,
-                'max_attempts'  => $limit ?: null,
-                'can_retry'     => !$limit || $used[$a->quiz_id] < $limit,
+                'max_attempts'  => $limit,
+                'can_retry'     => $a->quiz->status === 'published' && ! $closed->has($a->quiz_id) && (! $limit || $used[$a->quiz_id] < $limit),
+                'feedback'      => $a->feedback,
                 'seconds'       => $a->started_at ? (int) abs($a->started_at->diffInSeconds($a->submitted_at)) : null,
                 'at'            => $a->submitted_at->toIso8601String(),
                 'href'          => "/student/quiz/{$a->quiz_id}",
@@ -87,6 +98,13 @@ class QuizResultService
                 'passed'      => $quizRows->where('passed', true)->unique('quiz_id')->count(),
                 'assignments' => $assignments->count(),
             ],
+            'waiting'   => $unmarked->sortByDesc('submitted_at')->map(fn (QuizAttempt $a) => [
+                'id'        => $a->id,
+                'title'     => $a->quiz->title,
+                'course'    => $a->quiz->course?->title,
+                'course_km' => $a->quiz->course?->title_kh,
+                'at'        => $a->submitted_at->toIso8601String(),
+            ])->values()->all(),
             'trend'     => $rows->take(8)->reverse()->values()->map(fn ($r) => ['key' => $r['key'], 'title' => $r['title'], 'score' => $r['score'], 'at' => $r['at']])->all(),
             'by_course' => $counted->whereNotNull('course')->groupBy('course')->map(fn (Collection $g) => [
                 'course'    => $g[0]['course'],
@@ -143,6 +161,7 @@ class QuizResultService
     {
         $answers = is_array($attempt->answers) ? $attempt->answers : [];
         [, , $marks] = app(GradingService::class)->grade($attempt->quiz, $answers);
+        $given = QuizAttemptAnswer::where('attempt_id', $attempt->id)->get()->keyBy('question_id');
         $text = fn ($value) => is_array($value) ? implode(', ', array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $value)) : (string) $value;
 
         return $attempt->quiz->questions->map(fn ($q) => [
@@ -150,6 +169,8 @@ class QuizResultService
             'type'     => $q->type,
             'answer'   => $text($answers[$q->id] ?? ''),
             'correct'  => $marks[$q->id]['correct'] ?? null,
+            'earned'   => $q->type === 'essay' && $given->has($q->id) ? (float) $given[$q->id]->points_earned : null,
+            'points'   => (int) $q->points,
             'right'    => $reveal && $q->type !== 'essay' ? $text($q->correct_answer) : null,
         ])->all();
     }

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LessonProgress;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
-use App\Services\GradingService;
+use App\Services\QuizSittingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -53,23 +53,16 @@ class SyncController extends Controller
             return response()->json(['synced' => true, 'duplicate' => true]);
         }
 
-        // Server-side grading (correct_answer នៅ server តែប៉ុណ្ណោះ)
-        $quiz = Quiz::with('questions')->findOrFail($data['quiz_id']);
-        [$score, $passed] = app(GradingService::class)->grade($quiz, $data['answers']);
+        // The same rules as on the website: enrolled, published, within the time and the number of tries.
+        $user = $request->user();
+        $quiz = Quiz::findOrFail($data['quiz_id']);
+        $sittings = app(QuizSittingService::class);
+        abort_unless($quiz->type !== 'assignment' && $quiz->status === 'published' && QuizSittingService::isEnrolled($user, $quiz), 403);
+        $sitting = $sittings->start($user, $quiz);
+        abort_unless($sitting, 403, 'This quiz cannot be taken now.');
+        $sitting->update(['client_uuid' => $data['client_uuid']]);
+        $attempt = $sittings->handIn($user, $quiz, $data['client_uuid'], $data['answers']);
 
-        QuizAttempt::create([
-            'user_id' => $request->user()->id,
-            'quiz_id' => $quiz->id,
-            'answers' => $data['answers'],
-            'score' => $score,
-            'passed' => $passed,
-            'client_uuid' => $data['client_uuid'],
-            'attempt_number' => QuizAttempt::where('user_id', $request->user()->id)
-                ->where('quiz_id', $quiz->id)->count() + 1,
-            'started_at' => Carbon::createFromTimestampMs($data['started_at']),
-            'submitted_at' => now(),
-        ]);
-
-        return response()->json(['synced' => true, 'score' => $score, 'passed' => $passed]);
+        return response()->json(['synced' => true, 'score' => $attempt->score, 'passed' => $attempt->passed]);
     }
 }

@@ -9,8 +9,10 @@ use App\Models\AssignmentSubmission;
 use App\Models\LessonComment;
 use App\Models\Notification;
 use App\Models\Payment;
+use App\Models\QuizAttempt;
 use App\Models\StudentQuestion;
 use App\Models\User;
+use App\Services\QuizSittingService;
 use App\Services\StudentNotificationService;
 use App\Support\LocalTime;
 use Carbon\Carbon;
@@ -363,6 +365,37 @@ class NotificationController extends Controller
                 ];
             }
         } catch (\Throwable $e) {
+        }
+
+        // 1b. Quizzes whose written answers the teacher has marked
+        try {
+            QuizSittingService::ready();
+            $marked = QuizAttempt::where('user_id', $user->id)->whereNotNull('graded_at')->whereNotNull('score')
+                ->with(['quiz.course.teacher:id,name,name_kh'])->latest('graded_at')->get();
+            foreach ($marked as $attempt) {
+                $course = $attempt->quiz?->course;
+                $notifKey = 'quiz_mark:' . (int) $attempt->id;
+                $items[] = [
+                    'id'               => 'quiz_' . $attempt->id,
+                    'notification_key' => $notifKey,
+                    'is_read'          => isset($readKeyMap[$notifKey]),
+                    'kind'             => 'quiz',
+                    'title'            => $attempt->quiz?->title,
+                    'course_title'     => $course?->title,
+                    'course_title_kh'  => $course?->title_kh ?: $course?->title,
+                    'teacher_name'     => $course?->teacher?->name,
+                    'teacher_name_kh'  => $course?->teacher?->name_kh ?: $course?->teacher?->name,
+                    'score'            => (float) $attempt->score,
+                    'feedback'         => $attempt->feedback,
+                    'question'         => null,
+                    'status'           => 'graded',
+                    'action_href'      => "/student/quizzes/scores?open=quiz-{$attempt->id}",
+                    'created_at'       => $attempt->graded_at->toIso8601String(),
+                    'date_label'       => $attempt->graded_at->format('d M Y · h:i A'),
+                ];
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         // 2. Answered LessonComments (replies by teacher/admin or marked answered)

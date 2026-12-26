@@ -6,7 +6,7 @@ import { i18n } from '@/Services/i18n'
 import { useTeacherInbox } from '@/composables/useTeacherInbox'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 
-const { items, unread, markRead, markAllRead, pendingGrading, openQuestions } = useTeacherInbox()
+const { items, unread, markRead, markAllRead, pendingGrading, pendingQuizzes, openQuestions } = useTeacherInbox()
 const isKm = computed(() => i18n.locale.value === 'km')
 </script>
 
@@ -18,8 +18,8 @@ const isKm = computed(() => i18n.locale.value === 'km')
           <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ isKm ? 'ការជូនដំណឹង' : 'Notifications' }}</h1>
           <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {{ isKm
-              ? `កិច្ចការរង់ចាំដាក់ពិន្ទុ ${pendingGrading} · សំណួររង់ចាំចម្លើយ ${openQuestions}`
-              : `${pendingGrading} to grade · ${openQuestions} to answer` }}
+              ? `កិច្ចការរង់ចាំដាក់ពិន្ទុ ${pendingGrading + pendingQuizzes} · សំណួររង់ចាំចម្លើយ ${openQuestions}`
+              : `${pendingGrading + pendingQuizzes} to grade · ${openQuestions} to answer` }}
           </p>
         </div>
         <button

@@ -3,24 +3,20 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Models\AssignmentSubmission;
-use App\Models\Course;
-use App\Models\Enrollment;
+use App\Models\Certificate;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizSitting;
 use App\Services\AvailableQuizService;
-use App\Services\CertificateService;
-use App\Services\CourseProgressService;
-use App\Services\DashboardAnalyticsService;
-use App\Services\GradingService;
 use App\Services\QuizResultService;
-use Carbon\Carbon;
+use App\Services\QuizSittingService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class QuizController extends Controller
 {
+    public function __construct(private QuizSittingService $sittings) {}
+
     public function practice(Request $request)
     {
         return Inertia::render('Student/Quizzes/Practice', app(AvailableQuizService::class)->getAvailableQuizzesData($request->user()));
@@ -42,177 +38,129 @@ class QuizController extends Controller
         ]);
     }
 
+    /** The rules of the quiz first; the questions only once the student has started. */
     public function show(Request $request, Quiz $quiz)
     {
-        $quiz->load([
-            'course:id,title,title_kh',
-            'module:id,title',
-            'questions' => function ($q) {
-                $q->select('id', 'quiz_id', 'type', 'question', 'options', 'points')
-                  ->inRandomOrder();
-            },
-        ]);
-
-        $attempts = QuizAttempt::where('user_id', $request->user()->id)
-            ->where('quiz_id', $quiz->id)
-            ->count();
-
-        abort_if(
-            $quiz->max_attempts !== null && (int) $quiz->max_attempts > 0 && $attempts >= (int) $quiz->max_attempts,
-            403,
-            'Maximum quiz attempt limit reached.'
-        );
+        if ($away = $this->turnedAway($request, $quiz)) {
+            return $away;
+        }
+        $status = $this->sittings->status($request->user(), $quiz);
+        $quiz->load(['course:id,title,title_kh', 'module:id,title,kh_title']);
+        $questions = $quiz->questions()->get(['id', 'type', 'points']);
 
         return Inertia::render('Student/Quizzes/Show', [
-            'quiz'           => $quiz,
-            'attempts_used'  => $attempts,
-            'attempt_number' => $attempts + 1,
-            'opened_at'      => now()->toIso8601String(),
+            'quiz' => [
+                'id' => $quiz->id,
+                'title' => $quiz->title,
+                'type' => $quiz->type,
+                'course_id' => $quiz->course_id,
+                'course' => $quiz->course?->title,
+                'course_km' => $quiz->course?->title_kh,
+                'module' => $quiz->module?->title,
+                'module_km' => $quiz->module?->kh_title,
+                'lesson_id' => $quiz->lesson_id,
+                'minutes' => (int) $quiz->time_limit_minutes,
+                'passing_score' => (int) round((float) ($quiz->passing_score ?? 50)),
+                'questions' => $questions->count(),
+                'points' => (int) $questions->sum('points'),
+                'written' => $questions->where('type', 'essay')->count(),
+                'state' => $status['state'],
+                'used' => $status['used'],
+                'limit' => $status['limit'],
+                'due_at' => $status['due']?->toIso8601String(),
+                'closes' => (bool) \App\Services\StudentAssignmentService::deadline($quiz)?->auto_lock,
+            ],
+            'attempts' => QuizAttempt::where('user_id', $request->user()->id)->where('quiz_id', $quiz->id)->latest('id')->take(10)->get()
+                ->map(fn ($a) => [
+                    'id' => $a->id,
+                    'number' => (int) $a->attempt_number,
+                    'score' => $a->score === null ? null : (int) round((float) $a->score),
+                    'passed' => $a->passed,
+                    'at' => $a->submitted_at?->toIso8601String(),
+                ])->all(),
+            'sitting' => $status['open'] ? $this->paper($status['sitting']) : null,
         ]);
+    }
+
+    public function start(Request $request, Quiz $quiz)
+    {
+        if ($away = $this->turnedAway($request, $quiz)) {
+            return $away;
+        }
+        $sitting = $this->sittings->start($request->user(), $quiz);
+
+        return $sitting
+            ? response()->json(['sitting' => $this->paper($sitting)])
+            : response()->json(['message' => 'not open', 'state' => $this->sittings->status($request->user(), $quiz)['state']], 409);
+    }
+
+    /** Keeps the answers while the student works. */
+    public function keep(Request $request, Quiz $quiz)
+    {
+        abort_unless(QuizSittingService::isEnrolled($request->user(), $quiz), 403);
+        $data = $request->validate(['sitting' => 'required|string', 'answers' => 'present|array']);
+
+        return $this->sittings->keep($request->user(), $quiz, $data['sitting'], $data['answers'])
+            ? response()->json(['saved' => true])
+            : response()->json(['message' => 'over'], 409);
     }
 
     public function submit(Request $request, Quiz $quiz)
     {
-        $user = $request->user();
+        abort_unless(QuizSittingService::isEnrolled($request->user(), $quiz), 403);
+        $data = $request->validate(['sitting' => 'required|string', 'answers' => 'present|array']);
+        $attempt = $this->sittings->handIn($request->user(), $quiz, $data['sitting'], $data['answers']);
+        abort_unless($attempt, 409, 'This try is not open.');
 
-        $data = $request->validate([
-            'answers'     => 'present|array',
-            'client_uuid' => 'required|string',
-            'started_at'  => 'nullable',
-        ]);
-
-        // Deduplicate by client_uuid
-        if (!empty($data['client_uuid'])) {
-            $existingAttempt = QuizAttempt::where('client_uuid', $data['client_uuid'])->first();
-            if ($existingAttempt) {
-                return response()->json([
-                    'score'     => (float) $existingAttempt->score,
-                    'passed'    => (bool) $existingAttempt->passed,
-                    'duplicate' => true,
-                ]);
-            }
-        }
-
-        $attemptsCount = QuizAttempt::where('user_id', $user->id)
-            ->where('quiz_id', $quiz->id)
-            ->count();
-
-        abort_if(
-            $quiz->max_attempts !== null && (int) $quiz->max_attempts > 0 && $attemptsCount >= (int) $quiz->max_attempts,
-            403,
-            'Maximum quiz attempt limit reached.'
-        );
-
-        // Without questions there is nothing to grade, and the try would be lost.
-        abort_if($quiz->questions()->doesntExist(), 422, 'This quiz has no questions yet.');
-
-        [$score, $passed, $breakdown] = app(GradingService::class)->grade($quiz, $data['answers']);
-
-        $startedAt = now();
-        if (!empty($data['started_at'])) {
-            if (is_numeric($data['started_at'])) {
-                $num = (int) $data['started_at'];
-                $startedAt = $num > 9999999999
-                    ? Carbon::createFromTimestampMs($num)
-                    : Carbon::createFromTimestamp($num);
-            } else {
-                try {
-                    $startedAt = Carbon::parse($data['started_at']);
-                } catch (\Throwable $e) {
-                    $startedAt = now();
-                }
-            }
-        }
-
-        $submittedAt = now();
-
-        $attempt = QuizAttempt::create([
-            'user_id'        => $user->id,
-            'quiz_id'        => $quiz->id,
-            'answers'        => $data['answers'],
-            'score'          => $score,
-            'passed'         => $passed,
-            'client_uuid'    => $data['client_uuid'] ?? (string) Str::uuid(),
-            'attempt_number' => $attemptsCount + 1,
-            'started_at'     => $startedAt,
-            'submitted_at'   => $submittedAt,
-        ]);
-
-        // Record individual question answers for fine-grained weak topic analytics
-        if (!empty($breakdown) && is_array($breakdown)) {
-            foreach ($breakdown as $qId => $info) {
-                $userAns = $data['answers'][$qId] ?? $data['answers'][(string) $qId] ?? null;
-                $isCorr = (bool) ($info['correct'] ?? false);
-                $pts = (float) ($info['points'] ?? 0);
-
-                \App\Models\QuizAttemptAnswer::create([
-                    'attempt_id'      => $attempt->id,
-                    'question_id'     => (int) $qId,
-                    'selected_answer' => is_array($userAns) ? $userAns : ($userAns !== null ? [$userAns] : null),
-                    'is_correct'      => $isCorr,
-                    'points_earned'   => $isCorr ? $pts : 0,
-                    'answered_at'     => $submittedAt,
-                ]);
-
-                // Update topic_mastery cache if question is linked to a topic
-                $questionObj = \App\Models\Question::find($qId);
-                if ($questionObj && $questionObj->topic_id) {
-                    $mastery = \App\Models\TopicMastery::firstOrNew([
-                        'user_id'  => $user->id,
-                        'topic_id' => $questionObj->topic_id,
-                    ]);
-                    $mastery->answered_count = ($mastery->answered_count ?? 0) + 1;
-                    if ($isCorr) {
-                        $mastery->correct_count = ($mastery->correct_count ?? 0) + 1;
-                    }
-                    $mastery->score = $mastery->answered_count > 0
-                        ? round(($mastery->correct_count / $mastery->answered_count) * 100, 2)
-                        : 0;
-                    $mastery->last_attempt_at = $submittedAt;
-                    $mastery->save();
-                }
-            }
-        }
-
-        // Record quiz study time & invalidate user analytics cache
-        $analyticsService = app(DashboardAnalyticsService::class);
-        $kind = str_contains(strtolower((string) $quiz->type), 'practice') ? 'practice' : 'quiz';
-        $elapsedSeconds = max(15, (int) abs($submittedAt->diffInSeconds($startedAt)));
-        $analyticsService->recordDailyDelta($user->id, $kind, $elapsedSeconds);
-        $analyticsService->invalidateUserCache($user->id);
-
-        // Issue certificate if passed and course lessons are 100% completed
-        $certificateIssued = false;
-        if ($passed && $quiz->course_id) {
-            $course = $quiz->course ?: Course::with(['modules.lessons', 'lessons'])->find($quiz->course_id);
-            if ($course) {
-                $course->loadMissing(['modules.lessons', 'lessons']);
-                $progressInfo = app(CourseProgressService::class)->calculate($user, $course);
-                $allLessonsCompleted = ($progressInfo['lessons_total'] > 0 && $progressInfo['lessons_done'] >= $progressInfo['lessons_total']);
-
-                if ($allLessonsCompleted) {
-                    Enrollment::where('student_id', $user->id)
-                        ->where('course_id', $course->id)
-                        ->update(['status' => 'completed']);
-
-                    try {
-                        $grade = $score >= 90 ? 'A+' : ($score >= 80 ? 'A' : ($score >= 70 ? 'B+' : 'B'));
-                        app(CertificateService::class)->issue($user, $course, null, $grade, (int) round($score));
-                        $certificateIssued = true;
-                    } catch (\Throwable $e) {
-                        // Non-blocking if certificate PDF template is missing
-                    }
-                }
-            }
-        }
+        $rows = $attempt->answersDetails()->get();
 
         return response()->json([
-            'score'              => $score,
-            'passed'             => $passed,
-            'breakdown'          => $breakdown,
-            'attempt_id'         => $attempt->id,
-            'attempt_number'     => $attempt->attempt_number,
-            'certificate_issued' => $certificateIssued,
+            'attempt_id' => $attempt->id,
+            'waiting' => $attempt->score === null,
+            'score' => $attempt->score === null ? null : (float) $attempt->score,
+            'passed' => $attempt->passed,
+            'right' => $rows->where('is_correct', true)->count(),
+            'questions' => $rows->count(),
+            'can_retry' => $this->sittings->status($request->user(), $quiz)['state'] === 'open',
+            'certificate_issued' => $attempt->passed && Certificate::where('student_id', $request->user()->id)->where('course_id', $quiz->course_id)
+                ->where('created_at', '>=', $attempt->created_at)->exists(),
         ]);
+    }
+
+    /** The address names a deleted quiz. */
+    public static function missing(Request $request)
+    {
+        abort_if($request->expectsJson() && ! $request->header('X-Inertia'), 404);
+
+        return redirect('/student/quizzes/practice?notice=no-quiz');
+    }
+
+    /** Null when the student may open it; otherwise the page to go to, with the reason. */
+    private function turnedAway(Request $request, Quiz $quiz)
+    {
+        if ($quiz->type === 'assignment') {
+            return redirect("/student/assignments/{$quiz->id}");
+        }
+        if ($quiz->status !== 'published') {
+            return self::missing($request);
+        }
+        if (QuizSittingService::isEnrolled($request->user(), $quiz)) {
+            return null;
+        }
+        abort_if($request->expectsJson() && ! $request->header('X-Inertia'), 403);
+
+        return redirect('/student/quizzes/practice?notice=quiz-enrol');
+    }
+
+    /** @return array<string, mixed> */
+    private function paper(QuizSitting $sitting): array
+    {
+        return [
+            'id' => $sitting->client_uuid,
+            'questions' => QuizSittingService::paper($sitting),
+            'answers' => (object) ($sitting->answers ?? []),
+            // Seconds, not a clock time, so a wrong clock on the student's device changes nothing.
+            'seconds_left' => $sitting->ends_at ? max(0, (int) round(now()->diffInSeconds($sitting->ends_at, false))) : null,
+        ];
     }
 }

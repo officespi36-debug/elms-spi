@@ -482,35 +482,37 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('courses/labs/{lab}', [Teacher\ContentController::class, 'destroyLabIntegration'])->name('content.labs.destroy');
 
         // Quiz & Assessment Module
-        Route::get('question-bank', [Teacher\QuizController::class, 'questionBankIndex'])->name('question-bank.index');
-        Route::post('question-bank', [Teacher\QuizController::class, 'storeQuestionBank'])->name('question-bank.store');
-        Route::resource('courses.quizzes', Teacher\QuizController::class)->shallow();
-        Route::resource('quizzes.questions', Teacher\QuestionController::class)->shallow();
-        Route::get('quizzes', [Teacher\QuizController::class, 'globalIndex'])->name('quizzes.index');
-        Route::get('assessment', [Teacher\QuizController::class, 'globalIndex'])->name('assessment.index');
-        Route::post('quizzes/store', [Teacher\QuizController::class, 'store'])->name('quizzes.store');
+        Route::get('assessment', [Teacher\QuizController::class, 'index'])->name('assessment.index');
+        Route::get('quizzes', [Teacher\QuizController::class, 'index'])->name('quizzes.index');
+        Route::redirect('question-bank', '/teacher/assessment?tab=quizzes')->name('question-bank.index');
+        Route::post('courses/{course}/quizzes', [Teacher\QuizController::class, 'store'])->name('courses.quizzes.store');
+        Route::get('quizzes/{quiz}', [Teacher\QuizController::class, 'show'])->name('quizzes.show');
+        Route::put('quizzes/{quiz}', [Teacher\QuizController::class, 'update'])->name('quizzes.update');
+        Route::delete('quizzes/{quiz}', [Teacher\QuizController::class, 'destroy'])->name('quizzes.destroy');
+        Route::patch('quizzes/{quiz}/status', [Teacher\QuizController::class, 'status'])->name('quizzes.status');
+        Route::post('quizzes/{quiz}/copy', [Teacher\QuizController::class, 'copy'])->name('quizzes.copy');
         Route::post('quizzes/{quiz}/allow-retake', [Teacher\QuizController::class, 'allowRetake'])->name('quizzes.allow-retake');
+        Route::get('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'index'])->name('quizzes.questions.index');
+        Route::post('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'store'])->name('quizzes.questions.store');
+        Route::post('quizzes/{quiz}/questions/several', [Teacher\QuestionController::class, 'storeMany'])->name('quizzes.questions.several');
+        Route::put('questions/{question}', [Teacher\QuestionController::class, 'update'])->name('questions.update');
+        Route::delete('questions/{question}', [Teacher\QuestionController::class, 'destroy'])->name('questions.destroy');
+        Route::get('quiz-attempts', [Teacher\QuizController::class, 'results'])->name('quiz-attempts.index');
+        Route::get('quiz-attempts/{attempt}', [Teacher\QuizController::class, 'review'])->name('quiz-attempts.show');
+        Route::patch('quiz-attempts/{attempt}', [Teacher\QuizController::class, 'mark'])->name('quiz-attempts.mark');
 
-        // Sub-routes for Pre-test, Practice, Post-test, Assignments, Coding, and Results
-        Route::get('courses/{course}/quizzes', [Teacher\QuizController::class, 'courseQuizzes'])->name('courses.quizzes.index');
-        Route::get('courses/{course}/pretest', [Teacher\QuizController::class, 'preTestIndex'])->name('courses.pretest.index');
-        Route::post('courses/{course}/pretest', [Teacher\QuizController::class, 'storePreTest'])->name('courses.pretest.store');
-        Route::get('courses/{course}/practice-quiz', [Teacher\QuizController::class, 'practiceQuizIndex'])->name('courses.practice-quiz.index');
-        Route::post('courses/{course}/practice-quiz', [Teacher\QuizController::class, 'storePracticeQuiz'])->name('courses.practice-quiz.store');
-        Route::get('courses/{course}/posttest', [Teacher\QuizController::class, 'postTestIndex'])->name('courses.posttest.index');
-        Route::post('courses/{course}/posttest', [Teacher\QuizController::class, 'storePostTest'])->name('courses.posttest.store');
-        Route::get('courses/{course}/assignments', [Teacher\QuizController::class, 'assignmentsIndex'])->name('courses.assignments.index');
+        // Older addresses that lead to the pages above
+        foreach (['quizzes', 'pretest', 'practice-quiz', 'posttest', 'coding-assessments', 'assignments', 'quiz-results'] as $tab) {
+            Route::get("courses/{course}/{$tab}", [Teacher\QuizController::class, 'tab'])->name("courses.{$tab}.index");
+        }
         Route::post('courses/{course}/assignments', [Teacher\AssignmentController::class, 'store'])->name('courses.assignments.store');
         Route::post('assignments/{quiz}', [Teacher\AssignmentController::class, 'update'])->name('assignments.update');
         Route::delete('assignments/{quiz}', [Teacher\AssignmentController::class, 'destroy'])->name('assignments.destroy');
         Route::get('assignments/{quiz}/brief', [Teacher\AssignmentController::class, 'brief'])->name('assignments.brief');
         Route::get('assignments/{quiz}/submissions', [Teacher\AssignmentController::class, 'submissions'])->name('assignments.submissions');
         Route::patch('submissions/{submission}/grade', [Teacher\AssignmentController::class, 'grade'])->name('submissions.grade');
-        Route::get('courses/{course}/coding-assessments', [Teacher\QuizController::class, 'codingAssessmentsIndex'])->name('courses.coding-assessments.index');
-        Route::post('courses/{course}/coding-assessments', [Teacher\QuizController::class, 'storeCodingAssessment'])->name('courses.coding-assessments.store');
-        Route::get('courses/{course}/quiz-results', [Teacher\QuizController::class, 'quizResultsIndex'])->name('courses.quiz-results.index');
-        Route::get('courses/{course}/quiz-results/export', [Teacher\QuizController::class, 'exportQuizResults'])->name('courses.quiz-results.export');
-        Route::get('quiz-results/export', [Teacher\QuizController::class, 'exportQuizResults'])->name('quiz-results.export');
+        Route::get('courses/{course}/quiz-results/export', [Teacher\QuizController::class, 'export'])->name('courses.quiz-results.export');
+        Route::get('quiz-results/export', [Teacher\QuizController::class, 'export'])->name('quiz-results.export');
 
         // Students Module
         Route::get('students', [Teacher\StudentController::class, 'index'])->name('students.index');
@@ -695,8 +697,10 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/scores', [Student\QuizController::class, 'scores'])->name('scores');
         });
 
-        Route::get('/quiz/{quiz}', [Student\QuizController::class, 'show'])->name('quiz');
-        Route::post('/quiz/{quiz}/submit', [Student\QuizController::class, 'submit'])->name('quiz.submit');
+        Route::get('/quiz/{quiz}', [Student\QuizController::class, 'show'])->missing([Student\QuizController::class, 'missing'])->name('quiz');
+        Route::post('/quiz/{quiz}/start', [Student\QuizController::class, 'start'])->middleware('throttle:20,1')->name('quiz.start');
+        Route::put('/quiz/{quiz}/answers', [Student\QuizController::class, 'keep'])->middleware('throttle:120,1')->name('quiz.answers');
+        Route::post('/quiz/{quiz}/submit', [Student\QuizController::class, 'submit'])->middleware('throttle:30,1')->name('quiz.submit');
         Route::get('/payments/{course}/upload', [Student\PaymentController::class, 'create'])->name('payments.create');
         Route::post('/payments/{course}', [Student\PaymentController::class, 'store'])->name('payments.store');
         Route::get('/ai-path', [Student\AiPathController::class, 'recommended'])->name('ai-path');

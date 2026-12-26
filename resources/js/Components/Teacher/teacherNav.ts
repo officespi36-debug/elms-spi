@@ -51,11 +51,9 @@ export const TEACHER_PAGES: TeacherPage[] = [
 
   { menu: 'assignments', name: 'Assignments', khName: 'កិច្ចការ', href: '/teacher/assessment?tab=assignments', permission: 'Create Quiz' },
   { menu: 'quizzes', name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/teacher/assessment?tab=quizzes', permission: 'Create Quiz' },
-  { menu: 'quizzes', name: 'Question Bank', khName: 'ធនាគារសំណួរ', href: '/teacher/assessment?tab=questions', permission: 'Create Quiz', searchOnly: true },
-  { menu: 'quizzes', name: 'Pre-Test', khName: 'តេស្តមុនរៀន', href: '/teacher/assessment?tab=pretest', permission: 'Create Quiz', searchOnly: true },
-  { menu: 'quizzes', name: 'Practice Quiz', khName: 'សំណួរអនុវត្ត', href: '/teacher/assessment?tab=practice', permission: 'Create Quiz', searchOnly: true },
-  { menu: 'quizzes', name: 'Post-Test', khName: 'តេស្តចុងក្រោយ', href: '/teacher/assessment?tab=posttest', permission: 'Create Quiz', searchOnly: true },
-  { menu: 'quizzes', name: 'Coding Assessment', khName: 'ការវាយតម្លៃសរសេរកូដ', href: '/teacher/assessment?tab=coding', permission: 'Create Quiz', searchOnly: true },
+  { menu: 'quizzes', name: 'Pre-Test', khName: 'តេស្តមុនរៀន', href: '/teacher/assessment?tab=quizzes&type=pre_test', permission: 'Create Quiz', searchOnly: true },
+  { menu: 'quizzes', name: 'Practice Quiz', khName: 'សំណួរអនុវត្ត', href: '/teacher/assessment?tab=quizzes&type=practice', permission: 'Create Quiz', searchOnly: true },
+  { menu: 'quizzes', name: 'Exams', khName: 'ប្រឡង', href: '/teacher/assessment?tab=quizzes&type=post_test', permission: 'Create Quiz', searchOnly: true },
 
   { menu: 'results', name: 'Reports', khName: 'របាយការណ៍', href: '/teacher/reports', permission: 'View Own Analytics' },
   { menu: 'results', name: 'Quiz Results', khName: 'លទ្ធផលកម្រងសំណួរ', href: '/teacher/assessment?tab=results', permission: 'Create Quiz' },

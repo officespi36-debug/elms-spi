@@ -4,406 +4,266 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Deadline;
+use App\Models\Enrollment;
 use App\Models\Quiz;
-use App\Models\Question;
 use App\Models\QuizAttempt;
-use App\Models\User;
+use App\Models\QuizSitting;
+use App\Services\QuizSittingService;
 use App\Services\TeacherAssignmentService;
+use App\Services\TeacherQuizService;
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** Quizzes, tests and their results. The own.course middleware has checked that the records are the teacher's. */
 class QuizController extends Controller
 {
-    /**
-     * Unified Global Index for Quiz & Assessment Module (all 8 tabs)
-     */
-    public function globalIndex(Request $request)
+    private const PER_PAGE = 30;
+
+    /** Assignments, quizzes and results share this address; ?tab= names the page. */
+    public function index(Request $request)
     {
         $teacherId = $request->user()->id;
 
-        // Loaded once, and not at all when only the assignments are refreshed after grading.
-        $bank = null;
-        $load = function () use (&$bank, $teacherId) {
-            return $bank ??= $this->coursesAndQuizzes($teacherId);
-        };
-
         return Inertia::render('Teacher/Quizzes/Index', [
-            'quizzes' => fn () => $load()['quizzes'],
-            'courses' => fn () => $load()['courses'],
-            'currentTab' => $request->query('tab', $request->input('tab', 'questions')),
-            'selectedCourseId' => fn () => $request->input('course_id', $load()['courses']->first()?->id),
+            'courses' => fn () => Course::where('teacher_id', $teacherId)->with('modules:id,course_id,title')->orderBy('title')->get(['id', 'title', 'title_kh'])
+                ->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'modules' => $c->modules->map->only(['id', 'title'])->values()]),
+            'currentTab' => $request->query('tab', 'quizzes'),
+            'quizzes' => fn () => TeacherQuizService::for($teacherId),
             'assignments' => fn () => TeacherAssignmentService::for($teacherId),
         ]);
     }
 
-    /** @return array{courses: \Illuminate\Support\Collection, quizzes: \Illuminate\Support\Collection} */
-    private function coursesAndQuizzes(int $teacherId): array
+    /** Older addresses, one for each kind of quiz. */
+    public function tab(Request $request, Course $course)
     {
-        $courses = Course::where('teacher_id', $teacherId)
-            ->with(['modules.lessons', 'quizzes.questions', 'enrollments.student:id,name,email'])
-            ->get();
+        $page = basename($request->path());
+        $type = ['pretest' => 'pre_test', 'posttest' => 'post_test', 'practice-quiz' => 'practice'][$page] ?? null;
 
-        // If no quizzes exist yet, ensure demo seed quizzes are available
-        $this->ensureSeedQuizzes($courses);
-
-        $quizzes = Quiz::whereIn('course_id', $courses->pluck('id'))
-            ->with(['course', 'module', 'questions', 'attempts.user'])
-            ->withCount(['questions', 'attempts'])
-            ->latest()
-            ->get();
-
-        return ['courses' => $courses, 'quizzes' => $quizzes];
-    }
-
-    /**
-     * 1. Question Bank: GET /teacher/question-bank
-     */
-    public function questionBankIndex(Request $request)
-    {
-        $request->merge(['tab' => 'questions']);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 1. Question Bank: POST /teacher/question-bank
-     */
-    public function storeQuestionBank(Request $request)
-    {
-        $validated = $request->validate([
-            'quiz_id' => 'nullable|exists:quizzes,id',
-            'course_id' => 'nullable|exists:courses,id',
-            'type' => 'required|in:mcq,true_false,fill_blank,essay,coding,matching',
-            'question' => 'required|string',
-            'options' => 'nullable|array',
-            'correct_answer' => 'nullable',
-            'points' => 'nullable|integer|min:1',
-            'difficulty' => 'nullable|string',
-        ]);
-
-        $quizId = $validated['quiz_id'] ?? null;
-
-        if (!$quizId) {
-            // Find or create default question bank container quiz for teacher
-            $courseId = $validated['course_id'] ?? Course::where('teacher_id', $request->user()->id)->value('id');
-            if (!$courseId) {
-                return back()->with('error', 'សូមបង្កើតវគ្គសិក្សាជាមុនសិន។');
-            }
-            $defaultQuiz = Quiz::firstOrCreate(
-                ['course_id' => $courseId, 'title' => 'General Question Bank Vault'],
-                ['type' => 'practice', 'passing_score' => 50, 'status' => 'draft']
-            );
-            $quizId = $defaultQuiz->id;
-        }
-
-        $dbType = match ($validated['type']) {
-            'true_false' => 'true_false',
-            'fill_blank' => 'fill_blank',
-            'essay' => 'essay',
-            default => 'mcq'
-        };
-
-        Question::create([
-            'quiz_id' => $quizId,
-            'type' => $dbType,
-            'question' => $validated['question'],
-            'options' => $validated['options'] ?? [],
-            'correct_answer' => is_array($validated['correct_answer']) ? $validated['correct_answer'] : [$validated['correct_answer']],
-            'points' => $validated['points'] ?? 1,
-        ]);
-
-        return back()->with('success', 'Question added to Question Bank successfully');
-    }
-
-    /**
-     * 2. Quizzes: GET /teacher/courses/{course}/quizzes
-     */
-    public function courseQuizzes(Request $request, $course)
-    {
-        $courseId = $course instanceof Course ? $course->id : (int) $course;
-        $request->merge(['tab' => 'quizzes', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * Store standard Quiz
-     */
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'type' => 'required|in:pre_test,practice,post_test,assignment,quiz',
-            'time_limit_minutes' => 'nullable|integer|min:1',
-            'passing_score' => 'required|integer|min:0|max:100',
-            'max_attempts' => 'nullable|integer|min:1',
-            'course_id' => 'required|exists:courses,id',
-            'module_id' => 'nullable|exists:modules,id',
-            'status' => 'nullable|in:draft,published,closed',
-        ]);
-
-        $course = Course::findOrFail($data['course_id']);
-        if ($course->teacher_id && $course->teacher_id !== $request->user()->id && $request->user()->role !== 'admin') {
-            abort(403);
-        }
-
-        // Map 'quiz' type to 'practice' if enum requires
-        if ($data['type'] === 'quiz') {
-            $data['type'] = 'practice';
-        }
-
-        $data['max_attempts'] = $data['max_attempts'] ?? 3;
-        $data['status'] = $data['status'] ?? 'published';
-
-        $quiz = $course->quizzes()->create($data);
-
-        return back()->with('success', 'Quiz created successfully');
-    }
-
-    /**
-     * 3. Pre-Test: GET /teacher/courses/{course}/pretest
-     */
-    public function preTestIndex(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ? (int) $course : null);
-        $request->merge(['tab' => 'pretest', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 3. Pre-Test: POST /teacher/courses/{course}/pretest
-     */
-    public function storePreTest(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ?: $request->input('course_id'));
-        $request->merge(['course_id' => $courseId, 'type' => 'pre_test']);
-        return $this->store($request);
-    }
-
-    /**
-     * 4. Practice Quiz: GET /teacher/courses/{course}/practice-quiz
-     */
-    public function practiceQuizIndex(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ? (int) $course : null);
-        $request->merge(['tab' => 'practice', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 4. Practice Quiz: POST /teacher/courses/{course}/practice-quiz
-     */
-    public function storePracticeQuiz(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ?: $request->input('course_id'));
-        $request->merge(['course_id' => $courseId, 'type' => 'practice', 'max_attempts' => 99]);
-        return $this->store($request);
-    }
-
-    /**
-     * 5. Post-Test: GET /teacher/courses/{course}/posttest
-     */
-    public function postTestIndex(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ? (int) $course : null);
-        $request->merge(['tab' => 'posttest', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 5. Post-Test: POST /teacher/courses/{course}/posttest
-     */
-    public function storePostTest(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ?: $request->input('course_id'));
-        $request->merge(['course_id' => $courseId, 'type' => 'post_test']);
-        return $this->store($request);
-    }
-
-    /**
-     * 6. Assignment: GET /teacher/courses/{course}/assignments
-     */
-    public function assignmentsIndex(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ? (int) $course : null);
-        $request->merge(['tab' => 'assignments', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 7. Coding Assessment: GET /teacher/courses/{course}/coding-assessments
-     */
-    public function codingAssessmentsIndex(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ? (int) $course : null);
-        $request->merge(['tab' => 'coding', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 7. Coding Assessment: POST /teacher/courses/{course}/coding-assessments
-     */
-    public function storeCodingAssessment(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ?: $request->input('course_id'));
-        $request->merge(['course_id' => $courseId, 'type' => 'practice']);
-        return $this->store($request);
-    }
-
-    /**
-     * 8. Quiz Results: GET /teacher/courses/{course}/quiz-results
-     */
-    public function quizResultsIndex(Request $request, $course = null)
-    {
-        $courseId = $course instanceof Course ? $course->id : ($course ? (int) $course : null);
-        $request->merge(['tab' => 'results', 'course_id' => $courseId]);
-        return $this->globalIndex($request);
-    }
-
-    /**
-     * 8. Export Quiz Results (CSV / Excel / PDF): GET /teacher/courses/{course}/quiz-results/export
-     */
-    public function exportQuizResults(Request $request, $course = null)
-    {
-        $format = $request->query('format', 'csv');
-        $filename = 'quiz-results-' . date('Y-m-d-His') . '.' . ($format === 'excel' ? 'csv' : 'csv');
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0'
-        ];
-
-        $callback = function() use ($request, $course) {
-            $handle = fopen('php://output', 'w');
-            
-            // Add UTF-8 BOM for Excel Khmer text support
-            fputs($handle, "\xEF\xBB\xBF");
-
-            // Header row
-            fputcsv($handle, [
-                'ID',
-                'Student Name',
-                'Student ID',
-                'Quiz / Assessment Title',
-                'Assessment Type',
-                'Score (%)',
-                'Grade',
-                'AI Recommendation',
-                'Status',
-                'Attempts',
-                'Time Taken',
-                'Submitted At'
-            ]);
-
-            $sampleData = [
-                ['1', 'Chan Dara', 'STU241001', 'Post-Test Module 1: Intro to C', 'Post-Test', '85', 'A', 'Advance', 'Graded', '1/1', '22 mins', '2026-06-15 10:30'],
-                ['2', 'Keo Sokha', 'STU241002', 'Post-Test Module 1: Intro to C', 'Post-Test', '62', 'C', 'Review', 'Pending Essay', '1/1', '28 mins', '2026-06-15 11:15'],
-                ['3', 'Vannak Bopha', 'STU241003', 'Variables Practice Drill', 'Practice', '95', 'A', 'Advance', 'Graded', '3/Unlimited', '14 mins', '2026-06-14 14:40'],
-                ['4', 'Meng Voleak', 'STU241004', 'Pre-Test Module 1: Intro to C', 'Pre-Test', '40', 'F', 'Remedial', 'Graded', '1/1', '18 mins', '2026-06-12 09:00'],
-                ['5', 'Sok Piseth', 'STU241005', 'Final Assessment', 'Post-Test', '88', 'A', 'Advance', 'Graded', '1/1', '35 mins', '2026-06-16 16:20'],
-                ['6', 'Nhem Chanthy', 'STU241006', 'Coding Assessment 1', 'Coding', '35', 'F', 'Remedial', 'Graded', '2/3', '40 mins', '2026-06-16 17:00'],
-            ];
-
-            foreach ($sampleData as $row) {
-                fputcsv($handle, $row);
-            }
-
-            fclose($handle);
-        };
-
-        return new StreamedResponse($callback, 200, $headers);
-    }
-
-    public function update(Request $request, Quiz $quiz)
-    {
-        if ($quiz->course->teacher_id && $quiz->course->teacher_id !== $request->user()->id && $request->user()->role !== 'admin') {
-            abort(403);
-        }
-
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'type' => 'required|in:pre_test,practice,post_test,assignment',
-            'time_limit_minutes' => 'nullable|integer|min:1',
-            'passing_score' => 'required|integer|min:0|max:100',
-            'max_attempts' => 'nullable|integer|min:1',
-            'status' => 'nullable|in:draft,published,closed',
-        ]);
-
-        $quiz->update($data);
-        return back()->with('success', 'Quiz updated successfully');
-    }
-
-    public function destroy(Quiz $quiz)
-    {
-        if ($quiz->course->teacher_id && $quiz->course->teacher_id !== auth()->id() && auth()->user()->role !== 'admin') {
-            abort(403);
-        }
-        $quiz->delete();
-        return back()->with('success', 'Quiz deleted successfully');
-    }
-
-    public function allowRetake(Request $request, Quiz $quiz)
-    {
-        return back()->with('success', 'Student granted 1 additional retake attempt.');
+        return redirect('/teacher/assessment?'.http_build_query(array_filter([
+            'tab' => ['assignments' => 'assignments', 'quiz-results' => 'results'][$page] ?? 'quizzes',
+            'type' => $type,
+            'course' => $course->id,
+        ])));
     }
 
     public function show(Quiz $quiz)
     {
-        $quiz->load(['questions', 'course']);
-        return Inertia::render('Teacher/Quizzes/Show', [
-            'quiz' => $quiz
+        return redirect("/teacher/assessment?tab=quizzes&quiz={$quiz->id}");
+    }
+
+    public function store(Request $request, Course $course)
+    {
+        $data = $this->validated($request, $course->id);
+        $quiz = DB::transaction(function () use ($request, $course, $data) {
+            $quiz = $course->quizzes()->create($this->fields($data) + ['status' => 'draft']); // no questions yet
+            $this->saveDue($request, $quiz, $data);
+
+            return $quiz;
+        });
+
+        return redirect("/teacher/assessment?tab=quizzes&quiz={$quiz->id}")->with('success', 'បានបង្កើត។ សូមបន្ថែមសំណួរ (Created. Now add the questions)');
+    }
+
+    public function update(Request $request, Quiz $quiz)
+    {
+        $this->mustBeQuiz($quiz);
+        $data = $this->validated($request, $quiz->course_id);
+        DB::transaction(function () use ($request, $quiz, $data) {
+            $quiz->update($this->fields($data));
+            $this->saveDue($request, $quiz, $data);
+        });
+        QuizSittingService::forgetCourse($quiz->course_id);
+
+        return back()->with('success', 'បានរក្សាទុកការកែប្រែ (Changes saved)');
+    }
+
+    /** Opens the quiz to students, or hides it again. */
+    public function status(Request $request, Quiz $quiz)
+    {
+        $this->mustBeQuiz($quiz);
+        $status = $request->validate(['status' => 'required|in:draft,published,closed'])['status'];
+        if ($status === 'published' && $quiz->questions()->doesntExist()) {
+            return back()->with('error', 'សូមបន្ថែមសំណួរយ៉ាងតិចមួយ មុនពេលផ្សាយ (Add at least one question first)');
+        }
+        $quiz->update(['status' => $status]);
+        QuizSittingService::forgetCourse($quiz->course_id);
+
+        return back()->with('success', $status === 'published' ? 'បានផ្សាយ។ សិស្សធ្វើបានហើយ (Published. Students can take it now)' : 'បានលាក់ពីសិស្ស (Hidden from students)');
+    }
+
+    /** A draft with the same questions, for another course or to change a quiz students have already taken. */
+    public function copy(Request $request, Quiz $quiz)
+    {
+        $this->mustBeQuiz($quiz);
+        $courseId = (int) ($request->validate(['course_id' => 'nullable|integer|exists:courses,id'])['course_id'] ?? $quiz->course_id);
+        $copy = DB::transaction(function () use ($quiz, $courseId) {
+            $copy = $quiz->replicate(['questions_count'])->fill(['title' => mb_substr($quiz->title, 0, 240).' (2)', 'status' => 'draft', 'course_id' => $courseId, 'lesson_id' => null]);
+            if ($courseId !== (int) $quiz->course_id) {
+                $copy->module_id = null;
+            }
+            $copy->save();
+            foreach ($quiz->questions as $question) {
+                $copy->questions()->save($question->replicate());
+            }
+
+            return $copy;
+        });
+
+        return redirect("/teacher/assessment?tab=quizzes&quiz={$copy->id}")->with('success', 'បានចម្លងជាសេចក្ដីព្រាង (Copied as a draft)');
+    }
+
+    /** Students' results are never deleted along with a quiz. */
+    public function destroy(Quiz $quiz)
+    {
+        $this->mustBeQuiz($quiz);
+        if (self::isTaken($quiz)) {
+            return back()->with('error', 'លុបមិនបានទេ ព្រោះមានសិស្សធ្វើហើយ។ អ្នកអាចលាក់វាវិញ (Students have already taken it. You can hide it instead)');
+        }
+        DB::transaction(function () use ($quiz) {
+            Deadline::where('linked_type', 'quiz')->where('linked_id', $quiz->id)->delete();
+            $quiz->delete();
+        });
+        QuizSittingService::forgetCourse($quiz->course_id);
+
+        return redirect('/teacher/assessment?tab=quizzes')->with('success', 'បានលុប (Deleted)');
+    }
+
+    public function results(Request $request)
+    {
+        $data = $request->validate(['quiz' => 'nullable|integer', 'course' => 'nullable|integer', 'waiting' => 'nullable|boolean', 'page' => 'nullable|integer|min:1']);
+        $attempts = TeacherQuizService::attempts($request->user()->id, $data['quiz'] ?? null, $data['course'] ?? null);
+        $waiting = QuizSittingService::waiting(clone $attempts)->count();
+        if ($data['waiting'] ?? false) {
+            QuizSittingService::waiting($attempts);
+        }
+        $page = $attempts->orderByRaw('case when score is null then 0 else 1 end')->latest('submitted_at')->latest('id')->paginate(self::PER_PAGE);
+
+        return response()->json([
+            'rows' => collect($page->items())->map(fn ($row) => TeacherQuizService::attempt($row)),
+            'total' => $page->total(),
+            'waiting' => $waiting,
+            'more' => $page->hasMorePages(),
         ]);
     }
 
-    /**
-     * Ensure realistic seed quizzes exist for preview and grading
-     */
-    private function ensureSeedQuizzes($courses): void
+    public function review(QuizAttempt $attempt)
     {
-        $firstCourse = $courses->first();
-        if (!$firstCourse) return;
+        return response()->json(['attempt' => TeacherQuizService::review($attempt)]);
+    }
 
-        if (Quiz::where('course_id', $firstCourse->id)->count() === 0) {
-            $preTest = Quiz::create([
-                'course_id' => $firstCourse->id,
-                'title' => 'Pre-Test: Baseline Skills Evaluation',
-                'type' => 'pre_test',
-                'time_limit_minutes' => 30,
-                'passing_score' => 50,
-                'max_attempts' => 1,
-                'status' => 'published',
-            ]);
-
-            Question::create([
-                'quiz_id' => $preTest->id,
-                'type' => 'mcq',
-                'question' => 'What is the primary characteristic of an IP address in networking?',
-                'options' => ['A unique identifier for devices on a network', 'A software compiler', 'A database storage file', 'A CSS styling rule'],
-                'correct_answer' => ['A unique identifier for devices on a network'],
-                'points' => 2,
-            ]);
-
-            $practice = Quiz::create([
-                'course_id' => $firstCourse->id,
-                'title' => 'Practice Quiz: Core Concepts Drill',
-                'type' => 'practice',
-                'time_limit_minutes' => 20,
-                'passing_score' => 60,
-                'max_attempts' => 99,
-                'status' => 'published',
-            ]);
-
-            $postTest = Quiz::create([
-                'course_id' => $firstCourse->id,
-                'title' => 'Post-Test: Comprehensive Module Assessment',
-                'type' => 'post_test',
-                'time_limit_minutes' => 45,
-                'passing_score' => 70,
-                'max_attempts' => 1,
-                'status' => 'published',
-            ]);
+    /** Points for the written answers; the score then goes to the student. */
+    public function mark(Request $request, QuizAttempt $attempt, QuizSittingService $sittings)
+    {
+        $data = $request->validate(['points' => 'required|array', 'points.*' => 'required|numeric|min:0', 'feedback' => 'nullable|string|max:5000']);
+        $review = TeacherQuizService::review($attempt);
+        foreach ($review['answers'] as $answer) {
+            if ($answer['to_mark'] && (! isset($data['points'][$answer['id']]) || $data['points'][$answer['id']] > $answer['points'])) {
+                return response()->json(['message' => 'points', 'question' => $answer['id']], 422);
+            }
         }
+
+        return response()->json(['attempt' => TeacherQuizService::review($sittings->mark($attempt, $data['points'], $data['feedback'] ?? null))]);
+    }
+
+    /** One more try for one student. */
+    public function allowRetake(Request $request, Quiz $quiz)
+    {
+        $this->mustBeQuiz($quiz);
+        $student = (int) $request->validate(['student_id' => 'required|integer'])['student_id'];
+        abort_unless(Enrollment::where('course_id', $quiz->course_id)->where('student_id', $student)->whereIn('status', ['active', 'completed'])->exists(), 404);
+        QuizSittingService::ready();
+        $sitting = QuizSitting::firstOrCreate(['quiz_id' => $quiz->id, 'user_id' => $student]);
+        // Counted from the tries already used, so that one press always gives exactly one more.
+        $used = QuizAttempt::where('quiz_id', $quiz->id)->where('user_id', $student)->count();
+        $sitting->update(['extra_tries' => min(255, max((int) $sitting->extra_tries, $used + 1 - (int) $quiz->max_attempts))]);
+        QuizSittingService::forget($student, $quiz);
+
+        return response()->json(['left' => $quiz->max_attempts ? $quiz->max_attempts + $sitting->extra_tries - $used : null]);
+    }
+
+    public function export(Request $request, ?Course $course = null)
+    {
+        $data = $request->validate(['quiz' => 'nullable|integer', 'course' => 'nullable|integer']);
+        $rows = TeacherQuizService::attempts($request->user()->id, $data['quiz'] ?? null, $course?->id ?? $data['course'] ?? null)->latest('submitted_at')->get();
+        // A cell that starts like a formula would run in Excel.
+        $safe = fn ($value) => is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
+
+        return response()->streamDownload(function () use ($rows, $safe) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // Excel needs it to read Khmer
+            fputcsv($out, ['Student ID', 'Student', 'Course', 'Quiz', 'Type', 'Try', 'Score (%)', 'Result', 'Minutes', 'Handed in (Cambodia time)'], escape: '');
+            foreach ($rows as $row) {
+                $a = TeacherQuizService::attempt($row);
+                fputcsv($out, array_map($safe, [
+                    $a['student_code'], $a['student'], $a['course'], $a['quiz'], ['pre_test' => 'Pre-test', 'post_test' => 'Post-test'][$a['type']] ?? 'Practice', $a['number'],
+                    $a['score'], $a['score'] === null ? 'To mark' : ($a['passed'] ? 'Passed' : 'Not passed'),
+                    $a['seconds'] === null ? null : round($a['seconds'] / 60, 1), LocalTime::fromUtc($row->submitted_at)->format('Y-m-d H:i'),
+                ]), escape: '');
+            }
+            fclose($out);
+        }, 'quiz-results-'.now(LocalTime::TIMEZONE)->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Somebody has started or finished it. */
+    public static function isTaken(Quiz $quiz): bool
+    {
+        QuizSittingService::ready();
+
+        return QuizAttempt::where('quiz_id', $quiz->id)->exists() || QuizSitting::where('quiz_id', $quiz->id)->whereNotNull('started_at')->exists();
+    }
+
+    private function mustBeQuiz(Quiz $quiz): void
+    {
+        abort_if($quiz->type === 'assignment', 404);
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, int $courseId): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'in:pre_test,practice,post_test'],
+            'module_id' => ['nullable', Rule::exists('modules', 'id')->where('course_id', $courseId)],
+            'time_limit_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
+            'passing_score' => ['required', 'integer', 'min:0', 'max:100'],
+            'max_attempts' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'due_date' => ['nullable', 'date_format:Y-m-d'],
+            'due_time' => ['nullable', 'required_with:due_date', 'date_format:H:i'],
+        ]);
+    }
+
+    private function fields(array $data): array
+    {
+        return [
+            'title' => $data['title'],
+            'type' => $data['type'],
+            'module_id' => $data['module_id'] ?? null,
+            'time_limit_minutes' => $data['time_limit_minutes'] ?? null,
+            'passing_score' => $data['passing_score'],
+            'max_attempts' => $data['max_attempts'] ?? 0, // any number
+        ];
+    }
+
+    /** The day a quiz closes; without one it stays open. */
+    private function saveDue(Request $request, Quiz $quiz, array $data): void
+    {
+        $deadlines = Deadline::where('linked_type', 'quiz')->where('linked_id', $quiz->id);
+        if (empty($data['due_date'])) {
+            $deadlines->delete();
+
+            return;
+        }
+        $deadline = $deadlines->latest('id')->first() ?? new Deadline(['teacher_id' => $request->user()->id, 'linked_type' => 'quiz', 'linked_id' => $quiz->id, 'status' => 'active']);
+        $deadline->fill([
+            'course_id' => $quiz->course_id,
+            'title' => $quiz->title,
+            'deadline_type' => 'hard',
+            'auto_lock' => true,
+            'due_at' => LocalTime::toUtc($data['due_date'], $data['due_time']),
+        ])->save();
     }
 }

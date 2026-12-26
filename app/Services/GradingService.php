@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Question;
 use App\Models\Quiz;
 
 class GradingService
@@ -18,14 +19,9 @@ class GradingService
             $totalPoints += $points;
 
             $userAnswer = $answers[$q->id] ?? $answers[(string) $q->id] ?? null;
-            $rawCorrect = $q->correct_answer;
 
-            $correct = match ($q->type) {
-                'mcq', 'multiple_choice', 'true_false' => $this->matchesChoiceAnswer($userAnswer, $rawCorrect),
-                'fill_blank' => $this->matchesFillBlankAnswer($userAnswer, $rawCorrect),
-                'essay' => null, // teacher grades manually
-                default => false,
-            };
+            // A written answer is marked by the teacher; leaving it empty earns nothing.
+            $correct = $q->type === 'essay' ? null : $this->isRight($q, $userAnswer);
 
             if ($correct === true) {
                 $earnedPoints += $points;
@@ -41,6 +37,28 @@ class GradingService
         $passed = $score >= (float) ($quiz->passing_score ?? 50);
 
         return [$score, $passed, $breakdown];
+    }
+
+    public function isRight(Question $question, mixed $answer): bool
+    {
+        return match ($question->type) {
+            'mcq', 'multiple_choice' => $this->matchesOption($question, $answer),
+            'true_false' => $this->matchesChoiceAnswer($answer, $question->correct_answer),
+            'fill_blank' => $this->matchesFillBlankAnswer($answer, $question->correct_answer),
+            default => false,
+        };
+    }
+
+    /** Options can differ only in capitals, as "Int x" and "int x" do in a programming quiz. */
+    private function matchesOption(Question $question, mixed $answer): bool
+    {
+        $options = array_filter($question->options ?? [], 'is_string');
+        $right = array_values(array_intersect($options, (array) $question->correct_answer));
+        $given = (array) $answer;
+
+        return count($right) === 1 && count($given) === 1 && in_array($given[0], $options, true)
+            ? $given[0] === $right[0]
+            : $this->matchesChoiceAnswer($answer, $question->correct_answer);
     }
 
     protected function normalizeScalar(mixed $value): string

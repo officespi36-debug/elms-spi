@@ -60,9 +60,5 @@ return [
         'teacher.earnings.request-payout',
         'teacher.profile.password',
         'teacher.profile.update',
-        'teacher.questions.destroy',
-        'teacher.questions.update',
-        'teacher.quizzes.index',
-        'teacher.quizzes.questions.store',
     ],
 ];
