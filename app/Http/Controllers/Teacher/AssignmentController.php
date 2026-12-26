@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** Assignments and grading. The own.course middleware has checked that the records are the teacher's. */
+/** Assignments and grading, for a teacher and for an administrator. The middleware has checked that the records are theirs. */
 class AssignmentController extends Controller
 {
     public function store(Request $request, Course $course)
@@ -107,7 +107,7 @@ class AssignmentController extends Controller
     private function saveBrief(Request $request, Quiz $quiz, array $data): void
     {
         $deadline = StudentAssignmentService::deadline($quiz) ?? new Deadline([
-            'teacher_id' => $request->user()->id,
+            'teacher_id' => $quiz->course?->teacher_id ?? $request->user()->id,
             'linked_type' => 'quiz',
             'linked_id' => $quiz->id,
             'status' => 'active',
@@ -189,7 +189,7 @@ class AssignmentController extends Controller
         app(DashboardAnalyticsService::class)->invalidateUserCache($row->user_id);
         Cache::forget("student_notif_payload_{$row->user_id}");
         Cache::forget("student.{$row->user_id}.notifications");
-        TeacherInboxService::forget($request->user()->id);
+        TeacherInboxService::forget((int) ($row->quiz?->course?->teacher_id ?? $request->user()->id));
 
         return response()->json(['submission' => TeacherAssignmentService::submission($row->load('user:id,name,student_code'))]);
     }

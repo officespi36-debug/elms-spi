@@ -184,8 +184,36 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/global-search', [Admin\DashboardController::class, 'apiGlobalSearch']);
     });
 
+    // Quizzes, assignments and marking: the same work for a teacher and for an administrator (App\Support\StaffArea).
+    $assessment = function () {
+        Route::post('courses/{course}/quizzes', [Teacher\QuizController::class, 'store'])->name('courses.quizzes.store');
+        Route::get('quizzes/{quiz}', [Teacher\QuizController::class, 'show'])->name('quizzes.show');
+        Route::put('quizzes/{quiz}', [Teacher\QuizController::class, 'update'])->name('quizzes.update');
+        Route::delete('quizzes/{quiz}', [Teacher\QuizController::class, 'destroy'])->name('quizzes.destroy');
+        Route::patch('quizzes/{quiz}/status', [Teacher\QuizController::class, 'status'])->name('quizzes.status');
+        Route::post('quizzes/{quiz}/publish-results', [Teacher\QuizController::class, 'publishResults'])->name('quizzes.publish-results');
+        Route::post('quizzes/{quiz}/copy', [Teacher\QuizController::class, 'copy'])->name('quizzes.copy');
+        Route::post('quizzes/{quiz}/allow-retake', [Teacher\QuizController::class, 'allowRetake'])->name('quizzes.allow-retake');
+        Route::get('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'index'])->name('quizzes.questions.index');
+        Route::post('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'store'])->name('quizzes.questions.store');
+        Route::post('quizzes/{quiz}/questions/several', [Teacher\QuestionController::class, 'storeMany'])->name('quizzes.questions.several');
+        Route::put('questions/{question}', [Teacher\QuestionController::class, 'update'])->name('questions.update');
+        Route::delete('questions/{question}', [Teacher\QuestionController::class, 'destroy'])->name('questions.destroy');
+        Route::get('quiz-attempts', [Teacher\QuizController::class, 'results'])->name('quiz-attempts.index');
+        Route::get('quiz-attempts/{attempt}', [Teacher\QuizController::class, 'review'])->name('quiz-attempts.show');
+        Route::patch('quiz-attempts/{attempt}', [Teacher\QuizController::class, 'mark'])->name('quiz-attempts.mark');
+        Route::post('courses/{course}/assignments', [Teacher\AssignmentController::class, 'store'])->name('courses.assignments.store');
+        Route::post('assignments/{quiz}', [Teacher\AssignmentController::class, 'update'])->name('assignments.update');
+        Route::delete('assignments/{quiz}', [Teacher\AssignmentController::class, 'destroy'])->name('assignments.destroy');
+        Route::get('assignments/{quiz}/brief', [Teacher\AssignmentController::class, 'brief'])->name('assignments.brief');
+        Route::get('assignments/{quiz}/submissions', [Teacher\AssignmentController::class, 'submissions'])->name('assignments.submissions');
+        Route::patch('submissions/{submission}/grade', [Teacher\AssignmentController::class, 'grade'])->name('submissions.grade');
+        Route::get('courses/{course}/quiz-results/export', [Teacher\QuizController::class, 'export'])->name('courses.quiz-results.export');
+        Route::get('quiz-results/export', [Teacher\QuizController::class, 'export'])->name('quiz-results.export');
+    };
+
     // ─── ADMIN (FR: A5 Admin column) ───
-    Route::middleware(['role:admin', 'admin.guard'])->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware(['role:admin', 'admin.guard'])->prefix('admin')->name('admin.')->group(function () use ($assessment) {
         Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
         // Admin Dashboard API Endpoints
@@ -365,12 +393,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('content/process-uploaded-slide', [Admin\ContentController::class, 'processUploadedSlide'])->name('content.process-uploaded-slide');
         Route::post('content/upload-slide', [Admin\ContentController::class, 'processUploadedSlide'])->name('content.upload-slide');
         Route::post('content/ai-translate', [Admin\ContentController::class, 'aiTranslate'])->name('content.ai-translate');
-        Route::get('quizzes', [Admin\QuizController::class, 'index'])->name('quizzes');
-        Route::post('quizzes/question/store', [Admin\QuizController::class, 'storeQuestion'])->name('quizzes.question.store');
-        Route::post('quizzes/store', [Admin\QuizController::class, 'storeQuiz'])->name('quizzes.store');
-        Route::post('quizzes/assignment/store', [Admin\QuizController::class, 'storeAssignment'])->name('quizzes.assignment.store');
-        Route::post('quizzes/grade-submission/{id}', [Admin\QuizController::class, 'gradeSubmission'])->name('quizzes.grade');
-        Route::delete('quizzes/{quiz}', [Admin\QuizController::class, 'destroy'])->name('quizzes.destroy');
+        Route::get('quizzes', [Teacher\QuizController::class, 'index'])->name('quizzes');
+        // Under admin/quizzes, so that its permission covers them.
+        Route::prefix('quizzes/manage')->name('assessment.')->group(function () use ($assessment) {
+            $assessment();
+            Route::post('ai/generate-quiz', [Teacher\CourseController::class, 'aiGenerateQuiz'])->name('ai.generate-quiz');
+        });
         Route::get('progress', [Admin\ProgressController::class, 'index'])->name('progress');
         Route::get('ai-rules', [Admin\AiRuleController::class, 'index'])->name('ai-rules');
         Route::post('ai-rules/update', [Admin\AiRuleController::class, 'update'])->name('ai-rules.update');
@@ -412,7 +440,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ─── TEACHER (FR: A5 Teacher column) ───
-    Route::middleware(['role:teacher', 'own.course'])->prefix('teacher')->name('teacher.')->group(function () {
+    Route::middleware(['role:teacher', 'own.course'])->prefix('teacher')->name('teacher.')->group(function () use ($assessment) {
         Route::get('/dashboard', [Teacher\DashboardController::class, 'index'])->name('dashboard');
 
         // Course Management
@@ -485,35 +513,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('assessment', [Teacher\QuizController::class, 'index'])->name('assessment.index');
         Route::get('quizzes', [Teacher\QuizController::class, 'index'])->name('quizzes.index');
         Route::redirect('question-bank', '/teacher/assessment?tab=quizzes')->name('question-bank.index');
-        Route::post('courses/{course}/quizzes', [Teacher\QuizController::class, 'store'])->name('courses.quizzes.store');
-        Route::get('quizzes/{quiz}', [Teacher\QuizController::class, 'show'])->name('quizzes.show');
-        Route::put('quizzes/{quiz}', [Teacher\QuizController::class, 'update'])->name('quizzes.update');
-        Route::delete('quizzes/{quiz}', [Teacher\QuizController::class, 'destroy'])->name('quizzes.destroy');
-        Route::patch('quizzes/{quiz}/status', [Teacher\QuizController::class, 'status'])->name('quizzes.status');
-        Route::post('quizzes/{quiz}/publish-results', [Teacher\QuizController::class, 'publishResults'])->name('quizzes.publish-results');
-        Route::post('quizzes/{quiz}/copy', [Teacher\QuizController::class, 'copy'])->name('quizzes.copy');
-        Route::post('quizzes/{quiz}/allow-retake', [Teacher\QuizController::class, 'allowRetake'])->name('quizzes.allow-retake');
-        Route::get('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'index'])->name('quizzes.questions.index');
-        Route::post('quizzes/{quiz}/questions', [Teacher\QuestionController::class, 'store'])->name('quizzes.questions.store');
-        Route::post('quizzes/{quiz}/questions/several', [Teacher\QuestionController::class, 'storeMany'])->name('quizzes.questions.several');
-        Route::put('questions/{question}', [Teacher\QuestionController::class, 'update'])->name('questions.update');
-        Route::delete('questions/{question}', [Teacher\QuestionController::class, 'destroy'])->name('questions.destroy');
-        Route::get('quiz-attempts', [Teacher\QuizController::class, 'results'])->name('quiz-attempts.index');
-        Route::get('quiz-attempts/{attempt}', [Teacher\QuizController::class, 'review'])->name('quiz-attempts.show');
-        Route::patch('quiz-attempts/{attempt}', [Teacher\QuizController::class, 'mark'])->name('quiz-attempts.mark');
+        $assessment();
 
         // Older addresses that lead to the pages above
         foreach (['quizzes', 'pretest', 'practice-quiz', 'posttest', 'coding-assessments', 'assignments', 'quiz-results'] as $tab) {
             Route::get("courses/{course}/{$tab}", [Teacher\QuizController::class, 'tab'])->name("courses.{$tab}.index");
         }
-        Route::post('courses/{course}/assignments', [Teacher\AssignmentController::class, 'store'])->name('courses.assignments.store');
-        Route::post('assignments/{quiz}', [Teacher\AssignmentController::class, 'update'])->name('assignments.update');
-        Route::delete('assignments/{quiz}', [Teacher\AssignmentController::class, 'destroy'])->name('assignments.destroy');
-        Route::get('assignments/{quiz}/brief', [Teacher\AssignmentController::class, 'brief'])->name('assignments.brief');
-        Route::get('assignments/{quiz}/submissions', [Teacher\AssignmentController::class, 'submissions'])->name('assignments.submissions');
-        Route::patch('submissions/{submission}/grade', [Teacher\AssignmentController::class, 'grade'])->name('submissions.grade');
-        Route::get('courses/{course}/quiz-results/export', [Teacher\QuizController::class, 'export'])->name('courses.quiz-results.export');
-        Route::get('quiz-results/export', [Teacher\QuizController::class, 'export'])->name('quiz-results.export');
 
         // How the students stand
         Route::get('reports', [Teacher\ReportController::class, 'index'])->name('reports.index');

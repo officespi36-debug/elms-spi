@@ -1,0 +1,1 @@
+import{d as o,i as n}from"./frontmatter-P5-L3DS5.js";function l(e,r){if(!e.startsWith("@{")||!e.endsWith("}"))return;const{value:i,diagnostics:t}=n(e.slice(1));if(!(t.some(s=>s.severity==="error")||!o(i)||Object.keys(i).length!==1))return r.find(s=>s===i.view)}function d(e){return l(e,["collapsed"])!==void 0}export{d as n,l as t};

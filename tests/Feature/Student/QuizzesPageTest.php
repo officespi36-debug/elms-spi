@@ -110,6 +110,16 @@ class QuizzesPageTest extends TestCase
         $this->assertTrue(QuizAttempt::sole()->passed);
     }
 
+    public function test_the_admin_page_shows_only_real_quizzes(): void
+    {
+        $admin = User::factory()->createOne(['role' => 'admin']);
+        $this->actingAs($this->teacher)->get('/admin/quizzes')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/quizzes')->assertOk()->assertInertia(fn ($page) => $page->component('Admin/Quizzes/Index')
+            ->has('quizzes', 1)->where('quizzes.0.title', 'Basics')->where('quizzes.0.teacher', $this->teacher->name));
+        $this->patch("/admin/quizzes/manage/quizzes/{$this->quiz->id}/status", ['status' => 'draft'])->assertRedirect();
+        $this->assertSame('draft', $this->quiz->fresh()->status);
+    }
+
     public function test_the_teacher_page_invents_no_quizzes(): void
     {
         $this->quiz->delete();

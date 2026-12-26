@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
-use App\Models\Course;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Services\QuizSittingService;
 use App\Services\TeacherQuizService;
+use App\Support\StaffArea;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +44,7 @@ class QuestionController extends Controller
         $data = $request->validate(['from' => 'nullable|array|max:100', 'from.*' => 'integer', 'questions' => 'nullable|array|max:20', 'questions.*' => 'array']);
         $rows = collect($data['questions'] ?? [])->map(fn ($row) => $this->validated($row));
         $own = Question::whereIn('id', $data['from'] ?? [])
-            ->whereIn('quiz_id', Quiz::whereIn('course_id', Course::where('teacher_id', $request->user()->id)->pluck('id'))->pluck('id'))->orderBy('id')->get();
+            ->whereIn('quiz_id', Quiz::whereIn('course_id', StaffArea::courses($request)->pluck('id'))->pluck('id'))->orderBy('id')->get();
         DB::transaction(function () use ($quiz, $rows, $own) {
             $rows->each(fn ($row) => $quiz->questions()->create($row));
             $own->each(fn ($question) => $quiz->questions()->save($question->replicate()));

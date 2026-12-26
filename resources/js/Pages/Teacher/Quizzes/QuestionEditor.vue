@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { Check, FileStack, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
+import { area } from './area'
 import { useAppToast } from '@/composables/useAppToast'
 import { api, ApiError } from '@/Components/Teacher/api'
 import { card, dialogBox, field, label, primary, quiet, round, soft, wrong, type QuizQuestion, type TeacherQuiz } from './styles'
@@ -25,7 +26,7 @@ const state = ref<'loading' | 'ready' | 'failed'>('loading')
 const load = async () => {
   state.value = 'loading'
   try {
-    const data = await api(`/teacher/quizzes/${props.quiz.id}/questions`)
+    const data = await api(`${area()}/quizzes/${props.quiz.id}/questions`)
     questions.value = data.questions
     taken.value = data.taken
     state.value = 'ready'
@@ -74,7 +75,7 @@ const save = async (another = false) => {
   saving.value = true
   try {
     const body = { type: d.type, question: d.question, options: filled, answers, points: d.points }
-    const { question } = d.id ? await api(`/teacher/questions/${d.id}`, 'PUT', body) : await api(`/teacher/quizzes/${props.quiz.id}/questions`, 'POST', body)
+    const { question } = d.id ? await api(`${area()}/questions/${d.id}`, 'PUT', body) : await api(`${area()}/quizzes/${props.quiz.id}/questions`, 'POST', body)
     questions.value = d.id ? questions.value.map(q => (q.id === d.id ? question : q)) : [...questions.value, question]
     toast.success(d.id && taken.value ? t('បានរក្សាទុក ហើយគណនាពិន្ទុសិស្សឡើងវិញ', 'Saved, and students’ scores were worked out again') : t('បានរក្សាទុកសំណួរ', 'Question saved'))
     emit('changed')
@@ -88,7 +89,7 @@ const save = async (another = false) => {
 const remove = async (q: QuizQuestion) => {
   if (!window.confirm(t('លុបសំណួរនេះ?', 'Delete this question?'))) return
   try {
-    await api(`/teacher/questions/${q.id}`, 'DELETE')
+    await api(`${area()}/questions/${q.id}`, 'DELETE')
     questions.value = questions.value.filter(row => row.id !== q.id)
     emit('changed')
   } catch (error) { await failed(error) }
@@ -120,8 +121,8 @@ const look = async () => {
   found.value = []
   try {
     found.value = mode.value === 'copy'
-      ? (await api(`/teacher/quizzes/${from.value}/questions`)).questions
-      : (await api('/teacher/ai/generate-quiz', 'POST', { topic: topic.value, type: aiType.value, count: aiCount.value, language: i18n.locale.value === 'km' ? 'km' : 'en' })).questions
+      ? (await api(`${area()}/quizzes/${from.value}/questions`)).questions
+      : (await api(`${area()}/ai/generate-quiz`, 'POST', { topic: topic.value, type: aiType.value, count: aiCount.value, language: i18n.locale.value === 'km' ? 'km' : 'en' })).questions
     picked.value = mode.value === 'copy' ? found.value.map((_, i) => i) : []
   } catch {
     pickError.value = mode.value === 'ai' ? t('AI មិនឆ្លើយតបពេលនេះទេ។ សូមព្យាយាមម្តងទៀត ឬសរសេរសំណួរដោយខ្លួនឯង។', 'The AI is not answering now. Try again, or write the questions yourself.') : t('បើកសំណួរមិនបាន។ សូមព្យាយាមម្តងទៀត។', 'The questions could not be opened. Please try again.')
@@ -131,7 +132,7 @@ const addPicked = async () => {
   saving.value = true
   try {
     const rows = [...picked.value].sort((a, b) => a - b).map(i => found.value[i])
-    const data = await api(`/teacher/quizzes/${props.quiz.id}/questions/several`, 'POST', mode.value === 'copy' ? { from: rows.map(q => q.id) } : { questions: rows })
+    const data = await api(`${area()}/quizzes/${props.quiz.id}/questions/several`, 'POST', mode.value === 'copy' ? { from: rows.map(q => q.id) } : { questions: rows })
     questions.value = data.questions
     toast.success(t(`បានបន្ថែម ${rows.length} សំណួរ`, `${rows.length} questions added`))
     emit('changed')

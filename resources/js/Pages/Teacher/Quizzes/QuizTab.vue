@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import { ArrowLeft, Copy, Eye, EyeOff, ListChecks, Pencil, Plus, Send, Trash2, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
+import { area, assessment } from './area'
 import { formatMoment, toInputParts } from '@/composables/cambodiaTime'
 import QuestionEditor from './QuestionEditor.vue'
 import ResultsPanel from './ResultsPanel.vue'
@@ -23,7 +24,16 @@ const types = computed(() => [
 const typeName = (key: string) => types.value.find(row => row.key === key)?.label
 const type = ref(query.value.get('type') ?? '')
 const course = ref<number | ''>(Number(query.value.get('course')) || '')
-const shown = computed(() => props.quizzes.filter(row => (!type.value || row.type === type.value) && (course.value === '' || row.course_id === course.value)))
+const search = ref('')
+const matching = computed(() => {
+  const text = search.value.trim().toLowerCase()
+  return props.quizzes.filter(row => (!type.value || row.type === type.value) && (course.value === '' || row.course_id === course.value)
+    && (!text || [row.title, row.course, row.teacher].join(' ').toLowerCase().includes(text)))
+})
+const PAGE = 24
+const limit = ref(PAGE)
+watch([type, course, search], () => { limit.value = PAGE })
+const shown = computed(() => matching.value.slice(0, limit.value))
 const tries = (row: TeacherQuiz) => (row.max_attempts ? t(`${row.max_attempts} ដង`, `${row.max_attempts} ${row.max_attempts === 1 ? 'try' : 'tries'}`) : t('មិនកំណត់ចំនួនដង', 'Any number of tries'))
 const statusText = (row: TeacherQuiz) => (row.status === 'published' ? t('បានផ្សាយ', 'Published') : row.status === 'closed' ? t('បានបិទ', 'Closed') : t('ព្រាង', 'Draft'))
 const statusLook = (row: TeacherQuiz) => (row.status === 'published' ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200' : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200')
@@ -34,9 +44,9 @@ const view = ref<'questions' | 'results'>(query.value.get('view') === 'results' 
 const heading = ref<HTMLElement | null>(null)
 const open = (row: TeacherQuiz, to: 'questions' | 'results') => {
   view.value = to
-  router.visit(`/teacher/assessment?tab=quizzes&quiz=${row.id}`, { only: ['quizzes'], preserveState: true })
+  router.visit(assessment(`tab=quizzes&quiz=${row.id}`), { only: ['quizzes'], preserveState: true })
 }
-const close = () => router.visit('/teacher/assessment?tab=quizzes', { only: ['quizzes'], preserveState: true })
+const close = () => router.visit(assessment('tab=quizzes'), { only: ['quizzes'], preserveState: true })
 watch(() => current.value?.id, id => { if (id) nextTick(() => heading.value?.focus()); else view.value = 'questions' })
 const refresh = () => router.reload({ only: ['quizzes', 'teacher_inbox'], async: true, showProgress: false } as any)
 
@@ -47,10 +57,10 @@ const send = (method: 'post' | 'patch' | 'delete', url: string, data: any = {}) 
 }
 const publish = (row: TeacherQuiz) => {
   if (row.status === 'published' && row.working && !window.confirm(t(`មានសិស្ស ${row.working} នាក់កំពុងធ្វើ។ ពួកគេនៅតែអាចផ្ញើចម្លើយបាន។ លាក់ពីសិស្សផ្សេង?`, `${row.working} students are taking it now and can still finish. Hide it from the others?`))) return
-  send('patch', `/teacher/quizzes/${row.id}/status`, { status: row.status === 'published' ? 'draft' : 'published' })
+  send('patch', `${area()}/quizzes/${row.id}/status`, { status: row.status === 'published' ? 'draft' : 'published' })
 }
 const remove = (row: TeacherQuiz) => {
-  if (window.confirm(t(`លុប «${row.title}» និងសំណួរទាំងអស់ក្នុងនោះ?`, `Delete "${row.title}" and all its questions?`))) send('delete', `/teacher/quizzes/${row.id}`)
+  if (window.confirm(t(`លុប «${row.title}» និងសំណួរទាំងអស់ក្នុងនោះ?`, `Delete "${row.title}" and all its questions?`))) send('delete', `${area()}/quizzes/${row.id}`)
 }
 
 // ---- New quiz, or the settings of one
@@ -82,15 +92,15 @@ const saveForm = () => {
     due_date: data.closes ? data.due_date : null, due_time: data.closes ? data.due_time : null,
     open_date: data.opens ? data.open_date : null, open_time: data.opens ? data.open_time : null, hold_results: data.hold_results,
   }))
-  if (editId.value) form.put(`/teacher/quizzes/${editId.value}`, done)
-  else form.post(`/teacher/courses/${form.course_id}/quizzes`, done)
+  if (editId.value) form.put(`${area()}/quizzes/${editId.value}`, done)
+  else form.post(`${area()}/courses/${form.course_id}/quizzes`, done)
 }
 // For an exam the results usually wait until everybody has taken it.
 const pickType = () => { if (!editId.value) form.hold_results = form.type === 'post_test' }
 const keeps = (row: TeacherQuiz) => row.hold_results && !row.results_at
 const publishResults = (row: TeacherQuiz) => {
   const later = row.waiting ? t(` ចម្លើយ ${row.waiting} ដែលមិនទាន់ពិនិត្យ នឹងផ្សាយពេលអ្នកដាក់ពិន្ទុរួច។`, ` The ${row.waiting} not marked yet go out when you mark them.`) : ''
-  if (window.confirm(t(`ផ្សាយលទ្ធផល ${row.held} ជូនសិស្ស? ដកវិញមិនបានទេ។`, `Publish ${row.held} results to students? This cannot be undone.`) + later)) send('post', `/teacher/quizzes/${row.id}/publish-results`)
+  if (window.confirm(t(`ផ្សាយលទ្ធផល ${row.held} ជូនសិស្ស? ដកវិញមិនបានទេ។`, `Publish ${row.held} results to students? This cannot be undone.`) + later)) send('post', `${area()}/quizzes/${row.id}/publish-results`)
 }
 const facts = (row: TeacherQuiz) => [
   t(`${row.questions} សំណួរ`, `${row.questions} questions`),
@@ -110,7 +120,7 @@ const facts = (row: TeacherQuiz) => [
           <div class="min-w-0 flex-1 basis-72">
             <span :class="['inline-block rounded-full px-3 py-1 text-xs font-semibold', statusLook(current)]" data-status>{{ statusText(current) }}</span>
             <h2 ref="heading" tabindex="-1" class="mt-2 text-lg font-bold leading-relaxed text-slate-900 dark:text-white focus:outline-none">{{ current.title }}</h2>
-            <p :class="soft">{{ [typeName(current.type), current.course, current.module].filter(Boolean).join(' · ') }}</p>
+            <p :class="soft">{{ [typeName(current.type), current.course, current.module, current.teacher].filter(Boolean).join(' · ') }}</p>
             <p :class="soft">{{ facts(current) }}</p>
             <p v-if="current.opens_at" :class="soft" data-opens>{{ new Date(current.opens_at) > new Date() ? t('បើកនៅ', 'Opens') : t('បានបើកនៅ', 'Opened') }} {{ formatMoment(current.opens_at, km) }}</p>
             <p v-if="current.due_at" :class="soft">{{ t('បិទនៅ', 'Closes') }} {{ formatMoment(current.due_at, km) }}</p>
@@ -122,7 +132,7 @@ const facts = (row: TeacherQuiz) => [
         <p v-if="current.status !== 'published'" :class="[soft, 'mt-3']">{{ current.questions ? t('សិស្សមិនទាន់ឃើញទេ។ ចុច «ផ្សាយឲ្យសិស្ស» ពេលរួចរាល់។', 'Students cannot see it yet. Publish it when it is ready.') : t('បន្ថែមសំណួរយ៉ាងតិចមួយ រួចផ្សាយឲ្យសិស្ស។', 'Add at least one question, then publish it.') }}</p>
         <div class="mt-4 flex flex-wrap gap-2">
           <button type="button" :class="quiet" data-edit-quiz @click="openForm(current)"><Pencil class="w-4 h-4" aria-hidden="true" />{{ t('កែការកំណត់', 'Edit settings') }}</button>
-          <button type="button" :disabled="busy" :class="quiet" data-copy-quiz @click="send('post', `/teacher/quizzes/${current.id}/copy`)"><Copy class="w-4 h-4" aria-hidden="true" />{{ t('ចម្លង', 'Make a copy') }}</button>
+          <button type="button" :disabled="busy" :class="quiet" data-copy-quiz @click="send('post', `${area()}/quizzes/${current.id}/copy`)"><Copy class="w-4 h-4" aria-hidden="true" />{{ t('ចម្លង', 'Make a copy') }}</button>
           <button v-if="!current.took && !current.working" type="button" :disabled="busy" :class="quiet" data-delete-quiz @click="remove(current)"><Trash2 class="w-4 h-4" aria-hidden="true" />{{ t('លុប', 'Delete') }}</button>
         </div>
       </div>
@@ -153,9 +163,10 @@ const facts = (row: TeacherQuiz) => [
         </div>
         <button v-if="courses.length" type="button" :class="primary" data-new-quiz @click="openForm()"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('បង្កើតថ្មី', 'New quiz') }}</button>
       </div>
-      <div v-if="quizzes.length" class="flex flex-wrap gap-2">
-        <select v-model="type" :aria-label="t('ប្រភេទ', 'Type')" :class="[field, '!w-auto']"><option value="">{{ t('គ្រប់ប្រភេទ', 'All types') }}</option><option v-for="row in types" :key="row.key" :value="row.key">{{ row.label }}</option></select>
-        <select v-if="courses.length > 1" v-model="course" :aria-label="t('វគ្គសិក្សា', 'Course')" :class="[field, '!w-auto max-w-64']"><option value="">{{ t('វគ្គសិក្សាទាំងអស់', 'All courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ row.title }}</option></select>
+      <div v-if="quizzes.length" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <input v-if="quizzes.length > 6" v-model="search" type="search" :aria-label="t('ស្វែងរក', 'Search')" :placeholder="t('ស្វែងរក', 'Search')" :class="[field, 'col-span-2 sm:!w-64']" data-search />
+        <select v-model="type" :aria-label="t('ប្រភេទ', 'Type')" :class="[field, courses.length > 1 ? 'sm:!w-auto' : 'col-span-2 sm:!w-auto']"><option value="">{{ t('គ្រប់ប្រភេទ', 'All types') }}</option><option v-for="row in types" :key="row.key" :value="row.key">{{ row.label }}</option></select>
+        <select v-if="courses.length > 1" v-model="course" :aria-label="t('វគ្គសិក្សា', 'Course')" :class="[field, 'min-w-0 sm:!w-auto sm:max-w-64']"><option value="">{{ t('វគ្គសិក្សាទាំងអស់', 'All courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ row.title }}</option></select>
       </div>
 
       <ul v-if="shown.length" class="grid gap-4 md:grid-cols-2">
@@ -164,7 +175,7 @@ const facts = (row: TeacherQuiz) => [
             <h3 class="min-w-0 text-base font-semibold leading-relaxed text-slate-900 dark:text-white">{{ row.title }}</h3>
             <span :class="['shrink-0 rounded-full px-3 py-1 text-xs font-semibold', statusLook(row)]">{{ statusText(row) }}</span>
           </div>
-          <p :class="soft">{{ [typeName(row.type), row.course].filter(Boolean).join(' · ') }}</p>
+          <p :class="soft">{{ [typeName(row.type), row.course, row.teacher].filter(Boolean).join(' · ') }}</p>
           <p :class="soft">{{ facts(row) }}</p>
           <p v-if="row.opens_at && new Date(row.opens_at) > new Date()" :class="soft">{{ t('បើកនៅ', 'Opens') }} {{ formatMoment(row.opens_at, km) }}</p>
           <p v-if="row.held" class="text-sm font-semibold leading-relaxed text-amber-800 dark:text-amber-200">{{ t(`លទ្ធផល ${row.held} រង់ចាំផ្សាយ`, `${row.held} results to publish`) }}</p>
@@ -184,6 +195,7 @@ const facts = (row: TeacherQuiz) => [
         <ListChecks class="w-10 h-10 mx-auto text-slate-400 dark:text-slate-500" aria-hidden="true" />
         <p :class="['mt-4', soft]">{{ !courses.length ? t('សូមបង្កើតវគ្គសិក្សាជាមុនសិន', 'Create a course first') : quizzes.length ? t('គ្មានកម្រងសំណួរត្រូវនឹងតម្រងនេះទេ', 'No quizzes match this filter') : t('មិនទាន់មានកម្រងសំណួរទេ។ ចុច «បង្កើតថ្មី» ដើម្បីចាប់ផ្ដើម។', 'No quizzes yet. Press "New quiz" to start.') }}</p>
       </div>
+      <button v-if="matching.length > limit" type="button" :class="quiet" @click="limit += PAGE">{{ t(`បង្ហាញបន្ថែម (${matching.length - limit})`, `Show more (${matching.length - limit})`) }}</button>
     </section>
 
     <dialog ref="dialog" aria-labelledby="quiz-form-title" :class="[dialogBox, 'max-w-lg']">

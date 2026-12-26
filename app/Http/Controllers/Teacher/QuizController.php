@@ -13,13 +13,18 @@ use App\Services\QuizSittingService;
 use App\Services\TeacherAssignmentService;
 use App\Services\TeacherQuizService;
 use App\Support\LocalTime;
+use App\Support\StaffArea;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
-/** Quizzes, tests and their results. The own.course middleware has checked that the records are the teacher's. */
+/**
+ * Quizzes, tests and their results, for a teacher and for an administrator (see StaffArea). The own.course
+ * and admin.guard middleware have checked that the records are theirs.
+ */
 class QuizController extends Controller
 {
     private const PER_PAGE = 30;
@@ -27,14 +32,15 @@ class QuizController extends Controller
     /** Assignments, quizzes and results share this address; ?tab= names the page. */
     public function index(Request $request)
     {
-        $teacherId = $request->user()->id;
+        $admin = StaffArea::isAdmin($request);
+        $ids = StaffArea::courses($request)->pluck('id');
 
-        return Inertia::render('Teacher/Quizzes/Index', [
-            'courses' => fn () => Course::where('teacher_id', $teacherId)->with('modules:id,course_id,title')->orderBy('title')->get(['id', 'title', 'title_kh'])
+        return Inertia::render($admin ? 'Admin/Quizzes/Index' : 'Teacher/Quizzes/Index', [
+            'courses' => fn () => StaffArea::courses($request)->with('modules:id,course_id,title')->orderBy('title')->get(['id', 'title', 'title_kh'])
                 ->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'modules' => $c->modules->map->only(['id', 'title'])->values()]),
             'currentTab' => $request->query('tab', 'quizzes'),
-            'quizzes' => fn () => TeacherQuizService::for($teacherId),
-            'assignments' => fn () => TeacherAssignmentService::for($teacherId),
+            'quizzes' => fn () => TeacherQuizService::for($ids, $admin),
+            'assignments' => fn () => TeacherAssignmentService::for($ids, $admin),
         ]);
     }
 
@@ -51,9 +57,9 @@ class QuizController extends Controller
         ])));
     }
 
-    public function show(Quiz $quiz)
+    public function show(Request $request, Quiz $quiz)
     {
-        return redirect("/teacher/assessment?tab=quizzes&quiz={$quiz->id}");
+        return redirect(StaffArea::page($request, "tab=quizzes&quiz={$quiz->id}"));
     }
 
     public function store(Request $request, Course $course)
@@ -67,7 +73,7 @@ class QuizController extends Controller
             return $quiz;
         });
 
-        return redirect("/teacher/assessment?tab=quizzes&quiz={$quiz->id}")->with('success', 'បានបង្កើត។ សូមបន្ថែមសំណួរ (Created. Now add the questions)');
+        return redirect(StaffArea::page($request, "tab=quizzes&quiz={$quiz->id}"))->with('success', 'បានបង្កើត។ សូមបន្ថែមសំណួរ (Created. Now add the questions)');
     }
 
     public function update(Request $request, Quiz $quiz, QuizSittingService $sittings)
@@ -133,11 +139,11 @@ class QuizController extends Controller
             return $copy;
         });
 
-        return redirect("/teacher/assessment?tab=quizzes&quiz={$copy->id}")->with('success', 'បានចម្លងជាសេចក្ដីព្រាង (Copied as a draft)');
+        return redirect(StaffArea::page($request, "tab=quizzes&quiz={$copy->id}"))->with('success', 'បានចម្លងជាសេចក្ដីព្រាង (Copied as a draft)');
     }
 
     /** Students' results are never deleted along with a quiz. */
-    public function destroy(Quiz $quiz)
+    public function destroy(Request $request, Quiz $quiz)
     {
         $this->mustBeQuiz($quiz);
         if (self::isTaken($quiz)) {
@@ -149,13 +155,13 @@ class QuizController extends Controller
         });
         QuizSittingService::forgetCourse($quiz->course_id);
 
-        return redirect('/teacher/assessment?tab=quizzes')->with('success', 'បានលុប (Deleted)');
+        return redirect(StaffArea::page($request, 'tab=quizzes'))->with('success', 'បានលុប (Deleted)');
     }
 
     public function results(Request $request)
     {
         $data = $request->validate(['quiz' => 'nullable|integer', 'course' => 'nullable|integer', 'waiting' => 'nullable|boolean', 'page' => 'nullable|integer|min:1']);
-        $attempts = TeacherQuizService::attempts($request->user()->id, $data['quiz'] ?? null, $data['course'] ?? null);
+        $attempts = TeacherQuizService::attempts(self::courseIds($request, $data['course'] ?? null), $data['quiz'] ?? null);
         $waiting = QuizSittingService::waiting(clone $attempts)->count();
         if ($data['waiting'] ?? false) {
             QuizSittingService::waiting($attempts);
@@ -208,7 +214,7 @@ class QuizController extends Controller
     public function export(Request $request, ?Course $course = null)
     {
         $data = $request->validate(['quiz' => 'nullable|integer', 'course' => 'nullable|integer']);
-        $rows = TeacherQuizService::attempts($request->user()->id, $data['quiz'] ?? null, $course?->id ?? $data['course'] ?? null)->latest('submitted_at')->get();
+        $rows = TeacherQuizService::attempts(self::courseIds($request, $course?->id ?? $data['course'] ?? null), $data['quiz'] ?? null)->latest('submitted_at')->get();
         TeacherQuizService::withHeld($rows);
         // A cell that starts like a formula would run in Excel.
         $safe = fn ($value) => is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
@@ -235,6 +241,11 @@ class QuizController extends Controller
         QuizSittingService::ready();
 
         return QuizAttempt::where('quiz_id', $quiz->id)->exists() || QuizSitting::where('quiz_id', $quiz->id)->whereNotNull('started_at')->exists();
+    }
+
+    private static function courseIds(Request $request, ?int $course): Collection
+    {
+        return StaffArea::courses($request)->when($course, fn ($q) => $q->whereKey($course))->pluck('id');
     }
 
     private function mustBeQuiz(Quiz $quiz): void
@@ -288,7 +299,7 @@ class QuizController extends Controller
 
             return;
         }
-        $deadline = $deadlines->latest('id')->first() ?? new Deadline(['teacher_id' => $request->user()->id, 'linked_type' => 'quiz', 'linked_id' => $quiz->id, 'status' => 'active']);
+        $deadline = $deadlines->latest('id')->first() ?? new Deadline(['teacher_id' => $quiz->course?->teacher_id ?? $request->user()->id, 'linked_type' => 'quiz', 'linked_id' => $quiz->id, 'status' => 'active']);
         $deadline->fill([
             'course_id' => $quiz->course_id,
             'title' => $quiz->title,

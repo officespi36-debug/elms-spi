@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { ArrowLeft, ClipboardList, Download, ExternalLink, Eye, FileText, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
+import { area } from './area'
 import { useAppToast } from '@/composables/useAppToast'
 import FilePreview from '@/Components/Common/FilePreview.vue'
 import { workLinks } from '@/Components/Common/workLinks'
@@ -13,6 +14,7 @@ interface Assignment {
   title: string
   course_id: number
   course: string | null
+  teacher: string | null
   module: string | null
   module_id: number | null
   status: string
@@ -82,7 +84,7 @@ const load = async (id: number) => {
   state.value = 'loading'
   viewing.value = null
   try {
-    const response = await call(`/teacher/assignments/${id}/submissions`)
+    const response = await call(`${area()}/assignments/${id}/submissions`)
     if (!response.ok) throw new Error(String(response.status))
     const rows: Submission[] = (await response.json()).submissions
     if (openId.value !== id) return
@@ -129,7 +131,7 @@ const save = async (row: Submission, action: 'publish' | 'return' = 'publish') =
   }
   draft.busy = action
   try {
-    const response = await call(`/teacher/submissions/${row.id}/grade`, {
+    const response = await call(`${area()}/submissions/${row.id}/grade`, {
       method: 'PATCH',
       body: JSON.stringify({ action, score: action === 'return' ? null : score, feedback: draft.feedback, submitted_at: row.submitted_at }),
     })
@@ -185,7 +187,7 @@ const pickBrief = (event: Event) => {
 }
 const saveForm = () => form
   .transform(data => ({ ...data, module_id: data.module_id || null, closes: data.closes ? 1 : 0, remove_file: data.remove_file && !data.file ? 1 : 0 }))
-  .post(editId.value ? `/teacher/assignments/${editId.value}` : `/teacher/courses/${form.course_id}/assignments`, {
+  .post(editId.value ? `${area()}/assignments/${editId.value}` : `${area()}/courses/${form.course_id}/assignments`, {
     forceFormData: true,
     preserveScroll: true,
     preserveState: true,
@@ -199,7 +201,7 @@ const removing = ref(false)
 const remove = (row: Assignment) => {
   if (!window.confirm(t(`លុបកិច្ចការ «${row.title}»?`, `Delete the assignment "${row.title}"?`))) return
   removing.value = true
-  router.delete(`/teacher/assignments/${row.id}`, { preserveScroll: true, onSuccess: () => { if (!list.value.some(item => item.id === row.id)) close() }, onFinish: () => { removing.value = false } })
+  router.delete(`${area()}/assignments/${row.id}`, { preserveScroll: true, onSuccess: () => { if (!list.value.some(item => item.id === row.id)) close() }, onFinish: () => { removing.value = false } })
 }
 
 const field = 'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -236,7 +238,7 @@ const stateText = computed(() => ({
           {{ t(`បានដាក់ ${current.received} ក្នុងសិស្ស ${current.students} នាក់`, `${current.received} of ${current.students} students handed in`) }}
         </p>
         <p v-if="current.instructions" class="mt-3 text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">{{ current.instructions }}</p>
-        <a v-if="current.brief" :href="`/teacher/assignments/${current.id}/brief`" target="_blank" rel="noopener" :class="[quiet, 'mt-4 max-w-full']"><FileText class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ current.brief }}</span></a>
+        <a v-if="current.brief" :href="`${area()}/assignments/${current.id}/brief`" target="_blank" rel="noopener" :class="[quiet, 'mt-4 max-w-full']"><FileText class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ current.brief }}</span></a>
       </div>
 
       <p v-if="state === 'loading'" role="status" :class="[card, 'p-8 text-center text-sm text-slate-600 dark:text-slate-300']">{{ t('កំពុងផ្ទុកកិច្ចការសិស្ស…', 'Loading student work…') }}</p>
@@ -320,7 +322,7 @@ const stateText = computed(() => ({
             <h3 class="min-w-0 text-base font-semibold text-slate-900 dark:text-white">{{ row.title }}</h3>
             <span v-if="row.waiting" class="shrink-0 rounded-full bg-amber-100 dark:bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">{{ t(`រង់ចាំ ${row.waiting}`, `${row.waiting} to grade`) }}</span>
           </div>
-          <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ [row.course, row.module].filter(Boolean).join(' · ') }}</p>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ [row.course, row.module, row.teacher].filter(Boolean).join(' · ') }}</p>
           <p v-if="row.status !== 'published'" class="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ row.status === 'draft' ? t('ព្រាង សិស្សមិនទាន់ឃើញ', 'Draft, hidden from students') : t('បានបិទ', 'Closed') }}</p>
           <dl class="mt-4 mb-5 grid grid-cols-2 gap-3 text-sm">
             <div><dt class="text-slate-600 dark:text-slate-400">{{ t('ផុតកំណត់', 'Due') }}</dt><dd class="mt-0.5 font-semibold text-slate-900 dark:text-white">{{ when(row.due_at) }}</dd></div>

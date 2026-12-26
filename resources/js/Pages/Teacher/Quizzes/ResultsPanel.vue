@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { ArrowLeft, Check, Download, Minus, RotateCcw, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
+import { area } from './area'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatMoment } from '@/composables/cambodiaTime'
 import { api } from '@/Components/Teacher/api'
@@ -34,7 +35,7 @@ const load = async (next = 1) => {
     const query = new URLSearchParams({ page: String(next) })
     if (quiz.value) query.set('quiz', String(quiz.value))
     if (onlyWaiting.value) query.set('waiting', '1')
-    const data = await api(`/teacher/quiz-attempts?${query}`)
+    const data = await api(`${area()}/quiz-attempts?${query}`)
     if (mine !== turn) return
     rows.value = next === 1 ? data.rows : [...rows.value, ...data.rows]
     total.value = data.total
@@ -50,7 +51,7 @@ const load = async (next = 1) => {
 }
 onMounted(() => load())
 watch([quiz, onlyWaiting], () => load())
-const exportHref = computed(() => `/teacher/quiz-results/export${quiz.value ? `?quiz=${quiz.value}` : ''}`)
+const exportHref = computed(() => `${area()}/quiz-results/export${quiz.value ? `?quiz=${quiz.value}` : ''}`)
 const minutes = (s: number | null) => (s === null ? '' : s < 60 ? t(`${s} វិនាទី`, `${s} s`) : t(`${Math.round(s / 60)} នាទី`, `${Math.round(s / 60)} min`))
 const resultText = (row: Row) => (row.score === null ? t('រង់ចាំពិនិត្យ', 'To mark') : row.passed ? t('ជាប់', 'Passed') : t('មិនជាប់', 'Not passed'))
 const unseen = (row: Row) => (row.held ? t('មិនទាន់ផ្សាយ', 'Not published') : null)
@@ -73,7 +74,7 @@ const open = async (row: Row) => {
   opening.value = row.id
   problem.value = ''
   try {
-    fill((await api(`/teacher/quiz-attempts/${row.id}`)).attempt)
+    fill((await api(`${area()}/quiz-attempts/${row.id}`)).attempt)
     await nextTick()
     heading.value?.focus()
   } catch { toast.error(t('បើកចម្លើយមិនបាន។ សូមព្យាយាមម្តងទៀត។', 'The answers could not be opened. Please try again.')) } finally { opening.value = null }
@@ -91,7 +92,7 @@ const mark = async () => {
   if (bad) { document.getElementById(`points-${bad.id}`)?.focus(); return }
   saving.value = true
   try {
-    const { attempt } = await api(`/teacher/quiz-attempts/${review.value!.id}`, 'PATCH', { points: points.value, feedback: feedback.value })
+    const { attempt } = await api(`${area()}/quiz-attempts/${review.value!.id}`, 'PATCH', { points: points.value, feedback: feedback.value })
     const first = review.value!.score === null
     fill(attempt)
     rows.value = rows.value.map(row => (row.id === attempt.id ? { ...row, score: attempt.score, held: attempt.held, passed: attempt.passed } : row))
@@ -106,7 +107,7 @@ const again = async () => {
   const row = review.value!
   if (!window.confirm(t(`ឲ្យ ${row.student ?? 'សិស្ស'} ធ្វើបានម្ដងទៀត?`, `Let ${row.student ?? 'the student'} take it once more?`))) return
   try {
-    const { left } = await api(`/teacher/quizzes/${row.quiz_id}/allow-retake`, 'POST', { student_id: row.student_id })
+    const { left } = await api(`${area()}/quizzes/${row.quiz_id}/allow-retake`, 'POST', { student_id: row.student_id })
     toast.success(left === null ? t('សិស្សធ្វើបានមិនកំណត់ចំនួនដង', 'Any number of tries is allowed') : t(`សិស្សអាចធ្វើបាន ${left} ដងទៀត`, `${left} more ${left === 1 ? 'try' : 'tries'} allowed`))
   } catch { toast.error(t('រក្សាទុកមិនបាន។ សូមព្យាយាមម្តងទៀត។', 'Not saved. Please try again.')) }
 }

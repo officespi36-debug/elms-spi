@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Course;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Question;
@@ -13,15 +12,15 @@ use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/** The quizzes and tests of a teacher's own courses, and what students answered. */
+/** The quizzes and tests of the given courses, and what students answered. */
 class TeacherQuizService
 {
     /** @return list<array<string, mixed>> Answers waiting to be marked first, then the newest. */
-    public static function for(int $teacherId): array
+    public static function for(Collection $courseIds, bool $withTeacher = false): array
     {
         QuizSittingService::ready();
-        $quizzes = QuizSittingService::quizzes()->whereIn('course_id', Course::where('teacher_id', $teacherId)->pluck('id'))
-            ->with(['course:id,title', 'module:id,title'])->withCount('questions')->withSum('questions', 'points')->latest('id')->get();
+        $quizzes = QuizSittingService::quizzes()->whereIn('course_id', $courseIds)
+            ->with(['course:id,title,teacher_id', 'module:id,title', ...($withTeacher ? ['course.teacher:id,name'] : [])])->withCount('questions')->withSum('questions', 'points')->latest('id')->get();
         if ($quizzes->isEmpty()) {
             return [];
         }
@@ -35,7 +34,7 @@ class TeacherQuizService
             ->selectRaw('course_id, count(distinct student_id) as total')->groupBy('course_id')->pluck('total', 'course_id');
         $deadlines = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $ids)->oldest('id')->get()->keyBy('linked_id');
 
-        return $quizzes->map(function ($quiz) use ($attempts, $working, $students, $deadlines) {
+        return $quizzes->map(function ($quiz) use ($attempts, $working, $students, $deadlines, $withTeacher) {
             $mine = $attempts->get($quiz->id, collect());
             $best = $mine->map(fn ($a) => ['user' => $a->user_id, 'score' => self::score($a)])->whereNotNull('score')->groupBy('user')->map(fn (Collection $rows) => (float) $rows->max('score'));
 
@@ -46,6 +45,7 @@ class TeacherQuizService
                 'status' => $quiz->status,
                 'course_id' => $quiz->course_id,
                 'course' => $quiz->course?->title,
+                'teacher' => $withTeacher ? $quiz->course?->teacher?->name : null,
                 'module_id' => $quiz->module_id,
                 'module' => $quiz->module?->title,
                 'minutes' => $quiz->time_limit_minutes,
@@ -87,11 +87,11 @@ class TeacherQuizService
         ];
     }
 
-    /** Handed-in tries of the teacher's own quizzes. */
-    public static function attempts(int $teacherId, ?int $quizId = null, ?int $courseId = null): Builder
+    /** Handed-in tries of the quizzes of these courses. */
+    public static function attempts(Collection $courseIds, ?int $quizId = null): Builder
     {
         QuizSittingService::ready();
-        $quizzes = QuizSittingService::quizzes()->whereIn('course_id', Course::where('teacher_id', $teacherId)->when($courseId, fn ($q) => $q->whereKey($courseId))->pluck('id'))
+        $quizzes = QuizSittingService::quizzes()->whereIn('course_id', $courseIds)
             ->when($quizId, fn ($q) => $q->whereKey($quizId))->pluck('id');
         app(QuizSittingService::class)->closeExpired(QuizSitting::whereIn('quiz_id', $quizzes));
 

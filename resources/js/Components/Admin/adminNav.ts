@@ -57,7 +57,7 @@ export const ADMIN_PAGES: AdminPage[] = [
 
   { menu: 'assessment', name: 'Quizzes & Assignments', khName: 'កម្រងសំណួរ និងកិច្ចការ', href: '/admin/quizzes', permission: 'Create Quiz' },
   { menu: 'assessment', name: 'Assignments', khName: 'កិច្ចការ', href: '/admin/quizzes?tab=assignments', permission: 'Create Quiz', searchOnly: true },
-  { menu: 'assessment', name: 'Question Bank', khName: 'ធនាគារសំណួរ', href: '/admin/quizzes?tab=bank', permission: 'Create Quiz', searchOnly: true },
+  { menu: 'assessment', name: 'Quiz Results', khName: 'លទ្ធផលកម្រងសំណួរ', href: '/admin/quizzes?tab=results', permission: 'Create Quiz', searchOnly: true },
   { menu: 'assessment', name: 'Learning Progress', khName: 'វឌ្ឍនភាពសិក្សា', href: '/admin/progress', permission: 'View All Analytics' },
   { menu: 'assessment', name: 'Student Progress', khName: 'វឌ្ឍនភាពនិស្សិត', href: '/admin/progress?tab=student', permission: 'View All Analytics', searchOnly: true },
   { menu: 'assessment', name: 'Course Completion', khName: 'ការបញ្ចប់វគ្គសិក្សា', href: '/admin/progress?tab=course', permission: 'View All Analytics', searchOnly: true },

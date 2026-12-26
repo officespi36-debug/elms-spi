@@ -16,6 +16,7 @@ export interface TeacherQuiz {
   status: 'draft' | 'published' | 'closed'
   course_id: number
   course: string | null
+  teacher: string | null
   module_id: number | null
   module: string | null
   minutes: number | null

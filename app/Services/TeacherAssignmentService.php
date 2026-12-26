@@ -3,21 +3,20 @@
 namespace App\Services;
 
 use App\Models\AssignmentSubmission;
-use App\Models\Course;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Quiz;
 use App\Support\LocalTime;
+use Illuminate\Support\Collection;
 
-/** The assignments of a teacher's own courses, and the work students handed in. */
+/** The assignments of the given courses, and the work students handed in. */
 class TeacherAssignmentService
 {
     /** @return list<array<string, mixed>> Work waiting for a grade first, then the newest. */
-    public static function for(int $teacherId): array
+    public static function for(Collection $courseIds, bool $withTeacher = false): array
     {
-        $courseIds = Course::where('teacher_id', $teacherId)->pluck('id');
         $assignments = Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
-            ->with(['course:id,title', 'module:id,title'])->latest()->get();
+            ->with(['course:id,title,teacher_id', 'module:id,title', ...($withTeacher ? ['course.teacher:id,name'] : [])])->latest()->get();
         if ($assignments->isEmpty()) {
             return [];
         }
@@ -37,6 +36,7 @@ class TeacherAssignmentService
             'title' => $quiz->title,
             'course_id' => $quiz->course_id,
             'course' => $quiz->course?->title,
+            'teacher' => $withTeacher ? $quiz->course?->teacher?->name : null,
             'module' => $quiz->module?->title,
             'status' => $quiz->status,
             'module_id' => $quiz->module_id,

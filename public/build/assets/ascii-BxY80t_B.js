@@ -1,1 +1,0 @@
-import{t as o}from"./canvas-De4naKiX.js";import{r as s}from"./draw-TlcMUPoP.js";function m(e,r,n){const t=new o(0,0,n.styleCells);return s(t,0,0,r.text),t.ownership?.finish(0,0,[]),t.toString()}export{m as ascii};
