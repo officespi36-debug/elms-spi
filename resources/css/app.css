@@ -1196,11 +1196,8 @@ html.dark .dashboard-shell.dashboard-shell {
     border-color: var(--d-line);
     box-shadow: 0 22px 56px -18px #000c;
   }
-  .portal-search > div:first-child:focus-within { border-color: var(--d-accent); box-shadow: none; }
   .portal-search input { caret-color: var(--d-accent); }
   .portal-search input::placeholder { color: var(--d-muted); }
-  .portal-search [data-selected="true"] { background: var(--d-raised); box-shadow: inset 0 0 0 1px var(--d-line-strong); }
-  .portal-search [data-selected="true"] p + p { color: #b9bbc0; }
   .portal-search .custom-scrollbar { scrollbar-color: var(--d-line-strong) transparent; }
   :is(.portal-panel, .portal-search) .bg-\[\#7045F5\] { background-color: var(--d-accent); color: var(--d-on-accent); }
 }

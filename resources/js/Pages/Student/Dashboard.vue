@@ -13,6 +13,7 @@ import DashSection from '@/Components/Student/DashSection.vue'
 import { STATUSES, day, statusName, type Status, type Summary } from '@/Components/Attendance/attendance'
 import { formatMoment } from '@/composables/cambodiaTime'
 import DashIcon from '@/Components/Student/DashIcon.vue'
+import GuideShow from '@/Components/Student/GuideShow.vue'
 import StudyTimePanel from '@/Components/Student/StudyTimePanel.vue'
 import type { DashIconName } from '@/Components/Student/dashIcons'
 import { i18n } from '@/Services/i18n'
@@ -601,6 +602,11 @@ const continueTitle = computed(() => {
   const c = continueCourseData.value
   return (km.value ? c?.title_kh || c?.title : c?.title) || ''
 })
+const guideCourse = computed(() => {
+  const c = continueCourseData.value
+  return c ? { title: continueTitle.value, lesson: (km.value ? c.lastLesson_kh || c.lastLesson : c.lastLesson) || '', href: c.href, progress: Math.round(Number(c.progress) || 0) } : null
+})
+const mayOpen = (href: string) => canOpen(href, (page.props as any)?.student_permissions ?? null)
 // "47h 37m" -> numbers and units, so the units can be drawn smaller.
 const valueParts = (value: string | number) => {
   const found = [...String(value).matchAll(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/g)]
@@ -703,6 +709,9 @@ const valueParts = (value: string | number) => {
             <span class="mt-3 text-[13px] leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</span>
           </Link>
         </section>
+
+        <!-- HOW E-LMS WORKS: up here for a new student, lower down for everyone else -->
+        <GuideShow v-if="!loading && !totalCoursesCount" :km="km" :course="guideCourse" :allowed="mayOpen" />
 
         <!-- PROGRESS PER COURSE + QUICK ACCESS -->
         <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -865,6 +874,8 @@ const valueParts = (value: string | number) => {
             <Link href="/student/my-courses/enrolled" prefetch cache-for="30s" class="dash-outline h-12 px-7 text-[15px]">{{ km ? `មើលទាំង ${totalCoursesCount} វគ្គ` : `View all ${totalCoursesCount}` }}</Link>
           </div>
         </section>
+
+        <GuideShow v-if="totalCoursesCount" :km="km" :course="guideCourse" :allowed="mayOpen" />
 
         <!-- SKILL PRACTICE -->
         <section v-if="props.skillPractice?.total" class="flex flex-col gap-6 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-5 sm:p-7 lg:flex-row lg:items-center lg:gap-10">

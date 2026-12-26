@@ -57,7 +57,7 @@ const isUrgent = (n: NotificationItem) => !!n.key?.startsWith('deadline:')
       <ul>
         <li v-for="n in group.items" :key="n.key || n.id">
           <button type="button" class="flex w-full cursor-pointer items-start gap-3.5 rounded-xl px-3 py-3 text-left transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.06]" @click="emit('open', n)">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-700 dark:bg-white/[0.07] dark:text-slate-200">
+            <span class="grid size-9 shrink-0 place-items-center text-slate-700 dark:text-slate-200">
               <img v-if="IMAGES[n.type]" :src="IMAGES[n.type]" alt="" class="size-7 object-contain" :class="{ 'rounded-full': n.type === 'ai' }" />
               <Bell v-else class="size-5" :stroke-width="1.8" aria-hidden="true" />
             </span>

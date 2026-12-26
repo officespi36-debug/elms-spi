@@ -11,6 +11,8 @@ import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import NotificationPanel from '@/Components/Student/Topbar/NotificationPanel.vue'
 import type { NotificationItem } from '@/Components/Student/Topbar/NotificationList.vue'
 import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
+import SearchPalette, { type SearchCommand } from '@/Components/Student/Topbar/SearchPalette.vue'
+import { rememberPage } from '@/Components/Student/Topbar/recentPages'
 import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
@@ -20,10 +22,7 @@ import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
-import {
-  Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search,
-  CalendarDays, BookOpen, TrendingUp, LayoutGrid, ChevronDown, ChevronRight, Bot, PlayCircle, Compass, ClipboardCheck, Award, FileText, UserRound, Bell, X,
-} from 'lucide-vue-next'
+import { Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, ChevronDown, Bot, PlayCircle, Bell, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
 
@@ -184,60 +183,7 @@ const handleThemeToggle = (e?: MouseEvent) => {
 }
 
 // --- Top Navbar State & Dropdown Logic ---
-const searchQuery = ref('')
 const isSearchOpen = ref(false)
-const searchInputRef = ref<HTMLInputElement | null>(null)
-const activeSearchIndex = ref(0)
-const searchResultsRef = ref<HTMLElement | null>(null)
-
-watch(isSearchOpen, async (open) => {
-  if (open) {
-    activeSearchIndex.value = 0
-    await nextTick()
-    searchInputRef.value?.focus()
-  } else {
-    searchQuery.value = ''
-    activeSearchIndex.value = 0
-  }
-})
-
-watch(searchQuery, () => {
-  activeSearchIndex.value = 0
-})
-
-watch(activeSearchIndex, async (index) => {
-  await nextTick()
-  searchResultsRef.value?.querySelector<HTMLElement>(`[data-search-index="${index}"]`)?.scrollIntoView({
-    block: 'nearest',
-    behavior: 'smooth',
-  })
-})
-
-// Enter opens the selected page; arrow keys move through the polished command palette.
-const handleSearchEnter = () => {
-  const href = filteredSearchLinks.value[activeSearchIndex.value]?.href
-  if (href) {
-    isSearchOpen.value = false
-    router.visit(href)
-  }
-}
-
-const handleSearchKeydown = (event: KeyboardEvent) => {
-  const resultCount = filteredSearchLinks.value.length
-  if (event.key === 'ArrowDown') {
-    event.preventDefault()
-    if (resultCount > 0) activeSearchIndex.value = (activeSearchIndex.value + 1) % resultCount
-  } else if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    if (resultCount > 0) activeSearchIndex.value = (activeSearchIndex.value - 1 + resultCount) % resultCount
-  } else if (event.key === 'Enter') {
-    event.preventDefault()
-    handleSearchEnter()
-  } else if (event.key === 'Escape') {
-    event.preventDefault()
-    isSearchOpen.value = false
-  }
-}
 const isNotificationOpen = ref(false)
 const isProfileOpen = ref(false)
 const isQuickActionOpen = ref(false)
@@ -860,245 +806,14 @@ const handleDocumentClick = (e: MouseEvent) => {
   }
 }
 
-// Global Command Search Links for Student (Covering 12 modules)
-const searchableLinks = computed(() => {
-  const isKm = currentLang.value === 'km'
-  return [
-    {
-      name: isKm ? 'ផ្ទាំងគ្រប់គ្រង (Dashboard)' : 'Dashboard (Overview)',
-      nameEn: 'Dashboard (Overview)',
-      nameKm: 'ផ្ទាំងគ្រប់គ្រង (Dashboard)',
-      category: isKm ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard',
-      categoryEn: 'Dashboard',
-      categoryKm: 'ផ្ទាំងគ្រប់គ្រង',
-      href: '/student/dashboard',
-      iconUrl: '/images/nav/dashboard.svg'
-    },
-    {
-      name: isKm ? 'វគ្គសិក្សារបស់ខ្ញុំ (បានចុះឈ្មោះ & កំពុងរៀន)' : 'My Courses (Enrolled & Current)',
-      nameEn: 'My Courses (Enrolled & Current)',
-      nameKm: 'វគ្គសិក្សារបស់ខ្ញុំ (បានចុះឈ្មោះ & កំពុងរៀន)',
-      category: isKm ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My Courses',
-      categoryEn: 'My Courses',
-      categoryKm: 'វគ្គសិក្សារបស់ខ្ញុំ',
-      href: '/student/my-courses/enrolled',
-      iconUrl: '/images/nav/courses.svg'
-    },
-    {
-      name: isKm ? 'ស្វែងរក និងជ្រើសរើសវគ្គសិក្សា' : 'Browse & Filter Courses',
-      nameEn: 'Browse & Filter Courses',
-      nameKm: 'ស្វែងរក និងជ្រើសរើសវគ្គសិក្សា',
-      category: isKm ? 'វគ្គសិក្សា' : 'Browse Courses',
-      categoryEn: 'Browse Courses',
-      categoryKm: 'វគ្គសិក្សា',
-      href: '/student/browse',
-      iconUrl: '/images/nav/sub/all-courses.svg'
-    },
-    {
-      name: isKm ? 'មាតិកាសិក្សា (វីដេអូ, PDF, ស្លាយ, កំណត់ត្រា)' : 'Learning Content (Videos, PDFs, Slides, Notes)',
-      nameEn: 'Learning Content (Videos, PDFs, Slides, Notes)',
-      nameKm: 'មាតិកាសិក្សា (វីដេអូ, PDF, ស្លាយ, កំណត់ត្រា)',
-      category: isKm ? 'មាតិកា' : 'Content',
-      categoryEn: 'Content',
-      categoryKm: 'មាតិកា',
-      href: '/student/content',
-      iconUrl: '/images/nav/content.svg'
-    },
-    {
-      name: isKm ? 'កម្រងសំណួរ & ការវាយតម្លៃ (Pre, Practice, Post, កិច្ចការ)' : 'Quiz & Assessment (Pre, Practice, Post, Assignments)',
-      nameEn: 'Quiz & Assessment (Pre, Practice, Post, Assignments)',
-      nameKm: 'កម្រងសំណួរ & ការវាយតម្លៃ (Pre, Practice, Post, កិច្ចការ)',
-      category: isKm ? 'ការវាយតម្លៃ' : 'Assessment',
-      categoryEn: 'Assessment',
-      categoryKm: 'ការវាយតម្លៃ',
-      href: '/student/quizzes',
-      iconUrl: '/images/nav/quiz.svg'
-    },
-    {
-      name: isKm ? 'គន្លងសិក្សា AI (Personalized Path)' : 'AI Learning Path (Personalized Path)',
-      nameEn: 'AI Learning Path (Personalized Path)',
-      nameKm: 'គន្លងសិក្សា AI (Personalized Path)',
-      category: isKm ? 'គន្លង AI' : 'AI Path',
-      categoryEn: 'AI Path',
-      categoryKm: 'គន្លង AI',
-      href: '/student/ai-path',
-      iconUrl: '/images/nav/ai.svg'
-    },
-    {
-      name: isKm ? 'ជំនួយការ AI / គ្រូបង្រៀនផ្ទាល់ខ្លួន (24/7 Chat & Feedback)' : 'AI Assistant / Tutor (English, 24/7 Chat, Feedback)',
-      nameEn: 'AI Assistant / Tutor (English, 24/7 Chat, Feedback)',
-      nameKm: 'ជំនួយការ AI / គ្រូបង្រៀនផ្ទាល់ខ្លួន (24/7 Chat & Feedback)',
-      category: isKm ? 'ជំនួយការ AI' : 'AI Assistant',
-      categoryEn: 'AI Assistant',
-      categoryKm: 'ជំនួយការ AI',
-      href: '/student/ai-tutor',
-      iconUrl: '/images/nav/ai.svg'
-    },
-    {
-      name: isKm ? 'បន្ទប់អនុវត្តជាក់ស្តែង (IT, ទេសចរណ៍, អង់គ្លេស, កសិកម្ម, ការងារសង្គម)' : 'Practice Lab (IT, Tourism, English, Agronomy, Social Work)',
-      nameEn: 'Practice Lab (IT, Tourism, English, Agronomy, Social Work)',
-      nameKm: 'បន្ទប់អនុវត្តជាក់ស្តែង (IT, ទេសចរណ៍, អង់គ្លេស, កសិកម្ម, ការងារសង្គម)',
-      category: isKm ? 'បន្ទប់អនុវត្ត' : 'Practice Lab',
-      categoryEn: 'Practice Lab',
-      categoryKm: 'បន្ទប់អនុវត្ត',
-      href: '/student/practice-lab',
-      iconUrl: '/images/nav/sub/import-export.svg'
-    },
-    {
-      name: isKm ? 'តាមដានវឌ្ឍនភាពសិក្សា & មេដាយកិត្តិយស' : 'Progress Tracking & Badges',
-      nameEn: 'Progress Tracking & Badges',
-      nameKm: 'តាមដានវឌ្ឍនភាពសិក្សា & មេដាយកិត្តិយស',
-      category: isKm ? 'វឌ្ឍនភាព' : 'Progress',
-      categoryEn: 'Progress',
-      categoryKm: 'វឌ្ឍនភាព',
-      href: '/student/progress/overview',
-      iconUrl: '/images/nav/progress.svg'
-    },
-    {
-      name: isKm ? 'វិញ្ញាបនបត្រ (មើល, ទាញយក, ផ្ទៀងផ្ទាត់ QR)' : 'Certificates (View, Download, QR Verify)',
-      nameEn: 'Certificates (View, Download, QR Verify)',
-      nameKm: 'វិញ្ញាបនបត្រ (មើល, ទាញយក, ផ្ទៀងផ្ទាត់ QR)',
-      category: isKm ? 'វិញ្ញាបនបត្រ' : 'Certificates',
-      categoryEn: 'Certificates',
-      categoryKm: 'វិញ្ញាបនបត្រ',
-      href: '/student/certificates/my-certificates',
-      iconUrl: '/images/nav/certificate.svg'
-    },
-    {
-      name: isKm ? 'ការជូនដំណឹង & សេចក្តីប្រកាស' : 'Notifications & Alerts',
-      nameEn: 'Notifications & Alerts',
-      nameKm: 'ការជូនដំណឹង & សេចក្តីប្រកាស',
-      category: isKm ? 'ការជូនដំណឹង' : 'Notifications',
-      categoryEn: 'Notifications',
-      categoryKm: 'ការជូនដំណឹង',
-      href: '/student/notifications',
-      iconUrl: '/images/nav/notification.svg'
-    },
-    {
-      name: isKm ? 'កាលវិភាគ & ប្រតិទិន (កាលបរិច្ឆេទ Quiz, ថ្ងៃកំណត់)' : 'Calendar & Schedule (Quiz dates, Deadlines)',
-      nameEn: 'Calendar & Schedule (Quiz dates, Deadlines)',
-      nameKm: 'កាលវិភាគ & ប្រតិទិន (កាលបរិច្ឆេទ Quiz, ថ្ងៃកំណត់)',
-      category: isKm ? 'ប្រតិទិន' : 'Calendar',
-      categoryEn: 'Calendar',
-      categoryKm: 'ប្រតិទិន',
-      href: '/student/calendar',
-      iconUrl: '/images/nav/calendar.svg'
-    },
-    {
-      name: isKm ? 'ការកំណត់គណនី & ព័ត៌មានសិក្សា' : 'Profile Settings & Academic Info',
-      nameEn: 'Profile Settings & Academic Info',
-      nameKm: 'ការកំណត់គណនី & ព័ត៌មានសិក្សា',
-      category: isKm ? 'គណនី' : 'Profile',
-      categoryEn: 'Profile',
-      categoryKm: 'គណនី',
-      href: '/student/profile?tab=personal',
-      iconUrl: '/images/nav/sub/students.svg'
-    },
-    {
-      name: isKm ? 'សំណុំស្នាដៃគម្រោង (កិច្ចការ & លំហាត់)' : 'Project Portfolio (Submitted Work & Exercises)',
-      nameEn: 'Project Portfolio (Submitted Work & Exercises)',
-      nameKm: 'សំណុំស្នាដៃគម្រោង (កិច្ចការ & លំហាត់)',
-      category: isKm ? 'ស្នាដៃ' : 'Portfolio',
-      categoryEn: 'Portfolio',
-      categoryKm: 'ស្នាដៃ',
-      href: '/student/portfolio',
-      iconUrl: '/images/nav/content.svg'
-    },
-    {
-      name: isKm ? 'រៀនក្រៅបណ្តាញ / ដំឡើងកម្មវិធី' : 'Offline Learning / Install App',
-      nameEn: 'Offline Learning / Install App',
-      nameKm: 'រៀនក្រៅបណ្តាញ / ដំឡើងកម្មវិធី',
-      category: isKm ? 'ក្រៅបណ្តាញ' : 'Offline',
-      categoryEn: 'Offline',
-      categoryKm: 'ក្រៅបណ្តាញ',
-      href: '/student/offline',
-      iconUrl: '/images/nav/content.svg'
-    },
-  ]
-})
-
-// Courses, lessons, tasks and files from the database, asked for while the student types.
-interface SearchHit { key: string; type: 'course' | 'lesson' | 'quiz' | 'assignment' | 'file'; title_en: string; title_km: string; note_en: string; note_km: string; href: string }
-const HIT_ICONS: Record<SearchHit['type'], string> = { course: 'courses', lesson: 'lesson', quiz: 'quiz', assignment: 'assignment', file: 'results' }
-const HIT_NAMES: Record<SearchHit['type'], [string, string]> = {
-  course: ['វគ្គសិក្សា', 'Course'], lesson: ['មេរៀន', 'Lesson'], quiz: ['កម្រងសំណួរ', 'Quiz'], assignment: ['កិច្ចការ', 'Assignment'], file: ['ឯកសារ', 'File'],
-}
-const searchHits = ref<SearchHit[]>([])
-const searchState = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-let searchRequest: AbortController | undefined
-watch(searchQuery, (text) => {
-  clearTimeout(searchTimer)
-  searchRequest?.abort()
-  const q = text.trim().slice(0, 100)
-  if (q.length < 2) {
-    searchHits.value = []
-    searchState.value = 'idle'
-    return
-  }
-  searchState.value = 'loading'
-  searchTimer = setTimeout(async () => {
-    const request = new AbortController()
-    searchRequest = request
-    try {
-      const response = await fetch(`/student/api/search?q=${encodeURIComponent(q)}`, { credentials: 'same-origin', headers: jsonHeaders(), signal: request.signal })
-      if (!response.ok) throw new Error('Search')
-      searchHits.value = (await response.json()).results
-      searchState.value = 'ready'
-    } catch {
-      if (request.signal.aborted) return
-      searchHits.value = []
-      searchState.value = 'failed'
-    }
-  }, 250)
-})
-
-const pageLinks = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  const open = searchableLinks.value.filter(l => canOpen(l.href, studentPermissions.value))
-  if (!q) return open
-  return open.filter(l => [l.nameEn, l.nameKm, l.categoryEn, l.categoryKm].some(text => text.toLowerCase().includes(q)))
-})
-const filteredSearchLinks = computed(() => {
-  const km = currentLang.value === 'km'
-  return [
-    ...searchHits.value.map(hit => ({
-      key: hit.key,
-      name: (km ? hit.title_km : hit.title_en),
-      category: `${HIT_NAMES[hit.type][km ? 0 : 1]} · ${km ? hit.note_km : hit.note_en}`,
-      href: hit.href,
-      image: `/images/glyphs/${HIT_ICONS[hit.type]}.svg`,
-    })),
-    ...pageLinks.value.map(l => ({ key: l.href, name: l.name, category: l.category, href: l.href, image: '' })),
-  ]
-})
-
-const getSearchLinkIcon = (href: string) => {
-  if (href === '/student/dashboard') return LayoutGrid
-  if (href.startsWith('/student/my-courses') || href === '/student/browse') return BookOpen
-  if (href === '/student/content') return FileText
-  if (href.startsWith('/student/quizzes') || href === '/student/practice-lab') return ClipboardCheck
-  if (href.startsWith('/student/ai-path') || href.startsWith('/student/ai-tutor')) return Bot
-  if (href.startsWith('/student/progress')) return TrendingUp
-  if (href.startsWith('/student/certificates')) return Award
-  if (href.startsWith('/student/notifications')) return Bell
-  if (href.startsWith('/student/calendar')) return CalendarDays
-  if (href.startsWith('/student/profile')) return UserRound
-  return Compass
-}
-
-const getSearchLinkIconStyle = (href: string) => {
-  if (href === '/student/dashboard') return 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300'
-  if (href.startsWith('/student/my-courses') || href === '/student/browse') return 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300'
-  if (href === '/student/content') return 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300'
-  if (href.startsWith('/student/quizzes') || href === '/student/practice-lab') return 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300'
-  if (href.startsWith('/student/ai-path') || href.startsWith('/student/ai-tutor')) return 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300'
-  if (href.startsWith('/student/progress')) return 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300'
-  if (href.startsWith('/student/certificates')) return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300'
-  if (href.startsWith('/student/notifications')) return 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'
-  if (href.startsWith('/student/calendar')) return 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300'
-  if (href.startsWith('/student/profile')) return 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300'
-  return 'bg-slate-100 text-slate-600 dark:bg-white/[0.07] dark:text-slate-300'
+// Things to do from the search panel (">").
+const runCommand = (command: SearchCommand) => {
+  isSearchOpen.value = false
+  if (command === 'theme') handleThemeToggle()
+  else if (command === 'language') toggleLanguage()
+  else if (command === 'ai') openAiSupport()
+  else if (command === 'tutorial') openTutorial()
+  else triggerLogout()
 }
 
 const isLogoutModalOpen = ref(false)
@@ -1249,6 +964,7 @@ const warmupPrimaryStudentRoutes = () => {
 onMounted(() => {
   startEdgeLight()
   startHoverTips()
+  watch(() => [page.url, props.title] as const, ([url, title]) => rememberPage(user.value?.id, url, title), { immediate: true })
   initTheme()
   const storedLocalTheme = typeof window !== 'undefined' ? localStorage.getItem('theme') : null
   if (!storedLocalTheme && userPrefs.value.theme && (userPrefs.value.theme === 'dark' || userPrefs.value.theme === 'light')) {
@@ -1630,14 +1346,13 @@ const onIconError = (e: Event) => {
             type="button"
             data-topbar="search"
             @click.stop="toggleDropdown('search')"
-            class="hidden md:flex w-full max-w-2xl items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            class="hidden h-10 w-full max-w-2xl cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.06] px-4 transition-colors hover:border-white/[0.16] hover:bg-white/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 md:flex"
             :title="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
             :data-tip-note="currentLang === 'km' ? 'រកវគ្គ មេរៀន និងឯកសារ ពីទំព័រណាក៏បាន។' : 'Find courses, lessons and files from any page.'"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
-            <Search class="w-4 h-4 text-slate-300 shrink-0" :stroke-width="2.2" />
-            <span class="flex-1 min-w-0 truncate text-[13px] text-slate-400">{{ currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន ឯកសារ...' : 'Search courses, lessons, files...' }}</span>
-            <kbd class="hidden xl:inline-flex items-center h-7 px-2 rounded-full bg-white/[0.08] border border-white/10 text-[10.5px] font-semibold font-inter text-slate-300 shrink-0">Ctrl K</kbd>
+            <Search class="size-[17px] shrink-0 text-slate-300" :stroke-width="2" aria-hidden="true" />
+            <span class="truncate text-sm text-slate-300">{{ currentLang === 'km' ? 'ស្វែងរក' : 'Search' }} <span class="ml-1 font-inter">(Ctrl+K)</span></span>
           </button>
         </div>
 
@@ -1773,108 +1488,8 @@ const onIconError = (e: Event) => {
       </div>
     </header>
 
-    <!-- Global Command Search Modal (Ctrl+K) -->
-    <div
-      v-if="isSearchOpen"
-      class="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6 bg-slate-950/55 dark:bg-slate-950/75 backdrop-blur-[10px] transition-opacity"
-      @click.self="isSearchOpen = false"
-    >
-      <div
-        @click.stop
-        role="dialog" aria-modal="true" :aria-label="currentLang === 'km' ? 'ស្វែងរក' : 'Search'" class="portal-search nav-dropdown-scope w-full max-w-[680px] max-h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-80px)] flex flex-col rounded-[22px] bg-white/95 dark:bg-student-inset border border-white/80 dark:border-white/[0.10] shadow-[0_28px_80px_-28px_rgba(15,23,42,0.55)] dark:shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-hidden animate-[searchPaletteIn_180ms_cubic-bezier(.16,1,.3,1)]"
-      >
-        <div class="px-4 sm:px-5 h-[68px] shrink-0 border-b border-slate-200/80 dark:border-white/[0.07] flex items-center gap-3">
-          <span class="w-9 h-9 rounded-xl bg-[#7045F5]/10 dark:bg-violet-400/10 text-[#7045F5] dark:text-violet-300 flex items-center justify-center shrink-0">
-            <Search class="w-[18px] h-[18px]" :stroke-width="2.2" />
-          </span>
-          <input
-            ref="searchInputRef"
-            v-model="searchQuery"
-            type="text"
-            @keydown="handleSearchKeydown"
-            :placeholder="currentLang === 'km' ? 'ស្វែងរកវគ្គ មេរៀន កិច្ចការ ឬឯកសារ...' : 'Search courses, lessons, tasks or files...'"
-            autocomplete="off"
-            class="w-full min-w-0 bg-transparent text-[15px] sm:text-base text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none"
-          />
-          <button
-            v-if="searchQuery"
-            type="button"
-            @click="searchQuery = ''; searchInputRef?.focus()"
-            :aria-label="currentLang === 'km' ? 'សម្អាតការស្វែងរក' : 'Clear search'"
-            class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.07] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-          >
-            <X class="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            @click="isSearchOpen = false"
-            class="h-7 px-2 rounded-md border border-slate-200 dark:border-white/[0.10] bg-slate-50 dark:bg-white/[0.04] text-[10.5px] font-bold text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0"
-          >
-            ESC
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between px-4 sm:px-5 h-10 shrink-0 border-b border-slate-100 dark:border-white/[0.05]">
-          <span aria-live="polite" class="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
-            {{ searchQuery.trim()
-              ? searchState === 'loading' ? (currentLang === 'km' ? 'កំពុងស្វែងរក...' : 'Searching...') : (currentLang === 'km' ? `លទ្ធផល ${filteredSearchLinks.length}` : `${filteredSearchLinks.length} result${filteredSearchLinks.length === 1 ? '' : 's'}`)
-              : (currentLang === 'km' ? 'ទំព័រដែលបានណែនាំ' : 'Suggested pages') }}
-          </span>
-          <span class="text-[10.5px] text-slate-400 dark:text-slate-400">
-            {{ currentLang === 'km' ? 'ប្រើ ↑ ↓ ដើម្បីប្ដូរ' : 'Use ↑ ↓ to navigate' }}
-          </span>
-        </div>
-
-        <div
-          ref="searchResultsRef"
-          class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2 sm:p-2.5 space-y-1"
-        >
-          <Link
-            v-for="(link, index) in filteredSearchLinks"
-            :key="link.key"
-            :href="link.href"
-            :data-search-index="index" :data-selected="activeSearchIndex === index"
-            @click="isSearchOpen = false"
-            @mouseenter="activeSearchIndex = index"
-            :class="[
-              activeSearchIndex === index
-                ? 'bg-violet-50 dark:bg-violet-500/[0.12] ring-1 ring-violet-200/80 dark:ring-violet-400/20'
-                : 'hover:bg-slate-50 dark:hover:bg-white/[0.04]',
-              'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 dark:text-slate-200 transition-[background-color,box-shadow,transform] duration-150'
-            ]"
-          >
-            <span v-if="link.image" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-slate-100 dark:bg-white/[0.07]"><img :src="link.image" alt="" class="w-7 h-7" /></span>
-            <span v-else :class="[getSearchLinkIconStyle(link.href), 'w-10 h-10 rounded-xl ring-1 ring-black/[0.04] dark:ring-white/[0.06] flex items-center justify-center shrink-0 transition-[transform,background-color] duration-150 group-hover:scale-[1.04]']">
-              <component :is="getSearchLinkIcon(link.href)" class="w-5 h-5" :stroke-width="2" aria-hidden="true" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <p class="text-[13.5px] sm:text-sm font-semibold leading-6 break-words">{{ link.name }}</p>
-              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">{{ link.category }}</p>
-            </div>
-            <ChevronRight :class="[activeSearchIndex === index ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-1', 'w-4 h-4 text-[#7045F5] dark:text-violet-300 shrink-0 transition-all duration-150']" />
-          </Link>
-
-          <div v-if="filteredSearchLinks.length === 0 && searchState !== 'loading'" class="py-8 px-4 flex flex-col items-center text-center">
-            <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.05] text-slate-400 dark:text-slate-400 flex items-center justify-center">
-              <Search class="w-5 h-5" />
-            </span>
-            <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              {{ searchState === 'failed' ? (currentLang === 'km' ? 'មិនអាចស្វែងរកបានទេ' : 'Search is not available') : (currentLang === 'km' ? 'រកមិនឃើញ' : 'Nothing found') }}
-            </p>
-            <p class="mt-1 max-w-sm text-[11.5px] leading-relaxed text-slate-400 dark:text-slate-400">
-              {{ searchState === 'failed' ? (currentLang === 'km' ? 'សូមពិនិត្យអ៊ីនធឺណិត រួចវាយម្តងទៀត' : 'Check your connection and type again') : (currentLang === 'km' ? 'សូមសាកពាក្យផ្សេង ឬវាយតែផ្នែកខ្លះនៃចំណងជើង' : 'Try another word, or only part of the title') }}
-            </p>
-          </div>
-        </div>
-
-        <div class="h-11 shrink-0 px-4 sm:px-5 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between">
-          <div class="flex items-center gap-3 text-[10.5px] text-slate-400 dark:text-slate-400">
-            <span class="inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">↵</kbd> {{ currentLang === 'km' ? 'បើក' : 'Open' }}</span>
-            <span class="hidden sm:inline-flex items-center gap-1"><kbd class="h-5 min-w-5 px-1 rounded border border-slate-200 dark:border-white/[0.10] bg-white dark:bg-white/[0.05] flex items-center justify-center font-bold">ESC</kbd> {{ currentLang === 'km' ? 'បិទ' : 'Close' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Search (Ctrl+K) -->
+    <SearchPalette v-if="isSearchOpen" :lang="currentLang" :dark="isDark" :user-id="user.id" :allowed="studentPermissions" @close="isSearchOpen = false" @run="runCommand" />
 
     <!-- MAIN CONTENT WRAPPER -->
     <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
@@ -1936,18 +1551,8 @@ html.dark .portal-search {
   border-color: #a2b8ff40;
   box-shadow: inset 0 1px #ffffff10, 0 22px 64px -18px #020713bf;
 }
-html.dark .portal-search > div:first-child:focus-within {
-  border-color: #a78bfa80;
-  box-shadow: 0 1px 18px #8b5cf612;
-}
 html.dark .portal-search input { caret-color: #c4b5fd; }
 html.dark .portal-search input::placeholder { color: #b9c7e0; }
-html.dark .portal-search [data-selected="true"] {
-  background: linear-gradient(110deg, #8058e548, #566bea23);
-  box-shadow: inset 0 0 0 1px #b39aff59;
-  color: #fff;
-}
-html.dark .portal-search [data-selected="true"] p + p { color: #d5ceff; }
 html.dark .portal-search .custom-scrollbar { scrollbar-color: #536990 transparent; }
 html.dark .student-rail {
   background: var(--student-nav);
