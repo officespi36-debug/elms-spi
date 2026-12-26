@@ -75,7 +75,7 @@ class StudentAssignmentService
             'submission' => $submission ? [
                 'id' => $submission->id,
                 'answer' => $submission->notes,
-                'link_url' => self::webLink($submission->link_url),
+                'link_url' => $submission->link_url,
                 'message' => $submission->teacher_message,
                 'file' => self::file($submission),
                 'score' => $row['state'] === 'graded' && $submission->score !== null ? (float) $submission->score : null,
@@ -128,10 +128,10 @@ class StudentAssignmentService
         ];
     }
 
-    /** Only web addresses may become a link on the page. */
+    /** The first web address in the link box, which may also hold several lines or plain text. */
     public static function webLink(?string $url): ?string
     {
-        return preg_match('#^https?://#i', (string) $url) ? $url : null;
+        return preg_match('#^\s*(https?://\S+)#im', (string) $url, $found) ? $found[1] : null;
     }
 
     public static function slot(AssignmentSubmission $submission): string

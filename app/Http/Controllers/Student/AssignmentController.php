@@ -56,14 +56,14 @@ class AssignmentController extends Controller
         $size = $say('ឯកសារត្រូវតូចជាង 10 MB។', 'The file must be smaller than 10 MB.');
         $data = $request->validate([
             'answer' => ['nullable', 'string', 'max:15000'],
-            'link_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'link_url' => ['nullable', 'string', 'max:2048'],
             'teacher_message' => ['nullable', 'string', 'max:2000'],
             'action' => ['nullable', 'in:draft,submit'],
             'remove_file' => ['nullable', 'boolean'],
             'file' => ['nullable', 'file', 'max:'.StudentAssignmentService::MAX_FILE_KB, 'extensions:'.implode(',', StudentAssignmentService::FILE_TYPES)],
         ], [
             'answer.max' => $say('ចម្លើយវែងពេក។ សូមផ្ញើជាឯកសារវិញ។', 'The answer is too long. Please send it as a file.'),
-            'link_url.*' => $say('តំណមិនត្រឹមត្រូវ។ តំណត្រូវចាប់ផ្ដើមដោយ https://', 'This link is not valid. It must start with https://'),
+            'link_url.max' => $say('តំណវែងពេក។', 'The links are too long.'),
             'teacher_message.max' => $say('សារជូនគ្រូវែងពេក។', 'The message to your teacher is too long.'),
             'file.max' => $size,
             'file.uploaded' => $size,
@@ -99,7 +99,7 @@ class AssignmentController extends Controller
                 'course_id' => $assignment->course_id,
                 'title' => $assignment->title,
                 'notes' => trim((string) ($data['answer'] ?? '')) ?: null,
-                'link_url' => $data['link_url'] ?? null,
+                'link_url' => trim((string) ($data['link_url'] ?? '')) ?: null,
                 'teacher_message' => trim((string) ($data['teacher_message'] ?? '')) ?: null,
             ]);
             if (! $isDraft && ! $file && ! $keepsFile && ! $work->notes && ! $work->link_url) {

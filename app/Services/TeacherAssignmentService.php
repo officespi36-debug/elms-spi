@@ -60,7 +60,7 @@ class TeacherAssignmentService
             'state' => ['submitted' => 'waiting', 'returned' => 'returned'][StudentAssignmentService::state($row)] ?? 'graded',
             'answer' => $row->notes,
             'message' => $row->teacher_message,
-            'link_url' => StudentAssignmentService::webLink($row->link_url),
+            'link_url' => $row->link_url,
             'file' => StudentAssignmentService::file($row),
             'score' => $row->score === null ? null : (float) $row->score,
             'feedback' => $row->feedback,

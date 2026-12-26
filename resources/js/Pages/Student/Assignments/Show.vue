@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
-import { ArrowLeft, Check, Download, ExternalLink, FileText, Lock, RotateCcw, UploadCloud, X } from 'lucide-vue-next'
+import { ArrowLeft, Check, Download, ExternalLink, Eye, EyeOff, FileText, Link2, Lock, RotateCcw, UploadCloud, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import FilePreview from '@/Components/Common/FilePreview.vue'
+import { workLinks } from '@/Components/Common/workLinks'
 import { useAssignmentWords, type AssignmentBase } from '@/Components/Student/Assignments/assignment'
 
 interface Detail extends AssignmentBase {
@@ -50,6 +52,10 @@ const picker = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
 const fileError = ref('')
 const sending = ref<'submit' | 'draft' | ''>('')
+const links = computed(() => workLinks(form.link_url))
+const sentLinks = computed(() => workLinks(work.value?.link_url))
+// A file just chosen is shown at once; one already kept is fetched only when asked for.
+const viewing = ref(false)
 const kept = computed(() => (form.remove_file || form.file ? null : work.value?.file ?? null))
 const problem = computed(() => (form.errors as Record<string, string>).work ?? '')
 
@@ -60,7 +66,7 @@ const take = (file?: File | null) => {
   if (!a.value.types.includes(file.name.split('.').pop()?.toLowerCase() ?? '')) fileError.value = t('ប្រភេទឯកសារនេះប្រើមិនបានទេ។', 'This type of file cannot be used.')
   else if (file.size > a.value.max_mb * 1048576) fileError.value = t(`ឯកសារត្រូវតូចជាង ${a.value.max_mb} MB។`, `The file must be smaller than ${a.value.max_mb} MB.`)
   else if (!file.size) fileError.value = t('ឯកសារនេះទទេ។', 'This file is empty.')
-  else form.file = file
+  else { form.file = file; viewing.value = true }
 }
 const pick = (event: Event) => {
   const input = event.target as HTMLInputElement
@@ -69,6 +75,7 @@ const pick = (event: Event) => {
 }
 const drop = (event: DragEvent) => { dragging.value = false; take(event.dataTransfer?.files?.[0]) }
 const dropFile = () => {
+  viewing.value = false
   if (form.file) form.file = null
   else form.remove_file = true
 }
@@ -82,7 +89,7 @@ const send = (action: 'submit' | 'draft') => {
     return
   }
   sending.value = action
-  form.transform(data => ({ ...data, link_url: data.link_url.trim() && !/^https?:\/\//i.test(data.link_url.trim()) ? `https://${data.link_url.trim()}` : data.link_url.trim(), remove_file: data.remove_file ? 1 : 0, action, lang: km.value ? 'km' : 'en' }))
+  form.transform(data => ({ ...data, link_url: data.link_url.trim(), remove_file: data.remove_file ? 1 : 0, action, lang: km.value ? 'km' : 'en' }))
     .post(`/student/assignments/${a.value.id}/submit`, {
       forceFormData: true,
       preserveScroll: action === 'draft',
@@ -95,6 +102,7 @@ const restore = () => {
   form.reset()
   fileError.value = ''
   editing.value = false
+  viewing.value = false
 }
 watch(() => a.value.id, restore)
 
@@ -173,6 +181,7 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
               <div v-if="form.file || kept" class="flex min-h-16 items-center gap-3 rounded-xl border border-(--d-line-strong) px-4 py-3" data-chosen>
                 <FileText class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" />
                 <span class="min-w-0 flex-1"><span class="block truncate text-sm">{{ form.file?.name ?? kept?.name }}</span><span class="block text-[13px] text-(color:--d-muted)">{{ form.file ? size(form.file.size) : kept?.url ? kept.size : t('ឯកសារចាស់នេះបាត់ពីប្រព័ន្ធ សូមដាក់ម្ដងទៀត', 'This older file is gone. Please add it again.') }}</span></span>
+                <button v-if="form.file || kept?.url" type="button" class="dash-outline h-10 px-3 text-[13px]" :aria-expanded="viewing" data-view @click="viewing = !viewing"><component :is="viewing ? EyeOff : Eye" class="h-4 w-4" aria-hidden="true" /><span class="max-sm:sr-only">{{ viewing ? t('លាក់', 'Hide') : t('មើល', 'View') }}</span></button>
                 <button type="button" class="dash-outline h-10 px-3 text-[13px]" @click="picker?.click()">{{ t('ប្ដូរ', 'Replace') }}</button>
                 <button type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('ដកឯកសារចេញ', 'Remove the file')" @click="dropFile"><X class="h-4 w-4" aria-hidden="true" /></button>
               </div>
@@ -185,6 +194,7 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
                 <span class="text-[15px]">{{ t('ជ្រើសឯកសារ ឬអូសមកដាក់ទីនេះ', 'Choose a file or drop it here') }}</span>
                 <span id="file-hint" class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ t(`PDF, Word, Excel, PowerPoint, រូបភាព, កូដ ឬ ZIP។ មិនលើស ${assignment.max_mb} MB`, `PDF, Word, Excel, PowerPoint, images, code or ZIP, up to ${assignment.max_mb} MB`) }}</span>
               </button>
+              <FilePreview v-if="viewing && (form.file || kept?.url)" class="mt-3" :name="(form.file?.name ?? kept?.name)!" :file="form.file" :url="kept?.url" />
               <input ref="picker" type="file" class="hidden" :accept="assignment.types.map(type => `.${type}`).join(',')" aria-labelledby="file-label" @change="pick" />
               <p v-if="fileError || form.errors.file" role="alert" class="mt-2 text-sm text-(color:--d-accent)">{{ fileError || form.errors.file }}</p>
             </div>
@@ -196,7 +206,11 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
             </div>
             <div class="mt-5">
               <label for="w-link" class="mb-2 block text-sm">{{ t('តំណ', 'Link') }}</label>
-              <input id="w-link" v-model="form.link_url" name="link_url" type="url" inputmode="url" maxlength="2048" placeholder="https://github.com/…" :class="[field, 'h-12']" :aria-invalid="!!form.errors.link_url" />
+              <textarea id="w-link" v-model="form.link_url" name="link_url" rows="2" maxlength="2048" :placeholder="t('GitHub, YouTube, Google Drive, Canva ឬអ្វីផ្សេងទៀត', 'GitHub, YouTube, Google Drive, Canva or anything else')" aria-describedby="w-link-hint" :class="[field, 'block min-h-20 resize-y py-3 field-sizing-content']" :aria-invalid="!!form.errors.link_url"></textarea>
+              <p id="w-link-hint" class="mt-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('ដាក់បានច្រើន ក្នុងមួយបន្ទាត់មួយ។', 'You can add several, one on each line.') }}</p>
+              <ul v-if="links.some(link => link.url)" class="mt-2 flex flex-wrap gap-2" data-links>
+                <li v-for="(link, i) in links.filter(item => item.url)" :key="i" class="max-w-full"><a :href="link.url!" target="_blank" rel="noopener noreferrer" class="flex min-h-10 items-center gap-2 rounded-[10px] border border-(--d-line) px-3 text-[13px] hover:border-(--d-line-strong)"><Link2 class="h-4 w-4 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="truncate">{{ link.text }}</span></a></li>
+              </ul>
               <p v-if="form.errors.link_url" role="alert" class="mt-2 text-sm text-(color:--d-accent)">{{ form.errors.link_url }}</p>
             </div>
             <div class="mt-5">
@@ -224,13 +238,19 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
               <h2 class="text-lg">{{ state === 'draft' ? t('សេចក្ដីព្រាងរបស់អ្នក', 'Your draft') : t('កិច្ចការដែលអ្នកបានប្រគល់', 'What you handed in') }}</h2>
               <button v-if="assignment.can_submit" type="button" class="dash-outline h-10 px-4 text-[13px]" data-edit @click="editing = true">{{ t('កែកិច្ចការ', 'Change it') }}</button>
             </div>
-            <a v-if="work.file?.url" :href="work.file.url" target="_blank" rel="noopener" class="mt-4 flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm hover:border-(--d-line-strong)" data-file>
-              <FileText class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 flex-1 truncate">{{ work.file.name }}</span><span class="shrink-0 text-(color:--d-muted)">{{ work.file.size }}</span>
-            </a>
+            <template v-if="work.file?.url">
+              <div class="mt-4 flex min-h-16 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm" data-file>
+                <FileText class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 flex-1"><span class="block truncate">{{ work.file.name }}</span><span class="block text-[13px] text-(color:--d-muted)">{{ work.file.size }}</span></span>
+                <button type="button" class="dash-outline h-10 px-3 text-[13px]" :aria-expanded="viewing" data-view @click="viewing = !viewing"><component :is="viewing ? EyeOff : Eye" class="h-4 w-4" aria-hidden="true" /><span class="max-sm:sr-only">{{ viewing ? t('លាក់', 'Hide') : t('មើល', 'View') }}</span></button>
+                <a :href="`${work.file.url}?download=1`" class="dash-outline h-10 w-10" :aria-label="t('ទាញយក', 'Download')"><Download class="h-4 w-4" aria-hidden="true" /></a>
+              </div>
+              <FilePreview v-if="viewing" class="mt-3" :name="work.file.name" :url="work.file.url" />
+            </template>
             <p v-else-if="work.file" class="mt-4 text-sm leading-relaxed text-(color:--d-muted)">{{ t(`ឯកសារ ${work.file.name} បាត់ពីប្រព័ន្ធ។`, `The file ${work.file.name} is no longer on the system.`) }}</p>
-            <a v-if="work.link_url" :href="work.link_url" target="_blank" rel="noopener noreferrer" class="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm hover:border-(--d-line-strong)">
-              <ExternalLink class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 truncate">{{ work.link_url }}</span>
-            </a>
+            <template v-for="(link, i) in sentLinks" :key="i">
+              <a v-if="link.url" :href="link.url" target="_blank" rel="noopener noreferrer" class="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2 text-sm hover:border-(--d-line-strong)"><ExternalLink class="h-5 w-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="min-w-0 truncate">{{ link.text }}</span></a>
+              <p v-else class="mt-3 break-words text-[15px] leading-relaxed">{{ link.text }}</p>
+            </template>
             <p v-if="work.answer" class="mt-4 whitespace-pre-line break-words text-[15px] leading-loose">{{ work.answer }}</p>
             <p v-if="work.message" class="mt-4 break-words text-sm leading-relaxed text-(color:--d-muted)">{{ t('សារជូនគ្រូ៖', 'Message to your teacher:') }} {{ work.message }}</p>
           </section>

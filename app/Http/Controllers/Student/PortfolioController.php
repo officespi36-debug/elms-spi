@@ -53,7 +53,7 @@ class PortfolioController extends Controller
                     'score' => $work->score !== null ? (int) round((float) $work->score) : null,
                     'feedback' => $work->feedback,
                     'file_name' => $work->file_name,
-                    'link_url' => preg_match('#^https?://#i', (string) $work->link_url) ? $work->link_url : null,
+                    'link_url' => \App\Services\StudentAssignmentService::webLink($work->link_url),
                     'href' => $canOpen ? "/student/assignments/{$work->quiz_id}" : null,
                 ];
             });

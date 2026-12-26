@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
-import { ArrowLeft, ClipboardList, Download, ExternalLink, FileText, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
+import { ArrowLeft, ClipboardList, Download, ExternalLink, Eye, FileText, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { i18n } from '@/Services/i18n'
 import { useAppToast } from '@/composables/useAppToast'
+import FilePreview from '@/Components/Common/FilePreview.vue'
+import { workLinks } from '@/Components/Common/workLinks'
 import { formatMoment, toInputParts } from '@/composables/cambodiaTime'
 
 interface Assignment {
@@ -54,6 +56,7 @@ const current = computed(() => list.value.find(row => row.id === openId.value) ?
 const submissions = ref<Submission[]>([])
 const state = ref<'loading' | 'ready' | 'failed'>('loading')
 const drafts = ref<Record<number, { score: number | string; feedback: string; error: string; busy: '' | 'publish' | 'return' }>>({})
+const viewing = ref<number | null>(null)
 const heading = ref<HTMLElement | null>(null)
 
 const keepInAddress = (id: number | null) => {
@@ -77,6 +80,7 @@ const draftOf = (row: Submission) => ({ score: row.score ?? '', feedback: row.fe
 
 const load = async (id: number) => {
   state.value = 'loading'
+  viewing.value = null
   try {
     const response = await call(`/teacher/assignments/${id}/submissions`)
     if (!response.ok) throw new Error(String(response.status))
@@ -258,14 +262,17 @@ const stateText = computed(() => ({
           <p v-if="row.answer" class="mt-4 rounded-xl bg-slate-50 dark:bg-slate-950 p-4 text-sm leading-relaxed whitespace-pre-line break-words max-h-80 overflow-y-auto text-slate-800 dark:text-slate-200">{{ row.answer }}</p>
           <p v-if="row.message" class="mt-3 text-sm break-words text-slate-700 dark:text-slate-300"><span class="font-semibold">{{ t('សារជូនគ្រូ', 'Message to teacher') }}:</span> {{ row.message }}</p>
           <div v-if="row.file || row.link_url" class="mt-3 flex flex-wrap items-center gap-2">
-            <a v-if="row.file?.url" :href="row.file.url" target="_blank" rel="noopener" :class="[quiet, 'max-w-full']" data-file>
-              <Download class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ row.file.name }}</span><span v-if="row.file.size" class="shrink-0 font-normal">{{ row.file.size }}</span>
-            </a>
+            <template v-if="row.file?.url">
+              <button type="button" :class="[quiet, 'max-w-full']" :aria-expanded="viewing === row.id" data-view @click="viewing = viewing === row.id ? null : row.id"><Eye class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ row.file.name }}</span><span v-if="row.file.size" class="shrink-0 font-normal">{{ row.file.size }}</span></button>
+              <a :href="`${row.file.url}?download=1`" :class="quiet" :aria-label="t(`ទាញយក ${row.file.name}`, `Download ${row.file.name}`)" data-file><Download class="w-4 h-4 shrink-0" aria-hidden="true" /></a>
+            </template>
             <p v-else-if="row.file" class="text-sm text-rose-700 dark:text-rose-300">{{ t(`ឯកសារ ${row.file.name} លែងមាននៅលើប្រព័ន្ធ។ សូមឲ្យសិស្សផ្ញើម្តងទៀត។`, `The file ${row.file.name} is no longer on the system. Ask the student to send it again.`) }}</p>
-            <a v-if="row.link_url" :href="row.link_url" target="_blank" rel="noopener noreferrer" :class="[quiet, 'max-w-full']">
-              <ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ row.link_url }}</span>
-            </a>
+            <template v-for="(link, i) in workLinks(row.link_url)" :key="i">
+              <a v-if="link.url" :href="link.url" target="_blank" rel="noopener noreferrer" :class="[quiet, 'max-w-full']"><ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ link.text }}</span></a>
+              <p v-else class="w-full break-words text-sm leading-relaxed text-slate-800 dark:text-slate-200">{{ link.text }}</p>
+            </template>
           </div>
+          <FilePreview v-if="viewing === row.id && row.file?.url" class="mt-3 text-slate-800 dark:text-slate-200" :name="row.file.name" :url="row.file.url" />
           <p v-if="!row.answer && !row.message && !row.file && !row.link_url" class="mt-4 text-sm text-slate-600 dark:text-slate-300">{{ t('សិស្សមិនបានភ្ជាប់ចម្លើយ ឬឯកសារទេ', 'The student attached no answer or file') }}</p>
 
           <p v-if="row.state === 'returned'" class="mt-5 border-t border-slate-200 dark:border-slate-800 pt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300"><span class="font-semibold">{{ t('អ្នកបានផ្ញើត្រឡប់ឲ្យកែ៖', 'You sent this back:') }}</span> <span class="whitespace-pre-line break-words">{{ row.feedback }}</span></p>
