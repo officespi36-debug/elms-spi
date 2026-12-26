@@ -1261,6 +1261,54 @@ html.dark .edge-light { --edge-text: var(--edge); }
 }
 html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
 
+/* Hints on hover (hoverTips.ts): dark in both themes, with a corner that points at the button. */
+.hover-tip {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 20px));
+  margin: 0;
+  padding: 9px 13px;
+  overflow: visible;
+  border: 1.5px solid #6d717a;
+  border-radius: 8px;
+  background: #1f2126;
+  color: #fff;
+  font-size: 13.5px;
+  line-height: 1.7;
+  box-shadow: 0 12px 28px -12px rgb(0 0 0 / .55);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-5px);
+}
+.hover-tip.is-above { transform: translateY(5px); }
+.hover-tip.is-on { opacity: 1; transform: none; transition: opacity .16s ease-out, transform .2s cubic-bezier(.22, 1, .36, 1); }
+.hover-tip::before {
+  content: '';
+  position: absolute;
+  top: -7.5px;
+  left: var(--tip-x, 50%);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border: solid #6d717a;
+  border-width: 1.5px 0 0 1.5px;
+  border-top-left-radius: 3px;
+  background: linear-gradient(135deg, #1f2126 55%, transparent 55%);
+  transform: rotate(45deg);
+}
+.hover-tip.is-above::before { top: auto; bottom: -7.5px; transform: rotate(225deg); }
+.hover-tip-title { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.hover-tip-note { display: block; margin-top: 1px; color: #d3d5da; font-size: 13px; }
+.hover-tip-key {
+  flex-shrink: 0;
+  padding: 0 7px;
+  border: 1px solid #6d717a;
+  border-radius: 5px;
+  color: #d3d5da;
+  font: 500 11.5px/19px Inter, sans-serif;
+}
+
 /* Pages with purple gradient buttons: one flat accent instead. */
 .dashboard-shell [class*="from-(--d-accent-fill)"] { background-image: none; background-color: var(--d-accent-fill); }
 .dashboard-shell [class*="from-(--d-accent-fill)"]:is(button, a):hover { background-color: var(--d-accent-hover); }

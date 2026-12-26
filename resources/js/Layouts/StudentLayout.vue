@@ -15,6 +15,7 @@ import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
 import { startEdgeLight } from '@/edgeLight'
+import { startHoverTips } from '@/hoverTips'
 import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
@@ -1247,6 +1248,7 @@ const warmupPrimaryStudentRoutes = () => {
 
 onMounted(() => {
   startEdgeLight()
+  startHoverTips()
   initTheme()
   const storedLocalTheme = typeof window !== 'undefined' ? localStorage.getItem('theme') : null
   if (!storedLocalTheme && userPrefs.value.theme && (userPrefs.value.theme === 'dark' || userPrefs.value.theme === 'light')) {
@@ -1486,6 +1488,7 @@ const onIconError = (e: Event) => {
             @click.stop="onTopbarMenuClick"
             :class="[topbarToolBtn, 'flex']"
             :title="topbarMenuLabel"
+            :data-tip-note="currentLang === 'km' ? 'ទុកកន្លែងឲ្យមេរៀនធំជាងមុន ឬបង្ហាញម៉ឺនុយវិញ។' : 'Make more room for the page, or bring the menu back.'"
             :aria-label="topbarMenuLabel"
           >
             <Menu class="w-[18px] h-[18px] text-white lg:hidden" :stroke-width="2.1" />
@@ -1501,6 +1504,7 @@ const onIconError = (e: Event) => {
               @click="handleThemeToggle($event)"
               :class="[topbarToolBtn, 'flex dark:bg-amber-300/10 dark:hover:bg-amber-300/20']"
               :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
+              :data-tip-note="currentLang === 'km' ? 'ជ្រើសផ្ទៃងងឹត ឬភ្លឺ តាមដែលភ្នែកអ្នកស្រួលមើល។' : 'Pick the background that is easier on your eyes.'"
               :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             >
               <Sun v-if="isDark" class="size-[18px] text-amber-200" :stroke-width="2.1" />
@@ -1517,6 +1521,7 @@ const onIconError = (e: Event) => {
                 :aria-expanded="isStatusOpen"
                 aria-haspopup="dialog"
                 :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
+                :data-tip-note="currentLang === 'km' ? 'មើលល្បឿនអ៊ីនធឺណិត និង Database។' : 'See your internet speed and the database.'"
                 :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
               >
                 <Wifi v-if="connectionState.good" class="w-[17px] h-[17px] text-emerald-300" :stroke-width="2.2" />
@@ -1582,6 +1587,7 @@ const onIconError = (e: Event) => {
                 :aria-expanded="isToolsMenuOpen"
                 aria-haspopup="menu"
                 :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
+                :data-tip-note="currentLang === 'km' ? 'សួរ AI ឬមើលរបៀបប្រើ E-LMS ជាជំហានៗ។' : 'Ask the AI, or see how E-LMS works step by step.'"
                 :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
               >
                 <Bot class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
@@ -1625,6 +1631,8 @@ const onIconError = (e: Event) => {
             data-topbar="search"
             @click.stop="toggleDropdown('search')"
             class="hidden md:flex w-full max-w-2xl items-center gap-2.5 h-10 pl-3.5 pr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 hover:border-white/[0.16] text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            :title="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
+            :data-tip-note="currentLang === 'km' ? 'រកវគ្គ មេរៀន និងឯកសារ ពីទំព័រណាក៏បាន។' : 'Find courses, lessons and files from any page.'"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
             <Search class="w-4 h-4 text-slate-300 shrink-0" :stroke-width="2.2" />
@@ -1652,7 +1660,8 @@ const onIconError = (e: Event) => {
             data-topbar="language"
             @click="toggleLanguage"
             :class="[topbarBtn, 'flex']"
-            :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
+            :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស' : 'Switch to Khmer'"
+            :data-tip-note="currentLang === 'km' ? 'Switch the whole page to English.' : 'ប្តូរទំព័រទាំងមូលជាភាសាខ្មែរ។'"
             :aria-label="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស' : 'Switch to Khmer'"
           >
             <!-- Both flags stay loaded, so the switch never waits for a picture. -->
@@ -1668,6 +1677,7 @@ const onIconError = (e: Event) => {
               :class="[topbarBtn, 'flex', isNotificationOpen ? 'bg-white/[0.16]!' : '']"
               :aria-expanded="isNotificationOpen"
               :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
+              :data-tip-note="currentLang === 'km' ? 'កិច្ចការ ពិន្ទុ និងសារថ្មីៗរបស់អ្នក។' : 'Your new work, scores and messages.'"
               :aria-label="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
             >
               <Bell class="w-[18px] h-[18px] text-slate-300" :stroke-width="2.1" />
