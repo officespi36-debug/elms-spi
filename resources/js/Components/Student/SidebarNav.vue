@@ -9,6 +9,7 @@ const memory: Record<string, Memory> = {}
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import NavIcon from '@/Components/Student/NavIcon.vue'
 import { NAV_CARET, NAV_GLYPHS, type NavGlyphName } from '@/Components/Student/navGlyphs'
 import type { NavItem, NavPage } from '@/Components/Student/studentNav'
 
@@ -21,6 +22,8 @@ const props = withDefaults(defineProps<{
   label?: string
   // Long names take two lines instead of being cut.
   roomy?: boolean
+  // Gradient pictures instead of one-colour glyphs; every row key needs one in navPictures.
+  colourful?: boolean
 }>(), { collapsed: false })
 
 const emit = defineEmits<{
@@ -197,7 +200,8 @@ onBeforeUnmount(() => {
               @pointerenter="emit('peek', item.href!)"
               @click="emit('go', item.href!)"
             >
-              <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+              <NavIcon v-if="colourful" :name="item.key" class="nav-motion nav-icon" />
+              <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
               <template v-if="!collapsed">
                 <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(item) }}</span></span>
                 <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
@@ -217,7 +221,8 @@ onBeforeUnmount(() => {
                 @mouseenter="peekSection(item)"
                 @click="toggle(item)"
               >
-                <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+                <NavIcon v-if="colourful" :name="item.key" class="nav-motion nav-icon" />
+                <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
                 <template v-if="!collapsed">
                   <span class="min-w-0 flex-1 truncate text-left"><span class="nav-motion nav-name">{{ text(item) }}</span></span>
                   <span v-if="item.badge && open !== item.key" class="nav-count">{{ item.badge }}</span>
@@ -240,7 +245,8 @@ onBeforeUnmount(() => {
                         @pointerenter="emit('peek', page.href)"
                         @click="emit('go', page.href)"
                       >
-                        <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
+                        <NavIcon v-if="colourful" :name="page.key" class="nav-motion nav-icon" />
+                        <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
                         <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(page) }}</span></span>
                         <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
                       </Link>
@@ -265,7 +271,8 @@ onBeforeUnmount(() => {
                     @pointerenter="emit('peek', page.href)"
                     @click="emit('go', page.href)"
                   >
-                    <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
+                    <NavIcon v-if="colourful" :name="page.key" class="nav-motion nav-icon" />
+                    <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
                     <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(page) }}</span></span>
                     <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
                   </Link>
@@ -283,7 +290,8 @@ onBeforeUnmount(() => {
               class="nav-motion nav-row nav-logout"
               @click="emit('logout')"
             >
-              <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
+              <NavIcon v-if="colourful" :name="'logout'" class="nav-motion nav-icon" />
+              <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
               <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-left"><span class="nav-motion nav-name">{{ logoutText }}</span></span>
             </button>
             <div v-if="collapsed" class="nav-motion nav-flyout">

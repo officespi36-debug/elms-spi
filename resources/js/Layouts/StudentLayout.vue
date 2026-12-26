@@ -1376,6 +1376,7 @@ const onIconError = (e: Event) => {
 
       <SidebarNav
         id="desktop"
+        colourful
         :items="sidebarItems"
         :lang="currentLang"
         :collapsed="isSidebarCollapsed"
@@ -1436,6 +1437,7 @@ const onIconError = (e: Event) => {
 
       <SidebarNav
         id="drawer"
+        colourful
         :items="sidebarItems"
         :lang="currentLang"
         :active-key="activeNavKey"
