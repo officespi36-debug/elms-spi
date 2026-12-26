@@ -1,151 +1,198 @@
+<script lang="ts">
+import { reactive } from 'vue'
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  text: string
+  // Agent answers: buttons that open the right page, and follow-up questions.
+  actions?: { label: string; href: string }[]
+  suggestions?: string[]
+  // The question that got no answer; it can be sent again.
+  retry?: string
+}
+
+// Kept while the student moves between pages; another account starts with an empty window.
+const chat = reactive<{ userId: number | null; messages: ChatMessage[] }>({ userId: null, messages: [] })
+</script>
+
 <script setup lang="ts">
 // "AI Support" help window for the student portal (opened from the top bar menu).
 // Open it from anywhere with: window.dispatchEvent(new CustomEvent('open-ai-support', { detail: { prompt? } }))
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
+import { useDialog } from '@/composables/useDialog'
 import {
-  Bot, X, Send, Mic, GraduationCap, PlayCircle, ClipboardCheck, FileText, Award, BarChart3,
+  X, Send, Mic, GraduationCap, PlayCircle, ClipboardCheck, FileText, Award, BarChart3,
   CalendarDays, MessageSquare, Lightbulb, Target, KeyRound, Languages, CreditCard, IdCard,
-  Settings, Compass, Sparkles, ArrowRight,
+  Settings, Compass, Sparkles, ArrowRight, RotateCcw, SquarePen,
 } from 'lucide-vue-next'
 
-const lang = computed(() => i18n.locale.value)
-const km = computed(() => lang.value === 'km')
+const km = computed(() => i18n.locale.value === 'km')
+const t = (kh: string, en: string) => (km.value ? kh : en)
 
 const isOpen = ref(false)
 const input = ref('')
 const isSending = ref(false)
+const isSlow = ref(false)
+const panel = ref<HTMLElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
-type ChatMessage = {
-  role: 'user' | 'assistant'
-  text: string
-  // Agent answers: buttons that open the right page, and follow-up questions.
-  actions?: { label: string; href: string }[]
-  suggestions?: string[]
-}
-const messages = ref<ChatMessage[]>([])
 
 const page = usePage<any>()
-const firstName = computed(() => {
-  const u = page.props?.auth?.user
-  const name = String((km.value ? (u?.name_kh || u?.name) : (u?.name || u?.name_kh)) || '').trim()
-  return name
-})
+const user = computed(() => page.props?.auth?.user)
+const name = computed(() => String((km.value ? (user.value?.name_kh || user.value?.name) : (user.value?.name || user.value?.name_kh)) || '').trim())
+const messages = computed(() => (chat.userId === user.value?.id ? chat.messages : []))
 
 // Help topics shown before the first message. Each one sends a ready-made question.
-const topics = [
-  { icon: Sparkles, km: 'សង្ខេបការសិក្សា', en: 'My summary', qKm: 'សង្ខេបការសិក្សារបស់ខ្ញុំ', qEn: 'Summarise my learning' },
-  { icon: GraduationCap, km: 'ចុះឈ្មោះវគ្គសិក្សា', en: 'Enroll in a course', qKm: 'តើខ្ញុំចុះឈ្មោះចូលរៀនវគ្គសិក្សាថ្មីដោយរបៀបណា?', qEn: 'How do I enroll in a new course?' },
-  { icon: PlayCircle, km: 'បន្តមេរៀន', en: 'Continue learning', qKm: 'តើខ្ញុំបន្តមេរៀនដែលបានរៀនពីមុនដោយរបៀបណា?', qEn: 'How do I continue the lesson I was studying?' },
-  { icon: ClipboardCheck, km: 'ធ្វើ Quiz', en: 'Take a quiz', qKm: 'តើខ្ញុំធ្វើ Quiz និងមើលពិន្ទុដោយរបៀបណា?', qEn: 'How do I take a quiz and see my score?' },
-  { icon: FileText, km: 'ដាក់កិច្ចការ', en: 'Submit an assignment', qKm: 'តើខ្ញុំដាក់កិច្ចការ (Assignment) ដោយរបៀបណា?', qEn: 'How do I submit an assignment?' },
-  { icon: Award, km: 'វិញ្ញាបនបត្រ', en: 'Certificates', qKm: 'តើខ្ញុំទទួល និងទាញយកវិញ្ញាបនបត្រដោយរបៀបណា?', qEn: 'How do I get and download my certificate?' },
-  { icon: BarChart3, km: 'វឌ្ឍនភាពសិក្សា', en: 'My progress', qKm: 'តើខ្ញុំមើលវឌ្ឍនភាព និងម៉ោងសិក្សារបស់ខ្ញុំនៅឯណា?', qEn: 'Where can I see my progress and study time?' },
-  { icon: CalendarDays, km: 'កាលវិភាគ', en: 'Class schedule', qKm: 'តើខ្ញុំមើលកាលវិភាគ និងថ្ងៃផុតកំណត់កិច្ចការនៅឯណា?', qEn: 'Where do I see my class schedule and deadlines?' },
-  { icon: MessageSquare, km: 'សួរគ្រូ', en: 'Ask my teacher', qKm: 'តើខ្ញុំសួរសំណួរទៅគ្រូ ឬពិភាក្សាជាមួយមិត្តរួមថ្នាក់ដោយរបៀបណា?', qEn: 'How do I ask my teacher or discuss with classmates?' },
-  { icon: Lightbulb, km: 'ពន្យល់មេរៀន', en: 'Explain a topic', qKm: 'សូមជួយពន្យល់មេរៀនមួយឲ្យខ្ញុំងាយយល់', qEn: 'Please explain a lesson topic simply' },
-  { icon: Target, km: 'ផែនការសិក្សា', en: 'Study plan', qKm: 'សូមជួយរៀបចំផែនការសិក្សាសម្រាប់សប្តាហ៍នេះ', qEn: 'Help me make a study plan for this week' },
-  { icon: Compass, km: 'ស្វែងរកវគ្គ', en: 'Find courses', qKm: 'តើវគ្គសិក្សាណាខ្លះសមស្របនឹងជំនាញរបស់ខ្ញុំ?', qEn: 'Which courses suit my major?' },
-  { icon: KeyRound, km: 'ពាក្យសម្ងាត់', en: 'Password & login', qKm: 'តើខ្ញុំប្តូរពាក្យសម្ងាត់ ឬចូលគណនីដោយរបៀបណា?', qEn: 'How do I change my password or log in?' },
-  { icon: CreditCard, km: 'ថ្លៃសិក្សា', en: 'Tuition payment', qKm: 'តើខ្ញុំបង់ថ្លៃសិក្សា និងមើលវិក្កយបត្រនៅឯណា?', qEn: 'How do I pay tuition and see my invoices?' },
-  { icon: IdCard, km: 'កាតនិស្សិត', en: 'Student ID card', qKm: 'តើខ្ញុំមើល និងបោះពុម្ពកាតនិស្សិតឌីជីថលនៅឯណា?', qEn: 'Where can I view and print my digital student ID?' },
-  { icon: Languages, km: 'ប្តូរភាសា', en: 'Change language', qKm: 'តើខ្ញុំប្តូរភាសាខ្មែរ និងអង់គ្លេសនៅឯណា?', qEn: 'How do I switch between Khmer and English?' },
-  { icon: Settings, km: 'ការកំណត់', en: 'Account settings', qKm: 'តើខ្ញុំកែព័ត៌មានផ្ទាល់ខ្លួន និងការកំណត់គណនីនៅឯណា?', qEn: 'Where do I edit my profile and account settings?' },
+const groups = [
+  { km: 'ការរៀន', en: 'Learning', topics: [
+      { icon: Sparkles, km: 'សង្ខេបការសិក្សា', en: 'My summary', qKm: 'សង្ខេបការសិក្សារបស់ខ្ញុំ', qEn: 'Summarise my learning' },
+      { icon: PlayCircle, km: 'បន្តមេរៀន', en: 'Continue learning', qKm: 'តើខ្ញុំបន្តមេរៀនដែលបានរៀនពីមុនដោយរបៀបណា?', qEn: 'How do I continue the lesson I was studying?' },
+      { icon: Lightbulb, km: 'ពន្យល់មេរៀន', en: 'Explain a topic', qKm: 'សូមជួយពន្យល់មេរៀនមួយឲ្យខ្ញុំងាយយល់', qEn: 'Please explain a lesson topic simply' },
+      { icon: Target, km: 'ផែនការសិក្សា', en: 'Study plan', qKm: 'សូមជួយរៀបចំផែនការសិក្សាសម្រាប់សប្តាហ៍នេះ', qEn: 'Help me make a study plan for this week' },
+      { icon: GraduationCap, km: 'ចុះឈ្មោះវគ្គសិក្សា', en: 'Enroll in a course', qKm: 'តើខ្ញុំចុះឈ្មោះចូលរៀនវគ្គសិក្សាថ្មីដោយរបៀបណា?', qEn: 'How do I enroll in a new course?' },
+      { icon: Compass, km: 'ស្វែងរកវគ្គ', en: 'Find courses', qKm: 'តើវគ្គសិក្សាណាខ្លះសមស្របនឹងជំនាញរបស់ខ្ញុំ?', qEn: 'Which courses suit my major?' },
+  ] },
+  { km: 'ការងារ និងលទ្ធផល', en: 'Work and results', topics: [
+      { icon: CalendarDays, km: 'កាលវិភាគ', en: 'Class schedule', qKm: 'តើខ្ញុំមើលកាលវិភាគ និងថ្ងៃផុតកំណត់កិច្ចការនៅឯណា?', qEn: 'Where do I see my class schedule and deadlines?' },
+      { icon: FileText, km: 'ដាក់កិច្ចការ', en: 'Submit an assignment', qKm: 'តើខ្ញុំដាក់កិច្ចការ (Assignment) ដោយរបៀបណា?', qEn: 'How do I submit an assignment?' },
+      { icon: ClipboardCheck, km: 'ធ្វើ Quiz', en: 'Take a quiz', qKm: 'តើខ្ញុំធ្វើ Quiz និងមើលពិន្ទុដោយរបៀបណា?', qEn: 'How do I take a quiz and see my score?' },
+      { icon: BarChart3, km: 'វឌ្ឍនភាពសិក្សា', en: 'My progress', qKm: 'តើខ្ញុំមើលវឌ្ឍនភាព និងម៉ោងសិក្សារបស់ខ្ញុំនៅឯណា?', qEn: 'Where can I see my progress and study time?' },
+      { icon: Award, km: 'វិញ្ញាបនបត្រ', en: 'Certificates', qKm: 'តើខ្ញុំទទួល និងទាញយកវិញ្ញាបនបត្រដោយរបៀបណា?', qEn: 'How do I get and download my certificate?' },
+      { icon: MessageSquare, km: 'សួរគ្រូ', en: 'Ask my teacher', qKm: 'តើខ្ញុំសួរសំណួរទៅគ្រូ ឬពិភាក្សាជាមួយមិត្តរួមថ្នាក់ដោយរបៀបណា?', qEn: 'How do I ask my teacher or discuss with classmates?' },
+  ] },
+  { km: 'គណនី', en: 'Account', topics: [
+      { icon: KeyRound, km: 'ពាក្យសម្ងាត់', en: 'Password & login', qKm: 'តើខ្ញុំប្តូរពាក្យសម្ងាត់ ឬចូលគណនីដោយរបៀបណា?', qEn: 'How do I change my password or log in?' },
+      { icon: IdCard, km: 'កាតនិស្សិត', en: 'Student ID card', qKm: 'តើខ្ញុំមើល និងបោះពុម្ពកាតនិស្សិតឌីជីថលនៅឯណា?', qEn: 'Where can I view and print my digital student ID?' },
+      { icon: CreditCard, km: 'ថ្លៃសិក្សា', en: 'Tuition payment', qKm: 'តើខ្ញុំបង់ថ្លៃសិក្សា និងមើលវិក្កយបត្រនៅឯណា?', qEn: 'How do I pay tuition and see my invoices?' },
+      { icon: Settings, km: 'ការកំណត់', en: 'Account settings', qKm: 'តើខ្ញុំកែព័ត៌មានផ្ទាល់ខ្លួន និងការកំណត់គណនីនៅឯណា?', qEn: 'Where do I edit my profile and account settings?' },
+      { icon: Languages, km: 'ប្តូរភាសា', en: 'Change language', qKm: 'តើខ្ញុំប្តូរភាសាខ្មែរ និងអង់គ្លេសនៅឯណា?', qEn: 'How do I switch between Khmer and English?' },
+  ] },
 ]
 
 const open = (prompt?: string) => {
+  if (chat.userId !== user.value?.id) Object.assign(chat, { userId: user.value?.id ?? null, messages: [] })
   isOpen.value = true
-  nextTick(() => inputRef.value?.focus())
+  scrollToBottom()
   if (prompt) send(prompt)
 }
 const close = () => {
   isOpen.value = false
   stopListening()
 }
+useDialog(isOpen, panel, close)
 
 const onOpenEvent = (e: Event) => open((e as CustomEvent<{ prompt?: string }>).detail?.prompt)
-const onKeydown = (e: KeyboardEvent) => { if (e.key === 'Escape' && isOpen.value) close() }
-
-onMounted(() => {
-  window.addEventListener('open-ai-support', onOpenEvent)
-  window.addEventListener('keydown', onKeydown)
-})
+onMounted(() => window.addEventListener('open-ai-support', onOpenEvent))
 onUnmounted(() => {
   window.removeEventListener('open-ai-support', onOpenEvent)
-  window.removeEventListener('keydown', onKeydown)
   stopListening()
 })
 
 const scrollToBottom = async () => {
   await nextTick()
-  listRef.value?.scrollTo({ top: listRef.value.scrollHeight, behavior: 'smooth' })
+  if (messages.value.length) listRef.value?.scrollTo({ top: listRef.value.scrollHeight })
 }
 
-// Escape first, then light Markdown: **bold**, `code`, line breaks.
-const format = (text: string) => (text || '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/```([\s\S]*?)```/g, '<pre class="my-1.5 p-2.5 rounded-lg bg-slate-900 text-emerald-300 text-[11px] overflow-x-auto"><code>$1</code></pre>')
-  .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px]">$1</code>')
-  .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
-  // "### Title" lines become small headings, "* item" / "- item" lines become bullets.
-  // (\u0001 marks a block line so the newline after it is not turned into <br/>.)
-  .replace(/^#{1,4}\s+(.+)$/gm, '<strong class="block mt-1 text-[13.5px] font-bold">$1</strong>\u0001')
-  .replace(/^[ \t]*[*-]\s+(.+)$/gm, '<span class="flex gap-2 pl-1"><span class="mt-[0.55em] w-1 h-1 rounded-full bg-current opacity-60 shrink-0"></span><span>$1</span></span>\u0001')
-  .replace(/\u0001\n/g, '')
-  .replace(/\u0001/g, '')
-  .replace(/\n/g, '<br/>')
+// Escape first, then light Markdown. Code blocks are put aside so nothing inside them is changed.
+const format = (text: string) => {
+  const blocks: string[] = []
+  return (text || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/```[\w+#-]*\n?([\s\S]*?)```\n*/g, (_, code) => {
+      blocks.push(`<pre class="my-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[13px] leading-relaxed text-slate-100 dark:bg-black/40"><code>${code.trimEnd()}</code></pre>`)
+      return `\u0002${blocks.length - 1}\u0002`
+    })
+    .replace(/`([^`\n]+)`/g, '<code class="rounded bg-slate-200/70 px-1 py-0.5 text-[0.92em] dark:bg-white/10">$1</code>')
+    .replace(/\$([^$\s](?:[^$\n]*[^$\s])?)\$(?!\d)/g, '<i>$1</i>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
+    // "### Title" lines become small headings, "* item" / "- item" lines become bullets.
+    // (\u0001 marks a block line so the newline after it is not turned into <br/>.)
+    .replace(/^#{1,4}\s+(.+)$/gm, '<strong class="mt-1.5 block font-semibold">$1</strong>\u0001')
+    .replace(/^[ \t]*[*-]\s+(.+)$/gm, '<span class="flex gap-2.5 pl-1"><span class="mt-[0.7em] size-1 shrink-0 rounded-full bg-current opacity-60"></span><span class="min-w-0">$1</span></span>\u0001')
+    .replace(/\u0001\n/g, '')
+    .replace(/\u0001/g, '')
+    .replace(/\n/g, '<br/>')
+    .replace(/\u0002(\d+)\u0002/g, (_, i) => blocks[Number(i)])
+}
+
+class ApiError extends Error {
+  constructor(public status: number) { super(String(status)) }
+}
+const failure = (e: unknown) => {
+  const status = e instanceof ApiError ? e.status : 0
+  if (!navigator.onLine) return t('គ្មានអ៊ីនធឺណិត។ សូមភ្ជាប់ឡើងវិញ រួចសាកម្តងទៀត។', 'You are offline. Reconnect and try again.')
+  if (status === 401 || status === 419) return t('អ្នកត្រូវចូលគណនីម្តងទៀត។ សូមផ្ទុកទំព័រឡើងវិញ។', 'You have been signed out. Reload the page and sign in.')
+  if (status === 429) return t('អ្នកសួរញឹកញាប់ពេក។ សូមរង់ចាំមួយនាទី។', 'Too many questions at once. Please wait a minute.')
+  return t('AI មិនអាចឆ្លើយបានទេនៅពេលនេះ។', 'The AI could not answer just now.')
+}
 
 const send = async (text?: string) => {
   const message = (text ?? input.value).trim()
   if (!message || isSending.value) return
-  messages.value.push({ role: 'user', text: message })
-  input.value = ''
+  const list = chat.messages
+  // What was said before, so that follow-up questions make sense.
+  const history = list.filter(m => !m.retry).slice(-6).map(m => ({ role: m.role, body: m.text.slice(0, 1500) }))
+  list.push({ role: 'user', text: message })
+  if (text === undefined) input.value = ''
   isSending.value = true
+  const slow = setTimeout(() => { isSlow.value = true; scrollToBottom() }, 3000)
   scrollToBottom()
 
   try {
-    const body = JSON.stringify({ message, lang: km.value ? 'km' : 'en' })
-
+    const lang = km.value ? 'km' : 'en'
     // 1. The SPILMS agent answers questions about the student's own data and the portal at once.
-    const agent = await postJson('/student/api/ai-agent/ask', body).catch(() => null)
+    const agent = await postJson('/student/api/ai-agent/ask', { message, lang })
     if (agent?.handled && agent.reply) {
-      messages.value.push({ role: 'assistant', text: agent.reply, actions: agent.actions || [], suggestions: agent.suggestions || [] })
+      list.push({ role: 'assistant', text: agent.reply, actions: agent.actions || [], suggestions: agent.suggestions || [] })
       return
     }
-
     // 2. Anything else (explaining a topic, open questions) goes to the AI tutor.
-    const data = await postJson('/student/api/ai-tutor/chat', body)
-    if (!data?.reply) throw new Error('unavailable')
-    messages.value.push({ role: 'assistant', text: data.reply })
-  } catch {
-    messages.value.push({
-      role: 'assistant',
-      text: km.value ? 'សេវា AI មិនអាចឆ្លើយតបបានទេនៅពេលនេះ។ សូមព្យាយាមម្តងទៀត។' : 'AI Support is not available right now. Please try again.',
-    })
+    const data = await postJson('/student/api/ai-tutor/chat', { message, history, ...(agent?.context || {}) })
+    if (!data?.reply) throw new ApiError(503)
+    list.push({ role: 'assistant', text: data.reply })
+  } catch (e) {
+    list.push({ role: 'assistant', text: failure(e), retry: message })
   } finally {
+    clearTimeout(slow)
     isSending.value = false
+    isSlow.value = false
     scrollToBottom()
-    nextTick(() => inputRef.value?.focus())
+    if (isOpen.value) nextTick(() => inputRef.value?.focus())
   }
 }
+const retry = (index: number) => {
+  const message = chat.messages[index]?.retry
+  if (!message || isSending.value) return
+  chat.messages.splice(index - 1, 2)
+  send(message)
+}
+const startOver = () => {
+  chat.messages = []
+  nextTick(() => inputRef.value?.focus())
+}
 
-async function postJson(url: string, body: string) {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-    'X-Requested-With': 'XMLHttpRequest',
-  }
-  const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content
-  if (csrf) headers['X-CSRF-TOKEN'] = csrf
-  const xsrf = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
-  if (xsrf?.[1]) headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1])
-
-  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers, body })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data?.message || 'unavailable')
-  return data
+async function postJson(url: string, body: Record<string, unknown>) {
+  const res = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '',
+      ...xsrf(),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(70_000),
+  })
+  if (!res.ok) throw new ApiError(res.status)
+  return res.json()
+}
+function xsrf(): Record<string, string> {
+  const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1]
+  return token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {}
 }
 
 // Agent buttons open a portal page; the window closes so the page is visible.
@@ -160,14 +207,15 @@ const SpeechRecognitionImpl: any = typeof window !== 'undefined'
   : null
 const canListen = !!SpeechRecognitionImpl
 const isListening = ref(false)
+const voiceError = ref('')
 let recognition: any = null
 function stopListening() {
   try { recognition?.stop() } catch {}
   isListening.value = false
 }
 const toggleListening = () => {
-  if (!canListen) return
   if (isListening.value) return stopListening()
+  voiceError.value = ''
   recognition = new SpeechRecognitionImpl()
   recognition.lang = km.value ? 'km-KH' : 'en-US'
   recognition.interimResults = false
@@ -176,192 +224,89 @@ const toggleListening = () => {
     input.value = (input.value ? input.value + ' ' : '') + said
   }
   recognition.onend = () => { isListening.value = false }
-  recognition.onerror = () => { isListening.value = false }
+  recognition.onerror = (e: any) => {
+    isListening.value = false
+    if (e.error === 'not-allowed') voiceError.value = t('សូមអនុញ្ញាតឲ្យប្រើមីក្រូហ្វូនក្នុង browser។', 'Allow the microphone in your browser to speak.')
+    else if (e.error !== 'aborted') voiceError.value = t('ស្តាប់មិនបានច្បាស់។ សូមសាកម្តងទៀត ឬវាយអក្សរ។', 'Could not hear that. Try again or type.')
+  }
   isListening.value = true
   recognition.start()
 }
+const iconButton = 'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.08]'
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0"
-      leave-active-class="transition duration-150 ease-in"
-      leave-to-class="opacity-0"
-    >
+  <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
+    <div v-if="isOpen" class="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4" @click.self="close">
       <div
-        v-if="isOpen"
-        class="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4"
-        @click.self="close"
+        ref="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ai-support-title"
+        class="flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl outline-none sm:h-[min(680px,90dvh)] sm:max-w-3xl sm:rounded-2xl dark:border-white/[0.12] dark:bg-student-panel"
       >
-        <div
-          role="dialog"
-          aria-modal="true"
-          :aria-label="km ? 'ជំនួយ AI' : 'AI Support'"
-          class="ai-support-panel w-full sm:max-w-3xl h-[88vh] sm:h-[min(640px,88vh)] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line shadow-2xl"
-        >
-          <!-- Header -->
-          <div class="flex items-center justify-between gap-3 px-5 h-14 shrink-0 bg-[#0f1b3d] text-white">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <Bot class="w-5 h-5 shrink-0" />
-              <h2 class="text-sm font-bold truncate">{{ km ? 'ជំនួយ AI' : 'AI Support' }}</h2>
-            </div>
-            <button
-              type="button"
-              @click="close"
-              class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
-              :aria-label="km ? 'បិទ' : 'Close'"
-            >
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+        <header class="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 pl-5 pr-3 sm:pl-7 dark:border-white/[0.08]">
+          <img :src="'/images/ai-robot-avatar.png'" alt="" class="size-9 shrink-0 rounded-full object-contain" />
+          <h2 id="ai-support-title" class="min-w-0 flex-1 truncate text-lg font-medium leading-relaxed text-slate-900 dark:text-white">{{ t('ជំនួយ AI', 'AI Support') }}</h2>
+          <button v-if="messages.length" type="button" :disabled="isSending" :class="[iconButton, 'disabled:opacity-40']" :title="t('សន្ទនាថ្មី', 'New chat')" :aria-label="t('សន្ទនាថ្មី', 'New chat')" @click="startOver"><SquarePen class="size-5" /></button>
+          <button type="button" :class="iconButton" :aria-label="t('បិទ', 'Close')" @click="close"><X class="size-5" /></button>
+        </header>
 
-          <!-- Body -->
-          <div ref="listRef" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
-            <!-- Welcome + help topics -->
-            <div v-if="messages.length === 0" class="flex flex-col items-center text-center">
-              <div class="w-12 h-12 rounded-full bg-[#0f1b3d] text-white flex items-center justify-center">
-                <Bot class="w-6 h-6" />
-              </div>
-              <p class="mt-3 text-lg font-bold text-slate-900 dark:text-white">
-                {{ km ? 'សួស្តី' : 'Hello' }}{{ firstName ? ' ' + firstName : '' }}!
-              </p>
-              <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{{ km ? 'តើខ្ញុំអាចជួយអ្វីអ្នកបានថ្ងៃនេះ?' : 'How can I help you today?' }}</p>
-              <p class="mt-2 max-w-md text-xs text-slate-500 dark:text-slate-400">
-                {{ km
-                  ? 'ខ្ញុំអាចពិនិត្យវគ្គ ថ្ងៃផុតកំណត់ ពិន្ទុ និងវឌ្ឍនភាពរបស់អ្នក ហើយរៀបចំផែនការសិក្សាឲ្យបាន។'
-                  : 'I can check your courses, deadlines, scores and progress, and plan your study for you.' }}
-              </p>
-
-              <div class="mt-5 flex flex-wrap justify-center gap-2 max-w-2xl">
-                <button
-                  v-for="t in topics"
-                  :key="t.en"
-                  type="button"
-                  @click="send(km ? t.qKm : t.qEn)"
-                  class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/10 text-[12px] font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer active:scale-[0.97]"
-                >
-                  <component :is="t.icon" class="w-3.5 h-3.5 shrink-0 text-slate-600 dark:text-slate-300" />
-                  {{ km ? t.km : t.en }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Conversation -->
-            <div v-else class="space-y-4">
-              <div
-                v-for="(m, i) in messages"
-                :key="i"
-                :class="['flex items-start gap-2.5', m.role === 'user' ? 'justify-end' : 'justify-start']"
-              >
-                <div v-if="m.role === 'assistant'" class="w-7 h-7 rounded-full bg-[#0f1b3d] text-white flex items-center justify-center shrink-0">
-                  <Bot class="w-4 h-4" />
-                </div>
-                <div :class="['flex flex-col gap-2 max-w-[85%] sm:max-w-[75%]', m.role === 'user' ? 'items-end' : 'items-start']">
-                  <div
-                    :class="[
-                      'px-3.5 py-2.5 text-[13px] leading-relaxed rounded-2xl select-text',
-                      m.role === 'user'
-                        ? 'bg-[#0f1b3d] text-white rounded-tr-sm'
-                        : 'bg-slate-100 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 rounded-tl-sm',
-                    ]"
-                    v-html="format(m.text)"
-                  ></div>
-
-                  <!-- Agent: open the right page -->
-                  <div v-if="m.actions?.length" class="flex flex-wrap gap-1.5">
-                    <button
-                      v-for="a in m.actions"
-                      :key="a.href + a.label"
-                      type="button"
-                      @click="openAction(a.href)"
-                      class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#0f1b3d] hover:bg-[#1a2b57] dark:bg-white/[0.1] dark:hover:bg-white/[0.16] text-white text-[12px] font-semibold transition-colors cursor-pointer active:scale-[0.97]"
-                    >
-                      {{ a.label }}
-                      <ArrowRight class="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <!-- Agent: follow-up questions (only under the latest answer) -->
-                  <div v-if="m.suggestions?.length && i === messages.length - 1 && !isSending" class="flex flex-wrap gap-1.5">
-                    <button
-                      v-for="q in m.suggestions"
-                      :key="q"
-                      type="button"
-                      @click="send(q)"
-                      class="h-7 px-2.5 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent hover:bg-slate-50 dark:hover:bg-white/[0.06] text-[11.5px] font-medium text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-                    >
-                      {{ q }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="isSending" class="flex items-start gap-2.5">
-                <div class="w-7 h-7 rounded-full bg-[#0f1b3d] text-white flex items-center justify-center shrink-0">
-                  <Bot class="w-4 h-4" />
-                </div>
-                <div class="px-3.5 py-3 rounded-2xl rounded-tl-sm bg-slate-100 dark:bg-white/[0.06] flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.3s]"></span>
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.15s]"></span>
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce"></span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Input -->
-          <div class="px-4 sm:px-6 pb-3 pt-2 shrink-0 border-t border-slate-100 dark:border-white/[0.06]">
-            <form
-              @submit.prevent="send()"
-              class="flex items-center gap-2 h-12 pl-3 pr-1.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-student-canvas focus-within:border-[#0f1b3d] dark:focus-within:border-slate-400 transition-colors"
-            >
-              <Bot class="w-4.5 h-4.5 shrink-0 text-slate-500 dark:text-slate-400" />
-              <input
-                ref="inputRef"
-                v-model="input"
-                type="text"
-                :placeholder="km ? 'សួរ AI អ្វីក៏បាន...' : 'Ask AI Support anything...'"
-                class="flex-1 min-w-0 bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
-              />
-              <button
-                v-if="canListen"
-                type="button"
-                @click="toggleListening"
-                :class="['w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer', isListening ? 'bg-rose-500/10 text-rose-500' : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10']"
-                :aria-label="km ? 'និយាយជាសំឡេង' : 'Voice input'"
-              >
-                <Mic class="w-4 h-4" />
-              </button>
-              <button
-                type="submit"
-                :disabled="!input.trim() || isSending"
-                class="w-9 h-9 rounded-lg bg-[#0f1b3d] hover:bg-[#1a2b57] disabled:opacity-40 text-white flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
-                :aria-label="km ? 'ផ្ញើ' : 'Send'"
-              >
-                <Send class="w-4 h-4" />
-              </button>
-            </form>
-            <p class="mt-1.5 text-[11px] text-slate-400 dark:text-slate-400">
-              {{ km ? 'AI អាចឆ្លើយខុសបាន។ សូមពិនិត្យចម្លើយម្តងទៀត។' : 'AI Support can make mistakes. Double-check replies.' }}
+        <div ref="listRef" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-7" aria-live="polite">
+          <template v-if="!messages.length">
+            <p class="text-2xl font-light leading-relaxed text-slate-900 dark:text-white">{{ [t('សួស្តី', 'Hello'), name].filter(Boolean).join(' ') }}</p>
+            <p class="mt-1 max-w-xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+              {{ t('សួរអំពីវគ្គ ថ្ងៃផុតកំណត់ ពិន្ទុ ឬមេរៀនរបស់អ្នក។ ចម្លើយយកពីទិន្នន័យពិតក្នុងគណនីអ្នក។', 'Ask about your courses, deadlines, scores or lessons. Answers use the real data in your account.') }}
             </p>
+            <div class="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-3">
+              <section v-for="group in groups" :key="group.en">
+                <h3 class="border-b border-slate-200 pb-2 text-[13px] font-medium leading-relaxed text-slate-500 dark:border-white/[0.08] dark:text-slate-400">{{ km ? group.km : group.en }}</h3>
+                <button
+                  v-for="topic in group.topics" :key="topic.en" type="button" data-topic
+                  class="-mx-2 mt-1 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-lg px-2 text-left text-[15px] leading-relaxed text-slate-800 transition-colors hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/[0.06]"
+                  @click="send(km ? topic.qKm : topic.qEn)"
+                >
+                  <component :is="topic.icon" class="size-[18px] shrink-0 text-violet-600 dark:text-violet-300" :stroke-width="1.8" aria-hidden="true" />{{ km ? topic.km : topic.en }}
+                </button>
+              </section>
+            </div>
+          </template>
+
+          <div v-else class="space-y-5">
+            <div v-for="(m, i) in messages" :key="i" :data-role="m.role" class="flex items-start gap-3" :class="{ 'justify-end': m.role === 'user' }">
+              <img v-if="m.role === 'assistant'" :src="'/images/ai-robot-avatar.png'" alt="" class="size-8 shrink-0 rounded-full object-contain" />
+              <div class="flex min-w-0 max-w-[88%] flex-col gap-2.5 sm:max-w-[80%]">
+                <div
+                  class="select-text break-words rounded-2xl px-4 py-3 text-[15px] leading-relaxed"
+                  :class="m.role === 'user' ? 'rounded-tr-sm bg-violet-600 text-white' : 'rounded-tl-sm bg-slate-100 text-slate-900 dark:bg-white/[0.06] dark:text-slate-100'"
+                  v-html="format(m.text)"
+                ></div>
+                <button v-if="m.retry" type="button" :disabled="isSending" class="inline-flex h-10 cursor-pointer items-center gap-2 self-start rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:border-white/20 dark:text-slate-100 dark:hover:bg-white/[0.06]" @click="retry(i)"><RotateCcw class="size-4" />{{ t('សាកម្តងទៀត', 'Try again') }}</button>
+                <div v-if="m.actions?.length" class="flex flex-wrap gap-2">
+                  <button v-for="a in m.actions" :key="a.href + a.label" type="button" class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-4 py-1.5 text-left text-sm font-medium text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/[0.06]" @click="openAction(a.href)">{{ a.label }}<ArrowRight class="size-4 shrink-0" aria-hidden="true" /></button>
+                </div>
+                <div v-if="m.suggestions?.length && i === messages.length - 1 && !isSending" class="flex flex-col items-start">
+                  <button v-for="q in m.suggestions" :key="q" type="button" class="min-h-9 cursor-pointer py-1 text-left text-sm leading-relaxed text-violet-700 underline-offset-4 hover:underline dark:text-violet-300" @click="send(q)">{{ q }}</button>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="isSending" class="flex items-center gap-3" role="status">
+              <img :src="'/images/ai-robot-avatar.png'" alt="" class="size-8 shrink-0 rounded-full object-contain" />
+              <span class="flex items-center gap-3 rounded-2xl rounded-tl-sm bg-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                <span class="nav-motion size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+                {{ isSlow ? t('AI កំពុងសរសេរចម្លើយ អាចចំណាយ ១៥ វិនាទី', 'The AI is writing, this can take 15 seconds') : t('កំពុងពិនិត្យ...', 'Checking...') }}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
-  </Teleport>
-</template>
 
-<style scoped>
-.ai-support-panel {
-  animation: aiSupportIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes aiSupportIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ai-support-panel { animation: none; }
-}
-</style>
+        <footer class="shrink-0 border-t border-slate-200 px-5 pb-3 pt-3 sm:px-7 dark:border-white/[0.08]">
+          <form class="flex h-12 items-center gap-1 rounded-xl border border-slate-300 bg-white pl-4 pr-1 transition-colors focus-within:border-violet-600 dark:border-white/20 dark:bg-student-canvas dark:focus-within:border-violet-400" @submit.prevent="send()">
+            <input ref="inputRef" v-model="input" data-autofocus type="text" maxlength="1000" enterkeyhint="send" autocomplete="off" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :placeholder="t('សរសេរសំណួររបស់អ្នក...', 'Write your question...')" class="min-w-0 flex-1 bg-transparent text-[15px] text-slate-900 placeholder-slate-500 outline-none dark:text-white dark:placeholder-slate-400" />
+            <button v-if="canListen" type="button" :aria-pressed="isListening" class="grid size-10 cursor-pointer place-items-center rounded-lg transition-colors" :class="isListening ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10'" :title="t('និយាយជាសំឡេង', 'Voice input')" :aria-label="t('និយាយជាសំឡេង', 'Voice input')" @click="toggleListening"><Mic class="size-[18px]" /></button>
+            <button type="submit" :disabled="!input.trim() || isSending" class="grid size-10 cursor-pointer place-items-center rounded-lg bg-violet-600 text-white transition-colors hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-white/10 dark:disabled:text-slate-400" :aria-label="t('ផ្ញើ', 'Send')"><Send class="size-[18px]" /></button>
+          </form>
+          <p class="mt-2 text-[13px] leading-relaxed" :class="voiceError ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'">{{ voiceError || (isListening ? t('កំពុងស្តាប់... សូមនិយាយ', 'Listening... speak now') : t('AI អាចឆ្លើយខុសបាន។ សូមពិនិត្យព័ត៌មានសំខាន់ម្តងទៀត។', 'The AI can be wrong. Check important information.')) }}</p>
+        </footer>
+      </div>
+    </div>
+  </Transition>
+</template>

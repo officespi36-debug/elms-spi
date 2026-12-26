@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Payment;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -68,6 +69,9 @@ class StudentAiAgent
         $this->data = null;
 
         $intent = $this->detectIntent($message);
+        if ($intent === 'explain' && preg_match('/មេរៀនមួយ|a lesson/iu', $message)) {
+            return $this->answerWhichLesson();
+        }
         if ($intent === null || $intent === 'explain') {
             return null;
         }
@@ -112,6 +116,58 @@ class StudentAiAgent
         }
 
         return $best;
+    }
+
+    /**
+     * The lesson of the student's own courses that a message names, so that the AI tutor answers about that
+     * lesson. Null when no lesson is named.
+     *
+     * @return array{context_course: string, lesson: string}|null
+     */
+    public function lessonNamedIn(User $user, string $message): ?array
+    {
+        $text = mb_strtolower($message, 'UTF-8');
+        foreach ($this->studentLessons($user, 200) as $lesson) {
+            foreach (array_filter([$lesson->kh_title, $lesson->title]) as $title) {
+                if (mb_strlen($title) > 5 && str_contains($text, mb_strtolower($title, 'UTF-8'))
+                    && (!str_contains($message, '(') || str_contains($message, $lesson->course_kh ?: $lesson->course) || str_contains($message, $lesson->course))) {
+                    return ['context_course' => $lesson->course, 'lesson' => $lesson->title ?: $lesson->kh_title];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Lessons of the student's courses, the most recently opened first. */
+    private function studentLessons(User $user, int $limit): \Illuminate\Support\Collection
+    {
+        return DB::table('lessons as l')
+            ->leftJoin('modules as m', 'm.id', '=', 'l.module_id')
+            ->join('courses as c', fn ($j) => $j->on('c.id', '=', DB::raw('COALESCE(l.course_id, m.course_id)')))
+            ->join('enrollments as e', fn ($j) => $j->on('e.course_id', '=', 'c.id')->where('e.student_id', $user->id)->whereIn('e.status', ['active', 'completed']))
+            ->leftJoin('lesson_progress as p', fn ($j) => $j->on('p.lesson_id', '=', 'l.id')->where('p.user_id', $user->id))
+            ->where('c.status', 'published')
+            ->orderByDesc('p.updated_at')->orderBy('l.id')
+            ->limit($limit)
+            ->get(['l.id', 'l.title', 'l.kh_title', 'c.title as course', 'c.title_kh as course_kh'])
+            ->unique('id')->values();
+    }
+
+    private function answerWhichLesson(): array
+    {
+        $lessons = rescue(fn () => $this->studentLessons($this->user, 4), collect());
+
+        return [
+            'intent'      => 'explain',
+            'reply'       => $lessons->isEmpty()
+                ? $this->t('សូមវាយឈ្មោះមេរៀន ឬប្រធានបទដែលចង់ឲ្យពន្យល់។', 'Type the name of the lesson or topic you want explained.')
+                : $this->t('តើចង់ឲ្យពន្យល់មេរៀនណា? ជ្រើសខាងក្រោម ឬវាយឈ្មោះប្រធានបទផ្សេង។', 'Which lesson should I explain? Pick one below, or type another topic.'),
+            'actions'     => [],
+            'suggestions' => $lessons->map(fn ($l) => $this->t('ពន្យល់ ', 'Explain ')
+                . $this->t($l->kh_title ?: $l->title, $l->title ?: $l->kh_title)
+                . ' (' . $this->t($l->course_kh ?: $l->course, $l->course) . ')')->all(),
+        ];
     }
 
     // ---------------------------------------------------------------- intents
@@ -221,7 +277,7 @@ class StudentAiAgent
         }
 
         $reply = $this->t(
-            'មេរៀនបន្ទាប់របស់អ្នកគឺ **' . $this->pick($c, 'lastLesson') . '** ក្នុងវគ្គ **' . $this->pick($c, 'title') . '**។ អ្នករៀនបាន **' . $this->n((int) ($c['progress'] ?? 0)) . '%** (មេរៀន ' . $this->n((int) ($c['lessons_done'] ?? 0)) . '/' . $this->n((int) ($c['lessons_total'] ?? 0)) . ')' . (!empty($c['last_accessed_km']) ? ' ហើយបានរៀនចុងក្រោយ ' . $c['last_accessed_km'] : ' ហើយមិនទាន់ចាប់ផ្តើមនៅឡើយ') . '។',
+            'មេរៀនបន្ទាប់របស់អ្នកគឺ **' . $this->pick($c, 'lastLesson') . '** ក្នុងវគ្គ **' . $this->pick($c, 'title') . '**។ អ្នករៀនបាន **' . $this->n((int) ($c['progress'] ?? 0)) . '%** (មេរៀន ' . $this->n((int) ($c['lessons_done'] ?? 0)) . '/' . $this->n((int) ($c['lessons_total'] ?? 0)) . ')' . (!empty($c['last_accessed_km']) ? ' ហើយបានរៀនចុងក្រោយ ' . $this->n($c['last_accessed_km']) : ' ហើយមិនទាន់ចាប់ផ្តើមនៅឡើយ') . '។',
             'Your next lesson is **' . $this->pick($c, 'lastLesson') . '** in **' . $this->pick($c, 'title') . '**. You are **' . (int) ($c['progress'] ?? 0) . '%** through (' . (int) ($c['lessons_done'] ?? 0) . '/' . (int) ($c['lessons_total'] ?? 0) . ' lessons)' . (!empty($c['last_accessed']) ? ', last studied ' . $c['last_accessed'] : ', not started yet') . '.'
         );
         $reply .= "\n\n" . $this->t(
@@ -287,8 +343,8 @@ class StudentAiAgent
         }
         $parts[] = '### ' . $this->t('របៀបធ្វើ Quiz', 'How to take a quiz');
         $parts[] = $this->t(
-            "- ម៉ឺនុយ **ការវាយតម្លៃ** → **Quiz**\n- ជ្រើស Quiz ហើយចុច **ចាប់ផ្តើម**\n- ឆ្លើយគ្រប់សំណួរ រួចចុច **ដាក់ស្នើ** ដើម្បីមើលពិន្ទុភ្លាមៗ",
-            "- Open **Assessment** → **Quizzes** in the menu\n- Pick a quiz and press **Start**\n- Answer every question, then **Submit** to see your score right away"
+            "- ម៉ឺនុយ **ការសិក្សារបស់ខ្ញុំ** → **កម្រងសំណួរ និងប្រឡង**\n- ជ្រើស Quiz ហើយចុច **ចាប់ផ្តើម**\n- ឆ្លើយគ្រប់សំណួរ រួចចុច **ដាក់ស្នើ** ដើម្បីមើលពិន្ទុភ្លាមៗ",
+            "- Open **My Learning** → **Quizzes & Exams** in the menu\n- Pick a quiz and press **Start**\n- Answer every question, then **Submit** to see your score right away"
         );
 
         return [
@@ -316,8 +372,8 @@ class StudentAiAgent
         }
         $parts[] = '### ' . $this->t('របៀបដាក់កិច្ចការ', 'How to submit an assignment');
         $parts[] = $this->t(
-            "- ម៉ឺនុយ **ការវាយតម្លៃ** → **កិច្ចការ**\n- បើកកិច្ចការ អានការណែនាំ\n- ភ្ជាប់ឯកសារ ឬសរសេរចម្លើយ រួចចុច **ដាក់ស្នើ** មុនថ្ងៃផុតកំណត់",
-            "- Open **Assessment** → **Assignments** in the menu\n- Open the assignment and read the instructions\n- Attach your file or write your answer, then press **Submit** before the deadline"
+            "- ម៉ឺនុយ **ការសិក្សារបស់ខ្ញុំ** → **កិច្ចការសិក្សា**\n- បើកកិច្ចការ អានការណែនាំ\n- ភ្ជាប់ឯកសារ ឬសរសេរចម្លើយ រួចចុច **ដាក់ស្នើ** មុនថ្ងៃផុតកំណត់",
+            "- Open **My Learning** → **Assignments** in the menu\n- Open the assignment and read the instructions\n- Attach your file or write your answer, then press **Submit** before the deadline"
         );
 
         return [
@@ -415,8 +471,8 @@ class StudentAiAgent
             );
         }
         $parts[] = $this->t(
-            '- ទាញយក៖ ម៉ឺនុយ **ការវាយតម្លៃ** → **វិញ្ញាបនបត្ររបស់ខ្ញុំ** → ចុច **ទាញយក PDF**',
-            '- To download: **Assessment** → **My certificates** → **Download PDF**'
+            '- ទាញយក៖ ម៉ឺនុយ **សមិទ្ធផល និងវិញ្ញាបនបត្រ** → ចុច **ទាញយក PDF**',
+            '- To download: **Achievements & Certificates** → **Download PDF**'
         );
 
         return [
@@ -612,8 +668,8 @@ class StudentAiAgent
         }
         $parts[] = '### ' . $this->t('របៀបសួរគ្រូ', 'How to ask');
         $parts[] = $this->t(
-            "- **សួរសំណួរ**៖ ម៉ឺនុយ **ទំនាក់ទំនង** → **សួរសំណួរ** ជ្រើសវគ្គ ហើយសរសេរសំណួរ\n- **ក្រោមមេរៀន**៖ សរសេរមតិនៅផ្ទាំង **ពិភាក្សា** នៃមេរៀននោះ\n- គ្រូនឹងឆ្លើយ ហើយអ្នកនឹងទទួលការជូនដំណឹង",
-            "- **Ask a question**: **Communication** → **Ask a question**, pick the course and write your question\n- **Under a lesson**: comment in the lesson's **Discussion** tab\n- Your teacher replies and you get a notification"
+            "- **សួរសំណួរ**៖ ម៉ឺនុយ **ទំនាក់ទំនង** → **សារ និងការពិភាក្សា** ឬចុចប៊ូតុងខាងក្រោម ជ្រើសវគ្គ ហើយសរសេរសំណួរ\n- **ក្រោមមេរៀន**៖ សរសេរមតិនៅផ្ទាំង **ពិភាក្សា** នៃមេរៀននោះ\n- គ្រូនឹងឆ្លើយ ហើយអ្នកនឹងទទួលការជូនដំណឹង",
+            "- **Ask a question**: **Communication** → **Communication**, or the button below; pick the course and write your question\n- **Under a lesson**: comment in the lesson's **Discussion** tab\n- Your teacher replies and you get a notification"
         );
 
         return [
@@ -710,8 +766,8 @@ class StudentAiAgent
     {
         return [
             'reply' => '### ' . $this->t('ប្រវត្តិរូប និងការកំណត់', 'Profile & settings') . "\n" . $this->t(
-                "- **ព័ត៌មានផ្ទាល់ខ្លួន**៖ ប្រវត្តិរូប → ផ្ទាំង **ព័ត៌មានផ្ទាល់ខ្លួន** → កែ ហើយ **រក្សាទុក**\n- **រូបប្រវត្តិរូប**៖ ចុចរូបនៅរបារខាងលើ → **ប្តូររូបភាព**\n- **ពាក្យសម្ងាត់**៖ ផ្ទាំង **សុវត្ថិភាព**\n- **Light/Dark Mode**៖ ប៊ូតុង ព្រះអាទិត្យ/ព្រះចន្ទ នៅរបារខាងលើ",
-                "- **Personal details**: Profile → **Personal info** tab → edit and **Save**\n- **Profile photo**: press your picture in the top bar → **Change photo**\n- **Password**: the **Security** tab\n- **Light/Dark mode**: the sun/moon button in the top bar"
+                "- **ព័ត៌មានផ្ទាល់ខ្លួន**៖ ប្រវត្តិរូប → ផ្ទាំង **ព័ត៌មានផ្ទាល់ខ្លួន** → កែ ហើយ **រក្សាទុក**\n- **រូបប្រវត្តិរូប**៖ ចុចរូបនៅរបារខាងលើ → រូបកាមេរ៉ា\n- **ពាក្យសម្ងាត់**៖ ផ្ទាំង **សុវត្ថិភាព**\n- **Light/Dark Mode**៖ ប៊ូតុង ព្រះអាទិត្យ/ព្រះចន្ទ នៅរបារខាងលើ",
+                "- **Personal details**: Profile → **Personal info** tab → edit and **Save**\n- **Profile photo**: press your picture in the top bar, then the camera icon\n- **Password**: the **Security** tab\n- **Light/Dark mode**: the sun/moon button in the top bar"
             ),
             'actions' => [
                 $this->action('ព័ត៌មានផ្ទាល់ខ្លួន', 'Personal info', '/student/profile?tab=personal'),
@@ -897,9 +953,24 @@ class StudentAiAgent
             'class'      => $this->t('ថ្នាក់', 'Class'),
             default      => $this->t('ផុតកំណត់', 'Deadline'),
         };
-        $bits = array_filter([$this->pick($e, 'course'), $this->n($this->pick($e, 'date')), $this->n($this->pick($e, 'time'))]);
+        $bits = array_filter([$this->pick($e, 'course'), $this->when($e)]);
 
         return '- **' . $this->pick($e, 'title') . '** (' . $type . ')' . ($bits ? ' — ' . implode(' · ', $bits) : '');
+    }
+
+    /** "26 Dec 2026, 23:59" in the student's language. */
+    private function when(array $e): string
+    {
+        try {
+            $at = Carbon::createFromFormat('M d, Y h:i A', ($e['date'] ?? '') . ' ' . ($e['time'] ?? ''));
+        } catch (\Throwable) {
+            return trim($this->pick($e, 'date') . ' ' . $this->pick($e, 'time'));
+        }
+
+        return $this->t(
+            $this->n($at->day) . ' ' . self::KM_MONTHS[$at->month - 1] . ' ' . $this->n($at->year) . ' ម៉ោង ' . $this->n($at->format('H:i')),
+            $at->format('j M Y, H:i')
+        );
     }
 
     private function parseEventDate(string $date, string $tz): ?Carbon

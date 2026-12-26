@@ -1,117 +1,124 @@
 <script setup lang="ts">
-// Step-by-step "how to use the student portal" guide (opened from the top bar menu).
+// "How to use E-LMS" guide (opened from the top bar menu): six steps, each with what the student has done so far.
 // Open it with: window.dispatchEvent(new Event('open-student-tutorial'))
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { i18n } from '@/Services/i18n'
-import { PlayCircle, X, Compass, BookOpen, ClipboardCheck, BarChart3, Award, Bot, ArrowRight } from 'lucide-vue-next'
+import { useDialog } from '@/composables/useDialog'
+import { canOpen } from '@/Components/Student/studentNav'
+import { ArrowRight, Check, X } from 'lucide-vue-next'
 
+interface Done { courses: number; lessons: number; quizzes: number; assignments: number; certificates: number }
+
+const page = usePage<any>()
 const km = computed(() => i18n.locale.value === 'km')
+const t = (kh: string, en: string) => (km.value ? kh : en)
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
 const isOpen = ref(false)
-
-const steps = [
-  { icon: Compass, tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300', href: '/student/browse',
-    km: ['ស្វែងរក និងចុះឈ្មោះ', 'ជ្រើសរើសវគ្គសិក្សាតាមជំនាញ ហើយចុច "ចុះឈ្មោះ"។'],
-    en: ['Find and enroll', 'Pick a course for your major and press "Enroll".'] },
-  { icon: BookOpen, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300', href: '/student/my-courses/enrolled',
-    km: ['រៀនមេរៀន', 'បើកវគ្គរបស់ខ្ញុំ មើលវីដេអូ និងអានឯកសារតាមលំដាប់។'],
-    en: ['Study the lessons', 'Open My Courses, watch the videos and read the materials in order.'] },
-  { icon: ClipboardCheck, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300', href: '/student/quizzes/scores',
-    km: ['ធ្វើ Quiz និងកិច្ចការ', 'ធ្វើតេស្តក្រោយមេរៀន ហើយដាក់កិច្ចការមុនថ្ងៃផុតកំណត់។'],
-    en: ['Quizzes and assignments', 'Take the quiz after each lesson and submit work before the deadline.'] },
-  { icon: BarChart3, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300', href: '/student/progress/learning-time',
-    km: ['តាមដានវឌ្ឍនភាព', 'មើលម៉ោងសិក្សា ពិន្ទុ និងភាគរយបញ្ចប់វគ្គ។'],
-    en: ['Track your progress', 'See your study time, scores and course completion.'] },
-  { icon: Award, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300', href: '/student/certificates/my-certificates',
-    km: ['ទទួលវិញ្ញាបនបត្រ', 'បញ្ចប់វគ្គ ១០០% ដើម្បីទាញយកវិញ្ញាបនបត្រផ្លូវការ។'],
-    en: ['Get your certificate', 'Finish a course to download your official certificate.'] },
-  { icon: Bot, tone: 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200', href: '',
-    km: ['សួរ AI Support', 'មានចម្ងល់? សួរ AI បាន ២៤ ម៉ោង ជាភាសាខ្មែរ ឬអង់គ្លេស។'],
-    en: ['Ask AI Support', 'Have a question? Ask the AI any time, in Khmer or English.'] },
-]
-
+const panel = ref<HTMLElement | null>(null)
 const close = () => { isOpen.value = false }
-const onOpen = () => { isOpen.value = true }
-const onKeydown = (e: KeyboardEvent) => { if (e.key === 'Escape' && isOpen.value) close() }
+useDialog(isOpen, panel, close)
+
+const done = ref<Done | null>(null)
+const load = async () => {
+  try {
+    const res = await fetch('/student/api/getting-started', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    if (res.ok) done.value = await res.json()
+  } catch {
+    // Offline: the guide works without the counts.
+  }
+}
+
+// `fact` is empty until there is something to show; `counts` marks the steps that can be finished.
+const steps = computed(() => {
+  const d = done.value
+  const list = [
+    { image: '/images/icons/courses.svg', href: '/student/browse', counts: true, finished: !!d?.courses,
+      title: t('ស្វែងរក និងចុះឈ្មោះ', 'Find and enroll'),
+      text: t('ជ្រើសវគ្គសិក្សាតាមជំនាញ ហើយចុច «ចុះឈ្មោះ»។', 'Pick a course for your major and press "Enroll".'),
+      fact: d?.courses ? t(`បានចុះឈ្មោះ ${d.courses} វគ្គ`, `${many(d.courses, 'course')} enrolled`) : '',
+      go: t('ស្វែងរកវគ្គ', 'Browse courses') },
+    { image: '/images/icons/lesson.svg', href: page.props.continue_learning_url || '/student/my-courses/enrolled', counts: true, finished: !!d?.lessons,
+      title: t('រៀនមេរៀន', 'Study the lessons'),
+      text: t('មើលវីដេអូ និងអានឯកសារតាមលំដាប់។', 'Watch the videos and read the materials in order.'),
+      fact: d?.lessons ? t(`បានបញ្ចប់ ${d.lessons} មេរៀន`, `${many(d.lessons, 'lesson')} finished`) : '',
+      go: t('បន្តរៀន', 'Continue learning') },
+    { image: '/images/icons/quiz.svg', href: '/student/quizzes/practice', counts: true, finished: !!(d && d.quizzes + d.assignments),
+      title: t('ធ្វើកម្រងសំណួរ និងកិច្ចការ', 'Quizzes and assignments'),
+      text: t('ធ្វើតេស្តក្រោយមេរៀន ហើយដាក់កិច្ចការមុនថ្ងៃផុតកំណត់។', 'Take the quiz after each lesson and hand in work before it is due.'),
+      fact: d && d.quizzes + d.assignments ? t(`ធ្វើតេស្ត ${d.quizzes} · ដាក់កិច្ចការ ${d.assignments}`, `${d.quizzes} taken · ${d.assignments} handed in`) : '',
+      go: t('បើកកម្រងសំណួរ', 'Open quizzes') },
+    { image: '/images/icons/score.svg', href: '/student/certificates/my-certificates', counts: true, finished: !!d?.certificates,
+      title: t('ទទួលវិញ្ញាបនបត្រ', 'Get your certificate'),
+      text: t('បញ្ចប់វគ្គ ១០០% ដើម្បីទាញយកវិញ្ញាបនបត្រផ្លូវការ។', 'Finish a course to download your official certificate.'),
+      fact: d?.certificates ? t(`មានវិញ្ញាបនបត្រ ${d.certificates}`, many(d.certificates, 'certificate')) : '',
+      go: t('មើលវិញ្ញាបនបត្រ', 'My certificates') },
+    { image: '/images/icons/progress.svg', href: '/student/progress/learning-time', counts: false, finished: false,
+      title: t('តាមដានវឌ្ឍនភាព', 'Track your progress'),
+      text: t('មើលម៉ោងសិក្សា ពិន្ទុ និងភាគរយនៃវគ្គ។', 'See your study time, scores and course completion.'),
+      fact: '', go: t('មើលវឌ្ឍនភាព', 'See my progress') },
+    { image: '/images/ai-robot-avatar.png', href: '', counts: false, finished: false,
+      title: t('សួរជំនួយ AI', 'Ask AI Support'),
+      text: t('មានចម្ងល់? សួរជាភាសាខ្មែរ ឬអង់គ្លេស បានគ្រប់ពេល។', 'Have a question? Ask any time, in Khmer or English.'),
+      fact: '', go: t('សួរឥឡូវនេះ', 'Ask now') },
+  ]
+  return list.map(step => ({ ...step, open: !step.href || canOpen(step.href, page.props.student_permissions ?? null) }))
+})
+const finished = computed(() => steps.value.filter(s => s.finished).length)
+const total = computed(() => steps.value.filter(s => s.counts).length)
+const next = computed(() => (done.value ? steps.value.findIndex(s => s.counts && !s.finished) : -1))
+
+const onOpen = () => { isOpen.value = true; load() }
 const askAi = () => {
   close()
   window.dispatchEvent(new CustomEvent('open-ai-support'))
 }
+onMounted(() => window.addEventListener('open-student-tutorial', onOpen))
+onUnmounted(() => window.removeEventListener('open-student-tutorial', onOpen))
 
-onMounted(() => {
-  window.addEventListener('open-student-tutorial', onOpen)
-  window.addEventListener('keydown', onKeydown)
-})
-onUnmounted(() => {
-  window.removeEventListener('open-student-tutorial', onOpen)
-  window.removeEventListener('keydown', onKeydown)
-})
+const link = 'mt-2 inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-violet-700 hover:underline underline-offset-4 dark:text-violet-300 cursor-pointer'
 </script>
 
 <template>
-  <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0"
-      leave-active-class="transition duration-150 ease-in"
-      leave-to-class="opacity-0"
-    >
-      <div v-if="isOpen" class="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4" @click.self="close">
-        <div
-          role="dialog"
-          aria-modal="true"
-          class="w-full sm:max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line shadow-2xl"
-        >
-          <div class="flex items-center justify-between gap-3 px-5 h-14 shrink-0 bg-[#0f1b3d] text-white">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <PlayCircle class="w-5 h-5 shrink-0" />
-              <h2 class="text-sm font-bold truncate">{{ km ? 'របៀបប្រើប្រាស់ E-LMS' : 'How to use E-LMS' }}</h2>
-            </div>
-            <button type="button" @click="close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer" :aria-label="km ? 'បិទ' : 'Close'">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="overflow-y-auto p-4 sm:p-6">
-            <p class="text-sm text-slate-500 dark:text-slate-400">
-              {{ km ? 'ជំហានងាយៗ ៦ ដើម្បីចាប់ផ្តើមរៀននៅលើ SPI E-Learning។' : 'Six simple steps to start learning on SPI E-Learning.' }}
+  <Transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
+    <div v-if="isOpen" class="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4" @click.self="close">
+      <div
+        ref="panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="guide-title"
+        class="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl outline-none sm:max-w-3xl sm:rounded-2xl dark:border-white/[0.12] dark:bg-student-panel"
+      >
+        <header class="flex shrink-0 items-start justify-between gap-4 px-5 pb-4 pt-5 sm:px-7">
+          <div>
+            <h2 id="guide-title" class="text-xl font-medium leading-relaxed text-slate-900 dark:text-white">{{ t('របៀបប្រើប្រាស់ E-LMS', 'How to use E-LMS') }}</h2>
+            <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300" aria-live="polite">
+              {{ !done ? t('ចាប់ផ្តើមរៀនក្នុង ៦ ជំហាន', 'Start learning in six steps')
+                : finished === total ? t('អ្នកបានធ្វើគ្រប់ជំហានសំខាន់ហើយ', 'You have done every main step')
+                : t(`អ្នកបានធ្វើ ${finished} ក្នុង ${total} ជំហានសំខាន់`, `You have done ${finished} of ${total} main steps`) }}
             </p>
-
-            <ol class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <li
-                v-for="(s, i) in steps"
-                :key="i"
-                class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02]"
-              >
-                <div :class="['relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0', s.tone]">
-                  <component :is="s.icon" class="w-5 h-5" />
-                  <span class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#0f1b3d] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-[#1e1f20]">{{ i + 1 }}</span>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <p class="text-[13px] font-bold text-slate-900 dark:text-white">{{ km ? s.km[0] : s.en[0] }}</p>
-                  <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ km ? s.km[1] : s.en[1] }}</p>
-                  <Link
-                    v-if="s.href"
-                    :href="s.href"
-                    @click="close"
-                    class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#7045F5] dark:text-purple-300 hover:underline"
-                  >
-                    {{ km ? 'បើក' : 'Open' }} <ArrowRight class="w-3.5 h-3.5" />
-                  </Link>
-                  <button
-                    v-else
-                    type="button"
-                    @click="askAi"
-                    class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#7045F5] dark:text-purple-300 hover:underline cursor-pointer"
-                  >
-                    {{ km ? 'សួរឥឡូវនេះ' : 'Ask now' }} <ArrowRight class="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </li>
-            </ol>
           </div>
-        </div>
+          <button type="button" class="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.08]" :aria-label="t('បិទ', 'Close')" @click="close"><X class="size-5" /></button>
+        </header>
+
+        <ol class="custom-scrollbar grid min-h-0 grid-cols-1 overflow-y-auto border-t border-slate-200 sm:grid-cols-2 dark:border-white/[0.08]">
+          <li
+            v-for="(s, i) in steps" :key="s.image" :data-step="i + 1" :data-finished="s.finished"
+            class="flex items-start gap-4 border-b border-slate-200 px-5 py-5 last:border-b-0 sm:px-7 sm:odd:border-r sm:nth-last-2:border-b-0 dark:border-white/[0.08]"
+            :class="{ 'bg-violet-50 dark:bg-white/[0.04]': i === next }"
+          >
+            <span class="relative grid size-12 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]">
+              <img :src="s.image" alt="" class="size-7 object-contain" />
+              <span v-if="s.finished" class="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-emerald-600 text-white ring-2 ring-white dark:ring-[#191c23]"><Check class="size-3" :stroke-width="3" /><span class="sr-only">{{ t('បានធ្វើ', 'Done') }}</span></span>
+            </span>
+            <div class="min-w-0 flex-1">
+              <h3 class="text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ s.title }}</h3>
+              <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ s.text }}</p>
+              <p v-if="s.fact" class="mt-1 text-sm leading-relaxed text-emerald-700 dark:text-emerald-300">{{ s.fact }}</p>
+              <Link v-if="s.href && s.open" :href="s.href" :class="link" @click="close">{{ s.go }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
+              <button v-else-if="!s.href" type="button" :class="link" @click="askAi">{{ s.go }}<ArrowRight class="size-4" aria-hidden="true" /></button>
+            </div>
+          </li>
+        </ol>
       </div>
-    </Transition>
-  </Teleport>
+    </div>
+  </Transition>
 </template>

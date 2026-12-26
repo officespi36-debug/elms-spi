@@ -291,9 +291,10 @@ const updateOnlineStatus = () => {
   if (isStatusOpen.value) checkConnection()
 }
 
-// Connection panel (Wifi button): times a small request to the server.
-const connection = ref<{ checking: boolean; ok: boolean | null; ms: number | null; at: Date | null }>({
-  checking: false, ok: null, ms: null, at: null,
+const siteHost = typeof window !== 'undefined' ? window.location.host : ''
+// Connection panel (Wifi button): times a small request to the server, which asks the database too.
+const connection = ref<{ checking: boolean; ok: boolean | null; ms: number | null; db: boolean | null; at: Date | null }>({
+  checking: false, ok: null, ms: null, db: null, at: null,
 })
 const checkConnection = async () => {
   if (connection.value.checking) return
@@ -302,16 +303,17 @@ const checkConnection = async () => {
   const timer = setTimeout(() => ctrl.abort(), 8000)
   const started = performance.now()
   try {
-    const res = await fetch(`/health?t=${Date.now()}`, {
+    const res = await fetch(`/health?check=database&t=${Date.now()}`, {
       cache: 'no-store',
       credentials: 'same-origin',
       headers: jsonHeaders(),
       signal: ctrl.signal,
     })
-    const ok = res.ok && (await res.json()).status === 'active'
-    connection.value = { checking: false, ok, ms: ok ? Math.round(performance.now() - started) : null, at: new Date() }
+    const ms = Math.round(performance.now() - started)
+    const db = (await res.json()).status === 'active'
+    connection.value = { checking: false, ok: true, ms, db, at: new Date() }
   } catch {
-    connection.value = { checking: false, ok: false, ms: null, at: new Date() }
+    connection.value = { checking: false, ok: false, ms: null, db: null, at: new Date() }
   } finally {
     clearTimeout(timer)
   }
@@ -319,9 +321,15 @@ const checkConnection = async () => {
 const connectionSpeed = computed(() => {
   const km = currentLang.value === 'km'
   const ms = connection.value.ms ?? 0
-  if (ms < 300) return { text: km ? 'លឿន' : 'Fast', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' }
-  if (ms < 1000) return { text: km ? 'ធម្មតា' : 'Normal', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' }
-  return { text: km ? 'យឺត' : 'Slow', cls: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' }
+  return ms < 400 ? (km ? 'លឿន' : 'Fast') : ms < 1200 ? (km ? 'ធម្មតា' : 'Normal') : (km ? 'យឺត' : 'Slow')
+})
+// What the Wifi icon and its panel say: no internet, no answer from the server, or all well.
+const connectionState = computed(() => {
+  const km = currentLang.value === 'km'
+  if (!isOnline.value) return { good: false, title: km ? 'គ្មានអ៊ីនធឺណិត' : 'Offline', text: km ? 'សូមពិនិត្យ Wi-Fi ឬទិន្នន័យទូរស័ព្ទ' : 'Check your Wi-Fi or mobile data' }
+  if (connection.value.ok === false) return { good: false, title: km ? 'Server មិនឆ្លើយតប' : 'Server not answering', text: km ? 'អ៊ីនធឺណិតមាន តែភ្ជាប់ប្រព័ន្ធមិនបាន' : 'You have internet, but the system cannot be reached' }
+  if (connection.value.db === false) return { good: false, title: km ? 'Database មិនឆ្លើយតប' : 'Database not answering', text: km ? 'សូមសាកម្តងទៀតក្នុងពេលបន្តិច' : 'Please try again shortly' }
+  return { good: true, title: km ? 'ភ្ជាប់បានល្អ' : 'Connected', text: siteHost }
 })
 const connectionCheckedAt = computed(() => {
   const at = connection.value.at
@@ -331,7 +339,6 @@ const connectionCheckedAt = computed(() => {
   const ss = String(at.getSeconds()).padStart(2, '0')
   return `${hh}:${mm}:${ss}`
 })
-const siteHost = typeof window !== 'undefined' ? window.location.host : ''
 const toggleConnectionPanel = () => {
   toggleDropdown('status')
   if (isStatusOpen.value) checkConnection()
@@ -1635,9 +1642,9 @@ const onIconError = (e: Event) => {
                 :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
                 :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
               >
-                <Wifi v-if="isOnline" class="w-[17px] h-[17px] text-emerald-300" :stroke-width="2.2" />
+                <Wifi v-if="connectionState.good" class="w-[17px] h-[17px] text-emerald-300" :stroke-width="2.2" />
                 <WifiOff v-else class="w-[17px] h-[17px] text-rose-300" :stroke-width="2.2" />
-                <span :class="[isOnline ? 'bg-emerald-400' : 'bg-rose-500', 'absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[color:var(--student-nav)]']"></span>
+                <span :class="[connectionState.good ? 'bg-emerald-400' : 'bg-rose-500', 'absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[color:var(--student-nav)]']"></span>
               </button>
               <transition
                 enter-active-class="transition duration-150 ease-out"
@@ -1651,53 +1658,38 @@ const onIconError = (e: Event) => {
                   role="dialog"
                   data-topbar="connection-panel"
                   :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
-                  :class="[topbarPanel, 'absolute left-0 mt-3 w-72 p-4']"
+                  :class="[topbarPanel, 'absolute left-0 mt-3 w-80 p-5']"
                 >
-                  <div class="flex items-center gap-3">
-                    <span
-                      class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                      :class="isOnline ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'"
-                    >
-                      <Wifi v-if="isOnline" class="w-5 h-5" />
-                      <WifiOff v-else class="w-5 h-5" />
+                  <div class="flex items-center gap-3.5">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl" :class="connectionState.good ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'">
+                      <component :is="connectionState.good ? Wifi : WifiOff" class="size-5" />
                     </span>
-                    <div class="min-w-0">
-                      <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                        {{ isOnline ? (currentLang === 'km' ? 'អនឡាញ' : 'Online') : (currentLang === 'km' ? 'គ្មានអ៊ីនធឺណិត' : 'Offline') }}
-                      </p>
-                      <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {{ isOnline
-                          ? (currentLang === 'km' ? `ភ្ជាប់ទៅ ${siteHost}` : `Connected to ${siteHost}`)
-                          : (currentLang === 'km' ? 'ការងាររបស់អ្នកនឹងរក្សាទុក ពេលភ្ជាប់វិញ' : 'Your work will sync when you are back online') }}
-                      </p>
+                    <div class="min-w-0" aria-live="polite">
+                      <p class="text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ connectionState.title }}</p>
+                      <p class="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ connectionState.text }}</p>
                     </div>
                   </div>
 
-                  <div class="mt-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-100 dark:border-white/[0.06] p-3 space-y-2 text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ល្បឿន Server' : 'Server response' }}</span>
-                      <span v-if="connection.checking" class="font-semibold text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...' }}</span>
-                      <span v-else-if="connection.ok && connection.ms !== null" class="flex items-center gap-1.5" data-topbar="connection-ms">
-                        <span class="font-inter font-bold tabular-nums text-slate-800 dark:text-slate-100">{{ connection.ms }} ms</span>
-                        <span class="px-1.5 h-5 inline-flex items-center rounded-full text-[10px] font-bold" :class="connectionSpeed.cls">{{ connectionSpeed.text }}</span>
-                      </span>
-                      <span v-else-if="connection.ok === false" class="font-semibold text-rose-600 dark:text-rose-400">{{ currentLang === 'km' ? 'មិនអាចភ្ជាប់ Server' : 'Server unreachable' }}</span>
-                      <span v-else class="text-slate-400">—</span>
+                  <dl class="mt-4 divide-y divide-slate-200 border-y border-slate-200 text-sm dark:divide-white/[0.08] dark:border-white/[0.08]">
+                    <div class="flex min-h-11 items-center justify-between gap-3">
+                      <dt class="text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'ល្បឿន' : 'Speed' }}</dt>
+                      <dd class="font-medium text-slate-900 dark:text-white" data-topbar="connection-ms">
+                        <template v-if="connection.ms !== null">{{ connectionSpeed }} <span class="ml-1 font-normal tabular-nums text-slate-600 dark:text-slate-300">{{ connection.ms }} ms</span></template>
+                        <template v-else>{{ connection.checking ? (currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...') : '—' }}</template>
+                      </dd>
                     </div>
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-slate-500 dark:text-slate-400">{{ currentLang === 'km' ? 'ពិនិត្យចុងក្រោយ' : 'Last checked' }}</span>
-                      <span class="font-inter font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ connectionCheckedAt || '—' }}</span>
+                    <div class="flex min-h-11 items-center justify-between gap-3">
+                      <dt class="text-slate-600 dark:text-slate-300">Database</dt>
+                      <dd class="font-medium" data-topbar="connection-db" :class="connection.db === false ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'">{{ connection.db === null ? (connection.checking ? (currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...') : '—') : connection.db ? (currentLang === 'km' ? 'ដំណើរការ' : 'Working') : (currentLang === 'km' ? 'មិនដំណើរការ' : 'Not working') }}</dd>
                     </div>
-                  </div>
+                    <div class="flex min-h-11 items-center justify-between gap-3">
+                      <dt class="text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'ពិនិត្យចុងក្រោយ' : 'Last checked' }}</dt>
+                      <dd class="tabular-nums text-slate-900 dark:text-white">{{ connectionCheckedAt || '—' }}</dd>
+                    </div>
+                  </dl>
 
-                  <button
-                    type="button"
-                    @click="checkConnection"
-                    :disabled="connection.checking"
-                    class="mt-3 w-full h-9 rounded-xl bg-[#132247] hover:bg-[#16244f] dark:bg-white/10 dark:hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait"
-                  >
-                    <RefreshCw :class="['w-3.5 h-3.5', connection.checking ? 'animate-spin' : '']" />
-                    {{ currentLang === 'km' ? 'ពិនិត្យម្តងទៀត' : 'Check again' }}
+                  <button type="button" :disabled="connection.checking" class="mt-4 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60 dark:border-white/20 dark:text-white dark:hover:bg-white/[0.06]" @click="checkConnection">
+                    <RefreshCw :class="['nav-motion size-4', connection.checking ? 'animate-spin' : '']" aria-hidden="true" />{{ currentLang === 'km' ? 'ពិនិត្យម្តងទៀត' : 'Check again' }}
                   </button>
                 </div>
               </transition>
@@ -1727,20 +1719,20 @@ const onIconError = (e: Event) => {
                   v-if="isToolsMenuOpen"
                   @click.stop
                   role="menu"
-                  :class="[topbarPanel, 'absolute left-0 mt-3 w-64 p-1.5']"
+                  :class="[topbarPanel, 'absolute left-0 mt-3 w-80 p-2']"
                 >
-                  <button type="button" role="menuitem" @click="openAiSupport" class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer">
-                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300"><Bot class="w-4 h-4" /></span>
+                  <button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.06]" @click="openAiSupport">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]"><img :src="'/images/ai-robot-avatar.png'" alt="" class="size-7 object-contain" /></span>
                     <span class="min-w-0">
-                      <span class="block text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
-                      <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? 'សួរពីរបៀបប្រើប្រព័ន្ធ' : 'Ask how to use the system' }}</span>
+                      <span class="block text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
+                      <span class="block text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'សួរអំពីការសិក្សា និងការប្រើប្រាស់' : 'Ask about your studies and the system' }}</span>
                     </span>
                   </button>
-                  <button type="button" role="menuitem" @click="openTutorial" class="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer">
-                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><PlayCircle class="w-4 h-4" /></span>
+                  <button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.06]" @click="openTutorial">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]"><img :src="'/images/icons/play.svg'" alt="" class="size-7 object-contain" /></span>
                     <span class="min-w-0">
-                      <span class="block text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'Tutorial' }}</span>
-                      <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ currentLang === 'km' ? 'ការណែនាំម្តងមួយជំហាន' : 'Step-by-step guide' }}</span>
+                      <span class="block text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS' }}</span>
+                      <span class="block text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? '៦ ជំហាន និងអ្វីដែលអ្នកបានធ្វើ' : 'Six steps and what you have done' }}</span>
                     </span>
                   </button>
                 </div>

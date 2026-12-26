@@ -25,6 +25,13 @@ class AiAgentController extends Controller
 
         $answer = $agent->answer($request->user(), $data['message'], $data['lang'] ?? 'km');
 
-        return response()->json($answer ? ['handled' => true] + $answer : ['handled' => false]);
+        if ($answer) {
+            return response()->json(['handled' => true] + $answer);
+        }
+
+        // Which lesson the question is about, for the AI tutor.
+        $about = rescue(fn () => $agent->lessonNamedIn($request->user(), $data['message']));
+
+        return response()->json(['handled' => false, 'context' => $about]);
     }
 }

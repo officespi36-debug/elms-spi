@@ -1124,12 +1124,14 @@ class DashboardController extends Controller
 
         try {
             $activeCourseIds = $enrollments->where('status', 'active')->pluck('course_id')->unique()->values();
-            if ($activeCourseIds->isEmpty()) {
+            // Work can still be open in a course whose lessons are all done; the bell and the KPI count it too.
+            $openCourseIds = $enrollments->whereIn('status', ['active', 'completed'])->pluck('course_id')->unique()->values();
+            if ($openCourseIds->isEmpty()) {
                 return [];
             }
 
             if ($this->hasTableCached('deadlines')) {
-                $deadlines = Deadline::whereIn('course_id', $activeCourseIds)
+                $deadlines = Deadline::whereIn('course_id', $openCourseIds)
                     ->where('due_at', '>=', now())
                     ->where(function ($q) {
                         $q->whereNull('status')->orWhereIn('status', ['active', 'extended']);

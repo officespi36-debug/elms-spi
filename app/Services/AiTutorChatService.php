@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,9 @@ class AiTutorChatService
     public const DAILY_QUOTA = 60;
     public const MAX_HISTORY = 6;
     public const TIMEOUT_SECONDS = 20;
+    // Writes correct Khmer; the older Llama 8B default did not. Used unless another model was chosen in the settings.
+    private const WORKERS_AI_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+    private const WORKERS_AI_OLD_DEFAULT = '@cf/meta/llama-3.1-8b-instruct';
 
     protected static bool $schemaVerified = false;
 
@@ -412,6 +416,7 @@ class AiTutorChatService
             . "Rules:\n"
             . "- Always respond in the same language the student uses (natural Khmer or English).\n"
             . "- Format replies in rich, readable GitHub-Flavored Markdown: use headings (## / ###), bullet points, numbered steps, Markdown tables where helpful, and fenced code blocks with language tags.\n"
+            . "- Be brief: about 150 words, unless the student asks for more detail.\n"
             . "- Base explanations directly on the student's SPI course, chapter, and lesson content when provided.\n"
             . "- Academic Integrity: NEVER hand over complete direct answers to full graded exams or assignments. Instead, explain core principles, give guided hints, and walk through examples step by step.";
 
@@ -592,14 +597,16 @@ class AiTutorChatService
 
     protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt): ?array
     {
-        $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', '@cf/meta/llama-3.1-8b-instruct');
+        $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', self::WORKERS_AI_OLD_DEFAULT);
         $gateway = $this->getConfiguredSetting('cloudflare_ai_gateway', 'services.cloudflare.ai_gateway', 'spilms-ai-gateway');
-        $models = array_values(array_unique([$configuredModel, '@cf/meta/llama-3.2-3b-instruct']));
+        $models = $configuredModel === self::WORKERS_AI_OLD_DEFAULT
+            ? [self::WORKERS_AI_MODEL, $configuredModel]
+            : array_values(array_unique([$configuredModel, self::WORKERS_AI_MODEL]));
         $messages = $this->buildChatMessages($systemPrompt, $history, $userPrompt);
 
         foreach ($models as $model) {
             $urls = [];
-            if ($gateway !== '') {
+            if ($gateway !== '' && !Cache::has('workers_ai_gateway_refused')) {
                 $urls[] = "https://gateway.ai.cloudflare.com/v1/{$accountId}/{$gateway}/workers-ai/{$model}";
             }
             $urls[] = "https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/{$model}";
@@ -608,15 +615,19 @@ class AiTutorChatService
                 $started = microtime(true);
                 try {
                     $response = Http::withToken($token)
-                        ->timeout(self::TIMEOUT_SECONDS)
+                        ->timeout($model === $models[0] ? 30 : 15)
                         ->post($url, [
                             'messages'    => $messages,
                             'temperature' => 0.5,
-                            'max_tokens'  => 1200,
-                        ]);
+                            'max_tokens'  => 800,
+                            // Without this Gemma thinks aloud first: three times slower for the same answer.
+                        ] + (str_contains($model, 'gemma-4') ? ['chat_template_kwargs' => ['enable_thinking' => false]] : []));
 
                     $latencyMs = (int) round((microtime(true) - $started) * 1000);
                     if (!$response->successful()) {
+                        if (str_contains($url, 'gateway.ai.') && $response->status() === 400) {
+                            Cache::put('workers_ai_gateway_refused', true, 3600); // not set up: ask Workers AI directly
+                        }
                         Log::warning("Workers AI ({$model}) returned HTTP {$response->status()} on {$url}");
                         continue;
                     }

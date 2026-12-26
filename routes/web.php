@@ -22,6 +22,17 @@ Route::get('/', function () {
 
 // ─── Health Check Route (UptimeRobot / Monitoring) ───
 Route::get('/health', function () {
+    // The connection panel in the student top bar: is the database answering, and how fast?
+    if (request()->query('check') === 'database') {
+        $started = microtime(true);
+        $ready = rescue(fn () => (bool) \Illuminate\Support\Facades\DB::select('select 1'), false);
+
+        return response()->json([
+            'status'     => $ready ? 'active' : 'unavailable',
+            'databaseMs' => $ready ? (int) round((microtime(true) - $started) * 1000) : null,
+        ], $ready ? 200 : 503)->header('Cache-Control', 'no-store');
+    }
+
     if (request()->query('check') === 'student-dashboard') {
         try {
             // Verify read access and required columns, even on an empty database.
@@ -43,7 +54,7 @@ Route::get('/health', function () {
         'status' => 'active',
         'timestamp' => now()->toIso8601String(),
     ], 200);
-});
+})->withoutMiddleware('web')->middleware('throttle:120,1'); // no session: that alone took several database round trips
 
 // ─── Decoy Honeypot Trap Routes (Attacker Footprint Logging) ───
 Route::match(['get', 'post'], '/admin-login-portal', [\App\Http\Controllers\Security\HoneypotController::class, 'capture']);
@@ -829,6 +840,7 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Notifications Realtime API for Student Header Dropdown
+        Route::get('/api/getting-started', Student\GettingStartedController::class)->middleware('throttle:60,1')->name('api.getting-started');
         Route::get('/api/search', Student\SearchController::class)->middleware('throttle:60,1')->name('api.search');
         Route::prefix('api/notifications')->name('api.notifications.')->group(function () {
             Route::get('/', [Student\NotificationController::class, 'apiList'])->name('list');
