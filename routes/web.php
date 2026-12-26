@@ -514,19 +514,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('courses/{course}/quiz-results/export', [Teacher\QuizController::class, 'export'])->name('courses.quiz-results.export');
         Route::get('quiz-results/export', [Teacher\QuizController::class, 'export'])->name('quiz-results.export');
 
-        // Students Module
-        Route::get('students', [Teacher\StudentController::class, 'index'])->name('students.index');
-        Route::post('students/{student}/feedback', [Teacher\StudentController::class, 'sendFeedback'])->name('students.feedback');
-        Route::post('students/{student}/toggle-at-risk', [Teacher\StudentController::class, 'toggleAtRisk'])->name('students.toggle-at-risk');
-
-        // Progress Tracking Module
-        Route::get('progress', [Teacher\ProgressController::class, 'index'])->name('progress.index');
-        Route::post('progress/send-reminder', [Teacher\ProgressController::class, 'sendReminder'])->name('progress.send-reminder');
-
-        // Reports Module
+        // How the students stand
         Route::get('reports', [Teacher\ReportController::class, 'index'])->name('reports.index');
-        Route::get('reports/export-student/{id}', [Teacher\ReportController::class, 'exportStudent'])->name('reports.export-student');
-        Route::get('reports/export-course/{id}', [Teacher\ReportController::class, 'exportCourse'])->name('reports.export-course');
+        Route::get('reports/export', [Teacher\ReportController::class, 'export'])->name('reports.export');
+        Route::get('reports/students/{student}', [Teacher\ReportController::class, 'student'])->whereNumber('student')->name('reports.student');
+        Route::redirect('students', '/teacher/reports')->name('students.index');
+        Route::redirect('progress', '/teacher/reports')->name('progress.index');
 
         // Discussion & Announcements
         Route::get('discussions', [Teacher\DiscussionController::class, 'index'])->name('discussions.index');
@@ -685,6 +678,7 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('throttle:20,1')
             ->name('assignments.submit');
         Route::get('/results', fn () => redirect('/student/quizzes/scores'));
+        Route::get('/results/report', [Student\QuizController::class, 'report'])->name('results.report');
 
         Route::get('/quizzes', fn () => redirect('/student/quizzes/practice'))->name('quizzes');
         Route::prefix('quizzes')->name('quizzes.')->group(function () {

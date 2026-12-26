@@ -55,10 +55,8 @@ export const TEACHER_PAGES: TeacherPage[] = [
   { menu: 'quizzes', name: 'Practice Quiz', khName: 'សំណួរអនុវត្ត', href: '/teacher/assessment?tab=quizzes&type=practice', permission: 'Create Quiz', searchOnly: true },
   { menu: 'quizzes', name: 'Exams', khName: 'ប្រឡង', href: '/teacher/assessment?tab=quizzes&type=post_test', permission: 'Create Quiz', searchOnly: true },
 
-  { menu: 'results', name: 'Reports', khName: 'របាយការណ៍', href: '/teacher/reports', permission: 'View Own Analytics' },
+  { menu: 'results', name: 'Students & Reports', khName: 'សិស្ស និងរបាយការណ៍', href: '/teacher/reports', permission: 'View Own Analytics' },
   { menu: 'results', name: 'Quiz Results', khName: 'លទ្ធផលកម្រងសំណួរ', href: '/teacher/assessment?tab=results', permission: 'Create Quiz' },
-  { menu: 'results', name: 'Students', khName: 'សិស្ស', href: '/teacher/students' },
-  { menu: 'results', name: 'Progress', khName: 'វឌ្ឍនភាព', href: '/teacher/progress', permission: 'View Own Analytics' },
 
   { menu: 'calendar', name: 'Calendar', khName: 'កាលវិភាគ និងប្រតិទិន', href: '/teacher/calendar' },
   { menu: 'calendar', name: 'Attendance', khName: 'វត្តមាន', href: '/teacher/attendance' },

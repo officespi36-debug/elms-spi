@@ -1619,9 +1619,13 @@ const loginOk = (status: string) => !/fail|denied|block|error|lock/i.test(status
 }
 
 @media print {
-  @page {
+  /* These rules stay loaded after leaving the page, so they apply only while the card is there. */
+  @page student-card {
     size: 85.6mm 54mm;
     margin: 0;
+  }
+  :global(body:has(#printable-cr80-document)) {
+    page: student-card;
   }
   body * {
     visibility: hidden !important;

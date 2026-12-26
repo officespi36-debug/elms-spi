@@ -279,7 +279,7 @@ const formatActivityTime = (timeStr: string) => {
 
         <!-- Card 2: Active Students (Accessible 13px Subtitle & Flaticon Icon) -->
         <Link
-          href="/teacher/students"
+          href="/teacher/reports"
           class="group bg-white dark:bg-slate-900/60 hover:bg-slate-50 dark:hover:bg-slate-900/90 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 dark:hover:border-indigo-500/40 backdrop-blur-xl transition-all duration-300 shadow-sm dark:shadow-xl flex items-center justify-between cursor-pointer"
         >
           <div class="space-y-1.5 flex-1 min-w-0">

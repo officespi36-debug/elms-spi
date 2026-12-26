@@ -225,8 +225,6 @@ const currentBreadcrumb = computed(() => {
   if (url.startsWith('/teacher/courses')) return [prefix, currentLang.value === 'km' ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My Courses']
   if (url.startsWith('/teacher/content')) return [prefix, currentLang.value === 'km' ? 'ការចែកចាយមាតិកា' : 'Content Delivery Module']
   if (url.startsWith('/teacher/quizzes') || url.startsWith('/teacher/assessment')) return [prefix, currentLang.value === 'km' ? 'កម្រងសំណួរ & ការវាយតម្លៃ' : 'Quiz & Assessment Module']
-  if (url.startsWith('/teacher/students')) return [prefix, currentLang.value === 'km' ? 'ការគ្រប់គ្រងសិស្ស' : 'Students']
-  if (url.startsWith('/teacher/progress')) return [prefix, currentLang.value === 'km' ? 'តាមដានវឌ្ឍនភាព' : 'Progress Tracking Module']
   if (url.startsWith('/teacher/reports')) return [prefix, currentLang.value === 'km' ? 'របាយការណ៍ & ស្ថិតិ' : 'Reports Module']
   if (url.startsWith('/teacher/discussions') || url.startsWith('/teacher/discussion')) return [prefix, currentLang.value === 'km' ? 'ការពិភាក្សា & សេចក្តីប្រកាស' : 'Discussion & Announcements']
   if (url.startsWith('/teacher/calendar')) return [prefix, currentLang.value === 'km' ? 'កាលវិភាគ & ប្រតិទិន' : 'Calendar']

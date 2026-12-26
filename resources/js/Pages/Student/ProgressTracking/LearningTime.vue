@@ -1694,8 +1694,9 @@ const printReport = () => {
   background: #94a3b8;
 }
 @media print {
-  /* Remove the long dashboard from print flow while keeping the report's ancestor path. */
-  :global(body *:not(:has(.report-print-content)):not(.report-print-content *)) {
+  /* Remove the long dashboard from print flow while keeping the report's ancestor path.
+     Only while the report is open: these rules stay loaded on the next pages. */
+  :global(body:has(.report-print-content) *:not(:has(.report-print-content)):not(.report-print-content *)) {
     display: none !important;
   }
 

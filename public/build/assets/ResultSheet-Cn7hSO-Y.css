@@ -1,0 +1,1 @@
+@media print{@page result-sheet{size:A4;margin:16mm}body:has([data-sheet]){page:result-sheet}}

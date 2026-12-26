@@ -95,7 +95,6 @@ class FeatureAccess
         'api/ai/generate-quiz' => ['Create Quiz'],
 
         'teacher/reports' => ['View Own Analytics'],
-        'teacher/progress' => ['View Own Analytics'],
         'teacher/quiz-results' => ['View Own Analytics'],
         'teacher/courses/{course}/quiz-results' => ['View Own Analytics'],
     ];
@@ -127,7 +126,6 @@ class FeatureAccess
         'teacher/courses/{course}/labs' => ['Upload Content'],
         'teacher/courses/{course}/lessons' => ['Upload Content'],
         'teacher/discussions/announcement' => ['Send Notifications'],
-        'teacher/progress/send-reminder' => ['Send Notifications'],
     ];
 
     /** Marks what only an administrator with full access may open. */

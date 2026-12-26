@@ -158,7 +158,7 @@ class CourseProgressService
      * Combine lessons attached directly to a course with lessons attached through its modules.
      * Keep module order first, then append standalone course lessons and remove any duplicates.
      */
-    protected function lessonsForCourse(Course $course): Collection
+    public function lessonsForCourse(Course $course): Collection
     {
         $lessons = collect();
 

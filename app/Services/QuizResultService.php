@@ -106,12 +106,6 @@ class QuizResultService
                 'at'        => $a->submitted_at->toIso8601String(),
             ])->values()->all(),
             'trend'     => $rows->take(8)->reverse()->values()->map(fn ($r) => ['key' => $r['key'], 'title' => $r['title'], 'score' => $r['score'], 'at' => $r['at']])->all(),
-            'by_course' => $counted->whereNotNull('course')->groupBy('course')->map(fn (Collection $g) => [
-                'course'    => $g[0]['course'],
-                'course_km' => $g[0]['course_km'],
-                'score'     => (int) round($g->avg('score')),
-                'count'     => $g->count(),
-            ])->sortByDesc('score')->values()->all(),
             // Quizzes the student has never passed.
             'improve'   => $counted->where('kind', 'quiz')
                 ->reject(fn ($r) => $quizRows->where('quiz_id', $r['quiz_id'])->contains('passed', true))
@@ -152,6 +146,7 @@ class QuizResultService
             ->pluck('course_id');
 
         return AssignmentSubmission::where('user_id', $user->id)->whereNotNull('score')
+            ->where(fn ($q) => $q->whereNull('status')->orWhereNotIn('status', ['draft', 'returned']))
             ->whereIn('quiz_id', Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
                 ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->select('id'))
             ->with('quiz.course:id,title,title_kh')->get();

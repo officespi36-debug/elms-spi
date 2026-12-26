@@ -65,7 +65,7 @@ class EnsureOwnCourse
             }
         }
 
-        $student = $request->route('student') ?? ($request->routeIs('teacher.reports.export-student') ? $request->route('id') : null);
+        $student = $request->route('student');
         if ($student !== null && ! $this->teaches((int) $user->id, $student)) {
             return AccessDenied::respond($request, AccessDenied::COURSE);
         }
@@ -81,9 +81,6 @@ class EnsureOwnCourse
             if (isset(self::MODELS[$name])) {
                 $found[] = [self::MODELS[$name], $value];
             }
-        }
-        if ($request->routeIs('teacher.reports.export-course')) {
-            $found[] = [Course::class, $request->route('id')];
         }
         if ($request->routeIs('teacher.discussions.answer')) {
             $found[] = [StudentQuestion::class, $request->route('id')];

@@ -1307,7 +1307,7 @@ class DashboardController extends Controller
             // Every quiz counts once, with its best result; every graded assignment counts once.
             $quizScores = QuizAttempt::where('user_id', $user->id)->whereNotNull('submitted_at')->whereNotNull('score')
                 ->groupBy('quiz_id')->selectRaw('quiz_id, MAX(score) as best')->pluck('best');
-            $assignmentScores = $submissions->whereNotNull('score')->pluck('score');
+            $assignmentScores = $submissions->whereNotNull('score')->whereNotIn('status', ['draft', 'returned'])->pluck('score');
             $scores = $quizScores->concat($assignmentScores)->map(fn ($score) => (float) $score);
             $overview['scoredQuizzes'] = $quizScores->count();
             $overview['gradedAssignments'] = $assignmentScores->count();

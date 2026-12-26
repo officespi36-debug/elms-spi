@@ -8,6 +8,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizSitting;
 use App\Services\AvailableQuizService;
+use App\Services\CourseResultService;
 use App\Services\QuizResultService;
 use App\Services\QuizSittingService;
 use Illuminate\Http\Request;
@@ -35,6 +36,21 @@ class QuizController extends Controller
                 $request->user(), $filters['status'], $filters['course'], $filters['search'], $request->integer('page', 1)
             ),
             'filters' => $filters,
+            'courses' => fn () => app(CourseResultService::class)->forStudent($request->user()),
+            'official' => fn () => CourseResultService::official($request->user()),
+        ]);
+    }
+
+    /** Every result on one sheet, to print or save as a PDF. */
+    public function report(Request $request)
+    {
+        $results = app(CourseResultService::class);
+
+        return Inertia::render('Reports/ResultSheet', [
+            'student' => $results->person($request->user()),
+            'courses' => $results->forStudent($request->user(), items: true),
+            'printedAt' => now()->toIso8601String(),
+            'back' => '/student/quizzes/scores',
         ]);
     }
 
