@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { CalendarClock, ChevronDown, Clock, ListChecks, Search } from 'lucide-vue-next'
+import { CalendarClock, ChevronDown, Clock, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import { until, useElapsed } from '@/Components/Student/quizTime'
@@ -244,7 +244,7 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
       </template>
 
       <section v-else class="flex flex-col items-center gap-3 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center">
-        <span class="dash-tile h-14 w-14 rounded-2xl"><ListChecks class="h-6 w-6 text-(color:--d-accent)" aria-hidden="true" /></span>
+        <img :src="'/images/glyphs/quiz.svg'" alt="" class="h-14 w-14" />
         <h2 class="text-lg">{{ t('មិនទាន់មានកម្រងសំណួរទេ', 'No quizzes yet') }}</h2>
         <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ t('ពេលគ្រូនៃវគ្គរបស់អ្នកផ្សាយកម្រងសំណួរ ឬប្រឡង វានឹងបង្ហាញនៅទីនេះ។', 'When a teacher of your courses publishes a quiz or an exam, it appears here.') }}</p>
         <Link href="/student/browse" class="dash-solid mt-1 h-11 px-5 text-sm">{{ t('ស្វែងរកវគ្គសិក្សា', 'Browse courses') }}</Link>

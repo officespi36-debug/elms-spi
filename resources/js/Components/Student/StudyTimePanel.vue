@@ -162,7 +162,7 @@ const split = computed(() => {
         <h4 class="text-sm font-semibold text-slate-900 dark:text-white">{{ km ? 'ចំណាយពេលលើ' : 'Where the time went' }}</h4>
         <dl class="mt-4 grid flex-1 gap-5 sm:grid-cols-3 lg:grid-cols-1 lg:content-center">
           <div v-for="row in split" :key="row.key" class="flex items-center gap-3.5">
-            <span class="dash-tile size-11 rounded-[13px]" aria-hidden="true"><img :src="`/images/icons/${row.icon}.svg`" alt="" class="size-7" /></span>
+            <span class="grid size-11 shrink-0 place-items-center" aria-hidden="true"><img :src="`/images/glyphs/${row.icon}.svg`" alt="" class="size-8" /></span>
             <div class="min-w-0 flex-1">
               <dt class="flex items-baseline justify-between gap-3 text-[13px] leading-relaxed text-(color:--d-muted)">
                 {{ row.label }}

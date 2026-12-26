@@ -1,4 +1,4 @@
-// Keys match `iconType` from the dashboard controller; pictures are in public/images/icons.
+// Keys match `iconType` from the dashboard controller; pictures are in public/images/glyphs (our own drawings).
 const PICTURES: Record<string, string> = {
   code: 'code',
   english: 'english',
@@ -20,7 +20,7 @@ const WORDS: Array<[RegExp, string]> = [
 
 // Pages that do not know the type pass the English course title and major.
 export const coursePicture = (type: string | null | undefined, text: string) =>
-  `/images/icons/${PICTURES[type || WORDS.find(([re]) => re.test(text))?.[1] || ''] || 'courses'}.svg`
+  `/images/glyphs/${PICTURES[type || WORDS.find(([re]) => re.test(text))?.[1] || ''] || 'courses'}.svg`
 
 // Real technology logos in public/images/tech (gilbarbara/logos, CC0). Matched on the English title.
 const LOGOS: Array<[RegExp, string]> = [

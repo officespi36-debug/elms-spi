@@ -882,7 +882,7 @@ onUnmounted(() => {
 
         <nav :aria-label="t('browse_categories')" class="-mx-3 flex gap-2.5 overflow-x-auto px-3 py-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0">
           <button type="button" :aria-pressed="selectedCategories.length === 0 ? 'true' : 'false'" :class="[chipBase, selectedCategories.length === 0 ? chipActive : chipIdle]" v-on="catalogIntent(() => ({ categories: [] }))" @click="toggleTopCategory('all')">
-            <img :src="'/images/icons/courses.svg'" alt="" class="size-5" />
+            <img :src="'/images/glyphs/courses.svg'" alt="" class="size-5" />
             {{ t('browse_price_all') }}
             <span class="text-xs tabular-nums text-(color:--d-muted)">{{ allMajorsCount }}</span>
           </button>

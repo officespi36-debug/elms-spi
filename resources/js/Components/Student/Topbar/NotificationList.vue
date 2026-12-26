@@ -44,8 +44,8 @@ const groups = computed(() => {
 })
 
 const IMAGES: Record<NotificationItem['type'], string> = {
-  quiz: '/images/icons/quiz.svg', assignment: '/images/icons/assignment.svg', lesson: '/images/icons/lesson.svg', feedback: '/images/icons/score.svg', ai: '/images/ai-robot-avatar.png',
-  announcement: '/images/icons/announcement.svg', discussion: '/images/icons/discussion.svg', payment: '/images/icons/payment.svg',
+  quiz: '/images/glyphs/quiz.svg', assignment: '/images/glyphs/assignment.svg', lesson: '/images/glyphs/lesson.svg', feedback: '/images/glyphs/score.svg', ai: '/images/ai-robot-avatar.png',
+  announcement: '/images/glyphs/announcement.svg', discussion: '/images/glyphs/discussion.svg', payment: '/images/glyphs/payment.svg',
 }
 const isUrgent = (n: NotificationItem) => !!n.key?.startsWith('deadline:')
 </script>

@@ -1065,7 +1065,7 @@ const filteredSearchLinks = computed(() => {
       name: (km ? hit.title_km : hit.title_en),
       category: `${HIT_NAMES[hit.type][km ? 0 : 1]} · ${km ? hit.note_km : hit.note_en}`,
       href: hit.href,
-      image: `/images/icons/${HIT_ICONS[hit.type]}.svg`,
+      image: `/images/glyphs/${HIT_ICONS[hit.type]}.svg`,
     })),
     ...pageLinks.value.map(l => ({ key: l.href, name: l.name, category: l.category, href: l.href, image: '' })),
   ]
@@ -1602,7 +1602,7 @@ const onIconError = (e: Event) => {
                     </span>
                   </button>
                   <button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.06]" @click="openTutorial">
-                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]"><img :src="'/images/icons/play.svg'" alt="" class="size-7 object-contain" /></span>
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]"><img :src="'/images/glyphs/play.svg'" alt="" class="size-7 object-contain" /></span>
                     <span class="min-w-0">
                       <span class="block text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS' }}</span>
                       <span class="block text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? '៦ ជំហាន និងអ្វីដែលអ្នកបានធ្វើ' : 'Six steps and what you have done' }}</span>

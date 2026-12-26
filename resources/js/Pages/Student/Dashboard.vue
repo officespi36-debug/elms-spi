@@ -509,15 +509,15 @@ const quickAccess = computed(() => {
   const allowed = Array.isArray(saved) ? saved : null
   const c = continueCourseData.value
   return [
-    { image: '/images/icons/play.svg', title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
-    { image: '/images/ai-robot-avatar.png', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
-    { image: '/images/icons/lab.svg', title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
-    { image: '/images/icons/results.svg', title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
+    { image: '/images/glyphs/play.svg', title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
+    { image: '/images/glyphs/ai.svg', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
+    { image: '/images/glyphs/lab.svg', title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
+    { image: '/images/glyphs/results.svg', title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
   ]
     .filter((q) => canOpen(q.href, allowed))
     .map((q) => ({ ...q, install: false }))
     // Only while the browser really offers to install the app.
-    .concat(canInstall.value ? [{ image: '/images/logo.png', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
+    .concat(canInstall.value ? [{ image: '/images/glyphs/install.svg', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
 })
 
 // Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
@@ -684,7 +684,7 @@ const valueParts = (value: string | number) => {
           >
             <span class="flex items-start justify-between gap-2">
               <span class="min-w-0 pt-1 text-[13px] leading-relaxed text-(color:--d-muted) sm:text-sm">{{ card.label }}</span>
-              <span class="dash-tile size-9 rounded-[11px] sm:size-11 sm:rounded-[13px]"><img :src="`/images/icons/${card.icon}.svg`" alt="" class="size-6 sm:size-7" /></span>
+              <img :src="`/images/glyphs/${card.icon}.svg`" alt="" class="size-8 shrink-0 sm:size-10" />
             </span>
             <span class="mt-3 flex items-baseline whitespace-nowrap text-[42px] font-light leading-[1.1] tabular-nums text-(color:--d-ink) sm:mt-4 sm:text-6xl">
               <span v-if="loading" class="text-(color:--d-muted)">–</span>
@@ -709,8 +709,8 @@ const valueParts = (value: string | number) => {
             <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
                 <component :is="q.install ? 'button' : Link" v-bind="q.install ? { type: 'button', onClick: installApp } : { href: q.href }" class="group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left">
-                  <span class="nav-motion grid size-11 shrink-0 place-items-center rounded-[12px] border border-(color:--d-line-strong) text-(color:--d-ink) transition-colors group-hover:border-(color:--d-accent) group-hover:text-(color:--d-accent)">
-                    <img :src="q.image" alt="" decoding="async" class="object-contain" :class="q.image.endsWith('.svg') ? 'size-7' : 'size-8 rounded-full'" />
+                  <span class="grid size-11 shrink-0 place-items-center">
+                    <img :src="q.image" alt="" decoding="async" class="size-8 object-contain" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
@@ -886,7 +886,7 @@ const valueParts = (value: string | number) => {
             <ul v-if="allRecentActivities.length" class="-mx-2 sm:-mx-3">
               <li v-for="act in allRecentActivities.slice(0, 5)" :key="act.id">
                 <Link :href="act.href" class="nav-motion group flex items-center gap-4 rounded-[14px] px-2 py-3 transition-colors hover:bg-(--d-raised) sm:px-3">
-                  <span class="dash-tile size-11 rounded-[13px]"><img :src="`/images/icons/${activityIcon(act.type)}.svg`" alt="" class="size-7" /></span>
+                  <span class="grid size-11 shrink-0 place-items-center"><img :src="`/images/glyphs/${activityIcon(act.type)}.svg`" alt="" class="size-8" /></span>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-[15px] leading-relaxed text-(color:--d-ink) sm:text-base">{{ act.cleanTitle }}</span>
                     <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ itemTypeLabel(act.type) }} · {{ km ? (act.course_km || act.course) : act.course }}</span>

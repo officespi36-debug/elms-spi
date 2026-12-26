@@ -163,7 +163,7 @@ const empty = computed(() => ({
               <button type="button" class="dash-outline mt-2 h-10 px-4 text-[13px]" @click="clear">{{ t('សម្អាតតម្រង', 'Clear filters') }}</button>
             </template>
             <template v-else>
-              <span class="dash-tile mb-2 h-14 w-14 rounded-2xl"><ClipboardList class="h-6 w-6 text-(color:--d-muted)" aria-hidden="true" /></span>
+              <img :src="'/images/glyphs/assignment.svg'" alt="" class="mb-2 h-14 w-14" />
               <h2 class="text-lg">{{ empty[0] }}</h2>
               <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ empty[1] }}</p>
               <Link v-if="!assignments.length" href="/student/my-courses/enrolled" class="dash-outline mt-3 h-10 px-5 text-sm">{{ t('ទៅវគ្គរបស់ខ្ញុំ', 'Go to my courses') }}</Link>

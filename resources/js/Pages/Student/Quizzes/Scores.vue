@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, FileSpreadsheet, MessageSquareText, Minus, Printer, RotateCcw, Search, X } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, MessageSquareText, Minus, Printer, RotateCcw, Search, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import DashCard from '@/Components/Student/DashCard.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
@@ -241,7 +241,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
       </section>
 
       <section v-if="!hasResults && !analytics.waiting.length" class="dash-glow flex flex-col items-center gap-3 rounded-[18px] px-6 py-14 text-center">
-        <span class="dash-tile h-14 w-14 rounded-2xl"><ClipboardCheck class="h-6 w-6 text-(color:--d-accent)" aria-hidden="true" /></span>
+        <img :src="'/images/glyphs/score.svg'" alt="" class="h-14 w-14" />
         <h2 class="text-lg">{{ chosen ? (km ? 'មិនទាន់មានលទ្ធផលសម្រាប់ជម្រើសនេះទេ' : 'No results for this choice yet') : km ? 'អ្នកមិនទាន់មានលទ្ធផលទេ' : 'You have no results yet' }}</h2>
         <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'ពិន្ទុនឹងបង្ហាញនៅទីនេះ ក្រោយពេលអ្នកធ្វើ Quiz ឬគ្រូដាក់ពិន្ទុកិច្ចការរបស់អ្នក។' : 'Scores appear here after you take a quiz or a teacher grades your work.' }}</p>
         <Link v-if="!chosen" href="/student/quizzes/practice" class="dash-solid h-11 px-5 text-sm">{{ km ? 'ទៅធ្វើ Quiz' : 'Take a quiz' }}</Link>
