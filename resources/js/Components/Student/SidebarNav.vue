@@ -197,9 +197,9 @@ onBeforeUnmount(() => {
               @pointerenter="emit('peek', item.href!)"
               @click="emit('go', item.href!)"
             >
-              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+              <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
               <template v-if="!collapsed">
-                <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
+                <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(item) }}</span></span>
                 <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
               </template>
               <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
@@ -217,9 +217,9 @@ onBeforeUnmount(() => {
                 @mouseenter="peekSection(item)"
                 @click="toggle(item)"
               >
-                <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+                <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
                 <template v-if="!collapsed">
-                  <span class="min-w-0 flex-1 truncate text-left">{{ text(item) }}</span>
+                  <span class="min-w-0 flex-1 truncate text-left"><span class="nav-motion nav-name">{{ text(item) }}</span></span>
                   <span v-if="item.badge && open !== item.key" class="nav-count">{{ item.badge }}</span>
                   <svg class="nav-motion nav-caret" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_CARET" />
                 </template>
@@ -240,8 +240,8 @@ onBeforeUnmount(() => {
                         @pointerenter="emit('peek', page.href)"
                         @click="emit('go', page.href)"
                       >
-                        <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
-                        <span class="min-w-0 flex-1 truncate">{{ text(page) }}</span>
+                        <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
+                        <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(page) }}</span></span>
                         <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
                       </Link>
                     </li>
@@ -265,8 +265,8 @@ onBeforeUnmount(() => {
                     @pointerenter="emit('peek', page.href)"
                     @click="emit('go', page.href)"
                   >
-                    <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
-                    <span class="min-w-0 flex-1 truncate">{{ text(page) }}</span>
+                    <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
+                    <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(page) }}</span></span>
                     <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
                   </Link>
                 </li>
@@ -283,8 +283,8 @@ onBeforeUnmount(() => {
               class="nav-motion nav-row nav-logout"
               @click="emit('logout')"
             >
-              <svg class="nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
-              <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-left">{{ logoutText }}</span>
+              <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
+              <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-left"><span class="nav-motion nav-name">{{ logoutText }}</span></span>
             </button>
             <div v-if="collapsed" class="nav-motion nav-flyout">
               <p class="nav-flyout-title"><span class="truncate">{{ logoutText }}</span></p>
@@ -415,6 +415,35 @@ onBeforeUnmount(() => {
 .nav-row.is-painted {
   background-color: var(--here-tile);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+/* Pointed at, a name gets a line that runs in from the left and fades out, like a lamp passing under it. */
+.nav-row > .truncate {
+  padding-block: 6px;
+  margin-block: -6px;
+}
+.nav-name {
+  --line: var(--d-accent, #ff6b45);
+  padding-bottom: 5px;
+  background: linear-gradient(90deg, var(--line), color-mix(in srgb, var(--line) 55%, #ffd2ad) 45%, transparent) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-row:focus-visible .nav-name {
+  background-size: 100% 2px;
+}
+.nav-logout .nav-name {
+  --line: currentColor;
+}
+.nav-row > .nav-icon {
+  transition: color 0.16s ease-out, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .nav-row:hover .nav-name {
+    background-size: 100% 2px;
+  }
+  .nav-row:hover > .nav-icon {
+    transform: scale(1.1);
+  }
 }
 
 .nav-icon {
