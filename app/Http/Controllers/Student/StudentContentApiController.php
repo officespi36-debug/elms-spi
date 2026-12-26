@@ -11,7 +11,9 @@ use App\Models\Lesson;
 use App\Models\LessonResource;
 use App\Models\StudentContentState;
 use App\Models\User;
+use App\Services\CourseContentService;
 use App\Services\CourseProgressService;
+use App\Services\StoredFiles;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -172,7 +174,7 @@ class StudentContentApiController extends Controller
         $storagePath = $resolved['storage_path'] ?? null;
         $externalUrl = $resolved['external_url'] ?? null;
         $downloadName = $resolved['file_name'] ?: ($resolved['title'] ?: 'document');
-        $extension = pathinfo((string) $storagePath, PATHINFO_EXTENSION);
+        $extension = CourseContentService::slot($storagePath) ? '' : pathinfo((string) $storagePath, PATHINFO_EXTENSION);
         if ($extension !== '' && !str_ends_with(mb_strtolower($downloadName), '.' . mb_strtolower($extension))) {
             $downloadName .= '.' . $extension;
         }
@@ -186,6 +188,10 @@ class StudentContentApiController extends Controller
             } catch (\Throwable $e) {
                 // Non-blocking
             }
+        }
+
+        if ($slot = CourseContentService::slot($storagePath)) {
+            return StoredFiles::stream($slot, $downloadName, $inline);
         }
 
         if ($storagePath) {
@@ -496,74 +502,72 @@ class StudentContentApiController extends Controller
             ];
         }
 
-        // 3. Course Videos (supplemental video materials; falls back to video lessons if CourseVideo is empty)
+        // 3. Course Videos, then the lessons with a video of their own
         $courseVideos = Schema::hasTable('course_videos')
             ? CourseVideo::whereIn('course_id', $enrolledCourseIds)->with(['lesson:id,title'])->latest()->get()
             : collect();
 
-        if ($courseVideos->isNotEmpty()) {
-            foreach ($courseVideos as $v) {
-                $course = $coursesMap->get($v->course_id);
-                if (!$course) {
-                    continue;
-                }
-                $key = 'vid-' . $v->id;
-                $state = $statesByKey->get($key);
-                $hasLocalFile = !empty($v->video_path);
-                $externalUrl = $v->cloudinary_url ?: null;
-                $protectedBase = "/api/student/content/{$key}/download";
-
-                $allItems[] = [
-                    'id'           => $key,
-                    'title'        => $v->title ?: ($v->lesson?->title ?: 'វីដេអូមេរៀន'),
-                    'courseId'     => (int) $course->id,
-                    'courseName'   => $course->title_kh ?: $course->title,
-                    'lesson'       => $v->lesson?->title ?: '',
-                    'teacherName'  => $this->resolveTeacherName($course, $progressService),
-                    'type'         => 'video',
-                    'fileUrl'      => $hasLocalFile ? ($protectedBase . '?inline=1') : ($externalUrl ?: ($protectedBase . '?inline=1')),
-                    'downloadUrl'  => $hasLocalFile || $externalUrl ? $protectedBase : null,
-                    'fileSize'     => $v->file_size ?: ($v->duration ?: 'វីដេអូ'),
-                    'uploadedAt'   => $v->created_at?->toIso8601String() ?? now()->toIso8601String(),
-                    'uploadedAtKh' => $this->formatKhmerDate($v->created_at),
-                    'timestamp'    => $v->created_at?->getTimestamp() ?? 0,
-                    'isNew'        => !$state || $state->viewed_at === null,
-                    'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
-                ];
+        foreach ($courseVideos as $v) {
+            $course = $coursesMap->get($v->course_id);
+            if (!$course) {
+                continue;
             }
-        } else {
-            foreach ($lessons as $l) {
-                if (empty($l->video_url) && $l->type !== 'video') {
-                    continue;
-                }
-                $cid = (int) ($l->course_id ?: $l->module?->course_id ?: 0);
-                $course = $coursesMap->get($cid);
-                if (!$course) {
-                    continue;
-                }
-                $key = 'les-' . $l->id;
-                $state = $statesByKey->get($key);
-                $isExternal = !empty($l->video_url) && (str_contains($l->video_url, 'youtube.com') || str_contains($l->video_url, 'youtu.be') || str_contains($l->video_url, 'vimeo.com'));
-                $protectedBase = "/api/student/content/{$key}/download";
+            $key = 'vid-' . $v->id;
+            $state = $statesByKey->get($key);
+            $hasLocalFile = !empty($v->video_path);
+            $externalUrl = $v->cloudinary_url ?: null;
+            $protectedBase = "/api/student/content/{$key}/download";
 
-                $allItems[] = [
-                    'id'           => $key,
-                    'title'        => $l->title,
-                    'courseId'     => (int) $course->id,
-                    'courseName'   => $course->title_kh ?: $course->title,
-                    'lesson'       => $l->module?->title ?: '',
-                    'teacherName'  => $this->resolveTeacherName($course, $progressService),
-                    'type'         => 'video',
-                    'fileUrl'      => $isExternal ? $l->video_url : ($l->video_url ?: ($protectedBase . '?inline=1')),
-                    'downloadUrl'  => $isExternal ? null : ($l->video_url ? $protectedBase : null),
-                    'fileSize'     => $l->duration_seconds ? $this->formatDuration((int) $l->duration_seconds) : 'វីដេអូ',
-                    'uploadedAt'   => $l->created_at?->toIso8601String() ?? now()->toIso8601String(),
-                    'uploadedAtKh' => $this->formatKhmerDate($l->created_at),
-                    'timestamp'    => $l->created_at?->getTimestamp() ?? 0,
-                    'isNew'        => !$state || $state->viewed_at === null,
-                    'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
-                ];
+            $allItems[] = [
+                'id'           => $key,
+                'title'        => $v->title ?: ($v->lesson?->title ?: 'វីដេអូមេរៀន'),
+                'courseId'     => (int) $course->id,
+                'courseName'   => $course->title_kh ?: $course->title,
+                'lesson'       => $v->lesson?->title ?: '',
+                'teacherName'  => $this->resolveTeacherName($course, $progressService),
+                'type'         => 'video',
+                'fileUrl'      => $hasLocalFile ? ($protectedBase . '?inline=1') : ($externalUrl ?: ($protectedBase . '?inline=1')),
+                'downloadUrl'  => $hasLocalFile || $externalUrl ? $protectedBase : null,
+                'fileSize'     => $v->file_size ?: ($v->duration ?: 'វីដេអូ'),
+                'uploadedAt'   => $v->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                'uploadedAtKh' => $this->formatKhmerDate($v->created_at),
+                'timestamp'    => $v->created_at?->getTimestamp() ?? 0,
+                'isNew'        => !$state || $state->viewed_at === null,
+                'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
+            ];
+        }
+        $shown = $courseVideos->pluck('lesson_id')->filter()->all();
+        foreach ($lessons as $l) {
+            if (empty($l->video_url) || in_array($l->id, $shown)) {
+                continue;
             }
+            $cid = (int) ($l->course_id ?: $l->module?->course_id ?: 0);
+            $course = $coursesMap->get($cid);
+            if (!$course) {
+                continue;
+            }
+            $key = 'les-' . $l->id;
+            $state = $statesByKey->get($key);
+            $isExternal = !empty($l->video_url) && (str_contains($l->video_url, 'youtube.com') || str_contains($l->video_url, 'youtu.be') || str_contains($l->video_url, 'vimeo.com'));
+            $protectedBase = "/api/student/content/{$key}/download";
+
+            $allItems[] = [
+                'id'           => $key,
+                'title'        => $l->title,
+                'courseId'     => (int) $course->id,
+                'courseName'   => $course->title_kh ?: $course->title,
+                'lesson'       => $l->module?->title ?: '',
+                'teacherName'  => $this->resolveTeacherName($course, $progressService),
+                'type'         => 'video',
+                'fileUrl'      => $isExternal ? $l->video_url : ($l->video_url ?: ($protectedBase . '?inline=1')),
+                'downloadUrl'  => $isExternal ? null : ($l->video_url ? $protectedBase : null),
+                'fileSize'     => $l->duration_seconds ? $this->formatDuration((int) $l->duration_seconds) : 'វីដេអូ',
+                'uploadedAt'   => $l->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                'uploadedAtKh' => $this->formatKhmerDate($l->created_at),
+                'timestamp'    => $l->created_at?->getTimestamp() ?? 0,
+                'isNew'        => !$state || $state->viewed_at === null,
+                'isBookmarked' => (bool) ($state?->is_bookmarked ?? false),
+            ];
         }
 
         $total = count($allItems);

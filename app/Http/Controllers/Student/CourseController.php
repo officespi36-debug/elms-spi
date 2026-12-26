@@ -21,6 +21,7 @@ use App\Models\QuizAttempt;
 use App\Models\ReportedContent;
 use App\Models\StudyDaily;
 use App\Models\User;
+use App\Services\CourseContentService;
 use App\Services\CertificateService;
 use App\Services\ContinueLearningService;
 use App\Services\CourseProgressService;
@@ -1273,7 +1274,7 @@ class CourseController extends Controller
                         $items[] = [
                             'id'             => 'cm-' . $cm->id,
                             'title'          => $cm->title,
-                            'file_extension' => strtoupper((string) ($cm->type ?: 'PDF')),
+                            'file_extension' => strtoupper(CourseContentService::extension($cm)),
                             'mime'           => null,
                             'formatted_size' => $cm->file_size ?: ($cm->file_name ?: null),
                             'download_url'   => "/api/student/content/mat-{$cm->id}/download",
@@ -2801,7 +2802,7 @@ class CourseController extends Controller
                 if (in_array((int) $l->id, $seenVideoLessonIds, true)) {
                     continue;
                 }
-                if (($l->type ?: 'video') === 'video' || !empty($l->video_url)) {
+                if (!empty($l->video_url)) {
                     $vSecs = (int) ($l->duration_seconds ?? 0);
                     $videos[] = [
                         'id'              => 'lv-' . $l->id,
@@ -2830,7 +2831,7 @@ class CourseController extends Controller
                         $materials[] = [
                             'id'            => 'cm-' . $cm->id,
                             'title'         => $cm->title,
-                            'type'          => strtoupper((string) ($cm->type ?: 'PDF')),
+                            'type'          => strtoupper(CourseContentService::extension($cm)),
                             'fileName'      => $cm->file_name ?: $cm->title,
                             'fileSize'      => $cm->file_size ?: null,
                             'downloadCount' => (int) ($cm->download_count ?? 0),

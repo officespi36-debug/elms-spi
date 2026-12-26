@@ -3,88 +3,92 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\CourseMaterial;
 use App\Models\Lesson;
 use App\Models\Module;
+use App\Services\CourseContentService;
+use App\Support\VideoLink;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class LessonController extends Controller
 {
-    public function index(Module $module)
+    public function __construct(private CourseContentService $content)
     {
-        return response()->json($module->lessons);
     }
 
     public function store(Request $request, Module $module)
     {
-        $data = $request->validate([
-            'title'     => 'required|string|max:255',
-            'type'      => 'required|in:video,pdf,slides,notes',
-            'video_url' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'content'   => 'nullable|string',
-            'is_free'   => 'boolean'
+        $data = $this->validated($request);
+        $lesson = new Lesson([
+            'module_id' => $module->id,
+            'course_id' => $module->course_id,
+            'order' => (int) $module->lessons()->max('order') + 1,
+            'is_free_preview' => false,
+            'downloadable' => false,
         ]);
 
-        $lessonData = [
-            'title'     => $data['title'],
-            'type'      => $data['type'],
-            'video_url' => $data['video_url'] ?? null,
-            'thumbnail' => $data['thumbnail'] ?? null,
-            'content'   => $data['content'] ?? null,
-            'is_free_preview' => $request->boolean('is_free'),
-            'order'     => $module->lessons()->max('order') + 1,
-            'course_id' => $module->course_id,
-            'downloadable' => false,
-        ];
-
-        $module->lessons()->create($lessonData);
-        return back()->with('success', 'Lesson created successfully');
+        return $this->save($request, $lesson, $data, 'បានបន្ថែមមេរៀន។');
     }
 
     public function update(Request $request, Lesson $lesson)
     {
-        $data = $request->validate([
-            'title'     => 'required|string|max:255',
-            'type'      => 'required|in:video,pdf,slides,notes',
-            'video_url' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'content'   => 'nullable|string',
-            'is_free'   => 'boolean'
-        ]);
+        return $this->save($request, $lesson, $this->validated($request, $lesson), 'បានរក្សាទុកមេរៀន។');
+    }
 
-        $updateData = [
-            'title' => $data['title'],
-            'type' => $data['type'],
-            'video_url' => $data['video_url'] ?? null,
-            'content' => $data['content'] ?? null,
-            'is_free_preview' => $request->boolean('is_free'),
-        ];
-        if (array_key_exists('thumbnail', $data)) {
-            $updateData['thumbnail'] = $data['thumbnail'];
+    private function save(Request $request, Lesson $lesson, array $data, string $done)
+    {
+        $courseId = (int) ($lesson->course_id ?: $lesson->module?->course_id);
+        $course = Course::findOrFail($courseId);
+        $this->content->fillLesson($lesson, $data);
+        $lesson->save();
+        $this->content->addFiles($course, $lesson->id, $request->file('files', []));
+        $this->content->changed($course);
+
+        return back()->with('success', $done);
+    }
+
+    private function validated(Request $request, ?Lesson $lesson = null): array
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'kh_title' => 'nullable|string|max:255',
+            'video_url' => ['nullable', 'string', 'max:255', function ($field, $value, $fail) use ($lesson) {
+                if (trim($value) !== trim((string) $lesson?->video_url) && !VideoLink::parse($value)) {
+                    $fail('សូមដាក់តំណ YouTube, Vimeo ឬឯកសារ .mp4 (https)។ (Please use a YouTube, Vimeo or .mp4 link.)');
+                }
+            }],
+            'content' => 'nullable|string|max:20000',
+            'minutes' => 'nullable|numeric|min:0|max:600',
+        ] + ContentController::fileRules(), [
+            'title.required' => 'សូមបំពេញចំណងជើងមេរៀន។ (Please enter a title.)',
+        ] + ContentController::fileMessages());
+
+        $hasFiles = $request->hasFile('files') || ($lesson && CourseMaterial::where('lesson_id', $lesson->id)->exists());
+        if (!trim((string) ($data['video_url'] ?? '')) && !trim((string) ($data['content'] ?? '')) && !$hasFiles) {
+            throw ValidationException::withMessages(['content' => 'សូមដាក់វីដេអូ អត្ថបទ ឬឯកសារយ៉ាងតិចមួយ។ (Add a video, a text or a file.)']);
         }
 
-        $lesson->update($updateData);
-
-        return back()->with('success', 'Lesson updated successfully');
+        return $data;
     }
 
     public function destroy(Lesson $lesson)
     {
-        $lesson->delete();
-        return back()->with('success', 'Lesson deleted successfully');
+        $courseId = (int) ($lesson->course_id ?: $lesson->module?->course_id);
+        $this->content->removeLessons(collect([$lesson->id]));
+        $this->content->changed($courseId);
+
+        return back()->with('success', 'បានលុបមេរៀន។');
     }
 
     public function reorder(Request $request, Module $module)
     {
-        $request->validate(['lessons' => 'required|array']);
-        
-        foreach ($request->lessons as $index => $id) {
-            Lesson::where('id', $id)->where('module_id', $module->id)
-                ->update(['order' => $index]);
-        }
-        
-        return response()->json(['success' => true]);
+        $data = $request->validate(['lessons' => 'required|array', 'lessons.*' => 'integer']);
+        $this->content->reorder(Lesson::class, 'module_id', $module->id, $data['lessons']);
+        $this->content->changed((int) $module->course_id);
+
+        return back();
     }
 
     /**

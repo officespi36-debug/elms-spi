@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Faculty;
 use App\Models\Department;
 use App\Models\Major;
 use App\Services\CloudflareAIService;
+use App\Services\CourseContentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class CourseController extends Controller
@@ -192,76 +195,32 @@ class CourseController extends Controller
 
     public function workspace(Request $request, $course)
     {
-        if (!($course instanceof Course)) {
-            $course = Course::find($course) 
-                ?? Course::where('teacher_id', $request->user()?->id)->first();
-        }
+        $course = $course instanceof Course ? $course : Course::findOrFail($course);
+        $course->load(['major:id,name,name_kh', 'quizzes:id,course_id,title,type,status']);
+        $content = app(CourseContentService::class)->forEditor($course);
+        $lessonIds = collect($content['modules'])->flatMap(fn ($module) => $module['lessons'])->pluck('id');
 
-        if (!$course) {
-            abort(404, 'No courses found in database.');
-        }
-
-        if ($request->user() && $course->teacher_id && $course->teacher_id !== $request->user()->id) {
-            if ($request->user()->role !== 'teacher' && $request->user()->role !== 'admin') {
-                abort(403);
-            }
-        }
-
-        $course->load([
-            'major.department.faculty',
-            'modules.lessons',
-            'quizzes',
-            'enrollments.student:id,name,email'
-        ]);
-
-        $modulesCount = $course->modules ? $course->modules->count() : 0;
-        $lessonsCount = 0;
-        if ($course->modules) {
-            foreach ($course->modules as $m) {
-                $lessonsCount += ($m->lessons ? $m->lessons->count() : 0);
-            }
-        }
-        $quizzesCount = $course->quizzes ? $course->quizzes->count() : 0;
-
-        $hasBasicInfo = !empty($course->title) && !empty($course->code);
-        $hasAcademicInfo = !empty($course->major_id);
-        $hasLearningMode = !empty($course->learning_mode);
-        $hasFeeConfigured = true;
-        $hasModules = $modulesCount > 0;
-        $hasLessons = $lessonsCount > 0;
-        $hasQuizzes = $quizzesCount > 0;
-        $hasCertRule = true;
-
-        $completedItems = 0;
-        $totalItems = 8;
-
-        if ($hasBasicInfo) $completedItems++;
-        if ($hasAcademicInfo) $completedItems++;
-        if ($hasLearningMode) $completedItems++;
-        if ($hasFeeConfigured) $completedItems++;
-        if ($hasModules) $completedItems++;
-        if ($hasLessons) $completedItems++;
-        if ($hasQuizzes) $completedItems++;
-        if ($hasCertRule) $completedItems++;
-
-        $completionPercentage = round(($completedItems / $totalItems) * 100);
-
-        $checklist = [
-            ['key' => 'basic_info', 'label' => 'Basic Information Complete', 'completed' => $hasBasicInfo],
-            ['key' => 'academic_info', 'label' => 'Academic Information Complete', 'completed' => $hasAcademicInfo],
-            ['key' => 'learning_mode', 'label' => 'Learning Mode Selected', 'completed' => $hasLearningMode],
-            ['key' => 'fee_aba', 'label' => 'Course Fee & ABA Configured', 'completed' => $hasFeeConfigured],
-            ['key' => 'modules', 'label' => 'Course Modules Created', 'completed' => $hasModules, 'detail' => $modulesCount . ' modules'],
-            ['key' => 'lessons', 'label' => 'Lessons Added to Modules', 'completed' => $hasLessons, 'detail' => $lessonsCount . ' lessons'],
-            ['key' => 'quizzes', 'label' => 'Quiz & Assessment Created', 'completed' => $hasQuizzes, 'detail' => $quizzesCount . ' quizzes'],
-            ['key' => 'cert_rule', 'label' => 'Certificate Issuance Rule Confirmed', 'completed' => $hasCertRule],
-        ];
+        $finished = DB::table('lesson_progress')->whereIn('lesson_id', $lessonIds)->whereNotNull('completed_at')
+            ->groupBy('user_id')->selectRaw('user_id, count(*) as total')->pluck('total', 'user_id');
+        $students = Enrollment::where('course_id', $course->id)->whereIn('status', ['active', 'completed'])
+            ->whereHas('student')->with('student:id,name,name_kh,email')->latest('id')->get()
+            ->map(fn ($enrollment) => [
+                'id' => $enrollment->student->id,
+                'name' => $enrollment->student->name,
+                'name_kh' => $enrollment->student->name_kh ?: $enrollment->student->name,
+                'email' => $enrollment->student->email,
+                'finished' => (int) ($finished[$enrollment->student->id] ?? 0),
+            ])->unique('id')->values();
 
         return Inertia::render('Teacher/Courses/Workspace', [
-            'course' => $course,
-            'currentTab' => $request->query('tab', 'overview'),
-            'completionPercentage' => $completionPercentage,
-            'checklist' => $checklist,
+            'course' => $course->only(['id', 'title', 'title_kh', 'code', 'description', 'status', 'learning_mode', 'is_paid', 'price', 'rejection_note']) + [
+                'major' => $course->major?->name,
+                'major_kh' => $course->major?->name_kh ?: $course->major?->name,
+            ],
+            'tab' => $request->query('tab', 'overview'),
+            'content' => $content,
+            'students' => $students,
+            'quizzes' => $course->quizzes->map->only(['id', 'title', 'type', 'status'])->values(),
         ]);
     }
 

@@ -444,9 +444,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('ai/suggest-price', [Teacher\CourseController::class, 'aiSuggestPrice'])->name('ai.suggest-price');
 
         // Modules & Lessons Hierarchy
-        Route::resource('courses.modules', Teacher\ModuleController::class)->shallow();
+        Route::resource('courses.modules', Teacher\ModuleController::class)->shallow()->only(['index', 'store', 'update', 'destroy']);
         Route::post('courses/{course}/modules/reorder', [Teacher\ModuleController::class, 'reorder'])->name('modules.reorder');
-        Route::resource('modules.lessons', Teacher\LessonController::class)->shallow();
+        Route::resource('modules.lessons', Teacher\LessonController::class)->shallow()->only(['store', 'update', 'destroy']);
         Route::post('modules/{module}/lessons/reorder', [Teacher\LessonController::class, 'reorder'])->name('lessons.reorder');
         Route::post('lessons/{lesson}/thumbnail', [Teacher\LessonController::class, 'updateThumbnail'])->name('lessons.thumbnail');
 
@@ -462,35 +462,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('content/ai-content', [Teacher\ContentController::class, 'index'])->defaults('tab', 'ai-content')->name('content.tab.ai-content');
         Route::get('content/coding-lab', [Teacher\ContentController::class, 'index'])->defaults('tab', 'coding-lab')->name('content.tab.coding-lab');
         Route::get('content/practice-lab', [Teacher\ContentController::class, 'index'])->defaults('tab', 'coding-lab')->name('content.tab.practice-lab');
-        Route::get('courses/{course}/modules', [Teacher\ContentController::class, 'getModules'])->name('content.get-modules');
-        Route::post('courses/{course}/modules', [Teacher\ContentController::class, 'storeModule'])->name('content.store-module');
-        Route::put('courses/modules/{module}/reorder', [Teacher\ContentController::class, 'reorderModules'])->name('content.modules.reorder');
-        Route::post('courses/{course}/modules/reorder', [Teacher\ContentController::class, 'reorderModules'])->name('content.courses.modules.reorder');
-        Route::get('modules/{module}/chapters', [Teacher\ContentController::class, 'getChapters'])->name('content.get-chapters');
-        Route::post('modules/{module}/chapters', [Teacher\ContentController::class, 'storeChapter'])->name('content.store-chapter');
-        Route::post('chapters/{chapter}/contents', [Teacher\ContentController::class, 'storeChapterContent'])->name('content.store-chapter-content');
         Route::post('contents/{content}/generate-ai-summary', [Teacher\ContentController::class, 'generateAiSummary'])->name('content.generate-ai-summary');
-        Route::patch('contents/reorder', [Teacher\ContentController::class, 'reorderContents'])->name('content.reorder');
 
-        // 1. Videos
-        Route::post('courses/{course}/videos', [Teacher\ContentController::class, 'storeVideo'])->name('content.courses.videos.store');
-        Route::delete('courses/videos/{video}', [Teacher\ContentController::class, 'destroyVideo'])->name('content.videos.destroy');
-        Route::post('courses/videos/{video}/status', [Teacher\ContentController::class, 'updateVideoStatus'])->name('content.videos.status');
-        Route::post('content/upload-video', [Teacher\ContentController::class, 'uploadVideo'])->name('content.upload-video');
-
-        // 2. PDFs & Materials
+        // Files of a course
         Route::post('courses/{course}/materials', [Teacher\ContentController::class, 'storeMaterial'])->name('content.courses.materials.store');
-        Route::post('courses/{course}/pdfs', [Teacher\ContentController::class, 'storePdf'])->name('content.courses.pdfs.store');
-        Route::post('content/upload-pdf', [Teacher\ContentController::class, 'uploadPdf'])->name('content.upload-pdf');
-
-        // 3. Slides
-        Route::post('courses/{course}/slides', [Teacher\ContentController::class, 'storeSlide'])->name('content.courses.slides.store');
-        Route::post('content/upload-slide', [Teacher\ContentController::class, 'uploadSlide'])->name('content.upload-slide');
-
-        // 5. Notes & Downloads
-        Route::post('courses/{course}/downloads', [Teacher\ContentController::class, 'storeDownload'])->name('content.courses.downloads.store');
-        Route::post('content/upload-note', [Teacher\ContentController::class, 'uploadNote'])->name('content.upload-note');
         Route::delete('courses/materials/{material}', [Teacher\ContentController::class, 'destroyMaterial'])->name('content.materials.destroy');
+        Route::get('courses/materials/{material}/open', [Teacher\ContentController::class, 'openMaterial'])->name('content.materials.open');
 
         // 6. AI-Assisted Content Endpoints
         Route::post('courses/{course}/ai-content', [Teacher\ContentController::class, 'storeAiContent'])->name('content.courses.ai-content.store');
@@ -501,10 +478,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('courses/ai/{aiContent}', [Teacher\ContentController::class, 'destroyAiContent'])->name('content.ai.destroy');
 
         // 7. Practice Lab Endpoints
-        Route::post('courses/{course}/labs', [Teacher\ContentController::class, 'storeLabDirect'])->name('content.courses.labs.store');
         Route::post('courses/{course}/lessons/{lesson}/lab', [Teacher\ContentController::class, 'storeLabIntegration'])->name('content.courses.lessons.lab.store');
         Route::delete('courses/labs/{lab}', [Teacher\ContentController::class, 'destroyLabIntegration'])->name('content.labs.destroy');
-        Route::post('content/upload-lab', [Teacher\ContentController::class, 'uploadLab'])->name('content.upload-lab');
 
         // Quiz & Assessment Module
         Route::get('question-bank', [Teacher\QuizController::class, 'questionBankIndex'])->name('question-bank.index');

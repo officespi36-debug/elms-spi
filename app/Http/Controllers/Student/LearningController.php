@@ -125,7 +125,7 @@ class LearningController extends Controller
 
         // Include video lessons that may not have a separate CourseVideo record
         $videoLessons = collect($formattedLessons)
-            ->filter(fn (array $l) => !empty($l['video_url']) || $l['type'] === 'video')
+            ->filter(fn (array $l) => !empty($l['video_url']))
             ->map(fn (array $l) => [
                 'id'               => 'lesson-' . $l['id'],
                 'course_id'        => $l['course_id'],
@@ -143,7 +143,9 @@ class LearningController extends Controller
             ])
             ->values();
 
-        $videos = $courseVideos->isNotEmpty() ? $courseVideos->all() : $videoLessons->all();
+        // A course may have both: videos on their own, and lessons with a video link.
+        $shownLessons = $courseVideos->pluck('lesson_id')->filter()->all();
+        $videos = [...$courseVideos->all(), ...$videoLessons->reject(fn (array $v) => in_array($v['lesson_id'], $shownLessons))->all()];
 
         $allMaterials = CourseMaterial::whereIn('course_id', $enrolledCourseIds)
             ->with(['course:id,title,title_kh', 'lesson:id,title'])

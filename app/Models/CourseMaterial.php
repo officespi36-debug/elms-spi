@@ -6,6 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class CourseMaterial extends Model
 {
+    /** Sample rows that opening the teacher's content page used to add; nobody uploaded them. */
+    public const SAMPLES = [
+        '/storage/pdfs/c_handout.pdf',
+        '/storage/pdfs/pointers_worksheet.pdf',
+        '/storage/slides/lecture_01.pptx',
+        '/storage/slides/lecture_02.pdf',
+        '/storage/notes/cheatsheet.docx',
+        '/storage/notes/templates.zip',
+    ];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('real', fn ($query) => $query->where(
+            fn ($q) => $q->whereNull('course_materials.file_url')->orWhereNotIn('course_materials.file_url', self::SAMPLES)
+        ));
+    }
+
     protected $fillable = [
         'course_id',
         'lesson_id',
