@@ -26,7 +26,7 @@ const numbers = computed<Summary>(() => props.courses.find(item => item.id === c
         <UserCheck class="w-10 h-10 mx-auto text-slate-400 dark:text-slate-500" aria-hidden="true" />
         <h2 class="mt-4 text-base font-semibold text-slate-900 dark:text-white">{{ t('មិនទាន់មានកំណត់ត្រាវត្តមាន', 'No attendance records yet') }}</h2>
         <p class="mt-1.5 mx-auto max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ t('កំណត់ត្រានឹងបង្ហាញនៅទីនេះ ពេលសាស្ត្រាចារ្យរបស់អ្នកស្រង់វត្តមាន។', 'Records appear here when your teacher takes attendance.') }}</p>
-        <Link href="/student/calendar/live-class" class="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"><CalendarDays class="w-4 h-4" aria-hidden="true" />{{ t('មើលកាលវិភាគថ្នាក់', 'View class schedule') }}</Link>
+        <Link href="/student/calendar?show=class" class="mt-5 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"><CalendarDays class="w-4 h-4" aria-hidden="true" />{{ t('មើលកាលវិភាគថ្នាក់', 'View class schedule') }}</Link>
       </div>
 
       <template v-else>

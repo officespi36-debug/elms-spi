@@ -517,6 +517,35 @@ class StudentNotificationService
             Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
+        // The school published or changed the timetable of the student's courses: one line, however many classes.
+        try {
+            $classes = TimetableService::published()->whereNotNull('created_by')->where('published_at', '>=', now()->subDays(14))
+                ->whereIn('course_id', Enrollment::where('student_id', $user->id)->where('status', 'active')->select('course_id'))
+                ->latest('published_at')->get(['id', 'title', 'published_at']);
+            if ($classes->isNotEmpty()) {
+                $at = $classes->first()->published_at;
+                $items[] = [
+                    'id' => 11000000 + (int) $classes->first()->id,
+                    'key' => 'timetable:' . $at->timestamp,
+                    'label_km' => 'កាលវិភាគ',
+                    'label_en' => 'Timetable',
+                    'title_km' => 'សាលាបានផ្សាយកាលវិភាគថ្មី',
+                    'title_en' => 'The school published a new timetable',
+                    'desc_km' => Str::limit($classes->pluck('title')->unique()->implode(', '), 90),
+                    'desc_en' => Str::limit($classes->pluck('title')->unique()->implode(', '), 90),
+                    'time_km' => self::formatKhmerRelativeTime($at),
+                    'time_en' => self::formatEnglishRelativeTime($at),
+                    'type' => 'calendar',
+                    'defaultRead' => false,
+                    'read' => false,
+                    'link' => '/student/calendar',
+                    'created_at' => $at->toIso8601String(),
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
         // Sort descending by real created_at (items with empty created_at go last)
         usort($items, function ($a, $b) {
             return strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));

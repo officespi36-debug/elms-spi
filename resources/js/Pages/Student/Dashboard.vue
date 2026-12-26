@@ -366,7 +366,8 @@ const itemTypeLabel = (type?: string) => {
   const km = currentLang.value === 'km'
   if (type === 'quiz' || type === 'check') return km ? 'កម្រងសំណួរ' : 'Quiz'
   if (type === 'assignment' || type === 'doc') return km ? 'កិច្ចការ' : 'Assignment'
-  if (type === 'live') return km ? 'ផ្ទាល់' : 'Live'
+  if (type === 'live') return km ? 'ម៉ោងរៀន' : 'Class'
+  if (type === 'exam') return km ? 'ប្រឡង' : 'Exam'
   return km ? 'មេរៀន' : 'Lesson'
 }
 
@@ -438,8 +439,8 @@ const eventMeta = (item: any) => {
   const when = eventDay(item.date)
     ? `${itemTypeLabel(item.type)}${item.time
       ? (km
-        ? ` ${item.type === 'live' ? 'ចាប់ផ្តើម' : 'ផុតកំណត់'}ម៉ោង ${to24h(item.time)}`
-        : ` ${item.type === 'live' ? 'starts' : 'due'} at ${item.time.replace(/^0/, '')}`)
+        ? ` ${['live', 'exam'].includes(item.type) ? 'ចាប់ផ្តើម' : 'ផុតកំណត់'}ម៉ោង ${to24h(item.time)}`
+        : ` ${['live', 'exam'].includes(item.type) ? 'starts' : 'due'} at ${item.time.replace(/^0/, '')}`)
       : ''}`
     : `${km ? 'ធ្វើបានឥឡូវនេះ' : 'Open now'}${item.time ? (km ? ` រយៈពេល ${item.time_km || item.time}` : `, ${item.time}`) : ''}`
   return { when, course }
@@ -535,7 +536,7 @@ const goalSuggestions = computed(() => {
   }
   for (const e of upcomingEvents.value) {
     if (out.length >= 3) break
-    if (e.type === 'live') continue
+    if (e.type === 'live' || e.type === 'exam') continue
     out.push({ kind: 'task', en: `Do: ${e.title}`, km: `ធ្វើ ${e.title_km || e.title}`, note: eventMeta(e).when, href: e.href })
   }
   out.push({ kind: 'practice', en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' })
@@ -574,7 +575,7 @@ const nextLesson = computed(() => {
   }
 })
 const nextDeadline = computed(() => {
-  const e = upcomingEvents.value.find((x) => x.type !== 'live' && eventDay(x.date))
+  const e = upcomingEvents.value.find((x) => !['live', 'exam'].includes(x.type) && eventDay(x.date))
   const day = e && eventDay(e.date)
   if (!e || !day) return null
   return {
@@ -650,7 +651,7 @@ const valueParts = (value: string | number) => {
         <div class="mt-9 flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
           <Link
             v-if="props.academicTerm?.en || props.academicTerm?.km"
-            href="/student/calendar/academic-events"
+            href="/student/calendar?show=term"
             prefetch="hover"
             cache-for="3m"
             class="dash-outline h-11 min-w-0 px-5 text-[13px]"

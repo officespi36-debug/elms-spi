@@ -9,6 +9,7 @@ use App\Models\Major;
 use App\Models\TeacherSchedule;
 use App\Models\Deadline;
 use App\Models\User;
+use App\Services\TimetableService;
 use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,7 +28,8 @@ class CalendarController extends Controller
         $majors = Major::all();
 
         // Fetch real DB Schedules & Deadlines (no fake auto-seeding)
-        $dbSchedules = TeacherSchedule::where('teacher_id', $teacherId)
+        // The school's timetable appears here once an administrator has published it.
+        $dbSchedules = TimetableService::published()->where('teacher_id', $teacherId)
             ->with(['course', 'module'])
             ->get();
 
@@ -136,8 +138,11 @@ class CalendarController extends Controller
         $startAt = LocalTime::toUtc($validated['start_date'], $validated['start_time'], $timezone);
         $endAt = LocalTime::toUtc($validated['start_date'], $validated['end_time'], $timezone);
 
+        TimetableService::ready();
         TeacherSchedule::create([
             'teacher_id' => $request->user()->id,
+            'published_at' => now(),
+            'repeat_until' => ($validated['repeat_rule'] ?? 'none') === 'weekly' ? TimetableService::termEnd(LocalTime::fromUtc($startAt)) : null,
             'course_id' => $validated['course_id'] ?? null,
             'module_id' => $validated['module_id'] ?? null,
             'major_id' => $validated['major_id'] ?? null,
@@ -162,11 +167,16 @@ class CalendarController extends Controller
             'status' => 'upcoming',
         ]);
 
+        TimetableService::tell(collect([$validated['course_id'] ?? null]));
+
         return back()->with('success', 'កាលវិភាគបង្រៀនថ្មីត្រូវបានបង្កើតដោយជោគជ័យ!');
     }
 
     public function updateSchedule(Request $request, TeacherSchedule $schedule)
     {
+        if ($schedule->created_by) {
+            return $this->officeOnly();
+        }
         $validated = $request->validate([
             'type' => 'required|string',
             'title' => 'required|string|max:255',
@@ -200,12 +210,24 @@ class CalendarController extends Controller
             'status' => $validated['status'] ?? $schedule->status,
         ]);
 
+        TimetableService::tell(collect([$schedule->course_id]));
+
         return back()->with('success', 'កាលវិភាគបង្រៀនត្រូវបានធ្វើបច្ចុប្បន្នភាព!');
+    }
+
+    /** Classes from the school's timetable are changed by the administration. */
+    private function officeOnly()
+    {
+        return back()->with('error', 'ថ្នាក់នេះមកពីកាលវិភាគសាលា។ សូមទាក់ទងរដ្ឋបាល ដើម្បីកែប្រែ។');
     }
 
     public function destroySchedule(TeacherSchedule $schedule)
     {
+        if ($schedule->created_by) {
+            return $this->officeOnly();
+        }
         $schedule->delete();
+        TimetableService::tell(collect([$schedule->course_id]));
         return back()->with('success', 'កាលវិភាគត្រូវបានលុបចេញពីប្រព័ន្ធ!');
     }
 

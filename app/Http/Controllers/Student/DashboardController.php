@@ -19,12 +19,12 @@ use App\Models\SkillAttempt;
 use App\Models\SkillExercise;
 use App\Models\StudentGoal;
 use App\Models\StudentSkillStat;
-use App\Models\TeacherSchedule;
 use App\Models\User;
 use App\Services\ContinueLearningService;
 use App\Services\CourseProgressService;
 use App\Services\DashboardAnalyticsService;
 use App\Services\StudentNotificationService;
+use App\Services\TimetableService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -1169,34 +1169,34 @@ class DashboardController extends Controller
             }
 
             if ($this->hasTableCached('teacher_schedules')) {
-                $liveClasses = TeacherSchedule::whereIn('course_id', $activeCourseIds)
-                    ->where('start_at', '>=', now())
-                    ->whereIn('status', ['upcoming', 'live'])
-                    ->with('course:id,title,title_kh')
-                    ->selectRaw('MAX(id) as id, course_id, title, start_at')
-                    ->groupBy('course_id', 'teacher_id', 'type', 'title', 'start_at', 'end_at')
-                    ->orderBy('start_at')
-                    ->take(4)
-                    ->get();
+                // Weekly classes are one row, so the next date of each is worked out first.
+                $from = now(DashboardAnalyticsService::TIMEZONE);
+                $liveClasses = TimetableService::published()->whereIn('course_id', $activeCourseIds)
+                    ->where(fn ($q) => $q->where('start_at', '>=', now())->orWhere('repeat_until', '>=', $from->format('Y-m-d')))
+                    ->with('course:id,title,title_kh')->get()
+                    ->each(function ($class) use ($from) {
+                        $class->next = collect(TimetableService::occurrences($class, $from, $from->copy()->addMonths(3)))->first(fn ($times) => $times[0]->gte($from))[0] ?? null;
+                    })
+                    ->filter(fn ($class) => $class->next)->sortBy('next')->take(4);
 
                 foreach ($liveClasses as $lc) {
-                    $startAt = $lc->start_at ? Carbon::parse($lc->start_at)->timezone(DashboardAnalyticsService::TIMEZONE) : null;
+                    $startAt = $lc->next;
                     $diffHours = $startAt ? now(DashboardAnalyticsService::TIMEZONE)->diffInHours($startAt, false) : 999;
                     $status = $diffHours <= 24 ? 'urgent' : ($diffHours <= 72 ? 'due_soon' : 'upcoming');
                     $statusKm = $diffHours <= 24 ? 'ជិតចាប់ផ្តើម' : ($diffHours <= 72 ? 'ជិតដល់ពេល' : 'ខាងមុខ');
 
                     $events[] = [
                         'id'        => 'lc-' . $lc->id,
-                        'type'      => 'live',
-                        'title'     => $lc->title,
-                        'title_km'  => $lc->title,
+                        'type'      => $lc->type === 'exam' ? 'exam' : 'live',
+                        'title'     => $lc->title === $lc->course?->title_kh ? $lc->course->title : $lc->title,
+                        'title_km'  => $lc->title === $lc->course?->title ? ($lc->course->title_kh ?: $lc->title) : $lc->title,
                         'course'    => $lc->course?->title ?? 'Live Class',
                         'course_km' => $lc->course?->title_kh ?: ($lc->course?->title ?? 'ថ្នាក់រៀនផ្ទាល់'),
                         'date'      => $startAt ? $startAt->format('M d, Y') : '',
                         'time'      => $startAt ? $startAt->format('h:i A') : '',
                         'status'    => $status,
                         'status_km' => $statusKm,
-                        'href'      => '/student/calendar/live-class',
+                        'href'      => '/student/calendar?date=' . $startAt->format('Y-m-d'),
                         '_sort_ts'  => $startAt ? $startAt->timestamp : PHP_INT_MAX,
                     ];
                 }

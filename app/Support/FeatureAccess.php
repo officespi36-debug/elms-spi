@@ -192,6 +192,7 @@ class FeatureAccess
     ];
 
     private const ADMIN_CHANGES = [
+        'admin/calendar' => ['Create Courses'],
         'admin/course-module' => ['Create Courses'],
         'admin/course-module/subjects' => [],
         'admin/course-module/approve' => [],

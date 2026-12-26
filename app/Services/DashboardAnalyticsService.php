@@ -160,6 +160,7 @@ class DashboardAnalyticsService
         Cache::forget("student_enrolled_{$userId}_v3");
         Cache::forget("student_enrolled_{$userId}_v4");
         Cache::forget("student_enrolled_{$userId}_v5");
+        StudentCalendarService::forget($userId);
         Cache::forget("student_learning_content_{$userId}_v1");
         Cache::forget("student.{$userId}.continue_learning_url");
         try {

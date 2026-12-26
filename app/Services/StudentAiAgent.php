@@ -313,8 +313,8 @@ class StudentAiAgent
             'reply' => '### ' . $this->t('ខាងមុខ (' . $this->n(count($events)) . ')', 'Coming up (' . count($events) . ')') . "\n" . implode("\n", array_map(fn ($e) => $this->eventLine($e), array_slice($events, 0, 8))),
             'actions' => [
                 $this->action('ប្រតិទិន', 'Calendar', '/student/calendar'),
-                $this->action('ថ្ងៃផុតកំណត់កិច្ចការ', 'Assignment deadlines', '/student/calendar/assignment-due'),
-                $this->action('Quiz ខាងមុខ', 'Upcoming quizzes', '/student/calendar/upcoming-quiz'),
+                $this->action('ថ្ងៃផុតកំណត់កិច្ចការ', 'Assignment deadlines', '/student/calendar?show=assignment'),
+                $this->action('Quiz ខាងមុខ', 'Upcoming quizzes', '/student/calendar?show=quiz'),
             ],
             'suggestions' => $this->suggest(['plan', 'quiz', 'assignment']),
         ];
@@ -380,7 +380,7 @@ class StudentAiAgent
             'reply' => implode("\n", $parts),
             'actions' => [
                 $this->action('កិច្ចការ', 'Assignments', '/student/assignments'),
-                $this->action('ថ្ងៃផុតកំណត់', 'Deadlines', '/student/calendar/assignment-due'),
+                $this->action('ថ្ងៃផុតកំណត់', 'Deadlines', '/student/calendar?show=assignment'),
             ],
             'suggestions' => $this->suggest(['deadlines', 'plan', 'teacher']),
         ];

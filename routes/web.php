@@ -435,6 +435,10 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('discussions/tickets/{ticket}', [Admin\DiscussionController::class, 'updateTicket'])->name('discussions.tickets.update');
         Route::get('discussions/reports', [Admin\DiscussionController::class, 'reports'])->name('discussions.reports');
         Route::get('calendar', [Admin\CalendarController::class, 'index'])->name('calendar');
+        Route::post('calendar', [Admin\CalendarController::class, 'store'])->name('calendar.store');
+        Route::post('calendar/publish', [Admin\CalendarController::class, 'publish'])->name('calendar.publish');
+        Route::put('calendar/{schedule}', [Admin\CalendarController::class, 'update'])->whereNumber('schedule')->name('calendar.update');
+        Route::delete('calendar/{schedule}', [Admin\CalendarController::class, 'destroy'])->whereNumber('schedule')->name('calendar.destroy');
         Route::get('attendance', [Admin\AttendanceController::class, 'index'])->name('attendance');
         Route::get('labs', [Admin\LabController::class, 'index'])->name('labs');
         Route::post('labs', [Admin\LabController::class, 'update'])->name('labs.update');
@@ -847,10 +851,12 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/calendar', [Student\CalendarController::class, 'index'])->name('calendar');
         Route::prefix('calendar')->name('calendar.')->group(function () {
-            Route::get('/live-class', [Student\CalendarController::class, 'liveClassSchedule'])->name('live-class');
-            Route::get('/upcoming-quiz', [Student\CalendarController::class, 'upcomingQuiz'])->name('upcoming-quiz');
-            Route::get('/assignment-due', [Student\CalendarController::class, 'assignmentDue'])->name('assignment-due');
-            Route::get('/academic-events', [Student\CalendarController::class, 'academicEvents'])->name('academic-events');
+            Route::get('/export', [Student\CalendarController::class, 'export'])->middleware('throttle:30,1')->name('export');
+            // The four former pages are now filters of the one calendar.
+            Route::redirect('/live-class', '/student/calendar?show=class')->name('live-class');
+            Route::redirect('/upcoming-quiz', '/student/calendar?show=quiz')->name('upcoming-quiz');
+            Route::redirect('/assignment-due', '/student/calendar?show=assignment')->name('assignment-due');
+            Route::redirect('/academic-events', '/student/calendar?show=term')->name('academic-events');
         });
 
         Route::get('/attendance', [Student\AttendanceController::class, 'index'])->name('attendance');

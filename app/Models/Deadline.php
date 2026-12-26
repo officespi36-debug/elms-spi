@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\TimetableService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -36,6 +37,13 @@ class Deadline extends Model
         'auto_reminder_1h' => 'boolean',
         'auto_lock' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // Due dates are on the students' calendars.
+        static::saved(fn () => TimetableService::changed());
+        static::deleted(fn () => TimetableService::changed());
+    }
 
     public function teacher()
     {

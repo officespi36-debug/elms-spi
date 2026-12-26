@@ -10,7 +10,7 @@ export interface NotificationItem {
   desc_en: string
   time_km: string
   time_en: string
-  type: 'quiz' | 'assignment' | 'lesson' | 'ai' | 'announcement' | 'discussion' | 'feedback' | 'payment'
+  type: 'quiz' | 'assignment' | 'lesson' | 'ai' | 'announcement' | 'discussion' | 'feedback' | 'payment' | 'calendar'
   read: boolean
   link: string
   created_at?: string
@@ -45,7 +45,7 @@ const groups = computed(() => {
 
 const IMAGES: Record<NotificationItem['type'], string> = {
   quiz: '/images/glyphs/quiz.svg', assignment: '/images/glyphs/assignment.svg', lesson: '/images/glyphs/lesson.svg', feedback: '/images/glyphs/score.svg', ai: '/images/ai-robot-avatar.png',
-  announcement: '/images/glyphs/announcement.svg', discussion: '/images/glyphs/discussion.svg', payment: '/images/glyphs/payment.svg',
+  announcement: '/images/glyphs/announcement.svg', discussion: '/images/glyphs/discussion.svg', payment: '/images/glyphs/payment.svg', calendar: '/images/glyphs/calendar.svg',
 }
 const isUrgent = (n: NotificationItem) => !!n.key?.startsWith('deadline:')
 </script>

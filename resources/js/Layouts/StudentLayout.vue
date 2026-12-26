@@ -402,7 +402,7 @@ const topbarMenuLabel = computed(() => {
 })
 
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
-const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show']
+const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show', 'Student/Calendar/Index']
 // At night every student page shares it, so moving between pages never changes the colours.
 const isEmberPage = computed(() => isDark.value || EMBER_PAGES.includes(page.component))
 
@@ -583,34 +583,6 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'Notifications', href: '/student/notifications' },
       { label: 'All Notifications' }
-    ]
-  }
-  if (url.startsWith('/student/calendar/live-class')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Calendar & Schedule', href: '/student/calendar' },
-      { label: 'Live Class Schedule' }
-    ]
-  }
-  if (url.startsWith('/student/calendar/upcoming-quiz')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Calendar & Schedule', href: '/student/calendar' },
-      { label: 'Upcoming Quizzes' }
-    ]
-  }
-  if (url.startsWith('/student/calendar/assignment-due')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Calendar & Schedule', href: '/student/calendar' },
-      { label: 'Assignments Due' }
-    ]
-  }
-  if (url.startsWith('/student/calendar/academic-events')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Calendar & Schedule', href: '/student/calendar' },
-      { label: 'Academic Events' }
     ]
   }
   if (url.startsWith('/student/attendance')) {

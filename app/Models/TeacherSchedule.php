@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\TimetableService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,6 +23,8 @@ class TeacherSchedule extends Model
         'end_at',
         'timezone',
         'repeat_rule',
+        'repeat_until',
+        'published_at',
         'location_type',
         'room_number',
         'meeting_link',
@@ -38,6 +41,8 @@ class TeacherSchedule extends Model
     protected $casts = [
         'start_at' => 'datetime',
         'end_at' => 'datetime',
+        'repeat_until' => 'date',
+        'published_at' => 'datetime',
         'notify_email' => 'boolean',
         'notify_push' => 'boolean',
         'notify_announcement' => 'boolean',
@@ -45,6 +50,13 @@ class TeacherSchedule extends Model
         'reminder_1h' => 'boolean',
         'auto_record' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // Students' calendars are kept for a short while; any change makes them read again.
+        static::saved(fn () => TimetableService::changed());
+        static::deleted(fn () => TimetableService::changed());
+    }
 
     public function teacher()
     {
