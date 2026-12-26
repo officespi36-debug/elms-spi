@@ -21,6 +21,7 @@ export const addMonths = (date: string, months: number) => {
   const last = new Date(Date.UTC(y, m + months, 0)).getUTCDate()
   return text(new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))))
 }
+export const daysBetween = (from: string, to: string) => Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000)
 /** 0 is Monday. */
 export const weekday = (date: string) => (utc(date).getUTCDay() + 6) % 7
 export const monday = (date: string) => addDays(date, -weekday(date))
