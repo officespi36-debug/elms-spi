@@ -68,12 +68,18 @@ const s = computed(() => props.analytics.summary)
 const hasResults = computed(() => s.value.attempts + s.value.assignments > 0)
 const mark = (q: Review) => (q.earned === null ? '' : km.value ? `គ្រូដាក់ ${q.earned}/${q.points} ពិន្ទុ` : `${q.earned} of ${q.points} points from your teacher`)
 const tone = (c: CourseResult) => (c.result?.passed ? 'text-(color:--d-done)' : c.result?.passed === false ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)')
-const figures = computed(() => [
-  { label: km.value ? 'ពិន្ទុមធ្យម' : 'Average score', value: s.value.average === null ? '–' : `${s.value.average}%`, note: km.value ? 'ពិន្ទុល្អបំផុតនៃ Quiz នីមួយៗ និងកិច្ចការ' : 'Best score of each quiz, and assignments' },
-  { label: km.value ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest score', value: s.value.best ? `${s.value.best.score}%` : '–', note: s.value.best?.title || (km.value ? 'មិនទាន់មាន' : 'None yet') },
-  { label: km.value ? 'Quiz ដែលជាប់' : 'Quizzes passed', value: `${s.value.passed}/${s.value.quizzes}`, note: km.value ? `ធ្វើសរុប ${s.value.attempts} ដង` : `${s.value.attempts} attempts in all` },
-  { label: km.value ? 'កិច្ចការបានដាក់ពិន្ទុ' : 'Graded assignments', value: s.value.assignments, note: km.value ? 'ដាក់ពិន្ទុដោយគ្រូ' : 'Marked by your teachers' },
-])
+const sum = (pick: (c: CourseResult) => number) => props.courses.reduce((n, c) => n + pick(c), 0)
+const figures = computed(() => {
+  const total = sum(c => c.quizzes.total + c.assignments.total)
+  const waiting = Math.max(sum(c => c.waiting), props.analytics.waiting.length)
+  return [
+    { label: km.value ? 'ការងារបានធ្វើ' : 'Work done', value: total ? `${sum(c => c.quizzes.done + c.assignments.done)}/${total}` : '–', note: km.value ? 'កម្រងសំណួរ និងកិច្ចការ' : 'Quizzes and assignments' },
+    { label: km.value ? 'កម្រងសំណួរជាប់' : 'Quizzes passed', value: s.value.quizzes ? `${s.value.passed}/${s.value.quizzes}` : '–', note: s.value.quizzes ? (km.value ? `ធ្វើសរុប ${s.value.attempts} ដង` : `${s.value.attempts} attempts in all`) : km.value ? 'មិនទាន់ធ្វើ' : 'None taken yet' },
+    { label: km.value ? 'ពិន្ទុខ្ពស់បំផុត' : 'Highest score', value: s.value.best ? `${s.value.best.score}%` : '–', note: s.value.best?.title || (km.value ? 'មិនទាន់មាន' : 'None yet') },
+    { label: km.value ? 'រង់ចាំពិន្ទុ' : 'Waiting for a mark', value: String(waiting), note: waiting ? (km.value ? 'គ្រូកំពុងពិនិត្យ' : 'With your teacher') : km.value ? 'គ្មានការងាររង់ចាំ' : 'Nothing waiting' },
+  ]
+})
+const RING = 2 * Math.PI * 52
 
 const tabs = computed(() => [
   { key: 'all', label: km.value ? 'ទាំងអស់' : 'All' },
@@ -156,13 +162,39 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
       </div>
 
       <div class="space-y-6 transition-opacity" :class="busy && 'opacity-60'" :aria-busy="busy">
-      <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div v-for="f in figures" :key="f.label" class="dash-glow flex min-w-0 flex-col rounded-[18px] p-4 sm:p-5">
-          <dt class="text-sm text-(color:--d-muted)">{{ f.label }}</dt>
-          <dd class="mt-1 text-3xl font-light tabular-nums">{{ f.value }}</dd>
-          <dd class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ f.note }}</dd>
+      <section class="grid rounded-[18px] border border-(--d-line) bg-(--d-panel) lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,19rem)]" :aria-label="km ? 'សង្ខេបលទ្ធផល' : 'Summary'" data-summary>
+        <div class="flex items-center gap-5 p-5 sm:p-7">
+          <div class="relative h-32 w-32 shrink-0">
+            <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="var(--d-raised)" stroke-width="8" />
+              <circle v-if="s.average" cx="60" cy="60" r="52" fill="none" stroke="var(--d-done)" stroke-width="8" stroke-linecap="round" :stroke-dasharray="`${(s.average / 100) * RING} ${RING}`" />
+            </svg>
+            <p class="absolute inset-0 grid place-items-center text-3xl font-light tabular-nums" data-average>{{ percent(s.average) }}</p>
+          </div>
+          <div class="min-w-0 lg:max-w-44">
+            <h2 class="text-lg font-normal leading-relaxed">{{ km ? 'ពិន្ទុមធ្យម' : 'Average score' }}</h2>
+            <p class="mt-1 text-[13px] leading-relaxed text-(color:--d-muted)">{{ km ? 'គិតពីពិន្ទុល្អបំផុតនៃកម្រងសំណួរនីមួយៗ និងកិច្ចការដែលមានពិន្ទុ' : 'From the best score of each quiz and your graded assignments' }}</p>
+          </div>
         </div>
-      </dl>
+        <dl class="grid grid-cols-2 border-(--d-line) max-lg:border-t lg:border-l">
+          <div v-for="(f, i) in figures" :key="f.label" class="min-w-0 border-(--d-line) px-5 py-4 sm:px-6" :class="[i % 2 && 'border-l', i > 1 && 'border-t']">
+            <dt class="text-[13px] text-(color:--d-muted)">{{ f.label }}</dt>
+            <dd class="mt-0.5 text-2xl font-light tabular-nums">{{ f.value }}</dd>
+            <dd class="line-clamp-1 text-[13px] leading-relaxed text-(color:--d-muted)" :title="f.note">{{ f.note }}</dd>
+          </div>
+        </dl>
+        <div class="flex min-w-0 flex-col border-(--d-line) p-5 max-lg:border-t sm:px-6 lg:border-l">
+          <h2 class="text-[13px] text-(color:--d-muted)">{{ km ? 'ពិន្ទុថ្មីៗ ពីចាស់ទៅថ្មី' : 'Latest scores, oldest first' }}</h2>
+          <ol v-if="analytics.trend.length" class="mt-3 flex h-28 items-end gap-2">
+            <li v-for="p in analytics.trend" :key="p.key" class="flex h-full min-w-0 max-w-10 flex-1 flex-col justify-end gap-1 text-center" :title="`${p.title} · ${when(p.at, false)}`">
+              <span class="text-xs tabular-nums">{{ p.score }}</span>
+              <span class="min-h-1 rounded-t" :class="p.score >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)'" :style="{ height: `${p.score * 0.78}%` }" />
+              <span class="sr-only">{{ p.title }}, {{ when(p.at, false) }}</span>
+            </li>
+          </ol>
+          <p v-else class="grid min-h-20 flex-1 place-items-center text-center text-sm text-(color:--d-muted)">{{ km ? 'មិនទាន់មានពិន្ទុ' : 'No scores yet' }}</p>
+        </div>
+      </section>
 
       <section v-if="analytics.waiting.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-waiting>
         <h2 class="text-base">{{ km ? 'រង់ចាំលទ្ធផលពីគ្រូ' : 'Waiting for the result' }}</h2>
@@ -215,23 +247,32 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
         <Link v-if="!chosen" href="/student/quizzes/practice" class="dash-solid h-11 px-5 text-sm">{{ km ? 'ទៅធ្វើ Quiz' : 'Take a quiz' }}</Link>
       </section>
 
-      <div v-else-if="hasResults" class="grid gap-6 lg:grid-cols-3">
-        <DashCard class="lg:col-span-2" :title="km ? 'ប្រវត្តិពិន្ទុ' : 'Score history'">
-          <div class="mb-4 flex flex-wrap items-center gap-2">
+      <div v-else-if="hasResults" class="space-y-6">
+        <section v-if="analytics.improve.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-improve>
+          <h2 class="text-lg font-normal">{{ km ? 'គួរធ្វើម្ដងទៀត' : 'Worth another try' }}</h2>
+          <ul class="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            <li v-for="q in analytics.improve" :key="q.quiz_id" class="flex items-center justify-between gap-3">
+              <span class="min-w-0"><span class="line-clamp-2 text-sm leading-relaxed">{{ q.title }}</span><span class="block text-[13px] text-(color:--d-muted)">{{ q.score }}% · {{ km ? `ត្រូវការ ${q.passing_score}%` : `needs ${q.passing_score}%` }}</span></span>
+              <Link v-if="q.can_retry" :href="q.href" class="dash-outline h-10 shrink-0 px-4 text-[13px]">{{ km ? 'ធ្វើម្ដងទៀត' : 'Try again' }}</Link>
+            </li>
+          </ul>
+        </section>
+        <DashCard :title="km ? 'ប្រវត្តិពិន្ទុ' : 'Score history'">
+          <div class="mb-2 flex flex-wrap items-center gap-2">
             <button
               v-for="t in tabs" :key="t.key" type="button" :aria-pressed="filters.status === t.key"
               class="h-9 rounded-full border px-4 text-[13px] transition-colors"
               :class="filters.status === t.key ? 'border-(--d-accent) text-(color:--d-accent)' : 'border-(--d-line-strong) text-(color:--d-muted) hover:text-(color:--d-ink)'"
               @click="load({ status: t.key })"
             >{{ t.label }}</button>
-          </div>
-          <form class="mb-3 flex flex-wrap gap-2" role="search" @submit.prevent="load()">
-            <label class="relative min-w-48 flex-1">
+          <form class="flex max-lg:w-full lg:ml-auto lg:w-72" role="search" @submit.prevent="load()">
+            <label class="relative min-w-0 flex-1">
               <span class="sr-only">{{ km ? 'ស្វែងរកលទ្ធផល' : 'Search results' }}</span>
               <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
               <input v-model="search" type="search" :placeholder="km ? 'ស្វែងរក Quiz ឬវគ្គ' : 'Search a quiz or course'" class="h-10 w-full rounded-[10px] border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
             </label>
           </form>
+          </div>
 
           <ul v-if="analytics.results.length" class="divide-y divide-(--d-line)">
             <li v-for="r in analytics.results" :key="r.key" :data-result="r.key">
@@ -296,28 +337,6 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
             </span>
           </nav>
         </DashCard>
-
-        <div class="min-w-0 space-y-6">
-          <DashCard :title="km ? 'ពិន្ទុថ្មីៗ' : 'Latest scores'">
-            <ol class="flex h-40 items-end gap-2">
-              <li v-for="p in analytics.trend" :key="p.key" class="flex h-full min-w-0 max-w-12 flex-1 flex-col justify-end gap-1 text-center" :title="`${p.title} · ${when(p.at, false)}`">
-                <span class="text-xs tabular-nums">{{ p.score }}</span>
-                <span class="min-h-1 rounded-t-md" :class="p.score >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)'" :style="{ height: `${p.score * 0.82}%` }" />
-                <span class="sr-only">{{ p.title }}, {{ when(p.at, false) }}</span>
-              </li>
-            </ol>
-            <p class="mt-3 text-[13px] text-(color:--d-muted)">{{ km ? 'ពីចាស់ទៅថ្មី គិតជាភាគរយ' : 'Oldest to newest, in percent' }}</p>
-          </DashCard>
-
-          <DashCard v-if="analytics.improve.length" :title="km ? 'គួរធ្វើម្ដងទៀត' : 'Worth another try'">
-            <ul class="space-y-3">
-              <li v-for="q in analytics.improve" :key="q.quiz_id" class="flex items-center justify-between gap-3">
-                <span class="min-w-0"><span class="line-clamp-2 text-sm leading-relaxed">{{ q.title }}</span><span class="block text-[13px] text-(color:--d-muted)">{{ q.score }}% · {{ km ? `ត្រូវការ ${q.passing_score}%` : `needs ${q.passing_score}%` }}</span></span>
-                <Link v-if="q.can_retry" :href="q.href" class="dash-outline h-9 shrink-0 px-4 text-[13px]">{{ km ? 'ធ្វើ' : 'Try' }}</Link>
-              </li>
-            </ul>
-          </DashCard>
-        </div>
       </div>
       </div>
     </div>
