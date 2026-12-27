@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { i18n } from '@/Services/i18n'
+import { computed as derive } from 'vue'
+const km = derive(() => i18n.locale.value === 'km')
 import { computed } from 'vue'
 import {
   FileText,
@@ -85,12 +88,12 @@ const isExternalOnly = computed(() => props.item.type === 'link' || !props.item.
             v-if="item.isNew"
             class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] leading-none font-extrabold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 shrink-0"
           >
-            ថ្មី
+            {{ km ? 'ថ្មី' : 'New' }}
           </span>
         </div>
 
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <span>គ្រូ៖ {{ item.teacherName }}</span>
+          <span>{{ km ? 'គ្រូ៖' : 'Teacher' }} {{ item.teacherName }}</span>
           <span aria-hidden="true">·</span>
           <span>{{ item.uploadedAtKh }}</span>
           <span aria-hidden="true">·</span>
@@ -125,7 +128,7 @@ const isExternalOnly = computed(() => props.item.type === 'link' || !props.item.
           class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-student-raised hover:bg-purple-50 dark:hover:bg-purple-950/50 border border-slate-200 dark:border-student-line hover:border-purple-300 dark:hover:border-purple-500/50 text-slate-800 dark:text-slate-100 hover:text-purple-700 dark:hover:text-purple-300 text-xs font-bold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
         >
           <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
-          <span>បើក</span>
+          <span>{{ km ? 'បើក' : 'Open' }}</span>
         </a>
       </template>
 
@@ -146,7 +149,7 @@ const isExternalOnly = computed(() => props.item.type === 'link' || !props.item.
           class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-student-raised hover:bg-purple-600 dark:hover:bg-purple-600 border border-slate-200 dark:border-student-line hover:border-purple-600 text-slate-800 dark:text-slate-100 hover:text-white text-xs font-bold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
         >
           <Download class="w-3.5 h-3.5" aria-hidden="true" />
-          <span>ទាញយក</span>
+          <span>{{ km ? 'ទាញយក' : 'Download' }}</span>
         </a>
       </template>
 

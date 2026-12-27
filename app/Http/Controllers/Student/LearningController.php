@@ -248,12 +248,16 @@ class LearningController extends Controller
             (string) $request->query('course', ''),
             (string) $request->query('type', 'all'),
             (string) $request->query('q', ''),
-            (string) $request->query('sort', 'newest')
+            (string) $request->query('sort', 'newest'),
+            $request->integer('subject'),
+            $request->integer('program')
         );
 
         return Inertia::render('Student/LearningContent/Index', [
             'initialPayload' => $initialPayload,
             'initialFilters' => [
+                'subject' => (string) $request->query('subject', ''),
+                'program' => (string) $request->query('program', ''),
                 'course' => (string) $request->query('course', ''),
                 'type'   => (string) $request->query('type', 'all'),
                 'q'      => (string) $request->query('q', ''),

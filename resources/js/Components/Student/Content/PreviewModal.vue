@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { i18n } from '@/Services/i18n'
+import { computed as derive } from 'vue'
+const km = derive(() => i18n.locale.value === 'km')
 import { computed, onMounted, onUnmounted } from 'vue'
 import { X, Download, ExternalLink, FileText } from 'lucide-vue-next'
 import type { ContentDocumentItem } from './types'
@@ -54,7 +57,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
               {{ item.title }}
             </h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-              {{ item.courseName }} · គ្រូ៖ {{ item.teacherName }} · {{ item.fileSize }}
+              {{ item.courseName }} · {{ km ? 'គ្រូ៖' : 'Teacher' }} {{ item.teacherName }} · {{ item.fileSize }}
             </p>
           </div>
 
@@ -66,7 +69,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#7045F5] to-[#7c3aed] hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all"
             >
               <Download class="w-3.5 h-3.5" aria-hidden="true" />
-              <span>ទាញយក</span>
+              <span>{{ km ? 'ទាញយក' : 'Download' }}</span>
             </a>
             <a
               v-else
@@ -76,7 +79,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#7045F5] to-[#7c3aed] hover:opacity-95 text-white text-xs font-bold shadow-xs transition-all"
             >
               <ExternalLink class="w-3.5 h-3.5" aria-hidden="true" />
-              <span>បើកក្នុងផ្ទាំងថ្មី</span>
+              <span>{{ km ? 'បើកក្នុងផ្ទាំងថ្មី' : 'Open in new tab' }}</span>
             </a>
 
             <button
@@ -121,10 +124,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
               <FileText class="w-7 h-7" aria-hidden="true" />
             </div>
             <p class="text-sm font-bold text-slate-900 dark:text-white">
-              មិនអាចបង្ហាញឯកសារប្រភេទនេះដោយផ្ទាល់បានទេ
+              {{ km ? 'មិនអាចបង្ហាញឯកសារប្រភេទនេះដោយផ្ទាល់បានទេ' : 'Preview unavailable' }}
             </p>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              សូមចុចប៊ូតុង «ទាញយក» ឬ «បើកក្នុងផ្ទាំងថ្មី» ខាងលើដើម្បីមើលឯកសារពេញលេញ។
+              {{ km ? 'សូមចុចប៊ូតុង «ទាញយក» ឬ «បើកក្នុងផ្ទាំងថ្មី» ខាងលើដើម្បីមើលឯកសារពេញលេញ។' : 'Download or open the file to read it.' }}
             </p>
           </div>
         </div>

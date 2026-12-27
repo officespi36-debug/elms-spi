@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { i18n } from '@/Services/i18n'
+import { computed as derive } from 'vue'
+const km = derive(() => i18n.locale.value === 'km')
 import { ref, watch, onUnmounted } from 'vue'
 import { Search, ChevronDown, X } from 'lucide-vue-next'
 import type { ContentCourseOption, ContentSortOption } from './types'
@@ -47,7 +50,7 @@ onUnmounted(() => {
   <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
     <!-- Search Input (300ms debounced) -->
     <div class="md:col-span-6 relative">
-      <label for="student-content-search" class="sr-only">ស្វែងរកឈ្មោះឯកសារ ឬមេរៀន</label>
+      <label for="student-content-search" class="sr-only">{{ km ? 'ស្វែងរកឈ្មោះឯកសារ ឬមេរៀន' : 'Search by title, lesson or subject' }}</label>
       <Search class="w-4 h-4 text-slate-400 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
       <input
         id="student-content-search"
@@ -55,7 +58,7 @@ onUnmounted(() => {
         @input="onSearchInput"
         type="search"
         maxlength="120"
-        placeholder="ស្វែងរកឈ្មោះឯកសារ ឬមេរៀន"
+        :placeholder="km ? 'ស្វែងរកឈ្មោះឯកសារ ឬមេរៀន' : 'Search by title, lesson or subject'"
         class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line focus:border-purple-500 dark:focus:border-purple-400 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all"
       />
       <button
@@ -78,14 +81,14 @@ onUnmounted(() => {
         @change="emit('update:course', ($event.target as HTMLSelectElement).value)"
         class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all cursor-pointer"
       >
-        <option value="" class="bg-white dark:bg-student-panel">គ្រប់វគ្គសិក្សា</option>
+        <option value="" class="bg-white dark:bg-student-panel">{{ km ? 'គ្រប់វគ្គសិក្សា' : 'All courses' }}</option>
         <option
           v-for="c in courses"
           :key="c.id"
           :value="String(c.id)"
           class="bg-white dark:bg-student-panel"
         >
-          {{ c.name }}
+          {{ km ? c.name : c.nameEn || c.name }}
         </option>
       </select>
       <ChevronDown class="w-4 h-4 text-slate-400 dark:text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
@@ -100,8 +103,8 @@ onUnmounted(() => {
         @change="emit('update:sort', ($event.target as HTMLSelectElement).value as ContentSortOption)"
         class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl bg-white dark:bg-student-panel border border-slate-200 dark:border-student-line hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all cursor-pointer"
       >
-        <option value="newest" class="bg-white dark:bg-student-panel">ថ្មីបំផុត</option>
-        <option value="alpha" class="bg-white dark:bg-student-panel">តាមអក្ខរក្រម</option>
+        <option value="newest" class="bg-white dark:bg-student-panel">{{ km ? 'ថ្មីបំផុត' : 'Newest' }}</option>
+        <option value="alpha" class="bg-white dark:bg-student-panel">{{ km ? 'តាមអក្ខរក្រម' : 'Alphabetical' }}</option>
       </select>
       <ChevronDown class="w-4 h-4 text-slate-400 dark:text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
     </div>

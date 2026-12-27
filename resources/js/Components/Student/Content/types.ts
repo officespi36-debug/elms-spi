@@ -1,8 +1,16 @@
 export type ContentFileType = 'pdf' | 'word' | 'powerpoint' | 'video' | 'link'
-export type ContentTypeFilter = 'all' | ContentFileType | 'bookmarked'
+export type ContentTypeFilter = 'all' | 'book' | ContentFileType | 'bookmarked'
 export type ContentSortOption = 'newest' | 'alpha'
 
+export interface LibraryCategory {
+  id: number
+  name: string
+  name_kh?: string | null
+}
+
 export interface ContentCourseOption {
+  subject?: LibraryCategory | null
+  program?: LibraryCategory | null
   id: number
   name: string
   nameEn?: string
@@ -10,6 +18,7 @@ export interface ContentCourseOption {
 }
 
 export interface ContentDocumentItem {
+  isBook?: boolean
   id: string
   title: string
   courseId: number

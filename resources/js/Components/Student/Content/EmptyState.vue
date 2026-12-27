@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { i18n } from '@/Services/i18n'
+import { computed as derive } from 'vue'
+const km = derive(() => i18n.locale.value === 'km')
 import { Link } from '@inertiajs/vue3'
 import { FolderOpen, SearchX, AlertCircle, RefreshCw, ArrowRight, RotateCcw } from 'lucide-vue-next'
 
@@ -36,10 +39,10 @@ const emit = defineEmits<{
     <template v-if="variant === 'empty'">
       <div class="space-y-1.5">
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
-          មិនទាន់មានឯកសារមេរៀនទេ។
+          {{ km ? 'មិនទាន់មានឯកសារមេរៀនទេ។' : 'No resources yet' }}
         </h3>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-          ឯកសារនឹងបង្ហាញនៅទីនេះនៅពេលគ្រូបង្រៀនបញ្ចូល។
+          {{ km ? 'ឯកសារនឹងបង្ហាញនៅទីនេះនៅពេលគ្រូបង្រៀនបញ្ចូល។' : 'Resources appear here when your teacher adds them.' }}
         </p>
       </div>
       <Link
@@ -48,7 +51,7 @@ const emit = defineEmits<{
         cache-for="30s"
         class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#7045F5] to-[#7c3aed] hover:opacity-95 text-white text-xs font-bold shadow-[0_4px_14px_rgba(112,69,245,0.3)] transition-all"
       >
-        <span>វគ្គសិក្សាបច្ចុប្បន្ន</span>
+        <span>{{ km ? 'វគ្គសិក្សាបច្ចុប្បន្ន' : 'Current courses' }}</span>
         <ArrowRight class="w-4 h-4" aria-hidden="true" />
       </Link>
     </template>
@@ -57,10 +60,10 @@ const emit = defineEmits<{
     <template v-else-if="variant === 'no-results'">
       <div class="space-y-1.5">
         <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
-          រកមិនឃើញឯកសារដែលត្រូវនឹងការស្វែងរក
+          {{ km ? 'រកមិនឃើញឯកសារដែលត្រូវនឹងការស្វែងរក' : 'No matching resources' }}
         </h3>
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-          សូមសាកល្បងប្តូរពាក្យស្វែងរក ឬសម្អាតតម្រងដើម្បីមើលឯកសារទាំងអស់។
+          {{ km ? 'សូមសាកល្បងប្តូរពាក្យស្វែងរក ឬសម្អាតតម្រងដើម្បីមើលឯកសារទាំងអស់។' : 'Try another search or clear the filters.' }}
         </p>
       </div>
       <button
@@ -69,7 +72,7 @@ const emit = defineEmits<{
         class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#7045F5] to-[#7c3aed] hover:opacity-95 text-white text-xs font-bold shadow-[0_4px_14px_rgba(112,69,245,0.3)] transition-all cursor-pointer"
       >
         <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />
-        <span>សម្អាតតម្រង</span>
+        <span>{{ km ? 'សម្អាតតម្រង' : 'Clear filters' }}</span>
       </button>
     </template>
 
@@ -89,7 +92,7 @@ const emit = defineEmits<{
         class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
       >
         <RefreshCw class="w-3.5 h-3.5" aria-hidden="true" />
-        <span>ព្យាយាមម្តងទៀត</span>
+        <span>{{ km ? 'ព្យាយាមម្តងទៀត' : 'Retry' }}</span>
       </button>
     </template>
   </div>

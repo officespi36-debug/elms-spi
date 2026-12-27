@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { i18n } from '@/Services/i18n'
+import { computed as derive } from 'vue'
+const km = derive(() => i18n.locale.value === 'km')
 import { Bookmark } from 'lucide-vue-next'
 import type { ContentTypeFilter } from './types'
 import { toKhmerNumber } from './types'
@@ -14,6 +17,7 @@ const emit = defineEmits<{
 
 const chips: Array<{ key: ContentTypeFilter; label: string }> = [
   { key: 'all', label: 'ទាំងអស់' },
+  { key: 'book', label: 'សៀវភៅ' },
   { key: 'pdf', label: 'PDF' },
   { key: 'word', label: 'Word' },
   { key: 'powerpoint', label: 'PowerPoint' },
@@ -21,6 +25,9 @@ const chips: Array<{ key: ContentTypeFilter; label: string }> = [
   { key: 'link', label: 'តំណភ្ជាប់' },
   { key: 'bookmarked', label: 'បានរក្សាទុក' },
 ]
+const english: Record<ContentTypeFilter, string> = {
+  all: 'All', book: 'Books', pdf: 'PDF', word: 'Word', powerpoint: 'PowerPoint', video: 'Videos', link: 'Links', bookmarked: 'Saved'
+}
 </script>
 
 <template>
@@ -44,7 +51,7 @@ const chips: Array<{ key: ContentTypeFilter; label: string }> = [
       ]"
     >
       <Bookmark v-if="chip.key === 'bookmarked'" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      <span>{{ chip.label }}</span>
+      <span>{{ km ? chip.label : english[chip.key] }}</span>
       <span
         v-if="(counts[chip.key] ?? 0) > 0 || chip.key === 'all'"
         class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums"
@@ -52,7 +59,7 @@ const chips: Array<{ key: ContentTypeFilter; label: string }> = [
           ? 'bg-white/20 text-white'
           : 'bg-slate-100 dark:bg-student-raised text-slate-500 dark:text-slate-400'"
       >
-        {{ toKhmerNumber(counts[chip.key] ?? 0) }}
+        {{ km ? toKhmerNumber(counts[chip.key] ?? 0) : counts[chip.key] }}
       </span>
     </button>
   </div>

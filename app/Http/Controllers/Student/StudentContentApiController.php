@@ -45,8 +45,10 @@ class StudentContentApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'subject' => ['nullable', 'integer', 'min:1'],
+            'program' => ['nullable', 'integer', 'min:1'],
             'course' => ['nullable', 'string', 'max:32'],
-            'type'   => ['nullable', 'string', 'in:all,pdf,word,powerpoint,video,link,bookmarked'],
+            'type'   => ['nullable', 'string', 'in:all,book,pdf,word,powerpoint,video,link,bookmarked'],
             'q'      => ['nullable', 'string', 'max:120'],
             'sort'   => ['nullable', 'string', 'in:newest,alpha'],
         ]);
@@ -56,7 +58,9 @@ class StudentContentApiController extends Controller
             $validated['course'] ?? '',
             $validated['type'] ?? 'all',
             $validated['q'] ?? '',
-            $validated['sort'] ?? 'newest'
+            $validated['sort'] ?? 'newest',
+            (int) ($validated['subject'] ?? 0),
+            (int) ($validated['program'] ?? 0)
         );
 
         return response()->json($payload);
@@ -153,6 +157,8 @@ class StudentContentApiController extends Controller
         if (!$resolved) {
             abort(403, 'អ្នកមិនមានសិទ្ធិទាញយកឯកសារនេះទេ។');
         }
+
+        abort_if(!$request->boolean('inline') && !($resolved['downloadable'] ?? true), 403);
 
         // Record view automatically on download or inline preview
         if (Schema::hasTable('student_content_states')) {
@@ -328,7 +334,9 @@ class StudentContentApiController extends Controller
         string $courseFilter = '',
         string $typeFilter = 'all',
         string $search = '',
-        string $sort = 'newest'
+        string $sort = 'newest',
+        int $subject = 0,
+        int $program = 0
     ): array {
         if (!$user) {
             return [
@@ -346,7 +354,9 @@ class StudentContentApiController extends Controller
             ->whereIn('status', ['active', 'completed'])
             ->whereHas('course')
             ->with([
-                'course:id,title,title_kh,code,teacher_id',
+                'course:id,title,title_kh,code,teacher_id,major_id,subject_id',
+                'course.subject:id,name,name_kh',
+                'course.major:id,name,name_kh',
                 'course.teacher:id,name,name_kh,role',
             ])
             ->get();
@@ -358,6 +368,8 @@ class StudentContentApiController extends Controller
             'id'     => (int) $enr->course->id,
             'name'   => $enr->course->title_kh ?: $enr->course->title,
             'nameEn' => $enr->course->title,
+            'subject' => $enr->course->subject?->only(['id', 'name', 'name_kh']),
+            'program' => $enr->course->major?->only(['id', 'name', 'name_kh']),
             'code'   => $enr->course->code,
         ])->unique('id')->values()->all();
 
@@ -380,7 +392,7 @@ class StudentContentApiController extends Controller
 
         // 1. Course Materials (PDF, Word, PowerPoint, Links, etc.)
         if (Schema::hasTable('course_materials')) {
-            $materials = CourseMaterial::whereIn('course_id', $enrolledCourseIds)
+            $materials = CourseMaterial::where('status', 'ready')->whereIn('course_id', $enrolledCourseIds)
                 ->with(['lesson:id,title'])
                 ->latest()
                 ->get();
@@ -397,6 +409,7 @@ class StudentContentApiController extends Controller
                 $protectedBase = "/api/student/content/{$key}/download";
 
                 $allItems[] = [
+                    'isBook'       => $this->isBook($m->type, $m->title, $m->file_name),
                     'id'           => $key,
                     'title'        => $m->title,
                     'courseId'     => (int) $course->id,
@@ -420,7 +433,8 @@ class StudentContentApiController extends Controller
         $lessons = Lesson::query()
             ->where(function ($lq) use ($enrolledCourseIds) {
                 $lq->whereIn('course_id', $enrolledCourseIds)
-                    ->orWhereHas('module', fn ($mq) => $mq->whereIn('course_id', $enrolledCourseIds));
+                    ->orWhere(fn ($q) => $q->whereNull('course_id')
+                        ->whereHas('module', fn ($mq) => $mq->whereIn('course_id', $enrolledCourseIds)));
             })
             ->with(['module:id,course_id,title'])
             ->orderBy('order')
@@ -448,6 +462,7 @@ class StudentContentApiController extends Controller
                 $protectedBase = "/api/student/content/{$key}/download";
 
                 $allItems[] = [
+                    'isBook'       => $this->isBook($r->title, $r->original_name),
                     'id'           => $key,
                     'title'        => $r->title ?: ($r->original_name ?: 'ឯកសារមេរៀន'),
                     'courseId'     => (int) $course->id,
@@ -484,6 +499,7 @@ class StudentContentApiController extends Controller
             $protectedBase = "/api/student/content/{$key}/download";
 
             $allItems[] = [
+                'isBook'       => $this->isBook($l->title, $l->kh_title, $l->file_path),
                 'id'           => $key,
                 'title'        => $l->kh_title ?: $l->title,
                 'courseId'     => (int) $course->id,
@@ -492,7 +508,7 @@ class StudentContentApiController extends Controller
                 'teacherName'  => $this->resolveTeacherName($course, $progressService),
                 'type'         => $type,
                 'fileUrl'      => $isExternalLink ? ($l->file_url ?: '#') : ($protectedBase . '?inline=1'),
-                'downloadUrl'  => $isExternalLink ? null : $protectedBase,
+                'downloadUrl'  => $isExternalLink || !$l->downloadable ? null : $protectedBase,
                 'fileSize'     => $isExternalLink ? 'តំណភ្ជាប់' : strtoupper($type),
                 'uploadedAt'   => $l->created_at?->toIso8601String() ?? now()->toIso8601String(),
                 'uploadedAtKh' => $this->formatKhmerDate($l->created_at),
@@ -504,7 +520,7 @@ class StudentContentApiController extends Controller
 
         // 3. Course Videos, then the lessons with a video of their own
         $courseVideos = Schema::hasTable('course_videos')
-            ? CourseVideo::whereIn('course_id', $enrolledCourseIds)->with(['lesson:id,title'])->latest()->get()
+            ? CourseVideo::where('status', 'ready')->whereIn('course_id', $enrolledCourseIds)->with(['lesson:id,title'])->latest()->get()
             : collect();
 
         foreach ($courseVideos as $v) {
@@ -559,8 +575,8 @@ class StudentContentApiController extends Controller
                 'lesson'       => $l->module?->title ?: '',
                 'teacherName'  => $this->resolveTeacherName($course, $progressService),
                 'type'         => 'video',
-                'fileUrl'      => $isExternal ? $l->video_url : ($l->video_url ?: ($protectedBase . '?inline=1')),
-                'downloadUrl'  => $isExternal ? null : ($l->video_url ? $protectedBase : null),
+                'fileUrl'      => $isExternal ? $l->video_url : ($protectedBase . '?inline=1'),
+                'downloadUrl'  => $isExternal || !$l->downloadable ? null : ($l->video_url ? $protectedBase : null),
                 'fileSize'     => $l->duration_seconds ? $this->formatDuration((int) $l->duration_seconds) : 'វីដេអូ',
                 'uploadedAt'   => $l->created_at?->toIso8601String() ?? now()->toIso8601String(),
                 'uploadedAtKh' => $this->formatKhmerDate($l->created_at),
@@ -573,14 +589,21 @@ class StudentContentApiController extends Controller
         $total = count($allItems);
 
         // Compute type counts respecting course + search filters (so chips reflect current scope)
-        $scopedForCounts = array_filter($allItems, function (array $item) use ($courseFilter, $search) {
+        $scopedForCounts = array_filter($allItems, function (array $item) use ($courseFilter, $search, $coursesMap, $subject, $program) {
+            $course = $coursesMap->get($item['courseId']);
+            if (!$course || ($subject && $subject !== (int) $course->subject_id)
+                || ($program && $program !== (int) $course->major_id)) {
+                return false;
+            }
             if ($courseFilter !== '' && $courseFilter !== 'all' && (int) $item['courseId'] !== (int) $courseFilter) {
                 return false;
             }
             if ($search !== '') {
                 $needle = mb_strtolower(trim($search), 'UTF-8');
                 $haystack = mb_strtolower(
-                    implode(' ', [$item['title'], $item['lesson'], $item['courseName'], $item['teacherName']]),
+                    implode(' ', [$item['title'], $item['lesson'], $item['courseName'], $item['teacherName'],
+                        $course->title, $course->code, $course->subject?->name, $course->subject?->name_kh,
+                        $course->major?->name, $course->major?->name_kh]),
                     'UTF-8'
                 );
                 if (!str_contains($haystack, $needle)) {
@@ -593,6 +616,9 @@ class StudentContentApiController extends Controller
         $countsByType = $this->emptyTypeCounts();
         $countsByType['all'] = count($scopedForCounts);
         foreach ($scopedForCounts as $item) {
+            if (!empty($item['isBook'])) {
+                $countsByType['book']++;
+            }
             if (isset($countsByType[$item['type']])) {
                 $countsByType[$item['type']]++;
             }
@@ -605,6 +631,9 @@ class StudentContentApiController extends Controller
         $filtered = array_values(array_filter($scopedForCounts, function (array $item) use ($typeFilter) {
             if ($typeFilter === '' || $typeFilter === 'all') {
                 return true;
+            }
+            if ($typeFilter === 'book') {
+                return !empty($item['isBook']);
             }
             if ($typeFilter === 'bookmarked') {
                 return !empty($item['isBookmarked']);
@@ -657,7 +686,7 @@ class StudentContentApiController extends Controller
         }
 
         if ($prefix === 'mat') {
-            $mat = CourseMaterial::find($id);
+            $mat = CourseMaterial::where('status', 'ready')->find($id);
             if (!$mat || !in_array((int) $mat->course_id, $enrolledIds, true)) {
                 return null;
             }
@@ -695,7 +724,11 @@ class StudentContentApiController extends Controller
             if (!$les || !in_array($cid, $enrolledIds, true)) {
                 return null;
             }
+            if (!$les->file_path && !$les->file_url) {
+                return null;
+            }
             return [
+                'downloadable' => (bool) $les->downloadable,
                 'course_id'    => $cid,
                 'lesson_id'    => (int) $les->id,
                 'title'        => $les->kh_title ?: $les->title,
@@ -706,7 +739,7 @@ class StudentContentApiController extends Controller
         }
 
         if ($prefix === 'vid') {
-            $vid = CourseVideo::find($id);
+            $vid = CourseVideo::where('status', 'ready')->find($id);
             if (!$vid || !in_array((int) $vid->course_id, $enrolledIds, true)) {
                 return null;
             }
@@ -726,7 +759,11 @@ class StudentContentApiController extends Controller
                 return null;
             }
             $isLocal = $les->video_url && !str_starts_with($les->video_url, 'http://') && !str_starts_with($les->video_url, 'https://');
+            if (!$les->video_url) {
+                return null;
+            }
             return [
+                'downloadable' => (bool) $les->downloadable,
                 'course_id'    => $cid,
                 'title'        => $les->title,
                 'file_name'    => $les->title ? ($les->title . '.mp4') : 'lesson-video.mp4',
@@ -736,6 +773,11 @@ class StudentContentApiController extends Controller
         }
 
         return null;
+    }
+
+    private function isBook(?string ...$fields): bool
+    {
+        return (bool) preg_match('/(?:^|[^a-z])(?:e-?book|textbook|book|handbook)s?(?:[^a-z]|$)|សៀវភៅ/iu', implode(' ', $fields));
     }
 
     private function detectMaterialType(?string $rawType, ?string $fileName, ?string $fileUrl, ?string $filePath): string
@@ -805,6 +847,7 @@ class StudentContentApiController extends Controller
     {
         return [
             'all'        => 0,
+            'book'       => 0,
             'pdf'        => 0,
             'word'       => 0,
             'powerpoint' => 0,
