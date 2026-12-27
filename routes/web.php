@@ -669,12 +669,13 @@ Route::middleware(['auth'])->group(function () {
 
         // Skill practice: separate from GPA/official quiz grading
         Route::get('/skill-practice', [Student\SkillPracticeController::class, 'index'])->name('skill-practice');
-        Route::get('/skill-practice/{exercise:slug}', [Student\SkillPracticeController::class, 'show'])->name('skill-practice.show');
-        Route::patch('/skill-practice/attempts/{attempt}', [Student\SkillPracticeController::class, 'autosave'])->name('skill-practice.autosave');
-        Route::post('/skill-practice/attempts/{attempt}/run', [Student\SkillPracticeController::class, 'run'])
-            ->middleware('throttle:30,1')
-            ->name('skill-practice.run');
-        Route::post('/skill-practice/attempts/{attempt}/submit', [Student\SkillPracticeController::class, 'submit'])->name('skill-practice.submit');
+        Route::get('/skill-practice/{slug}', [Student\SkillPracticeController::class, 'show'])->name('skill-practice.show');
+        Route::put('/skill-practice/{slug}/answers', [Student\SkillPracticeController::class, 'save'])->name('skill-practice.save');
+        Route::post('/skill-practice/{slug}/hint', [Student\SkillPracticeController::class, 'hint'])->name('skill-practice.hint');
+        Route::post('/skill-practice/{slug}/check', [Student\SkillPracticeController::class, 'check'])
+            ->middleware('throttle:60,1')->name('skill-practice.check');
+        Route::post('/skill-practice/{slug}/submit', [Student\SkillPracticeController::class, 'submit'])
+            ->middleware('throttle:30,1')->name('skill-practice.submit');
 
         // Friendly assessment aliases
         Route::get('/assignments', [Student\AssignmentController::class, 'index'])->name('assignments');

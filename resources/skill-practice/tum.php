@@ -1,0 +1,67 @@
+<?php
+
+// Exercises for Tourism. The format is explained in App\Support\SkillCatalogue.
+
+return [
+    [
+        'slug' => 'guest-service', 'type' => 'scenario', 'level' => 'easy', 'minutes' => 10,
+        'title' => ['សេវាកម្មភ្ញៀវ', 'Guest service'],
+        'about' => ['ទទួលភ្ញៀវ និងដោះស្រាយបណ្ដឹងដោយវិជ្ជាជីវៈ', 'Welcome guests and handle complaints professionally'],
+        'items' => [
+            ['choice', ['ភ្ញៀវត្អូញត្អែរថាបន្ទប់មិនទាន់សម្អាត។ អ្នកគួរនិយាយអ្វីមុនគេ?', 'A guest complains that the room has not been cleaned. What should you say first?'],
+                [['«ខ្ញុំសូមអភ័យទោស។ ខ្ញុំនឹងដោះស្រាយជូនភ្លាម»', '"I am very sorry. I will take care of it right away"'], ['«នោះមិនមែនជាការងារខ្ញុំទេ»', '"That is not my job"'], ['«ភ្ញៀវផ្សេងមិនដែលត្អូញត្អែរទេ»', '"Other guests never complain"'], ['«សូមរង់ចាំដល់ស្អែក»', '"Please wait until tomorrow"']],
+                [['សុំទោស រួចប្រាប់ថានឹងធ្វើអ្វី។', 'Apologise, then say what you will do.']],
+                ['ការសុំទោស និងដំណោះស្រាយភ្លាមៗធ្វើឲ្យភ្ញៀវមានអារម្មណ៍ថាត្រូវបានស្តាប់។', 'An apology and quick action show the guest that you listened.']],
+            ['order', ['រៀបជំហានទទួលភ្ញៀវចូលស្នាក់ (check-in)។', 'Put the steps of a hotel check-in in order.'],
+                [['ស្វាគមន៍ភ្ញៀវ', 'Welcome the guest'], ['រកមើលការកក់', 'Find the booking'], ['ពិនិត្យលិខិតឆ្លងដែន ឬអត្តសញ្ញាណប័ណ្ណ', 'Check the passport or ID card'], ['ប្រគល់សោ និងប្រាប់ពីសេវាកម្ម', 'Hand over the key and explain the services'], ['ជូនភ្ញៀវទៅបន្ទប់', 'Take the guest to the room']],
+                [['ត្រូវដឹងការកក់មុនពិនិត្យឯកសារឲ្យត្រូវឈ្មោះ។', 'You need the booking before you can match the document with it.']],
+                ['ស្វាគមន៍ជាមុន បញ្ជាក់ការកក់ និងអត្តសញ្ញាណ រួចទើបប្រគល់សោ។', 'Welcome first, confirm booking and identity, and only then hand over the key.']],
+            ['choice', ['ភ្ញៀវសួរសំណួរដែលអ្នកមិនដឹងចម្លើយ។ តើធ្វើយ៉ាងណាល្អជាងគេ?', 'A guest asks something you do not know. What is best?'],
+                [['ប្រាប់ត្រង់ៗ រួចរកចម្លើយជូនគាត់', 'Say so honestly and find out for the guest'], ['ទាយចម្លើយ', 'Guess an answer'], ['ធ្វើជាមិនឮ', 'Pretend not to hear'], ['ប្រាប់ឲ្យគាត់រកតាមទូរសព្ទ', 'Tell the guest to look it up']],
+                [['ព័ត៌មានខុសអាចធ្វើឲ្យភ្ញៀវខូចដំណើរ។', 'Wrong information can spoil a trip.']],
+                ['ភាពស្មោះត្រង់ និងការជួយរកចម្លើយបង្កើតទំនុកចិត្តជាងការទាយ។', 'Honesty and finding the answer build more trust than guessing.']],
+        ],
+    ],
+    [
+        'slug' => 'tour-itinerary-order', 'type' => 'matching', 'level' => 'medium', 'minutes' => 15,
+        'title' => ['រៀបកម្មវិធីដំណើរ', 'Plan a tour'],
+        'about' => ['រៀបដំណើរកម្សាន្តសៀមរាប ៣ ថ្ងៃ', 'Plan three days in Siem Reap'],
+        'items' => [
+            ['order', ['រៀបកម្មវិធីថ្ងៃទី ២ ដែលចាប់ពីមើលថ្ងៃរះ។', 'Put day 2, which starts with the sunrise, in order.'],
+                [['មើលថ្ងៃរះនៅប្រាសាទអង្គរវត្ត', 'Watch the sunrise at Angkor Wat'], ['ញ៉ាំអាហារពេលព្រឹក', 'Have breakfast'], ['ទស្សនាប្រាសាទបាយ័ន', 'Visit Bayon temple'], ['ញ៉ាំអាហារថ្ងៃត្រង់ និងសម្រាក', 'Have lunch and rest'], ['មើលរបាំអប្សរាពេលល្ងាច', 'Watch an Apsara dance show in the evening']],
+                [['ថ្ងៃរះប្រហែលម៉ោង ៦ ព្រឹក មុនអាហារពេលព្រឹក។', 'Sunrise is around 6 a.m., before breakfast.']],
+                ['កម្មវិធីល្អដើរតាមពេលវេលាធម្មជាតិ ហើយទុកពេលសម្រាកនៅថ្ងៃត្រង់ពេលក្ដៅ។', 'A good programme follows the day and leaves a rest at noon when it is hot.']],
+            ['match', ['ភ្ជាប់ចំណាប់អារម្មណ៍របស់ភ្ញៀវទៅនឹងកន្លែងដែលសមស្រប។', 'Match the interest of each guest with a suitable place.'],
+                [[['ប្រវត្តិសាស្ត្រ និងស្ថាបត្យកម្ម', 'History and architecture'], ['ប្រាសាទអង្គរវត្ត', 'Angkor Wat']], [['ជីវិតនៅលើទឹក', 'Life on the water'], ['ភូមិបណ្ដែតទឹកលើបឹងទន្លេសាប', 'Floating village on Tonle Sap lake']], [['ធម្មជាតិ និងទឹកធ្លាក់', 'Nature and waterfalls'], ['ភ្នំគូលែន', 'Kulen mountain']], [['ទិញវត្ថុអនុស្សាវរីយ៍', 'Souvenir shopping'], ['ផ្សារចាស់', 'Old Market']]],
+                [['ចាប់ពីកន្លែងដែលអ្នកស្គាល់ច្បាស់។', 'Start with the place you know best.']],
+                ['ការស្គាល់ចំណាប់អារម្មណ៍ភ្ញៀវជួយឲ្យជ្រើសកន្លែងបានសម។', 'Knowing what guests like helps you choose the right places.']],
+            ['choice', ['តើត្រូវណែនាំភ្ញៀវពីសម្លៀកបំពាក់យ៉ាងណាមុនចូលប្រាសាទ?', 'What should you tell guests about clothing before visiting the temples?'],
+                [['ស្លៀកពាក់បិទស្មា និងជង្គង់', 'Cover the shoulders and knees'], ['ស្លៀកពាក់អ្វីក៏បាន', 'Anything is fine'], ['ត្រូវពាក់អាវដៃវែងពណ៌ស', 'A white long-sleeved shirt is required'], ['ត្រូវដោះស្បែកជើងគ្រប់កន្លែង', 'Take off shoes everywhere']],
+                [['ប្រាសាទជាទីសក្ការៈ។', 'The temples are sacred places.']],
+                ['ប្រាសាទជាទីសក្ការៈ ហើយភ្ញៀវដែលបង្ហាញស្មា ឬជង្គង់អាចត្រូវបដិសេធមិនឲ្យចូលកន្លែងខ្លះ។', 'The temples are sacred, and guests with bare shoulders or knees may be refused in some areas.']],
+        ],
+    ],
+    [
+        'slug' => 'tour-costing', 'type' => 'fill_blank', 'level' => 'hard', 'minutes' => 20,
+        'title' => ['គណនាតម្លៃដំណើរ', 'Tour costing'],
+        'about' => ['ថ្លៃដើម តម្លៃលក់ កម្រៃជើងសា និងចំណុចរួចដើម', 'Cost, selling price, commission and break-even'],
+        'items' => [
+            ['text', ['ឡានក្រុង $300 សម្រាប់ភ្ញៀវ 20 នាក់ អាហារ $12 ក្នុងម្នាក់ និងសំបុត្រ $8 ក្នុងម្នាក់។ តើថ្លៃដើមក្នុងម្នាក់ប៉ុន្មានដុល្លារ?', 'A bus costs $300 for 20 guests, meals cost $12 each and tickets $8 each. What is the cost per guest in dollars?'],
+                ['35', '$35', '35$', '35 ដុល្លារ', '35 dollars', '35 usd'],
+                [['ចែកថ្លៃឡានឲ្យភ្ញៀវ 20 នាក់ជាមុន។', 'Share the bus between the 20 guests first.']],
+                ['300 ÷ 20 = 15 ហើយ 15 + 12 + 8 = $35។', '300 ÷ 20 = 15, and 15 + 12 + 8 = $35.']],
+            ['text', ['ថ្លៃដើម $150 ក្នុងម្នាក់។ បើបូកប្រាក់ចំណេញ 20% លើថ្លៃដើម តើតម្លៃលក់ប៉ុន្មានដុល្លារ?', 'The cost is $150 per guest. With a 20% markup on the cost, what is the selling price in dollars?'],
+                ['180', '$180', '180$', '180 ដុល្លារ', '180 dollars', '180 usd'],
+                [['20% នៃ 150 គឺ 30។', '20% of 150 is 30.']],
+                ['150 × 1.20 = $180។', '150 × 1.20 = $180.']],
+            ['text', ['ភ្នាក់ងារលក់ទទួលកម្រៃជើងសា 10% លើតម្លៃលក់ $180។ តើក្រុមហ៊ុនទទួលបានប៉ុន្មានដុល្លារ?', 'An agent takes 10% commission on a selling price of $180. How many dollars does the company receive?'],
+                ['162', '$162', '162$', '162 ដុល្លារ', '162 dollars', '162 usd'],
+                [['គណនាកម្រៃជើងសាជាមុន៖ 180 × 0.10។', 'Work out the commission first: 180 × 0.10.']],
+                ['កម្រៃជើងសា $18 ដូច្នេះក្រុមហ៊ុនទទួលបាន 180 − 18 = $162។', 'The commission is $18, so the company receives 180 − 18 = $162.']],
+            ['text', ['ចំណាយថេរ $600។ តម្លៃលក់ $80 និងចំណាយប្រែប្រួល $50 ក្នុងម្នាក់។ ត្រូវការភ្ញៀវប៉ុន្មាននាក់ទើបរួចដើម?', 'Fixed costs are $600. The price is $80 and the variable cost $50 per guest. How many guests are needed to break even?'],
+                ['20', '20 នាក់', '20 guests', '20 people'],
+                [['ភ្ញៀវម្នាក់ជួយរ៉ាប់រង 80 − 50 ដុល្លារ។', 'Each guest contributes 80 − 50 dollars.'], ['ចែក 600 នឹងចំនួននោះ។', 'Divide 600 by that number.']],
+                ['600 ÷ (80 − 50) = 20 នាក់។ ពីភ្ញៀវទី 21 ទៅទើបមានចំណេញ។', '600 ÷ (80 − 50) = 20 guests. Profit starts with guest 21.']],
+        ],
+    ],
+];

@@ -21,7 +21,7 @@ import 'monaco-editor/languages/definitions/sql/register.js'
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import { isDark } from '@/composables/useTheme'
 
-const props = defineProps<{ language: string; label: string }>()
+const props = defineProps<{ language: string; label: string; wrap?: boolean }>()
 const code = defineModel<string>({ required: true })
 const emit = defineEmits<{ run: [] }>()
 
@@ -43,6 +43,7 @@ onMounted(() => {
     padding: { top: 12, bottom: 12 },
     scrollBeyondLastLine: false,
     tabSize: 4,
+    wordWrap: props.wrap ? 'on' : 'off',
     unicodeHighlight: { ambiguousCharacters: false }, // Khmer text is not suspicious here
   })
   created.onDidChangeModelContent(() => { code.value = created.getValue() })

@@ -29,7 +29,7 @@ class CachedMySqlConnection extends MySqlConnection
 {
     private const TABLES = [
         'academic_years', 'chapters', 'course_grade_rules', 'course_materials', 'courses', 'deadlines', 'departments', 'faculties',
-        'lessons', 'majors', 'modules', 'questions', 'quizzes', 'semesters', 'skill_exercises', 'subjects',
+        'lessons', 'majors', 'modules', 'questions', 'quizzes', 'semesters', 'skill_exercise_items', 'skill_exercises', 'subjects',
     ];
 
     private const TTL_SECONDS = 900;

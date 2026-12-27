@@ -1,307 +1,241 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
+import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
-import { useLanguage } from '@/Services/i18n'
-
-interface Item {
-  id: number
-  order: number
-  prompt: string
-  media_url: string | null
-  payload: Record<string, any>
-  hint: string | null
-  points: number
-}
-
-interface SubmitResult {
-  completed: boolean
-  score: number
-  maxScore: number
-  percent: number
-  xpEarned: number
-  passed: boolean
-  results: Record<string, { correct: boolean; explanation: string | null }>
-}
+import CodeTask from '@/Components/Student/Skill/CodeTask.vue'
+import HistoryTable from '@/Components/Student/Skill/HistoryTable.vue'
+import LevelMark from '@/Components/Student/Skill/LevelMark.vue'
+import QuestionBox from '@/Components/Student/Skill/QuestionBox.vue'
+import ReviewPanel from '@/Components/Student/Skill/ReviewPanel.vue'
+import { CodeRunner } from '@/lab/runner'
+import { exerciseGlyph, glyph, problem, say, send, t, type Answer, type ExerciseHead, type Question, type Review, type Text, type Try } from '@/Components/Student/Skill/skill'
 
 const props = defineProps<{
-  exercise: {
-    id: number
-    slug: string
-    title: string
-    description: string | null
-    type: string
-    difficulty: string
-    minutes: number
-    xp: number
-    passingPercent: number
-    major: { code: string; name: string }
-  }
-  items: Item[]
-  attempt: { id: number; answers: Record<string, any>; hintsUsed: number; status: string; startedAt: string | null; timeSpentSeconds: number }
+  exercise: ExerciseHead & { passing: number; questions: number }
+  items: Question[]
+  attempt: { id: number; answers: Record<number, Answer>; hints: Record<number, Text[]>; seconds: number } | null
+  history: Try[]
+  review: Review | null
+  next: ExerciseHead | null
+  answersAfter: number
 }>()
 
-const { currentLang } = useLanguage()
-const isKm = computed(() => currentLang.value === 'km')
-const answers = ref<Record<string, any>>(props.attempt.answers || {})
-const currentIndex = ref(0)
-const hintVisible = ref(false)
-const hintedItems = ref<Set<number>>(new Set())
-const hintsUsed = ref(props.attempt.hintsUsed || 0)
-const submitting = ref(false)
-const submitted = ref(props.attempt.status === 'completed')
-const errorMessage = ref('')
-const result = ref<SubmitResult | null>(null)
-const resultItems = ref<Record<string, { correct: boolean; explanation: string | null }>>({})
-interface RunResult {
-  columns: string[]
-  rows: Record<string, any>[]
-  passed: boolean
-  message: string
+const base = computed(() => `/student/skill-practice/${props.exercise.slug}`)
+const attemptId = ref<number | null>(null)
+const answers = ref<Record<number, Answer>>({})
+const hints = ref<Record<number, Text[]>>({})
+const at = ref(0)
+const round = ref(0)
+const tries = ref<Try[]>([])
+const result = ref<Review | null>(null)
+const failed = ref('')
+let seconds = 0
+let changed = false
+
+const answered = (no: number) => answers.value[no] !== undefined
+const current = computed(() => props.items[at.value])
+const missing = computed(() => props.items.filter(row => !answered(row.no)).map(row => row.no))
+
+// ---- The page is used again when the student opens another exercise or another try.
+watch(() => [props.exercise.slug, props.review?.id], () => {
+  result.value = props.review
+  tries.value = props.history
+  attemptId.value = props.attempt?.id ?? null
+  answers.value = { ...props.attempt?.answers }
+  hints.value = { ...props.attempt?.hints }
+  seconds = props.attempt?.seconds ?? 0
+  changed = false
+  failed.value = ''
+  at.value = Math.max(0, props.items.findIndex(row => !answered(row.no)))
+  round.value++
+}, { immediate: true })
+
+// ---- Time counts only while the exercise is in front of the student.
+let clock = 0
+const tick = () => { if (!result.value && document.visibilityState === 'visible') seconds++ }
+
+// ---- Answers are saved a moment after they change, and when the student leaves.
+let timer = 0
+let saving: Promise<unknown> = Promise.resolve()
+const saved = ref<'' | 'saved' | 'failed'>('')
+const save = (leaving = false) => {
+  window.clearTimeout(timer)
+  if (!changed || result.value) return saving
+  changed = false
+  const slug = props.exercise.slug
+  const work = send<{ attempt: number }>(`${base.value}/answers`, 'PUT', { answers: answers.value, seconds }, leaving)
+    .then(row => { if (slug === props.exercise.slug) { attemptId.value = row.attempt; saved.value = 'saved' } })
+    .catch(() => { changed = true; saved.value = 'failed' })
+  saving = work
+  return work
 }
-const runResult = ref<RunResult | null>(null)
-const runError = ref('')
-const running = ref(false)
-const current = computed(() => props.items[currentIndex.value])
-const progress = computed(() => props.items.length ? ((currentIndex.value + 1) / props.items.length) * 100 : 0)
-const inputKind = computed(() => {
-  const payload = current.value?.payload || {}
-  if (Array.isArray(payload.options)) return 'options'
-  if (Array.isArray(payload.pairs)) return 'matching'
-  if (props.exercise.type === 'code') return 'code'
-  return 'text'
+const change = (no: number, value: Answer | undefined) => {
+  const next = { ...answers.value }
+  if (value === undefined) delete next[no]
+  else next[no] = value
+  answers.value = next
+  changed = true
+  saved.value = ''
+  window.clearTimeout(timer)
+  timer = window.setTimeout(save, 900)
+}
+const leave = () => { if (document.visibilityState === 'hidden') save(true) }
+let stopWatching = () => {}
+onMounted(() => {
+  clock = window.setInterval(tick, 1000)
+  document.addEventListener('visibilitychange', leave)
+  stopWatching = router.on('before', event => { if (event.detail.visit.method === 'get') save(true) })
 })
-const sessionStartedAtMs = Date.now()
-const elapsedSeconds = () => Math.max(0, (props.attempt.timeSpentSeconds || 0) + Math.floor((Date.now() - sessionStartedAtMs) / 1000))
+onBeforeUnmount(() => {
+  window.clearInterval(clock)
+  window.clearTimeout(timer)
+  document.removeEventListener('visibilitychange', leave)
+  stopWatching()
+})
 
-let saveTimer: number | undefined
-watch([answers, hintsUsed], () => {
-  if (submitted.value) return
-  window.clearTimeout(saveTimer)
-  saveTimer = window.setTimeout(async () => {
-    const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || ''
-    try {
-      const response = await fetch(`/student/skill-practice/attempts/${props.attempt.id}`, {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-        body: JSON.stringify({ answers: answers.value, hints_used: hintsUsed.value, time_spent_seconds: elapsedSeconds() }),
-      })
-      if (!response.ok && response.status !== 409) errorMessage.value = isKm.value ? 'មិនអាចរក្សាទុកចម្លើយបានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Answers could not be saved. Please try again.'
-    } catch {
-      errorMessage.value = isKm.value ? 'បញ្ហាក្នុងការភ្ជាប់។ ចម្លើយនឹងរក្សាទុកម្តងទៀតដោយស្វ័យប្រវត្តិ។' : 'Connection issue. Answers will be saved again automatically.'
-    }
-  }, 700)
-}, { deep: true })
+// ---- Hints come from the server one at a time, and each one is noted.
+const asking = ref(false)
+const shownHints = computed(() => hints.value[current.value.no] ?? [])
+const askHint = async () => {
+  if (asking.value) return
+  asking.value = true
+  failed.value = ''
+  const no = current.value.no
+  try {
+    const row = await send<{ attempt: number; hints: Text[] }>(`${base.value}/hint`, 'POST', { no, seconds })
+    attemptId.value = row.attempt
+    hints.value = { ...hints.value, [no]: row.hints }
+  } catch (error) { failed.value = problem(error) } finally { asking.value = false }
+}
 
-onBeforeUnmount(() => window.clearTimeout(saveTimer))
+const panel = ref<HTMLElement | null>(null)
+const go = async (to: number) => {
+  save()
+  failed.value = ''
+  at.value = to
+  await nextTick()
+  panel.value?.focus({ preventScroll: true })
+}
 
+// One for the whole page, so a language is loaded once.
+const runner = new CodeRunner()
+onBeforeUnmount(() => runner.dispose())
+
+// ---- Sending and trying again
+const task = ref<InstanceType<typeof CodeTask>[]>([])
+const sending = ref(false)
 const submit = async () => {
-  if (submitting.value || submitted.value || props.items.length === 0) return
-  submitting.value = true
-  errorMessage.value = ''
-  window.clearTimeout(saveTimer)
-  const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || ''
+  if (sending.value) return
+  sending.value = true
+  failed.value = ''
   try {
-    const response = await fetch(`/student/skill-practice/attempts/${props.attempt.id}/submit`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-      body: JSON.stringify({ answers: answers.value, hints_used: hintsUsed.value, time_spent_seconds: elapsedSeconds() }),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      errorMessage.value = response.status === 409
-        ? (isKm.value ? 'លំហាត់នេះត្រូវបានបញ្ជូនរួចហើយ។' : 'This exercise was already submitted.')
-        : (data.message || (isKm.value ? 'មិនអាចបញ្ជូនលំហាត់បានទេ។ សូមសាកល្បងម្តងទៀត។' : 'The exercise could not be submitted. Please try again.'))
-      return
-    }
-    result.value = data as SubmitResult
-    resultItems.value = data.results || {}
-    submitted.value = true
-  } catch {
-    errorMessage.value = isKm.value ? 'បញ្ហាក្នុងការភ្ជាប់។ សូមព្យាយាមបញ្ជូនម្តងទៀត។' : 'Connection issue. Please try submitting again.'
-  } finally {
-    submitting.value = false
-  }
+    for (const row of task.value) await row.finish()
+    window.clearTimeout(timer)
+    await saving
+    const row = await send<{ review: Review; history: Try[] }>(`${base.value}/submit`, 'POST', { attempt: attemptId.value, answers: answers.value, seconds })
+    changed = false
+    attemptId.value = null
+    tries.value = row.history
+    result.value = row.review
+    await nextTick()
+    window.scrollTo({ top: 0 })
+    document.querySelector<HTMLElement>('[data-result-title]')?.focus({ preventScroll: true })
+  } catch (error) { failed.value = problem(error) } finally { sending.value = false }
 }
-
-const setMatching = (itemId: number, left: string, right: string) => {
-  const existing = { ...(answers.value[itemId] || {}) }
-  existing[left] = right
-  answers.value[itemId] = existing
-}
-
-const runCode = async () => {
-  if (running.value || submitted.value || !current.value) return
-  const code = typeof answers.value[current.value.id] === 'string' ? answers.value[current.value.id] : ''
-  if (!code.trim()) {
-    runError.value = isKm.value ? 'សូមសរសេរ SQL មុននឹងរត់។' : 'Write your SQL before running it.'
-    return
-  }
-  running.value = true
-  runError.value = ''
-  runResult.value = null
-  const token = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || ''
-  try {
-    const response = await fetch(`/student/skill-practice/attempts/${props.attempt.id}/run`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-      body: JSON.stringify({ item_id: current.value.id, code }),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      runError.value = data.message || (isKm.value ? 'SQL មានបញ្ហា។ សូមពិនិត្យឡើងវិញ។' : 'The SQL could not run. Please check it.')
-      return
-    }
-    runResult.value = data as RunResult
-  } catch {
-    runError.value = isKm.value ? 'បញ្ហាក្នុងការភ្ជាប់។ សូមព្យាយាមម្តងទៀត។' : 'Connection issue. Please try again.'
-  } finally {
-    running.value = false
-  }
-}
-
-const toggleHint = () => {
-  hintVisible.value = !hintVisible.value
-  if (hintVisible.value && current.value?.hint && !hintedItems.value.has(current.value.id)) {
-    hintedItems.value.add(current.value.id)
-    hintsUsed.value++
-  }
-}
-
-const goBack = () => {
-  if (currentIndex.value > 0) {
-    currentIndex.value--
-    hintVisible.value = false
-  }
-}
-const goNext = () => {
-  if (currentIndex.value < props.items.length - 1) {
-    currentIndex.value++
-    hintVisible.value = false
-  }
+const again = async () => {
+  // A try that is already open goes on as it was.
+  if (props.review && props.attempt) return router.visit(base.value)
+  const code = Object.fromEntries((result.value?.items ?? [])
+    .filter(row => row.answer && ['sql', 'program'].includes(props.items.find(item => item.no === row.no)?.kind ?? ''))
+    .map(row => [row.no, typeof row.answer === 'string' ? row.answer : { code: (row.answer as { code: string }).code, outputs: [] }]))
+  answers.value = code
+  hints.value = {}
+  attemptId.value = null
+  seconds = 0
+  saved.value = ''
+  changed = false
+  at.value = 0
+  round.value++
+  result.value = null
+  if (window.location.search) window.history.replaceState(window.history.state, '', base.value)
+  await nextTick()
+  window.scrollTo({ top: 0 })
+  panel.value?.focus({ preventScroll: true })
 }
 </script>
 
 <template>
-  <StudentLayout :title="exercise.title">
-    <div class="max-w-5xl mx-auto space-y-5">
-      <div class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold text-violet-600 dark:text-violet-300">{{ exercise.major.code }} • {{ exercise.major.name }}</p>
-            <h1 class="mt-1 text-xl font-black text-slate-900 dark:text-white">{{ exercise.title }}</h1>
-            <p v-if="exercise.description" class="mt-1 text-sm text-slate-500">{{ exercise.description }}</p>
-          </div>
-          <button type="button" @click="router.visit('/student/skill-practice')" class="rounded-xl border border-slate-200 dark:border-student-line px-4 py-2 text-sm font-bold text-slate-600 dark:text-slate-300">
-            {{ isKm ? 'ចាកចេញ' : 'Exit practice' }}
-          </button>
+  <StudentLayout :title="say(exercise.title)">
+    <div class="mx-auto w-full max-w-[1240px] min-w-0 pb-10 text-(color:--d-ink) notranslate" translate="no">
+      <Link href="/student/skill-practice" class="inline-flex min-h-11 items-center gap-2 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)"><ArrowLeft class="size-4" aria-hidden="true" />{{ t('លំហាត់ទាំងអស់', 'All exercises') }}</Link>
+      <header class="flex min-w-0 items-center gap-4 pb-6 pt-1">
+        <img :src="exerciseGlyph(exercise)" alt="" width="56" height="56" class="size-11 shrink-0 sm:size-14" />
+        <div class="min-w-0">
+          <h1 class="truncate text-[24px] font-light leading-[1.5] sm:text-[34px]" :title="say(exercise.title)">{{ say(exercise.title) }}</h1>
+          <p class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-(color:--d-muted)"><LevelMark :level="exercise.level" /><span>{{ t(`${exercise.questions} សំណួរ`, `${exercise.questions} questions`) }}</span><span>{{ t(`${exercise.minutes} នាទី`, `${exercise.minutes} min`) }}</span><span>{{ exercise.xp }} XP</span></p>
         </div>
-        <template v-if="items.length">
-          <div class="mt-4 h-2 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
-            <div class="h-full rounded-full bg-violet-600 transition-all" :style="{ width: `${progress}%` }"></div>
-          </div>
-          <p class="mt-2 text-xs text-slate-500">{{ isKm ? `សំណួរទី ${currentIndex + 1} / ${items.length}` : `Question ${currentIndex + 1} / ${items.length}` }}</p>
-        </template>
-      </div>
+      </header>
 
-      <div v-if="current" class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 md:p-6">
-        <div class="flex items-start justify-between gap-3">
-          <h2 class="text-lg font-black text-slate-900 dark:text-white">{{ current.prompt }}</h2>
-          <span class="shrink-0 rounded-full bg-sky-50 dark:bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-700 dark:text-sky-300">{{ current.points }} {{ isKm ? 'ពិន្ទុ' : 'points' }}</span>
-        </div>
-
-        <img v-if="current.media_url" :src="current.media_url" :alt="isKm ? 'រូបភាពលំហាត់' : 'Exercise image'" class="mt-4 max-h-96 w-full rounded-2xl object-contain bg-slate-100 dark:bg-student-canvas" />
-
-        <div v-if="inputKind === 'options'" class="mt-5 grid gap-2">
-          <button
-            v-for="option in current.payload.options"
-            :key="option"
-            type="button"
-            :disabled="submitted"
-            @click="answers[current.id] = option"
-            class="rounded-xl border px-4 py-3 text-left text-sm font-bold transition disabled:cursor-default"
-            :class="answers[current.id] === option ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-slate-200 dark:border-student-line text-slate-700 dark:text-slate-300'"
-          >{{ option }}</button>
-        </div>
-
-        <div v-else-if="inputKind === 'matching'" class="mt-5 space-y-3">
-          <div v-for="pair in current.payload.pairs" :key="pair[0]" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr] gap-2 items-center">
-            <span class="rounded-xl border border-slate-200 dark:border-student-line px-3 py-2 text-sm font-bold text-slate-800 dark:text-slate-200">{{ pair[0] }}</span>
-            <select :aria-label="pair[0]" :value="(answers[current.id] || {})[pair[0]]" :disabled="submitted" @change="setMatching(current.id, pair[0], ($event.target as HTMLSelectElement).value)" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white disabled:opacity-60">
-              <option value="">{{ isKm ? 'ជ្រើសរើស' : 'Choose an answer' }}</option>
-              <option v-for="option in current.payload.pairs.map((p: string[]) => p[1])" :key="option" :value="option">{{ option }}</option>
-            </select>
-          </div>
-        </div>
-
-        <div v-else-if="inputKind === 'code'" class="mt-5">
-          <textarea :aria-label="isKm ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" v-model="answers[current.id]" :disabled="submitted" rows="12" :placeholder="current.payload.placeholder || '// SQL ឬកូដរបស់អ្នក...'" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-950 px-4 py-3 font-mono text-sm text-slate-100 disabled:opacity-60"></textarea>
-          <div v-if="current.payload.run_enabled" class="mt-3 space-y-3">
-            <button type="button" :disabled="running || submitted" @click="runCode" class="rounded-xl bg-slate-900 dark:bg-white px-4 py-2 text-sm font-bold text-white dark:text-slate-900 disabled:opacity-60">
-              {{ running ? (isKm ? 'កំពុងរត់...' : 'Running...') : (isKm ? 'រត់កូដ' : 'Run code') }}
-            </button>
-            <p v-if="runError" class="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-700 dark:text-rose-300">{{ runError }}</p>
-            <div v-if="runResult" class="rounded-xl border p-3" :class="runResult.passed ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10' : 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10'">
-              <p class="text-sm font-bold" :class="runResult.passed ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'">{{ runResult.message }}</p>
-              <div v-if="runResult.columns.length" class="mt-2 overflow-x-auto">
-                <table class="min-w-full text-left text-xs">
-                  <thead class="text-slate-500"><tr><th v-for="column in runResult.columns" :key="column" class="px-2 py-1 font-bold">{{ column }}</th></tr></thead>
-                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    <tr v-for="(row, rowIndex) in runResult.rows" :key="rowIndex">
-                      <td v-for="column in runResult.columns" :key="column" class="px-2 py-1 text-slate-700 dark:text-slate-200">{{ row[column] ?? 'NULL' }}</td>
-                    </tr>
-                    <tr v-if="runResult.rows.length === 0"><td :colspan="runResult.columns.length" class="px-2 py-2 text-center text-slate-500">{{ isKm ? 'គ្មានទិន្នន័យ' : 'No rows returned' }}</td></tr>
-                  </tbody>
-                </table>
-              </div>
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div class="min-w-0">
+          <template v-if="result">
+            <ReviewPanel :review="result" :questions="items" :passing="exercise.passing" :answers-after="answersAfter" />
+            <div class="mt-5 flex flex-wrap gap-3">
+              <button type="button" class="h-12 cursor-pointer px-6 text-[15px]" :class="result.passed ? 'dash-outline' : 'dash-solid'" data-again @click="again"><RotateCcw class="size-4" aria-hidden="true" />{{ t('ធ្វើម្តងទៀត', 'Try again') }}</button>
+              <Link v-if="next" :href="`/student/skill-practice/${next.slug}`" class="h-12 max-w-full px-6 text-[15px]" :class="result.passed ? 'dash-solid' : 'dash-outline'" data-next-exercise><span class="truncate">{{ t('បន្ទាប់៖ ', 'Next: ') }}{{ say(next.title) }}</span><ArrowRight class="size-4 shrink-0" aria-hidden="true" /></Link>
             </div>
-          </div>
+          </template>
+
+          <section v-else class="rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-practice>
+            <nav class="flex flex-wrap items-center gap-2 border-b border-(--d-line) px-5 py-4 sm:px-8" :aria-label="t('សំណួរ', 'Questions')">
+              <button v-for="(row, i) in items" :key="row.no" type="button" class="step" :class="[i === at && 'is-on', answered(row.no) && 'is-done']" :aria-current="i === at ? 'step' : undefined" :aria-label="t(`សំណួរទី ${row.no}${answered(row.no) ? ' បានឆ្លើយ' : ''}`, `Question ${row.no}${answered(row.no) ? ', answered' : ''}`)" :data-go="row.no" @click="go(i)">{{ row.no }}<Check v-if="answered(row.no)" class="tick" aria-hidden="true" /></button>
+              <span class="ml-auto text-[13px]" :class="saved === 'failed' ? 'text-[#c22744] dark:text-[#ff8b9c]' : 'text-(color:--d-muted)'" role="status" data-saved>{{ saved === 'saved' ? t('បានរក្សាទុក', 'Saved') : saved === 'failed' ? t('មិនទាន់រក្សាទុក', 'Not saved yet') : '' }}</span>
+            </nav>
+            <div ref="panel" tabindex="-1" class="p-5 outline-none sm:p-8">
+              <p class="text-sm text-(color:--d-muted)">{{ t(`សំណួរទី ${at + 1} ក្នុង ${items.length}`, `Question ${at + 1} of ${items.length}`) }}</p>
+              <h2 class="mt-1 text-[18px] font-medium leading-[1.8] sm:text-[20px]" data-prompt>{{ say(current.prompt) }}</h2>
+              <div class="mt-6">
+                <!-- Code stays in place when the student looks at another question. -->
+                <template v-for="(row, i) in items" :key="`${round}-${row.no}`">
+                  <CodeTask v-if="row.kind === 'sql' || row.kind === 'program'" v-show="i === at" ref="task" :slug="exercise.slug" :question="row" :runner="runner" :model-value="(answers[row.no] as string | { code: string; outputs: string[] } | undefined)" @update:model-value="change(row.no, $event)" />
+                  <QuestionBox v-else-if="i === at" :question="row" :model-value="answers[row.no]" @update:model-value="change(row.no, $event)" />
+                </template>
+              </div>
+
+              <div v-if="current.hints" class="mt-7">
+                <ul v-if="shownHints.length" class="mb-3 space-y-3 rounded-xl border border-(--d-paper-line) px-4 py-4" aria-live="polite" data-hints>
+                  <li v-for="(row, i) in shownHints" :key="i" class="flex items-start gap-3 text-[15px] leading-relaxed"><img :src="glyph('hint')" alt="" width="22" height="22" class="mt-0.5 size-[22px] shrink-0" />{{ say(row) }}</li>
+                </ul>
+                <button v-if="shownHints.length < current.hints" type="button" class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-(color:--d-ink) underline-offset-4 hover:underline" :disabled="asking" data-hint @click="askHint"><img :src="glyph('hint')" alt="" width="22" height="22" class="size-[22px]" />{{ shownHints.length ? t('ជំនួយមួយទៀត', 'Another hint') : t('បង្ហាញជំនួយ', 'Show a hint') }}<span class="text-[13px] text-(color:--d-muted)">−10% XP</span></button>
+              </div>
+              <p v-if="failed" class="mt-5 text-[15px] leading-relaxed text-[#c22744] dark:text-[#ff8b9c]" role="alert">{{ failed }}</p>
+            </div>
+            <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-(--d-line) px-5 py-4 sm:px-8">
+              <button type="button" class="dash-outline h-12 cursor-pointer px-5 text-[15px]" :class="at === 0 && 'invisible'" data-prev @click="go(at - 1)"><ArrowLeft class="size-4" aria-hidden="true" />{{ t('មុន', 'Back') }}</button>
+              <button v-if="at < items.length - 1" type="button" class="dash-solid h-12 cursor-pointer px-6 text-[15px]" data-next @click="go(at + 1)">{{ t('បន្ទាប់', 'Next') }}<ArrowRight class="size-4" aria-hidden="true" /></button>
+              <div v-else class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                <span v-if="missing.length" class="text-sm text-(color:--d-muted)" data-missing>{{ t(`មិនទាន់ឆ្លើយ៖ ${missing.join(', ')}`, `Not answered: ${missing.join(', ')}`) }}</span>
+                <button type="button" class="dash-solid h-12 cursor-pointer px-6 text-[15px]" :disabled="sending || missing.length === items.length" data-submit @click="submit">{{ sending ? t('កំពុងពិនិត្យ…', 'Checking…') : t('បញ្ជូនចម្លើយ', 'Submit answers') }}</button>
+              </div>
+            </footer>
+          </section>
         </div>
 
-        <div v-else class="mt-5">
-          <input :aria-label="isKm ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" v-if="current.payload.placeholder" v-model="answers[current.id]" :disabled="submitted" type="text" :placeholder="current.payload.placeholder" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" />
-          <textarea :aria-label="isKm ? 'ចម្លើយរបស់អ្នក' : 'Your answer'" v-else v-model="answers[current.id]" :disabled="submitted" rows="6" class="w-full rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-4 py-3 text-sm text-slate-900 dark:text-white disabled:opacity-60" :placeholder="isKm ? 'សរសេរចម្លើយ...' : 'Type your answer...'" />
-        </div>
-
-        <div class="mt-5 flex flex-wrap items-center gap-2">
-          <button v-if="current.hint" type="button" :disabled="submitted" @click="toggleHint" class="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-2 text-sm font-bold text-amber-700 dark:text-amber-300 disabled:opacity-60">
-            {{ hintVisible ? (isKm ? 'លាក់គន្លឹះ' : 'Hide hint') : (isKm ? 'មើលគន្លឹះ' : 'Show hint') }}
-          </button>
-          <Link href="/student/ai-tutor/chat" class="rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 px-4 py-2 text-sm font-bold text-sky-700 dark:text-sky-300">
-            {{ isKm ? 'សួរជំនួយការ AI' : 'Ask AI tutor' }}
-          </Link>
-        </div>
-
-        <div v-if="hintVisible && current.hint" class="mt-3 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">{{ current.hint }}</div>
-        <div v-if="resultItems[current.id]" class="mt-3 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas p-3 text-sm text-slate-700 dark:text-slate-300">
-          <span class="font-black" :class="resultItems[current.id].correct ? 'text-emerald-600' : 'text-rose-600'">{{ resultItems[current.id].correct ? (isKm ? 'ចម្លើយត្រឹមត្រូវ' : 'Correct answer') : (isKm ? 'ចម្លើយមិនត្រឹមត្រូវ' : 'Incorrect answer') }}</span>
-          <p v-if="resultItems[current.id].explanation" class="mt-1">{{ resultItems[current.id].explanation }}</p>
-        </div>
-      </div>
-
-      <div v-if="errorMessage" role="alert" class="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">{{ errorMessage }}</div>
-
-      <div v-if="items.length" class="flex items-center justify-between gap-3">
-        <button type="button" :disabled="currentIndex === 0" @click="goBack" class="rounded-xl border border-slate-200 dark:border-student-line px-4 py-2 text-sm font-bold disabled:opacity-40">{{ isKm ? '← មុន' : '← Previous' }}</button>
-        <button v-if="currentIndex < items.length - 1" type="button" @click="goNext" class="rounded-xl bg-slate-900 dark:bg-white px-5 py-2 text-sm font-bold text-white dark:text-slate-900">{{ isKm ? 'បន្ទាប់ →' : 'Next →' }}</button>
-        <button v-else-if="!submitted" type="button" :disabled="submitting" @click="submit" class="rounded-xl bg-violet-600 hover:bg-violet-500 px-5 py-2 text-sm font-black text-white disabled:opacity-60">
-          {{ submitting ? (isKm ? 'កំពុងបញ្ជូន...' : 'Submitting...') : (isKm ? 'បញ្ជូនលំហាត់' : 'Submit exercise') }}
-        </button>
-        <Link v-else href="/student/skill-practice?tab=results" class="rounded-xl bg-violet-600 hover:bg-violet-500 px-5 py-2 text-sm font-black text-white">{{ isKm ? 'មើលលទ្ធផលរបស់ខ្ញុំ' : 'View my results' }}</Link>
-      </div>
-
-      <div v-if="items.length === 0" class="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-5 text-sm text-amber-800 dark:text-amber-200">
-        {{ isKm ? 'លំហាត់នេះមិនទាន់មានសំណួរទេ។ សូមជ្រើសរើសលំហាត់ផ្សេង។' : 'This exercise has no questions yet. Please choose another exercise.' }}
-      </div>
-
-      <div v-if="result" class="rounded-2xl border p-5" :class="result.passed ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-500/10' : 'border-amber-300 bg-amber-50 dark:bg-amber-500/10'">
-        <p class="text-lg font-black" :class="result.passed ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'">{{ result.passed ? (isKm ? 'អបអរសាទរ! អ្នកបានជាប់លំហាត់' : 'Congratulations, you passed!') : (isKm ? 'សូមហាត់បន្ថែម ហើយសាកល្បងម្តងទៀត' : 'Keep practicing and try again.') }}</p>
-        <p class="mt-1 text-sm text-slate-700 dark:text-slate-300">{{ isKm ? 'ពិន្ទុ' : 'Score' }} {{ result.score }}/{{ result.maxScore }} • {{ result.percent }}% • {{ isKm ? 'ទទួលបាន' : 'Earned' }} {{ result.xpEarned }} XP</p>
-        <p class="mt-1 text-xs font-medium text-slate-500">{{ isKm ? 'លទ្ធផលនេះមិនគិតចូល GPA ទេ។' : 'This result does not count toward GPA.' }}</p>
+        <aside class="min-w-0">
+          <h2 class="pb-3 text-lg font-normal leading-relaxed">{{ t('ប្រវត្តិធ្វើលំហាត់', 'Your tries') }}</h2>
+          <HistoryTable v-if="tries.length" :rows="tries" :current="result?.id" />
+          <p v-else class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-5 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('លទ្ធផលរបស់អ្នកនឹងរក្សាទុកនៅទីនេះ ក្រោយបញ្ជូនចម្លើយ។', 'Your results are kept here after you submit.') }}</p>
+        </aside>
       </div>
     </div>
   </StudentLayout>
 </template>
+
+<style scoped>
+.step { position: relative; display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--d-line-strong); border-radius: 12px; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--d-muted); cursor: pointer; }
+.step:hover { border-color: var(--d-ink); color: var(--d-ink); }
+.step.is-done { border-color: var(--d-done); color: var(--d-ink); }
+.step.is-on { border-color: var(--d-accent); color: var(--d-ink); box-shadow: inset 0 0 0 1px var(--d-accent); }
+.tick { position: absolute; right: -5px; top: -5px; width: 16px; height: 16px; border-radius: 999px; background: var(--d-done); padding: 3px; color: var(--d-panel); stroke-width: 4; }
+</style>

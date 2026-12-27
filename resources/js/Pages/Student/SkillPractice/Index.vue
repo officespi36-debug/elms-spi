@@ -1,271 +1,150 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { computed, ref, watch } from 'vue'
+import { Link } from '@inertiajs/vue3'
+import { ArrowRight, Check, Search, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
-import { useLanguage } from '@/Services/i18n'
-
-interface MajorCard {
-  id: number
-  code: string
-  name: string
-  nameEn: string
-  nameKh: string
-  icon: string
-  color: string
-  progress: number
-  total: number
-  completed: number
-}
-
-interface ExerciseCard {
-  id: number
-  slug: string
-  title: string
-  description: string
-  type: string
-  difficulty: 'easy' | 'medium' | 'hard'
-  minutes: number
-  xp: number
-  status: 'not_started' | 'in_progress' | 'completed'
-  score: number | null
-}
-
-interface PracticeResult {
-  id: number
-  title: string
-  major: string
-  difficulty: string
-  score: number
-  passed: boolean
-  xp: number
-  completedAt: string | null
-}
+import HistoryTable from '@/Components/Student/Skill/HistoryTable.vue'
+import LevelMark from '@/Components/Student/Skill/LevelMark.vue'
+import { exerciseGlyph, glyph, levelName, programGlyph, say, t, type CatalogueRow, type Level, type Try } from '@/Components/Student/Skill/skill'
 
 const props = defineProps<{
-  majors: MajorCard[]
-  studentMajorCode: string
-  selectedMajorCode: string
-  exercises: ExerciseCard[]
-  results: PracticeResult[]
-  activeTab: 'practice' | 'results'
-  summary: { completed: number; total: number; average: number; xp: number; streak: number }
-  resultSummary: { completed: number; average: number; xp: number; passRate: number }
-  filters: { search: string; difficulty: string; status: string }
+  programs: Array<{ key: string; name: string; name_kh: string }>
+  mine: string | null
+  exercises: CatalogueRow[]
+  history: Try[]
+  summary: { passed: number; total: number; xp: number; streak: number; average: number | null }
 }>()
 
-const { currentLang } = useLanguage()
-const isKm = computed(() => currentLang.value === 'km')
+// ---- The place in the page is kept in the address, so Back returns to it.
+const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
+const LEVELS: Level[] = ['easy', 'medium', 'hard']
+const STATES = ['new', 'open', 'passed'] as const
+type State = typeof STATES[number]
+const known = <T extends string>(value: string | null, list: readonly T[]) => (list.includes(value as T) ? value as T : null)
+const keys = props.programs.map(row => row.key)
 
-const search = ref(props.filters.search)
-const difficulty = ref(props.filters.difficulty)
-const status = ref(props.filters.status)
+const tab = ref<'exercises' | 'history'>(address.get('tab') === 'history' ? 'history' : 'exercises')
+const program = ref(address.get('program') === 'all' ? '' : known(address.get('program'), keys) ?? (known(props.mine, keys) || ''))
+const level = ref<Level | ''>(known(address.get('level'), LEVELS) ?? '')
+const state = ref<State | ''>(known(address.get('state'), STATES) ?? '')
+const find = ref(address.get('q') ?? '')
+watch([tab, program, level, state, find], () => {
+  const url = new URL(window.location.href)
+  const values = { tab: tab.value === 'history' ? 'history' : '', program: program.value || 'all', level: level.value, state: state.value, q: find.value.trim() }
+  for (const [key, value] of Object.entries(values)) value ? url.searchParams.set(key, value) : url.searchParams.delete(key)
+  window.history.replaceState(window.history.state, '', url)
+})
 
-let searchTimer: number | undefined
-const applyFilters = () => {
-  window.clearTimeout(searchTimer)
-  router.get('/student/skill-practice', {
-    major: props.selectedMajorCode,
-    search: search.value,
-    difficulty: difficulty.value,
-    status: status.value,
-  }, { preserveState: true, replace: true })
+const stateOf = (row: CatalogueRow): State => (row.open ? 'open' : row.passed ? 'passed' : 'new')
+const stateName = (value: State) => ({ new: t('មិនទាន់ជាប់', 'To do'), open: t('កំពុងធ្វើ', 'In progress'), passed: t('ជាប់ហើយ', 'Passed') })[value]
+const found = computed(() => {
+  const words = find.value.toLowerCase().split(/\s+/).filter(Boolean)
+  return props.exercises.filter(row => (!level.value || row.level === level.value) && (!state.value || stateOf(row) === state.value)
+    && words.every(word => [row.title.km, row.title.en, row.about.km, row.about.en].join(' ').toLowerCase().includes(word)))
+})
+const shown = computed(() => found.value.filter(row => !program.value || row.program === program.value))
+const filtered = computed(() => !!(level.value || state.value || find.value.trim()))
+const clear = () => { level.value = ''; state.value = ''; find.value = '' }
+
+const count = (key: string) => {
+  const rows = props.exercises.filter(row => !key || row.program === key)
+  return `${rows.filter(row => row.passed).length}/${rows.length}`
 }
-const onSearchInput = () => {
-  window.clearTimeout(searchTimer)
-  searchTimer = window.setTimeout(() => applyFilters(), 250)
-}
-onBeforeUnmount(() => window.clearTimeout(searchTimer))
-
-const selectMajor = (code: string) => {
-  router.get('/student/skill-practice', {
-    major: code,
-    search: search.value,
-    difficulty: difficulty.value,
-    status: status.value,
-  }, { preserveState: true })
-}
-
-const statusLabel = (value: string) => ({
-  not_started: isKm.value ? 'មិនទាន់ធ្វើ' : 'Not started',
-  in_progress: isKm.value ? 'កំពុងធ្វើ' : 'In progress',
-  completed: isKm.value ? 'រួចរាល់' : 'Completed',
-}[value] || value)
-
-const typeLabel = (value: string) => ({
-  mcq: isKm.value ? 'សំណួរជ្រើសរើស' : 'Multiple choice',
-  fill_blank: isKm.value ? 'បំពេញចម្លើយ' : 'Fill in the blank',
-  matching: isKm.value ? 'ភ្ជាប់សំណួរ' : 'Matching',
-  image_id: isKm.value ? 'សម្គាល់រូបភាព' : 'Image identification',
-  code: isKm.value ? 'កូដ' : 'Code',
-  scenario: isKm.value ? 'សេណារីយ៉ូ' : 'Scenario',
-}[value] || value)
-
-const cards = computed(() => props.exercises)
-const openTab = (tab: 'practice' | 'results') => {
-  router.get('/student/skill-practice', {
-    tab,
-    major: props.selectedMajorCode,
-    search: search.value,
-    difficulty: difficulty.value,
-    status: status.value,
-  }, { preserveScroll: true, preserveState: true, replace: true })
-}
-
-const difficultyLabel = (value: string) => ({
-  easy: isKm.value ? 'ងាយ' : 'Easy',
-  medium: isKm.value ? 'មធ្យម' : 'Medium',
-  hard: isKm.value ? 'ពិបាក' : 'Hard',
-}[value] || value)
-
-const resultDate = (value: string | null) => value ? new Date(value.replace(' ', 'T')).toLocaleDateString(isKm.value ? 'km-KH' : 'en-US') : '—'
+const areas = computed(() => [
+  ...props.programs.map(row => ({ key: row.key, name: t(row.name_kh, row.name), image: programGlyph(row.key) })),
+  { key: '', name: t('ទាំងអស់', 'All'), image: glyph('practice') },
+])
+const facts = computed(() => [
+  { name: t('ជាប់ហើយ', 'Passed'), value: `${props.summary.passed}/${props.summary.total}` },
+  { name: t('មធ្យមល្អបំផុត', 'Average best'), value: props.summary.average === null ? '—' : `${props.summary.average}%` },
+  { name: 'XP', value: String(props.summary.xp) },
+  { name: t('ថ្ងៃជាប់គ្នា', 'Days in a row'), value: String(props.summary.streak) },
+])
+const tabs = computed(() => [
+  { key: 'exercises' as const, name: t('លំហាត់', 'Exercises'), count: props.exercises.length },
+  { key: 'history' as const, name: t('ប្រវត្តិ', 'History'), count: props.history.length },
+])
 </script>
 
 <template>
-  <StudentLayout :title="isKm ? 'អនុវត្តជំនាញ' : 'Skill Practice'">
-    <div class="space-y-6 max-w-7xl mx-auto">
-      <div class="rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 md:p-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <p class="text-xs font-bold text-violet-600 dark:text-violet-300">{{ isKm ? 'អនុវត្តជំនាញ' : 'Skill Practice' }}</p>
-            <h1 class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ isKm ? 'ហាត់អនុវត្តតាមជំនាញទាំង ៥' : 'Practice across five skills' }}</h1>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ isKm ? 'ពិន្ទុ XP មិនប៉ះពាល់ពិន្ទុ GPA ឬការវាយតម្លៃផ្លូវការ' : 'Practice XP does not affect your GPA or official grades.' }}</p>
-          </div>
-          <div class="px-4 py-2 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-sm font-bold">
-            {{ isKm ? `ហាត់ជាប់គ្នា ${summary.streak} ថ្ងៃ` : `${summary.streak}-day practice streak` }}
+  <StudentLayout :title="t('អនុវត្តជំនាញ', 'Skill Practice')">
+    <div class="mx-auto w-full max-w-[1440px] min-w-0 pb-8 text-(color:--d-ink) notranslate" translate="no">
+      <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 pb-7 pt-2">
+        <div class="flex min-w-0 items-center gap-4">
+          <img :src="glyph('practice')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" />
+          <div class="min-w-0">
+            <h1 class="text-[30px] font-light leading-[1.5] sm:text-[42px] sm:leading-[1.45]">{{ t('អនុវត្តជំនាញ', 'Skill Practice') }}</h1>
+            <p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('ជ្រើសលំហាត់ អនុវត្ត ទទួលមតិកែលម្អ ហើយសាកម្តងទៀត', 'Choose an exercise, practise, get feedback and try again') }}</p>
           </div>
         </div>
+        <dl class="grid w-full grid-cols-4 gap-x-4 sm:flex sm:w-auto sm:gap-x-10" data-summary>
+          <div v-for="fact in facts" :key="fact.name" class="min-w-0"><dd class="whitespace-nowrap text-[22px] font-light leading-snug tabular-nums sm:text-[28px]">{{ fact.value }}</dd><dt class="text-[12px] leading-snug text-(color:--d-muted) sm:whitespace-nowrap sm:text-[13px]">{{ fact.name }}</dt></div>
+        </dl>
+      </header>
+
+      <div role="group" :aria-label="t('បង្ហាញ', 'Show')" class="flex gap-8 border-b border-(--d-line)">
+        <button v-for="row in tabs" :key="row.key" type="button" :aria-pressed="tab === row.key" :data-tab="row.key" class="-mb-px h-12 cursor-pointer whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="tab = row.key">{{ row.name }} <span class="ml-1 tabular-nums" :class="tab === row.key && 'text-(color:--d-accent)'">{{ row.count }}</span></button>
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
-          <p class="text-xs text-slate-500">{{ isKm ? 'លំហាត់បានធ្វើរួច' : 'Exercises completed' }}</p>
-          <p class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ summary.completed }} / {{ summary.total }}</p>
+      <template v-if="tab === 'exercises'">
+        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" role="group" :aria-label="t('ជំនាញ', 'Program')">
+          <button v-for="area in areas" :key="area.key" type="button" class="area" :class="program === area.key && 'is-on'" :aria-pressed="program === area.key" :data-program="area.key || 'all'" @click="program = area.key">
+            <img :src="area.image" alt="" width="32" height="32" class="size-8 shrink-0" />
+            <span class="min-w-0 text-left"><span class="block truncate text-[15px] leading-relaxed" :title="area.name">{{ area.name }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ count(area.key) }}<span class="sr-only">{{ t('ជាប់', 'passed') }}</span></span></span>
+          </button>
         </div>
-        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
-          <p class="text-xs text-slate-500">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average score' }}</p>
-          <p class="mt-1 text-2xl font-black text-emerald-600">{{ summary.average }}%</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
-          <p class="text-xs text-slate-500">{{ isKm ? 'XP សរុប' : 'Total XP' }}</p>
-          <p class="mt-1 text-2xl font-black text-sky-600">{{ summary.xp }} XP</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4">
-          <p class="text-xs text-slate-500">{{ isKm ? 'ជំនាញរបស់ខ្ញុំ' : 'My skill' }}</p>
-          <p class="mt-1 text-xl font-black text-slate-900 dark:text-white">{{ studentMajorCode }}</p>
-        </div>
-      </div>
 
-      <div class="flex gap-2 border-b border-slate-200 dark:border-student-line">
-        <button type="button" @click="openTab('practice')" class="px-4 py-3 text-sm font-bold border-b-2 transition" :class="activeTab === 'practice' ? 'border-violet-600 text-violet-700 dark:text-violet-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
-          {{ isKm ? 'លំហាត់' : 'Exercises' }}
-        </button>
-        <button type="button" @click="openTab('results')" class="px-4 py-3 text-sm font-bold border-b-2 transition" :class="activeTab === 'results' ? 'border-violet-600 text-violet-700 dark:text-violet-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
-          {{ isKm ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My results' }}
-        </button>
-      </div>
-
-      <div v-if="activeTab === 'practice'" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <button
-          v-for="major in majors"
-          :key="major.code"
-          type="button"
-          @click="selectMajor(major.code)"
-          class="rounded-2xl border p-4 text-left transition"
-          :class="selectedMajorCode === major.code
-            ? 'border-violet-500 bg-violet-50 dark:bg-violet-500/10 shadow-sm'
-            : 'border-slate-200 dark:border-student-line bg-white dark:bg-student-panel hover:border-slate-300 dark:hover:border-slate-700'"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-black text-slate-900 dark:text-white">{{ major.code }}</span>
-            <span v-if="major.code === studentMajorCode" class="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300">★ {{ isKm ? 'របស់ខ្ញុំ' : 'My skill' }}</span>
+        <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <label class="relative block w-full lg:max-w-xs"><span class="sr-only">{{ t('ស្វែងរកលំហាត់', 'Search exercises') }}</span><Search class="pointer-events-none absolute left-4 top-3 size-[18px] text-(color:--d-muted)" aria-hidden="true" /><input id="sp-find" v-model="find" type="search" :placeholder="t('ស្វែងរកលំហាត់', 'Search exercises')" class="h-11 w-full rounded-xl border border-(--d-line-strong) bg-(--d-panel) pl-11 pr-4 text-[15px] outline-none placeholder:text-(color:--d-muted) focus:border-(--d-accent)" /></label>
+          <div class="flex flex-wrap gap-2" role="group" :aria-label="t('កម្រិត', 'Difficulty')">
+            <button v-for="row in LEVELS" :key="row" type="button" class="chip" :class="level === row && 'is-on'" :aria-pressed="level === row" :data-level="row" @click="level = level === row ? '' : row">{{ levelName(row) }}</button>
           </div>
-          <p class="mt-1 text-xs text-slate-500 truncate">{{ isKm ? major.nameKh : major.nameEn }}</p>
-          <div class="mt-3 h-1.5 rounded-full bg-slate-100 dark:bg-student-raised overflow-hidden">
-            <div class="h-full rounded-full" :style="{ width: `${major.progress}%`, backgroundColor: major.color }"></div>
+          <div class="flex flex-wrap gap-2" role="group" :aria-label="t('ស្ថានភាព', 'Status')">
+            <button v-for="row in STATES" :key="row" type="button" class="chip" :class="state === row && 'is-on'" :aria-pressed="state === row" :data-state="row" @click="state = state === row ? '' : row">{{ stateName(row) }}</button>
           </div>
-          <p class="mt-1.5 text-[11px] text-slate-500">{{ major.completed }}/{{ major.total }} {{ isKm ? 'លំហាត់' : 'exercises' }} • {{ major.progress }}%</p>
-        </button>
-      </div>
+        </div>
 
-      <div v-if="activeTab === 'practice'" class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-3 flex flex-col md:flex-row gap-3">
-        <input :aria-label="isKm ? 'ស្វែងរកលំហាត់' : 'Search exercises'" v-model="search" @input="onSearchInput" @keydown.enter.prevent="applyFilters" type="search" :placeholder="isKm ? 'ស្វែងរកលំហាត់...' : 'Search exercises...'" class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm text-slate-900 dark:text-white" />
-        <select :aria-label="isKm ? 'កម្រិត' : 'Difficulty'" v-model="difficulty" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
-          <option value="all">{{ isKm ? 'កម្រិត៖ ទាំងអស់' : 'Difficulty: All' }}</option>
-          <option value="easy">{{ isKm ? 'ងាយ' : 'Easy' }}</option>
-          <option value="medium">{{ isKm ? 'មធ្យម' : 'Medium' }}</option>
-          <option value="hard">{{ isKm ? 'ពិបាក' : 'Hard' }}</option>
-        </select>
-        <select :aria-label="isKm ? 'ស្ថានភាព' : 'Status'" v-model="status" @change="applyFilters" class="rounded-xl border border-slate-200 dark:border-student-line bg-slate-50 dark:bg-student-canvas px-3 py-2 text-sm">
-          <option value="all">{{ isKm ? 'ស្ថានភាព៖ ទាំងអស់' : 'Status: All' }}</option>
-          <option value="not_started">{{ isKm ? 'មិនទាន់ធ្វើ' : 'Not started' }}</option>
-          <option value="in_progress">{{ isKm ? 'កំពុងធ្វើ' : 'In progress' }}</option>
-          <option value="completed">{{ isKm ? 'រួចរាល់' : 'Completed' }}</option>
-        </select>
-      </div>
-
-      <div v-if="activeTab === 'practice'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <article v-for="exercise in cards" :key="exercise.id" class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 flex flex-col justify-between gap-4">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="rounded-full px-2.5 py-1 text-xs font-bold bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300">{{ typeLabel(exercise.type) }}</span>
-              <span class="rounded-full px-2.5 py-1 text-xs font-bold"
-                :class="exercise.status === 'completed' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : exercise.status === 'in_progress' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-student-raised dark:text-slate-300'">
-                {{ statusLabel(exercise.status) }}
-              </span>
+        <ul v-if="shown.length" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-list>
+          <li v-for="row in shown" :key="row.slug" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" :data-exercise="row.slug">
+            <div class="flex min-w-0 items-center gap-4">
+              <img :src="exerciseGlyph(row)" alt="" width="44" height="44" class="size-11 shrink-0" />
+              <div class="min-w-0">
+                <h2 class="edge-title truncate text-[17px] font-medium leading-relaxed" :title="say(row.title)"><Link :href="`/student/skill-practice/${row.slug}`" class="card-link">{{ say(row.title) }}</Link></h2>
+                <p class="truncate text-sm leading-relaxed text-(color:--d-muted)" :title="say(row.about)">{{ say(row.about) }}</p>
+              </div>
             </div>
-            <h2 class="mt-3 text-base font-black text-slate-900 dark:text-white">{{ exercise.title }}</h2>
-            <p v-if="exercise.description" class="mt-1 text-xs text-slate-500">{{ exercise.description }}</p>
-            <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">
-              <span>{{ isKm ? 'កម្រិត៖' : 'Difficulty:' }} {{ difficultyLabel(exercise.difficulty) }}</span>
-              <span>{{ exercise.minutes }} {{ isKm ? 'នាទី' : 'min' }}</span>
-              <span class="text-sky-600 font-bold">+{{ exercise.xp }} XP</span>
-              <span v-if="exercise.score !== null" class="text-emerald-600 font-bold">{{ exercise.score }}%</span>
-            </div>
-          </div>
-          <div class="flex justify-end">
-            <Link :href="`/student/skill-practice/${exercise.slug}`" class="rounded-xl bg-violet-600 hover:bg-violet-500 px-4 py-2 text-sm font-bold text-white">
-              {{ exercise.status === 'completed' ? (isKm ? 'ហាត់ម្តងទៀត' : 'Practice again') : exercise.status === 'in_progress' ? (isKm ? 'បន្តធ្វើ' : 'Continue') : (isKm ? 'ចាប់ផ្តើម' : 'Start') }}
-            </Link>
-          </div>
-        </article>
-        <div v-if="cards.length === 0" class="md:col-span-2 rounded-2xl border border-slate-200 dark:border-student-line py-12 text-center text-sm text-slate-500">
-          {{ isKm ? 'មិនមានលំហាត់ត្រូវនឹងការស្វែងរកទេ' : 'No exercises match your filters.' }}
+            <p class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-(color:--d-muted)"><LevelMark :level="row.level" /><span>{{ t(`${row.questions} សំណួរ`, `${row.questions} questions`) }}</span><span>{{ t(`${row.minutes} នាទី`, `${row.minutes} min`) }}</span><span>{{ row.xp }} XP</span></p>
+            <p class="mt-5 flex items-center justify-between gap-3 border-t border-(--d-line) pt-4 text-sm">
+              <span v-if="row.open" class="text-(color:--d-accent)">{{ t('កំពុងធ្វើ', 'In progress') }}</span>
+              <span v-else-if="row.tries" class="inline-flex min-w-0 items-center gap-1.5" :class="row.passed ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'"><Check v-if="row.passed" class="size-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ t(`ល្អបំផុត ${row.best}% · ធ្វើ ${row.tries} លើក`, `Best ${row.best}% · ${row.tries} ${row.tries === 1 ? 'try' : 'tries'}`) }}</span></span>
+              <span v-else class="text-(color:--d-muted)">{{ t('មិនទាន់ធ្វើ', 'Not started') }}</span>
+              <span class="edge-arrow inline-flex shrink-0 items-center gap-2" aria-hidden="true">{{ row.open ? t('បន្ត', 'Continue') : row.tries ? t('ធ្វើម្តងទៀត', 'Try again') : t('ចាប់ផ្ដើម', 'Start') }}<ArrowRight class="size-4" /></span>
+            </p>
+          </li>
+        </ul>
+        <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none>
+          <p class="text-balance text-lg leading-relaxed">{{ exercises.length ? t('រកមិនឃើញលំហាត់ដែលត្រូវនឹងការជ្រើសរើសនេះទេ', 'No exercise matches these choices') : t('មិនទាន់មានលំហាត់ទេ', 'There are no exercises yet') }}</p>
+          <button v-if="filtered" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" data-clear @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតការជ្រើសរើស', 'Clear filters') }}</button>
         </div>
-      </div>
+      </template>
 
-      <section v-else class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 p-4">
-          <div>
-            <p class="font-black text-violet-900 dark:text-violet-100">{{ isKm ? 'លទ្ធផលអនុវត្តជំនាញ' : 'Skill practice results' }}</p>
-            <p class="mt-1 text-xs text-violet-800/80 dark:text-violet-200/80">{{ isKm ? 'លទ្ធផលទាំងនេះសម្រាប់ការអនុវត្ត និងមិនគិតចូល GPA ទេ។' : 'Practice results are separate from your GPA.' }}</p>
-          </div>
-          <span class="rounded-full border border-violet-300 dark:border-violet-400/30 bg-white/70 dark:bg-student-canvas/30 px-3 py-1 text-xs font-black text-violet-800 dark:text-violet-200">{{ isKm ? 'មិនគិតចូល GPA' : 'Does not count toward GPA' }}</span>
+      <template v-else>
+        <HistoryTable v-if="history.length" :rows="history" named class="mt-6" />
+        <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-no-history>
+          <p class="text-balance text-lg leading-relaxed">{{ t('អ្នកមិនទាន់បញ្ចប់លំហាត់ណាមួយទេ', 'You have not finished an exercise yet') }}</p>
+          <button type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="tab = 'exercises'">{{ t('ជ្រើសលំហាត់', 'Choose an exercise') }}</button>
         </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'បានធ្វើរួច' : 'Completed' }}</p><p class="mt-1 text-2xl font-black text-slate-900 dark:text-white">{{ resultSummary.completed }}</p></div>
-          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'ពិន្ទុមធ្យម' : 'Average score' }}</p><p class="mt-1 text-2xl font-black text-emerald-600">{{ resultSummary.average }}%</p></div>
-          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'XP សរុប' : 'Total XP' }}</p><p class="mt-1 text-2xl font-black text-sky-600">{{ resultSummary.xp }} XP</p></div>
-          <div class="rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-4"><p class="text-xs text-slate-500">{{ isKm ? 'អត្រាជាប់' : 'Pass rate' }}</p><p class="mt-1 text-2xl font-black text-violet-600">{{ resultSummary.passRate }}%</p></div>
-        </div>
-        <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel">
-          <div class="overflow-x-auto">
-            <table class="min-w-full text-left text-sm">
-              <thead class="bg-slate-50 dark:bg-student-canvas/60 text-xs uppercase tracking-wide text-slate-500"><tr>
-                <th class="px-4 py-3">{{ isKm ? 'លំហាត់' : 'Exercise' }}</th><th class="px-4 py-3">{{ isKm ? 'កម្រិត' : 'Difficulty' }}</th><th class="px-4 py-3">{{ isKm ? 'ពិន្ទុ' : 'Score' }}</th><th class="px-4 py-3">{{ isKm ? 'លទ្ធផល' : 'Result' }}</th><th class="px-4 py-3">XP</th><th class="px-4 py-3">{{ isKm ? 'កាលបរិច្ឆេទ' : 'Completed' }}</th>
-              </tr></thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                <tr v-for="row in results" :key="row.id" class="text-slate-700 dark:text-slate-200">
-                  <td class="px-4 py-3"><span class="font-bold text-slate-900 dark:text-white">{{ row.title }}</span><span class="ml-2 text-xs text-slate-500">{{ row.major }}</span></td>
-                  <td class="px-4 py-3">{{ difficultyLabel(row.difficulty) }}</td><td class="px-4 py-3 font-bold">{{ row.score }}%</td>
-                  <td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold" :class="row.passed ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'">{{ row.passed ? (isKm ? 'ជាប់' : 'Passed') : (isKm ? 'ត្រូវព្យាយាមបន្ថែម' : 'Keep practicing') }}</span></td>
-                  <td class="px-4 py-3 text-sky-600 font-bold">{{ row.xp }}</td><td class="px-4 py-3 text-slate-500">{{ resultDate(row.completedAt) }}</td>
-                </tr>
-                <tr v-if="results.length === 0"><td colspan="6" class="px-4 py-12 text-center text-slate-500">{{ isKm ? 'អ្នកមិនទាន់បានបញ្ជូនលំហាត់នៅឡើយទេ។' : 'You have not submitted an exercise yet.' }}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+      </template>
     </div>
   </StudentLayout>
 </template>
+
+<style scoped>
+.area { display: flex; min-width: 0; align-items: center; gap: 12px; border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-panel); padding: 12px 14px; cursor: pointer; transition: border-color .15s; }
+.area:hover { border-color: var(--d-line-strong); }
+.area.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 7%, var(--d-panel)); }
+.chip { height: 40px; border: 1px solid var(--d-line-strong); border-radius: 12px; padding: 0 14px; font-size: 14px; white-space: nowrap; cursor: pointer; transition: border-color .15s; }
+.chip:hover { border-color: var(--d-ink); }
+.chip.is-on { border-color: transparent; background: var(--d-ink); color: var(--d-canvas); }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
+</style>

@@ -16,6 +16,7 @@ class SkillExercise extends Model
     protected $fillable = [
         'major_id', 'created_by', 'title', 'slug', 'description', 'exercise_type',
         'difficulty', 'estimated_minutes', 'xp_reward', 'passing_percent', 'is_published',
+        'program', 'title_en', 'description_en', 'content_hash',
     ];
 
     protected function casts(): array

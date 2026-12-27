@@ -15,10 +15,7 @@ use App\Models\LessonProgress;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Semester;
-use App\Models\SkillAttempt;
-use App\Models\SkillExercise;
 use App\Models\StudentGoal;
-use App\Models\StudentSkillStat;
 use App\Models\User;
 use App\Services\ContinueLearningService;
 use App\Services\CourseProgressService;
@@ -126,46 +123,8 @@ class DashboardController extends Controller
             'newCount' => 0,
             'href' => '/student/skill-practice',
         ];
-        if (!Schema::hasTable('skill_exercises') || !Schema::hasTable('skill_attempts') || !Schema::hasTable('student_skill_stats')) {
-            return $empty;
-        }
-
         try {
-            $major = $user->major;
-            if (!$major || !$major->code) {
-                return $empty;
-            }
-
-            // The exercises are shared and remembered; only the student's own rows are asked for here.
-            $exercises = SkillExercise::query()->where('major_id', $major->id)->where('is_published', true)
-                ->orderByDesc('id')->get(['id', 'slug', 'created_at']);
-            $exerciseIds = $exercises->pluck('id');
-            $attempts = SkillAttempt::query()->where('student_id', $user->id)
-                ->whereIn('exercise_id', $exerciseIds)->get(['exercise_id', 'status']);
-            $attemptedIds = $attempts->pluck('exercise_id')->unique();
-            $completedIds = $attempts->where('status', 'completed')->pluck('exercise_id')->unique();
-            $nextExercise = $exercises->whereIn('id', $attempts->where('status', 'in_progress')->pluck('exercise_id'))->first()
-                ?? $exercises->whereNotIn('id', $completedIds)->first()
-                ?? $exercises->first();
-
-            $stat = StudentSkillStat::query()->where('student_id', $user->id)->where('major_id', $major->id)->first();
-            $lastPractice = $stat?->last_practiced_at;
-            $streak = $lastPractice && $lastPractice->greaterThanOrEqualTo(now()->subDay()->startOfDay())
-                ? (int) $stat->current_streak_days
-                : 0;
-            $newCount = $exercises->where('created_at', '>=', now()->subDays(7))->whereNotIn('id', $attemptedIds)->count();
-
-            return [
-                'majorCode' => $major->code,
-                'majorName' => $major->name_kh ?: $major->name,
-                'majorNameEn' => $major->name,
-                'majorNameKh' => $major->name_kh ?: $major->name,
-                'remaining' => max(0, $exerciseIds->count() - $completedIds->count()),
-                'total' => $exerciseIds->count(),
-                'streak' => $streak,
-                'newCount' => $newCount,
-                'href' => $nextExercise ? '/student/skill-practice/' . $nextExercise->slug : '/student/skill-practice',
-            ];
+            return app(\App\Services\SkillPracticeService::class)->card($user);
         } catch (\Throwable $e) {
             Log::warning('Unable to load dashboard skill practice summary: ' . $e->getMessage(), ['user_id' => $user->id]);
             return $empty;
