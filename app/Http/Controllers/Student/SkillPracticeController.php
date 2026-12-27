@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\SkillExercise;
 use App\Services\SkillPracticeService;
+use App\Services\TerminalLabService;
+use App\Support\FeatureAccess;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -14,9 +16,11 @@ class SkillPracticeController extends Controller
     {
     }
 
-    public function index(Request $request)
+    public function index(Request $request, TerminalLabService $terminal)
     {
-        return Inertia::render('Student/SkillPractice/Index', $this->practice->catalogue($request->user()));
+        return Inertia::render('Student/SkillPractice/Index', $this->practice->catalogue($request->user()) + [
+            'terminal' => FeatureAccess::grants('student', ['Use Practice Lab']) ? $terminal->card($request->user()) : null,
+        ]);
     }
 
     public function show(Request $request, string $slug)

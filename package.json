@@ -9,6 +9,7 @@
     "devDependencies": {
         "@playwright/test": "^1.66.1",
         "@tailwindcss/vite": "^4.3.3",
+        "@types/js-yaml": "^4.0.9",
         "@types/node": "^26.1.1",
         "concurrently": "^9.0.1",
         "esbuild": "^0.28.2",
@@ -53,6 +54,7 @@
         "highlight.js": "^11.11.1",
         "hls.js": "^1.6.16",
         "idb": "^8.0.3",
+        "js-yaml": "^4.3.3",
         "JSCPP": "^2.0.9",
         "laravel-echo": "^2.4.0",
         "lucide-vue-next": "^1.0.0",

@@ -12,6 +12,7 @@ const props = defineProps<{
   mine: string | null
   exercises: CatalogueRow[]
   history: Try[]
+  terminal: { passed: number; total: number } | null
   summary: { passed: number; total: number; xp: number; streak: number; average: number | null }
 }>()
 
@@ -87,7 +88,13 @@ const tabs = computed(() => [
       </div>
 
       <template v-if="tab === 'exercises'">
-        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" role="group" :aria-label="t('ជំនាញ', 'Program')">
+        <Link v-if="terminal" href="/student/practice-lab/terminal" class="edge-light nav-motion mt-6 flex min-w-0 items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" data-terminal>
+          <img :src="glyph('terminal')" alt="" width="44" height="44" class="size-11 shrink-0" />
+          <span class="min-w-0 flex-1"><span class="edge-title block truncate text-[17px] font-medium leading-relaxed">{{ t('បន្ទប់អនុវត្ត Terminal', 'Terminal Lab') }}</span><span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ t('Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps', 'Linux, networks, Git, Docker, Kubernetes and DevOps') }}</span></span>
+          <span class="edge-arrow inline-flex shrink-0 items-center gap-3 text-sm tabular-nums" aria-hidden="true">{{ terminal.passed }}/{{ terminal.total }}<ArrowRight class="size-4" /></span>
+        </Link>
+
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" role="group" :aria-label="t('ជំនាញ', 'Program')">
           <button v-for="area in areas" :key="area.key" type="button" class="area" :class="program === area.key && 'is-on'" :aria-pressed="program === area.key" :data-program="area.key || 'all'" @click="program = area.key">
             <img :src="area.image" alt="" width="32" height="32" class="size-8 shrink-0" />
             <span class="min-w-0 text-left"><span class="block truncate text-[15px] leading-relaxed" :title="area.name">{{ area.name }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ count(area.key) }}<span class="sr-only">{{ t('ជាប់', 'passed') }}</span></span></span>

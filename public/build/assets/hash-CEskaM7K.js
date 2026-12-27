@@ -1,0 +1,1 @@
+var h=l=>{let e="";for(let a=0;e.length<40;a++){let t=2166136261^a*2654435761;for(let r=0;r<l.length;r++)t=Math.imul(t^l.charCodeAt(r),16777619);e+=((t^t>>>15)>>>0).toString(16).padStart(8,"0")}return e.slice(0,40)};export{h as t};

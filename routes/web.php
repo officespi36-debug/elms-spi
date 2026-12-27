@@ -750,6 +750,18 @@ Route::middleware(['auth'])->group(function () {
 
             Route::get('/tools/{tool}', [Student\PracticeLabController::class, 'tool'])->name('tools.show');
 
+            // Terminal lab: Linux, network and router tasks on simulated machines
+            Route::get('/terminal', [Student\TerminalLabController::class, 'index'])->name('terminal');
+            Route::get('/terminal/{slug}', [Student\TerminalLabController::class, 'show'])->name('terminal.show');
+            Route::middleware('throttle:90,1')->group(function () {
+                Route::put('/terminal/{slug}', [Student\TerminalLabController::class, 'save'])->name('terminal.save');
+                Route::post('/terminal/{slug}/check', [Student\TerminalLabController::class, 'check'])->name('terminal.check');
+                Route::post('/terminal/{slug}/hint', [Student\TerminalLabController::class, 'hint'])->name('terminal.hint');
+                Route::post('/terminal/{slug}/solution', [Student\TerminalLabController::class, 'solution'])->name('terminal.solution');
+                Route::post('/terminal/{slug}/done', [Student\TerminalLabController::class, 'done'])->name('terminal.done');
+                Route::post('/terminal/{slug}/restart', [Student\TerminalLabController::class, 'restart'])->name('terminal.restart');
+            });
+
             Route::get('/projects/{project}', [Student\LabProjectController::class, 'show'])->whereNumber('project')->name('projects.show');
             Route::middleware('throttle:60,1')->group(function () {
                 Route::post('/projects', [Student\LabProjectController::class, 'store'])->name('projects.store');

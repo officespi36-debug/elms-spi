@@ -205,6 +205,12 @@ const toolGroups = computed(() => {
         </div>
       </div>
 
+      <Link href="/student/practice-lab/terminal" class="flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 transition-colors hover:border-slate-400 dark:border-student-line dark:bg-[#1E293B] dark:hover:border-slate-500" data-terminal>
+        <img :src="'/images/glyphs/terminal.svg'" alt="" width="40" height="40" class="size-10 shrink-0" />
+        <span class="min-w-0 flex-1"><span class="block truncate text-base font-medium leading-relaxed text-slate-900 dark:text-white">{{ isKm ? 'បន្ទប់អនុវត្ត Terminal' : 'Terminal Lab' }}</span><span class="block truncate text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ isKm ? 'Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps' : 'Linux, networks, Git, Docker, Kubernetes and DevOps' }}</span></span>
+        <span class="shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true">→</span>
+      </Link>
+
       <!-- ================= 2. FILTER & SEARCH BAR ================= -->
       <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-3.5 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
         <!-- Major Tabs -->
