@@ -39,7 +39,7 @@ const openPath = (key: string) => { path.value = key; view.value = 'paths' }
 
 <template>
   <StudentLayout :title="t('បន្ទប់អនុវត្ត Terminal', 'Terminal Lab')">
-    <div class="mx-auto w-full max-w-[1240px] min-w-0 pb-8 text-(color:--d-ink) notranslate" translate="no">
+    <div class="mx-auto w-full max-w-[1240px] min-w-0 pb-24 text-(color:--d-ink) notranslate" translate="no">
       <Link href="/student/skill-practice" class="inline-flex min-h-11 items-center gap-2 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)"><ArrowLeft class="size-4" aria-hidden="true" />{{ t('អនុវត្តជំនាញ', 'Skill Practice') }}</Link>
       <header class="flex min-w-0 items-center gap-4 pb-5">
         <img :src="glyph('terminal')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" />

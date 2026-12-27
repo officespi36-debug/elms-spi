@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { Check, Footprints, Play, Square, X } from 'lucide-vue-next'
+import { Check, Play, RotateCcw, Square, StepForward, X } from 'lucide-vue-next'
 import type { CodeRunner, RunEnd } from '@/lab/runner'
 import { canTrace, traceProgram, type Trace } from '@/lab/trace'
 import LiveStatus from './LiveStatus.vue'
 import ResultTable from './ResultTable.vue'
 import Simulator, { type QueryStep } from './Simulator.vue'
-import { problem, send, t, type Question } from './skill'
+import { LANGUAGE_ICONS, problem, send, t, type Question } from './skill'
 
 const CodeEditor = defineAsyncComponent(() => import('@/Components/Student/Lab/CodeEditor.vue'))
 
@@ -168,27 +168,17 @@ const flat = (text: string | undefined) => (text ?? '').trim().split('\n').join(
 
 <template>
   <div class="space-y-4">
-    <details v-if="question.tables" class="group" open>
-      <summary class="inline-flex min-h-11 cursor-pointer items-center text-sm text-(color:--d-muted) hover:text-(color:--d-ink)">{{ t('តារាងទិន្នន័យ', 'Data tables') }}</summary>
-      <div class="flex flex-wrap gap-4 pt-1">
-        <ResultTable v-for="table in question.tables" :key="table.name" code :caption="table.name" :columns="table.columns" :rows="table.rows" />
-      </div>
-    </details>
-    <dl v-else class="grid gap-3 sm:grid-cols-2">
-      <div v-if="question.inputs?.[0]" class="rounded-xl bg-(--d-raised) px-4 py-3"><dt class="text-[13px] text-(color:--d-muted)">{{ t('ឧទាហរណ៍ទិន្នន័យចូល', 'Example input') }}</dt><dd class="whitespace-pre-wrap font-mono text-sm leading-relaxed">{{ question.inputs[0].trim() }}</dd></div>
-      <div class="rounded-xl bg-(--d-raised) px-4 py-3"><dt class="text-[13px] text-(color:--d-muted)">{{ t('លទ្ធផលត្រូវបង្ហាញ', 'Expected output') }}</dt><dd class="whitespace-pre-wrap font-mono text-sm leading-relaxed">{{ question.example }}</dd></div>
-    </dl>
-
     <div class="overflow-hidden rounded-xl border border-(--d-line-strong)">
       <div class="flex h-14 items-center justify-between gap-3 border-b border-(--d-line) bg-(--d-raised) pl-4 pr-2">
-        <span class="font-mono text-[13px] text-(color:--d-muted)">{{ languageName }}</span>
+        <span class="flex min-w-0 items-center gap-2.5 text-[14.5px]"><img v-if="LANGUAGE_ICONS[language]" :src="LANGUAGE_ICONS[language]" alt="" width="22" height="22" class="size-[22px] shrink-0">{{ languageName }}</span>
         <div class="flex shrink-0 gap-2">
-        <button v-if="isSql || canTrace(question.language!)" type="button" class="dash-outline h-10 cursor-pointer px-3 text-sm sm:px-4" :disabled="busy" data-simulate @click="simulate"><Footprints class="size-4" aria-hidden="true" />{{ t('ស៊ីមុយឡាទ័រ', 'Simulator') }}</button>
+        <button v-if="code !== (question.starter ?? '')" type="button" class="grid size-10 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-line) hover:text-(color:--d-ink)" :disabled="busy" :aria-label="t('ត្រឡប់ទៅកូដដើម', 'Back to the first code')" :title="t('ត្រឡប់ទៅកូដដើម', 'Back to the first code')" data-reset @click="code = question.starter ?? ''"><RotateCcw class="size-4" aria-hidden="true" /></button>
+        <button v-if="isSql || canTrace(question.language!)" type="button" class="dash-outline h-10 cursor-pointer px-3 text-sm sm:px-4" :disabled="busy" data-simulate @click="simulate"><StepForward class="size-4" aria-hidden="true" />{{ t('ស៊ីមុយឡាទ័រ', 'Simulator') }}</button>
         <button v-if="busy && !isSql" type="button" class="dash-solid h-10 cursor-pointer px-3 text-sm sm:px-4" data-stop @click="runner.stop()"><Square class="size-3.5" fill="currentColor" aria-hidden="true" />{{ t('បញ្ឈប់', 'Stop') }}</button>
-        <button v-else type="button" class="dash-solid h-10 cursor-pointer px-3 text-sm sm:px-4" :disabled="busy" data-run @click="run"><Play class="size-3.5" fill="currentColor" aria-hidden="true" />{{ t('ដំណើរការ', 'Run') }}</button>
+        <button v-else type="button" class="dash-solid h-10 cursor-pointer px-3 text-sm sm:px-4" :disabled="busy" title="Ctrl + Enter" data-run @click="run"><Play class="size-3.5" fill="currentColor" aria-hidden="true" />{{ t('ដំណើរការ', 'Run') }}</button>
         </div>
       </div>
-      <div class="h-60 bg-(--d-panel)"><CodeEditor v-model="code" wrap :language="monacoName" :label="t('កន្លែងសរសេរកូដ', 'Code editor')" @run="run" /></div>
+      <div class="h-64 bg-(--d-panel) xl:h-72"><CodeEditor v-model="code" wrap :placeholder="isSql ? 'SELECT ... FROM ...' : undefined" :language="monacoName" :label="t('កន្លែងសរសេរកូដ', 'Code editor')" @run="run" /></div>
     </div>
 
     <div aria-live="polite" class="space-y-3">

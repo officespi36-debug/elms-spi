@@ -44,6 +44,8 @@ const found = computed(() => {
     && words.every(word => [row.title.km, row.title.en, row.about.km, row.about.en].join(' ').toLowerCase().includes(word)))
 })
 const shown = computed(() => found.value.filter(row => !program.value || row.program === program.value))
+// With every program on the page, each one has its own part.
+const groups = computed(() => (program.value ? [{ key: program.value, name: '', image: '', rows: shown.value }] : areas.value.filter(row => row.key).map(row => ({ ...row, rows: shown.value.filter(item => item.program === row.key) })).filter(row => row.rows.length)))
 const filtered = computed(() => !!(level.value || state.value || find.value.trim()))
 const clear = () => { level.value = ''; state.value = ''; find.value = '' }
 
@@ -57,7 +59,7 @@ const areas = computed(() => [
 ])
 const facts = computed(() => [
   { name: t('ជាប់ហើយ', 'Passed'), value: `${props.summary.passed}/${props.summary.total}` },
-  { name: t('មធ្យមល្អបំផុត', 'Average best'), value: props.summary.average === null ? '—' : `${props.summary.average}%` },
+  { name: t('ពិន្ទុមធ្យម', 'Average score'), value: props.summary.average === null ? '—' : `${props.summary.average}%` },
   { name: 'XP', value: String(props.summary.xp) },
   { name: t('ថ្ងៃជាប់គ្នា', 'Days in a row'), value: String(props.summary.streak) },
 ])
@@ -69,7 +71,7 @@ const tabs = computed(() => [
 
 <template>
   <StudentLayout :title="t('អនុវត្តជំនាញ', 'Skill Practice')">
-    <div class="mx-auto w-full max-w-[1440px] min-w-0 pb-8 text-(color:--d-ink) notranslate" translate="no">
+    <div class="mx-auto w-full max-w-[1440px] min-w-0 pb-24 text-(color:--d-ink) notranslate" translate="no">
       <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 pb-7 pt-2">
         <div class="flex min-w-0 items-center gap-4">
           <img :src="glyph('practice')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" />
@@ -111,24 +113,29 @@ const tabs = computed(() => [
           </div>
         </div>
 
-        <ul v-if="shown.length" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-list>
-          <li v-for="row in shown" :key="row.slug" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" :data-exercise="row.slug">
+        <div v-if="shown.length" class="mt-6 space-y-9" data-list>
+        <section v-for="group in groups" :key="group.key" :aria-label="group.name || undefined" :data-group="group.key">
+        <h2 v-if="group.name" class="mb-4 flex items-center gap-3 text-[20px] font-light leading-[1.6]"><img :src="group.image" alt="" width="26" height="26" class="size-[26px] shrink-0" /><span class="truncate">{{ group.name }}</span><span class="text-[14px] tabular-nums text-(color:--d-muted)">{{ count(group.key) }}</span></h2>
+        <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <li v-for="row in group.rows" :key="row.slug" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" :data-exercise="row.slug">
             <div class="flex min-w-0 items-center gap-4">
               <img :src="exerciseGlyph(row)" alt="" width="44" height="44" class="size-11 shrink-0" />
               <div class="min-w-0">
-                <h2 class="edge-title truncate text-[17px] font-medium leading-relaxed" :title="say(row.title)"><Link :href="`/student/skill-practice/${row.slug}`" class="card-link">{{ say(row.title) }}</Link></h2>
+                <h3 class="edge-title truncate text-[17px] font-medium leading-relaxed" :title="say(row.title)"><Link :href="`/student/skill-practice/${row.slug}`" class="card-link">{{ say(row.title) }}</Link></h3>
                 <p class="truncate text-sm leading-relaxed text-(color:--d-muted)" :title="say(row.about)">{{ say(row.about) }}</p>
               </div>
             </div>
             <p class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-(color:--d-muted)"><LevelMark :level="row.level" /><span>{{ t(`${row.questions} សំណួរ`, `${row.questions} questions`) }}</span><span>{{ t(`${row.minutes} នាទី`, `${row.minutes} min`) }}</span><span>{{ row.xp }} XP</span></p>
             <p class="mt-5 flex items-center justify-between gap-3 border-t border-(--d-line) pt-4 text-sm">
-              <span v-if="row.open" class="text-(color:--d-accent)">{{ t('កំពុងធ្វើ', 'In progress') }}</span>
+              <span v-if="row.open" class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-(--d-accent)" aria-hidden="true" />{{ t('កំពុងធ្វើ', 'In progress') }}</span>
               <span v-else-if="row.tries" class="inline-flex min-w-0 items-center gap-1.5" :class="row.passed ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'"><Check v-if="row.passed" class="size-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ t(`ល្អបំផុត ${row.best}% · ធ្វើ ${row.tries} លើក`, `Best ${row.best}% · ${row.tries} ${row.tries === 1 ? 'try' : 'tries'}`) }}</span></span>
               <span v-else class="text-(color:--d-muted)">{{ t('មិនទាន់ធ្វើ', 'Not started') }}</span>
               <span class="edge-arrow inline-flex shrink-0 items-center gap-2" aria-hidden="true">{{ row.open ? t('បន្ត', 'Continue') : row.tries ? t('ធ្វើម្តងទៀត', 'Try again') : t('ចាប់ផ្ដើម', 'Start') }}<ArrowRight class="size-4" /></span>
             </p>
           </li>
         </ul>
+        </section>
+        </div>
         <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none>
           <p class="text-balance text-lg leading-relaxed">{{ exercises.length ? t('រកមិនឃើញលំហាត់ដែលត្រូវនឹងការជ្រើសរើសនេះទេ', 'No exercise matches these choices') : t('មិនទាន់មានលំហាត់ទេ', 'There are no exercises yet') }}</p>
           <button v-if="filtered" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" data-clear @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតការជ្រើសរើស', 'Clear filters') }}</button>

@@ -7,6 +7,7 @@ import CodeTask from '@/Components/Student/Skill/CodeTask.vue'
 import HistoryTable from '@/Components/Student/Skill/HistoryTable.vue'
 import LiveStatus from '@/Components/Student/Skill/LiveStatus.vue'
 import LevelMark from '@/Components/Student/Skill/LevelMark.vue'
+import QuestionData from '@/Components/Student/Skill/QuestionData.vue'
 import QuestionBox from '@/Components/Student/Skill/QuestionBox.vue'
 import ReviewPanel from '@/Components/Student/Skill/ReviewPanel.vue'
 import { CodeRunner } from '@/lab/runner'
@@ -36,6 +37,7 @@ let changed = false
 
 const answered = (no: number) => answers.value[no] !== undefined
 const current = computed(() => props.items[at.value])
+const isCode = (row: Question) => row.kind === 'sql' || row.kind === 'program'
 const missing = computed(() => props.items.filter(row => !answered(row.no)).map(row => row.no))
 
 // ---- The page is used again when the student opens another exercise or another try.
@@ -121,6 +123,10 @@ const go = async (to: number) => {
 
 // One for the whole page, so a language is loaded once.
 const runner = new CodeRunner()
+watch(() => props.exercise.slug, () => {
+  const language = props.items.find(row => row.kind === 'program')?.language
+  if (language) runner.warm(language)
+}, { immediate: true })
 onBeforeUnmount(() => runner.dispose())
 
 // ---- Sending and trying again
@@ -168,7 +174,7 @@ const again = async () => {
 
 <template>
   <StudentLayout :title="say(exercise.title)">
-    <div class="mx-auto w-full max-w-[1240px] min-w-0 pb-10 text-(color:--d-ink) notranslate" translate="no">
+    <div class="mx-auto w-full max-w-[1240px] min-w-0 pb-24 text-(color:--d-ink) notranslate" translate="no">
       <Link href="/student/skill-practice" class="inline-flex min-h-11 items-center gap-2 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)"><ArrowLeft class="size-4" aria-hidden="true" />{{ t('លំហាត់ទាំងអស់', 'All exercises') }}</Link>
       <header class="flex min-w-0 items-center gap-4 pb-6 pt-1">
         <img :src="exerciseGlyph(exercise)" alt="" width="56" height="56" class="size-11 shrink-0 sm:size-14" />
@@ -178,7 +184,7 @@ const again = async () => {
         </div>
       </header>
 
-      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div class="grid items-start gap-6" :class="result && 'lg:grid-cols-[minmax(0,1fr)_300px]'">
         <div class="min-w-0">
           <template v-if="result">
             <ReviewPanel :review="result" :questions="items" :passing="exercise.passing" :answers-after="answersAfter" />
@@ -193,26 +199,29 @@ const again = async () => {
               <button v-for="(row, i) in items" :key="row.no" type="button" class="step" :class="[i === at && 'is-on', answered(row.no) && 'is-done']" :aria-current="i === at ? 'step' : undefined" :aria-label="t(`សំណួរទី ${row.no}${answered(row.no) ? ' បានឆ្លើយ' : ''}`, `Question ${row.no}${answered(row.no) ? ', answered' : ''}`)" :data-go="row.no" @click="go(i)">{{ row.no }}<Check v-if="answered(row.no)" class="tick" aria-hidden="true" /></button>
               <span class="ml-auto text-[13px]" :class="saved === 'failed' ? 'text-[#c22744] dark:text-[#ff8b9c]' : 'text-(color:--d-muted)'" role="status" data-saved>{{ saved === 'saved' ? t('បានរក្សាទុក', 'Saved') : saved === 'failed' ? t('មិនទាន់រក្សាទុក', 'Not saved yet') : '' }}</span>
             </nav>
-            <div ref="panel" tabindex="-1" class="p-5 outline-none sm:p-8">
-              <p class="text-sm text-(color:--d-muted)">{{ t(`សំណួរទី ${at + 1} ក្នុង ${items.length}`, `Question ${at + 1} of ${items.length}`) }}</p>
-              <h2 class="mt-1 text-[18px] font-medium leading-[1.8] sm:text-[20px]" data-prompt>{{ say(current.prompt) }}</h2>
-              <div class="mt-6">
+            <!-- The question and what it gives on one side, the answer on the other. -->
+            <div ref="panel" tabindex="-1" class="grid outline-none xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <div class="min-w-0 p-5 max-xl:pb-0 sm:p-8 xl:border-r xl:border-(--d-line)">
+                <p class="text-sm text-(color:--d-muted)">{{ t(`សំណួរទី ${at + 1} ក្នុង ${items.length}`, `Question ${at + 1} of ${items.length}`) }}</p>
+                <h2 class="mt-1 text-[18px] font-medium leading-[1.8] sm:text-[20px]" data-prompt>{{ say(current.prompt) }}</h2>
+                <QuestionData v-if="isCode(current)" :key="current.no" :question="current" class="mt-5" />
+                <div v-if="current.hints" class="mt-5">
+                  <ul v-if="shownHints.length" class="mb-3 space-y-3 rounded-xl border border-(--d-paper-line) px-4 py-4" aria-live="polite" data-hints>
+                    <li v-for="(row, i) in shownHints" :key="i" class="flex items-start gap-3 text-[15px] leading-relaxed"><img :src="glyph('hint')" alt="" width="22" height="22" class="mt-0.5 size-[22px] shrink-0" />{{ say(row) }}</li>
+                  </ul>
+                  <LiveStatus v-if="asking" class="min-h-11" :text="t('កំពុងរកជំនួយ', 'Finding a hint')" />
+                  <button v-else-if="shownHints.length < current.hints" type="button" class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-(color:--d-ink) underline-offset-4 hover:underline" data-hint @click="askHint"><img :src="glyph('hint')" alt="" width="22" height="22" class="size-[22px]" />{{ shownHints.length ? t('ជំនួយមួយទៀត', 'Another hint') : t('បង្ហាញជំនួយ', 'Show a hint') }}<span class="text-[13px] text-(color:--d-muted)">−10% XP</span></button>
+                </div>
+              </div>
+              <div class="min-w-0 self-start p-5 sm:p-8 xl:sticky xl:top-20">
                 <!-- Code stays in place when the student looks at another question. -->
                 <template v-for="(row, i) in items" :key="`${round}-${row.no}`">
-                  <CodeTask v-if="row.kind === 'sql' || row.kind === 'program'" v-show="i === at" ref="task" :slug="exercise.slug" :question="row" :runner="runner" :model-value="(answers[row.no] as string | { code: string; outputs: string[] } | undefined)" @update:model-value="change(row.no, $event)" />
+                  <CodeTask v-if="isCode(row)" v-show="i === at" ref="task" :slug="exercise.slug" :question="row" :runner="runner" :model-value="(answers[row.no] as string | { code: string; outputs: string[] } | undefined)" @update:model-value="change(row.no, $event)" />
                   <QuestionBox v-else-if="i === at" :question="row" :model-value="answers[row.no]" @update:model-value="change(row.no, $event)" />
                 </template>
+                <LiveStatus v-if="sending" class="mt-5" :text="t('កំពុងពិនិត្យចម្លើយរបស់អ្នក', 'Checking your answers')" />
+                <p v-if="failed" class="mt-5 text-[15px] leading-relaxed text-[#c22744] dark:text-[#ff8b9c]" role="alert">{{ failed }}</p>
               </div>
-
-              <div v-if="current.hints" class="mt-7">
-                <ul v-if="shownHints.length" class="mb-3 space-y-3 rounded-xl border border-(--d-paper-line) px-4 py-4" aria-live="polite" data-hints>
-                  <li v-for="(row, i) in shownHints" :key="i" class="flex items-start gap-3 text-[15px] leading-relaxed"><img :src="glyph('hint')" alt="" width="22" height="22" class="mt-0.5 size-[22px] shrink-0" />{{ say(row) }}</li>
-                </ul>
-                <LiveStatus v-if="asking" class="min-h-11" :text="t('កំពុងរកជំនួយ', 'Finding a hint')" />
-                <button v-else-if="shownHints.length < current.hints" type="button" class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-(color:--d-ink) underline-offset-4 hover:underline" data-hint @click="askHint"><img :src="glyph('hint')" alt="" width="22" height="22" class="size-[22px]" />{{ shownHints.length ? t('ជំនួយមួយទៀត', 'Another hint') : t('បង្ហាញជំនួយ', 'Show a hint') }}<span class="text-[13px] text-(color:--d-muted)">−10% XP</span></button>
-              </div>
-              <LiveStatus v-if="sending" class="mt-5" :text="t('កំពុងពិនិត្យចម្លើយរបស់អ្នក', 'Checking your answers')" />
-              <p v-if="failed" class="mt-5 text-[15px] leading-relaxed text-[#c22744] dark:text-[#ff8b9c]" role="alert">{{ failed }}</p>
             </div>
             <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-(--d-line) px-5 py-4 sm:px-8">
               <button type="button" class="dash-outline h-12 cursor-pointer px-5 text-[15px]" :class="at === 0 && 'invisible'" data-prev @click="go(at - 1)"><ArrowLeft class="size-4" aria-hidden="true" />{{ t('មុន', 'Back') }}</button>
@@ -225,10 +234,9 @@ const again = async () => {
           </section>
         </div>
 
-        <aside class="min-w-0">
+        <aside v-if="tries.length" class="min-w-0">
           <h2 class="pb-3 text-lg font-normal leading-relaxed">{{ t('ប្រវត្តិធ្វើលំហាត់', 'Your tries') }}</h2>
-          <HistoryTable v-if="tries.length" :rows="tries" :current="result?.id" />
-          <p v-else class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-5 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('លទ្ធផលរបស់អ្នកនឹងរក្សាទុកនៅទីនេះ ក្រោយបញ្ជូនចម្លើយ។', 'Your results are kept here after you submit.') }}</p>
+          <HistoryTable :rows="tries" :current="result?.id" />
         </aside>
       </div>
     </div>

@@ -66,7 +66,8 @@ export const levelName = (level: Level) => ({ easy: t('ងាយ', 'Easy'), medi
 const GLYPHS: Record<string, string> = { it: 'code', sw: 'social', ag: 'agriculture', eng: 'english', tum: 'tourism' }
 export const glyph = (name: string) => `/images/glyphs/${name}.svg`
 export const programGlyph = (program: string) => glyph(GLYPHS[program] ?? 'practice')
-export const exerciseGlyph = (row: { slug: string; program: string }) => (row.slug.startsWith('sql') ? glyph('database') : programGlyph(row.program))
+export const LANGUAGE_ICONS: Record<string, string> = { sql: glyph('database'), python: '/images/tech/python.svg', javascript: '/images/tech/javascript.svg', c: '/images/tech/c.svg' }
+export const exerciseGlyph = (row: { slug: string; program: string }) => LANGUAGE_ICONS[row.slug.split('-')[0]] ?? programGlyph(row.program)
 
 export const spent = (seconds: number) => {
   const minutes = Math.floor(seconds / 60)

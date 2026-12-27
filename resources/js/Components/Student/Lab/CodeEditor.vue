@@ -10,6 +10,7 @@ import 'monaco-editor/features/folding/register.js'
 import 'monaco-editor/features/indentation/register.js'
 import 'monaco-editor/features/linesOperations/register.js'
 import 'monaco-editor/features/multicursor/register.js'
+import 'monaco-editor/features/placeholderText/register.js'
 import 'monaco-editor/features/suggest/register.js'
 import 'monaco-editor/features/toggleTabFocusMode/register.js'
 import 'monaco-editor/features/wordOperations/register.js'
@@ -21,7 +22,7 @@ import 'monaco-editor/languages/definitions/sql/register.js'
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import { isDark } from '@/composables/useTheme'
 
-const props = defineProps<{ language: string; label: string; wrap?: boolean }>()
+const props = defineProps<{ language: string; label: string; wrap?: boolean; placeholder?: string }>()
 const code = defineModel<string>({ required: true })
 const emit = defineEmits<{ run: [] }>()
 
@@ -29,7 +30,9 @@ self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
 
 const host = useTemplateRef<HTMLElement>('host')
 const editor = shallowRef<monaco.editor.IStandaloneCodeEditor>()
-const theme = () => (isDark.value ? 'vs-dark' : 'vs')
+// The same dark ground as the terminal, so that code looks alike on every page.
+monaco.editor.defineTheme('spi-dark', { base: 'vs-dark', inherit: true, rules: [], colors: { 'editor.background': '#11151c', 'editor.lineHighlightBorder': '#1d2430', 'editorLineNumber.foreground': '#8793a6', 'editorLineNumber.activeForeground': '#e6e9ef' } })
+const theme = () => (isDark.value ? 'spi-dark' : 'vs')
 
 onMounted(() => {
   const created = monaco.editor.create(host.value!, {
@@ -38,8 +41,12 @@ onMounted(() => {
     theme: theme(),
     ariaLabel: props.label,
     automaticLayout: true,
+    fontFamily: "Consolas, 'SFMono-Regular', Menlo, 'Noto Sans Khmer', monospace",
     fontSize: 14,
+    lineHeight: 24, // Khmer letters are taller than Latin ones
     minimap: { enabled: false },
+    placeholder: props.placeholder,
+    overviewRulerBorder: false,
     padding: { top: 12, bottom: 12 },
     scrollBeyondLastLine: false,
     tabSize: 4,
@@ -60,6 +67,7 @@ watch(() => props.language, language => {
   const model = editor.value?.getModel()
   if (model) monaco.editor.setModelLanguage(model, language)
 })
+watch(() => props.placeholder, placeholder => editor.value?.updateOptions({ placeholder }))
 watch(isDark, () => monaco.editor.setTheme(theme()))
 </script>
 

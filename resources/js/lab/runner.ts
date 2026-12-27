@@ -56,6 +56,11 @@ export class CodeRunner {
     return result.reason === 'exit' ? { ...result, ms: Math.round(performance.now() - this.startedAt) } : result
   }
 
+  /** Downloads the language while the student is still reading, so that the first run need not wait. */
+  warm(language: LabLanguage) {
+    if (!this.running) this.open(language)
+  }
+
   stop() {
     this.abort('stopped')
   }
@@ -102,7 +107,9 @@ export class CodeRunner {
       if (data?.type === 'ready') this.settleReady(true)
       else if (data?.type === 'failed') {
         this.settleReady(false)
-        this.abort('load-failed')
+        // Nobody waits for it yet: the next run tries again.
+        if (this.finish) this.abort('load-failed')
+        else this.close()
       } else if (data?.type === 'loading' && this.finish && this.packages === 'waiting') { // once in a run, so a program cannot win time
         this.packages = 'loading'
         this.limit('load-failed', PACKAGE_LIMIT_MS)

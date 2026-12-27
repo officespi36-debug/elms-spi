@@ -147,6 +147,8 @@ a:focus-visible {
   outline-offset: 2px !important;
 }
 
+.dashboard-shell :is(button, a):focus-visible { outline-color: var(--d-accent) !important; }
+
 button[role="tab"]:focus,
 button[role="tab"]:focus-visible {
   outline: none !important;
