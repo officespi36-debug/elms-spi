@@ -252,6 +252,18 @@ class SkillPracticeService
         }
     }
 
+    /** A query one part at a time, for the simulator. */
+    public function steps(SkillExercise $exercise, int $no, string $query): array
+    {
+        $item = $exercise->items->firstWhere('item_order', $no) ?? abort(404);
+        abort_unless($item->payload_json['kind'] === 'sql', 422);
+        try {
+            return ['steps' => $this->sql->steps($query, $item->payload_json['tables'])];
+        } catch (SkillSqlError $e) {
+            return ['error' => $e->reason, 'detail' => $e->detail];
+        }
+    }
+
     /** Marks the answers and ends the attempt. Sending the same attempt again gives the same result. */
     public function submit(User $student, SkillExercise $exercise, ?int $attemptId, array $answers, int $seconds): array
     {

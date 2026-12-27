@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import CodeTask from '@/Components/Student/Skill/CodeTask.vue'
 import HistoryTable from '@/Components/Student/Skill/HistoryTable.vue'
+import LiveStatus from '@/Components/Student/Skill/LiveStatus.vue'
 import LevelMark from '@/Components/Student/Skill/LevelMark.vue'
 import QuestionBox from '@/Components/Student/Skill/QuestionBox.vue'
 import ReviewPanel from '@/Components/Student/Skill/ReviewPanel.vue'
@@ -207,8 +208,10 @@ const again = async () => {
                 <ul v-if="shownHints.length" class="mb-3 space-y-3 rounded-xl border border-(--d-paper-line) px-4 py-4" aria-live="polite" data-hints>
                   <li v-for="(row, i) in shownHints" :key="i" class="flex items-start gap-3 text-[15px] leading-relaxed"><img :src="glyph('hint')" alt="" width="22" height="22" class="mt-0.5 size-[22px] shrink-0" />{{ say(row) }}</li>
                 </ul>
-                <button v-if="shownHints.length < current.hints" type="button" class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-(color:--d-ink) underline-offset-4 hover:underline" :disabled="asking" data-hint @click="askHint"><img :src="glyph('hint')" alt="" width="22" height="22" class="size-[22px]" />{{ shownHints.length ? t('ជំនួយមួយទៀត', 'Another hint') : t('បង្ហាញជំនួយ', 'Show a hint') }}<span class="text-[13px] text-(color:--d-muted)">−10% XP</span></button>
+                <LiveStatus v-if="asking" class="min-h-11" :text="t('កំពុងរកជំនួយ', 'Finding a hint')" />
+                <button v-else-if="shownHints.length < current.hints" type="button" class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-(color:--d-ink) underline-offset-4 hover:underline" data-hint @click="askHint"><img :src="glyph('hint')" alt="" width="22" height="22" class="size-[22px]" />{{ shownHints.length ? t('ជំនួយមួយទៀត', 'Another hint') : t('បង្ហាញជំនួយ', 'Show a hint') }}<span class="text-[13px] text-(color:--d-muted)">−10% XP</span></button>
               </div>
+              <LiveStatus v-if="sending" class="mt-5" :text="t('កំពុងពិនិត្យចម្លើយរបស់អ្នក', 'Checking your answers')" />
               <p v-if="failed" class="mt-5 text-[15px] leading-relaxed text-[#c22744] dark:text-[#ff8b9c]" role="alert">{{ failed }}</p>
             </div>
             <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-(--d-line) px-5 py-4 sm:px-8">
@@ -216,7 +219,7 @@ const again = async () => {
               <button v-if="at < items.length - 1" type="button" class="dash-solid h-12 cursor-pointer px-6 text-[15px]" data-next @click="go(at + 1)">{{ t('បន្ទាប់', 'Next') }}<ArrowRight class="size-4" aria-hidden="true" /></button>
               <div v-else class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
                 <span v-if="missing.length" class="text-sm text-(color:--d-muted)" data-missing>{{ t(`មិនទាន់ឆ្លើយ៖ ${missing.join(', ')}`, `Not answered: ${missing.join(', ')}`) }}</span>
-                <button type="button" class="dash-solid h-12 cursor-pointer px-6 text-[15px]" :disabled="sending || missing.length === items.length" data-submit @click="submit">{{ sending ? t('កំពុងពិនិត្យ…', 'Checking…') : t('បញ្ជូនចម្លើយ', 'Submit answers') }}</button>
+                <button type="button" class="dash-solid h-12 cursor-pointer px-6 text-[15px]" :disabled="sending || missing.length === items.length" data-submit @click="submit">{{ t('បញ្ជូនចម្លើយ', 'Submit answers') }}</button>
               </div>
             </footer>
           </section>

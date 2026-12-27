@@ -16,6 +16,8 @@ const PACKAGE_LIMIT_MS = 300_000 // Python packages, such as pandas
 // Runs one program at a time. The worker is kept for the next run of the same language; a program that
 // does not end is stopped together with its worker.
 export class CodeRunner {
+  /** Called when the language is ready and the program starts. */
+  onBegin: () => void = () => {}
   private worker: LabWorker | null = null
   private language: LabLanguage | null = null
   private ready: Promise<boolean> = Promise.resolve(false)
@@ -30,7 +32,7 @@ export class CodeRunner {
     return this.finish !== null
   }
 
-  async run(language: LabLanguage, code: string, input: string, onOutput: (text: string, error: boolean) => void): Promise<RunEnd> {
+  async run(language: LabLanguage, code: string, input: string, onOutput: (text: string, error: boolean) => void, trace = false): Promise<RunEnd> {
     if (this.running) this.stop()
     this.onOutput = onOutput
     this.startedAt = performance.now()
@@ -44,7 +46,7 @@ export class CodeRunner {
       if (this.worker !== current || !this.finish) return
       if (!ok) return this.abort('load-failed')
       this.begin()
-      current?.postMessage({ code, input })
+      current?.postMessage({ code, input, trace })
     })
 
     const result = await end
@@ -71,6 +73,7 @@ export class CodeRunner {
   private begin() {
     this.startedAt = performance.now()
     this.limit('timeout', RUN_LIMIT_MS)
+    this.onBegin()
   }
 
   private abort(reason: 'timeout' | 'stopped' | 'load-failed') {

@@ -674,6 +674,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/skill-practice/{slug}/hint', [Student\SkillPracticeController::class, 'hint'])->name('skill-practice.hint');
         Route::post('/skill-practice/{slug}/check', [Student\SkillPracticeController::class, 'check'])
             ->middleware('throttle:60,1')->name('skill-practice.check');
+        Route::post('/skill-practice/{slug}/steps', [Student\SkillPracticeController::class, 'steps'])
+            ->middleware('throttle:60,1')->name('skill-practice.steps');
         Route::post('/skill-practice/{slug}/submit', [Student\SkillPracticeController::class, 'submit'])
             ->middleware('throttle:30,1')->name('skill-practice.submit');
 

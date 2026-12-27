@@ -46,6 +46,13 @@ class SkillPracticeController extends Controller
         return response()->json($this->practice->check($this->find($slug), $data['no'], $data['answer']));
     }
 
+    public function steps(Request $request, string $slug)
+    {
+        $data = $request->validate(['no' => ['required', 'integer'], 'answer' => ['required', 'string']]);
+
+        return response()->json($this->practice->steps($this->find($slug), $data['no'], $data['answer']));
+    }
+
     public function submit(Request $request, string $slug)
     {
         $data = $this->work($request) + $request->validate(['attempt' => ['nullable', 'integer']]);
