@@ -12,6 +12,7 @@ use App\Models\LessonComment;
 use App\Models\LessonNote;
 use App\Models\LessonProgress;
 use App\Models\LessonResource;
+use App\Services\LibraryService;
 use App\Services\CertificateService;
 use App\Services\CloudflareAIService;
 use App\Services\DashboardAnalyticsService;
@@ -242,24 +243,7 @@ class LearningController extends Controller
 
     public function content(Request $request)
     {
-        $contentApi = app(StudentContentApiController::class);
-        $initialPayload = $contentApi->buildPayload(
-            $request->user(),
-            (string) $request->query('course', ''),
-            (string) $request->query('type', 'all'),
-            (string) $request->query('q', ''),
-            (string) $request->query('sort', 'newest')
-        );
-
-        return Inertia::render('Student/LearningContent/Index', [
-            'initialPayload' => $initialPayload,
-            'initialFilters' => [
-                'course' => (string) $request->query('course', ''),
-                'type'   => (string) $request->query('type', 'all'),
-                'q'      => (string) $request->query('q', ''),
-                'sort'   => (string) $request->query('sort', 'newest'),
-            ],
-        ]);
+        return Inertia::render('Student/Library/Index', LibraryService::forStudent($request->user()));
     }
 
     /**

@@ -13,11 +13,13 @@ class StudentContentState extends Model
         'user_id',
         'content_key',
         'viewed_at',
+        'downloaded_at',
         'is_bookmarked',
     ];
 
     protected $casts = [
         'viewed_at'     => 'datetime',
+        'downloaded_at' => 'datetime',
         'is_bookmarked' => 'boolean',
     ];
 

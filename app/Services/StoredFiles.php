@@ -124,6 +124,15 @@ class StoredFiles
         return $response;
     }
 
+    /** A picture whose address changes with it, so the browser may keep it for a week. */
+    public static function picture(string $slot): Response
+    {
+        $response = self::response($slot);
+        $response->headers->set('Cache-Control', 'private, max-age=604800, immutable');
+
+        return $response;
+    }
+
     /**
      * The same file sent in pieces, for files too large to hold in memory. Pictures and PDFs may open
      * in the page when asked for; everything else is only ever downloaded.

@@ -384,16 +384,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('auth-logs/unblock-ip', [Admin\AuthLogController::class, 'unblockIp'])->name('auth-logs.unblock-ip');
         Route::post('auth-logs/clear-logs', [Admin\AuthLogController::class, 'clearLogs'])->name('auth-logs.clear-logs');
         Route::post('auth-logs/ban-all-suspicious', [Admin\AuthLogController::class, 'banAllSuspicious'])->name('auth-logs.ban-all-suspicious');
-        Route::get('content', [Admin\ContentController::class, 'index'])->name('content');
-        Route::get('content-delivery', [Admin\ContentController::class, 'index'])->name('content-delivery');
-        Route::post('content/store', [Admin\ContentController::class, 'store'])->name('content.store');
-        Route::put('content/update/{id}', [Admin\ContentController::class, 'update'])->name('content.update');
-        Route::delete('content/destroy/{id}', [Admin\ContentController::class, 'destroy'])->name('content.destroy');
-        Route::post('content/module/store', [Admin\ContentController::class, 'storeModule'])->name('content.module.store');
-        Route::post('content/offline-package/store', [Admin\ContentController::class, 'storeOfflinePackage'])->name('content.offline-package.store');
-        Route::post('content/process-uploaded-slide', [Admin\ContentController::class, 'processUploadedSlide'])->name('content.process-uploaded-slide');
-        Route::post('content/upload-slide', [Admin\ContentController::class, 'processUploadedSlide'])->name('content.upload-slide');
-        Route::post('content/ai-translate', [Admin\ContentController::class, 'aiTranslate'])->name('content.ai-translate');
+        // The Digital Library. "content" is its older address.
+        Route::get('content', [Admin\LibraryController::class, 'index'])->name('content');
+        Route::redirect('content-delivery', '/admin/content')->name('content-delivery');
+        Route::post('content', [Admin\LibraryController::class, 'store'])->name('content.store');
+        Route::post('content/{item}', [Admin\LibraryController::class, 'update'])->whereNumber('item')->name('content.update'); // POST: it carries files
+        Route::delete('content/{item}', [Admin\LibraryController::class, 'destroy'])->whereNumber('item')->name('content.destroy');
+        Route::get('content/{item}/file', [Admin\LibraryController::class, 'file'])->whereNumber('item')->name('content.file');
+        Route::get('content/{item}/cover', [Admin\LibraryController::class, 'cover'])->whereNumber('item')->name('content.cover');
         Route::get('quizzes', [Teacher\QuizController::class, 'index'])->name('quizzes');
         // Under admin/quizzes, so that its permission covers them.
         Route::prefix('quizzes/manage')->name('assessment.')->group(function () use ($assessment) {
@@ -900,6 +898,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{contentKey}/view', [Student\StudentContentApiController::class, 'markViewed'])->middleware('throttle:60,1')->name('view');
         Route::post('/{contentKey}/bookmark', [Student\StudentContentApiController::class, 'toggleBookmark'])->middleware('throttle:60,1')->name('bookmark');
         Route::get('/{contentKey}/download', [Student\StudentContentApiController::class, 'download'])->name('download');
+        Route::get('/lib-{item}/cover', [Student\StudentContentApiController::class, 'cover'])->whereNumber('item')->name('cover');
     });
 
     // Work handed in by students; the controller checks who may open it.

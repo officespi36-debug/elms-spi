@@ -7,7 +7,9 @@ use App\Models\Course;
 use App\Models\CourseMaterial;
 use App\Models\Enrollment;
 use App\Models\Lesson;
+use App\Models\LibraryItem;
 use App\Models\Quiz;
+use App\Services\LibraryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -65,8 +67,15 @@ class SearchController extends Controller
             ->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('file_name', 'like', $like))
             ->with('course:id,title,title_kh')->latest('id')->take(self::EACH)->get()
             ->map(fn ($file) => ['key' => "file:{$file->id}", 'type' => 'file', 'title_en' => $file->title, 'title_km' => $file->title,
-                'href' => '/student/content?q=' . rawurlencode($file->title)] + $of($file->course));
+                'href' => "/student/content?open=mat-{$file->id}"] + $of($file->course));
 
-        return response()->json(['results' => collect()->concat($courses)->concat($lessons)->concat($tasks)->concat($files)->values()]);
+        LibraryService::ready();
+        $library = LibraryItem::openTo(LibraryService::programsOf($user))
+            ->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('title_kh', 'like', $like)->orWhere('author', 'like', $like))
+            ->latest('id')->take(self::EACH)->get(['id', 'title', 'title_kh', 'author'])
+            ->map(fn ($item) => ['key' => "library:{$item->id}", 'type' => 'file', 'title_en' => $item->title, 'title_km' => $item->title_kh ?: $item->title,
+                'note_en' => $item->author ?: 'Digital Library', 'note_km' => $item->author ?: 'បណ្ណាល័យឌីជីថល', 'href' => "/student/content?open=lib-{$item->id}"]);
+
+        return response()->json(['results' => collect()->concat($courses)->concat($lessons)->concat($tasks)->concat($library)->concat($files)->values()]);
     }
 }

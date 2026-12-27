@@ -25,7 +25,7 @@ class CourseContentService
 
     public const FILE_TYPES = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 'txt', 'zip', 'jpg', 'jpeg', 'png', 'webp', 'mp3', 'c', 'cpp', 'java', 'py', 'sql'];
 
-    private const STORED = 'db:';
+    public const STORED = 'db:';
 
     /** Everything the course editor shows. */
     public function forEditor(Course $course): array
@@ -84,7 +84,7 @@ class CourseContentService
     }
 
     /** Earlier uploads went to the server's disk, which every release empties. */
-    private function isAvailable(CourseMaterial $file): bool
+    public function isAvailable(CourseMaterial $file): bool
     {
         $path = (string) ($file->file_path ?: $file->file_url);
         if (str_starts_with($path, self::STORED)) {
@@ -93,6 +93,16 @@ class CourseContentService
         if (preg_match('#^https?://#', $path)) {
             // These addresses were made up by an earlier version when no file was chosen.
             return !preg_match('#^https://res\.cloudinary\.com/(spielms|demo)/#', $path);
+        }
+
+        return $this->fileExists($path);
+    }
+
+    public function fileExists(?string $path): bool
+    {
+        $path = (string) $path;
+        if (str_starts_with($path, self::STORED)) {
+            return true;
         }
 
         return $path !== '' && (Storage::disk('public')->exists(ltrim(preg_replace('#^/?storage/#', '', $path), '/')) || is_file(public_path(ltrim($path, '/'))));
@@ -149,26 +159,26 @@ class CourseContentService
                         default => 'note_download',
                     },
                     'file_name' => $name,
-                    'file_size' => $this->size((int) $upload->getSize()),
+                    'file_size' => self::size((int) $upload->getSize()),
                     'download_count' => 0,
                     'status' => 'ready',
                 ]);
                 $slot = "material:{$file->id}";
-                StoredFiles::put($slot, $upload, $this->mime($upload));
+                StoredFiles::put($slot, $upload, self::mime($upload));
                 $file->update(['file_path' => self::STORED . $slot, 'file_url' => "/api/student/content/mat-{$file->id}/download?inline=1"]);
             });
         }
     }
 
     /** Only types that are safe to open in the page are named; read from the bytes, not from the name. */
-    private function mime(UploadedFile $file): string
+    public static function mime(UploadedFile $file): string
     {
         $start = (string) file_get_contents($file->getRealPath(), false, null, 0, 5);
 
         return $start === '%PDF-' ? 'application/pdf' : (StoredFiles::imageType($file) ?? 'application/octet-stream');
     }
 
-    private function size(int $bytes): string
+    public static function size(int $bytes): string
     {
         return $bytes >= 1048576 ? round($bytes / 1048576, 1) . ' MB' : max(1, (int) round($bytes / 1024)) . ' KB';
     }
