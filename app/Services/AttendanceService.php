@@ -51,7 +51,7 @@ class AttendanceService
         StoredFiles::ensure('attendance_requests', fn () => Schema::hasTable('attendance_requests'), fn () => self::createSchema());
     }
 
-    /** @return array{total: array, courses: list<array>, records: list<array>} */
+    /** @return array{total: array, courses: list<array>, unconfirmed: int, records: list<array>} */
     public static function forStudent(User $student): array
     {
         self::ready();
@@ -62,16 +62,35 @@ class AttendanceService
             ->where('r.student_id', $student->id)
             ->orderByDesc('s.held_on')->orderByDesc('s.period')->orderByDesc('r.id')
             ->get(['r.id', 'r.status', 'r.note', 's.course_id', 's.held_on', 's.period', 's.topic', 'c.title', 'c.title_kh', 'u.name as teacher', 'u.name_kh as teacher_kh']);
-        $requests = AttendanceRequest::where('student_id', $student->id)->orderByDesc('id')->get()->groupBy('record_id');
+        $requests = $rows->isEmpty() ? collect() : AttendanceRequest::where('student_id', $student->id)->orderByDesc('id')->get()->groupBy('record_id');
+        // The student's courses too, so that one without a register yet says whom it waits for.
+        $enrolled = DB::table('enrollments as e')
+            ->join('courses as c', 'c.id', '=', 'e.course_id')
+            ->leftJoin('users as u', 'u.id', '=', 'c.teacher_id')
+            ->where('e.student_id', $student->id)
+            ->get(['c.id as course_id', 'c.title', 'c.title_kh', 'e.status', 'u.name as teacher', 'u.name_kh as teacher_kh'])->groupBy('status');
+        $marked = $rows->groupBy('course_id');
+        $open = ($enrolled->get('active') ?? collect())->unique('course_id')->reject(fn ($row) => $marked->has($row->course_id));
 
         return [
             'total' => AttendanceRecord::summary($rows->countBy('status')),
-            'courses' => $rows->groupBy('course_id')->map(fn (Collection $group, $id) => [
+            'unconfirmed' => ($enrolled->get('pending_payment') ?? collect())->count(),
+            'courses' => $marked->map(fn (Collection $group, $id) => [
                 'id' => (int) $id,
                 'title' => $group[0]->title,
                 'title_kh' => $group[0]->title_kh,
                 'classes' => $group->count(),
-            ] + AttendanceRecord::summary($group->countBy('status')))->sortBy('title')->values()->all(),
+                'teacher' => $group[0]->teacher,
+                'teacher_kh' => $group[0]->teacher_kh,
+            ] + AttendanceRecord::summary($group->countBy('status')))->sortBy('title')->values()
+                ->concat($open->sortBy('title')->map(fn ($row) => [
+                    'id' => (int) $row->course_id,
+                    'title' => $row->title,
+                    'title_kh' => $row->title_kh,
+                    'classes' => 0,
+                    'teacher' => $row->teacher,
+                    'teacher_kh' => $row->teacher_kh,
+                ] + AttendanceRecord::summary([])))->values()->all(),
             'records' => $rows->take(self::SHOWN)->map(fn ($row) => [
                 'id' => (int) $row->id,
                 'course_id' => (int) $row->course_id,

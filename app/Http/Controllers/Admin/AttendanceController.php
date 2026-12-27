@@ -37,6 +37,9 @@ class AttendanceController extends Controller
             ->get(['s.course_id', 'r.student_id', 'r.status', DB::raw('COUNT(*) as number')]);
         $held = DB::table('attendance_sessions')->whereIn('course_id', $courses->keys())
             ->groupBy('course_id')->get(['course_id', DB::raw('COUNT(*) as number'), DB::raw('MAX(held_on) as latest')])->keyBy('course_id');
+        // Courses that students take but whose register nobody has opened yet.
+        $students = DB::table('enrollments')->whereIn('course_id', $courses->keys()->diff($held->keys()))->where('status', 'active')
+            ->groupBy('course_id')->pluck(DB::raw('COUNT(DISTINCT student_id)'), 'course_id');
         $sum = fn ($group) => AttendanceRecord::summary($group->groupBy('status')->map->sum('number'));
 
         $low = $rows->groupBy(fn ($row) => $row->course_id.'-'.$row->student_id)
@@ -49,6 +52,13 @@ class AttendanceController extends Controller
             'requests' => $this->requests(),
             'mayDecide' => FeatureAccess::adminMay($request->user(), 'admin/attendance', false),
             'total' => $sum($rows),
+            'unmarked' => $students->map(fn ($number, $id) => [
+                'id' => $id,
+                'title' => $courses[$id]->title,
+                'title_kh' => $courses[$id]->title_kh,
+                'teacher' => $courses[$id]->teacher?->name,
+                'students' => (int) $number,
+            ])->sortByDesc('students')->values(),
             'limit' => self::LOW,
             'courses' => $held->map(fn ($row, $id) => [
                 'id' => $id,

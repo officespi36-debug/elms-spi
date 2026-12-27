@@ -9,7 +9,7 @@ import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { i18n } from '@/Services/i18n'
 
 interface Course extends Summary { id: number; title: string; title_kh: string | null; teacher: string | null; classes: number; latest: string }
-const props = defineProps<{ requests: ReviewRow[]; mayDecide: boolean; total: Summary; limit: number; courses: Course[]; low: { key: string; name: string; name_kh: string | null; code: string | null; course: string; course_kh: string | null; absent: number; rate: number }[] }>()
+const props = defineProps<{ requests: ReviewRow[]; mayDecide: boolean; total: Summary; limit: number; courses: Course[]; unmarked: { id: number; title: string; title_kh: string | null; teacher: string | null; students: number }[]; low: { key: string; name: string; name_kh: string | null; code: string | null; course: string; course_kh: string | null; absent: number; rate: number }[] }>()
 
 const waiting = computed(() => props.requests.filter(row => row.status === 'pending'))
 const decided = computed(() => props.requests.filter(row => row.status !== 'pending'))
@@ -74,6 +74,10 @@ const isLow = (value: number | null) => value !== null && value < props.limit
           </section>
         </div>
       </template>
+      <section v-if="unmarked.length" class="panel p-3 sm:p-4" data-unmarked>
+        <h2 class="px-3 py-1.5 text-lg font-medium leading-relaxed">{{ t('វគ្គដែលមិនទាន់ស្រង់វត្តមាន', 'Courses without attendance') }} <span class="tabular-nums text-(color:--d-muted)">{{ unmarked.length }}</span></h2>
+        <ul class="divide-y divide-(--d-line)"><li v-for="item in unmarked" :key="item.id" class="flex items-center gap-4 px-3 py-3.5"><img :src="'/images/glyphs/class.svg'" alt="" width="28" height="28" class="size-7 shrink-0" /><span class="min-w-0 flex-1"><span class="block text-[15px] leading-relaxed">{{ titleOf(item) }}</span><span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ item.teacher || t('មិនទាន់មានសាស្ត្រាចារ្យ', 'No teacher yet') }}</span></span><span class="shrink-0 text-[13px] tabular-nums text-(color:--d-muted)">{{ t(`និស្សិត ${item.students} នាក់`, `${item.students} ${item.students === 1 ? 'student' : 'students'}`) }}</span></li></ul>
+      </section>
       <ReviewDialog :row="opened" :may-decide="mayDecide" @close="openId = 0" />
     </div>
   </AdminLayout>

@@ -8,8 +8,8 @@ import type { AttendanceEntry } from '@/Components/Attendance/types'
 import { dayName, dayOf, monthTitle, shortDate, weekday } from '@/Components/Calendar/dates'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 
-interface Course extends Summary { id: number; title: string; title_kh: string | null; classes: number }
-const props = defineProps<{ courses: Course[]; total: Summary; records: AttendanceEntry[]; maxRequests: number }>()
+interface Course extends Summary { id: number; title: string; title_kh: string | null; classes: number; teacher: string | null; teacher_kh: string | null }
+const props = defineProps<{ courses: Course[]; total: Summary; records: AttendanceEntry[]; unconfirmed: number; maxRequests: number }>()
 
 const STEP = 30
 const course = ref(0)
@@ -34,6 +34,7 @@ const asked = computed(() => props.records.flatMap(item => item.requests.slice(0
 // Kept by its number, so the dialog shows the new state after a request was sent.
 const openId = ref(0)
 const opened = computed(() => props.records.find(item => item.id === openId.value) ?? null)
+const teacherOf = (item: Course) => t(item.teacher_kh || item.teacher || '', item.teacher || '')
 const page = usePage()
 watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('?')[1]).get('open')); if (id) openId.value = id }, { immediate: true })
 </script>
@@ -49,14 +50,36 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
             <p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('វត្តមានដែលសាស្ត្រាចារ្យបានស្រង់ក្នុងថ្នាក់របស់អ្នក', 'What your teachers recorded in your classes') }}</p>
           </div>
         </div>
-        <div v-if="courses.length > 1" class="w-full sm:w-80"><label for="att-course" class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</label><select id="att-course" v-model="course" :class="[field, 'h-11!']"><option :value="0">{{ t('គ្រប់វគ្គសិក្សា', 'All courses') }}</option><option v-for="item in courses" :key="item.id" :value="item.id">{{ titleOf(item) }}</option></select></div>
+        <div v-if="records.length && courses.length > 1" class="w-full sm:w-80"><label for="att-course" class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</label><select id="att-course" v-model="course" :class="[field, 'h-11!']"><option :value="0">{{ t('គ្រប់វគ្គសិក្សា', 'All courses') }}</option><option v-for="item in courses" :key="item.id" :value="item.id">{{ titleOf(item) }}</option></select></div>
       </header>
 
-      <section v-if="!records.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center sm:py-20" data-empty>
-        <ul class="flex justify-center gap-5" aria-hidden="true"><li v-for="item in STATUSES" :key="item"><img :src="statusGlyph[item]" alt="" width="48" height="48" class="size-10 sm:size-12" /></li></ul>
-        <h2 class="mt-7 text-[22px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('មិនទាន់មានកំណត់ត្រាវត្តមាន', 'No attendance records yet') }}</h2>
-        <p class="mx-auto mt-1.5 max-w-md text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('ពេលសាស្ត្រាចារ្យស្រង់វត្តមាន អ្នកនឹងឃើញវានៅទីនេះ ហើយអាចស្នើកែបើវាមិនត្រឹមត្រូវ។', 'Once a teacher takes attendance you see it here, and can ask for a correction if it is not right.') }}</p>
-        <Link href="/student/calendar?show=class" class="dash-solid mt-7 h-11 px-5 text-sm"><CalendarDays class="size-4" aria-hidden="true" />{{ t('មើលកាលវិភាគថ្នាក់', 'View class schedule') }}</Link>
+      <section v-if="!records.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-10 sm:px-10 sm:py-14" data-empty>
+        <div class="text-center">
+          <ul class="flex justify-center gap-5" aria-hidden="true"><li v-for="item in STATUSES" :key="item"><img :src="statusGlyph[item]" alt="" width="48" height="48" class="size-10 sm:size-12" /></li></ul>
+          <template v-if="courses.length">
+            <h2 class="mt-7 text-balance text-[22px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('សាស្ត្រាចារ្យមិនទាន់ស្រង់វត្តមានអ្នកទេ', 'Your teachers have not taken attendance yet') }}</h2>
+            <p class="mx-auto mt-1.5 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('វត្តមានបង្ហាញនៅទីនេះភ្លាម ពេលសាស្ត្រាចារ្យរក្សាទុក។ បើមិនត្រឹមត្រូវ អ្នកអាចស្នើកែ។', 'It appears here as soon as a teacher saves it. If it is not right, you can ask for a correction.') }}</p>
+          </template>
+          <template v-else-if="unconfirmed">
+            <h2 class="mt-7 text-balance text-[22px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('ការចុះឈ្មោះរបស់អ្នកកំពុងរង់ចាំបញ្ជាក់', 'Your enrolment is waiting to be confirmed') }}</h2>
+            <p class="mx-auto mt-1.5 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('ក្រោយសាលាបញ្ជាក់ ឈ្មោះអ្នកនឹងចូលក្នុងបញ្ជីវត្តមាន។', 'Once the school confirms it, your name joins the register.') }}</p>
+          </template>
+          <template v-else>
+            <h2 class="mt-7 text-balance text-[22px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('អ្នកមិនមានវគ្គកំពុងរៀនទេ', 'You have no course in progress') }}</h2>
+            <p class="mx-auto mt-1.5 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('ចុះឈ្មោះវគ្គសិក្សា ដើម្បីឲ្យសាស្ត្រាចារ្យអាចស្រង់វត្តមានអ្នក។', 'Enrol in a course, so that its teacher can take your attendance.') }}</p>
+            <Link href="/student/browse" class="dash-solid mt-7 h-11 px-5 text-sm">{{ t('ស្វែងរកវគ្គសិក្សា', 'Browse courses') }}</Link>
+          </template>
+        </div>
+        <div v-if="courses.length" class="mx-auto mt-9 max-w-2xl">
+          <ul class="divide-y divide-(--d-line) border-y border-(--d-line)" data-waiting>
+            <li v-for="item in courses" :key="item.id" class="flex items-center gap-4 py-4">
+              <img :src="'/images/glyphs/class.svg'" alt="" width="32" height="32" class="size-8 shrink-0" />
+              <span class="min-w-0 flex-1"><span class="block text-[15px] leading-relaxed text-(color:--d-ink)">{{ titleOf(item) }}</span><span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ teacherOf(item) || t('មិនទាន់មានសាស្ត្រាចារ្យ', 'No teacher yet') }}</span></span>
+              <span class="shrink-0 text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('មិនទាន់ស្រង់', 'Not taken yet') }}</span>
+            </li>
+          </ul>
+          <p class="mt-7 text-center"><Link href="/student/calendar?show=class" class="dash-outline h-11 px-5 text-sm"><CalendarDays class="size-4" aria-hidden="true" />{{ t('មើលកាលវិភាគថ្នាក់', 'View class schedule') }}</Link></p>
+        </div>
       </section>
 
       <template v-else>
@@ -107,8 +130,8 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
               <h2 class="px-3 py-2 text-base font-medium leading-relaxed text-(color:--d-ink)">{{ t('តាមវគ្គសិក្សា', 'By course') }}</h2>
               <button v-for="item in courses" :key="item.id" type="button" class="nav-motion block w-full cursor-pointer rounded-xl px-3 py-3 text-left transition-colors hover:bg-(--d-raised)/60" :class="course === item.id && 'bg-(--d-raised)'" :aria-pressed="course === item.id" @click="course = course === item.id ? 0 : item.id">
                 <span class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2">{{ titleOf(item) }}</span><span class="shrink-0 text-lg tabular-nums text-(color:--d-ink)">{{ rate(item.rate) }}</span></span>
-                <span class="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true"><template v-for="s in STATUSES" :key="s"><span v-if="item[s]" class="min-w-1 rounded-full" :style="{ flexGrow: item[s], background: statusColour[s] }"></span></template></span>
-                <span class="mt-1.5 block text-[13px] leading-relaxed text-(color:--d-muted)">{{ t(`${item.classes} លើក · អវត្តមាន ${item.absent}`, `${item.classes} recorded · ${item.absent} absent`) }}</span>
+                <span v-if="item.classes" class="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true"><template v-for="s in STATUSES" :key="s"><span v-if="item[s]" class="min-w-1 rounded-full" :style="{ flexGrow: item[s], background: statusColour[s] }"></span></template></span>
+                <span class="mt-1.5 block text-[13px] leading-relaxed text-(color:--d-muted)">{{ item.classes ? t(`${item.classes} លើក · អវត្តមាន ${item.absent}`, `${item.classes} recorded · ${item.absent} absent`) : [t('មិនទាន់ស្រង់វត្តមាន', 'Not taken yet'), teacherOf(item)].filter(Boolean).join(' · ') }}</span>
               </button>
             </section>
             <section class="min-w-0 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-asked>
