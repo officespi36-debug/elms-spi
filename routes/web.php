@@ -389,6 +389,7 @@ Route::middleware(['auth'])->group(function () {
         Route::redirect('content-delivery', '/admin/content')->name('content-delivery');
         Route::post('content', [Admin\LibraryController::class, 'store'])->name('content.store');
         Route::post('content/{item}', [Admin\LibraryController::class, 'update'])->whereNumber('item')->name('content.update'); // POST: it carries files
+        Route::post('content/open-books/{key}', [Admin\LibraryController::class, 'openBook'])->name('content.open-book');
         Route::delete('content/{item}', [Admin\LibraryController::class, 'destroy'])->whereNumber('item')->name('content.destroy');
         Route::get('content/{item}/file', [Admin\LibraryController::class, 'file'])->whereNumber('item')->name('content.file');
         Route::get('content/{item}/cover', [Admin\LibraryController::class, 'cover'])->whereNumber('item')->name('content.cover');

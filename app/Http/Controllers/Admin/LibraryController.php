@@ -7,7 +7,9 @@ use App\Models\LibraryItem;
 use App\Models\Subject;
 use App\Services\CourseContentService;
 use App\Services\LibraryService;
+use App\Services\OpenBooks;
 use App\Services\StoredFiles;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,7 @@ class LibraryController extends Controller
             ]),
             'programs' => DB::table('majors')->orderBy('name')->get(['id', 'name', 'name_kh']),
             'subjects' => DB::table('subjects')->orderBy('name')->get(['id', 'name', 'name_kh', 'major_id']),
+            'openBooks' => OpenBooks::all(),
             'types' => LibraryService::FILE_TYPES,
             'maxMb' => intdiv(LibraryService::MAX_FILE_KB, 1024),
         ]);
@@ -45,6 +48,15 @@ class LibraryController extends Controller
         $this->save($request, null);
 
         return back()->with('success', 'បានដាក់ចូលបណ្ណាល័យ។ (Added to the library.)');
+    }
+
+    /** Puts one of the free textbooks into the library. */
+    public function openBook(Request $request, string $key): JsonResponse
+    {
+        abort_unless(OpenBooks::has($key), 404);
+        OpenBooks::add($key, $request->user());
+
+        return response()->json(['ok' => true]);
     }
 
     public function update(Request $request, LibraryItem $item): RedirectResponse

@@ -5,7 +5,6 @@ import { Bookmark, ChevronDown, Search, X } from 'lucide-vue-next'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
 import ItemCover from '@/Components/Library/ItemCover.vue'
 import ItemDialog from '@/Components/Library/ItemDialog.vue'
-import VideoCover from '@/Components/Library/VideoCover.vue'
 import { authorOf, categoryColour, categoryGlyph, categoryName, nameOf, plain, SHELVES, t, titleOf, type Category, type LibraryEntry, type Named, type Subject } from '@/Components/Library/library'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLearningSession } from '@/Services/useLearningSession'
@@ -31,8 +30,8 @@ const subject = ref(0)
 const category = ref<Category | ''>('')
 const view = ref<View>('all')
 const sort = ref<'newest' | 'title'>('newest')
-const limit = ref({ files: STEP, videos: STEP })
-watch([find, program, subject, category, view, sort], () => { limit.value = { files: STEP, videos: STEP } })
+const limit = ref(STEP)
+watch([find, program, subject, category, view, sort], () => { limit.value = STEP })
 const subjectChoices = computed(() => props.subjects.filter(row => !program.value || row.major_id === program.value))
 watch(program, () => { if (!subjectChoices.value.some(row => row.id === subject.value)) subject.value = 0 })
 
@@ -51,19 +50,14 @@ const shown = computed(() => {
   // What was fetched last comes first in the list of downloads.
   return view.value === 'downloaded' ? rows.sort((a, b) => b.downloaded_at!.localeCompare(a.downloaded_at!)) : rows
 })
-// Books stand upright and videos lie flat, so each has its own shelf.
-const files = computed(() => shown.value.filter(row => row.category !== 'video'))
-const videos = computed(() => shown.value.filter(row => row.category === 'video'))
 const inCategory = (which: Category) => found.value.filter(row => row.category === which && inView(row, view.value)).length
 const viewCount = (which: View) => found.value.filter(row => inView(row, which) && (!category.value || row.category === category.value)).length
-const shelves = computed<Category[]>(() => (props.items.some(row => row.category === 'video') ? [...SHELVES, 'video'] : [...SHELVES]))
 const filtered = computed(() => !!(find.value.trim() || program.value || subject.value || category.value || view.value !== 'all'))
 const clear = () => { find.value = ''; program.value = 0; subject.value = 0; category.value = ''; view.value = 'all' }
 
 // ---- One item
 const openKey = ref('')
 const opened = computed(() => items.value.find(row => row.key === openKey.value) ?? null)
-const sameCourse = computed(() => items.value.filter(row => row.category === 'video' && row.course?.id === opened.value?.course?.id).sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true })))
 const page = usePage()
 watch(() => page.url, url => {
   const query = new URLSearchParams(url.split('?')[1])
@@ -126,8 +120,8 @@ const markDownloaded = (row: LibraryEntry) => { row.opened = true; row.downloade
           <div class="relative"><label for="lib-subject" class="sr-only">{{ t('មុខវិជ្ជា', 'Subject') }}</label><select id="lib-subject" v-model="subject" :class="field"><option :value="0">{{ t('គ្រប់មុខវិជ្ជា', 'All subjects') }}</option><option v-for="row in subjectChoices" :key="row.id" :value="row.id">{{ nameOf(row) }}</option></select><ChevronDown class="pointer-events-none absolute right-4 top-3.5 size-5 text-(color:--d-muted)" aria-hidden="true" /></div>
         </div>
 
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:gap-4" :class="shelves.length > 4 ? 'md:grid-cols-3 xl:grid-cols-5' : 'lg:grid-cols-4'" role="group" :aria-label="t('ប្រភេទ', 'Categories')">
-          <button v-for="item in shelves" :key="item" type="button" class="edge-light nav-motion relative flex min-w-0 cursor-pointer items-center gap-3 rounded-[18px] border bg-(--d-panel) p-3.5 text-left max-md:last:odd:col-span-2 sm:gap-4 sm:p-5" :class="category === item ? 'is-on' : 'border-(--d-line)'" :style="{ '--edge': categoryColour[item] }" :aria-pressed="category === item" :data-category="item" @click="category = category === item ? '' : item">
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" role="group" :aria-label="t('ប្រភេទ', 'Categories')">
+          <button v-for="item in SHELVES" :key="item" type="button" class="edge-light nav-motion relative flex min-w-0 cursor-pointer items-center gap-3 rounded-[18px] border bg-(--d-panel) p-3.5 text-left sm:gap-4 sm:p-5" :class="category === item ? 'is-on' : 'border-(--d-line)'" :style="{ '--edge': categoryColour[item] }" :aria-pressed="category === item" :data-category="item" @click="category = category === item ? '' : item">
             <img :src="categoryGlyph(item)" alt="" width="44" height="44" class="size-9 shrink-0 sm:size-11" />
             <span class="min-w-0"><span class="block text-[24px] font-light leading-[1.25] tabular-nums text-(color:--d-ink) sm:text-[28px]">{{ inCategory(item) }}</span><span class="edge-title block truncate text-[15px] leading-relaxed text-(color:--d-muted)">{{ categoryName(item) }}</span></span>
           </button>
@@ -145,46 +139,23 @@ const markDownloaded = (row: LibraryEntry) => { row.opened = true; row.downloade
           <p class="text-balance text-lg leading-relaxed text-(color:--d-ink)">{{ view === 'saved' && !viewCount('saved') && !find ? t('អ្នកមិនទាន់រក្សាទុកអ្វីទេ', 'You have not saved anything yet') : view === 'downloaded' && !find ? t('អ្នកមិនទាន់ទាញយកអ្វីទេ', 'You have not downloaded anything yet') : t('រកមិនឃើញអ្វីត្រូវនឹងតម្រងនេះទេ', 'Nothing fits this search') }}</p>
           <button v-if="filtered" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" data-clear @click="clear"><X class="size-4" aria-hidden="true" />{{ t('បង្ហាញទាំងអស់', 'Show everything') }}</button>
         </div>
-        <template v-else>
-          <section v-if="files.length" class="mt-7">
-            <h2 v-if="videos.length" class="mb-4 text-[20px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('សៀវភៅ និងឯកសារ', 'Books and files') }}</h2>
+        <section v-else class="mt-7">
             <ul class="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-6" data-items>
-              <li v-for="row in files.slice(0, limit.files)" :key="row.key" class="relative min-w-0">
+              <li v-for="row in shown.slice(0, limit)" :key="row.key" class="relative min-w-0">
                 <button type="button" class="item block w-full cursor-pointer text-left" :title="titleOf(row)" :data-item="row.key" @click="openKey = row.key">
                   <ItemCover :cover="row.cover" :title="titleOf(row)" :category="row.category" :format="row.format" class="book nav-motion" />
                   <span class="item-title mt-3 block truncate text-[15px] font-medium leading-relaxed text-(color:--d-ink)"><span v-if="isNew(row)" class="mr-1.5 text-[13px] text-(color:--d-accent)">{{ t('ថ្មី', 'New') }}</span>{{ titleOf(row) }}</span>
-                  <span v-if="row.course" class="mt-1 flex min-w-0 items-center gap-2 text-[13px] leading-relaxed text-(color:--d-muted)"><PersonAvatar :name="row.author" :src="row.course.teacher_photo" class="teacher size-6" /><span class="truncate">{{ authorOf(row) || titleOf(row.course) }}</span></span>
-                  <span v-else class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ authorOf(row) || nameOf(programs.get(row.program ?? 0)) || categoryName(row.category) }}</span>
+                  <span v-if="row.course" class="mt-1 pr-10 flex min-w-0 items-center gap-2 text-[13px] leading-relaxed text-(color:--d-muted)"><PersonAvatar :name="row.author" :src="row.course.teacher_photo" class="teacher size-6" /><span class="truncate">{{ authorOf(row) || titleOf(row.course) }}</span></span>
+                  <span v-else class="block truncate pr-10 text-[13px] leading-relaxed text-(color:--d-muted)">{{ authorOf(row) || nameOf(programs.get(row.program ?? 0)) || categoryName(row.category) }}</span>
                 </button>
                 <button type="button" class="save" :class="row.saved && 'is-saved'" :aria-pressed="row.saved" :aria-label="t(`រក្សាទុក ${titleOf(row)}`, `Save ${titleOf(row)}`)" :data-save="row.key" @click="save(row)"><Bookmark class="size-[18px]" :fill="row.saved ? 'currentColor' : 'none'" aria-hidden="true" /></button>
               </li>
             </ul>
-            <button v-if="files.length > limit.files" type="button" class="dash-outline mt-8 h-11 cursor-pointer px-5 text-sm" @click="limit.files += STEP">{{ t(`បង្ហាញបន្ថែម (នៅសល់ ${files.length - limit.files})`, `Show more (${files.length - limit.files} left)`) }}</button>
+            <button v-if="shown.length > limit" type="button" class="dash-outline mt-8 h-11 cursor-pointer px-5 text-sm" @click="limit += STEP">{{ t(`បង្ហាញបន្ថែម (នៅសល់ ${shown.length - limit})`, `Show more (${shown.length - limit} left)`) }}</button>
           </section>
-
-          <section v-if="videos.length" class="mt-7" :class="files.length && 'mt-12!'">
-            <h2 v-if="files.length" class="mb-4 text-[20px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('វីដេអូមេរៀន', 'Lesson videos') }}</h2>
-            <ul class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" data-items>
-              <li v-for="row in videos.slice(0, limit.videos)" :key="row.key" class="relative min-w-0">
-                <button type="button" class="item edge-light relative block w-full cursor-pointer overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel) text-left" :style="{ '--edge': categoryColour.video }" :title="titleOf(row)" :data-item="row.key" @click="openKey = row.key">
-                  <VideoCover :item="row" :program="nameOf(programs.get(row.program ?? 0))" />
-                  <span class="flex items-center gap-3 p-4">
-                    <PersonAvatar :name="row.author" :src="row.course?.teacher_photo" class="teacher size-11" />
-                    <span class="min-w-0 flex-1">
-                      <span class="edge-title block truncate text-[16px] font-medium leading-relaxed text-(color:--d-ink)"><span v-if="isNew(row)" class="mr-1.5 text-[13px] text-(color:--d-accent)">{{ t('ថ្មី', 'New') }}</span>{{ titleOf(row) }}</span>
-                      <span class="block truncate text-[14px] leading-relaxed text-(color:--d-muted)">{{ authorOf(row) || (row.course && titleOf(row.course)) }}</span>
-                    </span>
-                  </span>
-                </button>
-                <button type="button" class="save" :class="row.saved && 'is-saved'" :aria-pressed="row.saved" :aria-label="t(`រក្សាទុក ${titleOf(row)}`, `Save ${titleOf(row)}`)" :data-save="row.key" @click="save(row)"><Bookmark class="size-[18px]" :fill="row.saved ? 'currentColor' : 'none'" aria-hidden="true" /></button>
-              </li>
-            </ul>
-            <button v-if="videos.length > limit.videos" type="button" class="dash-outline mt-8 h-11 cursor-pointer px-5 text-sm" @click="limit.videos += STEP">{{ t(`បង្ហាញបន្ថែម (នៅសល់ ${videos.length - limit.videos})`, `Show more (${videos.length - limit.videos} left)`) }}</button>
-          </section>
-        </template>
       </template>
     </div>
-    <ItemDialog :item="opened" :videos="sameCourse" :program="programs.get(opened?.program ?? 0)" :subject="subjects.get(opened?.subject ?? 0)" @close="openKey = ''" @open="openKey = $event.key" @save="save" @opened="markOpened" @downloaded="markDownloaded" @reading="reading = $event" />
+    <ItemDialog :item="opened" :program="programs.get(opened?.program ?? 0)" :subject="subjects.get(opened?.subject ?? 0)" @close="openKey = ''" @save="save" @opened="markOpened" @downloaded="markDownloaded" @reading="reading = $event" />
   </StudentLayout>
 </template>
 
@@ -193,10 +164,11 @@ const markDownloaded = (row: LibraryEntry) => { row.opened = true; row.downloade
 .book { box-shadow: 0 1px 2px #0003, 0 8px 20px #00000026; transition: transform .22s ease-out; }
 .teacher:not(img) { background: #2f6fe0; border-color: transparent; color: #fff; font-size: 18px; font-weight: 500; }
 .teacher.size-6:not(img) { font-size: 11px; }
-.save { position: absolute; top: 10px; right: 10px; z-index: 4; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 999px; background: #16181d; color: #fff; cursor: pointer; }
-.save.is-saved { color: #ffb547; }
+.save { position: absolute; right: -8px; bottom: -10px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 999px; color: var(--d-muted); cursor: pointer; }
+.save:hover { color: var(--d-ink); }
+.save.is-saved { color: #c96a08; }
+html.dark .save.is-saved { color: #ffb547; }
 @media (hover: hover) {
   .item:hover .book { transform: translateY(-5px); }
-  .item:hover :deep(.play) { transform: scale(1.1); }
 }
 </style>

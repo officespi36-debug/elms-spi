@@ -1,7 +1,7 @@
 import { i18n } from '@/Services/i18n'
 
-export type Category = 'book' | 'research' | 'guide' | 'document' | 'video'
-export type Format = 'pdf' | 'epub' | 'word' | 'powerpoint' | 'excel' | 'image' | 'video' | 'link' | 'file'
+export type Category = 'book' | 'research' | 'guide' | 'document'
+export type Format = 'pdf' | 'epub' | 'word' | 'powerpoint' | 'excel' | 'image' | 'link' | 'file'
 
 export interface Named { id: number; name: string; name_kh: string | null }
 export interface Subject extends Named { major_id: number | null }
@@ -17,7 +17,7 @@ export interface LibraryEntry {
   format: Format
   program: number | null
   subject: number | null
-  course?: { id: number; title: string; title_kh: string | null; image: string | null; teacher_photo: string | null }
+  course?: { id: number; title: string; title_kh: string | null; teacher_photo: string | null }
   lesson?: { title: string; kh_title: string | null } | null
   year?: number | null
   name: string
@@ -39,14 +39,14 @@ export const titleOf = (row: { title: string; title_kh?: string | null }) => t(r
 export const authorOf = (row: LibraryEntry) => t(row.author_kh || row.author || '', row.author || '')
 
 export const SHELVES = ['book', 'research', 'guide', 'document'] as const
-export const categoryName = (category: Category) => ({ book: t('សៀវភៅ', 'Books'), research: t('ស្រាវជ្រាវ', 'Research'), guide: t('ឯកសារណែនាំ', 'Guides'), document: t('ឯកសារមេរៀន', 'Course files'), video: t('វីដេអូ', 'Videos') })[category]
+export const categoryName = (category: Category) => ({ book: t('សៀវភៅ', 'Books'), research: t('ស្រាវជ្រាវ', 'Research'), guide: t('ឯកសារណែនាំ', 'Guides'), document: t('ឯកសារមេរៀន', 'Course files') })[category]
 export const categoryGlyph = (category: Category) => `/images/glyphs/${category}.svg`
-export const categoryColour: Record<Category, string> = { book: '#f2762b', research: '#a184ff', guide: '#35b38a', document: '#3d8bff', video: '#e05ac0' }
-export const formatName = (format: Format) => ({ pdf: 'PDF', epub: 'EPUB', word: 'Word', powerpoint: 'PowerPoint', excel: 'Excel', image: t('រូបភាព', 'Picture'), video: t('វីដេអូ', 'Video'), link: t('តំណ', 'Link'), file: t('ឯកសារ', 'File') })[format]
+export const categoryColour: Record<Category, string> = { book: '#f2762b', research: '#a184ff', guide: '#35b38a', document: '#3d8bff' }
+export const formatName = (format: Format) => ({ pdf: 'PDF', epub: 'EPUB', word: 'Word', powerpoint: 'PowerPoint', excel: 'Excel', image: t('រូបភាព', 'Picture'), link: t('តំណ', 'Link'), file: t('ឯកសារ', 'File') })[format]
 
 /** Formats FilePreview.vue can show in the page. */
-export const canPreview = (row: Pick<LibraryEntry, 'format' | 'link' | 'name'>) =>
-  row.format === 'video' || (!row.link && /\.(pdf|jpe?g|png|webp|txt|csv|c|cpp|h|java|py|sql|html|css|js|php)$/i.test(row.name))
+export const canPreview = (row: Pick<LibraryEntry, 'link' | 'name'>) =>
+  !row.link && /\.(pdf|jpe?g|png|webp|txt|csv|c|cpp|h|java|py|sql|html|css|js|php)$/i.test(row.name)
 
 // Khmer text often holds invisible spaces between words, which nobody types when searching.
 export const plain = (value: string) => value.toLowerCase().replace(/[\u200b-\u200d\ufeff]/g, '')

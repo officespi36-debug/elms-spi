@@ -21,3 +21,17 @@ export interface Shelved {
   size: string | null
   cover: string | null
 }
+
+/** A textbook that may be shared freely, as offered to the administration. */
+export interface OpenBook {
+  key: string
+  title: string
+  author: string
+  about: string
+  subject: string | null
+  licence: string
+  site: string
+  size: number
+  cover: string | null
+  added: boolean
+}

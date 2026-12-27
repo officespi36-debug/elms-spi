@@ -112,7 +112,7 @@ class LibraryService
             $file = "/api/student/content/{$item['key']}/download";
 
             return [
-                'format' => $item['format'] ?? self::format($item['name'] ?? null, $link),
+                'format' => self::format($item['name'] ?? null, $link),
                 'preview' => $link ?: "{$file}?inline=1",
                 'download' => $link || ! ($item['downloadable'] ?? true) ? null : $file,
                 'added' => Carbon::parse($item['added'])->toIso8601String(),
@@ -139,7 +139,7 @@ class LibraryService
     {
         return DB::table('enrollments as e')->join('courses as c', 'c.id', '=', 'e.course_id')->leftJoin('users as u', 'u.id', '=', 'c.teacher_id')
             ->where('e.student_id', $student->id)->whereIn('e.status', ['active', 'completed'])
-            ->get(['c.id', 'c.title', 'c.title_kh', 'c.major_id', 'c.subject_id', 'c.thumbnail', 'u.name as teacher', 'u.name_kh as teacher_kh', 'u.avatar'])->keyBy('id');
+            ->get(['c.id', 'c.title', 'c.title_kh', 'c.major_id', 'c.subject_id', 'u.name as teacher', 'u.name_kh as teacher_kh', 'u.avatar'])->keyBy('id');
     }
 
     /** Their own program and those of the courses they take. @return list<int> */
@@ -150,7 +150,7 @@ class LibraryService
         return $courses->pluck('major_id')->push($student->major_id)->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
-    /** Files, links and videos that teachers added to these courses. */
+    /** Files and links that teachers added to these courses. Videos stay in the lessons, where they are watched. */
     private static function courseFiles(Collection $courses): Collection
     {
         $ids = $courses->keys();
@@ -161,7 +161,7 @@ class LibraryService
             'category' => 'document',
             'program' => $courses[$courseId]->major_id,
             'subject' => $courses[$courseId]->subject_id,
-            'course' => ['id' => $courseId, 'title' => $courses[$courseId]->title, 'title_kh' => $courses[$courseId]->title_kh, 'image' => $courses[$courseId]->thumbnail, 'teacher_photo' => $courses[$courseId]->avatar],
+            'course' => ['id' => $courseId, 'title' => $courses[$courseId]->title, 'title_kh' => $courses[$courseId]->title_kh, 'teacher_photo' => $courses[$courseId]->avatar],
             'author' => $courses[$courseId]->teacher,
             'author_kh' => $courses[$courseId]->teacher_kh,
         ];
@@ -194,8 +194,8 @@ class LibraryService
             ]));
 
         $lessons = $inCourse(DB::table('lessons as l')->leftJoin('modules as m', 'm.id', '=', 'l.module_id'))
-            ->where(fn ($q) => $q->whereNotNull('l.file_path')->orWhereNotNull('l.file_url')->orWhereNotNull('l.video_url'))
-            ->get(['l.id', 'l.title', 'l.kh_title', 'l.file_path', 'l.file_url', 'l.video_url', 'l.downloadable', 'l.created_at', DB::raw('COALESCE(l.course_id, m.course_id) as course')]);
+            ->where(fn ($q) => $q->whereNotNull('l.file_path')->orWhereNotNull('l.file_url'))
+            ->get(['l.id', 'l.title', 'l.kh_title', 'l.file_path', 'l.file_url', 'l.downloadable', 'l.created_at', DB::raw('COALESCE(l.course_id, m.course_id) as course')]);
         $lessonFiles = $lessons->filter(fn ($l) => self::address($l->file_url) || $content->fileExists($l->file_path))
             ->map(fn ($l) => $describe($l->course, [
                 'key' => "lfile-{$l->id}",
@@ -207,30 +207,7 @@ class LibraryService
                 'added' => $l->created_at,
             ]));
 
-        $videos = DB::table('course_videos')->whereIn('course_id', $ids)->get();
-        $courseVideos = $videos->filter(fn ($v) => self::address($v->cloudinary_url) || $content->fileExists($v->video_path))
-            ->map(fn ($v) => $describe($v->course_id, [
-                'key' => "vid-{$v->id}",
-                'title' => $v->title,
-                'category' => 'video',
-                'format' => 'video',
-                'link' => $v->video_path ? null : self::address($v->cloudinary_url),
-                'added' => $v->created_at,
-            ]));
-        $lessonVideos = $lessons->whereNotIn('id', $videos->pluck('lesson_id')->filter())
-            ->filter(fn ($l) => self::address($l->video_url) || $content->fileExists($l->video_url))
-            ->map(fn ($l) => $describe($l->course, [
-                'key' => "les-{$l->id}",
-                'title' => $l->title,
-                'title_kh' => $l->kh_title,
-                'category' => 'video',
-                'format' => 'video',
-                'link' => self::address($l->video_url),
-                'downloadable' => (bool) $l->downloadable,
-                'added' => $l->created_at,
-            ]));
-
-        return collect()->concat($materials)->concat($resources)->concat($lessonFiles)->concat($courseVideos)->concat($lessonVideos);
+        return collect()->concat($materials)->concat($resources)->concat($lessonFiles);
     }
 
     private static function address(?string $value): ?string
