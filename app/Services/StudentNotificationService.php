@@ -6,6 +6,9 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
 use App\Models\AttendanceRequest;
+use App\Models\LabSubmission;
+use App\Models\PortfolioProject;
+use App\Support\LabTools;
 use App\Models\Deadline;
 use App\Models\Enrollment;
 use App\Models\Lesson;
@@ -570,6 +573,56 @@ class StudentNotificationService
                     'read' => false,
                     'link' => $assignment ? "/student/assignments/{$deadline->linked_id}" : "/student/quiz/{$deadline->linked_id}",
                     'created_at' => $deadline->reminded_at->toIso8601String(),
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
+        // What teachers answered about lab work and portfolio projects.
+        try {
+            PracticeWorkService::ready();
+            foreach (LabSubmission::where('user_id', $user->id)->where('status', '!=', LabSubmission::SUBMITTED)->where('graded_at', '>=', now()->subDays(14))
+                ->latest('graded_at')->take(3)->get(['id', 'lab_project_id', 'title', 'tool', 'language', 'status', 'score', 'feedback', 'graded_at']) as $r) {
+                $graded = $r->status === LabSubmission::GRADED;
+                $points = rtrim(rtrim(number_format((float) $r->score, 2, '.', ''), '0'), '.');
+                $items[] = [
+                    'id' => 14000000 + (int) $r->id,
+                    'key' => 'lab:' . (int) $r->id . '-' . $r->graded_at->timestamp,
+                    'label_km' => 'បន្ទប់អនុវត្ត',
+                    'label_en' => 'Practice lab',
+                    'title_km' => $graded ? "ការងារអនុវត្តបានពិន្ទុ {$points}/100" : 'គ្រូសុំឲ្យកែការងារអនុវត្ត',
+                    'title_en' => $graded ? "Your lab work got {$points}/100" : 'Your teacher asked for changes to your lab work',
+                    'desc_km' => Str::limit($r->title, 90),
+                    'desc_en' => Str::limit($r->title, 90),
+                    'time_km' => self::formatKhmerRelativeTime($r->graded_at),
+                    'time_en' => self::formatEnglishRelativeTime($r->graded_at),
+                    'type' => 'assignment',
+                    'defaultRead' => false,
+                    'read' => false,
+                    'link' => $r->lab_project_id ? LabTools::workHref($r->tool, $r->language, $r->lab_project_id) : '/student/practice-lab?tab=sent',
+                    'created_at' => $r->graded_at->toIso8601String(),
+                ];
+            }
+            foreach (PortfolioProject::where('user_id', $user->id)->whereIn('status', [PortfolioProject::CHANGES, PortfolioProject::APPROVED])
+                ->where('reviewed_at', '>=', now()->subDays(14))->latest('reviewed_at')->take(3)->get(['id', 'title', 'status', 'reviewed_at']) as $r) {
+                $yes = $r->status === PortfolioProject::APPROVED;
+                $items[] = [
+                    'id' => 15000000 + (int) $r->id,
+                    'key' => 'portfolio:' . (int) $r->id . '-' . $r->reviewed_at->timestamp,
+                    'label_km' => 'សំណុំស្នាដៃ',
+                    'label_en' => 'Portfolio',
+                    'title_km' => $yes ? 'គម្រោងរបស់អ្នកត្រូវបានអនុម័ត' : 'គ្រូសុំឲ្យកែគម្រោងរបស់អ្នក',
+                    'title_en' => $yes ? 'Your project was approved' : 'Your teacher asked for changes to your project',
+                    'desc_km' => Str::limit($r->title, 90),
+                    'desc_en' => Str::limit($r->title, 90),
+                    'time_km' => self::formatKhmerRelativeTime($r->reviewed_at),
+                    'time_en' => self::formatEnglishRelativeTime($r->reviewed_at),
+                    'type' => 'assignment',
+                    'defaultRead' => false,
+                    'read' => false,
+                    'link' => "/student/portfolio/{$r->id}",
+                    'created_at' => $r->reviewed_at->toIso8601String(),
                 ];
             }
         } catch (\Throwable $e) {

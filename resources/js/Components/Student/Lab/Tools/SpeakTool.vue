@@ -48,7 +48,7 @@ watchEffect(() => { report.value = [...props.def.prompts.map((prompt, i) => `${p
     <p :class="text">{{ t('ការថតសំឡេងស្ថិតក្នុងទំព័រនេះប៉ុណ្ណោះ មិនត្រូវបានផ្ញើ ឬរក្សាទុកទេ។', 'Recordings stay on this page only. They are not sent or saved.') }}</p>
     <p v-if="problem" role="alert" :class="['text-sm', bad]">{{ problem }}</p>
     <section v-for="(prompt, i) in def.prompts" :key="i" :class="panel">
-      <p lang="en" class="text-lg font-medium text-slate-900 dark:text-white">{{ prompt.text }}</p>
+      <p lang="en" class="text-lg font-medium text-(color:--d-ink)">{{ prompt.text }}</p>
       <p :class="['mt-1', text]">{{ say(prompt.tip) }}</p>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <button v-if="canSpeak" type="button" :class="plain" @click="hear(prompt.text)"><Volume2 class="w-4 h-4" aria-hidden="true" />{{ t('ស្តាប់គំរូ', 'Hear it') }}</button>

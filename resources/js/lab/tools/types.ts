@@ -47,10 +47,17 @@ export const round = (value: number, digits = 1) => Number(value.toFixed(digits)
 export const money = (value: number) => `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const sum = (list: any[], pick: (row: any) => number) => list.reduce((total, row) => total + pick(row), 0)
 
+/** A cleared or impossible number is brought back into its range for the calculation. */
+export const cleanInputs = (tool: ModelTool, values: any): Record<string, any> => Object.fromEntries(tool.inputs.map(input => {
+  if (input.options) return [input.id, values[input.id]]
+  const n = Number(values[input.id])
+  return [input.id, Math.min(input.max ?? Infinity, Math.max(input.min ?? -Infinity, values[input.id] === '' || !Number.isFinite(n) ? Number(input.value) : n))]
+}))
+
 /** What a tool holds before the student does anything. Everything in it can be saved as JSON. */
 export const startOf = (tool: Tool): any => {
   switch (tool.kind) {
-    case 'model': return { v: Object.fromEntries(tool.inputs.map(input => [input.id, input.value])), kept: null }
+    case 'model': return { v: Object.fromEntries(tool.inputs.map(input => [input.id, input.value])), kept: null, ran: null }
     case 'quiz': return { picked: tool.items.map(() => null), reflection: '', left: null }
     case 'sheet': return {
       f: Object.fromEntries((tool.fields ?? []).map(field => [field.id, field.value ?? ''])),

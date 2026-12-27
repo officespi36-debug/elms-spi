@@ -85,7 +85,7 @@ watchEffect(() => { report.value = [methods.find(item => item[0] === props.state
     <section v-if="now" :class="panel">
       <p :class="heading" aria-live="polite">{{ Math.min(at, steps.length - 1) + 1 }}/{{ steps.length }} · {{ now.say }}</p>
       <ol class="mt-4 flex h-52 items-end gap-2" :aria-label="now.list.join(', ')">
-        <li v-for="(value, i) in now.list" :key="i" class="flex h-full flex-1 flex-col items-center justify-end gap-1 text-xs font-semibold text-slate-800 dark:text-slate-100">
+        <li v-for="(value, i) in now.list" :key="i" class="flex h-full flex-1 flex-col items-center justify-end gap-1 text-xs font-semibold text-(color:--d-ink)">
           <span>{{ now.look.includes(i) ? '▼' : now.done.includes(i) ? '✓' : '' }}</span>
           <span class="w-full rounded-t-md" :class="now.look.includes(i) ? 'bg-amber-500' : now.done.includes(i) ? 'bg-emerald-600' : 'bg-blue-600'" :style="{ height: `${8 + Math.abs(value) / top * 70}%` }"></span>
           <span>{{ value }}</span>

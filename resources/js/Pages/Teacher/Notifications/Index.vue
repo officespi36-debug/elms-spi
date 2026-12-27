@@ -6,7 +6,7 @@ import { i18n } from '@/Services/i18n'
 import { useTeacherInbox } from '@/composables/useTeacherInbox'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 
-const { items, unread, markRead, markAllRead, pendingGrading, pendingQuizzes, openQuestions } = useTeacherInbox()
+const { items, unread, markRead, markAllRead, pendingGrading, pendingQuizzes, pendingPractice, openQuestions } = useTeacherInbox()
 const isKm = computed(() => i18n.locale.value === 'km')
 </script>
 
@@ -18,8 +18,8 @@ const isKm = computed(() => i18n.locale.value === 'km')
           <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ isKm ? 'ការជូនដំណឹង' : 'Notifications' }}</h1>
           <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {{ isKm
-              ? `កិច្ចការរង់ចាំដាក់ពិន្ទុ ${pendingGrading + pendingQuizzes} · សំណួររង់ចាំចម្លើយ ${openQuestions}`
-              : `${pendingGrading + pendingQuizzes} to grade · ${openQuestions} to answer` }}
+              ? `កិច្ចការរង់ចាំដាក់ពិន្ទុ ${pendingGrading + pendingQuizzes + pendingPractice} · សំណួររង់ចាំចម្លើយ ${openQuestions}`
+              : `${pendingGrading + pendingQuizzes + pendingPractice} to grade · ${openQuestions} to answer` }}
           </p>
         </div>
         <button
@@ -33,7 +33,7 @@ const isKm = computed(() => i18n.locale.value === 'km')
       <ul v-if="items.length" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
         <li v-for="item in items" :key="item.id">
           <Link :href="item.link" @click="markRead([item.id])" class="flex items-start gap-4 p-4 sm:p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
-            <component :is="item.type === 'assignment' ? ClipboardList : MessageCircleQuestion" class="w-5 h-5 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <component :is="item.type === 'question' ? MessageCircleQuestion : ClipboardList" class="w-5 h-5 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             <span class="min-w-0 flex-1">
               <span :class="['block text-sm text-slate-900 dark:text-white', item.read ? 'font-normal' : 'font-semibold']">{{ item.title }}</span>
               <span class="block mt-0.5 text-sm text-slate-600 dark:text-slate-300 line-clamp-2">{{ item.desc }}</span>

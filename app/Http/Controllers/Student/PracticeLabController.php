@@ -4,24 +4,48 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\LabProject;
+use App\Models\LabRun;
+use App\Services\PracticeWorkService;
+use App\Support\LabExercises;
 use App\Support\LabTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
+/** The Virtual Practice Hub: five programs, their labs, and the workspace of each lab. */
 class PracticeLabController extends Controller
 {
     public function index(Request $request)
     {
-        $tab = $request->query('tab', 'it');
-        return Inertia::render('Student/PracticeLab/Index', [
-            'activeTab' => $tab,
-            'tools' => LabTools::open(),
-        ]);
+        return $this->hub($request, null);
     }
 
+    public function tourism(Request $request)
+    {
+        return $this->hub($request, 'TUM');
+    }
+
+    public function english(Request $request)
+    {
+        return $this->hub($request, 'ENG');
+    }
+
+    public function agronomy(Request $request)
+    {
+        return $this->hub($request, 'AG');
+    }
+
+    public function socialWork(Request $request)
+    {
+        return $this->hub($request, 'SW');
+    }
+
+    /** The IT labs, or the shared page for code, SQL and diagrams when the address names one. */
     public function it(Request $request)
     {
+        if (! $request->hasAny(['tool', 'project', 'diagram'])) {
+            return $this->hub($request, 'IT');
+        }
         // Parts of this page an administrator has not closed.
         $open = array_column(LabTools::open(), 'code');
         $has = fn (string ...$codes) => (bool) array_intersect($codes, $open);
@@ -31,15 +55,18 @@ class PracticeLabController extends Controller
             ...($has('LAB-06', 'LAB-07') ? ['mermaid'] : []),
         ];
         abort_if($languages === [], 404);
+        $codes = array_values(array_intersect(['LAB-01', 'LAB-04', 'LAB-05', 'LAB-06', 'LAB-07'], $open));
 
         return Inertia::render('Student/PracticeLab/ItLab', [
             'languages' => $languages,
+            'exercises' => collect($codes)->flatMap(fn (string $code) => array_map(fn (array $row) => $row + ['tool' => $code], LabExercises::of($code)))->values(),
             'projects' => Schema::hasTable('lab_projects')
                 ? LabProject::where('user_id', $request->user()->id)
                     ->whereIn('language', $languages)
                     ->orderByDesc('updated_at')
                     ->get(['id', 'title', 'language', 'in_portfolio'])
                 : [],
+            'work' => PracticeWorkService::workspace($request->user(), ['LAB-01', 'LAB-04', 'LAB-05', 'LAB-06', 'LAB-07']),
         ]);
     }
 
@@ -54,30 +81,34 @@ class PracticeLabController extends Controller
 
         return Inertia::render('Student/PracticeLab/Tool', [
             'tool' => $found,
+            'exercises' => LabExercises::of($tool),
             'projects' => Schema::hasColumn('lab_projects', 'tool')
                 ? LabProject::where('user_id', $request->user()->id)->where('tool', $tool)
                     ->orderByDesc('updated_at')->get(['id', 'title', 'in_portfolio'])
                 : [],
+            'work' => PracticeWorkService::workspace($request->user(), [$tool]),
         ]);
     }
 
-    public function tourism(Request $request)
+    private function hub(Request $request, ?string $program)
     {
-        return Inertia::render('Student/PracticeLab/TourismLab');
-    }
+        PracticeWorkService::ready();
+        $student = $request->user();
+        $runs = LabRun::where('user_id', $student->id)->groupBy('tool')->selectRaw('tool, COUNT(*) as times, MAX(created_at) as last_at')->get()->keyBy('tool');
 
-    public function english(Request $request)
-    {
-        return Inertia::render('Student/PracticeLab/EnglishLab');
-    }
-
-    public function agronomy(Request $request)
-    {
-        return Inertia::render('Student/PracticeLab/AgronomyLab');
-    }
-
-    public function socialWork(Request $request)
-    {
-        return Inertia::render('Student/PracticeLab/SocialWorkLab');
+        return Inertia::render('Student/PracticeLab/Index', [
+            'program' => $program,
+            'labs' => array_map(fn (array $tool) => [
+                'code' => $tool['code'],
+                'program' => $tool['program'],
+                'km' => $tool['km'],
+                'en' => $tool['en'],
+                'href' => $tool['href'],
+                'exercises' => array_column(LabExercises::of($tool['code']), 'title'),
+                'runs' => (int) ($runs[$tool['code']]->times ?? 0),
+            ], LabTools::open()),
+            'runs' => PracticeWorkService::runs($student, [], 40),
+            'sent' => PracticeWorkService::sent($student),
+        ]);
     }
 }

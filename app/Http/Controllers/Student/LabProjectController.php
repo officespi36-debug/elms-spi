@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\LabProject;
+use App\Services\PracticeWorkService;
+use App\Support\LabExercises;
 use App\Support\LabTools;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,12 +57,19 @@ class LabProjectController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        PracticeWorkService::ready();
+        $data = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'language' => ['required', Rule::in(LabProject::LANGUAGES)],
             'tool' => ['nullable', 'required_if:language,'.LabProject::WORKSHEET, Rule::in(LabTools::codes())],
+            'exercise' => ['nullable', 'string', 'max:40'],
             'content' => ['required', 'string', 'max:60000'],
             'in_portfolio' => ['boolean'],
         ]);
+        $code = $data['tool'] ?? LabTools::ofLanguage($data['language']);
+        $data['exercise'] = LabExercises::known($code, $data['exercise'] ?? null)
+            ?? ($data['language'] === 'mermaid' ? LabExercises::known('LAB-07', $data['exercise'] ?? null) : null);
+
+        return $data;
     }
 }

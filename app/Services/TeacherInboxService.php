@@ -25,13 +25,13 @@ class TeacherInboxService
         return StudentQuestion::whereIn('course_id', $courseIds)->where(fn ($q) => $q->whereNull('final_answer')->orWhere('final_answer', ''));
     }
 
-    /** @return array{pending_grading: int, pending_quizzes: int, open_questions: int, items: list<array<string, mixed>>} */
+    /** @return array{pending_grading: int, pending_quizzes: int, pending_practice: int, open_questions: int, items: list<array<string, mixed>>} */
     public static function for(int $teacherId): array
     {
         return Cache::remember("teacher.{$teacherId}.inbox", 60, function () use ($teacherId) {
             $courses = Course::where('teacher_id', $teacherId)->pluck('title', 'id');
             if ($courses->isEmpty()) {
-                return ['pending_grading' => 0, 'pending_quizzes' => 0, 'open_questions' => 0, 'items' => []];
+                return ['pending_grading' => 0, 'pending_quizzes' => 0, 'pending_practice' => 0, 'open_questions' => 0, 'items' => []];
             }
             $courseIds = $courses->keys()->all();
 
@@ -41,6 +41,9 @@ class TeacherInboxService
             $quizIds = Quiz::whereIn('course_id', $courseIds)->where('type', '!=', 'assignment')->pluck('course_id', 'id');
             $written = QuizSittingService::waiting(QuizAttempt::whereIn('quiz_id', $quizIds->keys()));
             $questions = self::openQuestions($courseIds);
+            PracticeWorkService::ready();
+            $labs = PracticeWorkService::waitingLabs($courseIds);
+            $projects = PracticeWorkService::waitingProjects($courseIds);
 
             $items = (clone $submissions)->with('user:id,name')->latest('submitted_at')->take(self::LATEST)->get()
                 ->map(fn ($row) => [
@@ -72,11 +75,32 @@ class TeacherInboxService
                         'at' => $row->created_at?->toIso8601String(),
                         'link' => "/teacher/discussions?tab=questions&open={$row->id}",
                     ]))
+                ->concat((clone $labs)->with('user:id,name')->latest('submitted_at')->take(self::LATEST)->get(['id', 'user_id', 'course_id', 'title', 'submitted_at'])
+                    ->map(fn ($row) => [
+                        'id' => 'lab-'.$row->id.'-'.$row->submitted_at?->timestamp,
+                        'type' => 'lab',
+                        'student' => $row->user?->name,
+                        'subject' => $row->title,
+                        'course' => $courses[$row->course_id] ?? null,
+                        'at' => $row->submitted_at?->toIso8601String(),
+                        'link' => "/teacher/practice-work?tab=labs&open={$row->id}",
+                    ]))
+                ->concat((clone $projects)->with('user:id,name')->latest('submitted_at')->take(self::LATEST)->get(['id', 'user_id', 'course_id', 'title', 'submitted_at'])
+                    ->map(fn ($row) => [
+                        'id' => 'project-'.$row->id.'-'.$row->submitted_at?->timestamp,
+                        'type' => 'project',
+                        'student' => $row->user?->name,
+                        'subject' => $row->title,
+                        'course' => $courses[$row->course_id] ?? null,
+                        'at' => $row->submitted_at?->toIso8601String(),
+                        'link' => "/teacher/practice-work?tab=projects&open={$row->id}",
+                    ]))
                 ->sortByDesc('at')->take(self::LATEST)->values()->all();
 
             return [
                 'pending_grading' => $submissions->count(),
                 'pending_quizzes' => $written->count(),
+                'pending_practice' => $labs->count() + $projects->count(),
                 'open_questions' => $questions->count(),
                 'items' => $items,
             ];

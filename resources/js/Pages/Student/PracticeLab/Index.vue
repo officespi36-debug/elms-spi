@@ -1,389 +1,134 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { computed, ref, watch } from 'vue'
+import { Link, router, usePage } from '@inertiajs/vue3'
+import { ArrowRight, Search, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
-import { useLanguage } from '@/Services/i18n'
+import AiHelper from '@/Components/Student/Lab/AiHelper.vue'
+import RunList from '@/Components/Student/Lab/RunList.vue'
+import StatusMark from '@/Components/Student/Lab/StatusMark.vue'
+import { canOpen } from '@/Components/Student/studentNav'
+import { glyph, labImage, points, programOf, PROGRAMS, say, t, when, type Run, type Sent, type Text } from '@/Components/Student/Lab/work'
 
-const props = defineProps<{
-  activeTab?: string
-  tools: { code: string; program: string; km: string; en: string; href: string }[]
-}>()
+interface Lab extends Text { code: string; program: string; href: string; exercises: Text[]; runs: number }
+const props = defineProps<{ program: string | null; labs: Lab[]; runs: Run[]; sent: Sent[] }>()
+const here = computed(() => programOf(props.program))
 
-const { currentLang, isKhmer } = useLanguage()
-const isKm = computed(() => isKhmer.value || currentLang.value === 'km')
-
-const selectedMajor = ref<string>('all')
-const searchQuery = ref<string>('')
-
-interface MajorLabItem {
-  id: string
-  major: string
-  majorKm: string
-  title: string
-  titleKm: string
-  icon: string
-  href: string
-  desc: string
-  descKm: string
-  topics: string[]
-  topicsKm: string[]
-  badge: string
-  badgeKm: string
-  accentColor: string
-  buttonClass: string
-}
-
-const majorLabs: MajorLabItem[] = [
-  {
-    id: 'it',
-    major: 'IT & Networking',
-    majorKm: 'ព័ត៌មានវិទ្យា & បណ្តាញ',
-    title: 'Interactive Coding Lab & Terminal Environment',
-    titleKm: 'បន្ទប់អនុវត្តសរសេរកូដ & Terminal សាកល្បង',
-    icon: '💻',
-    href: '/student/practice-lab/it',
-    desc: 'Write and run Python, C/C++, PHP, JavaScript and SQL in your browser, draw ERD, UML and DFD diagrams, and get an AI code review.',
-    descKm: 'សរសេរ និងដំណើរការ Python, C/C++, PHP, JavaScript និង SQL ក្នុង browser គូរដ្យាក្រាម ERD, UML, DFD និងឱ្យ AI ពិនិត្យកូដ។',
-    topics: ['Code Runner', 'Terminal', 'SQL Practice Database', 'ERD, UML & DFD Diagrams'],
-    topicsKm: ['ដំណើរការកូដ', 'Terminal', 'Database សម្រាប់អនុវត្ត SQL', 'ដ្យាក្រាម ERD, UML និង DFD'],
-    badge: 'Runs Real Code',
-    badgeKm: 'ដំណើរការកូដភ្លាមៗ',
-    accentColor: 'border-cyan-500/30 text-cyan-500 dark:text-cyan-400 bg-cyan-500/10',
-    buttonClass: 'bg-cyan-700 hover:bg-cyan-600 text-white shadow-cyan-600/20'
-  },
-  {
-    id: 'tourism',
-    major: 'Tourism & Hospitality',
-    majorKm: 'ទេសចរណ៍ & បដិសណ្ឋារកិច្ច',
-    title: 'Tourism Case Study & Scenario Analysis',
-    titleKm: 'វិភាគករណីសិក្សា & សេវាកម្មទេសចរណ៍',
-    icon: '✈️',
-    href: '/student/practice-lab/tourism',
-    desc: 'Simulate hotel guest reservations, Angkor Wat itinerary planning, VIP hospitality protocols, and customer conflict resolution.',
-    descKm: 'ការក្លែងធ្វើការកក់បន្ទប់សណ្ឋាគារ រៀបចំកាលវិភាគដំណើរកម្សាន្តអង្គរវត្ត ពិធីការបម្រើភ្ញៀវ VIP និងការដោះស្រាយបណ្តឹងភ្ញៀវ។',
-    topics: ['Hotel Front-Desk Simulation', 'Cambodia Tour Package Pricing', 'Eco-Tourism Case Analysis', 'Crisis Handling in Hospitality'],
-    topicsKm: ['ការក្លែងធ្វើផ្នែកបដិសណ្ឋារកិច្ច (Front-Desk)', 'ការគណនាតម្លៃកញ្ចប់ទស្សនកិច្ចកម្ពុជា', 'ការវិភាគករណីទេសចរណ៍ធម្មជាតិ', 'ការដោះស្រាយវិបត្តិក្នុងវិស័យបដិសណ្ឋារកិច្ច'],
-    badge: 'Scenario Simulator',
-    badgeKm: 'ក្លែងធ្វើសេណារីយ៉ូ',
-    accentColor: 'border-amber-500/30 text-amber-500 dark:text-amber-400 bg-amber-500/10',
-    buttonClass: 'bg-amber-700 hover:bg-amber-600 text-white shadow-amber-600/20'
-  },
-  {
-    id: 'english',
-    major: 'English Literature',
-    majorKm: 'អក្សរសាស្ត្រអង់គ្លេស',
-    title: 'English Writing Lab & Grammar Checker',
-    titleKm: 'បន្ទប់អនុវត្តតែងសេចក្តី & វេយ្យាករណ៍',
-    icon: '📖',
-    href: '/student/practice-lab/english',
-    desc: 'Academic essay builder, grammatical cohesion evaluator, vocabulary enrichment, and automated instant writing assessment.',
-    descKm: 'ការហ្វឹកហាត់តែងសេចក្តីបែបសិក្សាស្រាវជ្រាវ វាយតម្លៃវេយ្យាករណ៍ ពង្រឹងកម្រិតពាក្យ និងការផ្តល់មតិយោបល់ភ្លាមៗដោយ AI។',
-    topics: ['Argumentative Essay Builder', 'Grammar Drill Challenges', 'Phonetics & Pronunciation Guide', 'Academic Abstract Writing'],
-    topicsKm: ['ការរៀបចំតែងសេចក្តីបែបពិភាក្សា', 'លំហាត់អនុវត្តក្បួនវេយ្យាករណ៍', 'ការបញ្ចេញសំឡេង និងសូរសព្ទ', 'ការសរសេរ Abstract បែបសិក្សាស្រាវជ្រាវ'],
-    badge: 'AI Writing Evaluator',
-    badgeKm: 'វាយតម្លៃសំណេរដោយ AI',
-    accentColor: 'border-purple-500/30 text-purple-500 dark:text-purple-400 bg-purple-500/10',
-    buttonClass: 'bg-purple-700 hover:bg-purple-600 text-white shadow-purple-600/20'
-  },
-  {
-    id: 'agronomy',
-    major: 'Agronomy & Agriculture',
-    majorKm: 'កសិកម្ម & វិទ្យាសាស្ត្រដំណាំ',
-    title: 'Agronomy Field Simulation & Crop Diagnostics',
-    titleKm: 'ការពិសោធន៍កសិកម្ម & ជំងឺដំណាំ',
-    icon: '🌾',
-    href: '/student/practice-lab/agronomy',
-    desc: 'Soil pH calculator, rice crop irrigation schedule generator, pest & fungus diagnosis tool, and organic fertilizer recipes.',
-    descKm: 'ម៉ាស៊ីនគណនាជី NPK និង pH ដី កាលវិភាគស្រោចស្រពស្រូវ ការធ្វើរោគវិនិច្ឆ័យសត្វល្អិត និងរូបមន្តជីសរីរាង្គ។',
-    topics: ['Soil Nutrient & NPK Calculator', 'Pest & Fungus Diagnosis Tool', 'Drip Irrigation Planning', 'Rice Paddy Yield Estimation'],
-    topicsKm: ['ម៉ាស៊ីនគណនាកម្រិតជី NPK និងជីវជាតិដី', 'ឧបករណ៍ធ្វើរោគវិនិច្ឆ័យជំងឺ និងសត្វល្អិត', 'ផែនការប្រព័ន្ធស្រោចស្រពដំណក់ទឹក', 'ការប៉ាន់ស្មានទិន្នផលស្រូវក្នុងមួយហិកតា'],
-    badge: 'Crop Simulator',
-    badgeKm: 'ពិសោធន៍ដំណាំកសិកម្ម',
-    accentColor: 'border-emerald-500/30 text-emerald-500 dark:text-emerald-400 bg-emerald-500/10',
-    buttonClass: 'bg-emerald-700 hover:bg-emerald-600 text-white shadow-emerald-600/20'
-  },
-  {
-    id: 'social-work',
-    major: 'Social Work & Community',
-    majorKm: 'ការងារសង្គម & សហគមន៍',
-    title: 'Social Work Case Practice & Counseling Simulations',
-    titleKm: 'ករណីសិក្សាការងារសង្គម & ការប្រឹក្សា',
-    icon: '🤝',
-    href: '/student/practice-lab/social-work',
-    desc: 'Interactive role-play counseling scenarios, client intake assessment, child protection workflows, and ethical dilemma guidance.',
-    descKm: 'ការក្លែងធ្វើការពិគ្រោះយោបល់ជាមួយអតិថិជន កិច្ចសម្ភាសន៍ស្វែងយល់ពីបញ្ហា ពិធីការការពារកុមារ និងការដោះស្រាយបញ្ហាក្រមសីលធម៌។',
-    topics: ['Client Intake Assessment Tool', 'Child Protection Protocol Simulator', 'Community Resource Mapping', 'Ethics & Confidentiality Case Studies'],
-    topicsKm: ['ឧបករណ៍សម្ភាសន៍ និងទទួលអតិថិជន', 'ការក្លែងធ្វើពិធីការការពារកុមារ', 'ការរៀបចំផែនទីធនធានក្នុងសហគមន៍', 'ករណីសិក្សាពីក្រមសីលធម៌ និងការរក្សាការសម្ងាត់'],
-    badge: 'Counseling Lab',
-    badgeKm: 'បន្ទប់ប្រឹក្សាជាក់ស្តែង',
-    accentColor: 'border-rose-500/30 text-rose-500 dark:text-rose-400 bg-rose-500/10',
-    buttonClass: 'bg-rose-700 hover:bg-rose-600 text-white shadow-rose-600/20'
-  }
-]
-
-const filteredLabs = computed(() => {
-  return majorLabs.filter(lab => {
-    const matchesMajor = selectedMajor.value === 'all' || lab.id === selectedMajor.value
-    const q = searchQuery.value.trim().toLowerCase()
-    if (!q) return matchesMajor
-    const matchesSearch = 
-      lab.major.toLowerCase().includes(q) ||
-      lab.majorKm.toLowerCase().includes(q) ||
-      lab.title.toLowerCase().includes(q) ||
-      lab.titleKm.toLowerCase().includes(q) ||
-      lab.desc.toLowerCase().includes(q) ||
-      lab.descKm.toLowerCase().includes(q) ||
-      lab.topics.some(t => t.toLowerCase().includes(q)) ||
-      lab.topicsKm.some(t => t.toLowerCase().includes(q))
-    return matchesMajor && matchesSearch
-  })
+const TABS = ['labs', 'runs', 'sent'] as const
+type Tab = typeof TABS[number]
+const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
+const tab = ref<Tab>(TABS.find(key => key === address.get('tab')) ?? 'labs')
+const find = ref(address.get('q') ?? '')
+watch([tab, find], () => {
+  const url = new URL(window.location.href)
+  for (const [key, value] of [['tab', tab.value === 'labs' ? '' : tab.value], ['q', find.value.trim()]]) value ? url.searchParams.set(key, value) : url.searchParams.delete(key)
+  window.history.replaceState(window.history.state, '', url)
 })
 
-const TOOL_MAJOR: Record<string, string> = { IT: 'it', TUM: 'tourism', ENG: 'english', AG: 'agronomy', SW: 'social-work' }
-const toolGroups = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  return majorLabs
-    .filter(lab => selectedMajor.value === 'all' || lab.id === selectedMajor.value)
-    .map(lab => ({ lab, tools: props.tools.filter(tool => TOOL_MAJOR[tool.program] === lab.id && `${tool.code} ${tool.km} ${tool.en}`.toLowerCase().includes(q)) }))
-    .filter(group => group.tools.length)
+const mine = computed(() => props.labs.filter(lab => !props.program || lab.program === props.program))
+const codes = computed(() => new Set(mine.value.map(lab => lab.code)))
+const runs = computed(() => props.runs.filter(run => !props.program || codes.value.has(run.tool)))
+const sent = computed(() => props.sent.filter(row => !props.program || codes.value.has(row.tool)))
+const names = computed(() => Object.fromEntries(props.labs.map(lab => [lab.code, t(lab.km, lab.en)])))
+const latest = computed(() => {
+  const map = new Map<string, Sent>()
+  props.sent.forEach(row => { if (!map.has(row.tool)) map.set(row.tool, row) })
+  return map
 })
+const shown = computed(() => {
+  const words = find.value.toLowerCase().split(/\s+/).filter(Boolean)
+  return mine.value.filter(lab => words.every(word => [lab.code, lab.km, lab.en, ...lab.exercises.flatMap(row => [row.km, row.en])].join(' ').toLowerCase().includes(word)))
+})
+const groups = computed(() => PROGRAMS.map(program => ({ program, labs: shown.value.filter(lab => lab.program === program.key) })).filter(group => group.labs.length))
+const countOf = (key: string | null) => { const list = props.labs.filter(lab => !key || lab.program === key); return `${list.filter(lab => lab.runs).length}/${list.length}` }
+
+const marks = computed(() => sent.value.filter(row => row.status === 'graded' && row.score !== null).map(row => row.score!))
+const facts = computed(() => [
+  { name: t('បានសាក', 'Labs tried'), value: `${mine.value.filter(lab => lab.runs).length}/${mine.value.length}` },
+  { name: t('ដំណើរការ', 'Runs'), value: String(mine.value.reduce((sum, lab) => sum + lab.runs, 0)) },
+  { name: t('បានប្រគល់', 'Handed in'), value: String(sent.value.length) },
+  { name: t('ពិន្ទុមធ្យម', 'Average score'), value: marks.value.length ? points(Math.round(marks.value.reduce((a, b) => a + b, 0) / marks.value.length * 10) / 10) : '—' },
+])
+const tabs = computed(() => [
+  { key: 'labs' as Tab, name: t('បន្ទប់អនុវត្ត', 'Labs'), count: mine.value.length },
+  { key: 'runs' as Tab, name: t('ប្រវត្តិ', 'History'), count: runs.value.length },
+  { key: 'sent' as Tab, name: t('ការងារប្រគល់', 'Handed in'), count: sent.value.length },
+])
+const LAB_PAGE: Record<string, string> = { 'LAB-01': 'it?tool=javascript', 'LAB-04': 'it?tool=python', 'LAB-05': 'it?tool=sql', 'LAB-06': 'it?tool=mermaid', 'LAB-07': 'it?tool=mermaid&diagram=1' }
+const openRun = (run: Run) => { const page = LAB_PAGE[run.tool]; router.visit(`/student/practice-lab/${page ? `${page}&` : `tools/${run.tool}?`}run=${run.id}`) }
+const page = usePage<any>()
+const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOpen('/student/ai-tutor/chat', page.props.student_permissions ?? null))
 </script>
 
 <template>
-  <StudentLayout :title="isKm ? 'បន្ទប់អនុវត្តជំនាញទាំង ៥ (Practice Lab) — E-LMS' : 'Practice Lab (5 Majors) — E-LMS'">
-    <div class="space-y-6 max-w-7xl mx-auto pb-12 px-2 sm:px-4">
-      
-      <!-- ================= 1. BREADCRUMB & HERO BANNER ================= -->
-      <div class="space-y-3">
-        <!-- Breadcrumb -->
-        <nav class="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-400 font-medium">
-          <Link href="/student/dashboard" class="hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
-            {{ isKm ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard' }}
-          </Link>
-          <span>/</span>
-          <span>{{ isKm ? 'អនុវត្ត & កិច្ចការ' : 'Practice & Assignments' }}</span>
-          <span>/</span>
-          <span class="text-cyan-600 dark:text-cyan-400 font-semibold">
-            {{ isKm ? 'បន្ទប់អនុវត្ត (Practice Lab)' : 'Practice Lab' }}
-          </span>
-        </nav>
-
-        <!-- Hero Header Card -->
-        <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-800/60 rounded-3xl p-6 md:p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-5 relative overflow-hidden">
-          <div class="relative z-10 max-w-3xl space-y-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold uppercase tracking-wider">
-              <span>🧪</span>
-              <span>{{ isKm ? 'ការពិសោធន៍ និងអនុវត្តផ្ទាល់តាមជំនាញ' : 'Dynamic Departmental Simulation' }}</span>
-            </span>
-
-            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-              <span>{{ isKm ? 'បន្ទប់អនុវត្តជាក់ស្តែង ទាំង ៥ ជំនាញ' : 'Practice Lab (5 Majors)' }}</span>
-            </h1>
-
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
-              {{ isKm 
-                ? 'បរិស្ថានអនុវត្តជាក់ស្តែង Dynamic តាមជំនាញទាំង ៥ របស់វិទ្យាស្ថានសន្តប៉ូល (Saint Paul Institute)៖ កូដ & បច្ចេកវិទ្យា, បដិសណ្ឋារកិច្ច & ទេសចរណ៍, តែងសេចក្តីភាសាអង់គ្លេស, ដំណាំកសិកម្ម និងករណីសិក្សាការងារសង្គម។'
-                : 'Hands-on dynamic practice environments across all 5 majors at Saint Paul Institute: Coding & Terminal, Tourism & Hospitality, English Writing, Crop & Soil Diagnostics, and Social Work Counseling.' }}
-            </p>
-          </div>
-
-          <!-- Quick Navigation Link to Branching Simulations -->
-          <div class="relative z-10 shrink-0 self-start md:self-center">
-            <Link
-              href="/student/simulations"
-              class="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 backdrop-blur-md shadow-lg transition-all flex items-center gap-2 cursor-pointer active:scale-95"
-            >
-              <span>🎮</span>
-              <span>{{ isKm ? 'ទៅកាន់ស៊ីមុយឡាទ័រ (Branching)' : 'Go to Simulations' }}</span>
-              <span>→</span>
-            </Link>
-          </div>
-
-          <!-- Decorative glowing accent circles -->
-          <div class="absolute -right-16 -top-16 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-          <div class="absolute -left-16 -bottom-16 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <StudentLayout :title="here ? say(here) : t('មជ្ឈមណ្ឌលអនុវត្ត', 'Virtual Practice Hub')">
+    <div class="mx-auto w-full max-w-[1440px] min-w-0 pb-24 text-(color:--d-ink) notranslate" translate="no" data-hub>
+      <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 pb-7 pt-2">
+        <div class="flex min-w-0 items-center gap-4">
+          <img :src="here?.image ?? glyph('lab')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" />
+          <div class="min-w-0"><h1 class="text-[28px] font-light leading-[1.5] sm:text-[42px] sm:leading-[1.45]">{{ here ? say(here) : t('មជ្ឈមណ្ឌលអនុវត្ត', 'Virtual Practice Hub') }}</h1><p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('ជ្រើសបន្ទប់អនុវត្ត ដំណើរការ រក្សាទុក ហើយប្រគល់ជូនគ្រូ', 'Choose a lab, run it, save it and hand it in to your teacher') }}</p></div>
         </div>
+        <dl class="grid w-full grid-cols-4 gap-x-4 sm:flex sm:w-auto sm:gap-x-10" data-facts><div v-for="fact in facts" :key="fact.name" class="min-w-0"><dd class="whitespace-nowrap text-[22px] font-light leading-snug tabular-nums sm:text-[28px]">{{ fact.value }}</dd><dt class="text-[12px] leading-snug text-(color:--d-muted) sm:whitespace-nowrap sm:text-[13px]">{{ fact.name }}</dt></div></dl>
+      </header>
+
+      <nav class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" :aria-label="t('ជំនាញ', 'Program')">
+        <Link v-for="row in PROGRAMS" :key="row.key" :href="`/student/practice-lab/${row.slug}`" prefetch cache-for="30s" class="area" :class="program === row.key && 'is-on'" :aria-current="program === row.key ? 'page' : undefined" :data-program="row.key"><img :src="row.image" alt="" width="32" height="32" class="size-8 shrink-0" /><span class="min-w-0"><span class="block truncate text-[15px] leading-relaxed">{{ say(row) }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ countOf(row.key) }}</span></span></Link>
+        <Link href="/student/practice-lab" prefetch cache-for="30s" class="area" :class="!program && 'is-on'" :aria-current="!program ? 'page' : undefined" data-program="all"><img :src="glyph('lab')" alt="" width="32" height="32" class="size-8 shrink-0" /><span class="min-w-0"><span class="block truncate text-[15px] leading-relaxed">{{ t('ទាំងអស់', 'All') }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ countOf(null) }}</span></span></Link>
+      </nav>
+
+      <div class="mt-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-(--d-line)">
+        <div role="group" :aria-label="t('បង្ហាញ', 'Show')" class="flex gap-6 sm:gap-8"><button v-for="row in tabs" :key="row.key" type="button" :aria-pressed="tab === row.key" :data-tab="row.key" class="-mb-px h-12 cursor-pointer whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="tab = row.key">{{ row.name }} <span class="ml-0.5 tabular-nums" :class="tab === row.key && 'text-(color:--d-accent)'">{{ row.count }}</span></button></div>
+        <label v-if="tab === 'labs'" class="relative mb-2.5 block w-full md:w-72"><span class="sr-only">{{ t('ស្វែងរកបន្ទប់អនុវត្ត', 'Search labs') }}</span><Search class="pointer-events-none absolute left-4 top-3 size-[18px] text-(color:--d-muted)" aria-hidden="true" /><input v-model="find" type="search" :placeholder="t('ស្វែងរកបន្ទប់អនុវត្ត', 'Search labs')" class="h-11 w-full rounded-xl border border-(--d-line-strong) bg-(--d-panel) pl-11 pr-4 text-[15px] outline-none placeholder:text-(color:--d-muted) focus:border-(--d-accent)" data-find /></label>
       </div>
 
-      <Link href="/student/practice-lab/terminal" class="flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 transition-colors hover:border-slate-400 dark:border-student-line dark:bg-[#1E293B] dark:hover:border-slate-500" data-terminal>
-        <img :src="'/images/glyphs/terminal.svg'" alt="" width="40" height="40" class="size-10 shrink-0" />
-        <span class="min-w-0 flex-1"><span class="block truncate text-base font-medium leading-relaxed text-slate-900 dark:text-white">{{ isKm ? 'បន្ទប់អនុវត្ត Terminal' : 'Terminal Lab' }}</span><span class="block truncate text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ isKm ? 'Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps' : 'Linux, networks, Git, Docker, Kubernetes and DevOps' }}</span></span>
-        <span class="shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true">→</span>
-      </Link>
-
-      <!-- ================= 2. FILTER & SEARCH BAR ================= -->
-      <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-student-line rounded-2xl p-3.5 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- Major Tabs -->
-        <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 md:pb-0">
-          <button
-            @click="selectedMajor = 'all'"
-            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer"
-            :class="[
-              selectedMajor === 'all'
-                ? 'bg-cyan-600 text-white shadow-sm'
-                : 'bg-slate-100 dark:bg-student-panel/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            ]"
-          >
-            {{ isKm ? 'ជំនាញទាំងអស់ (5)' : 'All Majors (5)' }}
-          </button>
-          <button
-            v-for="lab in majorLabs"
-            :key="'tab-' + lab.id"
-            @click="selectedMajor = lab.id"
-            class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5"
-            :class="[
-              selectedMajor === lab.id
-                ? 'bg-cyan-600 text-white shadow-sm'
-                : 'bg-slate-100 dark:bg-student-panel/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            ]"
-          >
-            <span>{{ lab.icon }}</span>
-            <span>{{ isKm ? lab.majorKm : lab.major }}</span>
-          </button>
+      <template v-if="tab === 'labs'">
+        <Link v-if="(program === 'IT' || !program) && !find" href="/student/practice-lab/terminal" class="edge-light nav-motion mt-6 flex min-w-0 items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" data-terminal>
+          <img :src="glyph('terminal')" alt="" width="44" height="44" class="size-11 shrink-0" /><span class="min-w-0 flex-1"><span class="edge-title block truncate text-[17px] font-medium leading-relaxed">{{ t('បន្ទប់អនុវត្ត Terminal', 'Terminal Lab') }}</span><span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ t('Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps', 'Linux, networks, Git, Docker, Kubernetes and DevOps') }}</span></span><ArrowRight class="edge-arrow size-4 shrink-0" aria-hidden="true" />
+        </Link>
+        <div v-if="shown.length" class="mt-6 space-y-9">
+          <section v-for="group in groups" :key="group.program.key" :aria-label="say(group.program)">
+            <h2 v-if="!program" class="mb-4 flex items-center gap-3 text-[20px] font-light leading-[1.6]"><img :src="group.program.image" alt="" width="26" height="26" class="size-[26px]" />{{ say(group.program) }}</h2>
+            <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <li v-for="lab in group.labs" :key="lab.code" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" :data-lab="lab.code">
+                <div class="flex min-w-0 items-center gap-3.5"><img :src="labImage(lab.code)" alt="" width="40" height="40" class="size-10 shrink-0" /><div class="min-w-0"><h3 class="edge-title truncate text-[16px] font-medium leading-relaxed" :title="t(lab.km, lab.en)"><Link :href="lab.href" class="card-link">{{ t(lab.km, lab.en) }}</Link></h3><p class="truncate text-sm leading-relaxed text-(color:--d-muted)" :title="lab.exercises.map(say).join(' · ')">{{ lab.exercises.map(say).join(' · ') }}</p></div></div>
+                <p class="mt-4 flex items-center justify-between gap-3 border-t border-(--d-line) pt-3.5 text-sm">
+                  <StatusMark v-if="latest.get(lab.code)" :status="latest.get(lab.code)!.status" :score="latest.get(lab.code)!.score" />
+                  <span v-else class="truncate text-(color:--d-muted)">{{ lab.runs ? t(`ដំណើរការ ${lab.runs} ដង`, `${lab.runs} ${lab.runs === 1 ? 'run' : 'runs'}`) : t('មិនទាន់ធ្វើ', 'Not started') }}</span>
+                  <ArrowRight class="edge-arrow size-4 shrink-0" aria-hidden="true" />
+                </p>
+              </li>
+            </ul>
+          </section>
         </div>
+        <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><p class="text-lg leading-relaxed">{{ t('រកមិនឃើញបន្ទប់អនុវត្តទេ', 'No lab found') }}</p><button v-if="find" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" @click="find = ''"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតការស្វែងរក', 'Clear search') }}</button></div>
+        <AiHelper v-if="mayUseAi && !find" :key="program!" :program="program!" class="mt-6" />
+      </template>
 
-        <!-- Search Bar -->
-        <div class="relative min-w-[200px]">
-          <input :aria-label="isKm ? 'ស្វែងរកបន្ទប់អនុវត្ត' : 'Search labs'"
-            v-model="searchQuery"
-            type="text"
-            :placeholder="isKm ? 'ស្វែងរកបន្ទប់អនុវត្ត ឬម៉ូឌុល...' : 'Search labs or modules...'"
-            class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-student-panel/80 border border-slate-300 dark:border-student-line/80 text-slate-700 dark:text-slate-300 text-xs placeholder-slate-400 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
-          />
-          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
-          <button
-            v-if="searchQuery"
-            @click="searchQuery = ''"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs font-bold"
-          >
-            ✕
-          </button>
-        </div>
-      </div>
+      <template v-else-if="tab === 'runs'">
+        <RunList v-if="runs.length" :runs="runs" :named="names" class="mt-6 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" @open="openRun" />
+        <div v-else class="empty"><p class="text-lg leading-relaxed">{{ t('មិនទាន់មានប្រវត្តិដំណើរការទេ', 'No runs yet') }}</p><button type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="tab = 'labs'">{{ t('ជ្រើសបន្ទប់អនុវត្ត', 'Choose a lab') }}</button></div>
+      </template>
 
-      <!-- ================= 3. 5 MAJORS GRID ================= -->
-      <div v-if="filteredLabs.length === 0 && toolGroups.length === 0" class="py-16 text-center space-y-3 bg-white dark:bg-[#1E293B] rounded-3xl border border-slate-200/80 dark:border-student-line">
-        <span class="text-3xl">🔍</span>
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">
-          {{ isKm ? 'រកមិនឃើញបន្ទប់អនុវត្តដែលត្រូវនឹងពាក្យស្វែងរកទេ' : 'No matching practice labs found' }}
-        </h3>
-        <p class="text-xs text-slate-400 max-w-sm mx-auto">
-          {{ isKm ? 'សូមព្យាយាមស្វែងរកដោយប្រើពាក្យផ្សេង ឬសម្អាតពាក្យស្វែងរក។' : 'Try adjusting your search query or reset your filter to view all labs.' }}
-        </p>
-        <button
-          @click="selectedMajor = 'all'; searchQuery = ''"
-          class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-        >
-          {{ isKm ? 'បង្ហាញទាំងអស់' : 'Show All' }}
-        </button>
-      </div>
-
-      <div v-else-if="filteredLabs.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-        <div
-          v-for="lab in filteredLabs"
-          :key="lab.id"
-          class="bg-white dark:bg-[#1E293B] border border-slate-200/90 dark:border-student-line/80 hover:border-cyan-500/50 dark:hover:border-cyan-500/50 rounded-3xl p-6 flex flex-col justify-between shadow-sm dark:shadow-xl transition-all hover:-translate-y-1 group"
-        >
-          <div class="space-y-4">
-            
-            <!-- Top Icon & Badge -->
-            <div class="flex items-center justify-between">
-              <span class="text-3xl p-3 bg-slate-50 dark:bg-student-panel/80 rounded-2xl border border-slate-200 dark:border-student-line/80 group-hover:scale-110 transition-transform shadow-2xs">
-                {{ lab.icon }}
-              </span>
-              <span
-                class="px-2.5 py-1 rounded-xl text-[11px] font-bold border"
-                :class="lab.accentColor"
-              >
-                {{ isKm ? lab.badgeKm : lab.badge }}
-              </span>
-            </div>
-
-            <!-- Title & Descriptions -->
-            <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-                {{ isKm ? lab.majorKm : lab.major }}
-              </p>
-              
-              <h3 class="text-base font-bold text-slate-900 dark:text-white mt-1 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors">
-                {{ isKm ? lab.titleKm : lab.title }}
-              </h3>
-              
-              <p class="text-xs text-slate-400 dark:text-slate-400 font-medium mt-0.5">
-                {{ isKm ? lab.title : lab.titleKm }}
-              </p>
-              
-              <p class="text-xs text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed font-normal">
-                {{ isKm ? lab.descKm : lab.desc }}
-              </p>
-            </div>
-
-            <!-- Modules List -->
-            <div class="space-y-2 pt-3.5 border-t border-slate-100 dark:border-student-line/80 text-xs">
-              <p class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
-                {{ isKm ? 'ម៉ូឌុលអនុវត្តជាក់ស្តែង៖' : 'Lab Modules:' }}
-              </p>
-              <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 text-[11px]">
-                <li
-                  v-for="(t, idx) in (isKm ? lab.topicsKm : lab.topics)"
-                  :key="idx"
-                  class="flex items-center gap-2"
-                >
-                  <span class="text-cyan-500 shrink-0">▹</span>
-                  <span class="truncate">{{ t }}</span>
-                </li>
-              </ul>
-            </div>
-
-          </div>
-
-          <!-- Bottom Action Button -->
-          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-student-line/80">
-            <Link
-              :href="lab.href"
-              class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"
-              :class="lab.buttonClass"
-            >
-              <span>{{ isKm ? 'ចូលទៅកាន់បន្ទប់អនុវត្ត ' + lab.majorKm : 'Launch ' + lab.major + ' Lab' }}</span>
-              <span>→</span>
-            </Link>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- ================= 4. ALL TOOLS ================= -->
-      <section v-for="group in toolGroups" :key="'tools-' + group.lab.id" :aria-labelledby="'tools-' + group.lab.id">
-        <h2 :id="'tools-' + group.lab.id" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">
-          {{ isKm ? group.lab.majorKm : group.lab.major }} ({{ group.tools.length }})
-        </h2>
-        <ul role="list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <li v-for="tool in group.tools" :key="tool.code">
-            <Link :href="tool.href" class="block h-full rounded-2xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel px-4 py-3 hover:border-blue-500 dark:hover:border-blue-400 transition-colors">
-              <span class="block font-medium text-slate-900 dark:text-white">{{ isKm ? tool.km : tool.en }}</span>
-              <span class="block text-sm text-slate-600 dark:text-slate-300">{{ tool.code }}<template v-if="isKm"> · {{ tool.en }}</template></span>
-            </Link>
+      <template v-else>
+        <ul v-if="sent.length" class="mt-6 divide-y divide-(--d-line) overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-sent-list>
+          <li v-for="row in sent" :key="row.id">
+            <component :is="row.href ? Link : 'div'" :href="row.href ?? undefined" class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4" :class="row.href && 'hover:bg-(--d-raised)/50'" :data-sent-row="row.id">
+              <img :src="labImage(row.tool)" alt="" width="36" height="36" class="size-9 shrink-0" />
+              <span class="min-w-0 flex-1"><span class="block truncate text-[16px] leading-relaxed">{{ row.title }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ [names[row.tool], say(row.course), when(row.at)].filter(Boolean).join(' · ') }}</span></span>
+              <StatusMark :status="row.status" :score="row.score" class="max-sm:w-full max-sm:pl-[52px]" />
+              <span v-if="row.feedback" class="block w-full pl-[52px] text-[15px] leading-relaxed text-(color:--d-muted) [overflow-wrap:anywhere]">{{ row.feedback }}</span>
+            </component>
           </li>
         </ul>
-      </section>
-
+        <div v-else class="empty"><p class="text-lg leading-relaxed">{{ t('អ្នកមិនទាន់ប្រគល់ការងារអនុវត្តទេ', 'You have not handed in any lab work yet') }}</p><button type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="tab = 'labs'">{{ t('ជ្រើសបន្ទប់អនុវត្ត', 'Choose a lab') }}</button></div>
+      </template>
     </div>
   </StudentLayout>
 </template>
 
 <style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  height: 5px;
-  width: 5px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
-}
+.area { display: flex; min-width: 0; align-items: center; gap: 12px; border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-panel); padding: 12px 14px; transition: border-color .15s; }
+.area:hover { border-color: var(--d-line-strong); }
+.area.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 7%, var(--d-panel)); }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
+.empty { margin-top: 24px; border: 1px solid var(--d-line); border-radius: 18px; background: var(--d-panel); padding: 56px 20px; text-align: center; }
 </style>

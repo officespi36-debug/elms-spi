@@ -240,7 +240,7 @@ const quickActions = [
 ]
 
 // Notifications: work to grade and questions to answer, from the teacher's own courses.
-const { items: notifications, unread: unreadNotificationsCount, markRead, markAllRead, pendingGrading, pendingQuizzes, openQuestions } = useTeacherInbox()
+const { items: notifications, unread: unreadNotificationsCount, markRead, markAllRead, pendingGrading, pendingQuizzes, pendingPractice, openQuestions } = useTeacherInbox()
 const notifTab = ref<'all' | 'unread'>('all')
 const filteredNotifications = computed(() =>
   notifTab.value === 'unread' ? notifications.value.filter(n => !n.read) : notifications.value)
@@ -276,7 +276,7 @@ const badgeOf = (count: number) => (count > 0 ? (count > 99 ? '99+' : String(cou
 // Work to grade and open questions sit on their own rows, and on the section while it is closed.
 const sidebarItems = computed(() => {
   const badges: Record<string, string | undefined> = {
-    assignments: badgeOf(pendingGrading.value),
+    assignments: badgeOf(pendingGrading.value + pendingPractice.value),
     quizzes: badgeOf(pendingQuizzes.value),
     communication: badgeOf(openQuestions.value),
   }

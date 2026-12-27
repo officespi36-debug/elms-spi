@@ -1,7 +1,7 @@
 import { either, expect, test, type Page } from './fixtures'
 
 const openLab = async (page: Page, tool: string) => {
-  await page.goto('/student/practice-lab/it')
+  await page.goto('/student/practice-lab/it?tool=python')
   await page.getByRole('button', { name: tool, exact: true }).click()
 }
 const write = async (page: Page, code: string) => {
@@ -9,7 +9,7 @@ const write = async (page: Page, code: string) => {
   await page.keyboard.press('Control+A')
   await page.keyboard.insertText(code)
 }
-const run = async (page: Page) => page.getByRole('button', { name: either('Run', 'ដំណើរការ') }).click()
+const run = async (page: Page) => page.locator('[data-run-button]').click()
 const terminal = (page: Page) => page.locator('.xterm-rows')
 
 // Each program prints something the page could not know beforehand.
@@ -86,17 +86,17 @@ test('a project is saved, opened from the portfolio and deleted', async ({ page 
   const name = `E2E ${Date.now()}`
   await openLab(page, 'JavaScript')
   await write(page, `console.log("${name}")`)
-  await page.getByLabel(either('Project name', 'ឈ្មោះគម្រោង')).fill(name)
+  await page.locator('#lab-title').fill(name)
   await page.getByLabel(either('Show in my portfolio', 'បង្ហាញក្នុងសំណុំស្នាដៃ')).check()
-  await page.getByRole('button', { name: either('Save', 'រក្សាទុក') }).click()
+  await page.locator('[data-save]').click()
   await expect(page.getByRole('status').filter({ hasText: either('Saved', 'បានរក្សាទុក') })).toBeVisible()
 
   await page.evaluate(() => sessionStorage.clear())
-  await page.goto('/student/portfolio')
+  await page.goto('/student/portfolio?tab=other')
   await page.getByRole('link', { name }).click()
   await expect(page.locator('.view-lines')).toContainText(name)
 
-  await page.getByRole('button', { name: either(`Delete ${name}`, `លុប ${name}`) }).click()
-  await page.getByRole('button', { name: either('Delete', 'លុប') }).click()
-  await expect(page.getByRole('button', { name: either(`Delete ${name}`, `លុប ${name}`) })).toHaveCount(0)
+  page.on('dialog', dialog => dialog.accept())
+  await page.locator('[data-delete]').click()
+  await expect(page.locator('[data-delete]')).toHaveCount(0)
 })

@@ -35,8 +35,8 @@ const START: Record<string, string> = {
     connect(output, input)
     // Downloading pandas and the like does not count as running time.
     self.postMessage({ type: 'loading' })
-    await python.loadPackagesFromImports(code, { messageCallback: () => {} })
-    self.postMessage({ type: 'loaded' })
+    const added = await python.loadPackagesFromImports(code, { messageCallback: () => {} })
+    self.postMessage({ type: 'loaded', added: added?.length > 0 })
     const names = python.toPy({ __name__: '__main__' })
     try { await python.runPythonAsync(code, { globals: names, filename: 'main.py' }) }
     catch (error) {

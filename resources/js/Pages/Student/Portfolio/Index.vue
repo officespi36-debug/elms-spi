@@ -1,132 +1,83 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
-import { Briefcase, ExternalLink, Paperclip } from 'lucide-vue-next'
-import { i18n } from '@/Services/i18n'
+import { ArrowRight, Plus, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import ProjectCard from '@/Components/Student/Portfolio/ProjectCard.vue'
+import type { Card, Shown } from '@/Components/Student/Portfolio/project'
+import { glyph, points, say, t, when, type Text } from '@/Components/Student/Lab/work'
 
-interface Project {
-  id: number
-  title: string | null
-  course: string | null
-  course_kh: string | null
-  date: string | null
-  status: 'submitted' | 'graded' | 'returned'
-  score: number | null
-  feedback: string | null
-  file_name: string | null
-  link_url: string | null
-  href: string | null
+interface Other {
+  assignments: { id: number; title: string; course: Text | null; at: string; status: string; score: number | null; href: string | null }[]
+  labs: { id: number; title: string; tool: Text | null; at: string; href: string }[]
+  skills: { id: number; title: Text; percent: number; at: string; href: string | null }[]
 }
-interface Exercise { id: number; title: string; percent: number; date: string | null; href: string | null }
+const props = defineProps<{ projects: Card[]; showcase: Shown[]; other: Other }>()
 
-interface LabProject { id: number; title: string; language: string; tool: string | null; tool_name: { km: string; en: string } | null; date: string | null }
+const TABS = ['mine', 'drafts', 'submitted', 'review', 'showcase', 'other'] as const
+type Tab = typeof TABS[number]
+const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
+const tab = ref<Tab>(TABS.find(key => key === address.get('tab')) ?? 'mine')
+const find = ref('')
+watch(tab, () => {
+  find.value = ''
+  const url = new URL(window.location.href)
+  tab.value === 'mine' ? url.searchParams.delete('tab') : url.searchParams.set('tab', tab.value)
+  window.history.replaceState(window.history.state, '', url)
+})
 
-defineProps<{ projects: Project[]; exercises: Exercise[]; labProjects: LabProject[] }>()
-
-const isKm = computed(() => i18n.locale.value === 'km')
-const t = (km: string, en: string) => (isKm.value ? km : en)
-const title = computed(() => t('សំណុំស្នាដៃគម្រោង', 'Project Portfolio'))
-
-const statusText = (status: Project['status']) => ({
-  submitted: t('រង់ចាំដាក់ពិន្ទុ', 'Waiting for a grade'),
-  graded: t('បានដាក់ពិន្ទុ', 'Graded'),
-  returned: t('ត្រូវកែសម្រួល', 'Returned for changes'),
-})[status]
-const statusTone = {
-  submitted: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
-  graded: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-  returned: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
-}
-const panel = 'rounded-3xl border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel'
-const titleLink = 'hover:text-blue-700 dark:hover:text-blue-300 hover:underline underline-offset-4'
+const lists = computed<Record<Exclude<Tab, 'showcase' | 'other'>, Card[]>>(() => ({
+  mine: props.projects,
+  drafts: props.projects.filter(row => row.status === 'draft'),
+  submitted: props.projects.filter(row => row.status === 'submitted'),
+  review: props.projects.filter(row => row.status === 'changes' || row.status === 'approved'),
+}))
+const rows = computed(() => [
+  ...props.other.assignments.map(row => ({ key: `a${row.id}`, image: glyph('assignment'), title: row.title, info: say(row.course), at: row.at, mark: row.score === null ? '' : points(row.score), href: row.href })),
+  ...props.other.labs.map(row => ({ key: `l${row.id}`, image: glyph('lab'), title: row.title, info: say(row.tool), at: row.at, mark: '', href: row.href as string | null })),
+  ...props.other.skills.map(row => ({ key: `s${row.id}`, image: glyph('target'), title: say(row.title), info: t('លំហាត់ជំនាញ', 'Skill practice'), at: row.at, mark: `${row.percent}%`, href: row.href })),
+].sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')))
+const tabs = computed(() => [
+  { key: 'mine' as Tab, name: t('គម្រោងរបស់ខ្ញុំ', 'My projects'), count: props.projects.length },
+  { key: 'drafts' as Tab, name: t('ព្រាង', 'Drafts'), count: lists.value.drafts.length },
+  { key: 'submitted' as Tab, name: t('បានដាក់ស្នើ', 'Submitted'), count: lists.value.submitted.length },
+  { key: 'review' as Tab, name: t('ពិនិត្យរួច', 'Reviewed'), count: lists.value.review.length },
+  { key: 'showcase' as Tab, name: t('បង្ហាញស្នាដៃ', 'Showcase'), count: props.showcase.length },
+  { key: 'other' as Tab, name: t('ស្នាដៃផ្សេងទៀត', 'Other work'), count: rows.value.length },
+])
+const cards = computed<Card[]>(() => (tab.value === 'other' ? [] : tab.value === 'showcase' ? props.showcase : lists.value[tab.value])
+  .filter(row => find.value.toLowerCase().split(/\s+/).every(word => [row.title, row.summary, row.course?.km, row.course?.en, (row as Shown).by?.km, (row as Shown).by?.en].join(' ').toLowerCase().includes(word))))
+const nothing = computed(() => find.value ? t('រកមិនឃើញគម្រោងទេ', 'No project found') : ({
+  mine: t('អ្នកមិនទាន់មានគម្រោងទេ', 'You have no projects yet'),
+  drafts: t('មិនមានគម្រោងព្រាងទេ', 'No drafts'),
+  submitted: t('មិនមានគម្រោងរង់ចាំគ្រូទេ', 'Nothing is waiting for a teacher'),
+  review: t('គ្រូមិនទាន់ពិនិត្យគម្រោងណាមួយទេ', 'No project has been reviewed yet'),
+  showcase: t('មិនទាន់មានស្នាដៃដែលបានអនុម័តទេ', 'No approved projects yet'),
+  other: '',
+})[tab.value])
 </script>
 
 <template>
-  <StudentLayout :title="title" :breadcrumbs="[{ label: 'Dashboard', href: '/student/dashboard' }, { label: title }]">
-    <div class="space-y-6 pb-8">
-      <header>
-        <h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{{ title }}</h1>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          {{ t('កិច្ចការដែលអ្នកបានដាក់ស្នើ និងលំហាត់ជំនាញដែលអ្នកបានបញ្ចប់។', 'Work you have handed in and skill exercises you have completed.') }}
-        </p>
+  <StudentLayout :title="t('សំណុំស្នាដៃ', 'Project Portfolio')">
+    <div class="mx-auto w-full max-w-[1440px] min-w-0 pb-24 text-(color:--d-ink) notranslate" translate="no" data-portfolio>
+      <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 pb-6 pt-2">
+        <div class="flex min-w-0 items-center gap-4"><img :src="glyph('portfolio')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" /><div class="min-w-0"><h1 class="text-[28px] font-light leading-[1.5] sm:text-[42px] sm:leading-[1.45]">{{ t('សំណុំស្នាដៃ', 'Project Portfolio') }}</h1><p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('បង្កើតគម្រោង ប្រគល់ជូនគ្រូ ហើយបង្ហាញស្នាដៃដែលបានអនុម័ត', 'Create a project, hand it in and show the work your teacher approved') }}</p></div></div>
+        <Link href="/student/portfolio/new" class="dash-solid h-12 px-6 text-[15px] max-sm:w-full" data-new><Plus class="size-[18px]" aria-hidden="true" />{{ t('បង្កើតគម្រោង', 'New project') }}</Link>
       </header>
 
-      <section aria-labelledby="portfolio-projects">
-        <h2 id="portfolio-projects" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">
-          {{ t('គម្រោង និងកិច្ចការ', 'Projects and assignments') }} ({{ projects.length }})
-        </h2>
+      <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-(--d-line)">
+        <div role="group" :aria-label="t('បង្ហាញ', 'Show')" class="-mb-px flex max-w-full gap-6 overflow-x-auto [scrollbar-width:none] sm:gap-8"><button v-for="row in tabs" :key="row.key" type="button" :aria-pressed="tab === row.key" :data-tab="row.key" class="h-12 shrink-0 cursor-pointer whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="tab = row.key">{{ row.name }} <span class="ml-0.5 tabular-nums" :class="tab === row.key && 'text-(color:--d-accent)'">{{ row.count }}</span></button></div>
+        <label v-if="tab === 'mine' || tab === 'showcase'" class="relative mb-2.5 block w-full md:w-72"><span class="sr-only">{{ t('ស្វែងរកគម្រោង', 'Search projects') }}</span><Search class="pointer-events-none absolute left-4 top-3 size-[18px] text-(color:--d-muted)" aria-hidden="true" /><input v-model.trim="find" type="search" :placeholder="t('ស្វែងរកគម្រោង', 'Search projects')" class="h-11 w-full rounded-xl border border-(--d-line-strong) bg-(--d-panel) pl-11 pr-4 text-[15px] outline-none placeholder:text-(color:--d-muted) focus:border-(--d-accent)" data-find /></label>
+      </div>
 
-        <ul v-if="projects.length" role="list" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <li v-for="project in projects" :key="project.id" :class="[panel, 'flex flex-col p-5']">
-            <div class="flex items-center justify-between gap-3">
-              <span :class="['rounded-full px-2.5 py-1 text-xs font-medium', statusTone[project.status]]">{{ statusText(project.status) }}</span>
-              <span v-if="project.score !== null" class="text-sm font-semibold text-slate-900 dark:text-white">{{ project.score }}%</span>
-            </div>
-            <h3 class="mt-3 font-semibold text-slate-900 dark:text-white break-words">
-              <Link v-if="project.href" :href="project.href" :class="titleLink">{{ project.title || t('កិច្ចការ', 'Assignment') }}</Link>
-              <template v-else>{{ project.title || t('កិច្ចការ', 'Assignment') }}</template>
-            </h3>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {{ [(isKm ? project.course_kh : null) || project.course, project.date].filter(Boolean).join(' · ') }}
-            </p>
-            <p v-if="project.feedback" class="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200 line-clamp-3">
-              <span class="font-medium">{{ t('មតិគ្រូ៖', 'Teacher feedback:') }}</span> {{ project.feedback }}
-            </p>
-            <div v-if="project.file_name || project.link_url" class="mt-auto pt-4 space-y-1.5 text-sm">
-              <p v-if="project.file_name" class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <Paperclip class="w-4 h-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ project.file_name }}</span>
-              </p>
-              <a v-if="project.link_url" :href="project.link_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-medium text-blue-700 dark:text-blue-300 hover:underline">
-                <ExternalLink class="w-4 h-4 shrink-0" aria-hidden="true" />{{ t('បើកតំណគម្រោង', 'Open project link') }}
-              </a>
-            </div>
-          </li>
+      <template v-if="tab === 'other'">
+        <ul v-if="rows.length" class="mt-6 divide-y divide-(--d-line) overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-other>
+          <li v-for="row in rows" :key="row.key"><component :is="row.href ? Link : 'div'" :href="row.href ?? undefined" class="flex min-w-0 items-center gap-4 px-5 py-4" :class="row.href && 'hover:bg-(--d-raised)/50'"><img :src="row.image" alt="" width="36" height="36" class="size-9 shrink-0" /><span class="min-w-0 flex-1"><span class="block truncate text-[16px] leading-relaxed">{{ row.title }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ [row.info, when(row.at, false)].filter(Boolean).join(' · ') }}</span></span><span v-if="row.mark" class="shrink-0 text-[17px] tabular-nums">{{ row.mark }}</span><ArrowRight v-if="row.href" class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></component></li>
         </ul>
-
-        <div v-else :class="[panel, 'px-6 py-12 text-center']">
-          <Briefcase class="w-10 h-10 mx-auto text-slate-400 dark:text-slate-500" aria-hidden="true" />
-          <p class="mt-4 font-semibold text-slate-900 dark:text-white">{{ t('មិនទាន់មានកិច្ចការដាក់ស្នើ', 'No work handed in yet') }}</p>
-          <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{{ t('កិច្ចការដែលអ្នកដាក់ស្នើនឹងបង្ហាញនៅទីនេះ។', 'Assignments you submit will appear here.') }}</p>
-          <Link href="/student/assignments" class="mt-5 inline-flex items-center h-11 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
-            {{ t('មើលកិច្ចការ', 'View assignments') }}
-          </Link>
-        </div>
-      </section>
-
-      <section v-if="labProjects.length" aria-labelledby="portfolio-lab">
-        <h2 id="portfolio-lab" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">
-          {{ t('គម្រោងពីមន្ទីរអនុវត្ត', 'Practice lab projects') }} ({{ labProjects.length }})
-        </h2>
-        <ul role="list" :class="[panel, 'divide-y divide-slate-200 dark:divide-student-line']">
-          <li v-for="work in labProjects" :key="work.id" class="px-5 py-4">
-            <Link :href="`/student/practice-lab/${work.tool ? `tools/${work.tool}` : 'it'}?project=${work.id}`" :class="['font-medium text-slate-900 dark:text-white break-words', titleLink]">{{ work.title }}</Link>
-            <p class="text-sm text-slate-600 dark:text-slate-300">{{ [work.tool_name ? t(work.tool_name.km, work.tool_name.en) : work.language === 'mermaid' ? t('ដ្យាក្រាម', 'Diagram') : work.language, work.date].filter(Boolean).join(' · ') }}</p>
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="portfolio-skills">
-        <h2 id="portfolio-skills" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">
-          {{ t('លំហាត់ជំនាញដែលបានបញ្ចប់', 'Completed skill exercises') }} ({{ exercises.length }})
-        </h2>
-        <ul v-if="exercises.length" role="list" :class="[panel, 'divide-y divide-slate-200 dark:divide-student-line']">
-          <li v-for="exercise in exercises" :key="exercise.id" class="flex items-center justify-between gap-4 px-5 py-4">
-            <div class="min-w-0">
-              <p class="font-medium text-slate-900 dark:text-white break-words">
-                <Link v-if="exercise.href" :href="exercise.href" :class="titleLink">{{ exercise.title }}</Link>
-                <template v-else>{{ exercise.title }}</template>
-              </p>
-              <p v-if="exercise.date" class="text-sm text-slate-600 dark:text-slate-300">{{ exercise.date }}</p>
-            </div>
-            <span class="shrink-0 text-sm font-semibold text-slate-900 dark:text-white">{{ exercise.percent }}%</span>
-          </li>
-        </ul>
-        <div v-else :class="[panel, 'px-5 py-5 text-sm text-slate-600 dark:text-slate-300']">
-          {{ t('មិនទាន់មានលំហាត់ដែលបានបញ្ចប់ទេ។', 'No completed exercises yet.') }}
-          <Link href="/student/skill-practice" class="font-medium text-blue-700 dark:text-blue-300 hover:underline">{{ t('ចាប់ផ្តើមអនុវត្តជំនាញ', 'Start skill practice') }}</Link>
-        </div>
-      </section>
+        <p v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center text-lg leading-relaxed">{{ t('កិច្ចការ ការអនុវត្ត និងលំហាត់ដែលអ្នកធ្វើរួច នឹងបង្ហាញនៅទីនេះ', 'Assignments, lab work and exercises you finish appear here') }}</p>
+      </template>
+      <ul v-else-if="cards.length" class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4" data-cards><ProjectCard v-for="row in cards" :key="row.id" :project="row" :show="tab === 'showcase' ? (row as Shown) : undefined" /></ul>
+      <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><img :src="glyph(tab === 'showcase' ? 'showcase' : 'portfolio')" alt="" width="56" height="56" class="mx-auto size-14" /><p class="mt-4 text-lg leading-relaxed">{{ nothing }}</p><Link v-if="!find && tab === 'mine'" href="/student/portfolio/new" class="dash-outline mt-5 h-11 px-5 text-sm"><Plus class="size-4" aria-hidden="true" />{{ t('បង្កើតគម្រោងដំបូង', 'Create your first project') }}</Link></div>
     </div>
   </StudentLayout>
 </template>

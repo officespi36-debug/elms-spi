@@ -31,9 +31,9 @@ watchEffect(() => { report.value = [`${t('ចាំបាន', 'Known')}: ${know
   <section :class="[panel, 'mx-auto max-w-xl text-center']">
     <p :class="text">{{ t('ចាំបាន', 'Known') }}: {{ known }}/{{ def.cards.length }} · {{ t('ពាក្យមួយរាប់ថាចាំបាន ពេលចាំ 2 ដងជាប់គ្នា', 'a word counts after two correct recalls in a row') }}</p>
     <div class="my-6 min-h-40" aria-live="polite">
-      <p lang="en" class="text-3xl font-semibold text-slate-900 dark:text-white">{{ card.w }}</p>
-      <button v-if="canSpeak" type="button" class="mt-2 inline-grid place-items-center w-11 h-11 rounded-full text-blue-700 dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" :aria-label="t('ស្តាប់ពាក្យ', 'Hear the word')" @click="hear"><Volume2 class="w-5 h-5" aria-hidden="true" /></button>
-      <template v-if="open"><p class="mt-3 text-xl text-slate-800 dark:text-slate-100">{{ card.km }}</p><p lang="en" :class="['mt-2', text]">{{ card.ex }}</p></template>
+      <p lang="en" class="text-3xl font-semibold text-(color:--d-ink)">{{ card.w }}</p>
+      <button v-if="canSpeak" type="button" class="mt-2 inline-grid place-items-center w-11 h-11 rounded-full text-(color:--d-accent) hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" :aria-label="t('ស្តាប់ពាក្យ', 'Hear the word')" @click="hear"><Volume2 class="w-5 h-5" aria-hidden="true" /></button>
+      <template v-if="open"><p class="mt-3 text-xl text-(color:--d-ink)">{{ card.km }}</p><p lang="en" :class="['mt-2', text]">{{ card.ex }}</p></template>
     </div>
     <button v-if="!open" type="button" :class="primary" @click="open = true">{{ t('បង្ហាញអត្ថន័យ', 'Show the meaning') }}</button>
     <div v-else class="flex justify-center gap-3"><button type="button" :class="plain" @click="rate(false)">{{ t('មិនទាន់ចាំ', 'Not yet') }}</button><button type="button" :class="primary" @click="rate(true)">{{ t('ចាំបាន', 'I knew it') }}</button></div>

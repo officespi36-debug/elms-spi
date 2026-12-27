@@ -22,8 +22,9 @@ test('an AI failure never shows a score', async ({ page }) => {
   await page.route('**/student/practice-lab/ai/**', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'AI is off' }) }))
   for (const lab of ['agronomy', 'english', 'social-work', 'tourism']) {
     await page.goto(`/student/practice-lab/${lab}`)
-    await page.getByRole('button', { name: /AI (Diagnosis|Grammar|Supervisor|Hospitality)|Cloudflare AI/ }).first().click()
+    await page.locator('[data-ai] textarea').first().fill('A test of the page, long enough to be sent.')
+    await page.locator('[data-ai] button[type=submit]').click()
     await expect(page.getByRole('alert').filter({ hasText: 'AI is off' })).toBeVisible()
-    await expect(page.getByText(/\d+\/100|Confidence: \d/)).toHaveCount(0)
+    await expect(page.locator('[data-ai]').getByText(/\d+\/100|Confidence: \d/)).toHaveCount(0)
   }
 })

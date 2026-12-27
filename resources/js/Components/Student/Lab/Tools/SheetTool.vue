@@ -27,7 +27,7 @@ watchEffect(() => {
 
 <template>
   <div class="space-y-4">
-    <section v-if="def.brief" :class="panel"><p class="whitespace-pre-line text-base leading-relaxed text-slate-800 dark:text-slate-100">{{ say(def.brief) }}</p></section>
+    <section v-if="def.brief" :class="panel"><p class="whitespace-pre-line text-base leading-relaxed text-(color:--d-ink)">{{ say(def.brief) }}</p></section>
     <section v-if="def.fields" :class="[panel, 'grid gap-4 sm:grid-cols-2']">
       <div v-for="item in def.fields" :key="item.id" :class="item.type === 'area' ? 'sm:col-span-2' : ''">
         <label :for="`f-${item.id}`" :class="label">{{ say(item.l) }}</label>
@@ -40,14 +40,14 @@ watchEffect(() => {
       <h2 :class="heading">{{ say(table.l) }}</h2>
       <div class="relative mt-3 overflow-x-auto">
         <table class="w-full text-left">
-          <thead><tr><th v-for="col in table.cols" :key="col.id" scope="col" class="pb-2 pr-2 text-xs font-semibold text-slate-600 dark:text-slate-300">{{ say(col.l) }}</th><th class="w-10"><span class="sr-only">{{ t('លុប', 'Remove') }}</span></th></tr></thead>
+          <thead><tr><th v-for="col in table.cols" :key="col.id" scope="col" class="pb-2 pr-2 text-xs font-semibold text-(color:--d-muted)">{{ say(col.l) }}</th><th class="w-10"><span class="sr-only">{{ t('លុប', 'Remove') }}</span></th></tr></thead>
           <tbody>
             <tr v-for="(row, i) in state.t[table.id]" :key="i">
               <td v-for="col in table.cols" :key="col.id" class="pb-2 pr-2" :class="col.type === 'number' ? 'min-w-24' : 'min-w-36'">
                 <select v-if="col.options" v-model="row[col.id]" :aria-label="`${say(col.l)} ${Number(i) + 1}`" :class="field"><option v-for="[value, name] in col.options" :key="value" :value="value">{{ say(name) }}</option></select>
                 <input v-else v-model="row[col.id]" :type="col.type ?? 'text'" :min="col.min ?? (col.type === 'number' ? 0 : undefined)" step="any" maxlength="300" :aria-label="`${say(col.l)} ${Number(i) + 1}`" :class="field" />
               </td>
-              <td class="pb-2"><button type="button" class="grid place-items-center w-10 h-10 rounded-lg text-slate-500 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-400 cursor-pointer" :aria-label="`${t('លុបជួរ', 'Remove row')} ${Number(i) + 1}`" @click="state.t[table.id].splice(i, 1)"><Trash2 class="w-4 h-4" aria-hidden="true" /></button></td>
+              <td class="pb-2"><button type="button" class="grid place-items-center w-10 h-10 rounded-lg text-(color:--d-muted) hover:text-[#c22744] dark:hover:text-[#ff8b9c] cursor-pointer" :aria-label="`${t('លុបជួរ', 'Remove row')} ${Number(i) + 1}`" @click="state.t[table.id].splice(i, 1)"><Trash2 class="w-4 h-4" aria-hidden="true" /></button></td>
             </tr>
           </tbody>
         </table>
@@ -60,7 +60,7 @@ watchEffect(() => {
     </section>
     <section v-if="def.checks" :class="panel">
       <h2 :class="heading">{{ t('ពិនិត្យមុនបញ្ចប់', 'Check before you finish') }}</h2>
-      <label v-for="(check, i) in def.checks" :key="i" class="mt-3 flex items-start gap-3 cursor-pointer"><input v-model="state.done[i]" type="checkbox" class="mt-1 w-4 h-4 accent-blue-600" /><span :class="text">{{ say(check) }}</span></label>
+      <label v-for="(check, i) in def.checks" :key="i" class="mt-3 flex items-start gap-3 cursor-pointer"><input v-model="state.done[i]" type="checkbox" class="mt-1 w-4 h-4 accent-(--d-accent)" /><span :class="text">{{ say(check) }}</span></label>
     </section>
   </div>
 </template>

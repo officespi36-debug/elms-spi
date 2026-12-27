@@ -67,7 +67,7 @@ watchEffect(() => {
 <template>
   <div class="space-y-4">
     <section v-if="def.minutes" :class="[panel, 'flex flex-wrap items-center justify-between gap-3']">
-      <p class="text-lg font-semibold tabular-nums text-slate-900 dark:text-white" role="timer">{{ clock }}</p>
+      <p class="text-lg font-semibold tabular-nums text-(color:--d-ink)" role="timer">{{ clock }}</p>
       <button v-if="!finished" type="button" :class="ticking ? plain : primary" @click="ticking ? pause() : start()">{{ ticking ? t('ផ្អាក', 'Pause') : answered ? t('បន្ត', 'Continue') : t('ចាប់ផ្ដើម', 'Start') }}</button>
     </section>
     <section v-if="def.listen" :class="panel">
@@ -77,21 +77,21 @@ watchEffect(() => {
         <button type="button" :class="plain" @click="play(0.7)">{{ t('ស្តាប់យឺតៗ', 'Play slowly') }}</button>
       </div>
       <p v-else :class="['mt-2', text]">{{ t('Browser នេះមិនអាចអានអត្ថបទជាសំឡេងទេ។', 'This browser cannot read text aloud.') }}</p>
-      <details v-if="finished || !canSpeak" class="mt-3"><summary class="cursor-pointer text-sm font-medium text-blue-700 dark:text-blue-300">{{ t('មើលអត្ថបទ', 'Show the text') }}</summary><p lang="en" :class="['mt-2', text]">{{ def.listen }}</p></details>
+      <details v-if="finished || !canSpeak" class="mt-3"><summary class="cursor-pointer text-sm font-medium text-(color:--d-accent)">{{ t('មើលអត្ថបទ', 'Show the text') }}</summary><p lang="en" :class="['mt-2', text]">{{ def.listen }}</p></details>
     </section>
-    <section v-if="def.passage && !locked" :class="panel"><p class="whitespace-pre-line text-base leading-relaxed text-slate-800 dark:text-slate-100">{{ say(def.passage) }}</p></section>
+    <section v-if="def.passage && !locked" :class="panel"><p class="whitespace-pre-line text-base leading-relaxed text-(color:--d-ink)">{{ say(def.passage) }}</p></section>
 
     <template v-if="!locked">
       <section v-for="(item, i) in items" :key="i" :class="panel">
         <fieldset :disabled="Boolean(def.minutes) && finished">
-          <legend class="text-base font-medium text-slate-900 dark:text-white">{{ i + 1 }}. {{ say(item.q) }}</legend>
+          <legend class="text-base font-medium text-(color:--d-ink)">{{ i + 1 }}. {{ say(item.q) }}</legend>
           <div class="mt-3 grid gap-2">
             <button
               v-for="n in order(i)" :key="n" type="button" :aria-pressed="state.picked[i] === n" @click="state.picked[i] = n"
               class="min-h-11 rounded-xl border px-4 py-2.5 text-left text-sm transition-colors cursor-pointer"
               :class="state.picked[i] === n
-                ? (!told(i) ? 'border-blue-600 bg-blue-50 dark:bg-blue-500/10 text-blue-900 dark:text-blue-100' : item.a[n].ok ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-100' : 'border-rose-500 bg-rose-50 dark:bg-rose-500/10 text-rose-900 dark:text-rose-100')
-                : 'border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                ? (!told(i) ? 'border-(--d-accent) bg-(--d-accent)/8 text-(color:--d-ink)' : item.a[n].ok ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-100' : 'border-rose-500 bg-rose-50 dark:bg-rose-500/10 text-rose-900 dark:text-rose-100')
+                : 'border-(--d-line-strong) text-(color:--d-ink) hover:border-(--d-ink)'"
             >{{ say(item.a[n].t) }}</button>
           </div>
           <p v-if="told(i)" role="status" class="mt-3 text-sm leading-relaxed" :class="item.a[state.picked[i]].ok ? good : bad">

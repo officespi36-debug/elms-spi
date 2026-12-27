@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\LabProject;
 use App\Models\Setting;
 
 /**
@@ -94,6 +95,18 @@ class LabTools
     public static function find(string $code): ?array
     {
         return array_column(self::all(), null, 'code')[$code] ?? null;
+    }
+
+    /** The IT labs share one page; the language tells which lab the work belongs to. */
+    public static function ofLanguage(string $language): string
+    {
+        return ['python' => 'LAB-04', 'sql' => 'LAB-05', 'mermaid' => 'LAB-06'][$language] ?? 'LAB-01';
+    }
+
+    /** Where saved work opens again. */
+    public static function workHref(?string $tool, string $language, int $project): string
+    {
+        return '/student/practice-lab/'.($language === LabProject::WORKSHEET ? "tools/{$tool}" : 'it')."?project={$project}";
     }
 
     /** @return list<string> */

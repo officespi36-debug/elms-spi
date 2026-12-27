@@ -85,6 +85,7 @@ class FeatureAccess
         'teacher/quiz-attempts' => ['Create Quiz'],
         'teacher/assignments' => ['Create Quiz'],
         'teacher/submissions' => ['Create Quiz'],
+        'teacher/practice-work' => ['Create Quiz'],
         'teacher/question-bank' => ['Create Quiz'],
         'teacher/courses/{course}/quizzes' => ['Create Quiz'],
         'teacher/courses/{course}/pretest' => ['Create Quiz'],

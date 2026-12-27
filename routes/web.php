@@ -546,6 +546,14 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('discussions/announcement/{id}', [Teacher\DiscussionController::class, 'destroyAnnouncement'])->whereNumber('id')->name('discussions.announcement.destroy');
 
         // Calendar
+        Route::prefix('practice-work')->name('practice-work.')->whereNumber(['submission', 'project'])->group(function () {
+            Route::get('/', [Teacher\PracticeWorkController::class, 'index'])->name('index');
+            Route::get('/labs/{submission}', [Teacher\PracticeWorkController::class, 'lab'])->name('labs.show');
+            Route::put('/labs/{submission}', [Teacher\PracticeWorkController::class, 'grade'])->name('labs.grade');
+            Route::get('/projects/{project}', [Teacher\PracticeWorkController::class, 'project'])->name('projects.show');
+            Route::put('/projects/{project}', [Teacher\PracticeWorkController::class, 'review'])->name('projects.review');
+        });
+
         Route::get('attendance', [Teacher\AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance', [Teacher\AttendanceController::class, 'store'])->name('attendance.store');
         Route::delete('attendance/{session}', [Teacher\AttendanceController::class, 'destroy'])->whereNumber('session')->name('attendance.destroy');
@@ -763,8 +771,12 @@ Route::middleware(['auth'])->group(function () {
             });
 
             Route::get('/projects/{project}', [Student\LabProjectController::class, 'show'])->whereNumber('project')->name('projects.show');
+            Route::get('/runs/{run}', [Student\LabWorkController::class, 'showRun'])->whereNumber('run')->name('runs.show');
             Route::middleware('throttle:60,1')->group(function () {
                 Route::post('/projects', [Student\LabProjectController::class, 'store'])->name('projects.store');
+                Route::post('/runs', [Student\LabWorkController::class, 'storeRun'])->name('runs.store');
+                Route::post('/submissions', [Student\LabWorkController::class, 'submit'])->name('submissions.store');
+                Route::delete('/submissions/{submission}', [Student\LabWorkController::class, 'withdraw'])->whereNumber('submission')->name('submissions.destroy');
                 Route::put('/projects/{project}', [Student\LabProjectController::class, 'update'])->whereNumber('project')->name('projects.update');
                 Route::delete('/projects/{project}', [Student\LabProjectController::class, 'destroy'])->whereNumber('project')->name('projects.destroy');
             });
@@ -874,6 +886,22 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/attendance/requests/{attendanceRequest}', [Student\AttendanceController::class, 'withdraw'])->whereNumber('attendanceRequest')->name('attendance.withdraw');
 
         Route::get('/portfolio', [Student\PortfolioController::class, 'index'])->name('portfolio');
+        Route::prefix('portfolio')->name('portfolio.')->whereNumber(['project', 'file'])->group(function () {
+            Route::get('/new', [Student\PortfolioController::class, 'create'])->name('create');
+            Route::get('/{project}', [Student\PortfolioController::class, 'show'])->name('show');
+            Route::get('/{project}/edit', [Student\PortfolioController::class, 'edit'])->name('edit');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::post('/', [Student\PortfolioController::class, 'store'])->name('store');
+                Route::put('/{project}', [Student\PortfolioController::class, 'update'])->name('update');
+                Route::delete('/{project}', [Student\PortfolioController::class, 'destroy'])->name('destroy');
+                Route::post('/{project}/files', [Student\PortfolioController::class, 'addFile'])->name('files.store');
+                Route::post('/{project}/lab', [Student\PortfolioController::class, 'addLab'])->name('lab.store');
+                Route::delete('/{project}/files/{file}', [Student\PortfolioController::class, 'removeFile'])->name('files.destroy');
+                Route::post('/{project}/submit', [Student\PortfolioController::class, 'submit'])->name('submit');
+                Route::post('/{project}/reopen', [Student\PortfolioController::class, 'reopen'])->name('reopen');
+                Route::put('/{project}/visibility', [Student\PortfolioController::class, 'visibility'])->name('visibility');
+            });
+        });
         Route::get('/offline', fn () => Inertia::render('Student/Offline/Index'))->name('offline');
 
         // 13. Profile Settings
@@ -918,6 +946,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Work handed in by students; the controller checks who may open it.
+    Route::get('/portfolio-files/{file}', [\App\Http\Controllers\PortfolioFileController::class, 'show'])->whereNumber('file')->name('portfolio-files.show');
     Route::get('/assignment-files/{submission}', [\App\Http\Controllers\AssignmentFileController::class, 'show'])->name('assignment-files.show');
 
     Route::middleware(['role:student'])->prefix('api/student/assignments')->name('api.student.assignments.')->group(function () {

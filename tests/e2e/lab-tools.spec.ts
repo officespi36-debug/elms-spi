@@ -27,17 +27,20 @@ for (const code of [...codes('AG-L', 1, 8), ...codes('SW-L', 1, 8), ...codes('EN
 
 test('the list of tools leads to all fifty', async ({ page }) => {
   await page.goto('/student/practice-lab')
-  await expect(page.locator('section[aria-labelledby^="tools-"] a')).toHaveCount(50)
+  await expect(page.locator('[data-lab] a')).toHaveCount(50)
   await page.goto('/student/practice-lab/tools/LAB-05')
   await expect(page.getByRole('button', { name: 'SQL', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('changing a number changes the result', async ({ page }) => {
   await open(page, 'AG-L03')
-  await expect(page.locator('main')).toContainText('120 m³')
+  await page.getByRole('button', { name: either('Free practice', 'អនុវត្តសេរី') }).click()
+  await page.locator('[data-run-button]').click()
+  await expect(page.locator('main dl').first()).toContainText('120 m³')
   await page.locator('#in-dose').fill('0')
-  await expect(page.locator('main')).not.toContainText('120 m³')
-  await expect(page.locator('main')).toContainText('0 m³')
+  await page.locator('[data-run-button]').click()
+  await expect(page.locator('main dl').first()).not.toContainText('120 m³')
+  await expect(page.locator('main dl').first()).toContainText('0 m³')
 })
 
 test('a choice explains itself and counts', async ({ page }) => {
@@ -67,7 +70,7 @@ test('the network can be repaired in the terminal', async ({ page }) => {
 
 test('tests of a program really run', async ({ page }) => {
   await open(page, 'LAB-15')
-  await page.getByRole('button', { name: either('Run all', 'ដំណើរការទាំងអស់') }).click()
+  await page.locator('[data-run-button]').click()
   await expect(page.locator('[data-output]')).toContainText('FAILED (failures=3)', { timeout: 50_000 })
 })
 
@@ -75,21 +78,21 @@ test('work is saved, opened from the portfolio and deleted', async ({ page }) =>
   const name = `E2E ${Date.now()}`
   await open(page, 'LAB-03')
   await type(page, ['mkdir kept'])
-  await page.locator('#work-name').fill(name)
+  await page.locator('[data-name]').fill(name)
   await page.getByLabel(either('Show in my portfolio', 'បង្ហាញក្នុងសំណុំស្នាដៃ')).check()
   await page.getByRole('button', { name: save }).click()
   await expect(page.getByRole('status').filter({ hasText: /Saved|បានរក្សាទុក/ })).toBeVisible()
 
-  await page.goto('/student/portfolio')
+  await page.goto('/student/portfolio?tab=other')
   await page.getByRole('link', { name }).click()
-  await expect(page.locator('#work-name')).toHaveValue(name)
+  await expect(page.locator('[data-name]')).toHaveValue(name)
   // The saved commands were played again, so the folder is there.
   await type(page, ['ls'])
   await expect(page.locator('main')).toContainText('kept/')
 
   page.on('dialog', dialog => dialog.accept())
-  await page.getByRole('button', { name: either('Delete', 'លុប') }).click()
-  await expect(page.locator('#work-name')).toHaveValue('')
-  await page.goto('/student/portfolio')
+  await page.locator('[data-delete]').click()
+  await expect(page.locator('[data-name]')).toHaveValue('')
+  await page.goto('/student/portfolio?tab=other')
   await expect(page.getByRole('link', { name })).toHaveCount(0)
 })

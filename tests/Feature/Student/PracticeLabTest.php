@@ -39,7 +39,7 @@ class PracticeLabTest extends TestCase
         $response = $this->actingAs($student)->get('/student/practice-lab/it');
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/ItLab'));
+        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/Index'));
     }
 
     public function test_practice_lab_tourism_subpage_loads_successfully(): void
@@ -49,7 +49,7 @@ class PracticeLabTest extends TestCase
         $response = $this->actingAs($student)->get('/student/practice-lab/tourism');
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/TourismLab'));
+        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/Index'));
     }
 
     public function test_practice_lab_english_subpage_loads_successfully(): void
@@ -59,7 +59,7 @@ class PracticeLabTest extends TestCase
         $response = $this->actingAs($student)->get('/student/practice-lab/english');
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/EnglishLab'));
+        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/Index'));
     }
 
     public function test_practice_lab_agronomy_subpage_loads_successfully(): void
@@ -69,7 +69,7 @@ class PracticeLabTest extends TestCase
         $response = $this->actingAs($student)->get('/student/practice-lab/agronomy');
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/AgronomyLab'));
+        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/Index'));
     }
 
     public function test_practice_lab_social_work_subpage_loads_successfully(): void
@@ -79,6 +79,6 @@ class PracticeLabTest extends TestCase
         $response = $this->actingAs($student)->get('/student/practice-lab/social-work');
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/SocialWorkLab'));
+        $response->assertInertia(fn ($page) => $page->component('Student/PracticeLab/Index'));
     }
 }

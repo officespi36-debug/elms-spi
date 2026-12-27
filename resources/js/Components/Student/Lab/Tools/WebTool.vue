@@ -20,7 +20,7 @@ watchEffect(() => { report.value = `HTML\n${props.state.html}\n\nCSS\n${props.st
 <template>
   <div class="grid gap-4 xl:grid-cols-2 items-start">
     <section :class="[panel, 'space-y-4']">
-      <div v-for="[id, name, language] in editors" :key="id"><p :class="label">{{ name }}</p><div class="h-44 overflow-hidden rounded-xl border border-slate-300 dark:border-student-line"><CodeEditor v-model="state[id]" :language="language" :label="name" class="h-full" /></div></div>
+      <div v-for="[id, name, language] in editors" :key="id"><p :class="label">{{ name }}</p><div class="h-44 overflow-hidden rounded-xl border border-(--d-line)"><CodeEditor v-model="state[id]" :language="language" :label="name" class="h-full" /></div></div>
     </section>
     <section :class="panel">
       <div class="mb-3 flex flex-wrap gap-2"><button v-for="[id, name] in widths" :key="id" type="button" :aria-pressed="state.width === id" :class="[plain, state.width === id ? '!border-blue-600 !text-blue-700 dark:!text-blue-300' : '']" @click="state.width = id">{{ name }}</button></div>

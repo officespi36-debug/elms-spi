@@ -4,7 +4,7 @@ import { i18n } from '@/Services/i18n'
 
 export interface TeacherInboxItem {
   id: string
-  type: 'assignment' | 'quiz' | 'question'
+  type: 'assignment' | 'quiz' | 'question' | 'lab' | 'project'
   student: string | null
   subject: string | null
   course: string | null
@@ -33,7 +33,7 @@ const ago = (iso: string | null, km: boolean) => {
 
 export function useTeacherInbox() {
   const page = usePage<any>()
-  const inbox = computed(() => page.props.teacher_inbox as { pending_grading: number; pending_quizzes: number; open_questions: number; items: TeacherInboxItem[] } | null)
+  const inbox = computed(() => page.props.teacher_inbox as { pending_grading: number; pending_quizzes: number; pending_practice?: number; open_questions: number; items: TeacherInboxItem[] } | null)
 
   const items = computed(() => (inbox.value?.items ?? []).map(item => {
     const km = i18n.locale.value === 'km'
@@ -45,6 +45,10 @@ export function useTeacherInbox() {
         ? (km ? `${who} បានដាក់កិច្ចការ` : `${who} submitted an assignment`)
         : item.type === 'quiz'
         ? (km ? `${who} បានឆ្លើយកម្រងសំណួរ រង់ចាំពិនិត្យ` : `${who} sent quiz answers to mark`)
+        : item.type === 'lab'
+        ? (km ? `${who} បានប្រគល់ការងារអនុវត្ត` : `${who} handed in lab work`)
+        : item.type === 'project'
+        ? (km ? `${who} បានប្រគល់គម្រោង` : `${who} handed in a project`)
         : (km ? `${who} បានសួរសំណួរ` : `${who} asked a question`),
       desc: [item.subject, item.course].filter(Boolean).join(' · '),
       time: ago(item.at, km),
@@ -64,6 +68,7 @@ export function useTeacherInbox() {
     markAllRead: () => markRead(items.value.map(item => item.id)),
     pendingGrading: computed(() => inbox.value?.pending_grading ?? 0),
     pendingQuizzes: computed(() => inbox.value?.pending_quizzes ?? 0),
+    pendingPractice: computed(() => inbox.value?.pending_practice ?? 0),
     openQuestions: computed(() => inbox.value?.open_questions ?? 0),
   }
 }

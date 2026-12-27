@@ -10,6 +10,7 @@ interface LabWorker {
 export type RunEnd = { reason: 'exit'; code: number; ms: number } | { reason: 'timeout' | 'stopped' | 'load-failed' }
 
 const RUN_LIMIT_MS = 10_000
+const PACKAGE_RUN_LIMIT_MS = 45_000 // the first import of pandas alone takes many seconds on a slow computer
 const LOAD_LIMIT_MS = 300_000 // the first use downloads the language, up to about 10 MB, also on a slow connection
 const PACKAGE_LIMIT_MS = 300_000 // Python packages, such as pandas
 
@@ -75,9 +76,9 @@ export class CodeRunner {
     this.timer = window.setTimeout(() => this.abort(reason), ms)
   }
 
-  private begin() {
+  private begin(limit = RUN_LIMIT_MS) {
     this.startedAt = performance.now()
-    this.limit('timeout', RUN_LIMIT_MS)
+    this.limit('timeout', limit)
     this.onBegin()
   }
 
@@ -115,7 +116,7 @@ export class CodeRunner {
         this.limit('load-failed', PACKAGE_LIMIT_MS)
       } else if (data?.type === 'loaded' && this.finish && this.packages === 'loading') {
         this.packages = 'done'
-        this.begin()
+        this.begin(data.added ? PACKAGE_RUN_LIMIT_MS : RUN_LIMIT_MS)
       } else if (data?.type === 'output') this.onOutput(String(data.text), Boolean(data.error))
       else if (data?.type === 'exit') this.end({ reason: 'exit', code: Number(data.code), ms: 0 })
     })

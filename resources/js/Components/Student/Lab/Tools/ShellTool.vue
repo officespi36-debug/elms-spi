@@ -38,9 +38,9 @@ watchEffect(() => { report.value = transcript.value })
     <section :class="panel">
       <h2 :class="heading">{{ t('លំហាត់', 'Tasks') }}</h2>
       <ol class="mt-2 list-decimal space-y-2 pl-5" :class="text"><li v-for="(task, i) in def.tasks" :key="i">{{ say(task) }}</li></ol>
-      <p :class="['mt-4 border-t border-slate-100 dark:border-student-line pt-3', text]">{{ say(def.about) }}</p>
+      <p :class="['mt-4 border-t border-(--d-line) pt-3', text]">{{ say(def.about) }}</p>
     </section>
-    <section class="rounded-2xl border border-slate-300 dark:border-student-line bg-slate-950 p-4 text-slate-100">
+    <section class="rounded-2xl border border-(--d-line) bg-slate-950 p-4 text-slate-100">
       <div ref="box" class="h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-sm leading-relaxed" role="log" tabindex="0" :aria-label="t('អេក្រង់', 'Screen')">
         <div v-for="(entry, i) in screen" :key="i"><span class="text-emerald-400">{{ def.prompt }}</span> {{ entry.line }}<div v-if="entry.out">{{ entry.out }}</div></div>
       </div>

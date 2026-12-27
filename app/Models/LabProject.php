@@ -12,7 +12,7 @@ class LabProject extends Model
     /** Work of a practice hub tool (App\Support\LabTools): JSON with the state of the tool and a readable report. */
     public const WORKSHEET = 'worksheet';
 
-    protected $fillable = ['title', 'language', 'tool', 'content', 'in_portfolio'];
+    protected $fillable = ['title', 'language', 'tool', 'exercise', 'content', 'in_portfolio'];
 
     protected $casts = ['in_portfolio' => 'boolean'];
 }
