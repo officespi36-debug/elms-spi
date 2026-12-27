@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import { i18n } from '@/Services/i18n'
-import { computed as derive } from 'vue'
-const km = derive(() => i18n.locale.value === 'km')
 import { ref } from 'vue'
 import { ChevronDown } from 'lucide-vue-next'
 import type { ContentDocumentItem } from './types'
@@ -49,7 +46,7 @@ const panelId = `course-group-panel-${props.courseId}`
           {{ courseName }}
         </h2>
         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-          · {{ km ? toKhmerNumber(items.length) + ' ឯកសារ' : items.length + ' resources' }}
+          · {{ toKhmerNumber(items.length) }} ឯកសារ
         </span>
       </div>
     </button>

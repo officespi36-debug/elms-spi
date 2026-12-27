@@ -15,16 +15,9 @@ import {
   type ContentTypeFilter,
 } from '@/Components/Student/Content/types'
 
-import { LibraryBig } from 'lucide-vue-next'
-import { i18n } from '@/Services/i18n'
-const km = computed(() => i18n.locale.value === 'km')
-const title = computed(() => km.value ? 'បណ្ណាល័យឌីជីថល' : 'Digital Library')
-
 const props = withDefaults(defineProps<{
   initialPayload?: ContentApiPayload
   initialFilters?: {
-    subject?: string
-    program?: string
     course?: string
     type?: string
     q?: string
@@ -34,7 +27,7 @@ const props = withDefaults(defineProps<{
   initialPayload: () => ({
     total: 0,
     filteredTotal: 0,
-    countsByType: { all: 0, book: 0, pdf: 0, word: 0, powerpoint: 0, video: 0, link: 0, bookmarked: 0 },
+    countsByType: { all: 0, pdf: 0, word: 0, powerpoint: 0, video: 0, link: 0, bookmarked: 0 },
     courses: [],
     items: [],
   }),
@@ -43,11 +36,9 @@ const props = withDefaults(defineProps<{
 
 // Reactive filter states
 const searchQuery = ref(props.initialFilters?.q || '')
-const subject = ref(props.initialFilters?.subject || '')
-const program = ref(props.initialFilters?.program || '')
 const selectedCourse = ref(props.initialFilters?.course || '')
 const selectedType = ref<ContentTypeFilter>(
-  (['all', 'book', 'pdf', 'word', 'powerpoint', 'video', 'link', 'bookmarked'].includes(props.initialFilters?.type || '')
+  (['all', 'pdf', 'word', 'powerpoint', 'video', 'link', 'bookmarked'].includes(props.initialFilters?.type || '')
     ? props.initialFilters?.type
     : 'all') as ContentTypeFilter
 )
@@ -60,7 +51,7 @@ const payload = ref<ContentApiPayload>({
   total: props.initialPayload.total ?? 0,
   filteredTotal: props.initialPayload.filteredTotal ?? 0,
   countsByType: {
-    all: 0, book: 0,
+    all: 0,
     pdf: 0,
     word: 0,
     powerpoint: 0,
@@ -72,24 +63,6 @@ const payload = ref<ContentApiPayload>({
   courses: [...(props.initialPayload.courses || [])],
   items: [...(props.initialPayload.items || [])],
 })
-
-const categories = (key: 'subject' | 'program') => computed(() => {
-  const options = new Map<number, string>()
-  for (const course of payload.value.courses) {
-    if (key === 'subject' && program.value && String(course.program?.id) !== program.value) continue
-    const item = course[key]
-    if (item) options.set(item.id, (km.value && item.name_kh) || item.name)
-  }
-  return Array.from(options).sort((a, b) => a[1].localeCompare(b[1]))
-})
-const programs = categories('program')
-const subjects = categories('subject')
-const courses = computed(() => payload.value.courses.filter(c =>
-  (!program.value || String(c.program?.id) === program.value) &&
-  (!subject.value || String(c.subject?.id) === subject.value)
-))
-watch(program, () => { subject.value = ''; selectedCourse.value = '' })
-watch(subject, () => { selectedCourse.value = '' })
 
 const isLoading = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -118,8 +91,6 @@ const fetchContent = async () => {
 
   try {
     const params = new URLSearchParams()
-    if (program.value) params.set('program', program.value)
-    if (subject.value) params.set('subject', subject.value)
     if (selectedCourse.value) params.set('course', selectedCourse.value)
     if (selectedType.value && selectedType.value !== 'all') params.set('type', selectedType.value)
     if (searchQuery.value) params.set('q', searchQuery.value)
@@ -128,7 +99,7 @@ const fetchContent = async () => {
     const res = await fetch(`/api/student/content?${params.toString()}`, {
       method: 'GET',
       credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'X-CSRF-TOKEN': getCsrfToken() },
+      headers: { Accept: 'application/json' },
       signal: activeAbortController.signal,
     })
 
@@ -141,7 +112,7 @@ const fetchContent = async () => {
       total: data.total ?? 0,
       filteredTotal: data.filteredTotal ?? 0,
       countsByType: {
-        all: 0, book: 0,
+        all: 0,
         pdf: 0,
         word: 0,
         powerpoint: 0,
@@ -161,7 +132,7 @@ const fetchContent = async () => {
   }
 }
 
-watch([program, subject, searchQuery, selectedCourse, selectedType, selectedSort], () => {
+watch([searchQuery, selectedCourse, selectedType, selectedSort], () => {
   fetchContent()
 })
 
@@ -184,12 +155,10 @@ const groupedCourses = computed(() => {
 })
 
 const hasActiveFilters = computed(() =>
-  Boolean(program.value || subject.value || searchQuery.value || selectedCourse.value || selectedType.value !== 'all')
+  Boolean(searchQuery.value || selectedCourse.value || selectedType.value !== 'all')
 )
 
 const clearFilters = () => {
-  program.value = ''
-  subject.value = ''
   searchQuery.value = ''
   selectedCourse.value = ''
   selectedType.value = 'all'
@@ -278,47 +247,39 @@ onUnmounted(() => {
 
 <template>
   <StudentLayout
-    :title="title"
+    title="ឯកសារមេរៀន"
     :breadcrumbs="[
-      { label: km ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard', href: '/student/dashboard' },
-      { label: km ? 'ការសិក្សារបស់ខ្ញុំ' : 'My learning', href: '/student/my-courses/enrolled' },
-      { label: title }
+      { label: 'ផ្ទាំងគ្រប់គ្រង', href: '/student/dashboard' },
+      { label: 'ការសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled' },
+      { label: 'ឯកសារមេរៀន' }
     ]"
   >
     <div class="w-full space-y-5 pb-16 font-['Noto_Sans_Khmer','Kantumruy_Pro','Inter',sans-serif]">
 
       <!-- 1. HEADER -->
-      <header class="flex flex-wrap items-center gap-4 rounded-3xl bg-linear-to-br from-indigo-950 via-violet-800 to-[#7045F5] p-5 sm:p-7 text-white shadow-sm">
-        <LibraryBig class="size-14 rounded-2xl bg-white/15 p-3" aria-hidden="true" />
-        <div class="flex-1 min-w-48">
-          <h1 class="text-2xl font-bold leading-relaxed">{{ title }}</h1>
-          <p class="text-sm text-violet-100">{{ km ? 'សៀវភៅ និងឯកសារសិក្សាពីវគ្គរបស់អ្នក' : 'Books and resources from your courses' }}</p>
+      <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-[26px] font-extrabold text-slate-900 dark:text-white tracking-tight">
+            ឯកសារមេរៀន
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            ឯកសារសិក្សាទាំងអស់ពីវគ្គដែលអ្នកបានចុះឈ្មោះ
+          </p>
         </div>
-        <span aria-live="polite" class="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold">
-          {{ km ? toKhmerNumber(payload.filteredTotal) : payload.filteredTotal }} / {{ km ? toKhmerNumber(payload.total) : payload.total }} {{ km ? 'ធនធាន' : 'resources' }}
+
+        <span
+          class="inline-flex items-center self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-purple-50 dark:bg-student-panel border border-purple-200/80 dark:border-student-line text-xs font-bold text-purple-700 dark:text-slate-200 tabular-nums shrink-0"
+        >
+          សរុប {{ toKhmerNumber(payload.total) }} ឯកសារ
         </span>
       </header>
 
-      <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:bg-[#1e1f20] dark:border-[#2d2f31]">
-      <div class="grid gap-3 sm:grid-cols-2 text-sm text-slate-800 dark:text-slate-100">
-        <label class="space-y-2 font-semibold">{{ km ? 'កម្មវិធីសិក្សា' : 'Program' }}
-          <select v-model="program" class="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-normal focus:ring-2 focus:ring-violet-500 dark:border-slate-700 dark:bg-[#2d2f31]">
-            <option value="">{{ km ? 'គ្រប់កម្មវិធីសិក្សា' : 'All programs' }}</option>
-            <option v-for="[id, name] in programs" :key="id" :value="String(id)">{{ name }}</option>
-          </select>
-        </label>
-        <label class="space-y-2 font-semibold">{{ km ? 'មុខវិជ្ជា' : 'Subject' }}
-          <select v-model="subject" class="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-normal focus:ring-2 focus:ring-violet-500 dark:border-slate-700 dark:bg-[#2d2f31]">
-            <option value="">{{ km ? 'គ្រប់មុខវិជ្ជា' : 'All subjects' }}</option>
-            <option v-for="[id, name] in subjects" :key="id" :value="String(id)">{{ name }}</option>
-          </select>
-        </label>
-      </div>
+      <!-- 2. TOOLBAR (Search + Course Filter + Sort) -->
       <ContentToolbar
         :search="searchQuery"
         :course="selectedCourse"
         :sort="selectedSort"
-        :courses="courses"
+        :courses="payload.courses"
         @update:search="searchQuery = $event"
         @update:course="selectedCourse = $event"
         @update:sort="selectedSort = $event"
@@ -327,10 +288,8 @@ onUnmounted(() => {
       <!-- 3. FILE TYPE FILTER CHIPS -->
       <FileTypeChips
         v-model="selectedType"
-         :counts="payload.countsByType"
+        :counts="payload.countsByType"
       />
-      <button v-if="hasActiveFilters" class="text-sm font-semibold text-violet-700 dark:text-violet-300" @click="clearFilters">{{ km ? 'សម្អាតតម្រង' : 'Clear filters' }}</button>
-      </section>
 
       <!-- 4. STATES: LOADING / ERROR / EMPTY / ACCORDION GROUPS -->
       <!-- Loading Skeleton Rows -->
