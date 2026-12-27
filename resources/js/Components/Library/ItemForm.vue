@@ -90,7 +90,7 @@ const input = `${field} h-11! rounded-xl!`
       <div class="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-7">
         <div class="grid gap-x-7 gap-y-5 sm:grid-cols-[150px_minmax(0,1fr)]">
           <div class="flex items-start gap-4 sm:block">
-            <ItemCover :cover="coverNow" :category="form.category" :format="formatNow" class="w-24 shrink-0 border border-(--d-line) sm:w-full" />
+            <ItemCover :title="form.title" :cover="coverNow" :category="form.category" :format="formatNow" class="w-24 shrink-0 border border-(--d-line) sm:w-full" />
             <div class="sm:mt-3">
               <label class="dash-outline relative h-10 cursor-pointer px-3.5 text-sm focus-within:outline-2 sm:w-full"><ImagePlus class="size-4" aria-hidden="true" />{{ t('រូបក្រប', 'Cover') }}<input id="lf-cover" type="file" accept="image/jpeg,image/png,image/webp" class="absolute inset-0 cursor-pointer opacity-0" @change="pickCover" /></label>
               <button v-if="coverNow" type="button" class="mt-1.5 block h-9 cursor-pointer text-sm text-(color:--d-muted) hover:text-(color:--d-ink) hover:underline sm:w-full" @click="dropCover">{{ t('ដករូបចេញ', 'Remove picture') }}</button>

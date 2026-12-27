@@ -17,7 +17,7 @@ export interface LibraryEntry {
   format: Format
   program: number | null
   subject: number | null
-  course?: { id: number; title: string; title_kh: string | null }
+  course?: { id: number; title: string; title_kh: string | null; image: string | null; teacher_photo: string | null }
   lesson?: { title: string; kh_title: string | null } | null
   year?: number | null
   name: string

@@ -121,9 +121,17 @@ class LibraryService
                 'downloaded_at' => $state?->downloaded_at?->toIso8601String(),
                 'name' => preg_replace('#^.*[/\\\\]#', '', (string) ($item['name'] ?? '')),
             ] + array_diff_key($item, ['downloadable' => 1]);
-        })->sortByDesc('added')->values();
+        })->sort(self::newestFirst(...))->values();
 
         return ['items' => $items->all(), ...self::shelves($items->pluck('program'), $items->pluck('subject'))];
+    }
+
+    /** Newest day first; files a course received on the same day keep the order of its lessons. */
+    private static function newestFirst(array $a, array $b): int
+    {
+        return substr($b['added'], 0, 10) <=> substr($a['added'], 0, 10)
+            ?: ($a['course']['id'] ?? 0) <=> ($b['course']['id'] ?? 0)
+            ?: (isset($a['course']) ? strnatcmp($a['key'], $b['key']) : $b['added'] <=> $a['added']);
     }
 
     /** The active and finished courses of a student, one row each. */
@@ -131,7 +139,7 @@ class LibraryService
     {
         return DB::table('enrollments as e')->join('courses as c', 'c.id', '=', 'e.course_id')->leftJoin('users as u', 'u.id', '=', 'c.teacher_id')
             ->where('e.student_id', $student->id)->whereIn('e.status', ['active', 'completed'])
-            ->get(['c.id', 'c.title', 'c.title_kh', 'c.major_id', 'c.subject_id', 'u.name as teacher', 'u.name_kh as teacher_kh'])->keyBy('id');
+            ->get(['c.id', 'c.title', 'c.title_kh', 'c.major_id', 'c.subject_id', 'c.thumbnail', 'u.name as teacher', 'u.name_kh as teacher_kh', 'u.avatar'])->keyBy('id');
     }
 
     /** Their own program and those of the courses they take. @return list<int> */
@@ -153,7 +161,7 @@ class LibraryService
             'category' => 'document',
             'program' => $courses[$courseId]->major_id,
             'subject' => $courses[$courseId]->subject_id,
-            'course' => ['id' => $courseId, 'title' => $courses[$courseId]->title, 'title_kh' => $courses[$courseId]->title_kh],
+            'course' => ['id' => $courseId, 'title' => $courses[$courseId]->title, 'title_kh' => $courses[$courseId]->title_kh, 'image' => $courses[$courseId]->thumbnail, 'teacher_photo' => $courses[$courseId]->avatar],
             'author' => $courses[$courseId]->teacher,
             'author_kh' => $courses[$courseId]->teacher_kh,
         ];

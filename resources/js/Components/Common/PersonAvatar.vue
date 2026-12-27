@@ -11,7 +11,8 @@ const url = computed(() => {
   if (/^https?:\/\//.test(path)) return path
   return /^\/?(user|uploads|storage)\//.test(path) ? `/${path.replace(/^\//, '')}` : `/storage/${path.replace(/^\//, '')}`
 })
-const letters = computed(() => (props.name || '?').trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase())
+// "Dr. Mengly Chea" is MC, not DM.
+const letters = computed(() => (props.name || '?').trim().replace(/^(?:(?:dr|mr|mrs|ms|prof)\.?|លោកគ្រូ|អ្នកគ្រូ|លោក|បណ្ឌិត)\s+(?=\S)/i, '').split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase())
 </script>
 
 <template>
