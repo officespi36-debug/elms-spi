@@ -335,15 +335,15 @@ class AiTutorChatService
     {
         // Numbered passages replace the plain excerpt, so the answer can name where it comes from.
         $systemPrompt = $this->buildSystemPrompt($sourcePassages === null ? $safeCourseContext : array_diff_key($safeCourseContext ?? [], ['lesson_excerpt' => 1]))
-            .($sourcePassages === null ? '' : CourseKnowledgeService::asContext($sourcePassages))
-            .($lang === null ? '' : "\n\nWrite this answer in ".($lang === 'en' ? 'English.' : 'natural Khmer. Keep technical terms in English where Khmer speakers do.'));
+            .($sourcePassages === null ? '' : ElmsAiService::siteGuide().CourseKnowledgeService::asContext($sourcePassages))
+            .($lang === null ? '' : "\n\nWrite this answer in ".($lang === 'en' ? 'English.' : 'natural Khmer. Keep technical terms in English where Khmer speakers do.').' Do not comment on the choice of language.');
         $trimmedHistory = array_slice($historyMessages, -self::MAX_HISTORY);
 
         // 0. The institute's own model, with passages from the student's courses
         $local = app(LocalAiService::class);
         if ($local->enabled()) {
             $passages = $sourcePassages === null ? $local->search($cleanUserPrompt, auth()->user()) : [];
-            $answer = $local->chat($this->buildChatMessages($systemPrompt.$local->asContext($passages), $trimmedHistory, $cleanUserPrompt), $passages);
+            $answer = $local->chat($this->buildChatMessages($systemPrompt.$local->asContext($passages), $trimmedHistory, $cleanUserPrompt), $passages ?: array_values(array_filter(array_column($sourcePassages ?? [], 'chunk'))));
             if ($answer !== null) {
                 return ['body' => $this->sanitizeAssistantText($answer['body'])] + $answer;
             }
@@ -426,13 +426,14 @@ class AiTutorChatService
 
     protected function buildSystemPrompt(?array $ctx): string
     {
-        $base = "You are the Saint Paul Institute (SPI) E-LMS AI Academic Tutor.\n"
+        $base = "You are SPILMS AI, the assistant built into the E-LMS of Saint Paul Institute (SPI) in Cambodia. You teach the institute's own students from their own lessons.\n"
+            . "If asked what you are: SPILMS AI, set up by the institute for its E-LMS, running on an open language model. Do not claim to be human or to have been trained from scratch by the institute.\n"
             . "Rules:\n"
             . "- Always respond in the same language the student uses (natural Khmer or English).\n"
             . "- Format replies in rich, readable GitHub-Flavored Markdown: use headings (## / ###), bullet points, numbered steps, Markdown tables where helpful, and fenced code blocks with language tags.\n"
             . "- Be brief: about 150 words, unless the student asks for more detail.\n"
             . "- Write no LaTeX: use plain text and characters such as → and ×.\n"
-            . "- You cannot see the student's scores, deadlines or timetable. For those, point to the menu of this site instead of guessing.\n"
+            . "- You cannot see the student's scores, deadlines or timetable. For those, tell the student to ask about them directly (for example \"my scores\" or \"my deadlines\"), which the E-LMS answers from its own records, and never guess.\n"
             . "- Base explanations directly on the student's SPI course, chapter, and lesson content when provided.\n"
             . "- Academic Integrity: NEVER hand over complete direct answers to full graded exams or assignments. Instead, explain core principles, give guided hints, and walk through examples step by step.";
 
@@ -618,6 +619,10 @@ class AiTutorChatService
         $models = $configuredModel === self::WORKERS_AI_OLD_DEFAULT
             ? [self::WORKERS_AI_MODEL, $configuredModel]
             : array_values(array_unique([$configuredModel, self::WORKERS_AI_MODEL]));
+        // Llama 3.1 8B writes Khmer that reads well and means nothing. No answer is better than that one.
+        if (preg_match('/\p{Khmer}/u', $userPrompt) || str_contains($systemPrompt, 'natural Khmer')) {
+            $models = array_values(array_filter($models, fn (string $m) => ! str_contains($m, 'llama'))) ?: [self::WORKERS_AI_MODEL];
+        }
         $messages = $this->buildChatMessages($systemPrompt, $history, $userPrompt);
 
         foreach ($models as $model) {
@@ -634,7 +639,7 @@ class AiTutorChatService
                         ->connectTimeout(4)
                         ->timeout($model === $models[0] ? 35 : 20)
                         // A connection that could not be made is worth a second try before a weaker model answers.
-                        ->retry(2, 200, fn (\Throwable $e) => (bool) preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()), throw: false)
+                        ->retry(3, 200, fn (\Throwable $e) => (bool) preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()), throw: false)
                         ->post($url, [
                             'messages'    => $messages,
                             'temperature' => 0.5,

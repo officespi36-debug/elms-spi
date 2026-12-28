@@ -32,6 +32,9 @@ const ACTIONS = computed(() => [
   { key: 'give_example', image: 'hint', name: t('លើកឧទាហរណ៍', 'Give me an example') },
   { key: 'generate_quiz', image: 'quiz', name: t('សំណួរអនុវត្ត ៣', '3 practice questions') },
 ])
+// Answered by the E-LMS from the student's own records.
+const OWN = computed(() => [t('តើខ្ញុំមានកិច្ចការអ្វីខ្លះខាងមុខ?', 'What deadlines do I have?'), t('ពិន្ទុរបស់ខ្ញុំ', 'My quiz scores'), t('តើខ្ញុំគួររៀនអ្វីបន្ទាប់?', 'What should I study next?')])
+const askOwn = (question: string) => { words.value = question; void ask() }
 // The lesson to go on with: the first unfinished one of the chosen course, or of any course.
 const nextUp = computed(() => {
   const from = (course.value ? [course.value] : props.courses).find(row => row.lessons.some(lesson => !lesson.done)) ?? course.value ?? props.courses[0]
@@ -176,12 +179,13 @@ const pick = 'h-10 min-w-0 cursor-pointer rounded-xl border border-(--d-line) bg
           </div>
           <div v-else class="mx-auto flex min-h-full max-w-[720px] flex-col items-center justify-center px-4 py-8 text-center" data-start>
             <img :src="glyph('ai')" alt="" width="64" height="64" class="size-14 sm:size-16" />
-            <h1 class="mt-4 text-[26px] font-light leading-[1.6] sm:text-[34px]">{{ t('តើចង់យល់អ្វីថ្ងៃនេះ?', 'What would you like to understand?') }}</h1>
-            <p class="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-(color:--d-muted)">{{ courses.length ? t('AI ស្វែងរកក្នុងមេរៀននៃវគ្គរបស់អ្នក ហើយបង្ហាញប្រភពនៃចម្លើយ', 'The AI searches the lessons of your courses and shows where its answer comes from') : t('សួរអ្វីក៏បាន អំពីការសិក្សា', 'Ask anything about your studies') }}</p>
+            <h1 class="mt-4 text-[26px] font-light leading-[1.6] sm:text-[34px]">{{ t('SPILMS AI', 'SPILMS AI') }}</h1>
+            <p class="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-(color:--d-muted)">{{ courses.length ? t('ស្គាល់មេរៀន ពិន្ទុ និងថ្ងៃផុតកំណត់របស់អ្នក។ ចម្លើយបង្ហាញប្រភព។', 'Knows your lessons, scores and deadlines, and shows its sources.') : t('សួរអ្វីក៏បាន អំពីការសិក្សា', 'Ask anything about your studies') }}</p>
             <template v-if="nextUp">
               <p class="mt-8 max-w-full truncate text-sm text-(color:--d-muted)">{{ say(nextUp.lesson) }} · {{ say(nextUp.course) }}</p>
               <div class="mt-3 grid w-full gap-3 sm:grid-cols-2"><button v-for="row in ACTIONS" :key="row.key" type="button" class="edge-light nav-motion relative flex h-[60px] cursor-pointer items-center gap-3.5 rounded-2xl border border-(--d-line) bg-(--d-panel) px-4 text-left disabled:opacity-50" :disabled="quota.remaining < 1" :data-action="row.key" @click="ask(row)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7 shrink-0" /><span class="edge-title truncate text-[15px] leading-relaxed">{{ row.name }}</span></button></div>
             </template>
+            <div class="mt-5 flex flex-wrap justify-center gap-2.5"><button v-for="question in OWN" :key="question" type="button" class="min-h-10 cursor-pointer rounded-full border border-(--d-line) px-4 py-1.5 text-sm leading-relaxed transition-colors hover:border-(--d-line-strong) hover:bg-(--d-raised)/50 disabled:opacity-50" :disabled="quota.remaining < 1" data-own @click="askOwn(question)">{{ question }}</button></div>
           </div>
         </div>
 

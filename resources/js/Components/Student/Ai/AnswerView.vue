@@ -6,11 +6,15 @@ import { ArrowUpRight, Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-vue-next
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
-import { piecesOf, type Message } from './chat'
+import { engineOf, piecesOf, type Message } from './chat'
 
 const props = defineProps<{ message: Message }>()
 const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
-const maker = computed(() => (props.message.provider === 'local' ? t('AI របស់សាលា', 'The institute’s own AI') : t('AI ខាងក្រៅ', 'Outside AI')))
+const maker = computed(() => {
+  if (props.message.provider === 'elms') return t('SPILMS AI · ទិន្នន័យក្នុង ELMS', 'SPILMS AI · from the E-LMS itself')
+  const engine = engineOf(props.message)
+  return engine ? `SPILMS AI · ${engine}` : 'SPILMS AI'
+})
 
 const copied = ref('')
 const copy = async (text: string, key: string) => {
@@ -23,7 +27,7 @@ const follow = (event: MouseEvent) => {
   const link = (event.target as HTMLElement).closest('a')
   if (!link || event.ctrlKey || event.metaKey) return
   event.preventDefault()
-  if (link.classList.contains('cite')) router.visit(link.getAttribute('href')!)
+  if (link.classList.contains('cite') || link.origin === window.location.origin) router.visit(link.href)
   else window.open(link.href, '_blank', 'noopener')
 }
 

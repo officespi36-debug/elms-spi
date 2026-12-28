@@ -53,7 +53,7 @@ class CourseKnowledgeService
                     continue;
                 }
                 foreach (self::passages(self::textOf($lesson)) as $text) {
-                    $passages[] = ['lesson' => $lesson, 'text' => $text];
+                    $passages[] = ['lesson' => $lesson, 'text' => $text, 'course' => $courses[$lesson->of_course]->title.' '.$courses[$lesson->of_course]->title_kh];
                 }
             }
             $found = $wholeLesson ? array_slice($passages, 0, self::PASSAGES) : $this->best($passages, $question, $lessonId);
@@ -70,6 +70,7 @@ class CourseKnowledgeService
                 'en' => $course->title ?: $course->title_kh,
             ],
             'text' => $row['text'],
+            'chunk' => $row['chunk'] ?? null, // for the log of the institute's own search service
             'excerpt' => self::excerpt($row['text'], $question),
             'href' => "/student/my-courses/{$row['lesson']->of_course}/lessons/{$row['lesson']->id}",
         ], $found, array_keys($found));
@@ -112,7 +113,7 @@ class CourseKnowledgeService
                     }
                     $id = $passage['lesson_id'];
                     $sources[$id] ??= ['no' => count($sources) + 1]
-                        + array_diff_key($passage, ['text' => 1]);
+                        + array_diff_key($passage, ['text' => 1, 'chunk' => 1]);
                     $marks[$sources[$id]['no']] = "[{$sources[$id]['no']}]";
                 }
 
@@ -202,7 +203,7 @@ class CourseKnowledgeService
         $found = [];
         foreach ($this->local->search($question, $student) as $row) {
             if ($lesson = $lessons->get($row['lesson_id'] ?? 0)) {
-                $found[] = ['lesson' => $lesson, 'text' => $row['content']];
+                $found[] = ['lesson' => $lesson, 'text' => $row['content'], 'chunk' => ['id' => $row['id'], 'score' => $row['score']]];
             }
         }
 
@@ -213,7 +214,7 @@ class CourseKnowledgeService
     private function best(array $passages, string $question, ?int $lessonId): array
     {
         $asked = array_keys(self::terms(self::subject($question)));
-        $seen = array_map(fn (array $p) => self::terms("{$p['lesson']->title} {$p['lesson']->kh_title} {$p['text']}"), $passages);
+        $seen = array_map(fn (array $p) => self::terms("{$p['course']} {$p['lesson']->title} {$p['lesson']->kh_title} {$p['text']}"), $passages);
         $sizes = array_map('array_sum', $seen);
         $average = $sizes ? max(1, array_sum($sizes) / count($sizes)) : 1;
         $weights = [];

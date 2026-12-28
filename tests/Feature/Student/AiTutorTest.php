@@ -123,21 +123,20 @@ class AiTutorTest extends TestCase
         $student = $this->makeUser('student');
         $conv = AiConversation::create(['user_id' => $student->id, 'title' => 'Fallback', 'last_message_at' => now()]);
 
-        Http::fake([
-            'generativelanguage.googleapis.com/*' => Http::response(['error' => 'down'], 500),
-            'gateway.ai.cloudflare.com/*'         => Http::response([
-                'result' => ['choices' => [['message' => ['content' => 'Workers fallback answer']]]],
-            ], 200),
-        ]);
+        // One fake for the whole test: a second Http::fake() would not replace the first.
+        $workersUp = true;
+        Http::fake(function (HttpClientRequest $req) use (&$workersUp) {
+            return $workersUp && str_contains($req->url(), 'cloudflare.com')
+                ? Http::response(['result' => ['choices' => [['message' => ['content' => 'Workers fallback answer']]]]])
+                : Http::response(['error' => 'down'], 500);
+        });
 
         $res = $this->actingAs($student)->postJson("/student/ai/conversations/{$conv->id}/messages", [
             'message' => 'Explain fallback mode',
         ]);
         $res->assertStatus(200)->assertJsonPath('assistant_message.provider', 'workers_ai');
 
-        Http::fake([
-            '*' => Http::response(['error' => 'all down'], 500),
-        ]);
+        $workersUp = false;
 
         $failRes = $this->actingAs($student)->postJson("/student/ai/conversations/{$conv->id}/messages", [
             'message' => 'Will this return 503?',

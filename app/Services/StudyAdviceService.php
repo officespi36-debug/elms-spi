@@ -123,16 +123,48 @@ class StudyAdviceService
             ...$facts['courses']->map(fn (array $c) => "Course: {$say($c)}. Lessons finished {$c['done']} of {$c['total']}. Last opened: ".($c['last_on'] ?? 'never')),
             ...$this->proposals($facts)->take(self::SHOWN)->map(fn (array $card) => "Proposed: {$say($card)} ({$card['kind']}). Reason: {$say($card['why'])}"),
         ];
-        $answer = $this->ai->generateStructuredOrCustomText(
+        try {
+            $answer = $this->ai->generateStructuredOrCustomText(
             'You are a study adviser at Saint Paul Institute. Use ONLY the facts given; never invent scores, dates, lessons or people. '
             .'Write to the student directly: one sentence on what goes well, then the most important gap and why, then two or three concrete next steps chosen from the proposals. '
             .'At most 110 words, plain sentences or a short numbered list, no headings. Write in '.($lang === 'en' ? 'English.' : 'natural Khmer.'),
             'Today: '.now(LocalTime::TIMEZONE)->toDateString()."\n".implode("\n", $lines)
-        );
+            );
+        } catch (\RuntimeException) {
+            $answer = ['body' => $this->ownNote($facts, $lang), 'provider' => ElmsAiService::PROVIDER];
+        }
         $card = ['html' => $this->ai->renderSafeHtml($answer['body']), 'lang' => $lang, 'provider' => $answer['provider']];
         StudyAdvice::updateOrCreate(['user_id' => $student->id, 'key' => self::NOTE], ['status' => self::NOTE, 'card' => $card, 'answered_at' => now()]);
 
         return $card + ['at' => now()->toIso8601String()];
+    }
+
+    /** The same summary by the E-LMS itself, from the same facts, for when no model can be reached. */
+    private function ownNote(array $facts, string $lang): string
+    {
+        $en = $lang === 'en';
+        $say = fn (array $row) => $row[$lang] ?: $row['en'];
+        $gaps = $this->gaps($facts);
+        $best = $gaps->sortByDesc('score')->first();
+        $low = $gaps->first(fn (array $gap) => $gap['score'] < $gap['target'] || $gap['weak']);
+        $parts = [];
+        if ($best && $best['score'] >= $best['target']) {
+            $parts[] = $en ? "You do well in **{$say($best)}**: {$best['score']}% on average." : "អ្នករៀនបានល្អក្នុង **{$say($best)}** ដោយបានពិន្ទុមធ្យម {$best['score']}%។";
+        }
+        if ($low) {
+            $weak = $low['weak'] ? "{$say($low['weak'][0])} ({$low['weak'][0]['score']}%)" : "{$low['score']}%";
+            $parts[] = $en ? "The first thing to strengthen is **{$say($low)}**: {$weak}, and the pass mark is {$low['target']}%." : "ចំណុចដែលគួរពង្រឹងមុនគេគឺ **{$say($low)}**៖ {$weak} ខណៈពិន្ទុជាប់គឺ {$low['target']}%។";
+        } elseif ($gaps->isNotEmpty()) {
+            $parts[] = $en ? 'No score is below its pass mark.' : 'គ្មានពិន្ទុណាទាបជាងពិន្ទុជាប់ទេ។';
+        } else {
+            $parts[] = $en ? 'You have no scores yet.' : 'អ្នកមិនទាន់មានពិន្ទុនៅឡើយទេ។';
+        }
+        $next = $this->proposals($facts)->take(3)->values()->map(fn (array $card, int $i) => ($i + 1).". {$say($card)}".($card['course'] ? " ({$say($card['course'])})" : '').": {$say($card['why'])}");
+        if ($next->isNotEmpty()) {
+            $parts[] = ($en ? 'Next:' : 'ជំហានបន្ទាប់៖')."\n\n".$next->implode("\n");
+        }
+
+        return implode("\n\n", $parts);
     }
 
     // ---- Gaps

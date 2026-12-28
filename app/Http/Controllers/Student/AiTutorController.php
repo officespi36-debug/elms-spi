@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AiContextService;
 use App\Services\AiTutorChatService;
 use App\Services\CourseKnowledgeService;
+use App\Services\ElmsAiService;
 use App\Services\StudentLearningFacts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -140,7 +141,8 @@ class AiTutorController extends Controller
         AiConversation $conversation,
         AiContextService $contextService,
         AiTutorChatService $chatService,
-        CourseKnowledgeService $knowledge
+        CourseKnowledgeService $knowledge,
+        ElmsAiService $elms
     ) {
         $chatService->ensureTablesExist();
         /** @var User $user */
@@ -211,12 +213,21 @@ class AiTutorController extends Controller
             ->limit(AiTutorChatService::MAX_HISTORY)
             ->get()
             ->reverse()
+            ->values();
+        // Answers from the student's own records hold scores and a name: they, and the questions they answer, stay here.
+        $historyRows = $historyRows
+            ->reject(fn (AiMessage $m, int $i) => ($m->role === 'assistant' ? $m : $historyRows->get($i + 1))?->provider === ElmsAiService::PROVIDER)
             ->values()
             ->map(fn (AiMessage $m) => [
                 'role' => $m->role,
                 'body' => $m->body,
             ])
             ->all();
+
+        $own = empty($data['quick_action']) ? $elms->answer($user, $cleanPrompt, $lang) : null;
+        if ($own !== null) {
+            return $this->reply($conversation, $chatService, $user, $cleanPrompt, $own, null, ['provider' => ElmsAiService::PROVIDER, 'model' => 'records', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId);
+        }
 
         // Without a chosen course the question is about no course in particular, so none is named to the model.
         $safeCoursePayload = $effectiveCourseId ? $contextService->buildSafeAiCoursePayload($context['active_course'] ?? null) : null;
@@ -228,6 +239,14 @@ class AiTutorController extends Controller
         try {
             $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang);
         } catch (\RuntimeException $e) {
+            // No model can be reached: the student's own lessons can still answer.
+            $quoted = $elms->fromLessons($passages, $lang);
+            if ($quoted !== null) {
+                [$answer, $sources] = CourseKnowledgeService::cite($quoted, $passages);
+
+                return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, ['provider' => ElmsAiService::PROVIDER, 'model' => 'lessons', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId);
+            }
+
             return response()->json([
                 'ok'         => false,
                 'error_code' => 'provider_unavailable',
@@ -241,6 +260,12 @@ class AiTutorController extends Controller
             $sources = CourseKnowledgeService::cite('[1]', $passages)[1];
         }
 
+        return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, $aiResult, $effectiveCourseId);
+    }
+
+    /** Saves the question with its answer and sends both back. */
+    private function reply(AiConversation $conversation, AiTutorChatService $chatService, User $user, string $cleanPrompt, string $answer, ?array $sources, array $aiResult, ?int $effectiveCourseId)
+    {
         [$userMsg, $assistantMsg] = DB::transaction(function () use (
             $conversation,
             $cleanPrompt,
