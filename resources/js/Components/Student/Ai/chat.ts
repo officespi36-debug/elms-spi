@@ -10,19 +10,19 @@ export interface SavedAnswer extends Message { conversation: { id: number; title
 export interface Piece { code: boolean; language: string; content: string }
 
 // The assistant is the E-LMS's own. Which E-LMS AI model wrote the answer, and on which open model, is said beside it.
-export const MODEL_NAMES: { test: RegExp; name: string; engine: string }[] = [
-  { test: /sea-lion/i, name: 'E-LMS AI Khmer', engine: 'SEA-LION v4' },
-  { test: /coder/i, name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder' },
-  { test: /llama-4/i, name: 'E-LMS AI Plus', engine: 'Llama 4 Scout' },
-  { test: /gemma-?4/i, name: 'E-LMS AI Standard', engine: 'Gemma 4' },
-  { test: /llama/i, name: 'E-LMS AI', engine: 'Llama' },
-  { test: /gemini/i, name: 'E-LMS AI', engine: 'Gemini' },
+export const MODEL_NAMES: { test: RegExp; name: string; engine: string; image: string }[] = [
+  { test: /sea-lion/i, name: 'E-LMS AI Khmer', engine: 'SEA-LION v4', image: 'english' },
+  { test: /coder/i, name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder', image: 'code' },
+  { test: /llama-4/i, name: 'E-LMS AI Plus', engine: 'Llama 4 Scout', image: 'target' },
+  { test: /gemma-?4/i, name: 'E-LMS AI Standard', engine: 'Gemma 4', image: 'chip' },
+  { test: /llama/i, name: 'E-LMS AI', engine: 'Llama', image: 'ai' },
+  { test: /gemini/i, name: 'E-LMS AI', engine: 'Gemini', image: 'ai' },
 ]
 export const engineOf = (message: { provider: string | null; model?: string | null }) => {
-  if (message.provider === 'elms') return { name: 'E-LMS AI', engine: '' }
+  if (message.provider === 'elms') return { name: 'E-LMS AI', engine: '', image: 'database' }
   const model = `${message.model ?? ''} ${message.provider === 'gemini' ? 'gemini' : ''}`
   const found = MODEL_NAMES.find(row => row.test.test(model))
-  return found ? { name: found.name, engine: found.engine } : { name: 'E-LMS AI', engine: message.provider === 'openai' ? 'OpenAI' : '' }
+  return found ? { name: found.name, engine: found.engine, image: found.image } : { name: 'E-LMS AI', engine: message.provider === 'openai' ? 'OpenAI' : '', image: 'ai' }
 }
 
 const plain = (html: string) => { const box = document.createElement('textarea'); box.innerHTML = html; return box.value }

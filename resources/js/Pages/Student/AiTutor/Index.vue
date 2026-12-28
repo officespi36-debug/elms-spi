@@ -2,7 +2,7 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowUp, BookOpen, BrainCircuit, CircleAlert, Cpu, Calculator, Check, ChevronDown, CodeXml, FileText, ImagePlus, Languages, Lightbulb, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
@@ -62,12 +62,12 @@ const ACTIONS = computed(() => [
 const OWN = computed(() => [t('តើខ្ញុំមានកិច្ចការអ្វីខ្លះខាងមុខ?', 'What deadlines do I have?'), t('ពិន្ទុរបស់ខ្ញុំ', 'My quiz scores'), t('តើខ្ញុំគួររៀនអ្វីបន្ទាប់?', 'What should I study next?')])
 // The first screen: six ways in, each to its workspace.
 const STARTS = computed(() => [
-  { mode: 'code' as Mode, icon: CodeXml, name: t('សរសេរកូដ', 'Write Code') },
-  { mode: 'tutor' as Mode, icon: BookOpen, name: t('រៀនអ្វីក៏បាន', 'Learn Anything') },
-  { mode: 'document' as Mode, icon: FileText, name: t('វិភាគឯកសារ', 'Analyze Files') },
-  { mode: 'math' as Mode, icon: Calculator, name: t('ដោះស្រាយលំហាត់', 'Solve Problems') },
-  { mode: 'translate' as Mode, icon: Languages, name: t('បកប្រែ', 'Translate') },
-  { mode: 'writing' as Mode, icon: Lightbulb, name: t('បង្កើតគំនិត', 'Generate Ideas') },
+  { mode: 'code' as Mode, image: 'code', name: t('សរសេរកូដ', 'Write Code') },
+  { mode: 'tutor' as Mode, image: 'lesson', name: t('រៀនអ្វីក៏បាន', 'Learn Anything') },
+  { mode: 'document' as Mode, image: 'document', name: t('វិភាគឯកសារ', 'Analyze Files') },
+  { mode: 'math' as Mode, image: 'math', name: t('ដោះស្រាយលំហាត់', 'Solve Problems') },
+  { mode: 'translate' as Mode, image: 'english', name: t('បកប្រែ', 'Translate') },
+  { mode: 'writing' as Mode, image: 'hint', name: t('បង្កើតគំនិត', 'Generate Ideas') },
 ])
 // The lesson to go on with: the first unfinished one of the chosen course, or of any course.
 const nextUp = computed(() => {
@@ -291,11 +291,11 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         <header class="flex min-h-[62px] flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
           <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised) lg:hidden" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
           <div ref="menuBox" class="relative">
-            <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><component :is="chosen.icon" class="size-[18px] shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
+            <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><img :src="glyph(chosen.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
             <div v-if="menu" class="absolute left-0 top-12 z-30 w-[min(380px,88vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-2 shadow-xl" role="menu" data-model-menu>
               <p class="px-3 pb-1.5 pt-1.5 text-[12.5px] uppercase tracking-wider text-(color:--d-muted)">{{ t('Model របស់ E-LMS AI', 'E-LMS AI models') }}</p>
               <button v-for="row in modelList" :key="row.key" type="button" role="menuitemradio" :aria-checked="settings.model === row.key" class="model-row" :class="settings.model === row.key && 'is-on'" :data-pick-model="row.key" @click="settings.model = row.key; menu = false">
-                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-(--d-raised)"><component :is="row.icon" class="size-[18px] text-(color:--ai)" aria-hidden="true" /></span>
+                <img :src="glyph(row.image)" alt="" width="30" height="30" class="size-[30px] shrink-0" />
                 <span class="min-w-0 flex-1 text-left"><span class="flex items-baseline gap-2"><span class="truncate text-[14.5px] font-medium">{{ row.name }}</span><span class="shrink-0 text-[12px] text-(color:--d-muted)">{{ row.engine }}</span></span><span class="block truncate text-[12.5px] leading-relaxed text-(color:--d-muted)">{{ row.note }}</span></span>
                 <Check v-if="settings.model === row.key" class="size-4 shrink-0 text-(color:--ai)" aria-hidden="true" />
               </button>
@@ -304,7 +304,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <div class="grid grid-cols-2 gap-1.5 px-1.5 pb-1"><button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" role="menuitemradio" :aria-checked="settings.lang === row[0]" class="option" :class="settings.lang === row[0] && 'is-on'" :data-lang="row[0]" @click="settings.lang = row[0]">{{ row[1] }}</button></div>
             </div>
           </div>
-          <span v-if="view === 'chat' && mode !== 'general'" class="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-(--d-line) px-3 text-[13px] text-(color:--d-muted)" data-space-title><component :is="space.icon" class="size-3.5 shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="truncate">{{ space.name }}</span></span>
+          <span v-if="view === 'chat' && mode !== 'general'" class="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-(--d-line) px-3 text-[13px] text-(color:--d-muted)" data-space-title><img :src="glyph(space.image)" alt="" width="16" height="16" class="size-4 shrink-0" /><span class="truncate">{{ space.name }}</span></span>
           <span v-else-if="view === 'saved'" class="text-[14px] text-(color:--d-muted)" data-space-title>{{ t('ចម្លើយដែលបានរក្សាទុក', 'Saved Answers') }}</span>
           <span v-else class="sr-only" data-space-title>{{ space.name }}</span>
           <div v-if="tutor && view === 'chat' && courses.length" class="ml-auto flex min-w-0 flex-wrap gap-2 max-sm:w-full">
@@ -350,15 +350,15 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           <!-- The first screen of each workspace -->
           <div v-else class="mx-auto flex w-full max-w-[600px] flex-1 flex-col justify-center px-4 pb-4 pt-2 text-center" data-start>
             <template v-if="mode === 'general'">
-              <BrainCircuit class="mx-auto size-10 text-(color:--ai)" :stroke-width="1.6" aria-hidden="true" />
+              <img :src="glyph('ai')" alt="" width="56" height="56" class="mx-auto size-14" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">តើខ្ញុំអាចជួយអ្នកអ្វីបានខ្លះ?</h2>
               <p class="text-[15.5px] leading-relaxed text-(color:--d-muted)">How can I help you today?</p>
               <div class="mt-6 grid grid-cols-2 gap-2.5 text-left">
-                <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><component :is="row.icon" class="size-[18px] text-(color:--ai)" aria-hidden="true" /><span class="mt-2 block truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
+                <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7" /><span class="mt-2.5 block truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
               </div>
             </template>
             <template v-else-if="tutor">
-              <component :is="space.icon" class="mx-auto size-10 text-(color:--ai)" :stroke-width="1.6" aria-hidden="true" />
+              <img :src="glyph(space.image)" alt="" width="56" height="56" class="mx-auto size-14" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">{{ space.name }}</h2>
               <p class="mx-auto max-w-[50ch] text-[15px] leading-relaxed text-(color:--d-muted)">{{ courses.length ? t('ស្គាល់មេរៀន ពិន្ទុ និងថ្ងៃផុតកំណត់របស់អ្នក។ ចម្លើយបង្ហាញប្រភព។', 'Knows your lessons, scores and deadlines, and shows its sources.') : t('អ្នកមិនទាន់មានវគ្គសិក្សា។ AI នឹងឆ្លើយពីចំណេះដឹងទូទៅ។', 'You have no course yet. The AI answers from general knowledge.') }}</p>
               <template v-if="nextUp">
@@ -368,7 +368,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in OWN" :key="question" type="button" class="chip" :disabled="quota.remaining < 1" data-own @click="askThis(question)">{{ question }}</button></div>
             </template>
             <template v-else>
-              <component :is="space.icon" class="mx-auto size-10 text-(color:--ai)" :stroke-width="1.6" aria-hidden="true" />
+              <img :src="glyph(space.image)" alt="" width="56" height="56" class="mx-auto size-14" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">{{ space.name }}</h2>
               <p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ space.about }}</p>
               <button v-if="mode === 'document' && !attached" type="button" class="mt-6 flex w-full cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-(--d-line-strong) px-6 py-7 transition-colors hover:border-(--ai) hover:bg-(--d-raised)/40" :disabled="reading" data-upload @click="picker?.click()">
@@ -408,8 +408,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                 </div>
               </form>
               <p class="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] leading-relaxed text-(color:--d-muted)" data-engine>
-                <span class="inline-flex items-center gap-1.5"><Cpu class="size-3.5 text-(color:--ai)" aria-hidden="true" />{{ t('ដំណើរការដោយ', 'Powered by') }} <span class="text-(color:--d-ink)">E-LMS AI Engine</span> · {{ engineNow }}</span>
-                <span class="inline-flex items-center gap-1.5"><CircleAlert class="size-3.5" aria-hidden="true" />{{ t('AI អាចខុស សូមផ្ទៀងផ្ទាត់ព័ត៌មានសំខាន់', 'AI can be wrong. Check what matters.') }}</span>
+                <span class="inline-flex items-center gap-1.5"><img :src="glyph('chip')" alt="" width="16" height="16" class="size-4" />{{ t('ដំណើរការដោយ', 'Powered by') }} <span class="text-(color:--d-ink)">E-LMS AI Engine</span> · {{ engineNow }}</span>
               </p>
             </div>
           </div>
@@ -428,7 +427,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
       <dialog ref="settingsBox" class="ai-root m-auto w-[min(440px,92vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('ការកំណត់ AI', 'AI settings')" data-settings-box @click="$event.target === settingsBox && settingsBox?.close()">
         <div class="p-5">
           <div class="flex items-center justify-between"><h2 class="text-[18px] leading-relaxed">{{ t('ការកំណត់ AI', 'AI settings') }}</h2><button type="button" class="grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="settingsBox?.close()"><X class="size-5" aria-hidden="true" /></button></div>
-          <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('Model', 'Model') }}</legend><div class="mt-2 space-y-1.5"><button v-for="row in modelList" :key="row.key" type="button" class="model-row border border-(--d-line)" :class="settings.model === row.key && 'is-on border-(--ai)!'" :aria-pressed="settings.model === row.key" :data-set-model="row.key" @click="settings.model = row.key"><component :is="row.icon" class="size-[18px] shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="min-w-0 flex-1 truncate text-left text-[14.5px]">{{ row.name }}</span><span class="shrink-0 text-[12.5px] text-(color:--d-muted)">{{ row.engine.split(' · ')[0] }}</span></button></div></fieldset>
+          <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('Model', 'Model') }}</legend><div class="mt-2 space-y-1.5"><button v-for="row in modelList" :key="row.key" type="button" class="model-row border border-(--d-line)" :class="settings.model === row.key && 'is-on border-(--ai)!'" :aria-pressed="settings.model === row.key" :data-set-model="row.key" @click="settings.model = row.key"><img :src="glyph(row.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="min-w-0 flex-1 truncate text-left text-[14.5px]">{{ row.name }}</span><span class="shrink-0 text-[12.5px] text-(color:--d-muted)">{{ row.engine.split(' · ')[0] }}</span></button></div></fieldset>
           <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសានៃចម្លើយ', 'Answer language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.lang === row[0] && 'is-on'" :aria-pressed="settings.lang === row[0]" :data-set-lang="row[0]" @click="settings.lang = row[0]">{{ row[1] }}</button></div></fieldset>
           <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសាពេលនិយាយ', 'Voice input language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km-KH', 'ភាសាខ្មែរ'], ['en-US', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.voice === row[0] && 'is-on'" :aria-pressed="settings.voice === row[0]" @click="settings.voice = row[0]">{{ row[1] }}</button></div></fieldset>
           <label class="mt-5 flex cursor-pointer items-center justify-between gap-4 text-[14.5px] leading-relaxed"><span>{{ t('ចុច Enter ដើម្បីផ្ញើ (Shift+Enter ចុះបន្ទាត់)', 'Enter sends (Shift+Enter for a new line)') }}</span><input v-model="settings.enter" type="checkbox" class="size-5 shrink-0 cursor-pointer accent-(--ai)" data-set-enter /></label>

@@ -2,7 +2,7 @@
 // One answer: the text, the lessons it comes from, and the student's opinion of it.
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowUpRight, Bookmark, BrainCircuit, Check, Copy, Database, Info, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import { ArrowUpRight, Bookmark, Check, Copy, Info, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
@@ -12,7 +12,7 @@ const props = defineProps<{ message: Message }>()
 const emit = defineEmits<{ saved: [on: boolean, count: number] }>()
 const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
 const maker = computed(() => {
-  if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records') }
+  if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
   return engineOf(props.message)
 })
 
@@ -85,7 +85,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
         <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'up' && 'text-(color:--d-done)!']" :title="t('មានប្រយោជន៍', 'Helpful')" :aria-label="t('មានប្រយោជន៍', 'Helpful')" :aria-pressed="rating === 'up'" data-up @click="rate('up')"><ThumbsUp class="size-4" :fill="rating === 'up' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'down' && 'text-(color:--d-accent)!']" :title="t('មិនល្អ', 'Not helpful')" :aria-label="t('មិនល្អ', 'Not helpful')" :aria-pressed="rating === 'down'" data-down @click="rate('down')"><ThumbsDown class="size-4" :fill="rating === 'down' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
-        <span class="ml-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-(--d-line) px-2.5 text-[12.5px]" data-maker><component :is="message.provider === 'elms' ? Database : BrainCircuit" class="size-3.5 shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="truncate text-(color:--d-ink)">{{ maker.name }}</span><span v-if="maker.engine" class="truncate">· {{ maker.engine }}</span></span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
+        <span class="ml-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-(--d-line) px-2.5 text-[12.5px]" data-maker><img :src="glyph(maker.image)" alt="" width="16" height="16" class="size-4 shrink-0" /><span class="truncate text-(color:--d-ink)">{{ maker.name }}</span><span v-if="maker.engine" class="truncate">· {{ maker.engine }}</span></span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
       </div>
       <form v-if="asking" class="mt-2 rounded-xl border border-(--d-line) p-3.5" data-why @submit.prevent="rate('down', note.trim())">
         <p class="text-sm leading-relaxed">{{ t('មានបញ្ហាអ្វី?', 'What was wrong?') }}</p>
