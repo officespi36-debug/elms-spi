@@ -22,8 +22,8 @@ const facts = computed(() => {
 const look = computed(() => ({
   valid: { image: 'present', title: props.result.is_student_id ? t('និស្សិតនេះមានក្នុងបញ្ជីសាលា', 'This student is registered at the school') : t('វិញ្ញាបនបត្រនេះត្រឹមត្រូវ', 'This certificate is genuine') },
   revoked: { image: 'absent', title: t('វិញ្ញាបនបត្រនេះត្រូវបានដកហូត', 'This certificate was revoked') },
-  not_found: { image: 'inspect', title: t('រកមិនឃើញលេខនេះទេ', 'This number was not found') },
-  idle: { image: 'inspect', title: '' },
+  not_found: { image: 'look', title: t('រកមិនឃើញលេខនេះទេ', 'This number was not found') },
+  idle: { image: 'look', title: '' },
 })[props.result.status])
 </script>
 

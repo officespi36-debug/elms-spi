@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Deferred, Link, router, useForm } from '@inertiajs/vue3'
-import { Camera, Check, Copy, Download, LoaderCircle, Pencil, Printer, QrCode, Undo2 } from 'lucide-vue-next'
+import { Check, Download, LoaderCircle, Pencil, Undo2 } from 'lucide-vue-next'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
 import PanelDialog from '@/Components/Student/Awards/PanelDialog.vue'
 import RowsWait from '@/Components/Student/Awards/RowsWait.vue'
@@ -28,13 +28,18 @@ const quietly = { preserveScroll: true, preserveState: true, headers: { 'X-Silen
 const tab = ref<Tab>(props.tab)
 watch(() => props.tab, value => { tab.value = value })
 const show = (key: Tab) => { tab.value = key; history.replaceState(history.state, '', `/student/profile${key === 'personal' ? '' : `?tab=${key}`}`) }
+// On a phone the tabs are wider than the screen: keep the open one in sight.
+const tabRow = ref<HTMLElement | null>(null)
+const reveal = () => nextTick(() => { const row = tabRow.value, on = row?.querySelector<HTMLElement>('[aria-pressed=true]'); if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 })
+onMounted(reveal)
+watch(tab, reveal)
 const pending = computed(() => (props.requests ?? []).filter(row => row.state === 'pending'))
 const tabs = computed(() => [
-  { key: 'personal' as const, name: t('ព័ត៌មានទំនាក់ទំនង', 'Personal & contact') },
-  { key: 'official' as const, name: t('ព័ត៌មានផ្លូវការ', 'Official record'), count: pending.value.length },
-  { key: 'id-card' as const, name: t('កាតនិស្សិត', 'Student card') },
-  { key: 'academic' as const, name: t('ការសិក្សា', 'Academic') },
-  { key: 'history' as const, name: t('ប្រវត្តិ', 'History') },
+  { key: 'personal' as const, icon: 'people', name: t('ព័ត៌មានទំនាក់ទំនង', 'Personal & contact') },
+  { key: 'official' as const, icon: 'shield', name: t('ព័ត៌មានផ្លូវការ', 'Official record'), count: pending.value.length },
+  { key: 'id-card' as const, icon: 'id-card', name: t('កាតនិស្សិត', 'Student card') },
+  { key: 'academic' as const, icon: 'class', name: t('ការសិក្សា', 'Academic') },
+  { key: 'history' as const, icon: 'history', name: t('ប្រវត្តិ', 'History') },
 ])
 
 // ---- Photo
@@ -130,13 +135,13 @@ const none = computed(() => t('មិនទាន់មាន', 'Not recorded ye
       <header class="flex flex-wrap items-center gap-x-6 gap-y-4 pb-6 pt-2">
         <button type="button" class="relative size-24 shrink-0 cursor-pointer rounded-full sm:size-28" :disabled="sendingPhoto" :aria-label="t('ប្តូររូបថត', 'Change photo')" data-photo @click="picker?.click()">
           <PersonAvatar :src="student.photo" :name="student.name" class="size-full text-[30px]!" />
-          <span class="absolute bottom-0 right-0 grid size-9 place-items-center rounded-full border border-(--d-line-strong) bg-(--d-panel)"><LoaderCircle v-if="sendingPhoto" class="size-4 animate-spin" aria-hidden="true" /><Camera v-else class="size-4" aria-hidden="true" /></span>
+          <span class="absolute bottom-0 right-0 grid size-9 place-items-center rounded-full border border-(--d-line-strong) bg-(--d-panel)"><LoaderCircle v-if="sendingPhoto" class="size-4 animate-spin" aria-hidden="true" /><img v-else :src="glyph('camera')" alt="" width="22" height="22" class="size-[22px] shrink-0" /></span>
         </button>
         <input ref="picker" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="changePhoto" />
         <div class="min-w-0 flex-1 basis-56"><h1 class="text-[26px] font-light leading-[1.5] [overflow-wrap:anywhere] sm:text-[38px] sm:leading-[1.45]">{{ (isKm() && student.name_kh) || student.name }}</h1><p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ [student.code, say(student.major), student.class].filter(Boolean).join(' · ') || student.email }}</p></div>
       </header>
 
-      <div role="group" :aria-label="t('បង្ហាញ', 'Show')" class="flex gap-6 overflow-x-auto border-b border-(--d-line) [scrollbar-width:none] sm:gap-8"><button v-for="row in tabs" :key="row.key" type="button" :aria-pressed="tab === row.key" :data-tab="row.key" class="-mb-px h-12 shrink-0 cursor-pointer whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="show(row.key)">{{ row.name }} <span v-if="row.count" class="ml-0.5 tabular-nums text-(color:--d-accent)">{{ row.count }}</span></button></div>
+      <div ref="tabRow" role="group" :aria-label="t('បង្ហាញ', 'Show')" class="flex gap-6 overflow-x-auto border-b border-(--d-line) [scrollbar-width:none] sm:gap-8"><button v-for="row in tabs" :key="row.key" type="button" :aria-pressed="tab === row.key" :data-tab="row.key" class="group -mb-px flex h-12 shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="show(row.key)"><img :src="glyph(row.icon)" alt="" width="22" height="22" class="size-[22px] shrink-0 transition-opacity" :class="tab !== row.key && 'opacity-70 group-hover:opacity-100'" />{{ row.name }}<span v-if="row.count" class="-ml-1 tabular-nums text-(color:--d-accent)">{{ row.count }}</span></button></div>
 
       <!-- Personal -->
       <section v-if="tab === 'personal'" class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-8" data-personal>
@@ -171,9 +176,9 @@ const none = computed(() => t('មិនទាន់មាន', 'Not recorded ye
       <div v-else-if="tab === 'id-card'" class="mt-6" data-id-card>
         <Deferred data="card"><template #fallback><div role="status" class="grid gap-5 md:grid-cols-2"><span class="sr-only">{{ t('កំពុងផ្ទុក', 'Loading') }}</span><div v-for="i in 2" :key="i" class="aspect-[85.6/54] rounded-[16px] bg-(--d-raised)" aria-hidden="true"></div></div></template>
           <template v-if="card">
-            <p v-if="card.state === 'lost'" class="mb-5 flex flex-wrap items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 text-[15px] leading-relaxed" data-lost><img :src="glyph('id-card')" alt="" width="36" height="36" class="size-9" /><span class="min-w-0 flex-1 basis-60">{{ card.asked ? t('កាតនេះត្រូវបានបិទ។ ការិយាល័យកំពុងពិនិត្យសំណើកាតថ្មី ហើយអ្នកនឹងទទួលការជូនដំណឹង។', 'This card is closed. The office is looking at your request for a new one and you will be notified.') : t('កាតនេះត្រូវបានបិទ។', 'This card is closed.') }}</span><button v-if="!card.asked" type="button" :class="primary" :disabled="working" @click="act('lost')">{{ t('ស្នើកាតថ្មី', 'Ask for a new card') }}</button></p>
+            <p v-if="card.state === 'lost'" class="mb-5 flex flex-wrap items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 text-[15px] leading-relaxed" data-lost><img :src="glyph('card-lost')" alt="" width="36" height="36" class="size-9" /><span class="min-w-0 flex-1 basis-60">{{ card.asked ? t('កាតនេះត្រូវបានបិទ។ ការិយាល័យកំពុងពិនិត្យសំណើកាតថ្មី ហើយអ្នកនឹងទទួលការជូនដំណឹង។', 'This card is closed. The office is looking at your request for a new one and you will be notified.') : t('កាតនេះត្រូវបានបិទ។', 'This card is closed.') }}</span><button v-if="!card.asked" type="button" :class="primary" :disabled="working" @click="act('lost')">{{ t('ស្នើកាតថ្មី', 'Ask for a new card') }}</button></p>
             <StudentCard :person="student" :card="card" class="print-me" />
-            <div v-if="card.state === 'active'" class="mt-6 flex flex-wrap gap-3"><button type="button" :class="primary" @click="print"><Printer class="size-4" aria-hidden="true" />{{ t('បោះពុម្ព ឬរក្សាទុក PDF', 'Print or save as PDF') }}</button><button type="button" :class="plain" data-copy @click="copy"><Check v-if="copied" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" />{{ copied ? t('បានចម្លង', 'Copied') : t('ចម្លងតំណពិនិត្យ', 'Copy the check link') }}</button><button type="button" :class="plain" data-new-code @click="confirming = 'code'"><QrCode class="size-4" aria-hidden="true" />{{ t('ប្តូរកូដ QR', 'Change the QR code') }}</button><button type="button" :class="plain" data-lost-card @click="confirming = 'lost'">{{ t('បាត់កាត', 'I lost my card') }}</button></div>
+            <div v-if="card.state === 'active'" class="mt-6 flex flex-wrap gap-3"><button type="button" :class="primary" @click="print"><img :src="glyph('print-white')" alt="" width="22" height="22" class="size-5 shrink-0" />{{ t('បោះពុម្ព ឬរក្សាទុក PDF', 'Print or save as PDF') }}</button><button type="button" :class="plain" data-copy @click="copy"><Check v-if="copied" class="size-[22px] text-(color:--d-done)" aria-hidden="true" /><img v-else :src="glyph('link')" alt="" width="22" height="22" class="size-[22px] shrink-0" />{{ copied ? t('បានចម្លង', 'Copied') : t('ចម្លងតំណពិនិត្យ', 'Copy the check link') }}</button><button type="button" :class="plain" data-new-code @click="confirming = 'code'"><img :src="glyph('qr')" alt="" width="22" height="22" class="size-[22px] shrink-0" />{{ t('ប្តូរកូដ QR', 'Change the QR code') }}</button><button type="button" :class="plain" data-lost-card @click="confirming = 'lost'"><img :src="glyph('card-lost')" alt="" width="22" height="22" class="size-[22px] shrink-0" />{{ t('បាត់កាត', 'I lost my card') }}</button></div>
             <p class="mt-4 max-w-2xl" :class="quiet">{{ t('អ្នកស្កេនកូដ QR ឃើញតែឈ្មោះ លេខនិស្សិត ជំនាញ និងសុពលភាព។ លេខទូរស័ព្ទ អ៊ីមែល និងថ្ងៃកំណើតមិនបង្ហាញទេ។', 'Whoever scans the QR code sees only your name, student ID, program and the dates: never your phone, e-mail or birthday.') }}</p>
           </template>
         </Deferred>
@@ -207,7 +212,7 @@ const none = computed(() => t('មិនទាន់មាន', 'Not recorded ye
         </form>
         <template #actions><button type="submit" form="ask-form" :class="primary" :disabled="ask.processing" data-send-ask><LoaderCircle v-if="ask.processing" class="size-4 animate-spin" aria-hidden="true" />{{ t('ផ្ញើទៅការិយាល័យ', 'Send to the office') }}</button><button type="button" :class="plain" @click="asking = null">{{ t('បោះបង់', 'Cancel') }}</button></template>
       </PanelDialog>
-      <PanelDialog :open="!!confirming" :title="confirming === 'lost' ? t('រាយការណ៍ថាបាត់កាត?', 'Report the card as lost?') : t('ប្តូរកូដ QR?', 'Change the QR code?')" :image="glyph('id-card')" @close="confirming = null">
+      <PanelDialog :open="!!confirming" :title="confirming === 'lost' ? t('រាយការណ៍ថាបាត់កាត?', 'Report the card as lost?') : t('ប្តូរកូដ QR?', 'Change the QR code?')" :image="glyph(confirming === 'code' ? 'qr' : 'card-lost')" @close="confirming = null">
         <p class="text-[15px] leading-relaxed">{{ confirming === 'lost' ? t('កាតនេះឈប់មានសុពលភាពភ្លាម ហើយការិយាល័យទទួលសំណើកាតថ្មី។ មានតែការិយាល័យទេដែលអាចបើកវិញបាន។', 'The card stops working at once and the office gets a request for a new one. Only the office can open it again.') : t('កូដ QR ចាស់ និងកាតដែលបានបោះពុម្ព ឈប់ដំណើរការភ្លាម។', 'The old QR code and printed cards stop working at once.') }}</p>
         <template #actions><button type="button" :class="primary" :disabled="working" data-confirm @click="act(confirming!)"><LoaderCircle v-if="working" class="size-4 animate-spin" aria-hidden="true" />{{ confirming === 'lost' ? t('បិទកាត និងស្នើកាតថ្មី', 'Close it and ask for a new one') : t('ប្តូរកូដ', 'Change it') }}</button><button type="button" :class="plain" @click="confirming = null">{{ t('បោះបង់', 'Cancel') }}</button></template>
       </PanelDialog>
@@ -218,6 +223,7 @@ const none = computed(() => t('មិនទាន់មាន', 'Not recorded ye
 <style>
 /* Only while the card is on the page: two cards of the real size, on one sheet. */
 @media print {
+  html:has([data-id-card] .print-me), body:has([data-id-card] .print-me) { height: 100vh !important; min-height: 0 !important; overflow: hidden !important; }
   body:has([data-id-card] .print-me) :is(*, *::before, *::after) { visibility: hidden !important; }
   body:has([data-id-card] .print-me) :is(.print-me, .print-me *) { visibility: visible !important; }
   body:has([data-id-card] .print-me) .print-me { position: fixed; inset: 12mm auto auto 12mm; display: flex; gap: 8mm; }

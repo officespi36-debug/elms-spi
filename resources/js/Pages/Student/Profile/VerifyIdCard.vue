@@ -15,7 +15,7 @@ const props = defineProps<{
 const { isDark, toggleTheme } = useTheme()
 const look = computed(() => ({
   valid: { image: 'present', title: t('កាតនិស្សិតនេះត្រឹមត្រូវ', 'This student card is valid'), about: '' },
-  unknown: { image: 'inspect', title: t('រកមិនឃើញកាតនេះទេ', 'This card was not found'), about: t('កូដនេះប្រហែលត្រូវបានប្តូរហើយ។ សូមឲ្យនិស្សិតបើកកាតពីគណនីរបស់ខ្លួន។', 'The code may have been replaced. Ask the student to open the card in their account.') },
+  unknown: { image: 'look', title: t('រកមិនឃើញកាតនេះទេ', 'This card was not found'), about: t('កូដនេះប្រហែលត្រូវបានប្តូរហើយ។ សូមឲ្យនិស្សិតបើកកាតពីគណនីរបស់ខ្លួន។', 'The code may have been replaced. Ask the student to open the card in their account.') },
   lost: { image: 'absent', title: t('កាតនេះត្រូវបានរាយការណ៍ថាបាត់', 'This card was reported lost'), about: t('សូមកុំទទួលយកកាតនេះ។ អាចជូនដំណឹងមកសាលា។', 'Do not accept it. Please tell the school.') },
   closed: { image: 'absent', title: t('កាតនេះលែងប្រើបាន', 'This card is no longer in use'), about: t('សូមទាក់ទងសាលា ដើម្បីដឹងបន្ថែម។', 'Contact the school to learn more.') },
   expired: { image: 'late', title: t('កាតនេះហួសសុពលភាព', 'This card has expired'), about: t('និស្សិតត្រូវស្នើកាតថ្មីពីការិយាល័យ។', 'The student has to ask the office for a new one.') },

@@ -54,7 +54,7 @@ const dragging = ref(false)
 const drop = (e: DragEvent) => { dragging.value = false; setPicture(e.dataTransfer?.files?.[0] ?? null) }
 const next = computed(() => [
   { icon: 'message', name: t('អ្នកផ្ញើសំណើ', 'You send the request'), about: t('អ្នកទទួលលេខសំណើ', 'You get a request number') },
-  { icon: 'inspect', name: t('ការិយាល័យពិនិត្យ', 'The office checks it'), about: t('អ្នកឃើញស្ថានភាពនៅទំព័រនេះ', 'You see the state on this page') },
+  { icon: 'look', name: t('ការិយាល័យពិនិត្យ', 'The office checks it'), about: t('អ្នកឃើញស្ថានភាពនៅទំព័រនេះ', 'You see the state on this page') },
   { icon: 'bell', name: t('អ្នកទទួលចម្លើយ', 'You get an answer'), about: t('មានការជូនដំណឹងមកអ្នក', 'A notification tells you') },
 ])
 const toFirst = (key: string) => document.getElementById(`h-${key}`)?.focus()
