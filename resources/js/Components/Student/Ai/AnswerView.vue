@@ -2,18 +2,19 @@
 // One answer: the text, the lessons it comes from, and the student's opinion of it.
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowUpRight, Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import { ArrowUpRight, Bookmark, Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
 import { engineOf, piecesOf, type Message } from './chat'
 
 const props = defineProps<{ message: Message }>()
+const emit = defineEmits<{ saved: [on: boolean, count: number] }>()
 const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
 const maker = computed(() => {
-  if (props.message.provider === 'elms') return t('SPILMS AI · ទិន្នន័យក្នុង ELMS', 'SPILMS AI · from the E-LMS itself')
+  if (props.message.provider === 'elms') return t('E-LMS AI · ទិន្នន័យក្នុង E-LMS', 'E-LMS AI · from the E-LMS itself')
   const engine = engineOf(props.message)
-  return engine ? `SPILMS AI · ${engine}` : 'SPILMS AI'
+  return engine ? `E-LMS AI · ${engine}` : 'E-LMS AI'
 })
 
 const copied = ref('')
@@ -47,6 +48,17 @@ const rate = async (value: 'up' | 'down', reason?: string) => {
     thanked.value = value === 'up' || reason !== undefined
   } catch (error) { rating.value = before; asking.value = false; problem.value = (error as Error).message }
 }
+// Keeping an answer for later: shown at once, put back if the server says no.
+const kept = ref(!!props.message.saved)
+const keep = async () => {
+  const on = !kept.value
+  kept.value = on
+  problem.value = ''
+  try {
+    const done = await request<{ count: number }>(`/student/ai/messages/${props.message.id}/save`, 'POST', { saved: on })
+    emit('saved', on, done.count)
+  } catch (error) { kept.value = !on; problem.value = (error as Error).message }
+}
 const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)'
 </script>
 
@@ -71,6 +83,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 
       <div class="mt-2 flex flex-wrap items-center gap-0.5 text-[13px] text-(color:--d-muted)">
         <button type="button" :class="small" :title="t('ចម្លងចម្លើយ', 'Copy answer')" :aria-label="t('ចម្លងចម្លើយ', 'Copy answer')" @click="copy(message.body, 'all')"><Check v-if="copied === 'all'" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
+        <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'up' && 'text-(color:--d-done)!']" :title="t('មានប្រយោជន៍', 'Helpful')" :aria-label="t('មានប្រយោជន៍', 'Helpful')" :aria-pressed="rating === 'up'" data-up @click="rate('up')"><ThumbsUp class="size-4" :fill="rating === 'up' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'down' && 'text-(color:--d-accent)!']" :title="t('មិនល្អ', 'Not helpful')" :aria-label="t('មិនល្អ', 'Not helpful')" :aria-pressed="rating === 'down'" data-down @click="rate('down')"><ThumbsDown class="size-4" :fill="rating === 'down' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <span class="ml-2">{{ maker }}</span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>

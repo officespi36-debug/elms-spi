@@ -34,7 +34,7 @@ class AiTutorChatService
      */
     public function ensureTablesExist(): bool
     {
-        if (self::$schemaVerified || Cache::get('schema.ai_tutor_sources')) {
+        if (self::$schemaVerified || Cache::get('schema.ai_tutor_workspace2')) {
             return self::$schemaVerified = true;
         }
 
@@ -123,7 +123,8 @@ class AiTutorChatService
 
             if ($okConversations && $okMessages && $okFeedback) {
                 self::addSources();
-                Cache::put('schema.ai_tutor_sources', true, 86400);
+                AiWorkspace::ensureColumns();
+                Cache::put('schema.ai_tutor_workspace2', true, 86400);
                 self::$schemaVerified = true;
                 return true;
             }
@@ -283,7 +284,36 @@ class AiTutorChatService
         $clean = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean) ?? $clean;
         $clean = preg_replace('/(?:javascript|vbscript):/i', 'blocked:', $clean) ?? $clean;
 
-        return trim($clean);
+        return trim(self::plainMath($clean));
+    }
+
+    /** Models write LaTeX although told not to; outside code it becomes plain characters the page can show. */
+    public static function plainMath(string $text): string
+    {
+        $parts = preg_split('/(```[\s\S]*?```|`[^`\n]*`)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 1) {
+                continue;
+            }
+            $part = preg_replace_callback('/\$\$([\s\S]{1,400}?)\$\$|\$(?=\S)([^$\n]{1,160}?)(?<=\S)\$/u', function (array $m) {
+                $inner = $m[1] !== '' ? $m[1] : ($m[2] ?? '');
+                // "$5 and $10" is money, not math: only what looks like a formula loses its signs.
+                return preg_match('/[=+^_\\\\]|\d\s*[a-z]\b|[a-z]\s*[<>]/i', $inner) ? self::latexToText($inner) : $m[0];
+            }, $part) ?? $part;
+            $parts[$i] = preg_match('/\\\\(times|div|frac|sqrt|cdot|pm|leq?|geq?|neq|approx)\b/', $part) ? self::latexToText($part) : $part;
+        }
+
+        return implode('', $parts);
+    }
+
+    private static function latexToText(string $tex): string
+    {
+        $tex = preg_replace('/\\\\frac\{([^{}]*)\}\{([^{}]*)\}/', '($1)/($2)', $tex) ?? $tex;
+        $tex = preg_replace('/\\\\sqrt\{([^{}]*)\}/', '√($1)', $tex) ?? $tex;
+        $tex = preg_replace('/\\\\(?:text|mathrm|mathbf)\{([^{}]*)\}/', '$1', $tex) ?? $tex;
+        $tex = strtr($tex, ['\\times' => '×', '\\div' => '÷', '\\cdot' => '·', '\\pm' => '±', '\\leq' => '≤', '\\geq' => '≥', '\\le' => '≤', '\\ge' => '≥', '\\neq' => '≠', '\\approx' => '≈', '\\pi' => 'π', '\\quad' => ' ', '\\,' => ' ', '\\left' => '', '\\right' => '', '^2' => '²', '^3' => '³', '^{2}' => '²', '^{3}' => '³']);
+
+        return $tex;
     }
 
     /**
@@ -331,13 +361,25 @@ class AiTutorChatService
      * @param list<array<string, mixed>>|null $sourcePassages from CourseKnowledgeService::search; null when the caller shows no sources
      * @return array{body: string, provider: string, model: string, latency_ms: int, tokens: int|null}
      */
-    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null): array
+    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null, string $workspace = '', ?string $image = null): array
     {
         // Numbered passages replace the plain excerpt, so the answer can name where it comes from.
         $systemPrompt = $this->buildSystemPrompt($sourcePassages === null ? $safeCourseContext : array_diff_key($safeCourseContext ?? [], ['lesson_excerpt' => 1]))
             .($sourcePassages === null ? '' : ElmsAiService::siteGuide().CourseKnowledgeService::asContext($sourcePassages))
+            .$workspace
             .($lang === null ? '' : "\n\nWrite this answer in ".($lang === 'en' ? 'English.' : 'natural Khmer. Keep technical terms in English where Khmer speakers do.').' Do not comment on the choice of language.');
         $trimmedHistory = array_slice($historyMessages, -self::MAX_HISTORY);
+
+        if ($image !== null) {
+            // Pictures are read by Gemma 4 on Workers AI, the one model here tried with them.
+            $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
+            $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
+            $seen = $cfAccountId !== '' && $cfToken !== '' ? $this->callWorkersAi($cfAccountId, $cfToken, $systemPrompt, $trimmedHistory, $cleanUserPrompt, $image) : null;
+            if ($seen !== null) {
+                return $seen;
+            }
+            throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
+        }
 
         // 0. The institute's own model, with passages from the student's courses
         $local = app(LocalAiService::class);
@@ -426,9 +468,10 @@ class AiTutorChatService
 
     protected function buildSystemPrompt(?array $ctx): string
     {
-        $base = "You are SPILMS AI, the assistant built into the E-LMS of Saint Paul Institute (SPI) in Cambodia. You teach the institute's own students from their own lessons.\n"
-            . "If asked what you are: SPILMS AI, set up by the institute for its E-LMS, running on an open language model. Do not claim to be human or to have been trained from scratch by the institute.\n"
+        $base = "You are E-LMS AI (also called SPILMS AI), the assistant built into the E-LMS of Saint Paul Institute (SPI) in Cambodia. You help the institute's students with any question, in Khmer or English, and teach from their own lessons when they fit.\n"
+            . "If asked what you are: E-LMS AI, set up by the institute for its E-LMS, running on an open language model. Do not claim to be human or to have been trained from scratch by the institute.\n"
             . "Rules:\n"
+            . "- Do not greet the student or introduce yourself unless they greet you or ask who you are; start with the answer.\n"
             . "- Always respond in the same language the student uses (natural Khmer or English).\n"
             . "- Format replies in rich, readable GitHub-Flavored Markdown: use headings (## / ###), bullet points, numbered steps, Markdown tables where helpful, and fenced code blocks with language tags.\n"
             . "- Be brief: about 150 words, unless the student asks for more detail.\n"
@@ -612,7 +655,7 @@ class AiTutorChatService
         }
     }
 
-    protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt): ?array
+    protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, ?string $image = null): ?array
     {
         $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', self::WORKERS_AI_OLD_DEFAULT);
         $gateway = $this->getConfiguredSetting('cloudflare_ai_gateway', 'services.cloudflare.ai_gateway', 'spilms-ai-gateway');
@@ -624,6 +667,10 @@ class AiTutorChatService
             $models = array_values(array_filter($models, fn (string $m) => ! str_contains($m, 'llama'))) ?: [self::WORKERS_AI_MODEL];
         }
         $messages = $this->buildChatMessages($systemPrompt, $history, $userPrompt);
+        if ($image !== null) {
+            $models = [self::WORKERS_AI_MODEL];
+            $messages[count($messages) - 1]['content'] = [['type' => 'text', 'text' => $userPrompt], ['type' => 'image_url', 'image_url' => ['url' => $image]]];
+        }
 
         foreach ($models as $model) {
             $urls = [];

@@ -16,7 +16,12 @@ class AiConversation extends Model
         'course_id',
         'title',
         'last_message_at',
+        'mode',
+        'document_name',
+        'document',
     ];
+
+    protected $hidden = ['document'];
 
     protected $casts = [
         'last_message_at' => 'datetime',

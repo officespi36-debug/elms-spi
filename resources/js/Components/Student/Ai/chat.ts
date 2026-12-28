@@ -1,10 +1,12 @@
 import type { Text } from '@/Components/Student/Lab/work'
 
 export interface Source extends Text { no: number; lesson_id: number; course_id: number; course: Text; excerpt: string; href: string }
-export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; created_at_iso: string | null }
-export interface Conversation { id: number; title: string; course_id: number | null; course_title: string | null; course_title_kh: string | null; last_message_at: string | null; messages?: Message[] }
+export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; created_at_iso: string | null }
+export interface Conversation { id: number; title: string; course_id: number | null; course_title: string | null; course_title_kh: string | null; mode: Mode; document_name: string | null; last_message_at: string | null; messages?: Message[] }
 export interface Quota { limit: number; used: number; remaining: number }
 export interface CourseOption extends Text { id: number; lessons: (Text & { id: number; done: boolean })[] }
+export type Mode = 'general' | 'tutor' | 'code' | 'research' | 'document' | 'math' | 'translate' | 'writing' | 'lab'
+export interface SavedAnswer extends Message { conversation: { id: number; title: string | null; mode: Mode } }
 export interface Piece { code: boolean; language: string; content: string }
 
 // The assistant is the E-LMS's own. What wrote the answer is said beside it.

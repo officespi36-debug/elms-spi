@@ -17,12 +17,15 @@ class AiMessage extends Model
         'latency_ms',
         'tokens',
         'sources',
+        'saved_at',
+        'image',
     ];
 
     protected $casts = [
         'latency_ms' => 'integer',
         'tokens'     => 'integer',
         'sources'    => 'array',
+        'saved_at'   => 'datetime',
     ];
 
     public function conversation(): BelongsTo

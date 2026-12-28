@@ -9,6 +9,7 @@ use App\Models\AiMessage;
 use App\Models\User;
 use App\Services\AiContextService;
 use App\Services\AiTutorChatService;
+use App\Services\AiWorkspace;
 use App\Services\CourseKnowledgeService;
 use App\Services\ElmsAiService;
 use App\Services\StudentLearningFacts;
@@ -40,7 +41,56 @@ class AiTutorController extends Controller
             'conversations' => $this->listed($user, ''),
             'open' => $open ? $this->serializeConversation($open, $chatService, true) : null,
             'quota' => $chatService->getQuotaStatus($user),
+            'saved' => $this->savedCount($user),
         ]);
+    }
+
+    private function savedCount(User $user): int
+    {
+        return AiMessage::whereNotNull('saved_at')->whereHas('conversation', fn ($q) => $q->where('user_id', $user->id))->count();
+    }
+
+    /** The answers the student kept, newest first. */
+    public function saved(Request $request, AiTutorChatService $chatService)
+    {
+        $chatService->ensureTablesExist();
+        $rows = AiMessage::whereNotNull('saved_at')->where('role', 'assistant')
+            ->whereHas('conversation', fn ($q) => $q->where('user_id', $request->user()->id))
+            ->with('conversation:id,title,mode')->orderByDesc('saved_at')->limit(100)->get();
+
+        return response()->json(['answers' => $rows->map(fn (AiMessage $m) => $this->serializeMessage($m, $chatService) + [
+            'conversation' => ['id' => (int) $m->conversation_id, 'title' => $m->conversation?->title, 'mode' => AiWorkspace::mode($m->conversation?->mode)],
+        ])->values()]);
+    }
+
+    public function save(Request $request, AiMessage $message, AiTutorChatService $chatService)
+    {
+        $chatService->ensureTablesExist();
+        $message->load('conversation');
+        abort_if(! $message->conversation || (int) $message->conversation->user_id !== (int) $request->user()->id, 403, 'Unauthorized.');
+        abort_if($message->role !== 'assistant', 422, 'Only answers can be saved.');
+        $on = (bool) $request->validate(['saved' => 'required|boolean'])['saved'];
+        $message->update(['saved_at' => $on ? ($message->saved_at ?? now()) : null]);
+
+        return response()->json(['ok' => true, 'saved' => $on, 'count' => $this->savedCount($request->user())]);
+    }
+
+    /** The text of a Word, Excel, PowerPoint, CSV or text file, for the chat to read. */
+    public function readFile(Request $request)
+    {
+        $request->validate(['file' => 'required|file|max:10240|extensions:docx,pptx,xlsx,xls,csv,txt,md,json,html,xml,sql,py,js,ts,php,java,c,cpp,cs,css']);
+        $file = $request->file('file');
+        try {
+            $text = AiWorkspace::read($file);
+        } catch (\Throwable $e) {
+            Log::info('AI chat could not read a file: '.$e->getMessage());
+            throw ValidationException::withMessages(['file' => ['មិនអាចអានឯកសារនេះបានទេ។ សូមសាកល្បងឯកសារផ្សេង។']]);
+        }
+        if (mb_strlen($text) < 20) {
+            throw ValidationException::withMessages(['file' => ['ឯកសារនេះគ្មានអត្ថបទដែលអាចអានបាន។']]);
+        }
+
+        return response()->json(['name' => mb_strimwidth($file->getClientOriginalName(), 0, 150, '…'), 'text' => mb_substr($text, 0, AiWorkspace::DOCUMENT_LIMIT), 'chars' => mb_strlen($text), 'cut' => mb_strlen($text) > AiWorkspace::DOCUMENT_LIMIT]);
     }
 
     public function conversations(Request $request)
@@ -72,6 +122,7 @@ class AiTutorController extends Controller
         $data = $request->validate([
             'course_id' => 'nullable|integer',
             'title'     => 'nullable|string|max:120',
+            'mode'      => 'nullable|string|in:'.implode(',', array_keys(AiWorkspace::MODES)),
         ]);
 
         $courseId = isset($data['course_id']) ? (int) $data['course_id'] : null;
@@ -83,6 +134,7 @@ class AiTutorController extends Controller
             'user_id'         => $user->id,
             'course_id'       => $courseId,
             'title'           => trim((string) ($data['title'] ?? '')) ?: 'ការសន្ទនាថ្មី',
+            'mode'            => AiWorkspace::mode($data['mode'] ?? null),
             'last_message_at' => now(),
         ]);
 
@@ -155,7 +207,21 @@ class AiTutorController extends Controller
             'course_id'    => 'nullable|integer',
             'lesson_id'    => 'nullable|integer',
             'lang'         => 'nullable|string|in:km,en',
+            'document'      => 'nullable|string|max:'.AiWorkspace::DOCUMENT_LIMIT,
+            'document_name' => 'nullable|string|max:160',
+            'image'         => 'nullable|string',
+            'image_thumb'   => 'nullable|string',
         ]);
+        $image = $data['image'] ?? null;
+        if ($image !== null && ! AiWorkspace::isImage($image, 2_000_000)) {
+            throw ValidationException::withMessages(['image' => ['រូបភាពនេះមិនអាចប្រើបានទេ។ សូមប្រើ PNG, JPG ឬ WebP។']]);
+        }
+        $thumb = AiWorkspace::isImage($data['image_thumb'] ?? null, 120_000) ? $data['image_thumb'] : null;
+        $mode = AiWorkspace::mode($conversation->mode);
+        if (! empty($data['document'])) {
+            // A new file replaces the one before it; the chat goes on reading it in later questions.
+            $conversation->update(['document' => $chatService->scrubPii((string) $data['document']), 'document_name' => trim((string) ($data['document_name'] ?? '')) ?: 'document']);
+        }
 
         if (isset($data['course_id']) && $data['course_id'] !== null) {
             if (!$contextService->isCourseEnrolled($user, (int) $data['course_id'])) {
@@ -224,7 +290,7 @@ class AiTutorController extends Controller
             ])
             ->all();
 
-        $own = empty($data['quick_action']) ? $elms->answer($user, $cleanPrompt, $lang) : null;
+        $own = empty($data['quick_action']) && $image === null && in_array($mode, ['general', 'tutor'], true) && ! $conversation->document ? $elms->answer($user, $cleanPrompt, $lang) : null;
         if ($own !== null) {
             return $this->reply($conversation, $chatService, $user, $cleanPrompt, $own, null, ['provider' => ElmsAiService::PROVIDER, 'model' => 'records', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId);
         }
@@ -234,13 +300,15 @@ class AiTutorController extends Controller
         $lessonId = $selectedLessonId ?? (empty($data['quick_action']) ? null : ($context['active_course']['lesson_id'] ?? null));
         // A follow-up such as "why?" says little on its own, so the question before it helps the search.
         $before = mb_strlen($cleanPrompt) < 25 ? (string) (collect($historyRows)->where('role', 'user')->last()['body'] ?? '') : '';
-        $passages = $knowledge->search($user, trim($before.' '.$cleanPrompt), $effectiveCourseId, $lessonId, ! empty($data['quick_action']) && $lessonId !== null);
+        $passages = in_array($mode, AiWorkspace::WITH_LESSONS, true) && ! $conversation->document && $image === null
+            ? $knowledge->search($user, trim($before.' '.$cleanPrompt), $effectiveCourseId, $lessonId, ! empty($data['quick_action']) && $lessonId !== null)
+            : null;
 
         try {
-            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang);
+            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document), $image);
         } catch (\RuntimeException $e) {
             // No model can be reached: the student's own lessons can still answer.
-            $quoted = $elms->fromLessons($passages, $lang);
+            $quoted = $passages ? $elms->fromLessons($passages, $lang) : null;
             if ($quoted !== null) {
                 [$answer, $sources] = CourseKnowledgeService::cite($quoted, $passages);
 
@@ -254,17 +322,18 @@ class AiTutorController extends Controller
             ], 503);
         }
 
-        [$answer, $sources] = CourseKnowledgeService::cite($aiResult['body'], $passages);
+        // Outside the lesson workspaces an answer has no lesson sources to name, and says nothing about them.
+        [$answer, $sources] = $passages === null ? [$aiResult['body'], null] : CourseKnowledgeService::cite($aiResult['body'], $passages);
         if (! $sources && $passages && ! empty($data['quick_action']) && $lessonId !== null) {
             // The student asked about this very lesson and the model was given its text, even if it forgot the number.
             $sources = CourseKnowledgeService::cite('[1]', $passages)[1];
         }
 
-        return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, $aiResult, $effectiveCourseId);
+        return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, $aiResult, $effectiveCourseId, $thumb);
     }
 
     /** Saves the question with its answer and sends both back. */
-    private function reply(AiConversation $conversation, AiTutorChatService $chatService, User $user, string $cleanPrompt, string $answer, ?array $sources, array $aiResult, ?int $effectiveCourseId)
+    private function reply(AiConversation $conversation, AiTutorChatService $chatService, User $user, string $cleanPrompt, string $answer, ?array $sources, array $aiResult, ?int $effectiveCourseId, ?string $thumb = null)
     {
         [$userMsg, $assistantMsg] = DB::transaction(function () use (
             $conversation,
@@ -272,7 +341,8 @@ class AiTutorController extends Controller
             $aiResult,
             $answer,
             $sources,
-            $effectiveCourseId
+            $effectiveCourseId,
+            $thumb
         ) {
             $existingCount = $conversation->messages()->count();
             $normalizedTitle = preg_replace('/\s+/u', ' ', $cleanPrompt) ?? $cleanPrompt;
@@ -293,6 +363,7 @@ class AiTutorController extends Controller
                 'conversation_id' => $conversation->id,
                 'role'            => 'user',
                 'body'            => $cleanPrompt,
+                'image'           => $thumb,
             ]);
 
             $assistantMsg = AiMessage::create([
@@ -429,6 +500,8 @@ class AiTutorController extends Controller
             'course_title'    => $conv->course?->title,
             'course_title_kh' => $conv->course?->title_kh ?: $conv->course?->title,
             'title'           => $conv->title,
+            'mode'            => AiWorkspace::mode($conv->mode),
+            'document_name'   => $conv->document_name,
             'last_message_at' => $conv->last_message_at?->toIso8601String(),
         ];
 
@@ -459,6 +532,8 @@ class AiTutorController extends Controller
             'provider'       => $msg->provider,
             'model'          => $msg->model,
             'my_rating'      => $myRating,
+            'saved'          => $msg->saved_at !== null,
+            'image'          => $msg->role === 'user' ? $msg->image : null,
             'created_at_iso' => $msg->created_at?->toIso8601String(),
         ];
     }
