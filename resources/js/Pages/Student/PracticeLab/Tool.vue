@@ -11,6 +11,8 @@ import StepBar from '@/Components/Student/Lab/StepBar.vue'
 import SubmitDialog from '@/Components/Student/Lab/SubmitDialog.vue'
 import WorkRail from '@/Components/Student/Lab/WorkRail.vue'
 import { bad, good } from '@/Components/Student/Lab/Tools/ui'
+import FieldPanel from '@/Components/Sensors/FieldPanel.vue'
+import { fieldData, fieldReport, type Device, type Point } from '@/Components/Sensors/sensors'
 import { useLabWork } from '@/Components/Student/Lab/useLabWork'
 import { labImage, programOf, say, t, type Exercise, type Run, type Sent, type Work } from '@/Components/Student/Lab/work'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
@@ -37,6 +39,9 @@ const state = shallowRef<any>()
 const draw = ref(0) // a new number draws the tool afresh
 const view = useTemplateRef<any>('view')
 const report = ref('')
+// Readings of a real field, put next to the lab and kept with the work.
+const takesField = props.tool.code === 'AG-L03'
+const fullReport = computed(() => (state.value?.field ? `${report.value}\n\n${fieldReport(state.value.field)}` : report.value))
 const message = ref<{ text: string; ok: boolean } | null>(null)
 const failed = (error: unknown) => { message.value = { text: (error as Error).message, ok: false } }
 
@@ -63,6 +68,7 @@ const put = (next: any, id: string | null) => {
 const begin = (row: Exercise | null) => {
   const next = startOf(def.value!)
   applyExercise(next, row?.set)
+  if (state.value?.field) next.field = state.value.field
   put(next, row?.id ?? null)
   open.value = null
   name.value = ''
@@ -75,6 +81,7 @@ const mayLeave = () => !dirty.value || (!ran.value && !open.value && !name.value
 const touched = () => {
   const fresh = startOf(def.value!)
   applyExercise(fresh, props.exercises.find(row => row.id === exercise.value)?.set)
+  if (state.value.field) fresh.field = state.value.field
   return JSON.stringify(fresh) !== JSON.stringify(state.value)
 }
 const choose = (row: Exercise | null) => { if (mayLeave()) begin(row) }
@@ -98,7 +105,7 @@ const save = async () => {
   message.value = null
   try {
     const now = picture()
-    const body = { title: name.value.trim() || exerciseTitle.value, language: 'worksheet', tool: props.tool.code, exercise: exercise.value, in_portfolio: inPortfolio.value, content: JSON.stringify({ state: state.value, report: report.value.slice(0, 15000) }) }
+    const body = { title: name.value.trim() || exerciseTitle.value, language: 'worksheet', tool: props.tool.code, exercise: exercise.value, in_portfolio: inPortfolio.value, content: JSON.stringify({ state: state.value, report: fullReport.value.slice(0, 15000) }) }
     const { project } = open.value
       ? await labRequest<{ project: any }>(`/projects/${open.value}`, 'PUT', body)
       : await labRequest<{ project: any }>('/projects', 'POST', body)
@@ -132,7 +139,7 @@ const record = async (end?: { ok: boolean; ms: number }) => {
     const outcome = outcomeOf(def.value!, state.value)
     if (def.value!.kind === 'code') outcome.ok = !end?.ok || /^FAILED/m.test(state.value.output) ? false : /^OK\s*$/m.test(state.value.output) ? true : null
     ran.value = true
-    await lab.record(props.tool.code, exercise.value, JSON.stringify(state.value), report.value, outcome, end?.ms)
+    await lab.record(props.tool.code, exercise.value, JSON.stringify(state.value), fullReport.value, outcome, end?.ms)
   } catch (error) { failed(error) } finally { running.value = false }
 }
 const run = async () => {
@@ -185,9 +192,15 @@ const withdraw = async (row: Sent) => {
 }
 
 const download = () => {
-  const url = URL.createObjectURL(new Blob([`\ufeff${props.tool.code} · ${title.value}\n${name.value}\n\n${report.value}\n`], { type: 'text/plain;charset=utf-8' }))
+  const url = URL.createObjectURL(new Blob([`\ufeff${props.tool.code} · ${title.value}\n${name.value}\n\n${fullReport.value}\n`], { type: 'text/plain;charset=utf-8' }))
   Object.assign(document.createElement('a'), { href: url, download: `${props.tool.code}.txt` }).click()
   URL.revokeObjectURL(url)
+}
+
+const loadField = async (id: number) => {
+  const { device, points } = await labRequest<{ device: Device; points: Point[] }>(`/sensors/${id}/readings?days=7`)
+  if (points.length) state.value.field = fieldData(device, points)
+  else message.value = { text: t('ឧបករណ៍នេះមិនមានទិន្នន័យក្នុង 7 ថ្ងៃចុងក្រោយទេ', 'This device has no readings from the last 7 days'), ok: false }
 }
 
 const runName = computed(() => (def.value?.kind === 'quiz' ? t('ពិនិត្យចម្លើយ', 'Check answers') : def.value && ['cards', 'speak', 'shell', 'web'].includes(def.value.kind) ? t('កត់ត្រាលទ្ធផល', 'Record result') : t('ដំណើរការ', 'Run')))
@@ -197,8 +210,10 @@ onMounted(async () => {
   try {
     def.value = await loadTool(props.tool.program, props.tool.code)
     if (!def.value) throw new Error(t('រកមិនឃើញបន្ទប់អនុវត្តនេះទេ។', 'This lab was not found.'))
-    begin(props.exercises[0] ?? null)
     const asked = new URLSearchParams(location.search)
+    const sensor = takesField ? Number(asked.get('sensor')) : 0
+    begin((sensor && props.exercises.find(row => row.id === 'real-field')) || props.exercises[0] || null)
+    if (sensor) await loadField(sensor)
     if (Number(asked.get('project'))) await load(Number(asked.get('project')))
     else if (Number(asked.get('run'))) await reopen({ id: Number(asked.get('run')) } as Run)
   } catch (error) { failed(error) }
@@ -230,6 +245,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
             </div>
             <p v-if="message" :role="message.ok ? 'status' : 'alert'" :class="['mt-2 text-sm leading-relaxed', message.ok ? good : bad]" data-message>{{ message.text }}</p>
           </div>
+
+          <FieldPanel v-if="state.field" :data="state.field" @remove="delete state.field" />
+          <Link v-else-if="takesField" href="/student/practice-lab/sensors" class="inline-flex min-h-10 items-center gap-2 px-1 text-[15px] text-(color:--d-muted) underline underline-offset-4 hover:text-(color:--d-ink)" data-take-field>{{ t('ប្រើទិន្នន័យពីសេនស័រចម្ការ', 'Use readings from a field sensor') }}</Link>
 
           <component :is="VIEWS[def.kind]" ref="view" :key="draw" v-model:report="report" :def="def" :state="state" @ran="record" />
 

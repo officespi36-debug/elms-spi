@@ -546,6 +546,21 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('discussions/announcement/{id}', [Teacher\DiscussionController::class, 'destroyAnnouncement'])->whereNumber('id')->name('discussions.announcement.destroy');
 
         // Calendar
+        Route::prefix('sensors')->name('sensors.')->whereNumber('device')->group(function () {
+            Route::get('/', [Teacher\SensorController::class, 'index'])->name('index');
+            Route::get('/{device}', [Teacher\SensorController::class, 'show'])->name('show');
+            Route::get('/{device}/readings', [Teacher\SensorController::class, 'readings'])->name('readings');
+            Route::get('/{device}/export', [Teacher\SensorController::class, 'export'])->middleware('throttle:20,1')->name('export');
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::post('/', [Teacher\SensorController::class, 'store'])->name('store');
+                Route::put('/{device}', [Teacher\SensorController::class, 'update'])->name('update');
+                Route::delete('/{device}', [Teacher\SensorController::class, 'destroy'])->name('destroy');
+                Route::post('/{device}/key', [Teacher\SensorController::class, 'key'])->name('key');
+                Route::post('/{device}/setup', [Teacher\SensorController::class, 'setup'])->name('setup');
+                Route::post('/{device}/point', [Teacher\SensorController::class, 'point'])->name('point');
+                Route::post('/{device}/start', [Teacher\SensorController::class, 'start'])->name('start');
+            });
+        });
         Route::prefix('practice-work')->name('practice-work.')->whereNumber(['submission', 'project'])->group(function () {
             Route::get('/', [Teacher\PracticeWorkController::class, 'index'])->name('index');
             Route::get('/labs/{submission}', [Teacher\PracticeWorkController::class, 'lab'])->name('labs.show');
@@ -750,6 +765,10 @@ Route::middleware(['auth'])->group(function () {
         // 7. Practice Lab (dynamic 5 Majors)
         Route::get('/practice-lab', [Student\PracticeLabController::class, 'index'])->name('practice-lab');
         Route::prefix('practice-lab')->name('practice-lab.')->group(function () {
+            Route::get('/sensors', [Student\SensorController::class, 'index'])->name('sensors');
+            Route::get('/sensors/now', [Student\SensorController::class, 'now'])->name('sensors.now');
+            Route::get('/sensors/{device}/readings', [Student\SensorController::class, 'readings'])->whereNumber('device')->name('sensors.readings');
+            Route::get('/sensors/{device}/export', [Student\SensorController::class, 'export'])->whereNumber('device')->middleware('throttle:20,1')->name('sensors.export');
             Route::get('/it', [Student\PracticeLabController::class, 'it'])->name('it');
             Route::get('/tourism', [Student\PracticeLabController::class, 'tourism'])->name('tourism');
             Route::get('/english', [Student\PracticeLabController::class, 'english'])->name('english');

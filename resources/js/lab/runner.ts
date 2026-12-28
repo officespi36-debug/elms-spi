@@ -19,6 +19,8 @@ const PACKAGE_LIMIT_MS = 300_000 // Python packages, such as pandas
 export class CodeRunner {
   /** Called when the language is ready and the program starts. */
   onBegin: () => void = () => {}
+  /** Called when the program needs packages that are downloaded first. */
+  onDownload: () => void = () => {}
   private worker: LabWorker | null = null
   private language: LabLanguage | null = null
   private ready: Promise<boolean> = Promise.resolve(false)
@@ -113,6 +115,7 @@ export class CodeRunner {
         else this.close()
       } else if (data?.type === 'loading' && this.finish && this.packages === 'waiting') { // once in a run, so a program cannot win time
         this.packages = 'loading'
+        this.onDownload()
         this.limit('load-failed', PACKAGE_LIMIT_MS)
       } else if (data?.type === 'loaded' && this.finish && this.packages === 'loading') {
         this.packages = 'done'

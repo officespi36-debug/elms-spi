@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LabProject;
 use App\Models\LabRun;
 use App\Services\PracticeWorkService;
+use App\Services\SensorService;
 use App\Support\LabExercises;
 use App\Support\LabTools;
 use Illuminate\Http\Request;
@@ -81,7 +82,8 @@ class PracticeLabController extends Controller
 
         return Inertia::render('Student/PracticeLab/Tool', [
             'tool' => $found,
-            'exercises' => LabExercises::of($tool),
+            // The exercise on field readings waits until the school has a field sensor.
+            'exercises' => array_values(array_filter(LabExercises::of($tool), fn (array $row) => $row['id'] !== 'real-field' || SensorService::any())),
             'projects' => Schema::hasColumn('lab_projects', 'tool')
                 ? LabProject::where('user_id', $request->user()->id)->where('tool', $tool)
                     ->orderByDesc('updated_at')->get(['id', 'title', 'in_portfolio'])

@@ -53,6 +53,10 @@ const tabs = computed(() => [
   { key: 'runs' as Tab, name: t('ប្រវត្តិ', 'History'), count: runs.value.length },
   { key: 'sent' as Tab, name: t('ការងារប្រគល់', 'Handed in'), count: sent.value.length },
 ])
+const extras = computed(() => [
+  { key: 'terminal', program: 'IT', href: '/student/practice-lab/terminal', image: 'terminal', name: t('បន្ទប់អនុវត្ត Terminal', 'Terminal Lab'), about: t('Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps', 'Linux, networks, Git, Docker, Kubernetes and DevOps') },
+  { key: 'sensors', program: 'AG', href: '/student/practice-lab/sensors', image: 'chip', name: t('សេនស័រចម្ការ', 'Field Sensors'), about: t('សំណើមដី សីតុណ្ហភាព និងសំណើមខ្យល់ ពីចម្ការពិត', 'Soil moisture, temperature and humidity from a real field') },
+].filter(row => !props.program || row.program === props.program))
 const LAB_PAGE: Record<string, string> = { 'LAB-01': 'it?tool=javascript', 'LAB-04': 'it?tool=python', 'LAB-05': 'it?tool=sql', 'LAB-06': 'it?tool=mermaid', 'LAB-07': 'it?tool=mermaid&diagram=1' }
 const openRun = (run: Run) => { const page = LAB_PAGE[run.tool]; router.visit(`/student/practice-lab/${page ? `${page}&` : `tools/${run.tool}?`}run=${run.id}`) }
 const page = usePage<any>()
@@ -81,9 +85,11 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
       </div>
 
       <template v-if="tab === 'labs'">
-        <Link v-if="(program === 'IT' || !program) && !find" href="/student/practice-lab/terminal" class="edge-light nav-motion mt-6 flex min-w-0 items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" data-terminal>
-          <img :src="glyph('terminal')" alt="" width="44" height="44" class="size-11 shrink-0" /><span class="min-w-0 flex-1"><span class="edge-title block truncate text-[17px] font-medium leading-relaxed">{{ t('បន្ទប់អនុវត្ត Terminal', 'Terminal Lab') }}</span><span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ t('Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps', 'Linux, networks, Git, Docker, Kubernetes and DevOps') }}</span></span><ArrowRight class="edge-arrow size-4 shrink-0" aria-hidden="true" />
-        </Link>
+        <div v-if="extras.length && !find" class="mt-6 grid gap-4" :class="extras.length > 1 && 'lg:grid-cols-2'">
+          <Link v-for="row in extras" :key="row.href" :href="row.href" class="edge-light nav-motion flex min-w-0 items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" :data-extra="row.key" :data-terminal="row.key === 'terminal' ? '' : undefined">
+            <img :src="glyph(row.image)" alt="" width="44" height="44" class="size-11 shrink-0" /><span class="min-w-0 flex-1"><span class="edge-title block truncate text-[17px] font-medium leading-relaxed">{{ row.name }}</span><span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ row.about }}</span></span><ArrowRight class="edge-arrow size-4 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
         <div v-if="shown.length" class="mt-6 space-y-9">
           <section v-for="group in groups" :key="group.program.key" :aria-label="say(group.program)">
             <h2 v-if="!program" class="mb-4 flex items-center gap-3 text-[20px] font-light leading-[1.6]"><img :src="group.program.image" alt="" width="26" height="26" class="size-[26px]" />{{ say(group.program) }}</h2>

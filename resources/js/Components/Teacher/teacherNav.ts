@@ -51,6 +51,7 @@ export const TEACHER_PAGES: TeacherPage[] = [
 
   { menu: 'assignments', name: 'Assignments', khName: 'កិច្ចការ', href: '/teacher/assessment?tab=assignments', permission: 'Create Quiz' },
   { menu: 'assignments', name: 'Lab Work & Projects', khName: 'ការអនុវត្ត និងគម្រោង', href: '/teacher/practice-work', permission: 'Create Quiz' },
+  { menu: 'assignments', name: 'Field Sensors', khName: 'សេនស័រចម្ការ', href: '/teacher/sensors', permission: 'Create Quiz' },
   { menu: 'quizzes', name: 'Quizzes', khName: 'កម្រងសំណួរ', href: '/teacher/assessment?tab=quizzes', permission: 'Create Quiz' },
   { menu: 'quizzes', name: 'Pre-Test', khName: 'តេស្តមុនរៀន', href: '/teacher/assessment?tab=quizzes&type=pre_test', permission: 'Create Quiz', searchOnly: true },
   { menu: 'quizzes', name: 'Practice Quiz', khName: 'សំណួរអនុវត្ត', href: '/teacher/assessment?tab=quizzes&type=practice', permission: 'Create Quiz', searchOnly: true },
@@ -106,7 +107,7 @@ export const teacherKeyOf = (url: string): string | null => {
     case 'content': case 'content-delivery': return ofContentTab(tab || second)
     case 'assessment': return ofAssessmentTab(tab)
     case 'quizzes': return second ? 'quizzes' : ofAssessmentTab(tab)
-    case 'practice-work': return 'assignments'
+    case 'practice-work': case 'sensors': return 'assignments'
     case 'questions': case 'question-bank': return 'quizzes'
     case 'reports': case 'students': case 'progress': return 'results'
     case 'calendar': case 'attendance': return 'calendar'

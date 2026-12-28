@@ -117,6 +117,7 @@ const NAV_PATHS: Record<string, string> = {
   '/student/skill-practice': 'skillPractice',
   '/student/practice-lab': 'practiceHub',
   '/student/practice-lab/agronomy': 'labAgriculture',
+  '/student/practice-lab/sensors': 'labAgriculture',
   '/student/practice-lab/social-work': 'labSocialWork',
   '/student/practice-lab/english': 'labEnglish',
   '/student/practice-lab/tourism': 'labTourism',

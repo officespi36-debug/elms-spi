@@ -38,6 +38,11 @@ return [
             ['សាកស្រោចតិចតែញឹកញាប់ជាងមុន។', 'Try smaller but more frequent irrigation.'],
             ['ប្រៀបធៀបជាមួយលទ្ធផលដំបូង។', 'Compare it with the first result.'],
         ], ['v' => ['area' => 1000, 'capacity' => 40, 'limit' => 20, 'use' => 5, 'rain' => 12, 'dose' => 40, 'every' => 8]]),
+        $e('real-field', ['ទិន្នន័យពីចម្ការពិត', 'Readings from a real field'], [
+            ['បើកសេនស័រចម្ការ រួចចុច «ប្រើក្នុងលំហាត់»។ ទិន្នន័យ 7 ថ្ងៃនឹងបង្ហាញនៅទីនេះ។', 'Open the field sensors and choose "Use in a lab". Seven days of readings appear here.'],
+            ['មើលថា ដីស្ងួតបំផុតនៅពេលណា ហើយប្រៀបធៀបជាមួយសីតុណ្ហភាព។', 'See when the soil was driest and compare it with the temperature.'],
+            ['រកផែនការស្រោចដែលឲ្យថ្ងៃខ្វះទឹក = 0 ហើយពន្យល់ហេតុផលក្នុងសារជូនគ្រូ។', 'Find an irrigation plan with 0 dry days and explain your reasons in the note to your teacher.'],
+        ], ['v' => ['area' => 1000, 'capacity' => 80, 'limit' => 40, 'use' => 5, 'rain' => 0, 'dose' => 20, 'every' => 6]]),
     ],
     'AG-L04' => [$e('field-check', ['ពិនិត្យដំណាំក្នុងស្រែ', 'A walk through the field'], [
         ['អានសញ្ញានីមួយៗ ហើយជ្រើសមូលហេតុដែលទំនងបំផុត។', 'Read each sign and choose the most likely cause.'],

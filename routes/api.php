@@ -22,6 +22,9 @@ Route::post('/system/db-release', function (\Illuminate\Http\Request $request) {
     return response()->json(\App\Support\DatabaseHandover::release());
 });
 
+// Field sensors (ESP32). The device's own key is its sign-in.
+Route::post('/sensors/readings', [Api\SensorController::class, 'store']);
+
 // System Diagnostic & Database Migration Endpoint
 Route::middleware(['web', 'auth', 'role:admin'])->get('/system/migrate', function () {
     try {

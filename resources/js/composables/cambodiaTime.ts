@@ -40,7 +40,7 @@ export function formatTime(value: DateValue) {
 }
 
 // Written out here because browsers often come without Khmer month names.
-const KHMER_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
+export const KHMER_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
 
 /** "26 ធ្នូ 2026, 14:05" or "26 Dec 2026, 14:05" */
 export function formatMoment(value: DateValue, km: boolean, withTime = true) {

@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 // Every address of the student sidebar opens without an error.
 for (const path of [
   'dashboard', 'my-courses/enrolled', 'assignments', 'quizzes/practice', 'quizzes/scores', 'calendar', 'attendance', 'content',
-  'skill-practice', 'practice-lab', 'practice-lab/agronomy', 'practice-lab/social-work', 'practice-lab/english', 'practice-lab/tourism',
+  'skill-practice', 'practice-lab', 'practice-lab/agronomy', 'practice-lab/sensors', 'practice-lab/social-work', 'practice-lab/english', 'practice-lab/tourism',
   'practice-lab/it', 'portfolio', 'ai-tutor/chat', 'ai-path/recommended', 'progress/learning-time', 'certificates/my-certificates',
   'notifications', 'discussions', 'profile', 'profile?tab=security', 'discussions/tickets', 'offline',
 ]) {
