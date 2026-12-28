@@ -276,6 +276,7 @@ const send = async (course: number, note: string) => {
   await lab.submit(open.value!.id, course, note)
   notice.value = { text: t('បានប្រគល់ជូនគ្រូ', 'Handed in to your teacher'), ok: true }
 }
+const keepWork = async () => (!!open.value && !dirty.value) || await save()
 const withdraw = async (row: Sent) => {
   if (!confirm(t('ដកការដាក់ស្នើនេះវិញ?', 'Take this work back?'))) return
   try { await lab.withdraw(row.id) } catch (error) { fail(error) }
@@ -401,7 +402,7 @@ const field = 'w-full rounded-xl border border-(--d-line-strong) bg-(--d-panel) 
         </div>
         <WorkRail class="max-[1799px]:grid max-[1799px]:items-start max-[1799px]:gap-4 max-[1799px]:space-y-0! md:max-[1799px]:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]" :runs="runs" :sent="sent" :saved="saved" :open="open?.id ?? null" :busy="saving || opening" :busy-run="busyRun" @run="(row: Run) => reopen(row)" @work="id => id !== open?.id && mayLeave() && openProject(saved.find(row => row.id === id)!)" @fresh="startNew" @withdraw="withdraw" />
       </div>
-      <SubmitDialog ref="dialog" :courses="lab.courses" :send="send" />
+      <SubmitDialog ref="dialog" :courses="lab.courses" :send="send" :save="keepWork" />
     </div>
   </StudentLayout>
 </template>

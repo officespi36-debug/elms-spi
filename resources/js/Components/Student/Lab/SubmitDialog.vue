@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
-import { LoaderCircle, Send, X } from 'lucide-vue-next'
+import { router } from '@inertiajs/vue3'
+import { ArrowRight, LoaderCircle, Save, Send, X } from 'lucide-vue-next'
 import { bad, field, label } from './Tools/ui'
 import { say, t, type Course } from './work'
 
-const props = defineProps<{ courses: Course[]; send: (course: number, note: string) => Promise<unknown> }>()
+const props = defineProps<{ courses: Course[]; send: (course: number, note: string) => Promise<unknown>; save: () => Promise<boolean> }>()
 const box = useTemplateRef<HTMLDialogElement>('box')
 const course = ref<number | ''>('')
 const note = ref('')
@@ -28,6 +29,17 @@ const go = async () => {
     box.value?.close()
   } catch (error) { problem.value = (error as Error).message } finally { busy.value = false }
 }
+// Without a course there is nobody to hand in to, so the work is kept and the student goes on to find one.
+const keep = async (browse: boolean) => {
+  if (busy.value) return
+  busy.value = true
+  problem.value = ''
+  const saved = await props.save()
+  busy.value = false
+  if (!saved) { problem.value = t('មិនអាចរក្សាទុកបានទេ សូមព្យាយាមម្តងទៀត', 'Could not save. Please try again.'); return }
+  box.value?.close()
+  if (browse) router.visit('/student/browse')
+}
 defineExpose({ open })
 </script>
 
@@ -43,7 +55,11 @@ defineExpose({ open })
         <p v-if="problem" role="alert" :class="['mt-3 text-sm leading-relaxed', bad]">{{ problem }}</p>
         <div class="mt-6 flex justify-end"><button type="submit" class="dash-solid h-11 cursor-pointer px-6 text-sm disabled:opacity-50" :disabled="busy || course === ''" data-send><LoaderCircle v-if="busy" class="size-4 animate-spin" aria-hidden="true" /><Send v-else class="size-4" aria-hidden="true" />{{ t('ប្រគល់', 'Hand in') }}</button></div>
       </template>
-      <p v-else class="mt-5 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('អ្នកត្រូវចុះឈ្មោះក្នុងវគ្គសិក្សាដែលមានគ្រូ ទើបអាចប្រគល់បាន។ ការងាររបស់អ្នកនៅតែត្រូវបានរក្សាទុក។', 'You need to be enrolled in a course with a teacher to hand in work. Your work stays saved.') }}</p>
+      <div v-else data-no-course>
+        <p class="mt-5 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('អ្នកមិនទាន់មានវគ្គសិក្សាដែលមានគ្រូទេ។ សូមរក្សាទុកការងារនេះសិន ចុះឈ្មោះក្នុងវគ្គមួយ រួចត្រឡប់មកប្រគល់។', 'You are not in a course with a teacher yet. Save this work, enrol in a course, then come back to hand it in.') }}</p>
+        <p v-if="problem" role="alert" :class="['mt-3 text-sm leading-relaxed', bad]">{{ problem }}</p>
+        <div class="mt-6 flex flex-wrap justify-end gap-2.5"><button type="button" class="dash-outline h-11 cursor-pointer px-5 text-sm disabled:opacity-50 max-sm:w-full" :disabled="busy" data-keep @click="keep(false)"><Save class="size-4" aria-hidden="true" />{{ t('រក្សាទុក', 'Save') }}</button><button type="button" class="dash-solid h-11 cursor-pointer px-5 text-sm disabled:opacity-50 max-sm:w-full" :disabled="busy" data-keep-browse @click="keep(true)">{{ t('រក្សាទុក ហើយរកវគ្គសិក្សា', 'Save and find a course') }}<LoaderCircle v-if="busy" class="size-4 animate-spin" aria-hidden="true" /><ArrowRight v-else class="size-4" aria-hidden="true" /></button></div>
+      </div>
     </form>
   </dialog>
 </template>

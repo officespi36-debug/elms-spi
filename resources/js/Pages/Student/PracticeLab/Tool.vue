@@ -185,6 +185,7 @@ const send = async (course: number, note: string) => {
   await lab.submit(open.value!, course, note)
   message.value = { text: t('បានប្រគល់ជូនគ្រូ', 'Handed in to your teacher'), ok: true }
 }
+const keepWork = async () => (!!open.value && !dirty.value) || await save()
 const withdraw = async (row: Sent) => {
   if (!confirm(t('ដកការដាក់ស្នើនេះវិញ?', 'Take this work back?'))) return
   busy.value = true
@@ -259,7 +260,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
         </div>
         <WorkRail :runs="lab.runs.value" :sent="sent" :saved="saved" :open="open" :busy="busy" :busy-run="busyRun" @run="reopen" @work="id => id !== open && mayLeave() && load(id)" @fresh="choose(exercises.find(row => row.id === exercise) ?? null)" @withdraw="withdraw" />
       </div>
-      <SubmitDialog ref="dialog" :courses="lab.courses" :send="send" />
+      <SubmitDialog ref="dialog" :courses="lab.courses" :send="send" :save="keepWork" />
     </div>
   </StudentLayout>
 </template>

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LabProject;
 use App\Models\LabRun;
 use App\Models\LabSubmission;
@@ -114,10 +115,16 @@ class PracticeWorkService
 
     // ---- Courses
 
-    /** @return list<array<string, mixed>> Courses of the student that have a teacher to read the work. */
+    /**
+     * Every course the student is enrolled in that has a teacher to read the work. Unlike assignments,
+     * lab work is not tied to the student's own major.
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function courses(User $student): array
     {
-        $courses = Course::whereIn('id', StudentAssignmentService::courseIds($student))->whereNotNull('teacher_id')->orderBy('title')->get(['id', 'title', 'title_kh', 'teacher_id']);
+        $courses = Course::whereIn('id', Enrollment::where('student_id', $student->id)->whereIn('status', ['active', 'completed'])->select('course_id'))
+            ->where('status', 'published')->whereNotNull('teacher_id')->orderBy('title')->get(['id', 'title', 'title_kh', 'teacher_id']);
         TeacherNames::on($courses);
 
         return $courses->map(fn (Course $course) => self::course($course) + ['teacher' => self::name($course->teacher)])->all();
