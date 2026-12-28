@@ -30,7 +30,7 @@ class LocalAiService
     /**
      * Lesson passages that fit the question, only from courses the student is enrolled in.
      *
-     * @return list<array{id: int, content: string, title: string, score: float}>
+     * @return list<array{id: int, content: string, title: string, lesson_id: int, score: float}>
      */
     public function search(string $question, ?User $student): array
     {
@@ -57,8 +57,8 @@ class LocalAiService
                 ->join('lessons as l', 'l.id', '=', 'd.lesson_id') // not lessons deleted since the last sync
                 ->whereIn('c.id', array_keys($scores))
                 ->whereIn('d.course_id', $courseIds)
-                ->get(['c.id', 'c.content', 'd.title'])
-                ->map(fn ($row) => ['id' => (int) $row->id, 'content' => $row->content, 'title' => $row->title, 'score' => (float) $scores[$row->id]])
+                ->get(['c.id', 'c.content', 'd.title', 'd.lesson_id'])
+                ->map(fn ($row) => ['id' => (int) $row->id, 'content' => $row->content, 'title' => $row->title, 'lesson_id' => (int) $row->lesson_id, 'score' => (float) $scores[$row->id]])
                 ->sortByDesc('score')->values()->all();
         } catch (\Throwable $e) {
             Log::warning('Local AI search failed: '.$e->getMessage());

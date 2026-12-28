@@ -2,7 +2,7 @@ import { i18n } from '@/Services/i18n'
 
 const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || ''
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export const labRequest = <T>(path: string, method: Method = 'GET', body?: unknown) => request<T>(`/student/practice-lab${path}`, method, body)
 
 // The server answers "Khmer (English)"; the reader sees their own language.
@@ -28,6 +28,8 @@ export async function request<T>(url: string, method: Method = 'GET', body?: unk
   const data = await response.json().catch(() => null)
   if (response.ok && data) return data as T
   if (response.status === 419 || response.status === 401) throw new Error(km ? 'វគ្គចូលប្រើបានផុតកំណត់ សូមផ្ទុកទំព័រឡើងវិញ។' : 'Your session has expired. Reload the page.')
+  // A limit of ours says which one it is; the general one does not.
+  if (response.status === 429 && /[\u1780-\u17ff]/.test(data?.message ?? '')) throw new Error(ownWords(data.message, km))
   if (response.status === 429) throw new Error(km ? 'អ្នកបានផ្ញើញឹកញាប់ពេក សូមរង់ចាំមួយនាទី។' : 'Too many requests. Wait a minute and try again.')
   if (response.status === 413) throw new Error(km ? 'ឯកសារធំពេក។' : 'The file is too large.')
   if (response.status === 404) throw new Error(km ? 'រកមិនឃើញទិន្នន័យនេះទេ។' : 'This was not found.')

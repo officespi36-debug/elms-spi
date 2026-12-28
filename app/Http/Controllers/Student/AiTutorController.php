@@ -9,6 +9,8 @@ use App\Models\AiMessage;
 use App\Models\User;
 use App\Services\AiContextService;
 use App\Services\AiTutorChatService;
+use App\Services\CourseKnowledgeService;
+use App\Services\StudentLearningFacts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,66 +20,43 @@ use Inertia\Inertia;
 
 class AiTutorController extends Controller
 {
-    public function index(
-        Request $request,
-        AiContextService $contextService,
-        AiTutorChatService $chatService
-    ) {
+    /** The newest conversations, or those whose title or text holds the search words. */
+    private const LISTED = 60;
+
+    public function index(Request $request, AiTutorChatService $chatService)
+    {
         /** @var User $user */
         $user = $request->user();
-        $courseParam = $request->query('course');
-        $selectedCourseId = is_numeric($courseParam) ? (int) $courseParam : null;
-        $lessonParam = $request->query('lesson');
-        $selectedLessonId = is_numeric($lessonParam) ? (int) $lessonParam : null;
-
-        $context = $contextService->getStudentContext($user, $selectedCourseId, $selectedLessonId);
-
-        $conversationsCollection = collect();
-        $activeConversation = null;
-
-        if ($chatService->ensureTablesExist()) {
-            try {
-                $conversationsCollection = AiConversation::where('user_id', $user->id)
-                    ->whereHas('messages')
-                    ->with('course')
-                    ->orderByDesc('last_message_at')
-                    ->orderByDesc('id')
-                    ->limit(10)
-                    ->get();
-
-                $requestedConvId = $request->query('conversation');
-                $activeConvModel = null;
-                if (is_numeric($requestedConvId)) {
-                    $activeConvModel = $conversationsCollection->firstWhere('id', (int) $requestedConvId)
-                        ?: AiConversation::where('user_id', $user->id)
-                            ->with('course')
-                            ->find((int) $requestedConvId);
-                }
-                if (!$activeConvModel) {
-                    $activeConvModel = $conversationsCollection->first();
-                }
-
-                if ($activeConvModel) {
-                    $activeConvModel->load([
-                        'messages' => fn ($q) => $q->orderBy('id'),
-                        'messages.feedbacks' => fn ($q) => $q->where('user_id', $user->id),
-                    ]);
-                    $activeConversation = $this->serializeConversation($activeConvModel, $chatService, true);
-                }
-            } catch (\Throwable $e) {
-                Log::warning('AI Tutor index query warning: ' . $e->getMessage());
-                $conversationsCollection = collect();
-                $activeConversation = null;
-            }
-        }
+        $chatService->ensureTablesExist();
+        $open = is_numeric($request->query('conversation'))
+            ? AiConversation::where('user_id', $user->id)->with('course:id,title,title_kh')->find((int) $request->query('conversation'))
+            : null;
+        $open?->load(['messages', 'messages.feedbacks' => fn ($q) => $q->where('user_id', $user->id)]);
 
         return Inertia::render('Student/AiTutor/Index', [
-            'context'            => $context,
-            'conversations'      => $conversationsCollection->map(fn ($c) => $this->serializeConversation($c, $chatService, false))->values()->all(),
-            'activeConversation' => $activeConversation,
-            'quota'              => $chatService->getQuotaStatus($user),
-            'csrfToken'          => csrf_token(),
+            'courses' => StudentLearningFacts::courses($user)->map(fn (array $c) => ['id' => $c['id'], 'km' => $c['km'], 'en' => $c['en']]
+                + ['lessons' => $c['lessons']->map(fn (array $l) => ['id' => $l['id'], 'km' => $l['km'], 'en' => $l['en'], 'done' => $l['done']])]),
+            'conversations' => $this->listed($user, ''),
+            'open' => $open ? $this->serializeConversation($open, $chatService, true) : null,
+            'quota' => $chatService->getQuotaStatus($user),
         ]);
+    }
+
+    public function conversations(Request $request)
+    {
+        $find = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:80']])['q'] ?? ''));
+
+        return response()->json(['conversations' => $this->listed($request->user(), $find)]);
+    }
+
+    private function listed(User $user, string $find)
+    {
+        $like = '%'.addcslashes($find, '%_\\').'%';
+
+        return AiConversation::where('user_id', $user->id)->whereHas('messages')
+            ->when($find !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', $like)->orWhereHas('messages', fn ($q) => $q->where('body', 'like', $like))))
+            ->with('course:id,title,title_kh')->orderByDesc('last_message_at')->orderByDesc('id')->limit(self::LISTED)->get()
+            ->map(fn (AiConversation $c) => $this->serializeConversation($c));
     }
 
     public function storeConversation(
@@ -160,7 +139,8 @@ class AiTutorController extends Controller
         Request $request,
         AiConversation $conversation,
         AiContextService $contextService,
-        AiTutorChatService $chatService
+        AiTutorChatService $chatService,
+        CourseKnowledgeService $knowledge
     ) {
         $chatService->ensureTablesExist();
         /** @var User $user */
@@ -238,10 +218,15 @@ class AiTutorController extends Controller
             ])
             ->all();
 
-        $safeCoursePayload = $contextService->buildSafeAiCoursePayload($context['active_course'] ?? null);
+        // Without a chosen course the question is about no course in particular, so none is named to the model.
+        $safeCoursePayload = $effectiveCourseId ? $contextService->buildSafeAiCoursePayload($context['active_course'] ?? null) : null;
+        $lessonId = $selectedLessonId ?? (empty($data['quick_action']) ? null : ($context['active_course']['lesson_id'] ?? null));
+        // A follow-up such as "why?" says little on its own, so the question before it helps the search.
+        $before = mb_strlen($cleanPrompt) < 25 ? (string) (collect($historyRows)->where('role', 'user')->last()['body'] ?? '') : '';
+        $passages = $knowledge->search($user, trim($before.' '.$cleanPrompt), $effectiveCourseId, $lessonId, ! empty($data['quick_action']) && $lessonId !== null);
 
         try {
-            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload);
+            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang);
         } catch (\RuntimeException $e) {
             return response()->json([
                 'ok'         => false,
@@ -250,15 +235,23 @@ class AiTutorController extends Controller
             ], 503);
         }
 
+        [$answer, $sources] = CourseKnowledgeService::cite($aiResult['body'], $passages);
+        if (! $sources && $passages && ! empty($data['quick_action']) && $lessonId !== null) {
+            // The student asked about this very lesson and the model was given its text, even if it forgot the number.
+            $sources = CourseKnowledgeService::cite('[1]', $passages)[1];
+        }
+
         [$userMsg, $assistantMsg] = DB::transaction(function () use (
             $conversation,
             $cleanPrompt,
             $aiResult,
+            $answer,
+            $sources,
             $effectiveCourseId
         ) {
             $existingCount = $conversation->messages()->count();
             $normalizedTitle = preg_replace('/\s+/u', ' ', $cleanPrompt) ?? $cleanPrompt;
-            $shortTitle = mb_substr(trim($normalizedTitle), 0, 20, 'UTF-8');
+            $shortTitle = mb_strimwidth(trim($normalizedTitle), 0, 80, '…', 'UTF-8');
 
             $updatePayload = [
                 'last_message_at' => now(),
@@ -280,7 +273,8 @@ class AiTutorController extends Controller
             $assistantMsg = AiMessage::create([
                 'conversation_id' => $conversation->id,
                 'role'            => 'assistant',
-                'body'            => $aiResult['body'],
+                'body'            => $answer,
+                'sources'         => $sources,
                 'provider'        => $aiResult['provider'],
                 'model'           => $aiResult['model'],
                 'latency_ms'      => $aiResult['latency_ms'],
@@ -401,7 +395,7 @@ class AiTutorController extends Controller
 
     protected function serializeConversation(
         AiConversation $conv,
-        AiTutorChatService $chatService,
+        ?AiTutorChatService $chatService = null,
         bool $includeMessages = false
     ): array {
         $data = [
@@ -411,7 +405,6 @@ class AiTutorController extends Controller
             'course_title_kh' => $conv->course?->title_kh ?: $conv->course?->title,
             'title'           => $conv->title,
             'last_message_at' => $conv->last_message_at?->toIso8601String(),
-            'relative_time'   => ($conv->last_message_at ?? $conv->updated_at)?->diffForHumans() ?? '',
         ];
 
         if ($includeMessages) {
@@ -437,11 +430,11 @@ class AiTutorController extends Controller
             'role'           => $msg->role,
             'body'           => $msg->body,
             'html'           => $msg->role === 'assistant' ? $chatService->renderSafeHtml($msg->body) : null,
+            'sources'        => $msg->sources, // null: an answer from before sources were kept
             'provider'       => $msg->provider,
             'model'          => $msg->model,
             'my_rating'      => $myRating,
             'created_at_iso' => $msg->created_at?->toIso8601String(),
-            'time_label'     => $msg->created_at?->format('H:i') ?? '',
         ];
     }
 }

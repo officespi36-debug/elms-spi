@@ -731,10 +731,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/quiz/{quiz}/submit', [Student\QuizController::class, 'submit'])->middleware('throttle:30,1')->name('quiz.submit');
         Route::get('/payments/{course}/upload', [Student\PaymentController::class, 'create'])->name('payments.create');
         Route::post('/payments/{course}', [Student\PaymentController::class, 'store'])->name('payments.store');
-        Route::get('/ai-path', [Student\AiPathController::class, 'recommended'])->name('ai-path');
+        Route::get('/ai-path', [Student\RecommendationController::class, 'index'])->name('ai-path');
         Route::prefix('ai-path')->name('ai-path.')->group(function () {
-            Route::get('/recommended', [Student\AiPathController::class, 'recommended'])->name('recommended');
-            Route::post('/reanalyze', [Student\AiPathController::class, 'reanalyze'])->middleware('throttle:10,1')->name('reanalyze');
+            Route::get('/recommended', [Student\RecommendationController::class, 'index'])->name('recommended');
+            Route::post('/recommended/answer', [Student\RecommendationController::class, 'answer'])->middleware('throttle:60,1')->name('recommended.answer');
+            Route::patch('/recommended/{advice}', [Student\RecommendationController::class, 'move'])->whereNumber('advice')->middleware('throttle:60,1')->name('recommended.move');
+            Route::post('/recommended/note', [Student\RecommendationController::class, 'note'])->middleware('throttle:6,1')->name('recommended.note');
             Route::redirect('/review', '/student/ai-path/weak-topics')->name('review');
             Route::get('/weak-topics', [Student\AiPathController::class, 'weakTopics'])->name('weak-topics');
             Route::post('/weak-topics/{topic}/practice-quiz', [Student\AiPathController::class, 'practiceQuiz'])->middleware('throttle:30,1')->name('weak-topics.practice-quiz');
@@ -755,6 +757,7 @@ Route::middleware(['auth'])->group(function () {
             Route::redirect('/feedback', '/student/quizzes/scores')->name('feedback');
         });
         Route::prefix('ai')->name('ai.')->group(function () {
+            Route::get('/conversations', [Student\AiTutorController::class, 'conversations'])->middleware('throttle:60,1')->name('conversations.index');
             Route::post('/conversations', [Student\AiTutorController::class, 'storeConversation'])->middleware('throttle:30,1')->name('conversations.store');
             Route::get('/conversations/{conversation}', [Student\AiTutorController::class, 'showConversation'])->middleware('throttle:60,1')->name('conversations.show');
             Route::delete('/conversations/{conversation}', [Student\AiTutorController::class, 'destroyConversation'])->middleware('throttle:30,1')->name('conversations.destroy');
@@ -822,6 +825,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/overview', [Student\ProgressController::class, 'overview'])->name('overview');
             Route::post('/goal', [Student\ProgressController::class, 'updateGoal'])->middleware('throttle:30,1')->name('goal.update');
             Route::get('/learning-time', [Student\ProgressController::class, 'learningTime'])->name('learning-time');
+            Route::put('/goals/{kind}', [Student\ProgressController::class, 'saveGoal'])->whereIn('kind', array_keys(\App\Models\LearningGoal::KINDS))->middleware('throttle:30,1')->name('goals.save');
+            Route::delete('/goals/{kind}', [Student\ProgressController::class, 'removeGoal'])->whereIn('kind', array_keys(\App\Models\LearningGoal::KINDS))->middleware('throttle:30,1')->name('goals.remove');
             Route::get('/weekly', [Student\ProgressController::class, 'weeklyProgress'])->name('weekly');
             Route::get('/achievements', [Student\ProgressController::class, 'achievementsBadges'])->name('achievements');
         });

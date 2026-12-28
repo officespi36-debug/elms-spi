@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\AiTutorChatService;
+use App\Services\CourseKnowledgeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,7 @@ class LocalAiTest extends TestCase
             'chat.test/*' => Http::response(['model' => 'spi', 'choices' => [['message' => ['content' => 'Hello']]], 'usage' => ['total_tokens' => 12]]),
         ]);
         $this->actingAs($this->student);
-        $reply = app(AiTutorChatService::class)->generateReply([], 'What is it?');
+        $reply = app(AiTutorChatService::class)->generateReply([], 'What is it?', null, app(CourseKnowledgeService::class)->search($this->student, 'What is it?'));
 
         $this->assertSame(['local', 'spi', 'Hello'], [$reply['provider'], $reply['model'], $reply['body']]);
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'search') && $r['course_ids'] === [$this->own]);

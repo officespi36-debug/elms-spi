@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\CourseKnowledgeService;
 use App\Services\LocalAiService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +13,6 @@ class AiKnowledgeSyncCommand extends Command
     protected $signature = 'ai:knowledge-sync {--all : Send every passage again, for a new or lost index}';
 
     protected $description = 'Update the local AI knowledge index from the lessons';
-
-    private const PASSAGE_CHARS = 900;
 
     public function handle(LocalAiService $ai): int
     {
@@ -30,11 +29,11 @@ class AiKnowledgeSyncCommand extends Command
             ->leftJoin('modules as m', 'm.id', '=', 'l.module_id')
             ->join('courses as c', 'c.id', '=', DB::raw('COALESCE(l.course_id, m.course_id)'))
             ->where('c.status', 'published')
-            ->select(['l.id', 'l.title', 'l.summary', 'l.content', 'c.id as course_id'])
+            ->select(['l.id', 'l.title', 'l.summary', 'l.objectives', 'l.content', 'l.ai_summary', 'c.id as course_id'])
             ->orderBy('l.id');
 
         foreach ($lessons->lazy(200) as $lesson) {
-            $text = $this->plain("{$lesson->summary}\n\n{$lesson->content}");
+            $text = CourseKnowledgeService::textOf($lesson);
             if ($text === '') {
                 continue;
             }
@@ -82,7 +81,7 @@ class AiKnowledgeSyncCommand extends Command
                 ]),
                 'course_id' => $lesson->course_id,
                 'text' => "{$lesson->title}\n{$content}",
-            ], $passages = $this->passages($text), array_keys($passages));
+            ], $passages = CourseKnowledgeService::passages($text), array_keys($passages));
         });
 
         foreach (array_chunk($chunks, 64) as $batch) {
@@ -97,40 +96,5 @@ class AiKnowledgeSyncCommand extends Command
         if ($ids) {
             $ai->client('knowledge_url', 30)->post('/remove', ['ids' => $ids])->throw();
         }
-    }
-
-    private function plain(string $html): string
-    {
-        $text = strip_tags(preg_replace('#<(script|style)\b.*?</\1>#is', '', preg_replace('#</(p|div|li|h\d|tr)>|<br\s*/?>#i', "\n", $html)));
-
-        return trim(preg_replace(['/[ \t\x{00A0}]+/u', '/\s*\n\s*/u'], [' ', "\n"], html_entity_decode($text, ENT_QUOTES | ENT_HTML5)));
-    }
-
-    /**
-     * Whole paragraphs together up to the limit. Khmer has no spaces between words, so a longer
-     * paragraph is cut at ។ or a full stop, and by length only when there is none.
-     *
-     * @return list<string>
-     */
-    private function passages(string $text): array
-    {
-        $pieces = [];
-        foreach (explode("\n", $text) as $paragraph) {
-            foreach (mb_strlen($paragraph) > self::PASSAGE_CHARS ? preg_split('/(?<=[។.!?])\s*/u', $paragraph, -1, PREG_SPLIT_NO_EMPTY) : [$paragraph] as $sentence) {
-                array_push($pieces, ...mb_str_split($sentence, self::PASSAGE_CHARS));
-            }
-        }
-
-        $passages = [''];
-        foreach ($pieces as $piece) {
-            $last = array_key_last($passages);
-            if ($passages[$last] !== '' && mb_strlen($passages[$last]) + mb_strlen($piece) >= self::PASSAGE_CHARS) {
-                $passages[] = $piece;
-            } else {
-                $passages[$last] = ltrim($passages[$last]."\n".$piece);
-            }
-        }
-
-        return $passages;
     }
 }

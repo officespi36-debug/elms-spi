@@ -108,7 +108,7 @@ class AiTutorTest extends TestCase
         $res->assertStatus(200)->assertJsonPath('ok', true)->assertJsonPath('assistant_message.provider', 'gemini');
         $this->assertDatabaseHas('ai_messages', ['conversation_id' => $conv->id, 'role' => 'user']);
         $this->assertDatabaseHas('ai_messages', ['conversation_id' => $conv->id, 'role' => 'assistant']);
-        $this->assertSame(mb_substr('តើអ្វីទៅជា REST API routing ក្នុង Laravel?', 0, 20, 'UTF-8'), $conv->fresh()->title);
+        $this->assertSame('តើអ្វីទៅជា REST API routing ក្នុង Laravel?', $conv->fresh()->title);
 
         $reload = $this->actingAs($student)->get('/student/ai-tutor');
         $reload->assertStatus(200);

@@ -34,8 +34,8 @@ class AiTutorChatService
      */
     public function ensureTablesExist(): bool
     {
-        if (self::$schemaVerified) {
-            return true;
+        if (self::$schemaVerified || Cache::get('schema.ai_tutor_sources')) {
+            return self::$schemaVerified = true;
         }
 
         try {
@@ -122,6 +122,8 @@ class AiTutorChatService
             );
 
             if ($okConversations && $okMessages && $okFeedback) {
+                self::addSources();
+                Cache::put('schema.ai_tutor_sources', true, 86400);
                 self::$schemaVerified = true;
                 return true;
             }
@@ -130,6 +132,14 @@ class AiTutorChatService
         } catch (\Throwable $e) {
             Log::warning('AI Tutor runtime schema check failed: ' . $e->getMessage());
             return false;
+        }
+    }
+
+    /** Where an answer comes from: the lessons it names (CourseKnowledgeService::cite). */
+    public static function addSources(): void
+    {
+        if (Schema::hasTable('ai_messages') && ! Schema::hasColumn('ai_messages', 'sources')) {
+            Schema::table('ai_messages', fn (Blueprint $table) => $table->json('sources')->nullable());
         }
     }
 
@@ -318,17 +328,21 @@ class AiTutorChatService
      * Call configured real AI providers in order: the institute's own model -> Gemini -> OpenAI -> Cloudflare Workers AI.
      *
      * @param array<int, array{role: string, body: string}> $historyMessages
+     * @param list<array<string, mixed>>|null $sourcePassages from CourseKnowledgeService::search; null when the caller shows no sources
      * @return array{body: string, provider: string, model: string, latency_ms: int, tokens: int|null}
      */
-    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null): array
+    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null): array
     {
-        $systemPrompt = $this->buildSystemPrompt($safeCourseContext);
+        // Numbered passages replace the plain excerpt, so the answer can name where it comes from.
+        $systemPrompt = $this->buildSystemPrompt($sourcePassages === null ? $safeCourseContext : array_diff_key($safeCourseContext ?? [], ['lesson_excerpt' => 1]))
+            .($sourcePassages === null ? '' : CourseKnowledgeService::asContext($sourcePassages))
+            .($lang === null ? '' : "\n\nWrite this answer in ".($lang === 'en' ? 'English.' : 'natural Khmer. Keep technical terms in English where Khmer speakers do.'));
         $trimmedHistory = array_slice($historyMessages, -self::MAX_HISTORY);
 
         // 0. The institute's own model, with passages from the student's courses
         $local = app(LocalAiService::class);
         if ($local->enabled()) {
-            $passages = $local->search($cleanUserPrompt, auth()->user());
+            $passages = $sourcePassages === null ? $local->search($cleanUserPrompt, auth()->user()) : [];
             $answer = $local->chat($this->buildChatMessages($systemPrompt.$local->asContext($passages), $trimmedHistory, $cleanUserPrompt), $passages);
             if ($answer !== null) {
                 return ['body' => $this->sanitizeAssistantText($answer['body'])] + $answer;
@@ -417,6 +431,8 @@ class AiTutorChatService
             . "- Always respond in the same language the student uses (natural Khmer or English).\n"
             . "- Format replies in rich, readable GitHub-Flavored Markdown: use headings (## / ###), bullet points, numbered steps, Markdown tables where helpful, and fenced code blocks with language tags.\n"
             . "- Be brief: about 150 words, unless the student asks for more detail.\n"
+            . "- Write no LaTeX: use plain text and characters such as → and ×.\n"
+            . "- You cannot see the student's scores, deadlines or timetable. For those, point to the menu of this site instead of guessing.\n"
             . "- Base explanations directly on the student's SPI course, chapter, and lesson content when provided.\n"
             . "- Academic Integrity: NEVER hand over complete direct answers to full graded exams or assignments. Instead, explain core principles, give guided hints, and walk through examples step by step.";
 
@@ -615,11 +631,14 @@ class AiTutorChatService
                 $started = microtime(true);
                 try {
                     $response = Http::withToken($token)
-                        ->timeout($model === $models[0] ? 30 : 15)
+                        ->connectTimeout(4)
+                        ->timeout($model === $models[0] ? 35 : 20)
+                        // A connection that could not be made is worth a second try before a weaker model answers.
+                        ->retry(2, 200, fn (\Throwable $e) => (bool) preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()), throw: false)
                         ->post($url, [
                             'messages'    => $messages,
                             'temperature' => 0.5,
-                            'max_tokens'  => 800,
+                            'max_tokens'  => 1500, // Khmer takes several tokens a word; 800 cut answers in the middle
                             // Without this Gemma thinks aloud first: three times slower for the same answer.
                         ] + (str_contains($model, 'gemma-4') ? ['chat_template_kwargs' => ['enable_thinking' => false]] : []));
 

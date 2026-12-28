@@ -1,0 +1,23 @@
+import type { Text } from '@/Components/Student/Lab/work'
+
+export interface Source extends Text { no: number; lesson_id: number; course_id: number; course: Text; excerpt: string; href: string }
+export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; my_rating: 'up' | 'down' | null; created_at_iso: string | null }
+export interface Conversation { id: number; title: string; course_id: number | null; course_title: string | null; course_title_kh: string | null; last_message_at: string | null; messages?: Message[] }
+export interface Quota { limit: number; used: number; remaining: number }
+export interface CourseOption extends Text { id: number; lessons: (Text & { id: number; done: boolean })[] }
+export interface Piece { code: boolean; language: string; content: string }
+
+const plain = (html: string) => { const box = document.createElement('textarea'); box.innerHTML = html; return box.value }
+const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+// The server's safe HTML in pieces: code blocks get a copy button, and [1] in the text becomes a link to its lesson.
+export const piecesOf = (message: Message, name: (source: Source) => string): Piece[] => {
+  const cite = (html: string) => html.split(/(<code>[\s\S]*?<\/code>)/g).map((part, i) => (i % 2 ? part : part.replace(/\[(\d{1,2})\]/g, (mark, no) => {
+    const source = message.sources?.find(row => row.no === Number(no))
+    return source ? `<a class="cite" href="${attribute(source.href)}" title="${attribute(name(source))}">${no}</a>` : mark
+  }))).join('')
+  return (message.html ?? '').split(/(<pre><code[^>]*>[\s\S]*?<\/code><\/pre>)/g).filter(part => part.trim()).map(part => {
+    const code = /^<pre><code(?:\s+class="language-([^"]*)")?[^>]*>([\s\S]*?)<\/code><\/pre>$/.exec(part)
+    return code ? { code: true, language: code[1] ?? '', content: plain(code[2]).trimEnd() } : { code: false, language: '', content: cite(part) }
+  })
+}

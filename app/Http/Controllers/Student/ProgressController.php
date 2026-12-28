@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Models\Enrollment;
+use App\Models\LearningGoal;
 use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
 use App\Models\StudentGoal;
@@ -13,10 +14,12 @@ use App\Models\StudyDaily;
 use App\Models\AssignmentSubmission;
 use App\Services\CourseProgressService;
 use App\Services\LearningActivityService;
-use App\Services\LearningTimeService;
+use App\Services\StudentAnalyticsService;
+use App\Services\StudyAdviceService;
 use App\Services\QuizAnalyticsService;
 use App\Services\SkillAnalyticsService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -26,6 +29,9 @@ class ProgressController extends Controller
     public function index(Request $request)
     {
         $tab = $request->query('tab', 'overview');
+        if (in_array($tab, ['time', 'learning-time'], true)) {
+            return redirect('/student/progress/learning-time');
+        }
         return Inertia::render('Student/ProgressTracking/Index', [
             'activeTab'    => $tab,
             'progress'     => LessonProgress::where('user_id', $request->user()->id)->with('lesson.course')->get(),
@@ -40,52 +46,33 @@ class ProgressController extends Controller
         ]);
     }
 
-    public function learningTime(Request $request)
+    /** Learning Analytics (STU-017). */
+    public function learningTime(Request $request, StudentAnalyticsService $analytics)
     {
-        $user = $request->user();
-        if (!$user) {
-            return redirect()->route('login');
-        }
+        return Inertia::render('Student/ProgressTracking/LearningTime', ['analytics' => $analytics->page($request->user())]);
+    }
 
-        $filters = $request->validate([
-            'range' => ['nullable', 'string', 'in:7d,30d,90d,this_month,all,custom'],
-            'granularity' => ['nullable', 'string', 'in:daily,weekly,monthly'],
-            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:today', 'required_with:from'],
-            'course_id' => ['nullable', 'integer', 'min:1'],
-        ]);
-        $range = strtolower(trim((string) ($filters['range'] ?? '7d')));
-        $granularity = strtolower(trim((string) ($filters['granularity'] ?? 'daily')));
-        if ($range === 'custom' && (empty($filters['from']) || empty($filters['to']))) {
-            abort(422, 'A custom date range requires both from and to dates.');
-        }
-        if (!empty($filters['from']) && !empty($filters['to']) && Carbon::parse($filters['from'])->diffInDays(Carbon::parse($filters['to'])) > 365) {
-            abort(422, 'The selected date range may not exceed 366 days.');
-        }
+    public function saveGoal(Request $request, string $kind): JsonResponse
+    {
+        [$least, $most] = LearningGoal::KINDS[$kind];
+        $target = $request->validate(['target' => ['required', 'integer', "between:{$least},{$most}"]])['target'];
+        StudyAdviceService::ready();
+        LearningGoal::updateOrCreate(['user_id' => $request->user()->id, 'kind' => $kind], ['target' => $target]);
 
-        $courseId = null;
-        if (!empty($filters['course_id'])) {
-            $courseId = (int) $filters['course_id'];
-        }
+        return $this->goals($request);
+    }
 
-        $analytics = app(LearningTimeService::class)->analytics($user, [
-            'range' => $range,
-            'granularity' => $granularity,
-            'course_id' => $courseId,
-            'from' => $filters['from'] ?? null,
-            'to' => $filters['to'] ?? null,
-        ]);
+    public function removeGoal(Request $request, string $kind): JsonResponse
+    {
+        StudyAdviceService::ready();
+        LearningGoal::where('user_id', $request->user()->id)->where('kind', $kind)->delete();
 
-        return Inertia::render('Student/ProgressTracking/LearningTime', [
-            'analytics' => $analytics,
-            'filters'   => [
-                'range'       => $range,
-                'granularity' => $granularity,
-                'course_id'   => $courseId,
-                'from'        => $filters['from'] ?? null,
-                'to'          => $filters['to'] ?? null,
-            ],
-        ]);
+        return $this->goals($request);
+    }
+
+    private function goals(Request $request): JsonResponse
+    {
+        return response()->json(['goals' => (object) LearningGoal::where('user_id', $request->user()->id)->pluck('target', 'kind')->all()]);
     }
 
     public function weeklyProgress(Request $request)
