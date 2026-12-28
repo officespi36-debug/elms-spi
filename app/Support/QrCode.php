@@ -85,6 +85,24 @@ class QrCode
         return $cell;
     }
 
+    /** The dark cells as one SVG path in a 33 by 33 square; null when the text is too long. */
+    public static function path(string $text): ?string
+    {
+        $cells = self::cells($text);
+        if ($cells === null) {
+            return null;
+        }
+        $path = '';
+        foreach ($cells as $y => $row) {
+            preg_match_all('/1+/', implode('', array_map('intval', $row)), $runs, PREG_OFFSET_CAPTURE);
+            foreach ($runs[0] as [$run, $x]) {
+                $path .= "M{$x} {$y}h".strlen($run).'v1h-'.strlen($run).'z';
+            }
+        }
+
+        return $path;
+    }
+
     /** Reed-Solomon check bytes. @param list<int> $data @return list<int> */
     private static function check(array $data): array
     {

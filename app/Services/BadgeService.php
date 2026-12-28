@@ -116,7 +116,7 @@ class BadgeService
             'perfect' => [$tries()->where('score', '>=', 100), 'count(*)'],
             'assignments' => [AssignmentSubmission::where('user_id', $id)->whereNotNull('score')->where('status', 'graded'), 'count(distinct quiz_id)'],
             'attendance' => [AttendanceRecord::where('student_id', $id)->whereIn('status', ['present', 'late']), 'count(*)'],
-            'skills' => [SkillAttempt::where('user_id', $id)->where('status', 'completed'), 'count(*)'],
+            'skills' => [SkillAttempt::where('student_id', $id)->where('status', 'completed'), 'count(*)'],
             'labs' => [LabSubmission::where('user_id', $id)->where('status', LabSubmission::GRADED), 'count(*)'],
             'projects' => [PortfolioProject::where('user_id', $id)->where('status', PortfolioProject::APPROVED), 'count(*)'],
             'courses' => [Enrollment::where('student_id', $id)->where('status', 'completed'), 'count(distinct course_id)'],

@@ -1,147 +1,112 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { router, usePage } from '@inertiajs/vue3'
-import { CheckCheck, Search } from 'lucide-vue-next'
-import StudentLayout from '@/Layouts/StudentLayout.vue'
-import { i18n } from '@/Services/i18n'
-import { useNotificationRead, type Readable } from '@/composables/useNotificationRead'
+import { router } from '@inertiajs/vue3'
+import { CheckCheck, FileText, LoaderCircle, Search } from 'lucide-vue-next'
+import PanelDialog from '@/Components/Student/Awards/PanelDialog.vue'
+import { field } from '@/Components/Student/Lab/Tools/ui'
+import { glyph, isKm, t, when } from '@/Components/Student/Lab/work'
 import NotificationList, { type NotificationItem } from '@/Components/Student/Topbar/NotificationList.vue'
-import Announcements from './Announcements.vue'
-import AiAlerts from './AiAlerts.vue'
-import TeacherFeedback from './TeacherFeedback.vue'
-import PaymentAlerts from './PaymentAlerts.vue'
+import { useNotificationRead } from '@/composables/useNotificationRead'
+import StudentLayout from '@/Layouts/StudentLayout.vue'
 
-type Row = Readable & Record<string, any>
-type Tab = 'all' | 'study' | 'announcements' | 'ai-alerts' | 'feedback' | 'payments'
-
-const props = withDefaults(defineProps<{
-  activeTab?: string
-  announcements?: Row[]
-  notificationPrefs?: Record<string, boolean>
-  aiAlerts?: Row[]
-  feedbackItems?: Row[]
-  paymentAlerts?: Row[]
-}>(), { activeTab: 'all', announcements: () => [], aiAlerts: () => [], feedbackItems: () => [], paymentAlerts: () => [] })
+type Tab = 'all' | 'unread' | 'announcements' | 'assignments'
+const props = defineProps<{ tab: Tab; open: string | null; items: NotificationItem[] }>()
 
 const { isRead, setRead, markAll } = useNotificationRead()
-const km = computed(() => i18n.locale.value === 'km')
-const t = (kh: string, en: string) => (km.value ? kh : en)
+const state = (item: NotificationItem) => ({ notification_key: item.key!, is_read: item.read })
+const rows = computed(() => props.items.map(item => ({ ...item, read: isRead(state(item)) })))
 
-// Everything the bell lists that has no section of its own below: tasks, quizzes, lessons, due dates.
-const page = usePage<any>()
-const studyItems = computed<Row[]>(() => {
-  const listed = new Set([props.announcements, props.aiAlerts, props.feedbackItems, props.paymentAlerts].flat().map(row => row.notification_key))
-  return ((page.props.student_notifications?.items ?? []) as NotificationItem[])
-    .filter(item => item.key && !listed.has(item.key))
-    .map(item => ({ ...item, notification_key: item.key as string, is_read: item.read }))
+const tab = ref<Tab>(props.tab)
+watch(() => props.tab, value => { tab.value = value })
+// What was unread when the tab was opened stays in it, so a row does not vanish under the pointer.
+const kept = ref(new Set<string>())
+const show = (key: Tab) => {
+  tab.value = key
+  kept.value = new Set(rows.value.filter(row => !row.read).map(row => row.key!))
+  window.history.replaceState(window.history.state, '', `/student/notifications${key === 'all' ? '' : `?tab=${key}`}`)
+}
+kept.value = new Set(rows.value.filter(row => !row.read).map(row => row.key!))
+
+const WORK = ['assignment', 'quiz', 'feedback']
+const lists = computed<Record<Tab, NotificationItem[]>>(() => ({
+  all: rows.value,
+  unread: rows.value.filter(row => !row.read || kept.value.has(row.key!)),
+  announcements: rows.value.filter(row => row.type === 'announcement'),
+  assignments: rows.value.filter(row => WORK.includes(row.type)),
+}))
+const unread = computed(() => rows.value.filter(row => !row.read).length)
+const tabs = computed(() => [
+  { key: 'all' as const, name: t('ទាំងអស់', 'All'), count: rows.value.length },
+  { key: 'unread' as const, name: t('មិនទាន់អាន', 'Unread'), count: unread.value },
+  { key: 'announcements' as const, name: t('សេចក្តីប្រកាស', 'Announcements'), count: lists.value.announcements.length },
+  { key: 'assignments' as const, name: t('ដំណឹងកិច្ចការ', 'Assignment alerts'), count: lists.value.assignments.length },
+])
+
+const words = ref('')
+const STEP = 40
+const limit = ref(STEP)
+watch([tab, words], () => { limit.value = STEP })
+const shown = computed(() => {
+  const w = words.value.trim().toLowerCase()
+  return lists.value[tab.value].filter(row => !w || [row.title_km, row.title_en, row.desc_km, row.desc_en, row.body_km, row.body_en, row.label_km, row.label_en].some(text => text?.toLowerCase().includes(w)))
 })
-const studyShown = computed(() => visible(studyItems.value).map(row => ({ ...row, read: isRead(row) })) as unknown as NotificationItem[])
-const openStudy = async (item: NotificationItem) => {
-  await setRead(item as unknown as Row)
+
+// Rows without a page of their own are read here; the others lead to the feature they are about.
+const reading = ref<string | null>(null)
+const read = computed(() => rows.value.find(row => row.key === reading.value && row.body_km !== undefined) ?? null)
+const open = async (item: NotificationItem) => {
+  if (item.body_km !== undefined) {
+    reading.value = item.key!
+    setRead(state(item))
+    return
+  }
+  await setRead(state(item))
   if (item.link) router.visit(item.link)
 }
+watch(() => props.open, key => { const row = key && rows.value.find(item => item.key === key && item.body_km !== undefined); if (row) open(row) }, { immediate: true })
 
-const tabs = computed<Array<{ key: Tab; label: string; rows: Row[] }>>(() => {
-  const kinds: Array<{ key: Tab; label: string; rows: Row[] }> = [
-    { key: 'study', label: t('កិច្ចការ និងមេរៀន', 'Tasks and lessons'), rows: studyItems.value },
-    { key: 'announcements', label: t('សេចក្ដីប្រកាស', 'Announcements'), rows: props.announcements },
-    { key: 'ai-alerts', label: t('ការណែនាំ AI', 'AI alerts'), rows: props.aiAlerts },
-    { key: 'feedback', label: t('មតិយោបល់ពីគ្រូ', 'Teacher feedback'), rows: props.feedbackItems },
-    { key: 'payments', label: t('ការទូទាត់', 'Payments'), rows: props.paymentAlerts },
-  ]
-  return [{ key: 'all', label: t('ទាំងអស់', 'All'), rows: kinds.flatMap(kind => kind.rows) }, ...kinds]
-})
-
-const toTab = (value?: string): Tab => tabs.value.find(tab => tab.key === value)?.key ?? 'all'
-const currentTab = ref<Tab>(toTab(props.activeTab))
-watch(() => props.activeTab, value => { currentTab.value = toTab(value) })
-const shows = (key: Tab) => currentTab.value === 'all' || currentTab.value === key
-
-const search = ref('')
-const unreadOnly = ref(false)
-const SEARCHED = ['title_km', 'desc_km', 'desc_en', 'title', 'title_en', 'title_kh', 'body_en', 'body_kh', 'reason', 'feedback', 'question', 'lesson_title', 'lesson_title_kh', 'course_title', 'course_title_kh', 'course_name', 'teacher_name', 'teacher_name_kh', 'formatted_amount', 'aba_transaction_id']
-const visible = (rows: Row[]) => {
-  const words = search.value.trim().toLowerCase()
-  return rows.filter(row => (!unreadOnly.value || !isRead(row))
-    && (!words || SEARCHED.some(field => String(row[field] ?? '').toLowerCase().includes(words))))
-}
-
-const unread = computed(() => tabs.value[0].rows.filter(row => !isRead(row)).length)
 const saving = ref(false)
-const markAllRead = async () => {
+const readAll = async () => {
   saving.value = true
-  await markAll(tabs.value[0].rows, true)
+  if (await markAll(rows.value.map(state), true)) kept.value = new Set()
   saving.value = false
+}
+interface File { name: string; url?: string; note: string }
+const files = computed<File[]>(() => (read.value?.files ?? []).map(raw => (typeof raw === 'string' ? { name: raw, note: '' } : {
+  name: raw.name || raw.file_name || t('ឯកសារ', 'File'), note: [raw.size, raw.type].filter(Boolean).join(' · '),
+  url: typeof raw.url === 'string' && /^(https?:\/\/|\/(?!\/))/.test(raw.url) ? raw.url : undefined,
+})))
+// Announcements may hold simple formatting; only the text is shown.
+const plain = (html: string) => {
+  if (!/<[a-z]/i.test(html)) return html
+  return new DOMParser().parseFromString(html.replace(/<(br|\/p|\/li|\/h\d|\/div)[^>]*>/gi, '\n$&'), 'text/html').body.textContent?.replace(/\n{3,}/g, '\n\n').trim() ?? ''
 }
 </script>
 
 <template>
   <StudentLayout :title="t('ការជូនដំណឹង', 'Notifications')">
-    <div class="space-y-8 pb-12">
-      <div class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{{ t('ការជូនដំណឹង', 'Notifications') }}</h1>
-            <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-              {{ unread ? t(`មិនទាន់អាន ${unread}`, `${unread} unread`) : t('អ្នកបានអានទាំងអស់ហើយ', 'You have read everything') }}
-            </p>
-          </div>
-          <button
-            type="button"
-            :disabled="saving"
-            class="inline-flex items-center gap-2 h-10 px-4 rounded-full border border-slate-300 dark:border-student-line bg-white dark:bg-student-panel text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-student-raised disabled:opacity-50 transition-colors cursor-pointer"
-            @click="markAllRead"
-          >
-            <CheckCheck class="w-4 h-4" aria-hidden="true" />
-            {{ t('សម្គាល់ថាបានអានទាំងអស់', 'Mark all as read') }}
-          </button>
-        </div>
+    <div class="mx-auto w-full max-w-[1080px] min-w-0 pb-16 text-(color:--d-ink) notranslate" translate="no" data-notifications>
+      <header class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pb-5 pt-2">
+        <div class="flex min-w-0 items-center gap-4"><img :src="glyph('bell')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" /><div class="min-w-0"><h1 class="text-[28px] font-light leading-[1.5] sm:text-[42px] sm:leading-[1.45]">{{ t('ការជូនដំណឹង', 'Notifications') }}</h1><p class="text-[15px] leading-relaxed text-(color:--d-muted)" data-unread>{{ unread ? t(`មិនទាន់អាន ${unread}`, `${unread} unread`) : t('អ្នកបានអានអស់ហើយ', 'You have read everything') }}</p></div></div>
+        <button v-if="unread" type="button" class="dash-outline h-11 cursor-pointer px-5 text-sm disabled:opacity-60" :disabled="saving" data-read-all @click="readAll"><LoaderCircle v-if="saving" class="size-4 animate-spin" aria-hidden="true" /><CheckCheck v-else class="size-4" aria-hidden="true" />{{ t('សម្គាល់ថាអានទាំងអស់', 'Mark all as read') }}</button>
+      </header>
 
-        <div class="flex flex-wrap gap-2" role="group" :aria-label="t('ប្រភេទការជូនដំណឹង', 'Notification type')">
-          <button
-            v-for="tab in tabs"
-            :key="tab.key"
-            type="button"
-            :data-tab="tab.key"
-            :aria-pressed="currentTab === tab.key"
-            :class="['inline-flex items-center gap-2 h-10 px-4 rounded-full border text-sm font-medium transition-colors cursor-pointer', currentTab === tab.key
-              ? 'border-[#7045F5] bg-[#7045F5] text-white'
-              : 'border-slate-300 dark:border-student-line bg-white dark:bg-student-panel text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-student-raised']"
-            @click="currentTab = tab.key"
-          >
-            {{ tab.label }} <span class="tabular-nums">{{ tab.rows.length }}</span>
-          </button>
-        </div>
+      <div role="group" :aria-label="t('បង្ហាញ', 'Show')" class="flex gap-6 overflow-x-auto border-b border-(--d-line) [scrollbar-width:none] sm:gap-8"><button v-for="row in tabs" :key="row.key" type="button" :aria-pressed="tab === row.key" :data-tab="row.key" class="-mb-px h-12 shrink-0 cursor-pointer whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="show(row.key)">{{ row.name }} <span class="ml-0.5 tabular-nums" :class="tab === row.key && 'text-(color:--d-accent)'">{{ row.count }}</span></button></div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <label class="relative flex-1 min-w-[220px]">
-            <span class="sr-only">{{ t('ស្វែងរកការជូនដំណឹង', 'Search notifications') }}</span>
-            <Search class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-            <input
-              v-model="search"
-              type="search"
-              :placeholder="t('ស្វែងរកការជូនដំណឹង', 'Search notifications')"
-              class="w-full h-10 pl-10 pr-4 rounded-full border border-slate-300 dark:border-student-line bg-white dark:bg-student-panel text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400"
-            />
-          </label>
-          <label class="inline-flex items-center gap-2 h-10 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
-            <input v-model="unreadOnly" type="checkbox" class="w-4 h-4 accent-[#7045F5]" />
-            {{ t('មិនទាន់អានប៉ុណ្ណោះ', 'Unread only') }}
-          </label>
-        </div>
-      </div>
+      <label v-if="rows.length > 8" class="relative mt-5 block"><span class="sr-only">{{ t('ស្វែងរក', 'Search') }}</span><Search class="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" /><input v-model="words" type="search" :class="[field, 'pl-10!']" :placeholder="t('ស្វែងរកការជូនដំណឹង', 'Search notifications')" /></label>
 
-      <section v-if="shows('study') && (studyShown.length || currentTab === 'study')">
-        <h2 class="mb-3 text-lg font-bold text-slate-900 dark:text-white">{{ t('កិច្ចការ និងមេរៀន', 'Tasks and lessons') }}</h2>
-        <div class="rounded-2xl border border-slate-200 bg-white p-2 dark:border-student-line dark:bg-student-panel">
-          <NotificationList v-if="studyShown.length" :items="studyShown" :lang="km ? 'km' : 'en'" @open="openStudy" />
-          <p v-else class="px-4 py-10 text-center text-[15px] text-slate-600 dark:text-slate-300">{{ t('មិនមានកិច្ចការ ឬមេរៀនថ្មី', 'No new tasks or lessons') }}</p>
-        </div>
+      <section class="mt-5 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-2 pb-2 sm:px-3">
+        <NotificationList v-if="shown.length" :items="shown.slice(0, limit)" :lang="isKm() ? 'km' : 'en'" @open="open" />
+        <div v-else class="px-6 py-16 text-center" data-none><img :src="glyph(tab === 'announcements' ? 'announcement' : tab === 'assignments' ? 'assignment' : 'bell')" alt="" width="56" height="56" class="mx-auto size-14" /><p class="mt-4 text-[17px] leading-relaxed">{{ words ? t('រកមិនឃើញទេ', 'Nothing found') : tab === 'unread' ? t('អ្នកបានអានអស់ហើយ', 'You have read everything') : t('មិនទាន់មានការជូនដំណឹងនៅទីនេះទេ', 'Nothing here yet') }}</p></div>
+        <p v-if="shown.length > limit" class="px-3 py-3"><button type="button" class="dash-outline h-11 cursor-pointer px-5 text-sm" @click="limit += STEP">{{ t(`បង្ហាញបន្ថែម (នៅសល់ ${shown.length - limit})`, `Show more (${shown.length - limit} left)`) }}</button></p>
       </section>
-      <Announcements v-if="shows('announcements')" embedded :db-announcements="visible(announcements)" :notification-prefs="notificationPrefs" />
-      <AiAlerts v-if="shows('ai-alerts')" embedded :ai-alerts="(visible(aiAlerts) as any)" />
-      <TeacherFeedback v-if="shows('feedback')" embedded :feedback-items="(visible(feedbackItems) as any)" />
-      <PaymentAlerts v-if="shows('payments')" embedded :payment-alerts="(visible(paymentAlerts) as any)" />
     </div>
+
+    <PanelDialog :open="!!read" :title="read ? t(read.title_km, read.title_en) : ''" :note="read ? [t(read.label_km ?? '', read.label_en ?? ''), read.from, when(read.created_at ?? null)].filter(Boolean).join(' · ') : ''" :image="glyph(read?.type === 'announcement' ? 'announcement' : 'bell')" @close="reading = null">
+      <template v-if="read">
+        <p class="whitespace-pre-line text-[16px] leading-[1.85] [overflow-wrap:anywhere]" data-body>{{ plain(t(read.body_km ?? '', read.body_en ?? '')) }}</p>
+        <ul v-if="files.length" class="mt-6 space-y-2.5"><li v-for="file in files" :key="file.name"><component :is="file.url ? 'a' : 'div'" v-bind="file.url ? { href: file.url, target: '_blank', rel: 'noopener noreferrer' } : {}" class="flex min-h-12 items-center gap-3 rounded-xl border border-(--d-line) px-4 py-2.5 text-[15px] leading-relaxed" :class="file.url && 'hover:border-(--d-line-strong)'"><FileText class="size-5 shrink-0 text-(color:--d-muted)" aria-hidden="true" /><span class="min-w-0"><span class="block truncate">{{ file.name }}</span><span v-if="file.note" class="block text-[13px] text-(color:--d-muted)">{{ file.note }}</span></span></component></li></ul>
+      </template>
+    </PanelDialog>
   </StudentLayout>
 </template>

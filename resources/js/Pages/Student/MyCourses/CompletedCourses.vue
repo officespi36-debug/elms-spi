@@ -1302,7 +1302,7 @@ onUnmounted(() => {
                 {{ currentLang === 'km' ? 'សមិទ្ធផល' : 'Achievements' }}
               </h3>
               <Link
-                href="/student/certificates/achievements"
+                href="/student/certificates/my-certificates?tab=badges"
                 class="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 font-semibold"
               >
                 {{ currentLang === 'km' ? 'មើលទាំងអស់' : 'View All' }}

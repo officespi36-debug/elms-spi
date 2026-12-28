@@ -920,7 +920,6 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/', [Student\NotificationController::class, 'apiList'])->name('list');
             Route::post('/read', [Student\NotificationController::class, 'apiMarkRead'])->name('read');
             Route::post('/read-all', [Student\NotificationController::class, 'apiMarkAllRead'])->name('read_all');
-            Route::post('/ai-alerts/{recommendation}/dismiss', [Student\NotificationController::class, 'dismissAiAlert'])->name('ai.dismiss');
         });
 
         Route::get('/calendar', [Student\CalendarController::class, 'index'])->name('calendar');

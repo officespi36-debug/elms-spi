@@ -402,7 +402,7 @@ const topbarMenuLabel = computed(() => {
 })
 
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
-const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show', 'Student/Calendar/Index', 'Student/Attendance/Index', 'Student/Library/Index', 'Student/SkillPractice/Index', 'Student/SkillPractice/Player', 'Student/TerminalLab/Index', 'Student/TerminalLab/Task', 'Student/PracticeLab/Index', 'Student/PracticeLab/Tool', 'Student/PracticeLab/Sensors', 'Student/PracticeLab/ItLab', 'Student/Portfolio/Index', 'Student/Portfolio/Editor', 'Student/Portfolio/Show', 'Student/AiTutor/Index', 'Student/AiLearningPath/Recommendations', 'Student/ProgressTracking/LearningTime']
+const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show', 'Student/Calendar/Index', 'Student/Attendance/Index', 'Student/Library/Index', 'Student/SkillPractice/Index', 'Student/SkillPractice/Player', 'Student/TerminalLab/Index', 'Student/TerminalLab/Task', 'Student/PracticeLab/Index', 'Student/PracticeLab/Tool', 'Student/PracticeLab/Sensors', 'Student/PracticeLab/ItLab', 'Student/Portfolio/Index', 'Student/Portfolio/Editor', 'Student/Portfolio/Show', 'Student/AiTutor/Index', 'Student/AiLearningPath/Recommendations', 'Student/ProgressTracking/LearningTime', 'Student/Certificates/Index', 'Student/Notifications/Index', 'Student/Messages/Index']
 // At night every student page shares it, so moving between pages never changes the colours.
 const isEmberPage = computed(() => isDark.value || EMBER_PAGES.includes(page.component))
 
@@ -487,7 +487,7 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Learning Activity' }
     ]
   }
-  if (url.startsWith('/student/progress/achievements') || url.startsWith('/student/progress/skills')) {
+  if (url.startsWith('/student/progress/skills')) {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'Progress & Analytics', href: '/student/progress/overview' },
@@ -529,53 +529,11 @@ const dynamicBreadcrumbs = computed(() => {
       { label: 'Available Quizzes' }
     ]
   }
-  if (url.startsWith('/student/certificates/download-share')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Certificates', href: '/student/certificates/my-certificates' },
-      { label: 'Available Certificates' }
-    ]
-  }
-  if (url.startsWith('/student/certificates/verify')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Certificates', href: '/student/certificates/my-certificates' },
-      { label: 'Certificate Verification' }
-    ]
-  }
   if (url.startsWith('/student/certificates')) {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'Certificates', href: '/student/certificates/my-certificates' },
       { label: 'My Certificates' }
-    ]
-  }
-  if (url.startsWith('/student/notifications/announcements')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Notifications', href: '/student/notifications' },
-      { label: 'Announcements' }
-    ]
-  }
-  if (url.startsWith('/student/notifications/ai-alerts')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Notifications', href: '/student/notifications' },
-      { label: 'AI Study Alerts' }
-    ]
-  }
-  if (url.startsWith('/student/notifications/feedback')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Notifications', href: '/student/notifications' },
-      { label: 'Teacher Feedback' }
-    ]
-  }
-  if (url.startsWith('/student/notifications/payment-alerts')) {
-    return [
-      { label: 'Dashboard', href: '/student/dashboard' },
-      { label: 'Notifications', href: '/student/notifications' },
-      { label: 'Payment Alerts' }
     ]
   }
   if (url.startsWith('/student/notifications')) {
@@ -595,6 +553,12 @@ const dynamicBreadcrumbs = computed(() => {
     return [
       { label: 'Dashboard', href: '/student/dashboard' },
       { label: 'Calendar & Schedule' }
+    ]
+  }
+  if (url.startsWith('/student/messages')) {
+    return [
+      { label: 'Dashboard', href: '/student/dashboard' },
+      { label: 'Communication' }
     ]
   }
   if (url.startsWith('/student/discussions')) {
@@ -630,6 +594,7 @@ const dynamicBreadcrumbs = computed(() => {
 })
 
 const breadcrumbTranslations: Record<string, { km: string; en: string }> = {
+  'Communication': { km: 'ទំនាក់ទំនង', en: 'Communication' },
   'Dashboard': { km: 'ផ្ទាំងគ្រប់គ្រង', en: 'Dashboard' },
   'My Courses': { km: 'វគ្គសិក្សារបស់ខ្ញុំ', en: 'My Courses' },
   'Continue Learning': { km: 'រៀនបន្ត', en: 'Continue Learning' },
@@ -653,15 +618,8 @@ const breadcrumbTranslations: Record<string, { km: string; en: string }> = {
   'Available Quizzes': { km: 'កម្រងសំណួរដែលមាន', en: 'Available Quizzes' },
   'Certificates': { km: 'វិញ្ញាបនបត្រ', en: 'Certificates' },
   'My Certificates': { km: 'វិញ្ញាបនបត្ររបស់ខ្ញុំ', en: 'My Certificates' },
-  'Available Certificates': { km: 'វិញ្ញាបនបត្រដែលអាចទាញយកបាន', en: 'Available Certificates' },
-  'Certificate Verification': { km: 'ផ្ទៀងផ្ទាត់វិញ្ញាបនបត្រ', en: 'Certificate Verification' },
   'Notifications': { km: 'ការជូនដំណឹង', en: 'Notifications' },
   'Announcements': { km: 'សេចក្តីប្រកាសព័ត៌មាន', en: 'Announcements' },
-  'System & Teacher Announcements': { km: 'សេចក្តីប្រកាសពីប្រព័ន្ធ & គ្រូ', en: 'System & Teacher Announcements' },
-  'AI Study Alerts': { km: 'ការដាស់តឿនពី AI', en: 'AI Study Alerts' },
-  'AI Alerts': { km: 'ការដាស់តឿនពី AI', en: 'AI Alerts' },
-  'Teacher Feedback': { km: 'មតិយោបល់ពីគ្រូបង្រៀន', en: 'Teacher Feedback' },
-  'Payment Alerts': { km: 'ការជូនដំណឹងពីការបង់ប្រាក់', en: 'Payment Alerts' },
   'All Notifications': { km: 'ការជូនដំណឹងទាំងអស់', en: 'All Notifications' },
   'Calendar & Schedule': { km: 'កាលវិភាគ & ប្រតិទិន', en: 'Calendar & Schedule' },
   'Live Class Schedule': { km: 'កាលវិភាគថ្នាក់ផ្ទាល់ (Live)', en: 'Live Class Schedule' },
@@ -697,7 +655,7 @@ const quickActions = [
   { name: 'ធ្វើ Quiz / Practice Drill', href: '/student/quizzes/practice', iconUrl: '/images/nav/quiz.svg' },
   { name: 'សួរសំណួរ AI Assistant 24/7', href: '/student/ai-tutor/chat', iconUrl: '/images/nav/ai.svg' },
   { name: 'អនុវត្ត Practice Lab (5 Majors)', href: '/student/practice-lab', iconUrl: '/images/nav/sub/import-export.svg' },
-  { name: 'ទាញយក Certificate', href: '/student/certificates/my-certificates', iconUrl: '/images/nav/certificate.svg' },
+  { name: 'វិញ្ញាបនបត្រ (Certificates)', href: '/student/certificates/my-certificates', iconUrl: '/images/nav/certificate.svg' },
 ]
 
 const notifications = ref<NotificationItem[]>([])

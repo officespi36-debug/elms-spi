@@ -2232,16 +2232,8 @@ class CourseController extends Controller
             $missingCertReason = null;
             $missingCertReasonKh = null;
             if ($cert === null) {
-                if (!$hasQuizScore) {
-                    $missingCertReason = 'Final course assessment has not been completed yet.';
-                    $missingCertReasonKh = 'មិនទាន់បានបញ្ចប់តេស្តវាយតម្លៃចុងក្រោយសម្រាប់វគ្គសិក្សានេះនៅឡើយទេ។';
-                } elseif ($quizScore < 70) {
-                    $missingCertReason = "Current quiz score is {$quizScore}% (minimum 70% required for certificate).";
-                    $missingCertReasonKh = "ពិន្ទុបច្ចុប្បន្ន {$quizScore}% (ត្រូវការយ៉ាងតិច 70% ដើម្បីទទួលបានវិញ្ញាបនបត្រ)។";
-                } else {
-                    $missingCertReason = 'Certificate issuance is pending verification by the academic office.';
-                    $missingCertReasonKh = 'វិញ្ញាបនបត្រកំពុងរង់ចាំការផ្ទៀងផ្ទាត់ និងចេញជូនពីការិយាល័យសិក្សា។';
-                }
+                $missingCertReason = 'When every requirement is met, your teacher nominates you and the school approves the certificate.';
+                $missingCertReasonKh = 'ពេលបំពេញលក្ខខណ្ឌគ្រប់ គ្រូស្នើ ហើយសាលាអនុម័តវិញ្ញាបនបត្រ។';
             }
 
             $grade = $cert?->grade;

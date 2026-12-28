@@ -42,6 +42,25 @@ class CertificateAwardService
                 $table->unique(['student_id', 'course_id']);
             });
         }
+        self::keepDates();
+    }
+
+    /**
+     * Older MySQL settings rewrite the first timestamp of a table with every change of the row:
+     * one download moved the date of issue, one mark moved the start of the quiz.
+     */
+    private static function keepDates(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
+        foreach (['certificates' => 'issued_at', 'quiz_attempts' => 'started_at'] as $table => $column) {
+            $moves = collect(DB::select('select extra as extra from information_schema.columns where table_schema = database() and table_name = ? and column_name = ?', [$table, $column]))
+                ->contains(fn ($row) => stripos((string) $row->extra, 'on update') !== false);
+            if ($moves) {
+                DB::statement("alter table `{$table}` modify `{$column}` timestamp not null default current_timestamp");
+            }
+        }
     }
 
     public static function ready(): void
@@ -71,7 +90,8 @@ class CertificateAwardService
         self::ready();
         $courses = $rows->pluck('course_id')->unique()->values();
         $students = $rows->pluck('student_id')->unique()->values();
-        $majors = Course::whereIn('id', $courses)->pluck('major_id', 'id');
+        $known = Course::whereIn('id', $courses)->get(['id', 'major_id', 'teacher_id'])->keyBy('id');
+        $majors = $known->map->major_id;
         $own = User::whereIn('id', $students)->pluck('major_id', 'id');
         // A quiz without questions cannot be taken, so it cannot be asked for.
         $quizzes = Quiz::whereIn('course_id', $courses)->where('type', '!=', 'assignment')->whereHas('questions')->pluck('id')->flip();
@@ -79,7 +99,7 @@ class CertificateAwardService
         $nominations = CertificateNomination::whereIn('course_id', $courses)->whereIn('student_id', $students)->get()->keyBy($key);
         $certificates = Certificate::whereIn('course_id', $courses)->whereIn('student_id', $students)->oldest('id')->get()->keyBy($key);
 
-        return $rows->map(function (array $row) use ($majors, $own, $quizzes, $nominations, $certificates) {
+        return $rows->map(function (array $row) use ($known, $majors, $own, $quizzes, $nominations, $certificates) {
             $key = "{$row['course_id']}:{$row['student_id']}";
             // Students get the assignments of their own major only.
             $assigned = empty($own[$row['student_id']]) || (int) $own[$row['student_id']] === (int) $majors[$row['course_id']];
@@ -92,6 +112,7 @@ class CertificateAwardService
                 'course_id' => $row['course_id'],
                 'course' => ['km' => $row['course_km'] ?: $row['course'], 'en' => $row['course']],
                 'teacher' => ['km' => $row['teacher_km'] ?: $row['teacher'], 'en' => $row['teacher']],
+                'teacher_id' => $known[$row['course_id']]?->teacher_id,
                 'student_id' => $row['student_id'],
                 'student' => ['km' => $row['student_km'] ?: $row['student'], 'en' => $row['student']],
                 'code' => $row['student_code'],

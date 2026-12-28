@@ -1370,7 +1370,7 @@ const handleCompleteAndNext = async () => {
     setTimeout(() => {
       showToast.value = false
       if (data.is_course_completed) {
-        router.visit('/student/certificates/my-certificates')
+        router.visit('/student/certificates/my-certificates?tab=eligibility')
       } else if (data.next_lesson_url) {
         router.visit(data.next_lesson_url)
       } else if (props.completionAction?.next_url) {
@@ -2295,7 +2295,7 @@ const handleSmartAction = () => {
       // Ensure final lesson explicitly persists completed_at, enrollment status, and certificate in DB
       handleCompleteAndNext()
     } else {
-      router.visit('/student/certificates/my-certificates')
+      router.visit('/student/certificates/my-certificates?tab=eligibility')
     }
   } else {
     if (!isEligibleToComplete.value) {

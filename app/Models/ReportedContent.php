@@ -12,6 +12,8 @@ class ReportedContent extends Model
     protected $fillable = [
         'report_code',
         'reported_by',
+        'reporter_id',
+        'chat_message_id',
         'reason',
         'content_type',
         'author_name',

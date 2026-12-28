@@ -73,7 +73,7 @@ export const STUDENT_NAV: NavItem[] = [
     key: 'communication', name: 'Communication', khName: 'ទំនាក់ទំនង', icon: 'chats-circle',
     children: [
       { key: 'notifications', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/student/notifications', icon: 'bell' },
-      { key: 'messages', name: 'Communication', khName: 'សារ និងការពិភាក្សា', href: '/student/discussions', icon: 'chat-circle-dots' },
+      { key: 'messages', name: 'Communication', khName: 'សារ និងការពិភាក្សា', href: '/student/messages', icon: 'chat-circle-dots' },
     ],
   },
   {
@@ -129,6 +129,7 @@ const NAV_PATHS: Record<string, string> = {
   '/student/ai-path': 'aiRecommendations',
   '/student/calendar': 'calendar',
   '/student/notifications': 'notifications',
+  '/student/messages': 'messages',
   '/student/discussions': 'messages',
   '/student/discussions/tickets': 'help',
   '/student/discussions/faq': 'help',

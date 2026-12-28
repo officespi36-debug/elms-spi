@@ -10,10 +10,15 @@ export interface NotificationItem {
   desc_en: string
   time_km: string
   time_en: string
-  type: 'quiz' | 'assignment' | 'lesson' | 'ai' | 'announcement' | 'discussion' | 'feedback' | 'payment' | 'calendar' | 'attendance'
+  type: 'quiz' | 'assignment' | 'lesson' | 'ai' | 'announcement' | 'discussion' | 'feedback' | 'payment' | 'calendar' | 'attendance' | 'message' | 'certificate' | 'info'
   read: boolean
   link: string
   created_at?: string
+  // Only on the Notifications page, for rows that are read there.
+  body_km?: string
+  body_en?: string
+  from?: string | null
+  files?: Array<string | { name?: string; file_name?: string; size?: string; type?: string; url?: string }>
 }
 </script>
 
@@ -46,6 +51,7 @@ const groups = computed(() => {
 const IMAGES: Record<NotificationItem['type'], string> = {
   quiz: '/images/glyphs/quiz.svg', assignment: '/images/glyphs/assignment.svg', lesson: '/images/glyphs/lesson.svg', feedback: '/images/glyphs/score.svg', ai: '/images/ai-robot-avatar.png',
   announcement: '/images/glyphs/announcement.svg', discussion: '/images/glyphs/discussion.svg', payment: '/images/glyphs/payment.svg', calendar: '/images/glyphs/calendar.svg', attendance: '/images/glyphs/attendance.svg',
+  message: '/images/glyphs/message.svg', certificate: '/images/glyphs/certificate.svg', info: '/images/glyphs/bell.svg',
 }
 const isUrgent = (n: NotificationItem) => !!n.key?.startsWith('deadline:')
 </script>

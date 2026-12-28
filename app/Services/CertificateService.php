@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Support\LocalTime;
+use App\Support\QrCode;
 use Illuminate\Support\Str;
 
 /** The certificates themselves: numbers, the register, and checking a number against it. */
@@ -89,7 +90,7 @@ class CertificateService
     public function ofStudent(User $student): array
     {
         return Certificate::where('student_id', $student->id)->with(['student:id,name,name_kh,student_code', 'course:id,title,title_kh,teacher_id', 'course.teacher:id,name'])
-            ->latest('issued_at')->latest('id')->get()->map(fn ($row) => self::sheet($row))->all();
+            ->latest('issued_at')->latest('id')->get()->map(fn ($row) => self::sheet($row) + ['qr' => QrCode::path(url("/verify/{$row->certificate_number}?source=qr"))])->all();
     }
 
     /**

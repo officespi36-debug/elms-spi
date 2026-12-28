@@ -48,14 +48,17 @@ onUnmounted(() => clearInterval(timer))
 </script>
 
 <template>
-  <StudentLayout :title="t('សារ និងការពិភាក្សា', 'Messages and discussions')">
+  <StudentLayout :title="t('សំណួរ និងការពិភាក្សា', 'Questions and discussions')">
     <div class="space-y-6 pb-12">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="text-2xl font-medium leading-relaxed text-slate-900 md:text-3xl md:leading-relaxed dark:text-white">{{ t('សារ និងការពិភាក្សា', 'Messages and discussions') }}</h1>
+          <h1 class="text-2xl font-medium leading-relaxed text-slate-900 md:text-3xl md:leading-relaxed dark:text-white">{{ t('សំណួរ និងការពិភាក្សា', 'Questions and discussions') }}</h1>
           <p class="max-w-2xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{{ here.about }}</p>
         </div>
-        <button v-if="canAdd && !adding" type="button" data-add :class="[solid, look.solid]" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ here.add }}</button>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <Link href="/student/messages" class="inline-flex h-11 items-center gap-2 rounded-[10px] border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/message.svg'" alt="" width="20" height="20" class="size-5" />{{ t('សារ', 'Messages') }}</Link>
+          <button v-if="canAdd && !adding" type="button" data-add :class="[solid, look.solid]" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ here.add }}</button>
+        </div>
       </header>
 
       <nav class="custom-scrollbar flex gap-6 overflow-x-auto border-b border-slate-200 dark:border-white/[0.1]" :aria-label="t('ផ្នែក', 'Sections')">

@@ -6,7 +6,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export const labRequest = <T>(path: string, method: Method = 'GET', body?: unknown) => request<T>(`/student/practice-lab${path}`, method, body)
 
 // The server answers "Khmer (English)"; the reader sees their own language.
-const ownWords = (message: string, km: boolean) => {
+export const ownWords = (message: string, km: boolean) => {
   const both = /^(.*[\u1780-\u17ff].*?)\s*\(([^()\u1780-\u17ff]+)\)[.។]?$/s.exec(message)
   return both ? (km ? both[1] : both[2]) : message
 }

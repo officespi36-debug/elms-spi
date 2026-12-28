@@ -996,7 +996,7 @@ class TelegramService
 
             $keyboard = [
                 'inline_keyboard' => [[
-                    self::openSiteButton('📖 អានលម្អិត', '/student/notifications/announcements'),
+                    self::openSiteButton('📖 អានលម្អិត', '/student/notifications?tab=announcements'),
                     self::button('🚀 បើក SPI E-LMS', ['url' => self::SITE], 'success'),
                 ]],
             ];

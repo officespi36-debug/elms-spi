@@ -30,7 +30,7 @@ export interface AdminPage {
   institution?: boolean
   // Found by search only; the page it belongs to has its own tabs.
   searchOnly?: boolean
-  badge?: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance'
+  badge?: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance' | 'certificates'
 }
 
 // Every admin page. The ones that share a menu are tabs at the top of each other's page.
@@ -86,10 +86,10 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'aiCredentials', name: 'At-Risk Students', khName: 'និស្សិតប្រឈមហានិភ័យ', href: '/admin/ai-rules?tab=at_risk', permission: 'Configure AI Rules', institution: true, searchOnly: true },
   { menu: 'aiCredentials', name: 'Difficult Topics', khName: 'ប្រធានបទពិបាក', href: '/admin/ai-rules?tab=difficult_topics', permission: 'Configure AI Rules', institution: true, searchOnly: true },
   { menu: 'aiCredentials', name: 'AI Configuration', khName: 'ការកំណត់ AI', href: '/admin/ai-rules?tab=config', permission: 'Configure AI Rules', institution: true, searchOnly: true },
-  { menu: 'aiCredentials', name: 'Certificates', khName: 'វិញ្ញាបនបត្រ', href: '/admin/certificates/issued', permission: 'Issue Certificate' },
-  { menu: 'aiCredentials', name: 'Issue Certificate', khName: 'ចេញវិញ្ញាបនបត្រ', href: '/admin/certificates/issue', permission: 'Issue Certificate', searchOnly: true },
+  { menu: 'aiCredentials', name: 'Certificates', khName: 'វិញ្ញាបនបត្រ', href: '/admin/certificates', permission: 'Issue Certificate', badge: 'certificates' },
+  { menu: 'aiCredentials', name: 'Issued Certificates', khName: 'វិញ្ញាបនបត្របានចេញ', href: '/admin/certificates?tab=issued', permission: 'Issue Certificate', searchOnly: true },
   { menu: 'aiCredentials', name: 'Certificate Templates', khName: 'គំរូវិញ្ញាបនបត្រ', href: '/admin/certificates/templates', permission: 'Issue Certificate', searchOnly: true },
-  { menu: 'aiCredentials', name: 'Verify Certificate', khName: 'ផ្ទៀងផ្ទាត់វិញ្ញាបនបត្រ', href: '/admin/certificates/verify', permission: 'Issue Certificate', searchOnly: true },
+  { menu: 'aiCredentials', name: 'Verify Certificate', khName: 'ផ្ទៀងផ្ទាត់វិញ្ញាបនបត្រ', href: '/admin/certificates?tab=checks', permission: 'Issue Certificate', searchOnly: true },
 
   { menu: 'system', name: 'System Settings', khName: 'ការកំណត់ប្រព័ន្ធ', href: '/admin/settings', permission: 'System Settings', institution: true },
   { menu: 'system', name: 'General Settings', khName: 'ការកំណត់ទូទៅ', href: '/admin/settings?tab=general', permission: 'System Settings', institution: true, searchOnly: true },
@@ -164,7 +164,7 @@ const SAME_PAGE: Record<string, string> = {
   '/admin/user-management': '/admin/user-management/all',
 }
 const WHOLE_AREA: [string, string][] = [
-  ['/admin/certificates', '/admin/certificates/issued'],
+  ['/admin/certificates', '/admin/certificates'],
   ['/admin/course-module', '/admin/course-module/all'],
   ['/admin/enrollment', '/admin/enrollment/courses'],
   ['/admin/reports', '/admin/reports'],

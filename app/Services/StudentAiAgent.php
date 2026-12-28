@@ -466,8 +466,8 @@ class StudentAiAgent
             ->first();
         if ($closest) {
             $parts[] = $this->t(
-                'វិញ្ញាបនបត្របន្ទាប់ដែលជិតបំផុត៖ **' . $this->pick($closest, 'title') . '** (' . $this->n((int) $closest['progress']) . '%)។ បញ្ចប់មេរៀនទាំងអស់ និងប្រឡងជាប់ ដើម្បីទទួលវិញ្ញាបនបត្រ។',
-                'Your closest next certificate: **' . $this->pick($closest, 'title') . '** (' . (int) $closest['progress'] . '%). Finish every lesson and pass the quizzes to earn it.'
+                'វិញ្ញាបនបត្របន្ទាប់ដែលជិតបំផុត៖ **' . $this->pick($closest, 'title') . '** (' . $this->n((int) $closest['progress']) . '%)។ បញ្ចប់មេរៀន សំណួរ និងកិច្ចការទាំងអស់ បន្ទាប់មកគ្រូស្នើ ហើយសាលាអនុម័ត។',
+                'Your closest next certificate: **' . $this->pick($closest, 'title') . '** (' . (int) $closest['progress'] . '%). Finish every lesson, pass the quizzes and assignments; then your teacher nominates you and the school approves it.'
             );
         }
         $parts[] = $this->t(
@@ -479,7 +479,7 @@ class StudentAiAgent
             'reply' => implode("\n", $parts),
             'actions' => [
                 $this->action('វិញ្ញាបនបត្ររបស់ខ្ញុំ', 'My certificates', '/student/certificates/my-certificates'),
-                $this->action('ទាញយក និងចែករំលែក', 'Download & share', '/student/certificates/download-share'),
+                $this->action('លក្ខខណ្ឌវិញ្ញាបនបត្រ', 'Certificate requirements', '/student/certificates/my-certificates?tab=eligibility'),
             ],
             'suggestions' => $this->suggest(['progress', 'continue', 'plan']),
         ];
@@ -814,7 +814,7 @@ class StudentAiAgent
             'reply' => implode("\n", $parts),
             'actions' => [
                 $this->action('ការជូនដំណឹង', 'Notifications', '/student/notifications'),
-                $this->action('សេចក្តីជូនដំណឹង', 'Announcements', '/student/notifications/announcements'),
+                $this->action('សេចក្តីជូនដំណឹង', 'Announcements', '/student/notifications?tab=announcements'),
             ],
             'suggestions' => $this->suggest(['deadlines', 'overview', 'continue']),
         ];

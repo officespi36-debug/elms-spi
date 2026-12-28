@@ -659,7 +659,7 @@ const valueParts = (value: string | number) => {
           ><span class="truncate">{{ km ? latinDigits(props.academicTerm.km || props.academicTerm.en) : (props.academicTerm.en || props.academicTerm.km) }}</span></Link>
           <Link
             v-if="(props.unreadAnnouncementsCount ?? 0) > 0"
-            href="/student/notifications/announcements"
+            href="/student/notifications?tab=announcements"
             class="dash-outline h-11 px-5 text-[13px]"
           >{{ km ? `សេចក្តីប្រកាសថ្មី ${props.unreadAnnouncementsCount}` : `${props.unreadAnnouncementsCount} new notices` }}</Link>
           <button type="button" :disabled="isRefreshing" class="dash-outline h-11 px-5 text-[13px]" @click="refreshDashboard">
@@ -811,10 +811,10 @@ const valueParts = (value: string | number) => {
 
         <!-- NOTICES + ATTENDANCE: shown once the school has written some -->
         <div v-if="notices.length || props.attendance" class="grid grid-cols-1 items-start gap-5 sm:gap-6" :class="{ 'xl:grid-cols-2': notices.length && props.attendance }">
-          <DashSection v-if="notices.length" :title="km ? 'សេចក្តីប្រកាស' : 'Notices'" href="/student/notifications/announcements" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
+          <DashSection v-if="notices.length" :title="km ? 'សេចក្តីប្រកាស' : 'Notices'" href="/student/notifications?tab=announcements" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
             <ul class="divide-y divide-(--d-line)">
               <li v-for="a in notices" :key="a.id">
-                <Link :href="a.href || '/student/notifications/announcements'" class="group block rounded-md py-4">
+                <Link :href="a.href || '/student/notifications?tab=announcements'" class="group block rounded-md py-4">
                   <span class="flex items-start justify-between gap-4">
                     <span class="nav-motion min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ a.title }}</span>
                     <span v-if="!a.is_read" class="shrink-0 rounded-full border border-(--d-accent) px-2.5 py-0.5 text-xs leading-relaxed text-(color:--d-accent)">{{ km ? 'ថ្មី' : 'New' }}</span>

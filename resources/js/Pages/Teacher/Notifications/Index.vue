@@ -33,7 +33,8 @@ const isKm = computed(() => i18n.locale.value === 'km')
       <ul v-if="items.length" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
         <li v-for="item in items" :key="item.id">
           <Link :href="item.link" @click="markRead([item.id])" class="flex items-start gap-4 p-4 sm:p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
-            <component :is="item.type === 'question' ? MessageCircleQuestion : ClipboardList" class="w-5 h-5 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <img v-if="item.type === 'message' || item.type === 'certificate'" :src="`/images/glyphs/${item.type}.svg`" alt="" class="w-6 h-6 mt-0.5 shrink-0" />
+            <component v-else :is="item.type === 'question' ? MessageCircleQuestion : ClipboardList" class="w-5 h-5 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             <span class="min-w-0 flex-1">
               <span :class="['block text-sm text-slate-900 dark:text-white', item.read ? 'font-normal' : 'font-semibold']">{{ item.title }}</span>
               <span class="block mt-0.5 text-sm text-slate-600 dark:text-slate-300 line-clamp-2">{{ item.desc }}</span>

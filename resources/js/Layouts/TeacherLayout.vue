@@ -240,7 +240,7 @@ const quickActions = [
 ]
 
 // Notifications: work to grade and questions to answer, from the teacher's own courses.
-const { items: notifications, unread: unreadNotificationsCount, markRead, markAllRead, pendingGrading, pendingQuizzes, pendingPractice, openQuestions } = useTeacherInbox()
+const { items: notifications, unread: unreadNotificationsCount, markRead, markAllRead, pendingGrading, pendingQuizzes, pendingPractice, openQuestions, unreadMessages } = useTeacherInbox()
 const notifTab = ref<'all' | 'unread'>('all')
 const filteredNotifications = computed(() =>
   notifTab.value === 'unread' ? notifications.value.filter(n => !n.read) : notifications.value)
@@ -278,7 +278,7 @@ const sidebarItems = computed(() => {
   const badges: Record<string, string | undefined> = {
     assignments: badgeOf(pendingGrading.value + pendingPractice.value),
     quizzes: badgeOf(pendingQuizzes.value),
-    communication: badgeOf(openQuestions.value),
+    communication: badgeOf(openQuestions.value + unreadMessages.value),
   }
   return teacherNavFor(permissions.value).map(item => {
     if (!item.children) return item
@@ -641,7 +641,8 @@ const logout = () => {
                         notif.type === 'assignment' ? 'bg-amber-500/20 text-amber-500 dark:text-amber-400' : 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-400',
                         'p-2 rounded-xl shrink-0 mt-0.5'
                       ]">
-                        <svg v-if="notif.type === 'assignment'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        <img v-if="notif.type === 'message' || notif.type === 'certificate'" :src="`/images/glyphs/${notif.type}.svg`" alt="" class="w-4 h-4" />
+                        <svg v-else-if="notif.type === 'assignment'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                         <svg v-else class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                       </div>
                       <div class="flex-1 min-w-0">

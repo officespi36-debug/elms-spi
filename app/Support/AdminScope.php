@@ -22,7 +22,7 @@ class AdminScope
         Models\CourseReview::class, Models\CourseVideo::class, Models\CourseMaterial::class, Models\Deadline::class,
         Models\TeacherSchedule::class, Models\DiscussionThread::class, Models\StudentQuestion::class,
         Models\LearningSession::class, Models\LearningActivity::class, Models\AiGeneratedContent::class,
-        Models\LabIntegration::class, Models\Certificate::class, Models\AttendanceRequest::class,
+        Models\LabIntegration::class, Models\Certificate::class, Models\CertificateNomination::class, Models\AttendanceRequest::class,
     ];
 
     /** Models that hang on a quiz. */

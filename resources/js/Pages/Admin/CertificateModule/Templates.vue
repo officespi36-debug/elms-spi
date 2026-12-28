@@ -319,17 +319,14 @@ const duplicateTemplate = (id: number) => {
         <Link href="/admin/certificates/templates" class="px-4 py-2.5 text-xs rounded-xl border bg-indigo-500/15 text-indigo-300 border-indigo-500/40 font-semibold shadow-sm shrink-0">
           🎨 Templates
         </Link>
-        <Link href="/admin/certificates/issue" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
-          🏅 Issue Certificate
+        <Link href="/admin/certificates?tab=nominations" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
+          Nominations
         </Link>
-        <Link href="/admin/certificates/issued" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
-          📜 Issued Certificates
+        <Link href="/admin/certificates?tab=issued" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
+          Issued certificates
         </Link>
-        <Link href="/admin/certificates/verify" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
-          🔍 Certificate Verification
-        </Link>
-        <Link href="/admin/certificates/revoked" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
-          🚫 Revoked Certificates
+        <Link href="/admin/certificates?tab=checks" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
+          Verification
         </Link>
       </div>
 
@@ -337,22 +334,22 @@ const duplicateTemplate = (id: number) => {
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-1">
           <span class="text-[11px] text-slate-400">🎨 Total Templates</span>
-          <p class="text-2xl font-extrabold text-white">8 Templates</p>
+          <p class="text-2xl font-extrabold text-white">{{ templates.length }}</p>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-1">
           <span class="text-[11px] text-slate-400">🟢 Active</span>
-          <p class="text-2xl font-extrabold text-emerald-400">6 Active</p>
+          <p class="text-2xl font-extrabold text-emerald-400">{{ templates.filter(t => t.status === 'active').length }}</p>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-1">
           <span class="text-[11px] text-slate-400">🟡 Draft</span>
-          <p class="text-2xl font-extrabold text-amber-400">2 Drafts</p>
+          <p class="text-2xl font-extrabold text-amber-400">{{ templates.filter(t => t.status !== 'active').length }}</p>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-1">
-          <span class="text-[11px] text-slate-400">🏛️ By Faculty</span>
-          <p class="text-2xl font-extrabold text-cyan-400">5 Covered</p>
+          <span class="text-[11px] text-slate-400">Majors covered</span>
+          <p class="text-2xl font-extrabold text-cyan-400">{{ new Set(templates.map(t => t.assigned_name).filter(Boolean)).size }}</p>
         </div>
       </div>
 
@@ -385,7 +382,7 @@ const duplicateTemplate = (id: number) => {
             </div>
 
             <div class="text-xs space-y-1 text-slate-400">
-              <p>Used by: <strong class="text-slate-200">{{ t.assigned_name || 'IT & Networking' }}</strong></p>
+              <p>Used by: <strong class="text-slate-200">{{ t.assigned_name || '—' }}</strong></p>
               <p>Language: <span class="text-slate-300 font-mono text-[11px]">{{ t.language === 'kh_en' ? 'Bilingual KH/EN' : 'English' }}</span></p>
             </div>
 

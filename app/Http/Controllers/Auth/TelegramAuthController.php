@@ -1095,7 +1095,7 @@ class TelegramAuthController extends Controller
         $text = TelegramService::card('📢 សេចក្តីជូនដំណឹងចុងក្រោយ', $lines ?: ['ℹ️ មិនទាន់មានសេចក្តីជូនដំណឹងថ្មីនៅឡើយទេ']);
 
         $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
-            TelegramService::button('📖 អានទាំងអស់', ['web_app' => ['url' => TelegramService::SITE . '/student/notifications/announcements']], 'primary'),
+            TelegramService::button('📖 អានទាំងអស់', ['web_app' => ['url' => TelegramService::SITE . '/student/notifications?tab=announcements']], 'primary'),
             TelegramService::button('🚀 បើក SPI E-LMS', ['url' => TelegramService::SITE], 'success'),
         ]]]);
 

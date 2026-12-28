@@ -112,12 +112,12 @@ const node = (row: SidebarLesson) =>
     <button v-if="filled.length > 1 && !search" type="button" class="w-full cursor-pointer border-t border-(--d-line) px-5 py-3.5 text-left sm:px-6 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)" @click="emit('toggle-expand-all')">{{ allOpen ? t('បិទជំពូកទាំងអស់', 'Close all modules') : t('បើកជំពូកទាំងអស់', 'Open all modules') }}</button>
 
     <component
-      :is="finished ? Link : 'div'" v-bind="finished ? { href: '/student/certificates/my-certificates' } : {}" data-certificate
+      :is="finished ? Link : 'div'" v-bind="finished ? { href: '/student/certificates/my-certificates?tab=eligibility' } : {}" data-certificate
       class="group flex items-center gap-4 border-t border-(--d-line) px-5 py-4 sm:px-6"
     >
-      <img :src="'/images/glyphs/score.svg'" alt="" class="size-9 shrink-0" :class="!finished && 'opacity-50 grayscale'" />
+      <img :src="'/images/glyphs/certificate.svg'" alt="" class="size-9 shrink-0" :class="!finished && 'opacity-50 grayscale'" />
       <span class="min-w-0 flex-1">
-        <span class="block text-[15px] leading-relaxed">{{ finished ? t('មើលវិញ្ញាបនបត្ររបស់អ្នក', 'View your certificate') : t('វិញ្ញាបនបត្រ', 'Certificate') }}</span>
+        <span class="block text-[15px] leading-relaxed">{{ finished ? t('ជំហានទៅវិញ្ញាបនបត្រ', 'Steps to your certificate') : t('វិញ្ញាបនបត្រ', 'Certificate') }}</span>
         <span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ finished ? t('អ្នករៀនចប់វគ្គនេះហើយ', 'You have finished this course') : t(`នៅសល់ ${left} មេរៀនទៀត`, `${left} more lesson${left === 1 ? '' : 's'} to go`) }}</span>
       </span>
       <ArrowRight v-if="finished" class="nav-motion size-4 shrink-0 text-(color:--d-muted) transition-colors group-hover:text-(color:--d-accent)" aria-hidden="true" />

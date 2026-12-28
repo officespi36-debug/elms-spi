@@ -1417,7 +1417,7 @@ class DashboardController extends Controller
                     'is_read'    => $isRead,
                     'created_at' => $shownAt?->copy()->timezone(DashboardAnalyticsService::TIMEZONE)->format('M d, Y') ?? '',
                     'published_at' => $shownAt?->toIso8601String(),
-                    'href'       => '/student/notifications/announcements',
+                    'href'       => '/student/notifications?tab=announcements',
                 ];
             }
 

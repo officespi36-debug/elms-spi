@@ -60,10 +60,13 @@ export const TEACHER_PAGES: TeacherPage[] = [
   { menu: 'results', name: 'Students & Reports', khName: 'សិស្ស និងរបាយការណ៍', href: '/teacher/reports', permission: 'View Own Analytics' },
   { menu: 'results', name: 'Quiz Results', khName: 'លទ្ធផលកម្រងសំណួរ', href: '/teacher/assessment?tab=results', permission: 'Create Quiz' },
 
+  { menu: 'results', name: 'Certificates', khName: 'វិញ្ញាបនបត្រ', href: '/teacher/certificates' },
+
   { menu: 'calendar', name: 'Calendar', khName: 'កាលវិភាគ និងប្រតិទិន', href: '/teacher/calendar' },
   { menu: 'calendar', name: 'Attendance', khName: 'វត្តមាន', href: '/teacher/attendance' },
 
   { menu: 'communication', name: 'Discussions & Announcements', khName: 'ការពិភាក្សា និងសេចក្តីប្រកាស', href: '/teacher/discussions' },
+  { menu: 'communication', name: 'Messages', khName: 'សារ', href: '/teacher/messages' },
   { menu: 'communication', name: 'Notifications', khName: 'ការជូនដំណឹង', href: '/teacher/notifications' },
   { menu: 'communication', name: 'Resources', khName: 'ធនធានសិក្សា', href: '/teacher/content?tab=notes', permission: 'Upload Content' },
 
@@ -109,9 +112,9 @@ export const teacherKeyOf = (url: string): string | null => {
     case 'quizzes': return second ? 'quizzes' : ofAssessmentTab(tab)
     case 'practice-work': case 'sensors': return 'assignments'
     case 'questions': case 'question-bank': return 'quizzes'
-    case 'reports': case 'students': case 'progress': return 'results'
+    case 'reports': case 'students': case 'progress': case 'certificates': return 'results'
     case 'calendar': case 'attendance': return 'calendar'
-    case 'discussions': case 'discussion': case 'notifications': return 'communication'
+    case 'discussions': case 'discussion': case 'notifications': case 'messages': return 'communication'
     case 'profile': case 'earnings': return 'account'
     default: return null
   }

@@ -46,7 +46,7 @@ const steps = computed(() => {
     },
     {
       name: t('វិញ្ញាបនបត្រ', 'Certificate'), title: [t('រៀនចប់', 'Finish'), t('ទទួលវិញ្ញាបនបត្រ។', 'and get your certificate.')], place: t('វិញ្ញាបនបត្រ', 'Certificates'),
-      text: t('រៀនវគ្គឲ្យចប់ 100% រួចទាញយកវិញ្ញាបនបត្រផ្លូវការរបស់អ្នក។', 'Complete 100% of a course, then download your official certificate.'),
+      text: t('រៀនចប់ និងប្រឡងជាប់ បន្ទាប់មកគ្រូស្នើ ហើយសាលាអនុម័ត។ រួចអ្នកទាញយកវិញ្ញាបនបត្រ។', 'Finish the course and pass. Your teacher nominates you, the school approves, and you download the certificate.'),
       facts: [...fact(d?.certificates, t(`អ្នកមានវិញ្ញាបនបត្រ ${d?.certificates}`, `You have ${many(d?.certificates ?? 0, 'certificate')}`), t('អ្នកមិនទាន់មានវិញ្ញាបនបត្រទេ', 'You have no certificate yet')), ...(c ? [{ ok: c.progress >= 100, text: `${c.title} · ${c.progress}%` }] : [])],
       go: t('មើលវិញ្ញាបនបត្រ', 'My certificates'), href: '/student/certificates/my-certificates',
     },

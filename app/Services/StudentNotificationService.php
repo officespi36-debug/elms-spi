@@ -31,14 +31,34 @@ class StudentNotificationService
     /** How long before the due time a student is reminded. */
     private const REMIND_HOURS = 48;
 
+    /** How many the bell lists, and the Notifications page. */
+    private const BELL = 15;
+
+    private const ALL = 150;
+
     /**
-     * Get real notifications for a student from MySQL database,
-     * with read states persisted in `notification_reads`.
+     * What the bell shows on every page: the newest, without the long texts.
      *
-     * @param User $user
      * @return array{items: array, unread_count: int}
      */
     public static function getForUser(User $user): array
+    {
+        $all = self::all($user);
+        $long = ['body_km' => 1, 'body_en' => 1, 'files' => 1];
+
+        return [
+            'items' => array_map(fn ($item) => array_diff_key($item, $long), array_slice($all['items'], 0, self::BELL)),
+            'unread_count' => $all['unread_count'],
+        ];
+    }
+
+    /**
+     * Everything, with read states persisted in `notification_reads`. Rows with `body_*` have no page of
+     * their own; the Notifications page opens them.
+     *
+     * @return array{items: array, unread_count: int}
+     */
+    public static function all(User $user): array
     {
         $cacheKey = "student_notif_payload_{$user->id}";
 
@@ -174,7 +194,7 @@ class StudentNotificationService
             // Announcements from before the account existed are not news to its owner.
             $announcements = Announcement::visibleTo($user)
                 ->filter(fn ($a) => !$userCreatedAt || !$a->shownAt() || $a->shownAt()->greaterThanOrEqualTo($userCreatedAt))
-                ->take(5);
+                ->take(50);
 
             foreach ($announcements as $a) {
                 $rawTs = $a->shownAt() ?? $a->updated_at;
@@ -194,8 +214,13 @@ class StudentNotificationService
                     'type'        => 'announcement',
                     'defaultRead' => false,
                     'read'        => false,
-                    'link'        => '/student/notifications/announcements',
+                    'link'        => '/student/notifications?open=announcement:' . (int) $a->id,
                     'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
+                    'body_km'     => (string) ($a->body_kh ?: $a->body_en),
+                    'body_en'     => (string) ($a->body_en ?: $a->body_kh),
+                    'from'        => implode(' · ', array_filter([$a->audience_filters['teacher_name'] ?? null, $a->audience_filters['course_name'] ?? null])) ?: null,
+                    'files'       => array_values($a->attachments ?: []),
+                    'pinned'      => (bool) $a->is_pinned,
                 ];
             }
         } catch (\Throwable $e) {
@@ -217,7 +242,7 @@ class StudentNotificationService
                   });
             })
                 ->latest()
-                ->take(6)
+                ->take(100)
                 ->get();
 
             foreach ($dbNotifs as $n) {
@@ -228,33 +253,38 @@ class StudentNotificationService
                 $isAi = preg_match('/\bai\b/u', $lowerTitle) === 1;
                 $isDiscussion = Str::contains($lowerTitle, ['សំណួរ', 'ចម្លើយ', 'មតិយោបល់', 'question', 'reply', 'discussion', 'feedback', 'graded']);
 
-                $link = $isAi
-                    ? '/student/notifications/ai-alerts'
-                    : ($isDiscussion ? '/student/notifications/feedback' : '/student/notifications');
                 $messageText = (string) $n->message;
+                $link = null;
 
                 if (preg_match('/\[url:(.*?)\]/', $messageText, $matches)) {
                     $link = $matches[1];
                     $messageText = trim((string) preg_replace('/\[url:.*?\]/', '', $messageText));
                 }
+                [$type, $labelKm, $labelEn] = match (true) {
+                    str_starts_with((string) $link, '/student/certificates') => ['certificate', 'សមិទ្ធផល', 'Achievement'],
+                    $isAi => ['ai', 'ការណែនាំពី AI', 'AI suggestion'],
+                    $isDiscussion => ['discussion', 'ការពិភាក្សា', 'Discussion'],
+                    str_starts_with((string) $n->target, 'user:') => ['info', 'ព័ត៌មាន', 'Information'],
+                    default => ['announcement', 'សេចក្តីប្រកាស', 'Notice'],
+                };
 
                 $items[] = [
                     'id'          => 2000000 + (int) $n->id,
                     'key'         => 'notification:' . (int) $n->id,
-                    'label_km'    => $isAi ? 'ការណែនាំពី AI' : ($isDiscussion ? 'ការពិភាក្សា' : 'ព័ត៌មាន'),
-                    'label_en'    => $isAi ? 'AI suggestion' : ($isDiscussion ? 'Discussion' : 'Information'),
+                    'label_km'    => $labelKm,
+                    'label_en'    => $labelEn,
                     'title_km'    => $n->title,
                     'title_en'    => $n->title,
                     'desc_km'     => Str::limit($messageText, 90),
                     'desc_en'     => Str::limit($messageText, 90),
                     'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
                     'time_en'     => $parsedTs ? self::formatEnglishRelativeTime($parsedTs) : '—',
-                    'type'        => $isDiscussion ? 'discussion' : ($isAi ? 'ai' : 'announcement'),
+                    'type'        => $type,
                     'defaultRead' => false,
                     'read'        => false,
-                    'link'        => $link,
+                    'link'        => $link ?? '/student/notifications?open=notification:' . (int) $n->id,
                     'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
-                ];
+                ] + ($link === null ? ['body_km' => $messageText, 'body_en' => $messageText] : []);
             }
         } catch (\Throwable $e) {
             Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
@@ -285,7 +315,7 @@ class StudentNotificationService
                     ->filter(fn ($l) => $isNews($l->course_id ?? $l->module?->course_id, $l));
                 // A lesson the student has already opened is not new to them.
                 $opened = LessonProgress::where('user_id', $user->id)->whereIn('lesson_id', $recentLessons->pluck('id'))->pluck('lesson_id')->flip();
-                $recentLessons = $recentLessons->reject(fn ($l) => $opened->has($l->id))->take(3);
+                $recentLessons = $recentLessons->reject(fn ($l) => $opened->has($l->id))->take(10);
 
                 foreach ($recentLessons as $l) {
                     $rawTs = $l->created_at ?? $l->updated_at;
@@ -344,7 +374,7 @@ class StudentNotificationService
                 $soon = Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $tasks->keys())
                     ->whereBetween('due_at', [now(), now()->addHours(self::REMIND_HOURS)])
                     ->where(fn ($q) => $q->whereNull('status')->orWhereIn('status', ['active', 'extended']))
-                    ->orderBy('due_at')->get()->unique('linked_id')->take(3);
+                    ->orderBy('due_at')->get()->unique('linked_id');
                 foreach ($soon as $d) {
                     $dueAt = LocalTime::fromUtc($d->due_at);
                     $remindedAt = $dueAt->copy()->subHours(self::REMIND_HOURS);
@@ -363,7 +393,7 @@ class StudentNotificationService
                     ];
                 }
 
-                foreach ($tasks->except($soon->pluck('linked_id')->all())->filter(fn ($q) => $isNews($q->course_id, $q))->take(3) as $q) {
+                foreach ($tasks->except($soon->pluck('linked_id')->all())->filter(fn ($q) => $isNews($q->course_id, $q))->take(20) as $q) {
                     $isTask = $q->type === 'assignment';
                     $opens = LocalTime::fromUtc($q->opens_at);
                     $later = $opens?->isFuture();
@@ -388,7 +418,7 @@ class StudentNotificationService
         try {
             QuizSittingService::ready();
             foreach (QuizAttempt::where('user_id', $user->id)->whereNotNull('graded_at')->whereNotNull('score')
-                ->with(['quiz:id,title,course_id', 'quiz.course:id,title,title_kh'])->latest('graded_at')->take(3)->get() as $a) {
+                ->with(['quiz:id,title,course_id', 'quiz.course:id,title,title_kh'])->latest('graded_at')->take(20)->get() as $a) {
                 $score = (int) round((float) $a->score);
                 $items[] = [
                     'id'          => 10000000 + (int) $a->id,
@@ -418,7 +448,7 @@ class StudentNotificationService
                 ->where('user_id', $user->id)
                 ->where('is_dismissed', 0)
                 ->latest()
-                ->take(3)
+                ->take(10)
                 ->get();
 
             foreach ($aiRecs as $r) {
@@ -439,7 +469,7 @@ class StudentNotificationService
                     'type'        => 'ai',
                     'defaultRead' => false,
                     'read'        => false,
-                    'link'        => '/student/notifications/ai-alerts',
+                    'link'        => '/student/ai-path/recommended',
                     'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
                 ];
             }
@@ -454,7 +484,7 @@ class StudentNotificationService
                 ->with(['quiz:id,title', 'course:id,title,title_kh'])
                 ->latest('graded_at')
                 ->latest('updated_at')
-                ->take(3)
+                ->take(20)
                 ->get();
 
             foreach ($gradedSubmissions as $sub) {
@@ -476,7 +506,7 @@ class StudentNotificationService
                     'type'        => 'feedback',
                     'defaultRead' => false,
                     'read'        => false,
-                    'link'        => $sub->quiz_id ? "/student/assignments/{$sub->quiz_id}" : '/student/notifications/feedback',
+                    'link'        => $sub->quiz_id ? "/student/assignments/{$sub->quiz_id}" : '/student/quizzes/scores',
                     'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
                 ];
             }
@@ -489,7 +519,7 @@ class StudentNotificationService
             $payments = Payment::where('student_id', $user->id)
                 ->with('course:id,title,title_kh')
                 ->latest()
-                ->take(3)
+                ->take(10)
                 ->get();
 
             foreach ($payments as $p) {
@@ -513,7 +543,7 @@ class StudentNotificationService
                     'type'        => 'payment',
                     'defaultRead' => false,
                     'read'        => false,
-                    'link'        => '/student/notifications/payment-alerts',
+                    'link'        => '/student/payments',
                     'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
                 ];
             }
@@ -582,8 +612,8 @@ class StudentNotificationService
         // What teachers answered about lab work and portfolio projects.
         try {
             PracticeWorkService::ready();
-            foreach (LabSubmission::where('user_id', $user->id)->where('status', '!=', LabSubmission::SUBMITTED)->where('graded_at', '>=', now()->subDays(14))
-                ->latest('graded_at')->take(3)->get(['id', 'lab_project_id', 'title', 'tool', 'language', 'status', 'score', 'feedback', 'graded_at']) as $r) {
+            foreach (LabSubmission::where('user_id', $user->id)->where('status', '!=', LabSubmission::SUBMITTED)->where('graded_at', '>=', now()->subDays(30))
+                ->latest('graded_at')->take(10)->get(['id', 'lab_project_id', 'title', 'tool', 'language', 'status', 'score', 'feedback', 'graded_at']) as $r) {
                 $graded = $r->status === LabSubmission::GRADED;
                 $points = rtrim(rtrim(number_format((float) $r->score, 2, '.', ''), '0'), '.');
                 $items[] = [
@@ -605,7 +635,7 @@ class StudentNotificationService
                 ];
             }
             foreach (PortfolioProject::where('user_id', $user->id)->whereIn('status', [PortfolioProject::CHANGES, PortfolioProject::APPROVED])
-                ->where('reviewed_at', '>=', now()->subDays(14))->latest('reviewed_at')->take(3)->get(['id', 'title', 'status', 'reviewed_at']) as $r) {
+                ->where('reviewed_at', '>=', now()->subDays(30))->latest('reviewed_at')->take(10)->get(['id', 'title', 'status', 'reviewed_at']) as $r) {
                 $yes = $r->status === PortfolioProject::APPROVED;
                 $items[] = [
                     'id' => 15000000 + (int) $r->id,
@@ -632,8 +662,8 @@ class StudentNotificationService
         // What was decided about the student's requests to correct the attendance.
         try {
             AttendanceService::ready();
-            foreach (AttendanceRequest::where('student_id', $user->id)->where('reviewed_at', '>=', now()->subDays(14))
-                ->with('course:id,title,title_kh')->latest('reviewed_at')->take(3)->get() as $r) {
+            foreach (AttendanceRequest::where('student_id', $user->id)->where('reviewed_at', '>=', now()->subDays(30))
+                ->with('course:id,title,title_kh')->latest('reviewed_at')->take(10)->get() as $r) {
                 $yes = $r->status === AttendanceRequest::APPROVED;
                 $items[] = [
                     'id' => 13000000 + (int) $r->id,
@@ -657,12 +687,41 @@ class StudentNotificationService
             Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
 
+        // Conversations with messages the student has not read yet: one line each, however many messages.
+        try {
+            foreach (app(MessageService::class)->news($user) as $talk) {
+                $at = Carbon::parse($talk['last']['at']);
+                $class = $talk['kind'] === 'class';
+                $text = ($class ? $talk['last']['by'] . ': ' : '') . $talk['last']['text'];
+                $more = $talk['unread'] > 1;
+                $items[] = [
+                    'id' => 16000000 + $talk['id'],
+                    'key' => "chat:{$talk['id']}:{$talk['last']['id']}",
+                    'label_km' => $more ? "សារថ្មី {$talk['unread']}" : 'សារថ្មី',
+                    'label_en' => $more ? "{$talk['unread']} new messages" : 'New message',
+                    'title_km' => $talk['title']['km'],
+                    'title_en' => $talk['title']['en'],
+                    'desc_km' => $text,
+                    'desc_en' => $text,
+                    'time_km' => self::formatKhmerRelativeTime($at),
+                    'time_en' => self::formatEnglishRelativeTime($at),
+                    'type' => 'message',
+                    'defaultRead' => false,
+                    'read' => false,
+                    'link' => "/student/messages?c={$talk['id']}",
+                    'created_at' => $at->toIso8601String(),
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Student bell: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
         // Sort descending by real created_at (items with empty created_at go last)
         usort($items, function ($a, $b) {
             return strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
         });
 
-        $items = array_slice($items, 0, 15);
+        $items = array_slice($items, 0, self::ALL);
 
         return [
             'items' => $items,
@@ -728,17 +787,8 @@ class StudentNotificationService
         }
 
         if (empty($normalizedKeys)) {
-            $payload = self::getForUser($user);
-            foreach ($payload['items'] ?? [] as $item) {
-                $norm = $item['key'] ?? self::normalizeKey($item['id'] ?? null);
-                if ($norm !== null) {
-                    $normalizedKeys[$norm] = true;
-                }
-            }
-
-            // Also include all visible student announcements, AI alerts, feedback, and payments
-            foreach (self::collectAllStudentNotificationKeys($user) as $key) {
-                $normalizedKeys[$key] = true;
+            foreach (self::all($user)['items'] as $item) {
+                $normalizedKeys[$item['key']] = true;
             }
         }
 
@@ -765,57 +815,6 @@ class StudentNotificationService
         Cache::forget("student_notif_payload_{$user->id}");
         Cache::forget("student.{$user->id}.notifications");
         app(DashboardAnalyticsService::class)->invalidateUserCache($user->id); // its unread number
-    }
-
-    /**
-     * Collect all active notification keys across student notification tabs.
-     *
-     * @param User $user
-     * @return array<int, string>
-     */
-    public static function collectAllStudentNotificationKeys(User $user): array
-    {
-        $keys = [];
-
-        try {
-            $announcementIds = Announcement::visibleTo($user)->pluck('id');
-
-            foreach ($announcementIds as $id) {
-                $keys[] = 'announcement:' . (int) $id;
-            }
-        } catch (\Throwable $e) {
-        }
-
-        try {
-            $aiIds = DB::table('ai_recommendations')
-                ->where('user_id', $user->id)
-                ->where('is_dismissed', 0)
-                ->pluck('id');
-            foreach ($aiIds as $id) {
-                $keys[] = 'ai_rec:' . (int) $id;
-            }
-        } catch (\Throwable $e) {
-        }
-
-        try {
-            $subIds = AssignmentSubmission::where('user_id', $user->id)
-                ->whereIn('status', ['graded', 'returned'])
-                ->pluck('id');
-            foreach ($subIds as $id) {
-                $keys[] = 'submission:' . (int) $id;
-            }
-        } catch (\Throwable $e) {
-        }
-
-        try {
-            $paymentIds = Payment::where('student_id', $user->id)->pluck('id');
-            foreach ($paymentIds as $id) {
-                $keys[] = 'payment:' . (int) $id;
-            }
-        } catch (\Throwable $e) {
-        }
-
-        return $keys;
     }
 
     /**

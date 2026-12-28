@@ -772,7 +772,7 @@ const saveGoal = () => {
         <div class="lg:col-span-4 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-3">
             <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'វឌ្ឍនភាពជំនាញ' : 'Skills Progress' }}</h3>
-            <Link href="/student/progress/achievements" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
+            <Link href="/student/certificates/my-certificates?tab=badges" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
               {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
             </Link>
           </div>
@@ -821,7 +821,7 @@ const saveGoal = () => {
         <div class="lg:col-span-4 bg-white dark:bg-student-canvas border border-slate-200 dark:border-student-line rounded-3xl p-6 shadow-sm dark:shadow-xl space-y-4 flex flex-col justify-between">
           <div class="flex items-center justify-between border-b border-slate-200 dark:border-student-line/80 pb-3">
             <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">{{ isKm ? 'សមិទ្ធផល' : 'Achievements' }}</h3>
-            <Link href="/student/progress/achievements" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
+            <Link href="/student/certificates/my-certificates?tab=badges" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline">
               {{ isKm ? 'មើលទាំងអស់' : 'View All' }}
             </Link>
           </div>

@@ -195,6 +195,7 @@ class MessageService
             'write' => $write,
             'unread' => $unread,
             'last' => $last ? [
+                'id' => $last->id,
                 'me' => $last->user_id === (int) $user->id,
                 'by' => $last->author?->name,
                 'text' => $last->removed_at ? null : Str::limit((string) preg_replace('/\s+/u', ' ', $last->body), 90),
