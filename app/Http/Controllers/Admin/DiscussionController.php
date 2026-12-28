@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChatMessage;
+use App\Services\AdminInboxService;
 use App\Services\DiscussionDesk;
+use App\Services\MessageService;
 use App\Models\DiscussionThread;
 use App\Models\DiscussionComment;
 use App\Models\StudentQuestion;
 use App\Models\SupportTicket;
 use App\Models\ReportedContent;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class DiscussionController extends Controller
@@ -205,41 +209,32 @@ class DiscussionController extends Controller
     /**
      * 4. 🚩 Reported Content View (Moderation Queue)
      */
-    public function reports(Request $request)
+    public function reports()
     {
-        $reports = ReportedContent::latest()->get();
-        if ($reports->isEmpty()) {
-            $reports = collect([
-                [
-                    'report_code' => 'RPT-021',
-                    'reported_by' => 'Bun Rithy (Student)',
-                    'reason' => '💬 Harassment',
-                    'content_type' => 'Comment',
-                    'author_name' => 'UserX',
-                    'comment_text' => 'You are stupid and your code makes zero sense...',
-                    'toxic_score' => 85,
-                    'status' => 'pending',
-                    'time_ago' => '1h ago',
-                    'context_link' => 'Discussion: How to solve loop?'
-                ],
-                [
-                    'report_code' => 'RPT-020',
-                    'reported_by' => 'Teacher Sophea',
-                    'reason' => '📝 Cheating - Sharing Post-Test answers',
-                    'content_type' => 'PDF Upload',
-                    'author_name' => 'StudentY',
-                    'comment_text' => 'PDF uploaded containing complete answer keys for Post-Test 2.',
-                    'toxic_score' => 95,
-                    'status' => 'pending',
-                    'time_ago' => '3h ago',
-                    'context_link' => 'Course: C Programming'
-                ]
-            ]);
-        }
+        MessageService::ready();
 
         return Inertia::render('Admin/DiscussionModule/ReportedContent', [
-            'reports' => $reports,
-            'topStats' => $this->getTopStats(),
+            'reports' => ReportedContent::orderByRaw("case when status = 'pending' then 0 else 1 end")->latest('id')->limit(300)->get()->map(fn ($row) => [
+                'id' => $row->id, 'code' => $row->report_code, 'reason' => $row->reason, 'by' => $row->reported_by, 'author' => $row->author_name, 'text' => $row->comment_text,
+                'state' => $row->status === 'pending' ? 'waiting' : ($row->decision === 'hide' ? 'removed' : 'kept'), 'answer' => $row->admin_note,
+                'at' => $row->created_at?->toIso8601String(), 'message' => $row->chat_message_id !== null,
+            ]),
         ]);
+    }
+
+    /** Removes the reported message, or keeps it. The person who reported it reads the answer in their history. */
+    public function decideReport(Request $request, ReportedContent $report)
+    {
+        $data = $request->validate(['decision' => ['required', Rule::in(['hide', 'keep'])], 'answer' => ['nullable', 'string', 'max:500']]);
+        MessageService::ready();
+        if ($data['decision'] === 'hide' && $report->chat_message_id) {
+            ChatMessage::whereKey($report->chat_message_id)->whereNull('removed_at')->update(['removed_at' => now(), 'removed_by' => $request->user()->id]);
+        }
+        // Everybody who reported the same message gets the same answer.
+        ReportedContent::where('id', $report->id)->when($report->chat_message_id, fn ($q) => $q->orWhere('chat_message_id', $report->chat_message_id))
+            ->update(['status' => 'reviewed', 'decision' => $data['decision'], 'admin_note' => $data['answer'] ?? null]);
+        AdminInboxService::forget();
+
+        return back()->with('success', $data['decision'] === 'hide' ? 'បានលុបសារនេះ។ (The message was removed.)' : 'បានរក្សាទុកសារនេះ។ (The message was kept.)');
     }
 }

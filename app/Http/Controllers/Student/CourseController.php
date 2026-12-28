@@ -22,7 +22,6 @@ use App\Models\ReportedContent;
 use App\Models\StudyDaily;
 use App\Models\User;
 use App\Services\CourseContentService;
-use App\Services\CertificateService;
 use App\Services\ContinueLearningService;
 use App\Services\CourseProgressService;
 use App\Services\DashboardAnalyticsService;
@@ -1715,7 +1714,7 @@ class CourseController extends Controller
     /**
      * Complete a lesson and unlock the next lesson (server-authoritative).
      */
-    public function completeLesson(Request $request, Lesson $lesson, StudentLearningService $learningService, CertificateService $certificateService, LessonCompletionPolicyService $policyService)
+    public function completeLesson(Request $request, Lesson $lesson, StudentLearningService $learningService, LessonCompletionPolicyService $policyService)
     {
         $user = $request->user();
         $course = $this->resolveLessonCourse($lesson);
@@ -1864,11 +1863,6 @@ class CourseController extends Controller
         if ($isCourseCompleted) {
             if ($enrollment->status !== 'completed') {
                 $enrollment->update(['status' => 'completed', 'updated_at' => now()]);
-            }
-            try {
-                $certificateService->issue($user, $course);
-            } catch (\Throwable $e) {
-                // Ignore certificate error if template not configured
             }
         } elseif (!$alreadyCompleted) {
             $enrollment->touch();

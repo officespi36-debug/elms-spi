@@ -4,98 +4,35 @@ namespace App\Http\Controllers;
 
 use App\Models\Certificate;
 use App\Services\CertificateService;
+use App\Support\AdminAccess;
+use App\Support\QrCode;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Inertia\Inertia;
 
 class CertificateController extends Controller
 {
-    protected CertificateService $certificateService;
+    public function __construct(private CertificateService $certificates) {}
 
-    public function __construct(CertificateService $certificateService)
-    {
-        $this->certificateService = $certificateService;
-    }
-
+    /** The public page anybody can check a certificate on, for example from its QR code. */
     public function verify(?string $code = null)
     {
-        $rawCode = $code
-            ?: request()->route('code')
-            ?: request()->route('uuid')
-            ?: request()->query('q')
-            ?: request()->query('code')
-            ?: '';
-        $cleanCode = trim((string) $rawCode);
+        $code = trim((string) ($code ?: request()->query('q') ?: request()->query('code')));
+        $result = $code === '' ? ['status' => 'idle'] : $this->certificates->logVerification($code, request()->ip(), request()->query('source') === 'qr' ? 'qr_scan' : 'manual_id');
 
-        if ($cleanCode === '') {
-            return Inertia::render('Certificate/Verify', [
-                'initialCode'        => '',
-                'status'             => 'idle',
-                'is_student_id'      => false,
-                'student_name'       => null,
-                'student_name_kh'    => null,
-                'student_id'         => null,
-                'course_name'        => null,
-                'major_name'         => null,
-                'faculty_name'       => null,
-                'grade'              => null,
-                'score'              => null,
-                'issued_at'          => null,
-                'certificate_number' => null,
-                'revoked_at'         => null,
-                'revocation_reason'  => null,
-                'status_label'       => null,
-                'institution'        => 'Saint Paul Institute (វិទ្យាស្ថាន សន្តប៉ូល)',
-                'checked_at'         => null,
-            ]);
-        }
-
-        $ip = request()->ip();
-        $source = (string) request()->query('source', 'manual_id');
-
-        $result = $this->certificateService->logVerification($cleanCode, $ip, $source);
-
-        return Inertia::render('Certificate/Verify', [
-            'initialCode'        => $cleanCode,
-            'status'             => $result['status'],
-            'is_student_id'      => $result['is_student_id'] ?? false,
-            'student_name'       => $result['student_name'] ?? null,
-            'student_name_kh'    => $result['student_name_kh'] ?? null,
-            'student_id'         => $result['student_id'] ?? null,
-            'course_name'        => $result['course_name'] ?? null,
-            'major_name'         => $result['major_name'] ?? null,
-            'faculty_name'       => $result['faculty_name'] ?? null,
-            'grade'              => $result['grade'] ?? null,
-            'score'              => $result['score'] ?? null,
-            'issued_at'          => $result['issued_at'] ?? null,
-            'certificate_number' => $result['certificate_number'] ?? $cleanCode,
-            'revoked_at'         => $result['revoked_at'] ?? null,
-            'revocation_reason'  => $result['revocation_reason'] ?? null,
-            'status_label'       => $result['status_label'] ?? null,
-            'institution'        => $result['institution'] ?? 'Saint Paul Institute (វិទ្យាស្ថាន សន្តប៉ូល)',
-            'checked_at'         => now()->format('d M Y, H:i'),
-        ]);
+        return Inertia::render('Certificate/Verify', ['code' => $code, 'result' => array_diff_key($result, ['certificate' => 1])]);
     }
 
     public function download(Certificate $certificate)
     {
-        if (auth()->id() !== $certificate->student_id && ! \App\Support\AdminAccess::can(auth()->user(), 'Issue Certificate')) {
-            abort(403);
-        }
+        abort_unless(auth()->id() === (int) $certificate->student_id || AdminAccess::can(auth()->user(), 'Issue Certificate'), 403);
+        abort_if($certificate->status === 'revoked', 403, 'This certificate has been revoked and cannot be downloaded.');
 
-        if ($certificate->status === 'revoked') {
-            abort(403, 'This certificate has been revoked and cannot be downloaded.');
-        }
-
-        $certificate->load(['student', 'course']);
+        $certificate->load(['student:id,name,name_kh,student_code', 'course:id,title,title_kh,teacher_id', 'course.teacher:id,name']);
         $certificate->increment('downloads_count');
 
-        $pdf = Pdf::loadView('pdf.certificate', [
-            'student_name' => $certificate->student?->name ?? 'Student',
-            'course_name'  => $certificate->course?->title ?? 'Course',
-            'issued_at'    => $certificate->issued_at ? $certificate->issued_at->format('F d, Y') : now()->format('F d, Y'),
-            'cert_number'  => $certificate->certificate_number,
-        ])->setPaper('a4', 'landscape');
+        $sheet = CertificateService::sheet($certificate);
 
-        return $pdf->download("Certificate-{$certificate->certificate_number}.pdf");
+        return Pdf::loadView('pdf.certificate', ['sheet' => $sheet, 'qr' => QrCode::cells($sheet['url'].'?source=qr')])
+            ->setPaper('a4', 'landscape')->download("Certificate-{$certificate->certificate_number}.pdf");
     }
 }

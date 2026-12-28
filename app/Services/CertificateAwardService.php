@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Certificate;
+use App\Models\CertificateNomination;
+use App\Models\Course;
+use App\Models\Quiz;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The way to a certificate: the student meets the requirements, the teacher of the course nominates,
+ * the administration approves, and only then the certificate exists.
+ */
+class CertificateAwardService
+{
+    public function __construct(private CourseResultService $results, private CertificateService $certificates, private DiscussionDesk $desk) {}
+
+    public static function createSchema(): void
+    {
+        if (! Schema::hasTable('certificate_nominations')) {
+            Schema::create('certificate_nominations', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('student_id')->constrained('users')->cascadeOnDelete();
+                $table->foreignId('course_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('nominated_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->string('note', 500)->nullable();
+                $table->unsignedTinyInteger('score')->nullable();
+                $table->json('facts')->nullable(); // the requirements as they were met
+                $table->string('status', 10)->default(CertificateNomination::PENDING)->index();
+                $table->string('answer', 500)->nullable();
+                $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamp('nominated_at')->nullable();
+                $table->timestamp('reviewed_at')->nullable();
+                $table->timestamps();
+                $table->unique(['student_id', 'course_id']);
+            });
+        }
+    }
+
+    public static function ready(): void
+    {
+        StoredFiles::ensure('certificate_nominations', fn () => Schema::hasTable('certificate_nominations'), fn () => self::createSchema());
+    }
+
+    // ---- Requirements
+
+    /** The student's courses with what each still asks for. @return list<array<string, mixed>> */
+    public function forStudent(User $student): array
+    {
+        return $this->stand(collect($this->results->forStudent($student, items: true)));
+    }
+
+    /** Every student of these courses. @param Collection<int, int> $courseIds @return list<array<string, mixed>> */
+    public function forCourses(Collection $courseIds): array
+    {
+        return $courseIds->isEmpty() ? [] : $this->stand(collect($this->results->forCourses($courseIds)));
+    }
+
+    private function stand(Collection $rows): array
+    {
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        self::ready();
+        $courses = $rows->pluck('course_id')->unique()->values();
+        $students = $rows->pluck('student_id')->unique()->values();
+        $majors = Course::whereIn('id', $courses)->pluck('major_id', 'id');
+        $own = User::whereIn('id', $students)->pluck('major_id', 'id');
+        // A quiz without questions cannot be taken, so it cannot be asked for.
+        $quizzes = Quiz::whereIn('course_id', $courses)->where('type', '!=', 'assignment')->whereHas('questions')->pluck('id')->flip();
+        $key = fn ($row) => "{$row->course_id}:{$row->student_id}";
+        $nominations = CertificateNomination::whereIn('course_id', $courses)->whereIn('student_id', $students)->get()->keyBy($key);
+        $certificates = Certificate::whereIn('course_id', $courses)->whereIn('student_id', $students)->oldest('id')->get()->keyBy($key);
+
+        return $rows->map(function (array $row) use ($majors, $own, $quizzes, $nominations, $certificates) {
+            $key = "{$row['course_id']}:{$row['student_id']}";
+            // Students get the assignments of their own major only.
+            $assigned = empty($own[$row['student_id']]) || (int) $own[$row['student_id']] === (int) $majors[$row['course_id']];
+            $needs = self::requirements($row, $quizzes, $assigned);
+            $complete = collect($needs)->every(fn ($need) => $need['done']);
+            $nomination = $nominations->get($key);
+            $certificate = $certificates->get($key);
+
+            return [
+                'course_id' => $row['course_id'],
+                'course' => ['km' => $row['course_km'] ?: $row['course'], 'en' => $row['course']],
+                'teacher' => ['km' => $row['teacher_km'] ?: $row['teacher'], 'en' => $row['teacher']],
+                'student_id' => $row['student_id'],
+                'student' => ['km' => $row['student_km'] ?: $row['student'], 'en' => $row['student']],
+                'code' => $row['student_code'],
+                'average' => $row['average'],
+                'progress' => $row['lessons']['percent'],
+                'needs' => $needs,
+                'left' => collect($needs)->where('done', false)->count(),
+                'state' => match (true) {
+                    $certificate?->status === 'revoked' => 'revoked',
+                    $certificate !== null => 'issued',
+                    $nomination?->status === CertificateNomination::PENDING => 'nominated',
+                    ! $complete => 'learning',
+                    $nomination?->status === CertificateNomination::REJECTED => 'returned',
+                    default => 'ready',
+                },
+                'answer' => $nomination?->status === CertificateNomination::REJECTED ? $nomination->answer : null,
+                'nominated_at' => $nomination?->nominated_at?->toIso8601String(),
+                'certificate_id' => $certificate?->id,
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $row  of CourseResultService, with its items
+     * @param  Collection<int, int>  $quizzes  ids that have questions, as keys
+     * @return list<array{key: string, done: bool, have: int, of: int}>
+     */
+    private static function requirements(array $row, Collection $quizzes, bool $assigned): array
+    {
+        $items = collect($row['items']);
+        $passed = fn ($rows) => $rows->filter(fn ($item) => $item['score'] !== null && $item['score'] >= $item['pass'])->count();
+        $needs = [['key' => 'lessons', 'done' => $row['finished'], 'have' => $row['finished'] ? $row['lessons']['total'] : $row['lessons']['done'], 'of' => $row['lessons']['total']]];
+
+        // The pre-test measures what a student knows before the course, so it is not asked for.
+        $tests = $items->whereNotIn('kind', ['assignment', 'pre_test'])->filter(fn ($item) => $quizzes->has($item['id']));
+        $work = $items->where('kind', 'assignment')->filter(fn ($item) => $assigned || $item['state'] !== 'todo');
+        foreach (['quizzes' => $tests, 'assignments' => $work] as $name => $rows) {
+            if ($rows->isNotEmpty()) {
+                $needs[] = ['key' => $name, 'done' => $passed($rows) >= $rows->count(), 'have' => $passed($rows), 'of' => $rows->count()];
+            }
+        }
+        if ($row['average'] !== null) {
+            $pass = (int) ($row['result']['pass_mark'] ?? CourseResultService::LOW_AVERAGE);
+            $needs[] = ['key' => 'average', 'done' => $row['average'] >= $pass, 'have' => $row['average'], 'of' => $pass];
+        }
+
+        return $needs;
+    }
+
+    // ---- Teacher
+
+    /** @param list<int> $studentIds @return int how many were nominated */
+    public function nominate(User $teacher, Course $course, array $studentIds, ?string $note): int
+    {
+        abort_unless((int) $course->teacher_id === (int) $teacher->id, 403);
+        $rows = collect($this->forCourses(collect([$course->id])))->whereIn('student_id', $studentIds)->whereIn('state', ['ready', 'returned']);
+        if ($rows->isEmpty()) {
+            throw ValidationException::withMessages(['students' => 'និស្សិតនេះមិនទាន់បំពេញលក្ខខណ្ឌ ឬត្រូវបានស្នើរួចហើយ។ (This student has not met the requirements or is already nominated.)']);
+        }
+        foreach ($rows as $row) {
+            CertificateNomination::updateOrCreate(['student_id' => $row['student_id'], 'course_id' => $course->id], [
+                'nominated_by' => $teacher->id, 'note' => $note ?: null, 'score' => $row['average'], 'facts' => $row['needs'],
+                'status' => CertificateNomination::PENDING, 'answer' => null, 'reviewed_by' => null, 'reviewed_at' => null, 'nominated_at' => now(),
+            ]);
+        }
+        foreach (User::whereIn('id', $rows->pluck('student_id'))->get() as $student) {
+            $this->desk->tell($student, 'គ្រូបានស្នើវិញ្ញាបនបត្រឲ្យអ្នក', 'Your teacher nominated you for a certificate', $course->title, '/student/certificates/my-certificates?tab=eligibility');
+        }
+        AdminInboxService::forget();
+        TeacherInboxService::forget((int) $teacher->id);
+
+        return $rows->count();
+    }
+
+    /** The teacher takes a nomination back while nobody has decided. */
+    public function withdraw(User $teacher, int $studentId, Course $course): bool
+    {
+        abort_unless((int) $course->teacher_id === (int) $teacher->id, 403);
+        self::ready();
+        $gone = CertificateNomination::where('student_id', $studentId)->where('course_id', $course->id)->where('status', CertificateNomination::PENDING)->delete() > 0;
+        AdminInboxService::forget();
+
+        return $gone;
+    }
+
+    // ---- Administration
+
+    /** @return Certificate|null the new certificate, or null when the nomination was sent back */
+    public function decide(User $admin, int $id, bool $approve, ?string $answer): ?Certificate
+    {
+        self::ready();
+        [$nomination, $certificate] = DB::transaction(function () use ($admin, $id, $approve, $answer) {
+            $row = CertificateNomination::whereKey($id)->lockForUpdate()->firstOrFail();
+            if ($row->status !== CertificateNomination::PENDING) {
+                throw ValidationException::withMessages(['decision' => 'សំណើនេះត្រូវបានសម្រេចរួចហើយ។ (This nomination has already been decided.)']);
+            }
+            $row->update(['status' => $approve ? CertificateNomination::APPROVED : CertificateNomination::REJECTED, 'answer' => $answer ?: null, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
+
+            return [$row, $approve ? $this->certificates->issue($row->student, $row->course, $row->score, $admin) : null];
+        });
+
+        $certificate
+            ? $this->desk->tell($nomination->student, 'វិញ្ញាបនបត្ររបស់អ្នកបានចេញហើយ', 'Your certificate has been issued', $nomination->course->title, "/student/certificates/my-certificates?open={$certificate->id}")
+            : $this->desk->tell($nomination->student, 'វិញ្ញាបនបត្រមិនទាន់អនុម័ត', 'Your certificate was not approved yet', $nomination->course->title.($answer ? " — {$answer}" : ''), '/student/certificates/my-certificates?tab=eligibility');
+        AdminInboxService::forget();
+        if ($nomination->nominated_by) {
+            TeacherInboxService::forget((int) $nomination->nominated_by);
+        }
+        self::forgetStudent((int) $nomination->student_id);
+
+        return $certificate;
+    }
+
+    /** Certificate counts are shown on several pages of the student. */
+    public static function forgetStudent(int $id): void
+    {
+        Cache::forget("student_notif_payload_{$id}");
+        app(DashboardAnalyticsService::class)->invalidateUserCache($id);
+    }
+}

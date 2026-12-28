@@ -403,20 +403,19 @@ Route::middleware(['auth'])->group(function () {
         Route::get('ai-rules', [Admin\AiRuleController::class, 'index'])->name('ai-rules');
         Route::post('ai-rules/update', [Admin\AiRuleController::class, 'update'])->name('ai-rules.update');
         Route::post('ai-rules/evaluate', [Admin\AiRuleController::class, 'evaluateRules'])->name('ai-rules.evaluate');
-        Route::get('certificates', [Admin\CertificateController::class, 'index'])->name('certificates');
+        Route::get('certificates', [Admin\CertificateController::class, 'index'])->defaults('section', 'nominations')->name('certificates');
+        Route::get('certificates/issue', [Admin\CertificateController::class, 'index'])->defaults('section', 'nominations')->name('certificates.issue');
+        Route::get('certificates/issued', [Admin\CertificateController::class, 'index'])->defaults('section', 'issued')->name('certificates.issued');
+        Route::get('certificates/verify', [Admin\CertificateController::class, 'index'])->defaults('section', 'checks')->name('certificates.verify');
+        Route::redirect('certificates/revoked', '/admin/certificates/issued')->name('certificates.revoked');
+        Route::post('certificates/nominations/{nomination}', [Admin\CertificateController::class, 'decide'])->whereNumber('nomination')->name('certificates.decide');
+        Route::post('certificates/quick-verify', [Admin\CertificateController::class, 'quickVerify'])->name('certificates.quick-verify');
+        Route::post('certificates/revoke/{id}', [Admin\CertificateController::class, 'revoke'])->whereNumber('id')->name('certificates.revoke');
+        Route::post('certificates/restore/{id}', [Admin\CertificateController::class, 'restore'])->whereNumber('id')->name('certificates.restore');
         Route::get('certificates/templates', [Admin\CertificateController::class, 'templates'])->name('certificates.templates');
-        Route::get('certificates/issue', [Admin\CertificateController::class, 'issueView'])->name('certificates.issue');
-        Route::get('certificates/issued', [Admin\CertificateController::class, 'index'])->name('certificates.issued');
-        Route::get('certificates/verify', [Admin\CertificateController::class, 'verifyView'])->name('certificates.verify');
-        Route::get('certificates/revoked', [Admin\CertificateController::class, 'revokedView'])->name('certificates.revoked');
         Route::post('certificates/template', [Admin\CertificateController::class, 'storeTemplate'])->name('certificates.template.store');
         Route::put('certificates/template/{id}', [Admin\CertificateController::class, 'updateTemplate'])->name('certificates.template.update');
         Route::post('certificates/template/{id}/duplicate', [Admin\CertificateController::class, 'duplicateTemplate'])->name('certificates.template.duplicate');
-        Route::post('certificates/issue-single', [Admin\CertificateController::class, 'issueSingle'])->name('certificates.issue-single');
-        Route::post('certificates/issue-bulk', [Admin\CertificateController::class, 'issueBulk'])->name('certificates.issue-bulk');
-        Route::post('certificates/quick-verify', [Admin\CertificateController::class, 'quickVerify'])->name('certificates.quick-verify');
-        Route::post('certificates/revoke/{id}', [Admin\CertificateController::class, 'requestRevocation'])->name('certificates.revoke');
-        Route::post('certificates/restore/{id}', [Admin\CertificateController::class, 'restoreCertificate'])->name('certificates.restore');
         Route::get('notifications', [Admin\NotificationController::class, 'notifications'])->name('notifications');
         Route::get('notifications/announcements', [Admin\NotificationController::class, 'announcements'])->name('notifications.announcements');
         Route::get('notifications/emails', [Admin\NotificationController::class, 'emails'])->name('notifications.emails');
@@ -433,6 +432,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('discussions/tickets', [Admin\DiscussionController::class, 'tickets'])->name('discussions.tickets');
         Route::patch('discussions/tickets/{ticket}', [Admin\DiscussionController::class, 'updateTicket'])->name('discussions.tickets.update');
         Route::get('discussions/reports', [Admin\DiscussionController::class, 'reports'])->name('discussions.reports');
+        Route::post('discussions/reports/{report}', [Admin\DiscussionController::class, 'decideReport'])->name('discussions.reports.decide');
         Route::get('calendar', [Admin\CalendarController::class, 'index'])->name('calendar');
         Route::post('calendar', [Admin\CalendarController::class, 'store'])->name('calendar.store');
         Route::post('calendar/publish', [Admin\CalendarController::class, 'publish'])->name('calendar.publish');
@@ -569,6 +569,19 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/projects/{project}', [Teacher\PracticeWorkController::class, 'review'])->name('projects.review');
         });
 
+        Route::get('certificates', [Teacher\CertificateController::class, 'index'])->name('certificates.index');
+        Route::post('certificates/{course}', [Teacher\CertificateController::class, 'store'])->whereNumber('course')->name('certificates.store');
+        Route::delete('certificates/{course}/{student}', [Teacher\CertificateController::class, 'destroy'])->whereNumber(['course', 'student'])->name('certificates.destroy');
+        Route::prefix('messages')->name('messages.')->whereNumber(['conversation', 'message'])->group(function () {
+            Route::get('/', [\App\Http\Controllers\MessageController::class, 'index'])->name('index');
+            Route::get('/desk', [\App\Http\Controllers\MessageController::class, 'desk'])->name('desk');
+            Route::get('/history', [\App\Http\Controllers\MessageController::class, 'history'])->middleware('throttle:60,1,chat-history')->name('history');
+            Route::post('/open', [\App\Http\Controllers\MessageController::class, 'open'])->middleware('throttle:60,1,chat-open')->name('open');
+            Route::get('/{conversation}', [\App\Http\Controllers\MessageController::class, 'show'])->name('show');
+            Route::post('/{conversation}', [\App\Http\Controllers\MessageController::class, 'store'])->middleware('throttle:30,1,chat-send')->name('store');
+            Route::delete('/items/{message}', [\App\Http\Controllers\MessageController::class, 'destroy'])->middleware('throttle:60,1,chat-remove')->name('destroy');
+            Route::post('/items/{message}/report', [\App\Http\Controllers\MessageController::class, 'report'])->middleware('throttle:10,1,chat-report')->name('report');
+        });
         Route::get('attendance', [Teacher\AttendanceController::class, 'index'])->name('attendance.index');
         Route::post('attendance', [Teacher\AttendanceController::class, 'store'])->name('attendance.store');
         Route::delete('attendance/{session}', [Teacher\AttendanceController::class, 'destroy'])->whereNumber('session')->name('attendance.destroy');
@@ -831,15 +844,27 @@ Route::middleware(['auth'])->group(function () {
             Route::put('/goals/{kind}', [Student\ProgressController::class, 'saveGoal'])->whereIn('kind', array_keys(\App\Models\LearningGoal::KINDS))->middleware('throttle:30,1')->name('goals.save');
             Route::delete('/goals/{kind}', [Student\ProgressController::class, 'removeGoal'])->whereIn('kind', array_keys(\App\Models\LearningGoal::KINDS))->middleware('throttle:30,1')->name('goals.remove');
             Route::get('/weekly', [Student\ProgressController::class, 'weeklyProgress'])->name('weekly');
-            Route::get('/achievements', [Student\ProgressController::class, 'achievementsBadges'])->name('achievements');
+            Route::redirect('/achievements', '/student/certificates/my-certificates?tab=badges')->name('achievements');
         });
 
-        Route::get('/certificates', [Student\CertificateController::class, 'index'])->name('certificates');
+        Route::redirect('/certificates', '/student/certificates/my-certificates')->name('certificates');
         Route::prefix('certificates')->name('certificates.')->group(function () {
-            Route::get('/my-certificates', [Student\CertificateController::class, 'myCertificates'])->name('my-certificates');
-            Route::get('/download-share', [Student\CertificateController::class, 'downloadShare'])->name('download-share');
-            Route::get('/verify', [Student\CertificateController::class, 'verify'])->name('verify');
-            Route::post('/verify-api', [Student\CertificateController::class, 'verifyApi'])->name('verify-api');
+            Route::get('/my-certificates', [Student\CertificateController::class, 'index'])->name('my-certificates');
+            Route::redirect('/download-share', '/student/certificates/my-certificates?tab=eligibility')->name('download-share');
+            Route::redirect('/achievements', '/student/certificates/my-certificates?tab=badges')->name('achievements');
+            Route::redirect('/verify', '/student/certificates/my-certificates?tab=verify')->name('verify');
+            Route::post('/check', [Student\CertificateController::class, 'verify'])->middleware('throttle:30,1,certificate-check')->name('check');
+        });
+
+        Route::prefix('messages')->name('messages.')->whereNumber(['conversation', 'message'])->group(function () {
+            Route::get('/', [\App\Http\Controllers\MessageController::class, 'index'])->name('index');
+            Route::get('/desk', [\App\Http\Controllers\MessageController::class, 'desk'])->name('desk');
+            Route::get('/history', [\App\Http\Controllers\MessageController::class, 'history'])->middleware('throttle:60,1,chat-history')->name('history');
+            Route::post('/open', [\App\Http\Controllers\MessageController::class, 'open'])->middleware('throttle:60,1,chat-open')->name('open');
+            Route::get('/{conversation}', [\App\Http\Controllers\MessageController::class, 'show'])->name('show');
+            Route::post('/{conversation}', [\App\Http\Controllers\MessageController::class, 'store'])->middleware('throttle:30,1,chat-send')->name('store');
+            Route::delete('/items/{message}', [\App\Http\Controllers\MessageController::class, 'destroy'])->middleware('throttle:60,1,chat-remove')->name('destroy');
+            Route::post('/items/{message}/report', [\App\Http\Controllers\MessageController::class, 'report'])->middleware('throttle:10,1,chat-report')->name('report');
         });
 
         Route::get('/payments', [Student\PaymentController::class, 'index'])->name('payments');
@@ -879,10 +904,10 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/notifications', [Student\NotificationController::class, 'index'])->name('notifications');
         Route::prefix('notifications')->name('notifications.')->group(function () {
-            Route::get('/announcements', [Student\NotificationController::class, 'announcements'])->name('announcements');
-            Route::get('/ai-alerts', [Student\NotificationController::class, 'aiAlerts'])->name('ai-alerts');
-            Route::get('/feedback', [Student\NotificationController::class, 'teacherFeedback'])->name('feedback');
-            Route::get('/payment-alerts', [Student\NotificationController::class, 'paymentAlerts'])->name('payment-alerts');
+            Route::redirect('/announcements', '/student/notifications?tab=announcements')->name('announcements');
+            Route::redirect('/ai-alerts', '/student/notifications')->name('ai-alerts');
+            Route::redirect('/feedback', '/student/notifications?tab=assignments')->name('feedback');
+            Route::redirect('/payment-alerts', '/student/notifications')->name('payment-alerts');
             Route::get('/course-updates', fn () => redirect('/student/notifications?tab=announcements'));
             Route::get('/assignments', fn () => redirect('/student/assignments'));
             Route::get('/exams', fn () => redirect('/student/quizzes/practice'));
@@ -945,7 +970,6 @@ Route::middleware(['auth'])->group(function () {
         // Route Aliases for Direct Dashboard Links
         Route::get('/materials', [Student\LearningController::class, 'content'])->name('materials');
         Route::redirect('/learning-content/resources', '/student/content')->name('learning-content.resources');
-        Route::get('/certificates/achievements', [Student\ProgressController::class, 'achievementsBadges'])->name('certificates.achievements');
 
         // 14. 24/7 AI Academic Tutor Endpoint
         Route::post('/api/ai-tutor/chat', [Student\AiTutorController::class, 'askTutor'])->name('ai.tutor.chat');

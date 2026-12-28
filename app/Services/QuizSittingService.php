@@ -426,8 +426,6 @@ class QuizSittingService
                 return;
             }
             Enrollment::where('student_id', $user->id)->where('course_id', $course->id)->update(['status' => 'completed']);
-            $score = (float) $attempt->score;
-            app(CertificateService::class)->issue($user, $course, null, $score >= 90 ? 'A+' : ($score >= 80 ? 'A' : ($score >= 70 ? 'B+' : 'B')), (int) round($score));
         } catch (\Throwable $e) {
             report($e); // the result itself is saved
         }

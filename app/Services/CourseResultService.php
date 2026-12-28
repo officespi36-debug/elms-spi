@@ -57,6 +57,12 @@ class CourseResultService
         return $this->rows(collect([$course->id]))->sortBy('student')->values()->all();
     }
 
+    /** The students of several courses, each with their work. @param Collection<int, int> $courseIds @return list<array<string, mixed>> */
+    public function forCourses(Collection $courseIds): array
+    {
+        return $this->rows($courseIds, null, true)->sortBy('student')->values()->all();
+    }
+
     /** @param Collection<int, int> $courseIds */
     private function rows(Collection $courseIds, ?User $student = null, bool $items = false): Collection
     {

@@ -13,7 +13,6 @@ use App\Models\LessonNote;
 use App\Models\LessonProgress;
 use App\Models\LessonResource;
 use App\Services\LibraryService;
-use App\Services\CertificateService;
 use App\Services\CloudflareAIService;
 use App\Services\DashboardAnalyticsService;
 use App\Services\StudentLearningService;
@@ -495,12 +494,6 @@ class LearningController extends Controller
                     Enrollment::where('student_id', $user->id)
                         ->where('course_id', $course->id)
                         ->update(['status' => 'completed']);
-
-                    try {
-                        app(CertificateService::class)->issue($user, $course);
-                    } catch (\Throwable $e) {
-                        // Non-blocking if certificate generation encounters missing PDF template
-                    }
                 }
             }
         }

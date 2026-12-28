@@ -65,7 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*')
-                || (($request->is('teacher/submissions/*') || $request->is('teacher/assignments/*') || $request->is('teacher/quizzes/*') || $request->is('teacher/questions/*') || $request->is('teacher/quiz-attempts*') || $request->is('teacher/ai/*', 'teacher/practice-work/*', 'teacher/sensors', 'teacher/sensors/*')) && $request->expectsJson())
-                || (($request->is('student/assignments/*') || $request->is('student/quiz/*') || $request->is('student/ai/*') || $request->is('student/ai-path/*') || $request->is('student/practice-lab/*') || $request->is('student/portfolio', 'student/portfolio/*', 'student/skill-practice/*') || $request->is('student/goals', 'student/progress/goals/*') || $request->is('student/goals/*')) && $request->expectsJson()),
+                || (($request->is('teacher/submissions/*') || $request->is('teacher/assignments/*') || $request->is('teacher/quizzes/*') || $request->is('teacher/questions/*') || $request->is('teacher/quiz-attempts*') || $request->is('teacher/messages/*', 'teacher/ai/*', 'teacher/practice-work/*', 'teacher/sensors', 'teacher/sensors/*')) && $request->expectsJson())
+                || (($request->is('student/messages/*', 'student/certificates/check') || $request->is('student/assignments/*') || $request->is('student/quiz/*') || $request->is('student/ai/*') || $request->is('student/ai-path/*') || $request->is('student/practice-lab/*') || $request->is('student/portfolio', 'student/portfolio/*', 'student/skill-practice/*') || $request->is('student/goals', 'student/progress/goals/*') || $request->is('student/goals/*')) && $request->expectsJson()),
         );
     })->create();
