@@ -22,6 +22,7 @@ export const needName = (key: Need['key']) => ({
   assignments: t('កិច្ចការជាប់', 'Assignments passed'),
   average: t('ពិន្ទុមធ្យម', 'Average score'),
 })[key]
+export const needImage = (key: Need['key']) => ({ lessons: 'lesson', quizzes: 'quiz', assignments: 'assignment', average: 'score' })[key]
 export const needValue = (need: Need) => (need.key === 'average' ? t(`${need.have}% (ត្រូវការ ${need.of}%)`, `${need.have}% (needs ${need.of}%)`) : `${need.have}/${need.of}`)
 export const stateName = (state: AwardState) => ({
   learning: t('កំពុងបំពេញលក្ខខណ្ឌ', 'Requirements in progress'),

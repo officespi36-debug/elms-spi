@@ -13,9 +13,12 @@ const url = computed(() => {
 })
 // "Dr. Mengly Chea" is MC, not DM.
 const letters = computed(() => (props.name || '?').trim().replace(/^(?:(?:dr|mr|mrs|ms|prof)\.?|លោកគ្រូ|អ្នកគ្រូ|លោក|បណ្ឌិត)\s+(?=\S)/i, '').split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase())
+// Everyone keeps one colour, so faces without a picture can still be told apart. White reads well on all of them.
+const TONES = ['#4f46e5', '#0f766e', '#a8480b', '#be185d', '#1d4ed8', '#7c3aed', '#15803d', '#b91c1c', '#0e7490']
+const tone = computed(() => TONES[Array.from(props.name || '?').reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) % 9973, 7) % TONES.length])
 </script>
 
 <template>
   <img v-if="url && !broken" :src="url" alt="" loading="lazy" class="shrink-0 rounded-full border border-(--d-line) object-cover" @error="broken = true" />
-  <span v-else aria-hidden="true" class="grid shrink-0 place-items-center rounded-full border border-(--d-line-strong) bg-(--d-raised) text-[13px] text-(color:--d-ink)">{{ letters }}</span>
+  <span v-else aria-hidden="true" class="grid shrink-0 place-items-center rounded-full text-[14px] font-medium text-white" :style="{ backgroundColor: tone }">{{ letters }}</span>
 </template>

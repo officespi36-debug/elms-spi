@@ -10,7 +10,7 @@ export interface NotificationItem {
   desc_en: string
   time_km: string
   time_en: string
-  type: 'quiz' | 'assignment' | 'lesson' | 'ai' | 'announcement' | 'discussion' | 'feedback' | 'payment' | 'calendar' | 'attendance' | 'message' | 'certificate' | 'info'
+  type: 'quiz' | 'assignment' | 'lesson' | 'ai' | 'announcement' | 'discussion' | 'feedback' | 'payment' | 'calendar' | 'attendance' | 'message' | 'certificate' | 'badge' | 'info'
   read: boolean
   link: string
   created_at?: string
@@ -51,7 +51,7 @@ const groups = computed(() => {
 const IMAGES: Record<NotificationItem['type'], string> = {
   quiz: '/images/glyphs/quiz.svg', assignment: '/images/glyphs/assignment.svg', lesson: '/images/glyphs/lesson.svg', feedback: '/images/glyphs/score.svg', ai: '/images/ai-robot-avatar.png',
   announcement: '/images/glyphs/announcement.svg', discussion: '/images/glyphs/discussion.svg', payment: '/images/glyphs/payment.svg', calendar: '/images/glyphs/calendar.svg', attendance: '/images/glyphs/attendance.svg',
-  message: '/images/glyphs/message.svg', certificate: '/images/glyphs/certificate.svg', info: '/images/glyphs/bell.svg',
+  message: '/images/glyphs/message.svg', certificate: '/images/glyphs/certificate.svg', badge: '/images/glyphs/badge.svg', info: '/images/glyphs/bell.svg',
 }
 const isUrgent = (n: NotificationItem) => !!n.key?.startsWith('deadline:')
 </script>

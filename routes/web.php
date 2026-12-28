@@ -428,6 +428,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('notifications/push', [Admin\NotificationController::class, 'storePush'])->name('notifications.push.store');
         Route::get('discussions', [Admin\DiscussionController::class, 'discussions'])->name('discussions');
         Route::get('discussions/board', [Admin\DiscussionController::class, 'discussions'])->name('discussions.board');
+        Route::patch('discussions/topics/{thread}', [Admin\DiscussionController::class, 'updateTopic'])->name('discussions.topics.update');
+        Route::delete('discussions/topics/{thread}', [Admin\DiscussionController::class, 'destroyTopic'])->name('discussions.topics.destroy');
         Route::get('discussions/questions', [Admin\DiscussionController::class, 'questions'])->name('discussions.questions');
         Route::get('discussions/tickets', [Admin\DiscussionController::class, 'tickets'])->name('discussions.tickets');
         Route::patch('discussions/tickets/{ticket}', [Admin\DiscussionController::class, 'updateTicket'])->name('discussions.tickets.update');

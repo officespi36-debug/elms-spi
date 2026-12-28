@@ -27,8 +27,9 @@ class CertificateController extends Controller
             'tab' => in_array($tab, self::TABS, true) ? $tab : 'certificates',
             'open' => $request->integer('open') ?: null,
             'certificates' => fn () => $this->certificates->ofStudent($user),
-            'courses' => fn () => $this->awards->forStudent($user),
-            'badges' => fn () => BadgeService::of($user),
+            // Counted from many tables, so the page opens first and these two follow side by side.
+            'courses' => Inertia::defer(fn () => $this->awards->forStudent($user), 'courses'),
+            'badges' => Inertia::defer(fn () => BadgeService::of($user), 'badges'),
         ]);
     }
 

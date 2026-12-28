@@ -5,17 +5,21 @@ import { ArrowRight, Check, Copy, Download, LoaderCircle, MessageCircle, Search,
 import AwardSteps from '@/Components/Student/Awards/AwardSteps.vue'
 import BadgeArt from '@/Components/Student/Awards/BadgeArt.vue'
 import CertificateSheet from '@/Components/Student/Awards/CertificateSheet.vue'
+import RowsWait from '@/Components/Student/Awards/RowsWait.vue'
 import PanelDialog from '@/Components/Student/Awards/PanelDialog.vue'
 import VerifyBox from '@/Components/Student/Awards/VerifyBox.vue'
-import { needName, needValue, stateName, stepOf, type AwardRow, type Sheet, type Verified } from '@/Components/Student/Awards/awards'
+import { needImage, needName, needValue, stateName, stepOf, type AwardRow, type Sheet, type Verified } from '@/Components/Student/Awards/awards'
 import { BADGES, type Badge } from '@/Components/Student/Awards/badges'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t, when } from '@/Components/Student/Lab/work'
+import { useLater } from '@/composables/useLater'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { request } from '@/lab/api'
 
 type Tab = 'certificates' | 'eligibility' | 'badges' | 'verify'
-const props = defineProps<{ tab: Tab; open: number | null; certificates: Sheet[]; courses: AwardRow[]; badges: Badge[] }>()
+const props = defineProps<{ tab: Tab; open: number | null; certificates: Sheet[]; courses?: AwardRow[]; badges?: Badge[] }>()
+const { rows: allCourses, waiting: coursesWait } = useLater(() => props.courses)
+const { rows: allBadges, waiting: badgesWait } = useLater(() => props.badges)
 
 const tab = ref<Tab>(props.tab)
 watch(() => props.tab, value => { tab.value = value })
@@ -24,15 +28,15 @@ const show = (key: Tab) => {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${key === 'certificates' ? '' : `?tab=${key}`}`)
 }
 
-const earned = computed(() => props.badges.filter(row => row.earned_at))
-const badges = computed(() => [...earned.value, ...props.badges.filter(row => !row.earned_at).sort((a, b) => b.have / b.of - a.have / a.of)])
+const earned = computed(() => allBadges.value.filter(row => row.earned_at))
+const badges = computed(() => [...earned.value, ...allBadges.value.filter(row => !row.earned_at).sort((a, b) => b.have / b.of - a.have / a.of)])
 const ORDER = { returned: 0, ready: 1, nominated: 2, learning: 3, issued: 4, revoked: 5 }
-const courses = computed(() => [...props.courses].sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.left - b.left || b.progress - a.progress))
+const courses = computed(() => [...allCourses.value].sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.left - b.left || b.progress - a.progress))
 const nearest = computed(() => courses.value.find(row => !['issued', 'revoked'].includes(row.state)))
 const tabs = computed<{ key: Tab; name: string; count?: string }[]>(() => [
   { key: 'certificates', name: t('វិញ្ញាបនបត្រ', 'Certificates'), count: String(props.certificates.length) },
-  { key: 'eligibility', name: t('លក្ខខណ្ឌ', 'Eligibility'), count: String(props.courses.length) },
-  { key: 'badges', name: t('មេដាយ', 'Badges'), count: `${earned.value.length}/${props.badges.length}` },
+  { key: 'eligibility', name: t('លក្ខខណ្ឌ', 'Eligibility'), count: coursesWait.value ? undefined : String(allCourses.value.length) },
+  { key: 'badges', name: t('មេដាយ', 'Badges'), count: badgesWait.value ? undefined : `${earned.value.length}/${allBadges.value.length}` },
   { key: 'verify', name: t('ផ្ទៀងផ្ទាត់', 'Verification') },
 ])
 const next = (row: AwardRow) => ({
@@ -95,21 +99,22 @@ const verify = async () => {
           </li>
         </ul>
         <section v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-4 py-10 sm:px-10 sm:py-14" data-none>
-          <div class="text-center"><img :src="glyph('certificate')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('អ្នកមិនទាន់មានវិញ្ញាបនបត្រទេ', 'You have no certificate yet') }}</h2><p class="mx-auto mt-1 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ nearest ? t(`ជិតបំផុត៖ ${say(nearest.course)}។ ${next(nearest)}`, `Closest: ${say(nearest.course)}. ${next(nearest)}`) : t('ចុះឈ្មោះវគ្គសិក្សា ដើម្បីចាប់ផ្តើម។', 'Enrol in a course to begin.') }}</p></div>
+          <div class="text-center"><img :src="glyph('certificate')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('អ្នកមិនទាន់មានវិញ្ញាបនបត្រទេ', 'You have no certificate yet') }}</h2><p class="mx-auto mt-1 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ coursesWait ? t('កំពុងគណនាលក្ខខណ្ឌរបស់អ្នក', 'Counting your requirements') : nearest ? t(`ជិតបំផុត៖ ${say(nearest.course)}។ ${next(nearest)}`, `Closest: ${say(nearest.course)}. ${next(nearest)}`) : t('ចុះឈ្មោះវគ្គសិក្សា ដើម្បីចាប់ផ្តើម។', 'Enrol in a course to begin.') }}</p></div>
           <div class="mx-auto mt-9 max-w-3xl"><AwardSteps :at="nearest ? stepOf(nearest.state) : 0" /></div>
-          <p class="mt-9 text-center"><button v-if="nearest" type="button" class="dash-solid h-11 cursor-pointer px-6 text-sm" @click="show('eligibility')">{{ t('មើលលក្ខខណ្ឌ', 'See the requirements') }}</button><Link v-else href="/student/browse" class="dash-solid h-11 px-6 text-sm">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</Link></p>
+          <p v-if="!coursesWait" class="mt-9 text-center"><button v-if="nearest" type="button" class="dash-solid h-11 cursor-pointer px-6 text-sm" @click="show('eligibility')">{{ t('មើលលក្ខខណ្ឌ', 'See the requirements') }}</button><Link v-else href="/student/browse" class="dash-solid h-11 px-6 text-sm">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</Link></p>
         </section>
       </template>
 
       <!-- Eligibility -->
       <template v-else-if="tab === 'eligibility'">
-        <ul v-if="courses.length" class="mt-6 space-y-5" data-eligibility>
+        <RowsWait v-if="coursesWait" class="mt-6" />
+        <ul v-else-if="courses.length" class="mt-6 space-y-5" data-eligibility>
           <li v-for="row in courses" :key="row.course_id" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" :data-course="row.course_id" :data-state="row.state">
             <div class="flex flex-wrap items-start justify-between gap-x-8 gap-y-2"><div class="min-w-0"><h2 class="text-[19px] font-medium leading-relaxed">{{ say(row.course) }}</h2><p class="text-[14px] leading-relaxed text-(color:--d-muted)">{{ say(row.teacher) || t('មិនទាន់មានគ្រូ', 'No teacher yet') }}</p></div><p class="text-[15px] leading-relaxed" :class="row.state === 'issued' ? 'text-(color:--d-done)' : ['returned', 'revoked'].includes(row.state) ? bad : 'text-(color:--d-accent)'">{{ stateName(row.state) }}</p></div>
             <div class="mt-6"><AwardSteps :at="stepOf(row.state)" /></div>
             <ul v-if="row.state !== 'issued'" class="mt-7 grid gap-x-8 gap-y-4 border-t border-(--d-line) pt-5 sm:grid-cols-2" :class="row.needs.length > 2 && 'xl:grid-cols-4'">
               <li v-for="need in row.needs" :key="need.key" class="min-w-0" :data-need="need.key">
-                <p class="flex items-center justify-between gap-3 text-[15px] leading-relaxed"><span class="flex min-w-0 items-center gap-2"><Check v-if="need.done" class="size-4 shrink-0 text-(color:--d-done)" :stroke-width="2.6" :aria-label="t('រួចរាល់', 'Done')" />{{ needName(need.key) }}</span><span class="shrink-0 text-[13px] tabular-nums text-(color:--d-muted)">{{ needValue(need) }}</span></p>
+                <p class="flex items-center justify-between gap-3 text-[15px] leading-relaxed"><span class="flex min-w-0 items-center gap-2.5"><img :src="glyph(needImage(need.key))" alt="" width="24" height="24" class="size-6 shrink-0" />{{ needName(need.key) }}<Check v-if="need.done" class="size-4 shrink-0 text-(color:--d-done)" :stroke-width="2.6" :aria-label="t('រួចរាល់', 'Done')" /></span><span class="shrink-0 text-[13px] tabular-nums text-(color:--d-muted)">{{ needValue(need) }}</span></p>
                 <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true"><span class="block h-full rounded-full" :class="need.done ? 'bg-(--d-done)' : 'bg-(--d-accent-fill)'" :style="{ width: `${need.of ? Math.min(100, (need.have / need.of) * 100) : 0}%` }"></span></span>
               </li>
             </ul>
@@ -125,6 +130,7 @@ const verify = async () => {
       </template>
 
       <!-- Badges -->
+      <RowsWait v-else-if="tab === 'badges' && badgesWait" kind="cards" class="mt-6" />
       <ul v-else-if="tab === 'badges'" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5" data-badges>
         <li v-for="row in badges" :key="row.key" class="flex min-w-0" :data-badge="row.key" :data-earned="!!row.earned_at">
           <component :is="row.earned_at ? 'div' : Link" v-bind="row.earned_at ? {} : { href: BADGES[row.key].href }" class="relative flex w-full min-w-0 flex-col items-center rounded-[18px] border border-(--d-line) bg-(--d-panel) px-3 py-6 text-center sm:px-5" :class="!row.earned_at && 'edge-light nav-motion'" :style="{ '--edge': BADGES[row.key].from }">

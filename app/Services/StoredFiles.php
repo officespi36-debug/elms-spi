@@ -53,7 +53,8 @@ class StoredFiles
             // Another request may have added it at the same moment.
             throw_unless($exists(), $e);
         }
-        Cache::put("schema.{$name}", true, 86400);
+        // Every release starts with an empty cache, so this is asked once per release.
+        Cache::forever("schema.{$name}", true);
     }
 
     /** Call before opening a transaction: creating a table would end the transaction in MySQL. */

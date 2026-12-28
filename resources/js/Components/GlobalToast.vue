@@ -17,7 +17,7 @@ const currentLang = computed(() => i18n.locale.value)
 const localizeNoticeMessage = (raw: string): string => {
   const msg = (raw || '').trim()
   // Handle "Khmer text (English text)." pattern cleanly per active UI language
-  const match = msg.match(/^(.+?)\s*\(([^()]+)\)\.?$/)
+  const match = msg.match(/^(.+?)\s*\(([^()]+)\)[.។]?$/)
   if (match) {
     const kmPart = match[1].trim()
     const enPart = match[2].trim()
@@ -155,7 +155,7 @@ onMounted(() => {
     if (keys.length > 0) {
       const firstErr = errs[keys[0]]
       if (typeof firstErr === 'string') {
-        appToast.error(firstErr, currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
+        appToast.error(localizeNoticeMessage(firstErr), currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
       }
     }
   })
@@ -174,10 +174,10 @@ onUnmounted(() => {
 const showFlash = (flash: any) => {
   if (!flash) return
   if (flash.success) {
-    appToast.success(flash.success, currentLang.value === 'km' ? 'ជោគជ័យ' : 'Success')
+    appToast.success(localizeNoticeMessage(flash.success), currentLang.value === 'km' ? 'ជោគជ័យ' : 'Success')
   }
   if (flash.error) {
-    appToast.error(flash.error, currentLang.value === 'km' ? 'បរាជ័យ' : 'Failed')
+    appToast.error(localizeNoticeMessage(flash.error), currentLang.value === 'km' ? 'បរាជ័យ' : 'Failed')
   }
   if (flash.info) {
     appToast.info(localizeNoticeMessage(flash.info), currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
@@ -186,7 +186,7 @@ const showFlash = (flash: any) => {
     appToast.warn(localizeNoticeMessage(flash.warning || flash.warn), currentLang.value === 'km' ? 'ការព្រមាន' : 'Warning')
   }
   if (flash.status) {
-    appToast.info(flash.status, currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
+    appToast.info(localizeNoticeMessage(flash.status), currentLang.value === 'km' ? 'ដំណឹង' : 'Notice')
   }
 }
 
@@ -225,7 +225,7 @@ watch(
     if (keys.length > 0) {
       const firstError = errors[keys[0]]
       if (typeof firstError === 'string') {
-        appToast.error(firstError, currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
+        appToast.error(localizeNoticeMessage(firstError), currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
       }
     }
   },

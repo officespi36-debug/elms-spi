@@ -17,9 +17,9 @@ class CertificateController extends Controller
 
     public function index(Request $request): Response
     {
-        $ids = Course::where('teacher_id', $request->user()->id)->pluck('id');
-
-        return Inertia::render('Teacher/Certificates/Index', ['rows' => $this->awards->forCourses($ids)]);
+        return Inertia::render('Teacher/Certificates/Index', [
+            'rows' => Inertia::defer(fn () => $this->awards->forCourses(Course::where('teacher_id', $request->user()->id)->pluck('id'))),
+        ]);
     }
 
     public function store(Request $request, Course $course): RedirectResponse

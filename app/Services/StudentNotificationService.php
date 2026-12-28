@@ -255,12 +255,18 @@ class StudentNotificationService
 
                 $messageText = (string) $n->message;
                 $link = null;
+                $titleEn = $n->title;
+                if (preg_match('/\s*\[en:([^\]]*)\]\s*$/', $messageText, $matches)) {
+                    $titleEn = $matches[1];
+                    $messageText = str_replace($matches[0], '', $messageText);
+                }
 
                 if (preg_match('/\[url:(.*?)\]/', $messageText, $matches)) {
                     $link = $matches[1];
                     $messageText = trim((string) preg_replace('/\[url:.*?\]/', '', $messageText));
                 }
                 [$type, $labelKm, $labelEn] = match (true) {
+                    $link === '/student/certificates/my-certificates?tab=badges' => ['badge', 'មេដាយ', 'Badge'],
                     str_starts_with((string) $link, '/student/certificates') => ['certificate', 'សមិទ្ធផល', 'Achievement'],
                     $isAi => ['ai', 'ការណែនាំពី AI', 'AI suggestion'],
                     $isDiscussion => ['discussion', 'ការពិភាក្សា', 'Discussion'],
@@ -274,7 +280,7 @@ class StudentNotificationService
                     'label_km'    => $labelKm,
                     'label_en'    => $labelEn,
                     'title_km'    => $n->title,
-                    'title_en'    => $n->title,
+                    'title_en'    => $titleEn,
                     'desc_km'     => Str::limit($messageText, 90),
                     'desc_en'     => Str::limit($messageText, 90),
                     'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',

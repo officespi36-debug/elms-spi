@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Announcement;
 use App\Models\Certificate;
 use App\Models\CertificateNomination;
@@ -20,6 +21,8 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\ReportedContent;
 use App\Models\User;
+use App\Models\StudentQuestion;
+use App\Services\DiscussionDesk;
 use App\Services\StudentNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -87,16 +90,18 @@ class AwardsAndMessagesTest extends TestCase
         return $this->actingAs($this->teacher)->post("/teacher/certificates/{$this->course->id}", ['students' => [$this->student->id], 'note' => 'Good work']);
     }
 
+    /** What the page asks for after it has opened. */
+    private function later(string $prop): array
+    {
+        return $this->actingAs($this->student)->get('/student/certificates/my-certificates', [
+            'X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+            'X-Inertia-Partial-Component' => 'Student/Certificates/Index', 'X-Inertia-Partial-Data' => $prop,
+        ])->assertOk()->json("props.{$prop}");
+    }
+
     private function state(): string
     {
-        $state = '';
-        $this->actingAs($this->student)->get('/student/certificates/my-certificates')->assertInertia(function ($page) use (&$state) {
-            $state = $page->toArray()['props']['courses'][0]['state'];
-
-            return $page;
-        });
-
-        return $state;
+        return $this->later('courses')[0]['state'];
     }
 
     public function test_a_certificate_follows_requirements_nomination_and_approval(): void
@@ -171,14 +176,10 @@ class AwardsAndMessagesTest extends TestCase
     public function test_badges_come_from_real_work_and_are_given_once(): void
     {
         $earned = function () {
-            $keys = [];
-            $this->actingAs($this->student)->get('/student/certificates/my-certificates?tab=badges')->assertInertia(function ($page) use (&$keys) {
-                $keys = collect($page->toArray()['props']['badges'])->whereNotNull('earned_at')->pluck('key')->all();
+            $badges = $this->later('badges');
+            $this->assertCount(13, $badges);
 
-                return $page->where('tab', 'badges')->has('badges', 13);
-            });
-
-            return $keys;
+            return collect($badges)->whereNotNull('earned_at')->pluck('key')->all();
         };
         $this->assertSame([], $earned());
         $this->finish();
@@ -281,5 +282,36 @@ class AwardsAndMessagesTest extends TestCase
         $this->assertNotNull(ChatMessage::find($id)->removed_at);
         $this->actingAs($this->student)->getJson("/student/messages/{$talk}")->assertJsonPath('messages.0.text', null);
         $this->getJson('/student/messages/history')->assertJsonPath('reports.0.state', 'removed')->assertJsonPath('reports.0.answer', 'Thank you')->assertJsonCount(0, 'rows');
+    }
+
+    public function test_titles_of_a_notification_follow_the_language(): void
+    {
+        $this->finish();
+        $this->nominate();
+        Cache::flush();
+        $row = collect(StudentNotificationService::all($this->student)['items'])->firstWhere('type', 'certificate');
+        $this->assertSame('គ្រូបានស្នើវិញ្ញាបនបត្រឲ្យអ្នក', $row['title_km']);
+        $this->assertSame('Your teacher nominated you for a certificate', $row['title_en']);
+        $this->assertSame('course-a', $row['desc_en']);
+    }
+
+    public function test_the_school_sees_only_real_topics_and_questions(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/discussions/board')->assertInertia(fn ($page) => $page->component('Admin/DiscussionModule/Discussions')->has('topics', 0)->missing('topStats'));
+        $this->get('/admin/discussions/questions')->assertInertia(fn ($page) => $page->has('questions', 0));
+
+        $desk = app(DiscussionDesk::class);
+        $topic = $desk->openTopic($this->student, $this->course, 'Loops', 'How do they end?');
+        $desk->reply($topic, $this->teacher, 'With a condition');
+        StudentQuestion::create(['student_id' => $this->student->id, 'course_id' => $this->course->id, 'question_code' => 'Q-1', 'question_text' => "Why?\nMore", 'course_name' => 'course-a', 'chapter_name' => '', 'student_year' => '', 'student_name' => 'Test s', 'status' => 'pending']);
+        $this->get('/admin/discussions/board')->assertInertia(fn ($page) => $page->has('topics', 1)->where('topics.0.body', 'How do they end?')->has('topics.0.replies', 1));
+        $this->get('/admin/discussions/questions')->assertInertia(fn ($page) => $page->where('questions.0.state', 'waiting')->where('questions.0.teacher.en', 'Test t'));
+
+        $this->patch("/admin/discussions/topics/{$topic->id}", ['pinned' => true, 'locked' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($topic->fresh()->is_pinned && $topic->fresh()->is_locked);
+        $this->actingAs($this->student)->deleteJson("/admin/discussions/topics/{$topic->id}");
+        $this->assertNotNull($topic->fresh());
+        $this->actingAs($this->admin)->delete("/admin/discussions/topics/{$topic->id}")->assertRedirect('/admin/discussions/board');
+        $this->assertNull($topic->fresh());
     }
 }

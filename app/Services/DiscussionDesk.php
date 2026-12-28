@@ -71,11 +71,11 @@ class DiscussionDesk
 
     // ---------------------------------------------------------------- topics
 
-    /** Topics of these courses, pinned and latest first, each with its replies. */
-    public function topics(array $courseIds, User $viewer, bool $withGeneral = true): array
+    /** Topics of these courses (null: of every course), pinned and latest first, each with its replies. */
+    public function topics(?array $courseIds, User $viewer, bool $withGeneral = true): array
     {
         $rows = DiscussionThread::query()
-            ->where(fn ($q) => $q->whereIn('course_id', $courseIds)->when($withGeneral, fn ($q) => $q->orWhereNull('course_id')))
+            ->when($courseIds !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('course_id', $courseIds)->when($withGeneral, fn ($q) => $q->orWhereNull('course_id'))))
             ->with(['comments' => fn ($q) => $q->orderBy('created_at')->orderBy('id'), 'course:id,title,title_kh,teacher_id'])
             ->orderByDesc('is_pinned')->orderByDesc('last_activity_at')->orderByDesc('id')
             ->limit(100)->get();
@@ -223,12 +223,12 @@ class DiscussionDesk
 
     // ---------------------------------------------------------------- shared
 
-    /** A line under the student's bell, in the language the student uses. */
+    /** A line under the student's bell. Both titles are kept, so it follows when the student changes the language. */
     public function tell(User $student, string $km, string $en, string $text, string $url): void
     {
         Notification::create([
-            'title' => ($student->preferences['locale'] ?? 'km') === 'en' ? $en : $km,
-            'message' => Str::limit(preg_replace('/\s+/u', ' ', $text), 180)." [url:{$url}]",
+            'title' => $km,
+            'message' => Str::limit(preg_replace('/\s+/u', ' ', $text), 180)." [url:{$url}] [en:{$en}]",
             'target' => "user:{$student->id}",
         ]);
         Cache::forget("student_notif_payload_{$student->id}");

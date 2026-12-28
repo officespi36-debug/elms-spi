@@ -10,7 +10,7 @@ const emit = defineEmits<{ open: [item: NotificationItem]; readAll: []; close: [
 
 const km = computed(() => props.lang === 'km')
 type Tab = 'all' | 'unread' | 'work' | 'news'
-const NEWS: Array<NotificationItem['type']> = ['announcement', 'discussion', 'ai', 'payment', 'message', 'certificate', 'info']
+const NEWS: Array<NotificationItem['type']> = ['announcement', 'discussion', 'ai', 'payment', 'message', 'certificate', 'badge', 'info']
 const tab = ref<Tab>('all')
 const lists = computed<Record<Tab, NotificationItem[]>>(() => ({
   all: props.items,
