@@ -10,6 +10,8 @@ import AiTutorFloatingWidget from '@/Components/AiTutorFloatingWidget.vue'
 import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import NotificationPanel from '@/Components/Student/Topbar/NotificationPanel.vue'
 import type { NotificationItem } from '@/Components/Student/Topbar/NotificationList.vue'
+import { forgetShell, refreshShell } from '@/offline/shell'
+import { loadWaiting, syncProgress, syncState, waiting as unsent } from '@/offline/sync'
 import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
 import SearchPalette, { type SearchCommand } from '@/Components/Student/Topbar/SearchPalette.vue'
 import { rememberPage } from '@/Components/Student/Topbar/recentPages'
@@ -74,14 +76,6 @@ const headerUserInitial = computed(() => {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
   }
   return name.slice(0, 2).toUpperCase()
-})
-
-const enrolledCoursesCount = computed(() => {
-  const statsCount = (page.props.stats as any)?.enrolledCount
-  if (typeof statsCount === 'number') return statsCount
-  const sharedCount = (page.props as any).enrolled_courses_count
-  if (typeof sharedCount === 'number') return sharedCount
-  return (page.props.enrollments as any[])?.length ?? 0
 })
 
 const avatarInput = ref<HTMLInputElement | null>(null)
@@ -226,8 +220,26 @@ const toggleLanguage = () => {
 
 const isOnline = ref(typeof window !== 'undefined' ? window.navigator.onLine : true)
 
+// Lessons finished without internet go to the school as soon as there is a connection.
+const sendProgress = async () => {
+  const id = user.value?.id
+  if (!id) return
+  await loadWaiting(id)
+  if (!unsent.value.length) return
+  await syncProgress(id)
+  if (syncState.value === 'sent' && !unsent.value.length) toast.success(currentLang.value === 'km' ? 'វឌ្ឍនភាពដែលរៀនក្រៅបណ្តាញ ត្រូវបានផ្ញើហើយ' : 'Your offline progress was sent', currentLang.value === 'km' ? 'រៀនក្រៅបណ្តាញ' : 'Offline Learning')
+}
+
+// Without internet only the Offline Learning page opens: it is kept on the device.
+const noInternet = (path: string) => {
+  if (path === '/student/offline') { window.location.assign(path); return }
+  const km = currentLang.value === 'km'
+  toast.warn(km ? 'គ្មានអ៊ីនធឺណិត។ មេរៀនដែលបានរក្សាទុក នៅក្នុង «រៀនក្រៅបណ្តាញ»។' : 'No internet. Your saved lessons are in Offline Learning.', km ? 'ក្រៅបណ្តាញ' : 'Offline')
+}
+
 const updateOnlineStatus = () => {
   isOnline.value = window.navigator.onLine
+  if (isOnline.value) sendProgress()
   if (isStatusOpen.value) checkConnection()
 }
 
@@ -402,7 +414,7 @@ const topbarMenuLabel = computed(() => {
 })
 
 // Pages in the dashboard's look (tokens under .dashboard-shell in app.css).
-const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show', 'Student/Calendar/Index', 'Student/Attendance/Index', 'Student/Library/Index', 'Student/SkillPractice/Index', 'Student/SkillPractice/Player', 'Student/TerminalLab/Index', 'Student/TerminalLab/Task', 'Student/PracticeLab/Index', 'Student/PracticeLab/Tool', 'Student/PracticeLab/Sensors', 'Student/PracticeLab/ItLab', 'Student/Portfolio/Index', 'Student/Portfolio/Editor', 'Student/Portfolio/Show', 'Student/AiTutor/Index', 'Student/AiLearningPath/Recommendations', 'Student/ProgressTracking/LearningTime', 'Student/Certificates/Index', 'Student/Notifications/Index', 'Student/Messages/Index']
+const EMBER_PAGES = ['Student/Dashboard', 'Student/Courses/Overview', 'Student/MyCourses/CurrentCourse', 'Student/MyCourses/EnrolledCourses', 'Student/Browse/Index', 'Student/Quizzes/Practice', 'Student/Quizzes/Scores', 'Student/Quizzes/Show', 'Student/Assignments/Index', 'Student/Assignments/Show', 'Student/Calendar/Index', 'Student/Attendance/Index', 'Student/Library/Index', 'Student/SkillPractice/Index', 'Student/SkillPractice/Player', 'Student/TerminalLab/Index', 'Student/TerminalLab/Task', 'Student/PracticeLab/Index', 'Student/PracticeLab/Tool', 'Student/PracticeLab/Sensors', 'Student/PracticeLab/ItLab', 'Student/Portfolio/Index', 'Student/Portfolio/Editor', 'Student/Portfolio/Show', 'Student/AiTutor/Index', 'Student/AiLearningPath/Recommendations', 'Student/ProgressTracking/LearningTime', 'Student/Certificates/Index', 'Student/Notifications/Index', 'Student/Messages/Index', 'Student/Profile/Index', 'Student/Settings/Index', 'Student/Help/Index', 'Student/Offline/Index']
 // At night every student page shares it, so moving between pages never changes the colours.
 const isEmberPage = computed(() => isDark.value || EMBER_PAGES.includes(page.component))
 
@@ -749,13 +761,20 @@ const runCommand = (command: SearchCommand) => {
 const isLogoutModalOpen = ref(false)
 const isLoggingOut = ref(false)
 
+// Progress made without internet is kept on this device until the student signs in here again.
+const logoutNote = computed(() => !unsent.value.length ? undefined : currentLang.value === 'km'
+  ? `វឌ្ឍនភាព ${unsent.value.length} មេរៀនមិនទាន់ផ្ញើ។ វានៅក្នុងឧបករណ៍នេះ ហើយនឹងផ្ញើពេលអ្នកចូលគណនីនេះវិញ។`
+  : `Progress of ${unsent.value.length} lesson${unsent.value.length === 1 ? '' : 's'} is not sent yet. It stays on this device and is sent when you sign in here again.`)
+
 const triggerLogout = () => {
   isProfileOpen.value = false
+  if (user.value?.id) loadWaiting(user.value.id)
   isLogoutModalOpen.value = true
 }
 
-const confirmLogout = () => {
+const confirmLogout = async () => {
   isLoggingOut.value = true
+  await forgetShell()
   router.post('/logout', {}, {
     replace: true,
     preserveState: false,
@@ -831,6 +850,7 @@ const endUserVisit = () => {
 let removeNavBeforeListener: (() => void) | null = null
 let removeNavNavigateListener: (() => void) | null = null
 let removeNavStartListener: (() => void) | null = null
+let removeNavErrorListener: (() => void) | null = null
 let removeNavFinishListener: (() => void) | null = null
 
 const activeNavKey = computed(() => navKeyOf(pendingNavPath.value || page.url))
@@ -911,6 +931,8 @@ onMounted(() => {
   }
 
   warmupPrimaryStudentRoutes()
+  setTimeout(sendProgress, 1500)
+  if (user.value?.id) refreshShell(page.version ?? '', user.value.id)
   window.addEventListener('keydown', handleKeydown)
   document.addEventListener('visibilitychange', onTabShown)
   notificationsTimer = setInterval(() => loadNotifications(NOTIFICATIONS_EVERY_MS - 5_000), NOTIFICATIONS_EVERY_MS)
@@ -932,12 +954,20 @@ onMounted(() => {
   removeNavBeforeListener = router.on('before', (event) => {
     const { visit } = event.detail
     if (isBackgroundVisit(visit)) return
+    if (!navigator.onLine && visit.method === 'get') {
+      event.preventDefault()
+      if (visit.url.pathname !== window.location.pathname) noInternet(visit.url.pathname)
+      return
+    }
     // After every listener has answered: a page with unsaved work may have stopped the visit.
     queueMicrotask(() => {
       if (event.defaultPrevented) return
       if (visit.method === 'get' && visit.url.pathname.startsWith('/student/')) pendingNavPath.value = visit.url.pathname
       beginUserVisit()
     })
+  })
+  removeNavErrorListener = router.on('networkError', () => {
+    if (activeUserVisits > 0 && pendingNavPath.value) noInternet(pendingNavPath.value)
   })
   removeNavStartListener = router.on('start', (event) => {
     if (isBackgroundVisit(event.detail.visit)) return
@@ -955,6 +985,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (removeNavStartListener) removeNavStartListener()
+  if (removeNavErrorListener) removeNavErrorListener()
   if (removeNavFinishListener) removeNavFinishListener()
   if (removeNavBeforeListener) removeNavBeforeListener()
   if (removeNavNavigateListener) removeNavNavigateListener()
@@ -1034,7 +1065,6 @@ const onIconError = (e: Event) => {
         @go="pendingNavPath = $event"
         @peek="prefetchRoute"
         @peek-section="queuePrefetch($event, true)"
-        @logout="triggerLogout"
       />
     </aside>
 
@@ -1092,7 +1122,6 @@ const onIconError = (e: Event) => {
         :lang="currentLang"
         :active-key="activeNavKey"
         @go="pendingNavPath = $event; sidebarOpen = false"
-        @logout="sidebarOpen = false; triggerLogout()"
       >
         <template #foot>
           <div class="mb-2 grid grid-cols-2 gap-2">
@@ -1395,9 +1424,7 @@ const onIconError = (e: Event) => {
                 :major="(currentLang === 'km' && page.props.student_major?.name_kh) || page.props.student_major?.name || ''"
                 :photo="headerAvatarError ? null : userAvatarUrl"
                 :initial="headerUserInitial"
-                :courses="enrolledCoursesCount"
                 :uploading="isUploadingAvatar"
-                :allowed="studentPermissions"
                 :class="[topbarPanel, 'fixed left-3 right-3 top-[70px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[21rem]']"
                 @close="isProfileOpen = false"
                 @photo="triggerAvatarUpload"
@@ -1438,12 +1465,12 @@ const onIconError = (e: Event) => {
     <AiSupportModal />
     <TutorialGuideModal />
 
-    <!-- Logout Confirmation Modal (Centered, Glassmorphic, Modern) -->
     <LogoutConfirmModal
       :show="isLogoutModalOpen"
       :user="user"
       :loading="isLoggingOut"
       :locale="currentLang"
+      :note="logoutNote"
       @close="isLogoutModalOpen = false"
       @confirm="confirmLogout"
     />

@@ -6,9 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\DiscussionThread;
 use App\Models\StudentQuestion;
-use App\Models\SupportTicket;
 use App\Models\User;
-use App\Services\AdminInboxService;
 use App\Services\DiscussionDesk;
 use App\Services\DiscussionEngagementService;
 use App\Services\TeacherInboxService;
@@ -25,7 +23,7 @@ class DiscussionController extends Controller
     private const TABS = [
         'ask' => 'questions', 'my-questions' => 'questions', 'questions' => 'questions',
         'course-discussions' => 'topics', 'discussions' => 'topics', 'topics' => 'topics',
-        'faq' => 'answers', 'answers' => 'answers', 'tickets' => 'support', 'support' => 'support',
+        'faq' => 'answers', 'answers' => 'answers',
     ];
 
     public function __construct(private DiscussionDesk $desk, private DiscussionEngagementService $engagement)
@@ -36,6 +34,9 @@ class DiscussionController extends Controller
     {
         $user = $request->user();
         $section = (string) $request->query('tab', $section);
+        if (in_array($section, ['tickets', 'support'], true)) {
+            return redirect('/student/discussions/tickets');
+        }
         $tab = self::TABS[$section] ?? 'questions';
         $courseIds = $this->desk->courseIdsOf($user);
 
@@ -48,13 +49,10 @@ class DiscussionController extends Controller
                 'questions' => StudentQuestion::where('student_id', $user->id)->count(),
                 'topics'    => DiscussionThread::where(fn ($q) => $q->whereNull('course_id')->orWhereIn('course_id', $courseIds))->count(),
                 'answers'   => $this->shared($courseIds)->count(),
-                'support'   => SupportTicket::where('student_id', $user->id)->count(),
             ],
             'rows'    => fn () => match ($tab) {
                 'topics'  => $this->desk->topics($courseIds, $user),
                 'answers' => $this->answers($courseIds, $user),
-                'support' => SupportTicket::where('student_id', $user->id)->with('student:id,name')->latest()->limit(100)->get()
-                    ->map(fn ($t) => $this->desk->ticket($t))->all(),
                 default   => $this->desk->questions(
                     StudentQuestion::where('student_id', $user->id)
                         ->with(['course:id,title,title_kh', 'lesson:id,title,kh_title', 'student:id,name,name_kh'])
@@ -268,48 +266,5 @@ class DiscussionController extends Controller
 
     // ---------------------------------------------------------------- support
 
-    public function storeTicket(Request $request)
-    {
-        $user = $request->user();
-        $data = $request->validate([
-            'subject'  => ['required', 'string', 'max:200'],
-            'category' => ['required', Rule::in(DiscussionDesk::TICKET_CATEGORIES)],
-            'message'  => ['required', 'string', 'max:5000'],
-        ], [
-            'subject.required' => $this->say('សូមសរសេរប្រធានបទ។', 'Write a subject.'),
-            'message.required' => $this->say('សូមពន្យល់បញ្ហារបស់អ្នក។', 'Describe the problem.'),
-        ]);
-
-        $ticket = DB::transaction(function () use ($user, $data) {
-            $ticket = SupportTicket::create([
-                'student_id'    => $user->id,
-                'ticket_code'   => 'NEW-'.Str::uuid(),
-                'student_name'  => $user->name,
-                'student_email' => $user->email,
-                'subject'       => trim($data['subject']),
-                'category'      => $data['category'],
-                'priority'      => 'medium',
-                'status'        => 'new',
-                'message'       => trim($data['message']),
-                'timeline'      => [],
-            ]);
-            $ticket->update(['ticket_code' => sprintf('TK-%s-%04d', now()->format('Y'), $ticket->id)]);
-
-            return $ticket;
-        });
-        AdminInboxService::forget();
-
-        return redirect("/student/discussions/tickets?open={$ticket->id}")
-            ->with('success', $this->say("បានផ្ញើសំណើ {$ticket->ticket_code} ទៅការិយាល័យ។", "Request {$ticket->ticket_code} was sent to the office."));
-    }
-
     /** A new message, or the student closes the request. */
-    public function replyTicket(Request $request, SupportTicket $ticket)
-    {
-        abort_unless((int) $ticket->student_id === (int) $request->user()->id, 403);
-        $data = $request->validate(['message' => ['required_without:done', 'nullable', 'string', 'max:2000'], 'done' => ['nullable', 'boolean']]);
-        $this->desk->updateTicket($ticket, $request->user(), trim((string) ($data['message'] ?? '')) ?: null, !empty($data['done']) ? 'resolved' : null);
-
-        return back();
-    }
 }

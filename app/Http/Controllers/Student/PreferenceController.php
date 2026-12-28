@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Services\AccountService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,6 +26,8 @@ class PreferenceController extends Controller
             'courses_view'                       => ['nullable', 'string', 'in:grid,list'],
             'offline_course_ids'                 => ['nullable', 'array'],
             'offline_course_ids.*'               => ['integer'],
+            'notices'                            => ['nullable', 'array:'.implode(',', array_keys(AccountService::NOTICES))],
+            'notices.*'                          => ['boolean'],
             'email_notifications'                => ['nullable', 'boolean'],
             'app_notifications'                  => ['nullable', 'boolean'],
             'notification_prefs'                 => ['nullable', 'array'],
@@ -56,6 +59,10 @@ class PreferenceController extends Controller
             if (array_key_exists($key, $validated)) {
                 $currentPreferences[$key] = $validated[$key];
             }
+        }
+
+        if (!empty($validated['notices'])) {
+            $currentPreferences['notices'] = array_map('boolval', $validated['notices']) + ($currentPreferences['notices'] ?? []);
         }
 
         if (array_key_exists('notification_prefs', $validated) && is_array($validated['notification_prefs'])) {

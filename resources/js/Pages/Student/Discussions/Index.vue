@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { CircleHelp, LifeBuoy, Lightbulb, MessagesSquare, Plus, Search } from 'lucide-vue-next'
+import { CircleHelp, Lightbulb, MessagesSquare, Plus, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TopicForm from '@/Components/Discussions/TopicForm.vue'
 import TopicList from '@/Components/Discussions/TopicList.vue'
 import QuestionForm from './QuestionForm.vue'
 import QuestionList from './QuestionList.vue'
-import TicketForm from './TicketForm.vue'
-import TicketList from './TicketList.vue'
-import { field, looks, solid, t, type CourseOption, type QuestionRow, type TicketRow, type TopicRow } from '@/Components/Discussions/desk'
+import { field, looks, solid, t, type CourseOption, type QuestionRow, type TopicRow } from '@/Components/Discussions/desk'
 
-type Tab = 'questions' | 'topics' | 'answers' | 'support'
+type Tab = 'questions' | 'topics' | 'answers'
 const props = defineProps<{ tab: Tab; asking: boolean; open: number | null; courses: CourseOption[]; counts: Record<Tab, number>; rows: any[] }>()
 
 const look = looks.student
@@ -25,9 +23,6 @@ const tabs = computed<{ key: Tab; href: string; name: string; icon: Component; a
   { key: 'answers', href: '/student/discussions/faq', icon: Lightbulb, name: t('ចម្លើយដែលគ្រូចែករំលែក', 'Shared answers'),
     about: t('សំណួរដែលនិស្សិតសួរញឹកញាប់ និងចម្លើយរបស់គ្រូ។', 'Common questions, answered by your teachers.'),
     empty: t('មិនទាន់មានចម្លើយដែលបានចែករំលែក', 'No shared answers yet'), hint: t('ពេលគ្រូចែករំលែកចម្លើយ វានឹងបង្ហាញនៅទីនេះ។', 'Answers your teachers share appear here.') },
-  { key: 'support', href: '/student/discussions/tickets', icon: LifeBuoy, name: t('ជំនួយពីការិយាល័យ', 'Support office'), add: t('ស្នើសុំជំនួយ', 'Ask for help'),
-    about: t('សម្រាប់បញ្ហាគណនី ការបង់ប្រាក់ ឬប្រព័ន្ធ។', 'For problems with your account, payments or the system.'),
-    empty: t('អ្នកមិនទាន់មានសំណើជំនួយ', 'You have no support requests'), hint: t('មានបញ្ហាអ្វី? ការិយាល័យនឹងឆ្លើយអ្នកនៅទីនេះ។', 'Something wrong? The office replies to you here.') },
 ])
 const here = computed(() => tabs.value.find(item => item.key === props.tab)!)
 const needsCourse = computed(() => props.tab === 'questions' || props.tab === 'topics')
@@ -57,6 +52,7 @@ onUnmounted(() => clearInterval(timer))
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <Link href="/student/messages" class="inline-flex h-11 items-center gap-2 rounded-[10px] border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/message.svg'" alt="" width="20" height="20" class="size-5" />{{ t('សារ', 'Messages') }}</Link>
+          <Link href="/student/discussions/tickets" class="inline-flex h-11 items-center gap-2 rounded-[10px] border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/help.svg'" alt="" width="20" height="20" class="size-5" />{{ t('ជំនួយ', 'Help') }}</Link>
           <button v-if="canAdd && !adding" type="button" data-add :class="[solid, look.solid]" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ here.add }}</button>
         </div>
       </header>
@@ -69,8 +65,7 @@ onUnmounted(() => clearInterval(timer))
 
       <template v-if="adding">
         <QuestionForm v-if="tab === 'questions'" :courses="courses" @close="adding = false" />
-        <TopicForm v-else-if="tab === 'topics'" :courses="courses" look="student" to="/student/discussions/threads" @close="adding = false" />
-        <TicketForm v-else-if="tab === 'support'" @close="adding = false" />
+        <TopicForm v-else :courses="courses" look="student" to="/student/discussions/threads" @close="adding = false" />
       </template>
 
       <p v-if="needsCourse && !courses.length" :class="[look.card, 'px-6 py-5 text-[15px] leading-relaxed text-slate-700 dark:text-slate-200']">
@@ -85,8 +80,7 @@ onUnmounted(() => clearInterval(timer))
 
       <template v-if="shown.length">
         <QuestionList v-if="tab === 'questions' || tab === 'answers'" :key="tab" :rows="(shown as QuestionRow[])" :shared="tab === 'answers'" :open-id="open" />
-        <TopicList v-else-if="tab === 'topics'" :rows="(shown as TopicRow[])" look="student" base="/student/discussions/threads" :open-id="open" />
-        <TicketList v-else :rows="(shown as TicketRow[])" :open-id="open" />
+        <TopicList v-else :rows="(shown as TopicRow[])" look="student" base="/student/discussions/threads" :open-id="open" />
       </template>
       <div v-else-if="!adding" :class="[look.card, 'flex flex-col items-center px-6 py-14 text-center']">
         <component :is="here.icon" class="size-8 text-slate-500 dark:text-slate-400" :stroke-width="1.5" aria-hidden="true" />

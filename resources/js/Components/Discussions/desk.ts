@@ -22,6 +22,7 @@ export interface TopicRow {
 export interface TicketRow {
   id: number; code: string; subject: string; category: string; state: 'open' | 'answered' | 'done'
   student: string; email: string; at: string | null
+  seen?: boolean; picture?: string | null; solved_at?: string | null
   messages: { by: 'student' | 'staff'; name: string | null; text: string; at: string | null }[]
 }
 export interface CourseOption {

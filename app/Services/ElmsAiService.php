@@ -31,7 +31,9 @@ class ElmsAiService
         'Certificates' => ['សមិទ្ធផល និងវិញ្ញាបនបត្រ', '/student/certificates/my-certificates'],
         'Questions to teachers and discussions' => ['សារ និងការពិភាក្សា', '/student/discussions'],
         'Help and support' => ['ជំនួយ និងការគាំទ្រ', '/student/discussions/tickets'],
-        'Profile and password' => ['ព័ត៌មានផ្ទាល់ខ្លួន', '/student/profile'],
+        'Profile and student card' => ['ព័ត៌មានផ្ទាល់ខ្លួន', '/student/profile'],
+        'Settings (password, language, theme, notices, signed-in devices)' => ['ការកំណត់', '/student/settings'],
+        'Offline learning' => ['រៀនក្រៅបណ្តាញ', '/student/offline'],
     ];
 
     /** Questions the student's records answer. Others, such as "explain", belong to the model. */

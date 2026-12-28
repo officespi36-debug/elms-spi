@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
             </div>
           </li>
 
-          <li v-if="zone.foot" class="group/item relative">
+          <li v-if="zone.foot && !colourful" class="group/item relative">
             <button
               type="button"
               data-row="logout"
@@ -290,8 +290,7 @@ onBeforeUnmount(() => {
               class="nav-motion nav-row nav-logout"
               @click="emit('logout')"
             >
-              <NavIcon v-if="colourful" :name="'logout'" class="nav-motion nav-icon" />
-              <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
+              <svg class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="NAV_GLYPHS['sign-out'].line" />
               <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-left"><span class="nav-motion nav-name">{{ logoutText }}</span></span>
             </button>
             <div v-if="collapsed" class="nav-motion nav-flyout">

@@ -1034,7 +1034,7 @@ onUnmounted(() => {
                         notif.type === 'tickets' ? 'bg-amber-500/20 text-amber-500 dark:text-amber-400' : 'bg-cyan-500/20 text-cyan-500 dark:text-cyan-400',
                         'p-2 rounded-xl shrink-0 mt-0.5'
                       ]">
-                        <img v-if="notif.type === 'certificates'" :src="'/images/glyphs/certificate.svg'" alt="" class="w-4 h-4" />
+                        <img v-if="notif.type === 'certificates' || notif.type === 'corrections'" :src="notif.type === 'corrections' ? '/images/glyphs/correction.svg' : '/images/glyphs/certificate.svg'" alt="" class="w-4 h-4" />
                         <svg v-else-if="notif.type === 'payments'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 12v-2m0 0c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <svg v-else-if="notif.type === 'courses'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                         <svg v-else-if="notif.type === 'tickets'" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>

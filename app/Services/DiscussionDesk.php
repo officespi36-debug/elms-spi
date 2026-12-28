@@ -181,6 +181,10 @@ class DiscussionDesk
             'state'    => match ($t->status) { 'resolved', 'closed' => 'done', 'waiting' => 'answered', default => 'open' },
             'student'  => $t->student?->name ?: $t->student_name,
             'email'    => $t->student_email,
+            // The office has opened it since the student last wrote.
+            'seen'     => $t->status !== 'new',
+            'picture'  => $t->evidence_url ? "/ticket-files/{$t->id}?v={$t->evidence_url}" : null,
+            'solved_at' => $t->resolved_at?->toIso8601String(),
             'at'       => $t->created_at?->toIso8601String(),
             'messages' => collect([['by' => 'student', 'name' => $t->student_name, 'text' => $t->message, 'at' => $t->created_at?->toIso8601String()]])
                 ->concat(collect($t->timeline ?: [])->map(fn ($m) => isset($m['text']) ? $m : (
@@ -202,7 +206,7 @@ class DiscussionDesk
             if ($text !== null && $text !== '') {
                 $timeline[] = ['by' => $staff ? 'staff' : 'student', 'name' => $by->name, 'text' => $text, 'at' => now()->toIso8601String()];
                 // Whoever wrote last, the other side is next.
-                $status ??= $staff ? 'waiting' : 'open';
+                $status ??= $staff ? 'waiting' : 'new';
             }
             $row->update([
                 'timeline' => $timeline,

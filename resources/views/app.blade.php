@@ -56,7 +56,8 @@
                     if ('caches' in window) {
                         caches.keys().then(function(keys) {
                             keys.forEach(function(key) {
-                                caches.delete(key);
+                                // The Offline Learning page renews itself.
+                                if (key.indexOf('elms-offline') !== 0) caches.delete(key);
                             });
                         });
                     }
@@ -231,7 +232,6 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="manifest" href="/manifest.json">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @if (config('services.analytics.gtm'))
@@ -303,6 +303,7 @@
 
         // Global Error & Chunk Load Recovery for Mobile WebViews
         function handleChunkError(err) {
+            if (navigator.onLine === false) return;
             var msg = String(err || '');
             if (
                 msg.indexOf('dynamically imported module') !== -1 ||

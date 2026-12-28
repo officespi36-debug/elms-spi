@@ -18,6 +18,7 @@ const form = useForm({
   video_url: props.lesson?.video_url ?? '',
   minutes: props.lesson?.seconds ? String(Math.round(props.lesson.seconds / 6) / 10) : '',
   content: props.lesson?.content ?? '',
+  downloadable: props.lesson?.downloadable ?? true,
   files: [] as File[],
 })
 // What was missing may just have been added.
@@ -34,7 +35,7 @@ const fileError = computed(() => Object.entries(form.errors).find(([key]) => key
 const save = () => {
   if (linkWrong.value) return
   // Files can only travel in a POST, so a change is sent as one too.
-  form.transform(data => ({ ...data, minutes: data.minutes === '' ? null : data.minutes, ...(props.lesson ? { _method: 'put' } : {}) }))
+  form.transform(data => ({ ...data, downloadable: data.downloadable ? 1 : 0, minutes: data.minutes === '' ? null : data.minutes, ...(props.lesson ? { _method: 'put' } : {}) }))
     .post(props.lesson ? `/teacher/lessons/${props.lesson.id}` : `/teacher/modules/${props.moduleId}/lessons`, {
       preserveScroll: true, preserveState: true, forceFormData: true, onSuccess: () => emit('close'),
     })
@@ -83,6 +84,7 @@ const save = () => {
       <FileList v-if="lesson?.files.length" :files="lesson.files" class="mb-3" />
       <FilePick v-model="form.files" :error="fileError" />
     </div>
+    <label class="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-slate-800 dark:text-slate-100"><input v-model="form.downloadable" type="checkbox" name="downloadable" class="mt-1 size-5 shrink-0 accent-blue-600"><span>{{ t('អនុញ្ញាតឲ្យនិស្សិតរក្សាទុកមេរៀននេះ សម្រាប់រៀនពេលគ្មានអ៊ីនធឺណិត', 'Students may save this lesson to study without internet') }}<span class="block text-sm text-slate-600 dark:text-slate-300">{{ t('អត្ថបទ ឯកសារ និងវីដេអូ .mp4 ប៉ុណ្ណោះ។ វីដេអូ YouTube និង Vimeo ត្រូវការអ៊ីនធឺណិត។', 'Text, files and .mp4 videos only. YouTube and Vimeo videos need internet.') }}</span></span></label>
     <p v-if="form.progress && form.files.length" role="status" class="text-[15px] leading-relaxed text-slate-800 dark:text-slate-100">{{ (form.progress.percentage ?? 0) < 100 ? t(`កំពុងផ្ញើ ${form.progress.percentage ?? 0}%`, `Sending ${form.progress.percentage ?? 0}%`) : t('កំពុងរក្សាទុក…', 'Saving…') }}</p>
     <div class="flex flex-wrap gap-3">
       <button type="submit" :disabled="form.processing || linkWrong" :class="[solid, look.solid]">{{ lesson ? t('រក្សាទុក', 'Save') : t('បន្ថែមមេរៀន', 'Add lesson') }}</button>

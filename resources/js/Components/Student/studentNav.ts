@@ -80,7 +80,7 @@ export const STUDENT_NAV: NavItem[] = [
     key: 'account', name: 'Account & Help', khName: 'គណនី និងជំនួយ', icon: 'user-circle', pinned: true,
     children: [
       { key: 'profile', name: 'My Profile', khName: 'ព័ត៌មានផ្ទាល់ខ្លួន', href: '/student/profile', icon: 'identification-card' },
-      { key: 'settings', name: 'Settings', khName: 'ការកំណត់', href: '/student/profile?tab=security', icon: 'gear-six' },
+      { key: 'settings', name: 'Settings', khName: 'ការកំណត់', href: '/student/settings', icon: 'gear-six' },
       { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy' },
       { key: 'offline', name: 'Offline Learning / PWA', khName: 'រៀនក្រៅបណ្តាញ / PWA', href: '/student/offline', icon: 'cloud-arrow-down' },
     ],
@@ -132,17 +132,16 @@ const NAV_PATHS: Record<string, string> = {
   '/student/messages': 'messages',
   '/student/discussions': 'messages',
   '/student/discussions/tickets': 'help',
-  '/student/discussions/faq': 'help',
   '/student/content': 'library',
   '/student/materials': 'library',
   '/student/learning-content': 'library',
   '/student/attendance': 'attendance',
   '/student/profile': 'profile',
+  '/student/settings': 'settings',
 }
 
 export const navKeyOf = (url: string): string | null => {
-  const [path, query = ''] = url.split('#')[0].split('?')
-  if (path === '/student/profile' && new URLSearchParams(query).get('tab') === 'security') return 'settings'
+  const [path] = url.split(/[?#]/)
   if (path === '/student' || path === '/student/dashboard') return 'dashboard'
   let best = ''
   for (const prefix of Object.keys(NAV_PATHS)) {

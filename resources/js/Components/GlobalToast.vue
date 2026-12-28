@@ -30,6 +30,14 @@ const localizeNoticeMessage = (raw: string): string => {
   return msg
 }
 
+// A refused form is announced by the visit and by the page's new errors: said once.
+let lastWrong = { text: '', at: 0 }
+const sayWrong = (text: string) => {
+  if (text === lastWrong.text && Date.now() - lastWrong.at < 1000) return
+  lastWrong = { text, at: Date.now() }
+  appToast.error(localizeNoticeMessage(text), currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
+}
+
 const loadingText = computed(() => {
   if (processingMode.value === 'save') {
     return currentLang.value === 'km' ? 'កំពុងដំណើរការរក្សាទុក' : 'Processing, please wait'
@@ -155,7 +163,7 @@ onMounted(() => {
     if (keys.length > 0) {
       const firstErr = errs[keys[0]]
       if (typeof firstErr === 'string') {
-        appToast.error(localizeNoticeMessage(firstErr), currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
+        sayWrong(firstErr)
       }
     }
   })
@@ -225,7 +233,7 @@ watch(
     if (keys.length > 0) {
       const firstError = errors[keys[0]]
       if (typeof firstError === 'string') {
-        appToast.error(localizeNoticeMessage(firstError), currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')
+        sayWrong(firstError)
       }
     }
   },

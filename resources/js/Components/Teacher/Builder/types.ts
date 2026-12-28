@@ -2,7 +2,7 @@
 export interface FileRow { id: number; lesson_id: number | null; title: string; ext: string; size: string | null; downloads: number; missing: boolean }
 export interface LessonRow {
   id: number; title: string; kh_title: string | null; video_url: string | null; content: string | null
-  seconds: number; finished: number; files: FileRow[]
+  seconds: number; finished: number; downloadable: boolean; files: FileRow[]
 }
 export interface ModuleRow { id: number; title: string; kh_title: string | null; lessons: LessonRow[] }
 export interface CourseContent { id: number; title: string; title_kh: string; status: string; modules: ModuleRow[]; files: FileRow[] }

@@ -11,8 +11,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers'
 import { createPinia } from 'pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import ui from '@nuxt/ui/vue-plugin'
-import { registerSW } from 'virtual:pwa-register'
-import { flushQueue } from '@/offline/sync'
+import { startWorker } from '@/offline/shell'
 import '@/offline/install'
 
 import PrimeVue from 'primevue/config'
@@ -36,23 +35,19 @@ if (typeof window !== 'undefined') {
     }
   } catch (e) { }
 
-  try {
-    const updateSW = registerSW({
-      immediate: true,
-      onNeedRefresh() {
-        updateSW(true)
-      }
-    })
-  } catch (e) { }
+  // After the page is shown: the worker only matters when the internet is gone.
+  if (document.readyState === 'complete') startWorker()
+  else window.addEventListener('load', () => { startWorker() }, { once: true })
 
+  // A new version was deployed and the old files are gone. Without internet, or when the last try did not
+  // help, a reload would only repeat itself for ever.
   window.addEventListener('vite:preloadError', () => {
-    window.location.reload()
-  })
-
-  window.addEventListener('online', () => {
+    if (!navigator.onLine) return
     try {
-      flushQueue()
-    } catch (e) { }
+      if (Date.now() - Number(sessionStorage.getItem('piece_reload_at') || 0) < 30_000) return
+      sessionStorage.setItem('piece_reload_at', String(Date.now()))
+    } catch { return }
+    window.location.reload()
   })
 
   // Purge any legacy demo multi-account cache to maintain strict official production isolation
@@ -77,7 +72,7 @@ createInertiaApp({
       return page
     } catch (err: any) {
       console.error('Failed to load page chunk:', err)
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && navigator.onLine) {
         let shouldReload = false
         try {
           if (!sessionStorage.getItem('chunk_reload_attempted')) {
@@ -92,7 +87,7 @@ createInertiaApp({
             try {
               if ('caches' in window) {
                 const keys = await caches.keys()
-                await Promise.all(keys.map((key) => caches.delete(key)))
+                await Promise.all(keys.filter((key) => !key.startsWith('elms-offline')).map((key) => caches.delete(key)))
               }
             } catch (e) { }
             window.location.reload()

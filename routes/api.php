@@ -52,9 +52,12 @@ Route::middleware(['web', 'auth', 'role:admin'])->get('/system/migrate', functio
 });
 
 Route::middleware(['web', 'auth'])->prefix('v1')->group(function () {
-    // Download package សម្រាប់ offline
-    Route::get('/offline/course/{course}', [Api\OfflineController::class, 'package'])->middleware('feature.access');
-    // Sync ពី offline → server
+    // Lessons a student keeps on a device, and the progress made with them without internet.
+    Route::middleware('role:student')->group(function () {
+        Route::get('/offline/courses', [Api\OfflineController::class, 'courses'])->middleware(['feature.access', 'throttle:60,1']);
+        Route::get('/offline/lessons/{lesson}', [Api\OfflineController::class, 'lesson'])->middleware(['feature.access', 'throttle:240,1']);
+        Route::post('/offline/lessons/{lesson}/progress', [Api\OfflineController::class, 'sync'])->middleware('throttle:240,1');
+    });
     Route::post('/sync/progress', [Api\SyncController::class, 'progress']);
     Route::post('/sync/quiz-attempt', [Api\SyncController::class, 'quizAttempt'])->middleware('feature.access');
 });

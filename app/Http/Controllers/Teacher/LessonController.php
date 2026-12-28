@@ -26,7 +26,7 @@ class LessonController extends Controller
             'course_id' => $module->course_id,
             'order' => (int) $module->lessons()->max('order') + 1,
             'is_free_preview' => false,
-            'downloadable' => false,
+            'downloadable' => true,
         ]);
 
         return $this->save($request, $lesson, $data, 'បានបន្ថែមមេរៀន។');
@@ -61,6 +61,7 @@ class LessonController extends Controller
             }],
             'content' => 'nullable|string|max:20000',
             'minutes' => 'nullable|numeric|min:0|max:600',
+            'downloadable' => 'sometimes|boolean',
         ] + ContentController::fileRules(), [
             'title.required' => 'សូមបំពេញចំណងជើងមេរៀន។ (Please enter a title.)',
         ] + ContentController::fileMessages());

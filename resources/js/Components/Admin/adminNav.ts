@@ -30,7 +30,7 @@ export interface AdminPage {
   institution?: boolean
   // Found by search only; the page it belongs to has its own tabs.
   searchOnly?: boolean
-  badge?: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance' | 'certificates'
+  badge?: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance' | 'certificates' | 'corrections'
 }
 
 // Every admin page. The ones that share a menu are tabs at the top of each other's page.
@@ -40,6 +40,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'users', name: 'Students', khName: 'និស្សិត', href: '/admin/user-management/students', permission: 'Manage Users' },
   { menu: 'users', name: 'Teachers', khName: 'សាស្ត្រាចារ្យ', href: '/admin/user-management/teachers', permission: 'Manage Users' },
   { menu: 'users', name: 'Administrators', khName: 'អ្នកគ្រប់គ្រង', href: '/admin/user-management/administrators', permission: 'Manage Users' },
+  { menu: 'users', name: 'Record Corrections', khName: 'សំណើកែព័ត៌មាន', href: '/admin/user-management/requests', permission: 'Manage Users', badge: 'corrections' },
   { menu: 'users', name: 'Roles & Permissions', khName: 'តួនាទី និងសិទ្ធិ', href: '/admin/auth/roles', fullOnly: true },
   { menu: 'users', name: 'All Users', khName: 'អ្នកប្រើប្រាស់ទាំងអស់', href: '/admin/user-management/all', permission: 'Manage Users', searchOnly: true },
   { menu: 'users', name: 'Suspended Users', khName: 'គណនីផ្អាក', href: '/admin/user-management/suspended', permission: 'Manage Users', searchOnly: true },

@@ -689,7 +689,7 @@ class StudentAiAgent
                 "- **ប្តូរពាក្យសម្ងាត់**៖ ប្រវត្តិរូប → ផ្ទាំង **សុវត្ថិភាព** → បញ្ចូលពាក្យសម្ងាត់ចាស់ និងថ្មី → **រក្សាទុក**\n- **ភ្លេចពាក្យសម្ងាត់**៖ នៅទំព័រចូលគណនី ចុច **ភ្លេចពាក្យសម្ងាត់?** ហើយអនុវត្តតាមតំណដែលផ្ញើទៅអ៊ីមែល\n- នៅផ្ទាំងសុវត្ថិភាព អ្នកក៏អាចមើលឧបករណ៍ដែលកំពុងចូលគណនី ហើយចាកចេញពីឧបករណ៍ដែលមិនស្គាល់បាន",
                 "- **Change password**: Profile → **Security** tab → enter your current and new password → **Save**\n- **Forgot it**: on the login page press **Forgot password?** and follow the link sent to your email\n- The Security tab also lists the devices signed in to your account, so you can sign out of any you don't recognise"
             ),
-            'actions' => [$this->action('សុវត្ថិភាពគណនី', 'Account security', '/student/profile?tab=security')],
+            'actions' => [$this->action('សុវត្ថិភាពគណនី', 'Account security', '/student/settings')],
             'suggestions' => $this->suggest(['settings', 'idcard', 'language']),
         ];
     }
@@ -771,7 +771,7 @@ class StudentAiAgent
             ),
             'actions' => [
                 $this->action('ព័ត៌មានផ្ទាល់ខ្លួន', 'Personal info', '/student/profile?tab=personal'),
-                $this->action('សុវត្ថិភាព', 'Security', '/student/profile?tab=security'),
+                $this->action('សុវត្ថិភាព', 'Security', '/student/settings'),
             ],
             'suggestions' => $this->suggest(['password', 'language', 'idcard']),
         ];

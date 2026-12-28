@@ -6,6 +6,7 @@ use App\Models\AttendanceRequest;
 use App\Models\CertificateNomination;
 use App\Models\Course;
 use App\Models\Payment;
+use App\Models\ProfileChangeRequest;
 use App\Models\ReportedContent;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -14,7 +15,7 @@ use App\Support\FeatureAccess;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-/** What waits for an administrator: courses to approve, payments to check, tickets, reports, attendance requests and nominations for certificates to handle. */
+/** What waits for an administrator: courses to approve, payments to check, tickets, reports, attendance requests nominations for certificates and corrections of student records to handle. */
 class AdminInboxService
 {
     private const LATEST = 5;
@@ -27,7 +28,7 @@ class AdminInboxService
             ->remember(self::key($access['faculty_id']), 60, fn () => self::read($access['faculty_id'] === null));
 
         // Only what this administrator may open.
-        $pages = ['courses' => 'admin/course-module/approval', 'payments' => 'admin/payments', 'tickets' => 'admin/discussions/tickets', 'reports' => 'admin/discussions/reports', 'attendance' => 'admin/attendance', 'certificates' => 'admin/certificates'];
+        $pages = ['courses' => 'admin/course-module/approval', 'payments' => 'admin/payments', 'tickets' => 'admin/discussions/tickets', 'reports' => 'admin/discussions/reports', 'attendance' => 'admin/attendance', 'certificates' => 'admin/certificates', 'corrections' => 'admin/user-management/requests'];
         $open = array_filter($pages, fn ($uri) => FeatureAccess::adminMay($admin, $uri));
 
         return [
@@ -62,9 +63,11 @@ class AdminInboxService
         CertificateAwardService::ready();
         $certificates = CertificateNomination::where('status', CertificateNomination::PENDING);
 
+        $corrections = ProfileChangeRequest::where('status', 'pending');
+
         // One question to the database for all the counts.
         $query = DB::query();
-        foreach (compact('courses', 'payments', 'tickets', 'reports', 'attendance', 'certificates') as $name => $rows) {
+        foreach (compact('courses', 'payments', 'tickets', 'reports', 'attendance', 'certificates', 'corrections') as $name => $rows) {
             $query->selectSub((clone $rows)->toBase()->selectRaw('count(*)'), $name);
         }
         $counts = array_map('intval', (array) $query->first());
@@ -94,6 +97,10 @@ class AdminInboxService
         ]);
         $add('certificates', $certificates->with(['student:id,name', 'course:id,title']), fn ($row) => [
             'subject' => $row->course?->title, 'who' => $row->student?->name, 'link' => "/admin/certificates?open={$row->id}",
+        ]);
+
+        $add('corrections', $corrections->with('user:id,name'), fn ($row) => [
+            'subject' => AccountService::shown($row->field_name, $row->field_name === 'id_card' ? $row->old_value : $row->new_value), 'who' => $row->user?->name, 'link' => "/admin/user-management/requests?open={$row->id}",
         ]);
 
         return ['counts' => $counts, 'items' => $items->sortByDesc('at')->take(12)->values()->all()];

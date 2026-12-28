@@ -58,6 +58,7 @@ class User extends Authenticatable implements AuthenticatableContract, JWTSubjec
         'dob',
         'academic_year',
         'academic_year_id',
+        'class_name',
         'telegram_id',
         'telegram_chat_id',
         'telegram_username',

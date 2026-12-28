@@ -1,8 +1,11 @@
 {
+  "id": "/",
   "name": "SPI AI-ELMS — Saint Paul Institute",
   "short_name": "SPI ELMS",
   "description": "ប្រព័ន្ធគ្រប់គ្រងការសិក្សាឆ្លាតវៃ Saint Paul Institute",
+  "lang": "km",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0b132b",
   "theme_color": "#0b132b",
@@ -16,7 +19,25 @@
       "src": "/pwa-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "រៀនក្រៅបណ្តាញ",
+      "url": "/student/offline",
+      "icons": [
+        {
+          "src": "/pwa-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

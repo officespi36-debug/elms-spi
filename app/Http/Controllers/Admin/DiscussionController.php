@@ -62,8 +62,14 @@ class DiscussionController extends Controller
     /** Support requests of students, oldest waiting first. */
     public function tickets(Request $request, DiscussionDesk $desk)
     {
+        // Opening a request tells its student that the office is reading it.
+        if ($request->integer('open') && SupportTicket::whereKey($request->integer('open'))->where('status', 'new')->update(['status' => 'open'])) {
+            AdminInboxService::forget();
+        }
+
         return Inertia::render('Admin/DiscussionModule/SupportTickets', [
             'open' => $request->integer('open') ?: null,
+            'faqs' => fn () => \App\Services\HelpService::rows(true),
             'tickets' => SupportTicket::with('student:id,name')
                 ->orderByRaw("CASE WHEN status IN ('resolved', 'closed') THEN 2 WHEN status = 'waiting' THEN 1 ELSE 0 END")
                 ->orderByRaw("CASE WHEN status IN ('resolved', 'closed') THEN NULL ELSE created_at END")

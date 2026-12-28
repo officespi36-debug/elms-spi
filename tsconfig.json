@@ -7,7 +7,7 @@
     "jsx": "preserve",
     "skipLibCheck": true,
     "lib": ["ESNext", "DOM", "WebWorker"],
-    "types": ["vite/client", "vite-plugin-pwa/client"],
+    "types": ["vite/client"],
     "paths": {
       "@/*": ["./resources/js/*"]
     }

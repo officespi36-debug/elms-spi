@@ -66,7 +66,9 @@ class StudentNotificationService
         $keep = HandleInertiaRequests::KEEP_SECONDS;
         $payload = Cache::flexible($cacheKey, [30, $keep], fn () => self::buildNotificationsPayload($user));
         $readKeyMap = Cache::flexible("student.{$user->id}.notifications", [15, $keep], fn () => self::getReadKeyMap($user));
-        $items = $payload['items'] ?? [];
+        // Kinds the student switched off in Settings are left out, and not counted as unread.
+        $off = AccountService::silenced($user);
+        $items = array_values(array_filter($payload['items'] ?? [], fn ($item) => !in_array($item['type'] ?? '', $off, true)));
 
         $unreadCount = 0;
         foreach ($items as &$item) {
@@ -268,6 +270,8 @@ class StudentNotificationService
                 [$type, $labelKm, $labelEn] = match (true) {
                     $link === '/student/certificates/my-certificates?tab=badges' => ['badge', 'មេដាយ', 'Badge'],
                     str_starts_with((string) $link, '/student/certificates') => ['certificate', 'សមិទ្ធផល', 'Achievement'],
+                    str_starts_with((string) $link, '/student/discussions/tickets') => ['info', 'ការិយាល័យជំនួយ', 'Support office'],
+                    str_starts_with((string) $link, '/student/profile') => ['info', 'គណនី', 'Account'],
                     $isAi => ['ai', 'ការណែនាំពី AI', 'AI suggestion'],
                     $isDiscussion => ['discussion', 'ការពិភាក្សា', 'Discussion'],
                     str_starts_with((string) $n->target, 'user:') => ['info', 'ព័ត៌មាន', 'Information'],

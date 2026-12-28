@@ -32,7 +32,7 @@ class CourseContentService
     {
         $modules = $course->modules()->orderBy('order')->orderBy('id')->get(['id', 'title', 'kh_title', 'order']);
         $lessons = Lesson::whereIn('module_id', $modules->pluck('id'))->orderBy('order')->orderBy('id')
-            ->get(['id', 'module_id', 'title', 'kh_title', 'type', 'video_url', 'content', 'duration_seconds']);
+            ->get(['id', 'module_id', 'title', 'kh_title', 'type', 'video_url', 'content', 'duration_seconds', 'downloadable']);
         $lessonIds = $lessons->pluck('id');
         $linkedVideos = CourseVideo::whereIn('lesson_id', $lessonIds)->orderBy('id')->get(['lesson_id', 'cloudinary_url', 'video_path'])->keyBy('lesson_id');
         $finished = DB::table('lesson_progress')->whereIn('lesson_id', $lessonIds)->whereNotNull('completed_at')
@@ -56,6 +56,7 @@ class CourseContentService
                     'content' => $lesson->content,
                     'seconds' => (int) $lesson->duration_seconds,
                     'finished' => (int) ($finished[$lesson->id] ?? 0),
+                    'downloadable' => (bool) $lesson->downloadable,
                     'files' => $files->where('lesson_id', $lesson->id)->values(),
                 ]),
             ]),
@@ -122,6 +123,10 @@ class CourseContentService
             'content' => $data['content'] ?? null,
             'type' => $address !== '' ? 'video' : ($lesson->type && $lesson->type !== 'video' ? $lesson->type : 'notes'),
         ]);
+
+        if (isset($data['downloadable'])) {
+            $lesson->downloadable = (bool) $data['downloadable'];
+        }
 
         // An address that was there before may stay even if it follows older rules.
         if ($address === $before && $address !== '') {

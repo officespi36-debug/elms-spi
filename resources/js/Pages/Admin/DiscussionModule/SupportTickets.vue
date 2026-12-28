@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { CheckCheck, RotateCcw, Search } from 'lucide-vue-next'
+import HelpFaqs, { type Faq } from '@/Components/Admin/HelpFaqs.vue'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import MessageBox from '@/Components/Discussions/MessageBox.vue'
 import StatusMark from '@/Components/Discussions/StatusMark.vue'
@@ -9,7 +10,8 @@ import TicketTalk from '@/Components/Discussions/TicketTalk.vue'
 import { formatMoment } from '@/composables/cambodiaTime'
 import { categoryName, field, isKm, looks, outline, t, type TicketRow } from '@/Components/Discussions/desk'
 
-const props = defineProps<{ tickets: TicketRow[]; open: number | null }>()
+const props = defineProps<{ tickets: TicketRow[]; open: number | null; faqs: Faq[] }>()
+const part = ref<'tickets' | 'faqs'>('tickets')
 const look = looks.staff
 const states = computed(() => [
   { key: 'open' as const, name: t('ត្រូវឆ្លើយ', 'To answer') },
@@ -25,6 +27,13 @@ const shown = computed(() => {
 })
 const picked = ref<number | null>(props.open)
 const current = computed(() => props.tickets.find(row => row.id === picked.value) ?? null)
+// The student sees that the office is reading the request.
+const pick = (row: TicketRow) => {
+  picked.value = row.id
+  text.value = ''
+  error.value = ''
+  if (row.seen === false) router.get('/admin/discussions/tickets', { open: row.id }, { preserveState: true, preserveScroll: true, replace: true, only: ['tickets', 'admin_inbox'], showProgress: false, headers: { 'X-Silent-Load': 'true' } } as any)
+}
 const text = ref('')
 const busy = ref(false)
 const error = ref('')
@@ -46,14 +55,16 @@ const send = (data: { message?: string; status?: string }) => {
     <div class="space-y-5 pb-10">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex gap-6 overflow-x-auto border-b border-slate-200 dark:border-slate-700">
-          <button v-for="item in states" :key="item.key" type="button" :data-state="item.key" :aria-pressed="state === item.key" class="-mb-px h-12 shrink-0 cursor-pointer border-b-2 text-[15px]" :class="state === item.key ? [look.line, 'font-medium text-slate-900 dark:text-white'] : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'" @click="state = item.key">{{ item.name }} <span class="tabular-nums">{{ inState(item.key).length }}</span></button>
+          <button v-for="item in states" :key="item.key" type="button" :data-state="item.key" :aria-pressed="part === 'tickets' && state === item.key" class="-mb-px h-12 shrink-0 cursor-pointer border-b-2 text-[15px]" :class="part === 'tickets' && state === item.key ? [look.line, 'font-medium text-slate-900 dark:text-white'] : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'" @click="part = 'tickets'; state = item.key">{{ item.name }} <span class="tabular-nums">{{ inState(item.key).length }}</span></button>
+          <button type="button" data-state="faqs" :aria-pressed="part === 'faqs'" class="-mb-px h-12 shrink-0 cursor-pointer border-b-2 text-[15px]" :class="part === 'faqs' ? [look.line, 'font-medium text-slate-900 dark:text-white'] : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'" @click="part = 'faqs'">{{ t('សំណួរញឹកញាប់', 'Common questions') }} <span class="tabular-nums">{{ faqs.length }}</span></button>
         </div>
-        <div class="relative w-full sm:w-72"><Search class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" /><input v-model="words" type="search" :aria-label="t('ស្វែងរក', 'Search')" :placeholder="t('ឈ្មោះ លេខ ឬប្រធានបទ', 'Name, number or subject')" :class="[field, look.focus, 'pl-10']" /></div>
+        <div v-if="part === 'tickets'" class="relative w-full sm:w-72"><Search class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" /><input v-model="words" type="search" :aria-label="t('ស្វែងរក', 'Search')" :placeholder="t('ឈ្មោះ លេខ ឬប្រធានបទ', 'Name, number or subject')" :class="[field, look.focus, 'pl-10']" /></div>
       </div>
 
-      <div class="grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <HelpFaqs v-if="part === 'faqs'" :rows="faqs" />
+      <div v-else class="grid items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <ul v-if="shown.length" :class="[look.card, 'divide-y divide-slate-200 overflow-hidden dark:divide-slate-700']">
-          <li v-for="row in shown" :key="row.id"><button type="button" data-ticket class="block w-full cursor-pointer px-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-white/[0.04]" :class="{ 'bg-blue-50 dark:bg-white/[0.07]': row.id === picked }" :aria-current="row.id === picked" @click="picked = row.id; text = ''"><span class="block break-words text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ row.subject }}</span><span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ row.student }} · {{ categoryName(row.category) }}<template v-if="row.at"> · {{ formatMoment(row.at, isKm()) }}</template></span></button></li>
+          <li v-for="row in shown" :key="row.id"><button type="button" data-ticket class="block w-full cursor-pointer px-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-white/[0.04]" :class="{ 'bg-blue-50 dark:bg-white/[0.07]': row.id === picked }" :aria-current="row.id === picked" @click="pick(row)"><span class="block break-words text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ row.subject }}</span><span class="block text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ row.student }} · {{ categoryName(row.category) }}<template v-if="row.at"> · {{ formatMoment(row.at, isKm()) }}</template></span></button></li>
         </ul>
         <p v-else :class="[look.card, 'px-5 py-10 text-center text-[15px] leading-relaxed text-slate-600 dark:text-slate-300']">{{ words ? t('រកមិនឃើញ', 'Nothing found') : state === 'open' ? t('គ្មានសំណើរង់ចាំចម្លើយ', 'Nothing is waiting for an answer') : t('មិនមានសំណើ', 'No requests') }}</p>
 

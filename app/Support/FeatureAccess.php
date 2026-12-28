@@ -31,7 +31,7 @@ class FeatureAccess
         'api/student/courses' => ['View Courses'],
         'api/student/lessons' => ['View Courses'],
         'student/lessons/{lesson}/resources' => ['View Courses', 'Download Content'],
-        'api/v1/offline/course' => ['View Courses', 'Download Content'],
+        'api/v1/offline' => ['View Courses', 'Download Content'],
 
         // Learning resources
         'student/content' => ['Download Content'],

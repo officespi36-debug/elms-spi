@@ -4,7 +4,7 @@ import { i18n } from '@/Services/i18n'
 
 export interface AdminInboxItem {
   id: string
-  type: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance' | 'certificates'
+  type: 'courses' | 'payments' | 'tickets' | 'reports' | 'attendance' | 'certificates' | 'corrections'
   subject: string | null
   who: string | null
   at: string | null
@@ -25,6 +25,7 @@ const TITLES: Record<AdminInboxItem['type'], [string, string]> = {
   tickets: ['សំណើជំនួយរង់ចាំឆ្លើយតប', 'Support ticket waiting for a reply'],
   reports: ['មាតិកាត្រូវបានរាយការណ៍', 'Reported content'],
   certificates: ['សំណើវិញ្ញាបនបត្ររង់ចាំអនុម័ត', 'Certificate waiting for approval'],
+  corrections: ['សំណើកែព័ត៌មាននិស្សិត', 'Student record correction to review'],
   attendance: ['សំណើកែវត្តមានរង់ចាំពិនិត្យ', 'Attendance correction to review'],
 }
 

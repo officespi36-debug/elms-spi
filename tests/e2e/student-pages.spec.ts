@@ -5,7 +5,7 @@ for (const path of [
   'dashboard', 'my-courses/enrolled', 'assignments', 'quizzes/practice', 'quizzes/scores', 'calendar', 'attendance', 'content',
   'skill-practice', 'practice-lab', 'practice-lab/agronomy', 'practice-lab/sensors', 'practice-lab/social-work', 'practice-lab/english', 'practice-lab/tourism',
   'practice-lab/it', 'portfolio', 'ai-tutor/chat', 'ai-path/recommended', 'progress/learning-time', 'certificates/my-certificates',
-  'notifications', 'discussions', 'profile', 'profile?tab=security', 'discussions/tickets', 'offline',
+  'notifications', 'discussions', 'profile', 'settings', 'discussions/tickets', 'offline',
 ]) {
   test(`/student/${path}`, async ({ page }) => {
     const errors: string[] = []

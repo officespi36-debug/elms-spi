@@ -97,7 +97,7 @@ Route::get('/robots.txt', function () {
 });
 
 // ─── Public Certificate & ID Card Verification ───
-Route::get('/verify/id/{token}', [Student\ProfileController::class, 'verifyPublicIdCard'])
+Route::get('/verify/id/{token}', [Student\ProfileController::class, 'verifyCard'])
     ->middleware('throttle:30,1')
     ->name('id.verify');
 // Profile pictures are stored in the database (the server's disk is temporary).
@@ -129,6 +129,7 @@ require __DIR__ . '/auth.php';
 
 Route::middleware(['auth'])->group(function () {
 
+    Route::get('/ticket-files/{ticket}', [Student\HelpController::class, 'picture'])->whereNumber('ticket')->name('ticket.picture');
     // Profile Avatar Upload
     Route::post('/user/avatar', [Admin\UserController::class, 'updateAvatar'])->name('user.avatar.update');
 
@@ -242,6 +243,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('user-management/teachers', [Admin\UserController::class, 'teachers'])->name('user-management.teachers');
         Route::get('user-management/students', [Admin\UserController::class, 'students'])->name('user-management.students');
         Route::get('user-management/suspended', [Admin\UserController::class, 'suspendedUsers'])->name('user-management.suspended');
+        Route::get('user-management/requests', [Admin\AccountRequestController::class, 'index'])->name('user-management.requests');
+        Route::post('user-management/requests/{asked}', [Admin\AccountRequestController::class, 'decide'])->name('user-management.requests.decide');
         Route::get('user-management/import-export', [Admin\UserController::class, 'importExport'])->name('user-management.import-export');
 
         Route::post('user-management/suspend/{user}', [Admin\UserController::class, 'suspend'])->name('user-management.suspend');
@@ -433,6 +436,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('discussions/questions', [Admin\DiscussionController::class, 'questions'])->name('discussions.questions');
         Route::get('discussions/tickets', [Admin\DiscussionController::class, 'tickets'])->name('discussions.tickets');
         Route::patch('discussions/tickets/{ticket}', [Admin\DiscussionController::class, 'updateTicket'])->name('discussions.tickets.update');
+        Route::post('discussions/tickets/faqs', [Admin\HelpFaqController::class, 'store'])->name('discussions.tickets.faqs.store');
+        Route::put('discussions/tickets/faqs/{faq}', [Admin\HelpFaqController::class, 'update'])->name('discussions.tickets.faqs.update');
+        Route::delete('discussions/tickets/faqs/{faq}', [Admin\HelpFaqController::class, 'destroy'])->name('discussions.tickets.faqs.destroy');
         Route::get('discussions/reports', [Admin\DiscussionController::class, 'reports'])->name('discussions.reports');
         Route::post('discussions/reports/{report}', [Admin\DiscussionController::class, 'decideReport'])->name('discussions.reports.decide');
         Route::get('calendar', [Admin\CalendarController::class, 'index'])->name('calendar');
@@ -886,7 +892,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/my-questions', [Student\DiscussionController::class, 'index'])->defaults('section', 'questions')->name('my-questions');
             Route::get('/course-discussions', [Student\DiscussionController::class, 'index'])->defaults('section', 'topics')->name('course-discussions');
             Route::get('/faq', [Student\DiscussionController::class, 'index'])->defaults('section', 'answers')->name('faq');
-            Route::get('/tickets', [Student\DiscussionController::class, 'index'])->defaults('section', 'support')->name('tickets');
+            Route::get('/tickets', [Student\HelpController::class, 'index'])->name('tickets');
 
             // Write actions (questions, threads, replies, tickets)
             Route::post('/questions', [Student\DiscussionController::class, 'storeQuestion'])->middleware('throttle:10,1')->name('questions.store');
@@ -900,8 +906,8 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/threads/{thread}/comments', [Student\DiscussionController::class, 'storeComment'])->middleware('throttle:20,1')->name('threads.comments.store');
             Route::post('/threads/{thread}/like', [Student\DiscussionController::class, 'likeThread'])->middleware('throttle:30,1')->name('threads.like');
             Route::post('/threads/{thread}/view', [Student\DiscussionController::class, 'viewThread'])->middleware('throttle:120,1')->name('threads.view');
-            Route::post('/tickets', [Student\DiscussionController::class, 'storeTicket'])->middleware('throttle:5,1')->name('tickets.store');
-            Route::post('/tickets/{ticket}/reply', [Student\DiscussionController::class, 'replyTicket'])->middleware('throttle:20,1')->name('tickets.reply');
+            Route::post('/tickets', [Student\HelpController::class, 'store'])->middleware('throttle:5,1')->name('tickets.store');
+            Route::post('/tickets/{ticket}/reply', [Student\HelpController::class, 'reply'])->middleware('throttle:20,1')->name('tickets.reply');
         });
 
         Route::get('/notifications', [Student\NotificationController::class, 'index'])->name('notifications');
@@ -959,14 +965,15 @@ Route::middleware(['auth'])->group(function () {
 
         // 13. Profile Settings
         Route::get('/profile', [Student\ProfileController::class, 'index'])->name('profile');
-        Route::put('/profile/personal', [Student\ProfileController::class, 'updatePersonal'])->name('profile.personal.update');
-        Route::post('/profile', [Student\ProfileController::class, 'update'])->name('profile.update');
-        Route::post('/profile/password', [Student\ProfileController::class, 'updatePassword'])->middleware('throttle:5,1')->name('profile.password');
-        Route::post('/profile/id-card/regenerate', [Student\ProfileController::class, 'regenerateIdCardToken'])->middleware('throttle:10,1')->name('profile.id-card.regenerate');
-        Route::post('/profile/id-card/report-lost', [Student\ProfileController::class, 'reportLostIdCard'])->middleware('throttle:5,1')->name('profile.id-card.report-lost');
-        Route::post('/profile/change-request', [Student\ProfileController::class, 'storeChangeRequest'])->name('profile.change-request');
-        Route::post('/profile/sessions/logout-others', [Student\ProfileController::class, 'logoutOtherSessions'])->name('profile.sessions.logout-others');
-        Route::get('/profile/history/export-csv', [Student\ProfileController::class, 'exportHistoryCsv'])->name('profile.history.export-csv');
+        Route::post('/profile', [Student\ProfileController::class, 'update'])->middleware('throttle:30,1')->name('profile.update');
+        Route::post('/profile/requests', [Student\ProfileController::class, 'ask'])->middleware('throttle:10,1')->name('profile.requests.store');
+        Route::delete('/profile/requests/{asked}', [Student\ProfileController::class, 'withdraw'])->middleware('throttle:10,1')->name('profile.requests.destroy');
+        Route::post('/profile/card/code', [Student\ProfileController::class, 'newCode'])->middleware('throttle:10,1')->name('profile.card.code');
+        Route::post('/profile/card/lost', [Student\ProfileController::class, 'lostCard'])->middleware('throttle:5,1')->name('profile.card.lost');
+        Route::get('/profile/history.csv', [Student\ProfileController::class, 'exportHistory'])->name('profile.history');
+        Route::get('/settings', [Student\SettingsController::class, 'index'])->name('settings');
+        Route::post('/settings/password', [Student\SettingsController::class, 'password'])->middleware('throttle:6,1')->name('settings.password');
+        Route::delete('/settings/devices', [Student\SettingsController::class, 'signOutDevice'])->middleware('throttle:20,1')->name('settings.devices.destroy');
 
         // Route Aliases for Direct Dashboard Links
         Route::get('/materials', [Student\LearningController::class, 'content'])->name('materials');
