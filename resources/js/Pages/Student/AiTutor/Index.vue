@@ -333,7 +333,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         </div>
 
         <!-- Chat -->
-        <div v-else class="flex min-h-0 flex-1 flex-col" :class="empty && 'overflow-y-auto overscroll-contain'">
+        <div v-else class="flex min-h-0 flex-1 flex-col">
           <div v-if="!empty" ref="stream" class="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
             <div class="mx-auto max-w-[820px] space-y-7 px-4 py-4 sm:px-6">
               <template v-for="message in messages" :key="message.id">
@@ -348,12 +348,12 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           </div>
 
           <!-- The first screen of each workspace -->
-          <div v-else class="mx-auto flex w-full max-w-[600px] flex-1 flex-col justify-center px-4 pb-4 pt-2 text-center" data-start>
+          <div v-else class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-4 pb-4 pt-2 text-center [scrollbar-width:thin] [@media(max-height:820px)]:pb-2" data-start>
             <template v-if="mode === 'general'">
-              <img :src="glyph('ai')" alt="" width="56" height="56" class="mx-auto size-14" />
+              <img :src="glyph('ai')" alt="" width="56" height="56" class="mx-auto size-14 [@media(max-height:820px)]:size-11" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">តើខ្ញុំអាចជួយអ្នកអ្វីបានខ្លះ?</h2>
               <p class="text-[15.5px] leading-relaxed text-(color:--d-muted)">How can I help you today?</p>
-              <div class="mt-6 grid grid-cols-2 gap-2.5 text-left">
+              <div class="mt-6 grid grid-cols-2 gap-2.5 text-left [@media(max-height:820px)]:mt-4">
                 <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7" /><span class="mt-2.5 block truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
               </div>
             </template>
@@ -381,7 +381,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           </div>
 
           <!-- The question box -->
-          <div class="relative shrink-0 px-3 pb-3 sm:px-5" :class="empty ? 'mx-auto w-full max-w-[600px] px-4! pb-6' : 'pt-1'">
+          <div class="relative shrink-0 px-3 pb-3 sm:px-5" :class="empty ? 'mx-auto w-full max-w-[600px] px-4! pb-6 [@media(max-height:820px)]:pb-3' : 'pt-1'">
             <button v-if="far && !empty" type="button" class="absolute -top-12 left-1/2 grid size-10 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-(--d-line-strong) bg-(--d-panel) shadow-md hover:bg-(--d-raised)" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-down @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
             <div class="mx-auto max-w-[820px]">
               <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && quota.remaining" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
