@@ -2,11 +2,11 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowUp, BookOpen, BrainCircuit, Calculator, Check, ChevronDown, CodeXml, FileText, ImagePlus, Languages, Lightbulb, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, BookOpen, BrainCircuit, CircleAlert, Cpu, Calculator, Check, ChevronDown, CodeXml, FileText, ImagePlus, Languages, Lightbulb, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
-import { workspaces } from '@/Components/Student/Ai/modes'
+import { models, workspaces, type ModelKey } from '@/Components/Student/Ai/modes'
 import { ACCEPT, readFile, shrinkImage, type Attached } from '@/Components/Student/Ai/files'
 import { request } from '@/lab/api'
 import { bad } from '@/Components/Student/Lab/Tools/ui'
@@ -24,9 +24,18 @@ const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.
 // ── Settings, kept in this browser ──
 const KEPT = 'elms_ai_settings'
 const stored = (() => { try { return JSON.parse(localStorage.getItem(KEPT) ?? '{}') } catch { return {} } })()
-const settings = reactive<{ lang: 'km' | 'en'; voice: 'km-KH' | 'en-US'; enter: boolean }>({ lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false })
+const MODEL_KEYS: ModelKey[] = ['auto', 'standard', 'khmer', 'code', 'plus']
+const settings = reactive<{ model: ModelKey; lang: 'km' | 'en'; voice: 'km-KH' | 'en-US'; enter: boolean }>({ model: MODEL_KEYS.includes(stored.model) ? stored.model : 'auto', lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false })
 watch(settings, () => localStorage.setItem(KEPT, JSON.stringify(settings)))
 const settingsBox = useTemplateRef<HTMLDialogElement>('settingsBox')
+const modelList = computed(models)
+const chosen = computed(() => modelList.value.find(row => row.key === settings.model) ?? modelList.value[0])
+// The open model Auto will use here, said plainly under the question box (pictures always go to Standard).
+const engineNow = computed(() => {
+  if (picture.value) return 'Gemma 4'
+  const key = settings.model !== 'auto' ? settings.model : mode.value === 'code' && settings.lang === 'en' ? 'code' : settings.lang === 'km' && ['general', 'tutor', 'translate', 'writing'].includes(mode.value) ? 'khmer' : 'standard'
+  return modelList.value.find(row => row.key === key)?.engine.split(' · ')[0] ?? 'Gemma 4'
+})
 
 // ── Workspace ──
 const spaces = computed(workspaces)
@@ -160,7 +169,7 @@ const ask = async (action?: typeof ACTIONS.value[number]) => {
     open.value = talk
     const answer = await request<{ conversation: Conversation; user_message: Message; assistant_message: Message; quota: Quota }>(`/student/ai/conversations/${talk.id}/messages`, 'POST', {
       ...(action ? { quick_action: action.key } : { message: question }),
-      course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang,
+      course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang, model: settings.model,
       ...(file ? { document: file.text, document_name: file.name } : {}),
       ...(image && !action ? { image: image.full, image_thumb: image.thumb } : {}),
     })
@@ -282,11 +291,17 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         <header class="flex min-h-[62px] flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
           <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised) lg:hidden" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
           <div ref="menuBox" class="relative">
-            <button type="button" class="flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" data-model @click="menu = !menu">E-LMS AI v1<ChevronDown class="size-4 text-(color:--d-muted)" aria-hidden="true" /></button>
-            <div v-if="menu" class="absolute left-0 top-12 z-30 w-[min(330px,82vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-2 shadow-xl" role="menu" data-model-menu>
-              <div class="flex gap-3 rounded-xl bg-(--d-raised)/60 p-3"><BrainCircuit class="mt-0.5 size-5 shrink-0 text-(color:--ai)" aria-hidden="true" /><div class="min-w-0"><p class="text-[15px] font-medium leading-relaxed">E-LMS AI v1</p><p class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('ឆ្លើយគ្រប់ប្រធានបទ អានឯកសារ និងរូបភាព។ ម៉ាស៊ីន៖ Gemma 4 (model បើកចំហ)។', 'Answers on any subject, reads files and pictures. Engine: Gemma 4 (open model).') }}</p></div></div>
-              <p class="px-3 pb-1 pt-3 text-[12.5px] uppercase tracking-wider text-(color:--d-muted)">{{ t('ភាសានៃចម្លើយ', 'Answer language') }}</p>
-              <button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" role="menuitemradio" :aria-checked="settings.lang === row[0]" class="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg px-3 text-[14.5px] hover:bg-(--d-raised)" :data-lang="row[0]" @click="settings.lang = row[0]; menu = false">{{ row[1] }}<Check v-if="settings.lang === row[0]" class="size-4 text-(color:--ai)" aria-hidden="true" /></button>
+            <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><component :is="chosen.icon" class="size-[18px] shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
+            <div v-if="menu" class="absolute left-0 top-12 z-30 w-[min(380px,88vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-2 shadow-xl" role="menu" data-model-menu>
+              <p class="px-3 pb-1.5 pt-1.5 text-[12.5px] uppercase tracking-wider text-(color:--d-muted)">{{ t('Model របស់ E-LMS AI', 'E-LMS AI models') }}</p>
+              <button v-for="row in modelList" :key="row.key" type="button" role="menuitemradio" :aria-checked="settings.model === row.key" class="model-row" :class="settings.model === row.key && 'is-on'" :data-pick-model="row.key" @click="settings.model = row.key; menu = false">
+                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-(--d-raised)"><component :is="row.icon" class="size-[18px] text-(color:--ai)" aria-hidden="true" /></span>
+                <span class="min-w-0 flex-1 text-left"><span class="flex items-baseline gap-2"><span class="truncate text-[14.5px] font-medium">{{ row.name }}</span><span class="shrink-0 text-[12px] text-(color:--d-muted)">{{ row.engine }}</span></span><span class="block truncate text-[12.5px] leading-relaxed text-(color:--d-muted)">{{ row.note }}</span></span>
+                <Check v-if="settings.model === row.key" class="size-4 shrink-0 text-(color:--ai)" aria-hidden="true" />
+              </button>
+              <hr class="mx-2 my-2 border-(--d-line)" />
+              <p class="px-3 pb-1 text-[12.5px] uppercase tracking-wider text-(color:--d-muted)">{{ t('ភាសានៃចម្លើយ', 'Answer language') }}</p>
+              <div class="grid grid-cols-2 gap-1.5 px-1.5 pb-1"><button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" role="menuitemradio" :aria-checked="settings.lang === row[0]" class="option" :class="settings.lang === row[0] && 'is-on'" :data-lang="row[0]" @click="settings.lang = row[0]">{{ row[1] }}</button></div>
             </div>
           </div>
           <span v-if="view === 'chat' && mode !== 'general'" class="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-(--d-line) px-3 text-[13px] text-(color:--d-muted)" data-space-title><component :is="space.icon" class="size-3.5 shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="truncate">{{ space.name }}</span></span>
@@ -392,7 +407,10 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                   <button type="submit" class="send max-sm:ml-auto" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><LoaderCircle v-if="waiting" class="size-[18px] animate-spin" aria-hidden="true" /><ArrowUp v-else class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
                 </div>
               </form>
-              <p class="mt-2.5 text-center text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('ដំណើរការដោយ E-LMS AI Engine · Gemma 4', 'Powered by E-LMS AI Engine · Gemma 4') }}<span class="max-sm:hidden"> · {{ t('AI អាចខុស សូមផ្ទៀងផ្ទាត់', 'AI can be wrong, check what matters') }}</span></p>
+              <p class="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] leading-relaxed text-(color:--d-muted)" data-engine>
+                <span class="inline-flex items-center gap-1.5"><Cpu class="size-3.5 text-(color:--ai)" aria-hidden="true" />{{ t('ដំណើរការដោយ', 'Powered by') }} <span class="text-(color:--d-ink)">E-LMS AI Engine</span> · {{ engineNow }}</span>
+                <span class="inline-flex items-center gap-1.5"><CircleAlert class="size-3.5" aria-hidden="true" />{{ t('AI អាចខុស សូមផ្ទៀងផ្ទាត់ព័ត៌មានសំខាន់', 'AI can be wrong. Check what matters.') }}</span>
+              </p>
             </div>
           </div>
         </div>
@@ -410,11 +428,12 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
       <dialog ref="settingsBox" class="ai-root m-auto w-[min(440px,92vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('ការកំណត់ AI', 'AI settings')" data-settings-box @click="$event.target === settingsBox && settingsBox?.close()">
         <div class="p-5">
           <div class="flex items-center justify-between"><h2 class="text-[18px] leading-relaxed">{{ t('ការកំណត់ AI', 'AI settings') }}</h2><button type="button" class="grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="settingsBox?.close()"><X class="size-5" aria-hidden="true" /></button></div>
+          <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('Model', 'Model') }}</legend><div class="mt-2 space-y-1.5"><button v-for="row in modelList" :key="row.key" type="button" class="model-row border border-(--d-line)" :class="settings.model === row.key && 'is-on border-(--ai)!'" :aria-pressed="settings.model === row.key" :data-set-model="row.key" @click="settings.model = row.key"><component :is="row.icon" class="size-[18px] shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="min-w-0 flex-1 truncate text-left text-[14.5px]">{{ row.name }}</span><span class="shrink-0 text-[12.5px] text-(color:--d-muted)">{{ row.engine.split(' · ')[0] }}</span></button></div></fieldset>
           <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសានៃចម្លើយ', 'Answer language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.lang === row[0] && 'is-on'" :aria-pressed="settings.lang === row[0]" :data-set-lang="row[0]" @click="settings.lang = row[0]">{{ row[1] }}</button></div></fieldset>
           <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសាពេលនិយាយ', 'Voice input language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km-KH', 'ភាសាខ្មែរ'], ['en-US', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.voice === row[0] && 'is-on'" :aria-pressed="settings.voice === row[0]" @click="settings.voice = row[0]">{{ row[1] }}</button></div></fieldset>
           <label class="mt-5 flex cursor-pointer items-center justify-between gap-4 text-[14.5px] leading-relaxed"><span>{{ t('ចុច Enter ដើម្បីផ្ញើ (Shift+Enter ចុះបន្ទាត់)', 'Enter sends (Shift+Enter for a new line)') }}</span><input v-model="settings.enter" type="checkbox" class="size-5 shrink-0 cursor-pointer accent-(--ai)" data-set-enter /></label>
           <div class="mt-5 rounded-xl bg-(--d-raised)/60 p-3.5 text-[13.5px] leading-relaxed text-(color:--d-muted)">
-            <p><span class="text-(color:--d-ink)">E-LMS AI v1</span> · Gemma 4 · {{ t(`នៅសល់ ${quota.remaining}/${quota.limit} សំណួរថ្ងៃនេះ`, `${quota.remaining} of ${quota.limit} questions left today`) }}</p>
+            <p><span class="text-(color:--d-ink)">{{ chosen.name }}</span> · {{ engineNow }} · {{ t(`នៅសល់ ${quota.remaining}/${quota.limit} សំណួរថ្ងៃនេះ`, `${quota.remaining} of ${quota.limit} questions left today`) }}</p>
             <p class="mt-1">{{ t('ការសន្ទនា ឯកសារ និងចម្លើយដែលរក្សាទុក ស្ថិតក្នុង Database របស់ E-LMS។ ការកំណត់ទាំងនេះរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។', 'Chats, files and saved answers are kept in the E-LMS database. These settings are kept in this browser.') }}</p>
           </div>
         </div>
@@ -442,6 +461,9 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 .send { display: grid; width: 38px; height: 38px; flex-shrink: 0; cursor: pointer; place-items: center; border-radius: 999px; background: var(--ai); color: #fff; transition: opacity .15s, filter .15s; }
 .send:hover:not(:disabled) { filter: brightness(1.1); }
 .send:disabled { cursor: default; opacity: .35; }
+.model-row { display: flex; width: 100%; min-height: 56px; cursor: pointer; align-items: center; gap: 12px; border-radius: 12px; padding: 8px 10px; transition: background-color .12s; }
+.model-row:hover { background: color-mix(in srgb, var(--d-raised) 60%, transparent); }
+.model-row.is-on { background: color-mix(in srgb, var(--ai) 10%, transparent); }
 .option { height: 42px; cursor: pointer; border-radius: 10px; border: 1px solid var(--d-line); font-size: 14.5px; }
 .option.is-on { border-color: var(--ai); background: color-mix(in srgb, var(--ai) 12%, transparent); }
 </style>

@@ -361,7 +361,7 @@ class AiTutorChatService
      * @param list<array<string, mixed>>|null $sourcePassages from CourseKnowledgeService::search; null when the caller shows no sources
      * @return array{body: string, provider: string, model: string, latency_ms: int, tokens: int|null}
      */
-    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null, string $workspace = '', ?string $image = null): array
+    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null, string $workspace = '', ?string $image = null, ?string $engine = null): array
     {
         // Numbered passages replace the plain excerpt, so the answer can name where it comes from.
         $systemPrompt = $this->buildSystemPrompt($sourcePassages === null ? $safeCourseContext : array_diff_key($safeCourseContext ?? [], ['lesson_excerpt' => 1]))
@@ -379,6 +379,20 @@ class AiTutorChatService
                 return $seen;
             }
             throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
+        }
+
+        // A model the student chose (or Auto chose) on Workers AI, with Gemma 4 after it.
+        if ($engine !== null) {
+            if (str_contains($engine, 'coder') && $lang !== 'en') {
+                // The coding model knows little Khmer: short sentences, programming words left in English.
+                $systemPrompt .= ' Keep the Khmer short and simple, and leave programming words in English (function, string, array, loop, variable, return).';
+            }
+            $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
+            $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
+            $chosen = $cfAccountId !== '' && $cfToken !== '' ? $this->callWorkersAi($cfAccountId, $cfToken, $systemPrompt, $trimmedHistory, $cleanUserPrompt, null, $engine) : null;
+            if ($chosen !== null) {
+                return $chosen;
+            }
         }
 
         // 0. The institute's own model, with passages from the student's courses
@@ -655,16 +669,19 @@ class AiTutorChatService
         }
     }
 
-    protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, ?string $image = null): ?array
+    protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, ?string $image = null, ?string $engine = null): ?array
     {
         $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', self::WORKERS_AI_OLD_DEFAULT);
         $gateway = $this->getConfiguredSetting('cloudflare_ai_gateway', 'services.cloudflare.ai_gateway', 'spilms-ai-gateway');
         $models = $configuredModel === self::WORKERS_AI_OLD_DEFAULT
             ? [self::WORKERS_AI_MODEL, $configuredModel]
             : array_values(array_unique([$configuredModel, self::WORKERS_AI_MODEL]));
+        if ($engine !== null) {
+            $models = array_values(array_unique([$engine, self::WORKERS_AI_MODEL]));
+        }
         // Llama 3.1 8B writes Khmer that reads well and means nothing. No answer is better than that one.
         if (preg_match('/\p{Khmer}/u', $userPrompt) || str_contains($systemPrompt, 'natural Khmer')) {
-            $models = array_values(array_filter($models, fn (string $m) => ! str_contains($m, 'llama'))) ?: [self::WORKERS_AI_MODEL];
+            $models = array_values(array_filter($models, fn (string $m) => ! preg_match('/llama-3/', $m))) ?: [self::WORKERS_AI_MODEL];
         }
         $messages = $this->buildChatMessages($systemPrompt, $history, $userPrompt);
         if ($image !== null) {

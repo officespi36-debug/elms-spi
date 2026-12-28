@@ -2,7 +2,7 @@
 // One answer: the text, the lessons it comes from, and the student's opinion of it.
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowUpRight, Bookmark, Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import { ArrowUpRight, Bookmark, BrainCircuit, Check, Copy, Database, Info, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
@@ -12,9 +12,8 @@ const props = defineProps<{ message: Message }>()
 const emit = defineEmits<{ saved: [on: boolean, count: number] }>()
 const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
 const maker = computed(() => {
-  if (props.message.provider === 'elms') return t('E-LMS AI · ទិន្នន័យក្នុង E-LMS', 'E-LMS AI · from the E-LMS itself')
-  const engine = engineOf(props.message)
-  return engine ? `E-LMS AI · ${engine}` : 'E-LMS AI'
+  if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records') }
+  return engineOf(props.message)
 })
 
 const copied = ref('')
@@ -79,14 +78,14 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
           <li v-for="source in message.sources" :key="source.no"><Link :href="source.href" class="group flex h-full min-w-0 gap-3 rounded-xl border border-(--d-line) px-3.5 py-3 transition-colors hover:border-(--d-line-strong)" :data-source="source.lesson_id"><span class="cite mt-0.5">{{ source.no }}</span><span class="min-w-0 flex-1"><span class="block truncate text-[14.5px] leading-relaxed">{{ say(source) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(source.course) }}</span><span class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ source.excerpt }}</span></span><ArrowUpRight class="size-4 shrink-0 text-(color:--d-muted) group-hover:text-(color:--d-ink)" aria-hidden="true" /></Link></li>
         </ul>
       </section>
-      <p v-else-if="message.sources" class="mt-3 text-[13px] leading-relaxed text-(color:--d-muted)" data-general>{{ t('ចម្លើយនេះមិនបានយកប្រភពពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'This answer names no source in your lessons. Check it before you rely on it.') }}</p>
+      <p v-else-if="message.sources" class="mt-3 flex items-start gap-2.5 rounded-xl border border-(--d-line) bg-(--d-raised)/40 px-3.5 py-2.5 text-[13.5px] leading-relaxed" data-general><Info class="mt-0.5 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /><span><span class="font-medium">{{ t('ចំណេះដឹងទូទៅ', 'General knowledge') }}</span><span class="text-(color:--d-muted)"> — {{ t('ចម្លើយនេះមិនបានយកពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'not taken from your lessons. Check it before you rely on it.') }}</span></span></p>
 
       <div class="mt-2 flex flex-wrap items-center gap-0.5 text-[13px] text-(color:--d-muted)">
         <button type="button" :class="small" :title="t('ចម្លងចម្លើយ', 'Copy answer')" :aria-label="t('ចម្លងចម្លើយ', 'Copy answer')" @click="copy(message.body, 'all')"><Check v-if="copied === 'all'" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
         <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'up' && 'text-(color:--d-done)!']" :title="t('មានប្រយោជន៍', 'Helpful')" :aria-label="t('មានប្រយោជន៍', 'Helpful')" :aria-pressed="rating === 'up'" data-up @click="rate('up')"><ThumbsUp class="size-4" :fill="rating === 'up' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'down' && 'text-(color:--d-accent)!']" :title="t('មិនល្អ', 'Not helpful')" :aria-label="t('មិនល្អ', 'Not helpful')" :aria-pressed="rating === 'down'" data-down @click="rate('down')"><ThumbsDown class="size-4" :fill="rating === 'down' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
-        <span class="ml-2">{{ maker }}</span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
+        <span class="ml-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-(--d-line) px-2.5 text-[12.5px]" data-maker><component :is="message.provider === 'elms' ? Database : BrainCircuit" class="size-3.5 shrink-0 text-(color:--ai)" aria-hidden="true" /><span class="truncate text-(color:--d-ink)">{{ maker.name }}</span><span v-if="maker.engine" class="truncate">· {{ maker.engine }}</span></span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
       </div>
       <form v-if="asking" class="mt-2 rounded-xl border border-(--d-line) p-3.5" data-why @submit.prevent="rate('down', note.trim())">
         <p class="text-sm leading-relaxed">{{ t('មានបញ្ហាអ្វី?', 'What was wrong?') }}</p>

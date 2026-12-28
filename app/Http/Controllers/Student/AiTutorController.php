@@ -211,6 +211,7 @@ class AiTutorController extends Controller
             'document_name' => 'nullable|string|max:160',
             'image'         => 'nullable|string',
             'image_thumb'   => 'nullable|string',
+            'model'         => 'nullable|string|in:auto,'.implode(',', array_keys(AiWorkspace::MODELS)),
         ]);
         $image = $data['image'] ?? null;
         if ($image !== null && ! AiWorkspace::isImage($image, 2_000_000)) {
@@ -305,7 +306,7 @@ class AiTutorController extends Controller
             : null;
 
         try {
-            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document), $image);
+            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document), $image, $image === null ? AiWorkspace::engine($data['model'] ?? null, $mode, $lang) : null);
         } catch (\RuntimeException $e) {
             // No model can be reached: the student's own lessons can still answer.
             $quoted = $passages ? $elms->fromLessons($passages, $lang) : null;

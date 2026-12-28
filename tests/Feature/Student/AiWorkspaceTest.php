@@ -27,6 +27,14 @@ class AiWorkspaceTest extends TestCase
         Schema::enableForeignKeyConstraints();
     }
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A test that wants Workers AI sets it; the others must not reach Cloudflare from this machine's .env.
+        config()->set('services.cloudflare.account_id', '');
+        config()->set('services.cloudflare.ai_token', '');
+    }
+
     private function student(string $email = 'ws@spilms.test'): User
     {
         return User::create(['name' => 'Student', 'email' => $email, 'password' => Hash::make('Password123!'), 'role' => 'student', 'status' => 'active', 'is_active' => true, 'email_verified_at' => now()]);
@@ -162,5 +170,31 @@ class AiWorkspaceTest extends TestCase
         $this->assertSame('Area: A = π r²', $plain('Area: $$A = \pi r^2$$'));
         $this->assertSame('(12)/(3) × 2', $plain('$\frac{12}{3} \times 2$'));
         $this->assertSame("```php\necho \$a + \$b;\n```", $plain("```php\necho \$a + \$b;\n```"));
+    }
+
+    public function test_the_chosen_model_answers_first_and_auto_picks_by_workspace_and_language(): void
+    {
+        $engine = fn (?string $c, string $m, string $l) => \App\Services\AiWorkspace::engine($c, $m, $l);
+        $this->assertStringContainsString('sea-lion', $engine('auto', 'general', 'km'));
+        $this->assertStringContainsString('coder', $engine('auto', 'code', 'en'));
+        $this->assertStringContainsString('gemma-4', $engine('auto', 'math', 'km'));
+        $this->assertStringContainsString('llama-4', $engine('plus', 'general', 'km'));
+        $this->assertStringContainsString('gemma-4', $engine('nonsense', 'research', 'en'));
+
+        config()->set('services.cloudflare.account_id', 'acc');
+        config()->set('services.cloudflare.ai_token', 'tok');
+        config()->set('services.cloudflare.ai_gateway', '');
+        $asked = [];
+        Http::fake(function (HttpClientRequest $request) use (&$asked) {
+            $asked[] = $request->url();
+
+            return Http::response(['result' => ['choices' => [['message' => ['content' => 'សួស្តី answer']]]]], 200);
+        });
+        $user = $this->student();
+        $talk = $this->actingAs($user)->postJson('/student/ai/conversations', [])->json('conversation');
+        $reply = $this->actingAs($user)->postJson("/student/ai/conversations/{$talk['id']}/messages", ['message' => 'តើរស្មីសំយោគជាអ្វី?', 'lang' => 'km', 'model' => 'plus'])->assertOk();
+        $this->assertStringContainsString('llama-4-scout', $asked[0], 'Llama 4 may answer Khmer: only Llama 3 is kept away from it');
+        $this->assertStringContainsString('llama-4', $reply->json('assistant_message.model'));
+        $this->actingAs($user)->postJson("/student/ai/conversations/{$talk['id']}/messages", ['message' => 'Hello there', 'model' => 'gpt-9'])->assertStatus(422);
     }
 }

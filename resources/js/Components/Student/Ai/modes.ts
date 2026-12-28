@@ -1,6 +1,6 @@
 // The workspaces of SPILMS AI: what each is for, its icon, and questions to start with.
 import type { Component } from 'vue'
-import { BookOpen, Calculator, CodeXml, FileText, FlaskConical, GraduationCap, Languages, MessageCircle, PenLine } from 'lucide-vue-next'
+import { BookOpen, BrainCircuit, Calculator, CodeXml, FileText, FlaskConical, GraduationCap, Languages, MessageCircle, PenLine, Rocket, Sparkles } from 'lucide-vue-next'
 import { t } from '@/Components/Student/Lab/work'
 import type { Mode } from './chat'
 
@@ -24,4 +24,16 @@ export const workspaces = (): Workspace[] => [
     examples: [t('រៀបចំគ្រោងរបាយការណ៍កម្មសិក្សា', 'Outline an internship report'), t('កែលម្អកថាខណ្ឌនេះឲ្យច្បាស់ជាងមុន', 'Improve this paragraph'), t('សរសេរលិខិតសុំច្បាប់ឈប់សម្រាក', 'Write a letter asking for leave')] },
   { key: 'lab', icon: FlaskConical, image: 'lab', name: t('ជំនួយការមន្ទីរពិសោធន៍', 'Lab Assistant'), about: t('ជួយប្រើ Terminal Lab និងឧបករណ៍អនុវត្ត', 'Help with Terminal Lab and the practice tools'), ask: t('សួរអំពីមន្ទីរពិសោធន៍…', 'Ask about a lab…'),
     examples: [t('ពាក្យបញ្ជា ping និង traceroute ខុសគ្នាដូចម្តេច?', 'How do ping and traceroute differ?'), t('ចាប់ផ្តើម Terminal Lab ដំបូងយ៉ាងដូចម្តេច?', 'How do I start my first Terminal Lab?'), t('ពន្យល់ពាក្យបញ្ជា ls -la', 'Explain the command ls -la')] },
+]
+
+export type ModelKey = 'auto' | 'standard' | 'khmer' | 'code' | 'plus'
+export interface AiModel { key: ModelKey; icon: Component; name: string; engine: string; note: string }
+
+// The E-LMS AI models: each runs on an open model that was tried in Khmer and with code before it was put here.
+export const models = (): AiModel[] => [
+  { key: 'auto', icon: Sparkles, name: 'E-LMS AI Auto', engine: t('ជ្រើសដោយស្វ័យប្រវត្តិ', 'Picks for you'), note: t('ជ្រើស model ល្អបំផុតឲ្យរាល់សំណួរ', 'The best model for each question') },
+  { key: 'standard', icon: BrainCircuit, name: 'E-LMS AI Standard', engine: 'Gemma 4 · 26B', note: t('គ្រប់ប្រធានបទ ឯកសារ និងរូបភាព', 'Any subject, documents and pictures') },
+  { key: 'khmer', icon: Languages, name: 'E-LMS AI Khmer', engine: 'SEA-LION v4 · 27B', note: t('ភាសាខ្មែរធម្មជាតិ និងលឿន', 'Natural Khmer, fast') },
+  { key: 'code', icon: CodeXml, name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder · 32B', note: t('សរសេរ និងកែកូដ (ពន្យល់ជាអង់គ្លេសល្អជាង)', 'Writes and fixes code (explains best in English)') },
+  { key: 'plus', icon: Rocket, name: 'E-LMS AI Plus', engine: 'Llama 4 Scout · 17B×16', note: t('ចម្លើយលម្អិត ខ្មែរ និងអង់គ្លេស', 'Detailed answers, Khmer and English') },
 ]

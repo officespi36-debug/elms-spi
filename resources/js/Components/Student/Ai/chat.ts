@@ -9,14 +9,20 @@ export type Mode = 'general' | 'tutor' | 'code' | 'research' | 'document' | 'mat
 export interface SavedAnswer extends Message { conversation: { id: number; title: string | null; mode: Mode } }
 export interface Piece { code: boolean; language: string; content: string }
 
-// The assistant is the E-LMS's own. What wrote the answer is said beside it.
+// The assistant is the E-LMS's own. Which E-LMS AI model wrote the answer, and on which open model, is said beside it.
+export const MODEL_NAMES: { test: RegExp; name: string; engine: string }[] = [
+  { test: /sea-lion/i, name: 'E-LMS AI Khmer', engine: 'SEA-LION v4' },
+  { test: /coder/i, name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder' },
+  { test: /llama-4/i, name: 'E-LMS AI Plus', engine: 'Llama 4 Scout' },
+  { test: /gemma-?4/i, name: 'E-LMS AI Standard', engine: 'Gemma 4' },
+  { test: /llama/i, name: 'E-LMS AI', engine: 'Llama' },
+  { test: /gemini/i, name: 'E-LMS AI', engine: 'Gemini' },
+]
 export const engineOf = (message: { provider: string | null; model?: string | null }) => {
-  if (message.provider === 'elms') return 'ELMS'
-  const model = message.model ?? ''
-  if (/gemma-?4/i.test(model)) return 'Gemma 4'
-  if (/llama/i.test(model)) return 'Llama'
-  if (/gemini/i.test(model) || message.provider === 'gemini') return 'Gemini'
-  return message.provider === 'openai' ? 'OpenAI' : ''
+  if (message.provider === 'elms') return { name: 'E-LMS AI', engine: '' }
+  const model = `${message.model ?? ''} ${message.provider === 'gemini' ? 'gemini' : ''}`
+  const found = MODEL_NAMES.find(row => row.test.test(model))
+  return found ? { name: found.name, engine: found.engine } : { name: 'E-LMS AI', engine: message.provider === 'openai' ? 'OpenAI' : '' }
 }
 
 const plain = (html: string) => { const box = document.createElement('textarea'); box.innerHTML = html; return box.value }

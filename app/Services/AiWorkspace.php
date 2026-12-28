@@ -25,6 +25,33 @@ class AiWorkspace
         'lab' => 'Lab assistant for the E-LMS practice tools: Terminal Lab, Skill Practice, the practice hub simulators and labs of the five programmes (IT, Agriculture, Tourism, English, Social Work). Explain what a tool does, how to do an exercise step by step, and what a command or result means. Link the page of this site that fits.',
     ];
 
+    /**
+     * The E-LMS AI models a student can choose, each an open model on Workers AI that was tried in Khmer and with code.
+     * Others on the account wrote wrong Khmer (GPT-OSS, Mistral, Qwen 3.8, Llama 3.3) or are not on the plan (GLM, DeepSeek).
+     */
+    public const MODELS = [
+        'standard' => '@cf/google/gemma-4-26b-a4b-it',
+        'khmer' => '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
+        'code' => '@cf/qwen/qwen2.5-coder-32b-instruct',
+        'plus' => '@cf/meta/llama-4-scout-17b-16e-instruct',
+    ];
+
+    /** The Workers AI model for the student's choice; Auto picks by workspace and language. */
+    public static function engine(?string $choice, string $mode, string $lang): string
+    {
+        if (isset(self::MODELS[$choice ?? ''])) {
+            return self::MODELS[$choice];
+        }
+        if ($mode === 'code' && $lang === 'en') {
+            return self::MODELS['code'];
+        }
+        if ($lang === 'km' && in_array($mode, ['general', 'tutor', 'translate', 'writing'], true)) {
+            return self::MODELS['khmer'];
+        }
+
+        return self::MODELS['standard'];
+    }
+
     /** Lesson passages help these; the others answer from the question alone. */
     public const WITH_LESSONS = ['general', 'tutor', 'research'];
 

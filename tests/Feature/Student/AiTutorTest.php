@@ -34,6 +34,14 @@ class AiTutorTest extends TestCase
         Schema::enableForeignKeyConstraints();
     }
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A test that wants Workers AI sets it; the others must not reach Cloudflare from this machine's .env.
+        config()->set('services.cloudflare.account_id', '');
+        config()->set('services.cloudflare.ai_token', '');
+    }
+
     private function createAcademicCourse(User $teacher, string $code = 'CRS-AI-101'): array
     {
         $fac = Faculty::create(['code' => 'FAC-' . uniqid(), 'name' => 'Computing', 'is_active' => true]);
