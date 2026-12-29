@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
  */
 class RemoveDemoSubmissionsCommand extends Command
 {
-    protected $signature = 'assignments:remove-demo {--apply : Save the change} {--rollback : Put everything back}';
+    protected $signature = 'assignments:remove-demo {--apply : Save the change} {--marks-only : Leave the misplaced C tasks as they are} {--rollback : Put everything back}';
 
     protected $description = 'List or remove the marks that the old seeders invented';
 
@@ -35,7 +35,7 @@ class RemoveDemoSubmissionsCommand extends Command
         [$demo, $touched] = $seeded->partition(fn ($s) => empty($s->file_path) && empty($s->link_url)
             && empty($s->teacher_message) && $s->status === 'graded' && (float) $s->score === 88.0);
 
-        $misplaced = DB::table('quizzes')->join('courses', 'courses.id', '=', 'quizzes.course_id')
+        $misplaced = $this->option('marks-only') ? collect() : DB::table('quizzes')->join('courses', 'courses.id', '=', 'quizzes.course_id')
             ->where('quizzes.type', 'assignment')->whereIn('quizzes.title', self::C_TASKS)
             ->where('courses.title', 'like', '%English%')
             ->where(fn ($q) => $q->where('quizzes.status', 'published')->orWhereNull('quizzes.status'))
@@ -56,6 +56,9 @@ class RemoveDemoSubmissionsCommand extends Command
         if (!$this->option('apply')) {
             $this->comment('Nothing was changed. Save with: php artisan assignments:remove-demo --apply');
 
+            return self::SUCCESS;
+        }
+        if ($demo->isEmpty() && $attempts->isEmpty() && $misplaced->isEmpty()) {
             return self::SUCCESS;
         }
 
