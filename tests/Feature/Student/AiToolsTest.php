@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AiPictureService;
 use App\Services\AiResearchService;
 use App\Services\AiTutorChatService;
+use App\Services\AiWorkspace;
 use App\Support\AiMath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -234,6 +235,36 @@ class AiToolsTest extends TestCase
         $calls = count(Http::recorded());
         $this->ask(['message' => 'Write a poem about wind'])->assertStatus(503);
         $this->assertCount($calls, Http::recorded());
+    }
+
+    public function test_every_model_of_the_menu_answers_and_is_kept_in_the_database(): void
+    {
+        config()->set('services.gemini.api_key', 'g');
+        config()->set('services.gemini.model', null);
+        $left = true;
+        Http::fake(function ($r) use (&$left) {
+            if (! str_contains($r->url(), 'cloudflare')) {
+                return $this->gpt('Google.');
+            }
+
+            return $left ? $this->says('Workers.') : Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429);
+        });
+        $this->get('/student/ai-tutor/chat')->assertInertia(fn ($page) => $page->where('ai', ['google' => true, 'spent' => false]));
+        $row = fn (array $answer) => AiMessage::findOrFail($answer['assistant_message']['id'])->only(['provider', 'model', 'role']);
+        foreach (['auto' => 'standard'] + array_combine(array_keys(AiWorkspace::MODELS), array_keys(AiWorkspace::MODELS)) as $choice => $model) {
+            $answer = $this->ask(['message' => 'Write a poem', 'model' => $choice, 'lang' => 'en'])->assertOk()->assertJsonPath('spent', false)->json();
+            $this->assertSame(['provider' => 'workers_ai', 'model' => AiWorkspace::MODELS[$model], 'role' => 'assistant'], $row($answer), $choice);
+        }
+        $google = ['provider' => 'gemini', 'model' => 'gemini-3.1-flash-lite', 'role' => 'assistant'];
+        $this->assertSame($google, $row($this->ask(['message' => 'Write a poem', 'model' => 'gemini'])->assertOk()->json()));
+
+        // Used up: Google answers for every choice, and the page is told.
+        $left = false;
+        foreach (['auto', 'khmer', 'code', 'plus', 'gemini'] as $choice) {
+            $this->assertSame($google, $row($this->ask(['message' => 'Write a poem', 'model' => $choice])->assertOk()->assertJsonPath('spent', true)->json()), $choice);
+        }
+        $this->assertSame(11, app(AiTutorChatService::class)->getQuotaStatus($this->user)['used']);
+        $this->ask(['message' => 'Write a poem', 'model' => 'other'])->assertStatus(422);
     }
 
     /** Workers AI has nothing left; OpenAI answers. */

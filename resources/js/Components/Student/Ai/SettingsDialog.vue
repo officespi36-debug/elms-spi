@@ -9,7 +9,7 @@ import { glyph, isKm, t } from '@/Components/Student/Lab/work'
 
 export interface AiSettings { model: ModelKey; lang: 'km' | 'en'; voice: 'km-KH' | 'en-US'; enter: boolean; suggest: boolean }
 const settings = defineModel<AiSettings>({ required: true })
-const props = defineProps<{ quota: Quota; saved: number }>()
+const props = defineProps<{ quota: Quota; saved: number; google: boolean; spent: boolean }>()
 const emit = defineEmits<{ saved: [] }>()
 
 type Part = 'model' | 'language' | 'writing' | 'usage' | 'data'
@@ -24,7 +24,7 @@ const parts = computed(() => [
   { key: 'usage' as Part, icon: Gauge, name: t('ការប្រើប្រាស់', 'Usage'), words: t('សំណួរថ្ងៃនេះ នៅសល់ ចំនួន', 'questions left today limit') },
   { key: 'data' as Part, icon: Database, name: t('ទិន្នន័យ', 'Your data'), words: t('ការសន្ទនា ឯកសារ ចម្លើយដែលរក្សាទុក Database', 'chats files saved answers database browser') },
 ])
-const modelList = computed(models)
+const modelList = computed(() => models(props.google, props.spent))
 // A search shows every part that has the word; otherwise one part at a time.
 const wanted = computed(() => find.value.trim().toLowerCase())
 const shown = computed(() => parts.value.filter(row => (wanted.value ? `${row.name} ${row.words}`.toLowerCase().includes(wanted.value) : row.key === part.value)))

@@ -36,12 +36,19 @@ class AiWorkspace
         'plus' => '@cf/meta/llama-4-scout-17b-16e-instruct',
     ];
 
+    /** The choice that asks Google's free AI first; it is offered when the school has a key for it. */
+    public const GOOGLE = 'gemini';
+
     /**
      * The Workers AI model for the student's choice. Auto is Gemma 4: good in Khmer and with code, and it takes two to
      * six times less of the free daily allowance than the others, so the whole school can ask more.
      */
-    public static function engine(?string $choice): string
+    public static function engine(?string $choice): ?string
     {
+        if ($choice === self::GOOGLE) {
+            return null; // no Workers AI model first: Google's free AI answers, and Gemma 4 when it cannot
+        }
+
         return self::MODELS[$choice ?? ''] ?? self::MODELS['standard'];
     }
 

@@ -19,7 +19,7 @@ import { bad } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, isKm, say, t } from '@/Components/Student/Lab/work'
 import type { Conversation, CourseOption, Message, Mode, Quota, SavedAnswer } from '@/Components/Student/Ai/chat'
 
-const props = defineProps<{ courses: CourseOption[]; conversations: Conversation[]; open: Conversation | null; quota: Quota; saved: number }>()
+const props = defineProps<{ courses: CourseOption[]; conversations: Conversation[]; open: Conversation | null; quota: Quota; saved: number; ai?: { google: boolean; spent: boolean } }>()
 const list = ref([...props.conversations])
 const open = ref<Conversation | null>(props.open)
 const messages = ref<Message[]>(props.open?.messages ?? [])
@@ -30,14 +30,18 @@ const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.
 // ── Settings, kept in this browser ──
 const KEPT = 'elms_ai_settings'
 const stored = (() => { try { return JSON.parse(localStorage.getItem(KEPT) ?? '{}') } catch { return {} } })()
-const MODEL_KEYS: ModelKey[] = ['auto', 'standard', 'khmer', 'code', 'plus']
+const MODEL_KEYS: ModelKey[] = ['auto', 'standard', 'khmer', 'code', 'plus', 'gemini']
 const settings = reactive<AiSettings>({ model: MODEL_KEYS.includes(stored.model) ? stored.model : 'auto', lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false, suggest: stored.suggest !== false })
 watch(settings, () => localStorage.setItem(KEPT, JSON.stringify(settings)))
 const settingsBox = useTemplateRef<InstanceType<typeof SettingsDialog>>('settingsBox')
-const modelList = computed(models)
+// Whether the school's allowance is used up: told by the server when the page opens and with every answer.
+const spent = ref(!!props.ai?.spent)
+const modelList = computed(() => models(!!props.ai?.google, spent.value))
+if (settings.model === 'gemini' && !props.ai?.google) settings.model = 'auto'
 const chosen = computed(() => modelList.value.find(row => row.key === settings.model) ?? modelList.value[0])
 // The open model Auto will use here, said plainly under the question box (pictures always go to Standard).
 const engineNow = computed(() => {
+  if (skill.value !== 'draw' && (spent.value || (settings.model === 'gemini' && !picture.value && !skill.value))) return props.ai?.google ? 'Gemini 3.1' : t('សម្រាកដល់ម៉ោង ៧ ព្រឹក', 'resting until 7 in the morning')
   if (picture.value) return 'Llama 4 Scout + Gemma 4'
   if (skill.value === 'draw') return 'FLUX.2 + Gemma 4'
   if (skill.value === 'research') return 'Gemma 4'
@@ -261,7 +265,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
   try {
     const talk = open.value ?? (await request<{ conversation: Conversation }>('/student/ai/conversations', 'POST', { course_id: tutor.value ? courseId.value || null : null, mode: mode.value })).conversation
     open.value = talk
-    const answer = await askStream<{ conversation: Conversation; user_message: Message; assistant_message: Message; quota: Quota }>(`/student/ai/conversations/${talk.id}/messages`, {
+    const answer = await askStream<{ conversation: Conversation; user_message: Message; assistant_message: Message; quota: Quota; spent: boolean }>(`/student/ai/conversations/${talk.id}/messages`, {
       ...(edit ? { edit_id: edit.id } : {}),
       ...(action ? { quick_action: action.key } : { message: question }),
       course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang, model: settings.model,
@@ -277,6 +281,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
     answer.assistant_message.steps = steps.value
     waiting.value = null
     quota.value = answer.quota
+    spent.value = answer.spent
     if (file && attached.value === file) attached.value = null
     if (open.value?.id === talk.id) { open.value = answer.conversation; messages.value.push(answer.user_message, answer.assistant_message); remember(talk.id); if (below) void down(); void loadNext(talk.id, settings.lang) }
     list.value = [answer.conversation, ...list.value.filter(row => row.id !== talk.id)]
@@ -292,6 +297,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
       return
     }
     if (!action && !edit && !words.value) { words.value = question; if (image && !picture.value) picture.value = image; if (using && !picture.value) skill.value = using }
+    if (kind === 'spent' && !using) spent.value = true
     if (kind !== 'stopped') problem.value = { text: (error as Error).message, again: kind === 'spent' ? undefined : () => void ask(action, edit) }
     void down()
   }
@@ -434,7 +440,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
             <div v-if="menu" class="absolute left-0 top-12 z-30 w-[min(380px,88vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-2 shadow-xl" role="menu" data-model-menu>
               <p class="px-3 pb-1.5 pt-1.5 text-[12.5px] uppercase tracking-wider text-(color:--d-muted)">{{ t('Model របស់ E-LMS AI', 'E-LMS AI models') }}</p>
               <button v-for="row in modelList" :key="row.key" type="button" role="menuitemradio" :aria-checked="settings.model === row.key" class="model-row" :class="settings.model === row.key && 'is-on'" :data-pick-model="row.key" @click="settings.model = row.key; menu = false">
-                <img :src="glyph(row.image)" alt="" width="30" height="30" class="size-[30px] shrink-0" />
+                <img :src="glyph(row.image)" alt="" width="30" height="30" class="size-[30px] shrink-0" :class="row.resting && 'opacity-45'" />
                 <span class="min-w-0 flex-1 text-left"><span class="flex items-baseline gap-2"><span class="truncate text-[14.5px] font-medium">{{ row.name }}</span><span class="shrink-0 text-[12px] text-(color:--d-muted)">{{ row.engine }}</span></span><span class="block truncate text-[12.5px] leading-relaxed text-(color:--d-muted)">{{ row.note }}</span></span>
                 <Check v-if="settings.model === row.key" class="size-4 shrink-0 text-(color:--ai)" aria-hidden="true" />
               </button>
@@ -582,7 +588,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
       <ShareDialog ref="share" :conversation="open" @changed="onShared" />
 
-      <SettingsDialog ref="settingsBox" :model-value="settings" :quota="quota" :saved="savedCount" @saved="openSaved" />
+      <SettingsDialog ref="settingsBox" :model-value="settings" :quota="quota" :saved="savedCount" :google="!!ai?.google" :spent="spent" @saved="openSaved" />
     </div>
   </StudentLayout>
 </template>

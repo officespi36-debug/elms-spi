@@ -48,6 +48,8 @@ class AiTutorController extends Controller
             'open' => $open ? $this->serializeConversation($open, $chatService, true) : null,
             'quota' => $chatService->getQuotaStatus($user),
             'saved' => $this->savedCount($user),
+            // Which AI is there now, so that the page names the one that will answer.
+            'ai' => ['google' => $chatService->geminiKey() !== '', 'spent' => AiTutorChatService::allowanceSpent()],
         ]);
     }
 
@@ -242,7 +244,7 @@ class AiTutorController extends Controller
             'image_thumb'   => 'nullable|string',
             'image_parts'   => 'nullable|array|max:2', // the same picture in two larger halves, to read small print
             'image_parts.*' => 'string',
-            'model'         => 'nullable|string|in:auto,'.implode(',', array_keys(AiWorkspace::MODELS)),
+            'model'         => 'nullable|string|in:auto,'.AiWorkspace::GOOGLE.','.implode(',', array_keys(AiWorkspace::MODELS)),
         ]);
         $image = $data['image'] ?? null;
         if ($image !== null && ! AiWorkspace::isImage($image, 2_000_000)) {
@@ -592,6 +594,7 @@ class AiTutorController extends Controller
             'user_message'      => $this->serializeMessage($userMsg, $chatService),
             'assistant_message' => $this->serializeMessage($assistantMsg, $chatService),
             'quota'             => $chatService->getQuotaStatus($user),
+            'spent' => AiTutorChatService::allowanceSpent(),
         ]);
     }
 

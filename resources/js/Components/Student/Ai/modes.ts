@@ -1,6 +1,6 @@
 // The workspaces of SPILMS AI: what each is for, its icon, and questions to start with.
 import type { Component } from 'vue'
-import { BookOpen, BrainCircuit, Calculator, CodeXml, FileText, FlaskConical, GraduationCap, Languages, MessageCircle, PenLine, Rocket, Sparkles } from 'lucide-vue-next'
+import { BookOpen, BrainCircuit, Calculator, CodeXml, FileText, FlaskConical, GraduationCap, Languages, MessageCircle, PenLine, Rocket, Sparkles, Zap } from 'lucide-vue-next'
 import { t } from '@/Components/Student/Lab/work'
 import type { Mode } from './chat'
 
@@ -26,14 +26,18 @@ export const workspaces = (): Workspace[] => [
     examples: [t('ពាក្យបញ្ជា ping និង traceroute ខុសគ្នាដូចម្តេច?', 'How do ping and traceroute differ?'), t('ចាប់ផ្តើម Terminal Lab ដំបូងយ៉ាងដូចម្តេច?', 'How do I start my first Terminal Lab?'), t('ពន្យល់ពាក្យបញ្ជា ls -la', 'Explain the command ls -la')] },
 ]
 
-export type ModelKey = 'auto' | 'standard' | 'khmer' | 'code' | 'plus'
-export interface AiModel { key: ModelKey; icon: Component; image: string; name: string; engine: string; note: string }
+export type ModelKey = 'auto' | 'standard' | 'khmer' | 'code' | 'plus' | 'gemini'
+export interface AiModel { key: ModelKey; icon: Component; image: string; name: string; engine: string; note: string; resting?: boolean }
 
 // The E-LMS AI models: each runs on an open model that was tried in Khmer and with code before it was put here.
-export const models = (): AiModel[] => [
-  { key: 'auto', icon: Sparkles, image: 'ai', name: 'E-LMS AI Auto', engine: t('ជ្រើសដោយស្វ័យប្រវត្តិ', 'Picks for you'), note: t('ល្អសម្រាប់គ្រប់សំណួរ និងសន្សំចំនួន AI របស់សាលា', 'Good for every question and easy on the school’s AI allowance') },
+// Google's is listed when the school has a key for it. With the school's allowance used up it answers for the others too.
+export const models = (google = false, spent = false): AiModel[] => (([
+  { key: 'auto', icon: Sparkles, image: 'ai', name: 'E-LMS AI Auto', engine: t('ជ្រើសដោយស្វ័យប្រវត្តិ', 'Picks for you'), note: google ? t('ល្អសម្រាប់គ្រប់សំណួរ ហើយប្តូរទៅ AI បម្រុងដោយខ្លួនឯង', 'Good for every question, and changes to the backup AI by itself') : t('ល្អសម្រាប់គ្រប់សំណួរ និងសន្សំចំនួន AI របស់សាលា', 'Good for every question and easy on the school’s AI allowance') },
   { key: 'standard', icon: BrainCircuit, image: 'chip', name: 'E-LMS AI Standard', engine: 'Gemma 4 · 26B', note: t('គ្រប់ប្រធានបទ ឯកសារ និងរូបភាព', 'Any subject, documents and pictures') },
   { key: 'khmer', icon: Languages, image: 'english', name: 'E-LMS AI Khmer', engine: 'SEA-LION v4 · 27B', note: t('ភាសាខ្មែរធម្មជាតិ និងលឿន', 'Natural Khmer, fast') },
   { key: 'code', icon: CodeXml, image: 'code', name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder · 32B', note: t('សរសេរ និងកែកូដ (ពន្យល់ជាអង់គ្លេសល្អជាង)', 'Writes and fixes code (explains best in English)') },
   { key: 'plus', icon: Rocket, image: 'target', name: 'E-LMS AI Plus', engine: 'Llama 4 Scout · 17B×16', note: t('ចម្លើយលម្អិត ខ្មែរ និងអង់គ្លេស', 'Detailed answers, Khmer and English') },
-]
+  { key: 'gemini', icon: Zap, image: 'bolt', name: 'E-LMS AI Gemini', engine: 'Gemini 3.1 · Flash-Lite', note: t('លឿន ខ្មែរល្អ មើលរូបភាព និងសរសេរកូដ', 'Fast, good Khmer, reads pictures and writes code') },
+] as AiModel[]).filter(row => google || row.key !== 'gemini').map(row => (spent && !['auto', 'gemini'].includes(row.key)
+  ? { ...row, resting: true, note: google ? t('សម្រាកដល់ម៉ោង ៧ ព្រឹក · Gemini ឆ្លើយជំនួស', 'Back at 7 in the morning · Gemini answers for it') : t('សម្រាកដល់ម៉ោង ៧ ព្រឹក', 'Back at 7 in the morning') }
+  : row)))

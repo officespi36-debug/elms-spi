@@ -21,7 +21,7 @@ export const MODEL_NAMES: { test: RegExp; name: string; engine: string; image: s
   { test: /llama-4/i, name: 'E-LMS AI Plus', engine: 'Llama 4 Scout', image: 'target' },
   { test: /gemma-?4/i, name: 'E-LMS AI Standard', engine: 'Gemma 4', image: 'chip' },
   { test: /llama/i, name: 'E-LMS AI', engine: 'Llama', image: 'ai' },
-  { test: /gemini/i, name: 'E-LMS AI', engine: 'Gemini', image: 'ai' },
+  { test: /gemini/i, name: 'E-LMS AI Gemini', engine: 'Flash-Lite', image: 'bolt' },
 ]
 export const engineOf = (message: { provider: string | null; model?: string | null }) => {
   if (message.provider === 'elms') return { name: 'E-LMS AI', engine: '', image: 'database' }
