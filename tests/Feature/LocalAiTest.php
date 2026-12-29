@@ -94,7 +94,7 @@ class LocalAiTest extends TestCase
     {
         Http::fake([
             '*.test/*' => Http::response('', 500),
-            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'From Gemini']]]]]]),
+            'generativelanguage.googleapis.com/*' => Http::response(['choices' => [['message' => ['content' => 'From Gemini']]]]),
         ]);
 
         $this->assertSame('gemini', app(AiTutorChatService::class)->generateReply([], 'Hi there')['provider']);

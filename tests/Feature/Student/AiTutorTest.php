@@ -126,10 +126,10 @@ class AiTutorTest extends TestCase
 
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
-                'candidates' => [[
-                    'content' => ['parts' => [['text' => "សួស្តី! នេះជាការពន្យល់:\n\n```js\nconsole.log('hi');\n```"]]],
+                'choices' => [[
+                    'message' => ['content' => "សួស្តី! នេះជាការពន្យល់:\n\n```js\nconsole.log('hi');\n```"],
                 ]],
-                'usageMetadata' => ['totalTokenCount' => 42],
+                'usage' => ['total_tokens' => 42],
             ], 200),
         ]);
 
@@ -217,8 +217,8 @@ class AiTutorTest extends TestCase
             $this->assertStringNotContainsString('012 345 678', $body);
 
             return Http::response([
-                'candidates' => [[
-                    'content' => ['parts' => [['text' => "Safe <script>alert(1)</script> [link](javascript:alert(2))"]]],
+                'choices' => [[
+                    'message' => ['content' => "Safe <script>alert(1)</script> [link](javascript:alert(2))"],
                 ]],
             ], 200);
         });

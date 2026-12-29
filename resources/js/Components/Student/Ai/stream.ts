@@ -30,7 +30,7 @@ export const askStream = async <T>(url: string, body: Record<string, unknown>, o
       else if (event.type === 'start') onStart(event.looked)
       else if (event.type === 'again') onAgain()
       else if (event.type === 'done') return event.data
-      else if (event.type === 'error') throw new AnswerError(ownWords(event.data.message || t('មានបញ្ហា សូមសាកល្បងម្ដងទៀត។', 'Something went wrong. Try again.'), isKm()), event.data.error_code === 'stopped' ? 'stopped' : event.data.error_code === 'school_quota' ? 'spent' : 'failed')
+      else if (event.type === 'error') throw new AnswerError(ownWords(event.data.message || t('មានបញ្ហា សូមសាកល្បងម្ដងទៀត។', 'Something went wrong. Try again.'), isKm()), event.data.error_code === 'stopped' ? 'stopped' : ['school_quota', 'tool_quota'].includes(event.data.error_code ?? '') ? 'spent' : 'failed')
     }
   }
 }

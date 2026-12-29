@@ -45,9 +45,9 @@ class AiWorkspaceTest extends TestCase
     {
         config()->set('services.gemini.api_key', 'fake');
         Http::fake(function (HttpClientRequest $request) use (&$prompts, $answer) {
-            $prompts[] = (string) data_get($request->data(), 'systemInstruction.parts.0.text', '');
+            $prompts[] = (string) data_get($request->data(), 'messages.0.content', '');
 
-            return Http::response(['candidates' => [['content' => ['parts' => [['text' => $answer]]]]]], 200);
+            return Http::response(['choices' => [['message' => ['content' => $answer]]]], 200);
         });
     }
 

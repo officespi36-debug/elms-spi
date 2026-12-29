@@ -207,6 +207,35 @@ class AiToolsTest extends TestCase
         $this->assertSame('CPU', \App\Services\AiResearchService::subject('អ្វីជា CPU?'));
     }
 
+    public function test_google_answers_when_the_free_allowance_is_used_up(): void
+    {
+        config()->set('services.gemini.api_key', 'g');
+        config()->set('services.gemini.model', 'gemini-1.5-flash');
+        $google = fn (string $model) => $model === 'gemini-1.5-flash' ? Http::response(['error' => 'gone'], 404) : $this->gpt("From {$model}.");
+        Http::fake(function ($r) use (&$google) {
+            return str_contains($r->url(), 'cloudflare') ? Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429) : $google($r['model']);
+        });
+        $answer = $this->ask(['message' => 'What is a loop?'])->assertOk()->json('assistant_message');
+        $this->assertSame(['From gemini-3.1-flash-lite.', 'gemini'], [$answer['body'], $answer['provider']]);
+
+        // A picture goes there too, and a model that is gone is not asked again.
+        $photo = 'data:image/png;base64,'.self::PNG;
+        $this->ask(['message' => 'Solve this', 'image' => $photo])->assertOk()->assertJsonPath('assistant_message.provider', 'gemini');
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'googleapis') && str_contains($r->body(), 'image_url'));
+        $this->assertCount(1, Http::recorded(fn ($r) => ($r['model'] ?? '') === 'gemini-1.5-flash'));
+
+        // Pictures cannot be painted there: said plainly.
+        $google = fn (string $model) => $this->gpt('{"kind":"picture","prompt":"A cat","caption":"A cat"}');
+        $this->ask(['message' => 'A cat', 'tool' => 'draw'])->assertStatus(429)->assertJsonPath('error_code', 'tool_quota');
+
+        // Its day is over as well: the student hears when the AI is back, and nobody waits for it again.
+        $google = fn (string $model) => Http::response([['error' => ['code' => 429, 'details' => [['quotaId' => 'GenerateRequestsPerDayPerProjectPerModel-FreeTier']]]]], 429);
+        $this->ask(['message' => 'Write a poem about rain'])->assertStatus(503)->assertJsonPath('error_code', 'school_quota');
+        $calls = count(Http::recorded());
+        $this->ask(['message' => 'Write a poem about wind'])->assertStatus(503);
+        $this->assertCount($calls, Http::recorded());
+    }
+
     /** Workers AI has nothing left; OpenAI answers. */
     private function paidOnly(callable $openAi): void
     {

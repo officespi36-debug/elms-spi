@@ -344,7 +344,7 @@ class AiTutorController extends Controller
             ], 429);
         }
 
-        if ($tool !== null && ! AiTutorChatService::allowanceSpent() && $chatService->allowanceShare() >= AiTutorChatService::KEEP_FOR_QUESTIONS) {
+        if ($tool !== null && ($tool === 'draw' || $chatService->geminiKey() === '') && ! AiTutorChatService::allowanceSpent() && $chatService->allowanceShare() >= AiTutorChatService::KEEP_FOR_QUESTIONS) {
             return response()->json(['ok' => false, 'error_code' => 'tool_quota', 'quota' => $quota, 'message' => 'AI ឥតគិតថ្លៃរបស់សាលាជិតអស់សម្រាប់ថ្ងៃនេះ ដូច្នេះវាទុកសម្រាប់សំណួរធម្មតា។ ការគូររូប និង Deep research បើកវិញនៅម៉ោង ៧ ព្រឹក។ (The school\'s free AI allowance is nearly used up today, so the rest is kept for questions. Drawing and Deep research open again at 7 in the morning.)'], 429);
         }
         $most = match ($tool) { 'draw' => AiPictureService::A_DAY, 'research' => AiResearchService::A_DAY, default => null };
@@ -427,6 +427,9 @@ class AiTutorController extends Controller
                 }
                 if ($e->getMessage() !== 'AI_PROVIDER_UNAVAILABLE') {
                     report($e); // a database error is a RuntimeException too, and must not pass for a busy AI
+                }
+                if ($tool === 'draw' && AiTutorChatService::allowanceSpent() && ! $chatService->nothingLeft()) {
+                    return response()->json(['ok' => false, 'error_code' => 'tool_quota', 'message' => 'ការគូររូបភាពអស់ចំនួនសម្រាប់ថ្ងៃនេះហើយ។ អាចគូរម្តងទៀតនៅម៉ោង ៧ ព្រឹក តែសំណួរធម្មតានៅតែសួរបាន។ (No more pictures can be made today. You can draw again at 7 in the morning; other questions still work.)'], 429);
                 }
                 // No model can be reached: the student's own lessons can still answer.
                 $quoted = $passages ? $elms->fromLessons($passages, $lang) : null;

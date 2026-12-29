@@ -406,6 +406,9 @@ class AiTutorChatService
             $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
             $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
             $seen = $cfAccountId !== '' && $cfToken !== '' ? $this->callWorkersAi($cfAccountId, $cfToken, $systemPrompt, $trimmedHistory, $cleanUserPrompt, $image) : null;
+            if ($seen === null && ($geminiKey = $this->geminiKey()) !== '') {
+                $seen = $this->callGemini($geminiKey, $systemPrompt, $trimmedHistory, $cleanUserPrompt, (array) $image);
+            }
             $seen ??= $this->callOpenAi($systemPrompt, $trimmedHistory, $cleanUserPrompt, (array) $image);
             if ($seen !== null) {
                 return $seen;
@@ -442,7 +445,7 @@ class AiTutorChatService
         }
 
         // 1. Primary Provider: Google Gemini API
-        $geminiKey = $this->getConfiguredSetting('gemini_api_key', 'services.gemini.api_key');
+        $geminiKey = $this->geminiKey();
         if ($geminiKey !== '') {
             $geminiResult = $this->callGemini($geminiKey, $systemPrompt, $trimmedHistory, $cleanUserPrompt);
             if ($geminiResult !== null) {
@@ -485,7 +488,7 @@ class AiTutorChatService
             }
         }
 
-        $geminiKey = $this->getConfiguredSetting('gemini_api_key', 'services.gemini.api_key');
+        $geminiKey = $this->geminiKey();
         if ($geminiKey !== '') {
             $geminiResult = $this->callGemini($geminiKey, $systemPrompt, [], $userPrompt);
             if ($geminiResult !== null) {
@@ -570,87 +573,99 @@ class AiTutorChatService
         return $messages;
     }
 
-    protected function callGemini(string $apiKey, string $systemPrompt, array $history, string $userPrompt): ?array
-    {
-        $configuredModel = $this->getConfiguredSetting('gemini_model', 'services.gemini.model', 'gemini-2.5-flash');
-        $modelsToTry = array_values(array_unique([$configuredModel, 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite']));
+    /** Google's free models, best first. Each has its own free allowance, so the second helps when the first is used up. */
+    private const GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
 
-        $contents = [];
-        foreach ($history as $msg) {
-            $role = ($msg['role'] ?? 'user') === 'assistant' ? 'model' : 'user';
-            $text = trim((string) ($msg['body'] ?? ''));
-            if ($text !== '') {
-                $contents[] = [
-                    'role'  => $role,
-                    'parts' => [['text' => $text]],
-                ];
+    /** 3.5 wrote Thai letters inside Khmer words in four of six answers, and in none with this (measured 2026-12-29). */
+    private const GEMINI_KHMER = ' Every letter of a Khmer word must be from the Khmer script (U+1780 to U+17FF). Thai script (U+0E00 to U+0E7F) is forbidden: write កសិករ, never กสิกร.';
+
+    private const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+
+    /** The key of Google's free AI, or '' when there is none or it was refused a moment ago. */
+    public function geminiKey(): string
+    {
+        return Cache::has('gemini_refused') ? '' : $this->getConfiguredSetting('gemini_api_key', 'services.gemini.api_key');
+    }
+
+    /** @param list<string> $pictures data URLs that belong to the question */
+    protected function callGemini(string $apiKey, string $systemPrompt, array $history, string $userPrompt, array $pictures = [], ?int $seconds = null): ?array
+    {
+        if ($this->stopped && ($this->stopped)()) {
+            return null;
+        }
+        $messages = $this->buildChatMessages($systemPrompt.self::GEMINI_KHMER, $history, $userPrompt);
+        if ($pictures) {
+            $messages[count($messages) - 1]['content'] = [['type' => 'text', 'text' => $userPrompt], ...array_map(fn (string $url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], $pictures)];
+        }
+        $stream = $this->onText !== null && $seconds === null; // a short text is never shown while it is written
+        $refused = [];
+        $models = array_values(array_unique(array_filter([$this->getConfiguredSetting('gemini_model', 'services.gemini.model'), ...self::GEMINI_MODELS])));
+        foreach ($models as $model) {
+            if (Cache::has("gemini_gone_{$model}")) {
+                continue;
+            }
+            $began = microtime(true);
+            try {
+                if ($stream && ! $this->answers('generativelanguage.googleapis.com')) {
+                    throw new \RuntimeException('Failed to connect');
+                }
+                $response = Http::withToken($apiKey)->connectTimeout(4)->timeout($seconds ?? max(40, intdiv($this->maxTokens, 50)))
+                    ->retry(2, 300, fn (\Throwable $e) => $this->isUnreachable($e), throw: false)
+                    ->when($stream, fn ($http) => $http->timeout(25)->withOptions(['stream' => true, 'read_timeout' => 2]))
+                    ->post(self::GEMINI_URL, ['model' => $model, 'messages' => $messages, 'temperature' => $this->temperature, 'max_tokens' => $this->maxTokens]
+                        + ($stream ? ['stream' => true, 'stream_options' => ['include_usage' => true]] : []));
+                if (! $response->successful()) {
+                    Log::warning("Gemini ({$model}) returned HTTP {$response->status()}");
+                    if ($response->status() === 404) {
+                        Cache::put("gemini_gone_{$model}", true, 86400); // no longer offered
+                    } elseif ($response->status() === 429) {
+                        $refused[] = str_contains($response->body(), 'PerDay') ? 'day' : 'minute';
+                    } elseif (in_array($response->status(), [401, 403], true) || str_contains($response->body(), 'API key')) {
+                        Cache::put('gemini_refused', 'key', 300);
+
+                        return null;
+                    }
+
+                    continue;
+                }
+                [$text, $tokens] = $stream ? $this->readPieces($response->toPsrResponse()->getBody())
+                    : [(string) $response->json('choices.0.message.content'), $response->json('usage.total_tokens')];
+                if (trim($text) === '') {
+                    continue;
+                }
+
+                return ['body' => $this->sanitizeAssistantText($text, $this->formulas), 'provider' => 'gemini', 'model' => $model, 'latency_ms' => max(1, (int) round((microtime(true) - $began) * 1000)), 'tokens' => $tokens === null ? null : (int) $tokens];
+            } catch (\Throwable $e) {
+                if ($e->getMessage() === 'AI_STOPPED') {
+                    throw $e;
+                }
+                Log::warning('Gemini could not be reached: '.$e->getMessage());
+                if ($this->isUnreachable($e)) {
+                    return null;
+                }
             }
         }
-        $contents[] = [
-            'role'  => 'user',
-            'parts' => [['text' => $userPrompt]],
-        ];
-
-        foreach ($modelsToTry as $model) {
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
-            $started = microtime(true);
-            try {
-                $response = Http::timeout(self::TIMEOUT_SECONDS)
-                    ->withHeaders([
-                        'x-goog-api-key' => $apiKey,
-                        'Content-Type'   => 'application/json',
-                    ])
-                    ->post($url, [
-                        'systemInstruction' => [
-                            'parts' => [['text' => $systemPrompt]],
-                        ],
-                        'contents'         => $contents,
-                        'generationConfig' => [
-                            'temperature'     => $this->temperature,
-                            'maxOutputTokens' => max(1200, $this->maxTokens),
-                        ],
-                    ]);
-
-                $latencyMs = (int) round((microtime(true) - $started) * 1000);
-                if (!$response->successful()) {
-                    Log::warning("Gemini API ({$model}) returned HTTP " . $response->status());
-                    if ($response->status() === 404) {
-                        continue;
-                    }
-                    return null;
-                }
-
-                $json = $response->json();
-                $parts = $json['candidates'][0]['content']['parts'] ?? [];
-                $textParts = [];
-                foreach ($parts as $p) {
-                    if (!empty($p['text']) && is_string($p['text'])) {
-                        $textParts[] = $p['text'];
-                    }
-                }
-                $rawText = trim(implode("\n", $textParts));
-                if ($rawText === '') {
-                    return null;
-                }
-
-                $tokens = isset($json['usageMetadata']['totalTokenCount'])
-                    ? (int) $json['usageMetadata']['totalTokenCount']
-                    : null;
-
-                return [
-                    'body'       => $this->sanitizeAssistantText($rawText, $this->formulas),
-                    'provider'   => 'gemini',
-                    'model'      => $model,
-                    'latency_ms' => max(1, $latencyMs),
-                    'tokens'     => $tokens,
-                ];
-            } catch (\Throwable $e) {
-                Log::warning("Gemini API ({$model}) request exception: " . $e->getMessage());
-                return null;
-            }
+        if (count($refused) >= count(self::GEMINI_MODELS)) {
+            $day = ! in_array('minute', $refused, true);
+            Cache::put('gemini_refused', $day ? 'day' : 'minute', $day ? 900 : 30);
         }
 
         return null;
+    }
+
+    /** A few words for the question box or the plan of a report, from Google when Workers AI has nothing left. */
+    private function geminiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
+    {
+        if (($key = $this->geminiKey()) === '') {
+            return null;
+        }
+        $before = [$this->maxTokens, $this->temperature, $this->formulas];
+        [$this->maxTokens, $this->temperature, $this->formulas] = [$maxTokens, 0.3, false];
+        try {
+            return $this->callGemini($key, $systemPrompt, [], $userPrompt, [], $seconds)['body'] ?? null;
+        } finally {
+            [$this->maxTokens, $this->temperature, $this->formulas] = $before;
+        }
     }
 
     /** The key of the paid AI, or '' when there is none or it was refused a moment ago. */
@@ -689,10 +704,10 @@ class AiTutorChatService
         });
     }
 
-    /** Whether no AI is left to ask today: the free allowance is used up and OpenAI is not there to take over. */
+    /** Whether no AI is left to ask today: the free allowance is used up and neither Google nor OpenAI is there to take over. */
     public function nothingLeft(): bool
     {
-        return self::allowanceSpent() && $this->openAiKey() === '';
+        return self::allowanceSpent() && $this->openAiKey() === '' && ($this->geminiKey() === '' && Cache::get('gemini_refused') !== 'minute');
     }
 
     public function openAiUrl(string $path): string
@@ -921,7 +936,7 @@ class AiTutorChatService
         $accountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
         $token = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
         if ($accountId === '' || $token === '' || self::allowanceSpent()) {
-            return $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
+            return $this->geminiText($systemPrompt, $userPrompt, $maxTokens, $seconds) ?? $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
         }
         try {
             $response = Http::withToken($token)->connectTimeout(3)->timeout($seconds)
@@ -932,7 +947,7 @@ class AiTutorChatService
                     'chat_template_kwargs' => ['enable_thinking' => false],
                 ]);
             if (self::noteSpent($response)) {
-                return $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
+                return $this->geminiText($systemPrompt, $userPrompt, $maxTokens, $seconds) ?? $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
             }
             $text = $response->successful() ? trim((string) ($response->json('result.choices.0.message.content') ?? $response->json('result.response') ?? '')) : '';
 
