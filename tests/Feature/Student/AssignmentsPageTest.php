@@ -3,7 +3,9 @@
 namespace Tests\Feature\Student;
 
 use App\Models\AssignmentSubmission;
+use App\Http\Controllers\Student\DashboardController;
 use App\Models\Course;
+use App\Models\Deadline;
 use App\Models\Department;
 use App\Models\Enrollment;
 use App\Models\Faculty;
@@ -35,6 +37,24 @@ class AssignmentsPageTest extends TestCase
         $course = Course::create(['major_id' => $major->id, 'teacher_id' => $this->teacher->id, 'title' => 'Web', 'code' => 'CRS-1', 'credit' => 3, 'status' => 'published', 'is_approved' => true]);
         Enrollment::create(['student_id' => $this->student->id, 'course_id' => $course->id, 'status' => 'active']);
         $this->assignment = Quiz::create(['course_id' => $course->id, 'title' => 'Capstone', 'type' => 'assignment', 'passing_score' => 50, 'status' => 'published']);
+    }
+
+    public function test_the_dashboard_shows_late_work_that_can_still_be_sent(): void
+    {
+        $deadline = Deadline::create(['teacher_id' => $this->teacher->id, 'course_id' => $this->assignment->course_id, 'linked_type' => 'quiz',
+            'linked_id' => $this->assignment->id, 'title' => 'Capstone', 'due_at' => now()->subDay(), 'status' => 'active', 'auto_lock' => false]);
+        $overview = fn () => app(DashboardController::class)->resolveDashboardPayload($this->student, true)[0]['overview'];
+
+        $this->assertSame(1, $overview()['overdueAssignments']);
+        $this->assertSame("/student/assignments/{$this->assignment->id}", $overview()['overdueTasks'][0]['href']);
+
+        // Closed by the teacher: counted, but not offered.
+        $deadline->update(['auto_lock' => true]);
+        $this->assertSame(1, $overview()['overdueAssignments']);
+        $this->assertSame([], $overview()['overdueTasks']);
+
+        $deadline->update(['due_at' => now()->addDay()]);
+        $this->assertSame([1, 0], [$overview()['pendingAssignments'], $overview()['overdueAssignments']]);
     }
 
     public function test_the_list_shows_real_assignments_and_invents_none(): void

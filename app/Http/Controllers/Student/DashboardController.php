@@ -1227,6 +1227,7 @@ class DashboardController extends Controller
             'learningProgress' => $withLessons->isEmpty() ? 0 : (int) round($withLessons->avg('percent')),
             'pendingAssignments' => 0,
             'overdueAssignments' => 0,
+            'overdueTasks' => [],
             'averageScore' => null,
             'scoredQuizzes' => 0,
             'gradedAssignments' => 0,
@@ -1237,26 +1238,47 @@ class DashboardController extends Controller
             $courseIds = $enrollments
                 ->filter(fn ($e) => empty($user->major_id) || (int) $e->course?->major_id === (int) $user->major_id)
                 ->pluck('course_id')->all();
-            $assignmentIds = $courseIds
+            $assignments = $courseIds
                 ? Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
-                    ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->pluck('id')->all()
-                : [];
+                    ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->get(['id', 'title', 'course_id'])->keyBy('id')
+                : collect();
+            $assignmentIds = $assignments->keys()->all();
 
             $submissions = $assignmentIds
                 ? AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $assignmentIds)
                     ->get(['id', 'quiz_id', 'status', 'score'])->keyBy('quiz_id')
                 : collect();
-            $dueAt = $assignmentIds
-                ? Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $assignmentIds)->orderBy('due_at')->pluck('due_at', 'linked_id')
+            $deadlines = $assignmentIds
+                ? Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $assignmentIds)->orderBy('due_at')->get(['linked_id', 'due_at', 'auto_lock'])->keyBy('linked_id')
                 : collect();
+            $courses = $enrollments->keyBy('course_id');
+            $late = [];
             foreach ($assignmentIds as $id) {
                 $submission = $submissions->get($id);
                 if ($submission && !in_array($submission->status, ['draft', 'returned'], true)) {
                     continue;
                 }
-                $isLate = !$submission && $dueAt->get($id) && Carbon::parse($dueAt->get($id))->isPast();
+                $deadline = $deadlines->get($id);
+                $due = $deadline?->due_at ? Carbon::parse($deadline->due_at) : null;
+                $isLate = !$submission && $due && $due->isPast();
                 $overview[$isLate ? 'overdueAssignments' : 'pendingAssignments']++;
+                // Late work is still accepted unless the teacher closed it, so the student is shown where to send it.
+                if ($isLate && !$deadline->auto_lock) {
+                    $course = $courses->get($assignments[$id]->course_id)?->course;
+                    $late[] = [
+                        'id' => $id,
+                        'title' => $assignments[$id]->title,
+                        'course' => $course?->title ?? '',
+                        'course_km' => $course?->title_kh ?: ($course?->title ?? ''),
+                        'date' => $due->timezone(DashboardAnalyticsService::TIMEZONE)->format('M d, Y'),
+                        'href' => "/student/assignments/{$id}",
+                        'ts' => $due->timestamp,
+                    ];
+                }
             }
+            // The most recently missed first.
+            $overview['overdueTasks'] = collect($late)->sortByDesc('ts')->take(3)
+                ->map(fn ($task) => collect($task)->except('ts')->all())->values()->all();
 
             // Every quiz counts once, with its best result; every graded assignment counts once.
             $quizScores = QuizAttempt::where('user_id', $user->id)->whereNotNull('submitted_at')->whereNotNull('score')

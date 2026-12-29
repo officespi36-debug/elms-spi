@@ -89,6 +89,7 @@ const props = defineProps<{
     learningProgress: number
     pendingAssignments: number
     overdueAssignments: number
+    overdueTasks?: Array<{ id: number; title: string; course: string; course_km: string; date: string; href: string }>
     averageScore: number | null
     scoredQuizzes: number
     gradedAssignments: number
@@ -289,6 +290,8 @@ const refreshDashboard = () => {
       'academicTerm',
     ],
     onSuccess: () => {
+      // Keep ?refresh=1 out of the address: with it every later reload would skip the stored copy.
+      router.replace({ url: '/student/dashboard', preserveState: true, preserveScroll: true })
       if (props.dashboardUnavailable) return
       justSynced.value = true
       if (syncedTimer) clearTimeout(syncedTimer)
@@ -416,6 +419,9 @@ const upcomingEvents = computed(() => {
   return []
 })
 
+// Work that is late but still accepted. It comes before what is ahead.
+const overdueTasks = computed(() => props.overview?.overdueTasks ?? [])
+
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ']
 // "Dec 23, 2026" -> a calendar leaf. Quizzes without a deadline have no date and get an icon instead.
 const eventDay = (date?: string) => {
@@ -482,8 +488,8 @@ const kpiCards = computed<KpiCardData[]>(() => {
       caption: km ? `កំពុងរៀន ${inProgress} · រៀនចប់ ${finished}` : `${inProgress} in progress · ${finished} completed`, href: '/student/my-courses/enrolled' },
     { key: 'in_progress', icon: 'progress', bar: parts(part(o?.learningProgress ?? 0, 100, 'bg-(--d-accent)')), label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
       caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
-    { key: 'goals', icon: 'assignment', bar: parts(part(o?.gradedAssignments ?? 0, work, 'bg-(--d-done)'), part(o?.overdueAssignments ?? 0, work, 'bg-(--d-accent)')), label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: o?.pendingAssignments ?? 0,
-      caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments} ទៀត` : `${o.overdueAssignments} more overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
+    { key: 'goals', icon: 'assignment', bar: parts(part(o?.gradedAssignments ?? 0, work, 'bg-(--d-done)'), part(o?.overdueAssignments ?? 0, work, 'bg-(--d-accent)')), label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: open,
+      caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
     { key: 'quiz', icon: 'score', bar: parts(part(o?.averageScore ?? 0, 100, (o?.averageScore ?? 0) >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)')), label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
       caption: scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
@@ -504,7 +510,8 @@ const chartCourses = computed(() =>
     id: c.id,
     name: km.value ? c.title_kh || c.title : c.title,
     progress: Math.round(Number(c.progress) || 0),
-    done: c.lessons_done ?? 0,
+    // A course the school closed as completed can have lessons added later: no "1/3" next to 100 %.
+    done: c.progress === 100 ? c.lessons_total ?? 0 : c.lessons_done ?? 0,
     total: c.lessons_total ?? 0,
     href: c.overview_url || c.href,
   }))
@@ -515,7 +522,7 @@ const quickAccess = computed(() => {
   const allowed = Array.isArray(saved) ? saved : null
   const c = continueCourseData.value
   return [
-    { image: '/images/glyphs/play.svg', title: km.value ? (notStartedYet.value ? 'ចាប់ផ្តើមរៀន' : 'រៀនបន្ត') : (notStartedYet.value ? 'Start learning' : 'Continue learning'), note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
+    { image: '/images/glyphs/play.svg', title: !c || notStartedYet.value ? (km.value ? 'ចាប់ផ្តើមរៀន' : 'Start learning') : km.value ? 'រៀនបន្ត' : 'Continue learning', note: c ? continueTitle.value : (km.value ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses'), href: c?.href || '/student/browse' },
     { image: '/images/glyphs/ai.svg', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
     { image: '/images/glyphs/lab.svg', title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
     { image: '/images/glyphs/results.svg', title: km.value ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My Results', note: km.value ? 'ពិន្ទុ Quiz និងការប្រឡង' : 'Quiz and exam scores', href: '/student/quizzes/scores' },
@@ -534,12 +541,17 @@ const goalSuggestions = computed(() => {
   if (c && c.progress < 100 && c.href.includes('/lessons/')) {
     out.push({ kind: 'lesson', en: `Finish: ${c.lastLesson}`, km: `បញ្ចប់ ${c.lastLesson_kh || c.lastLesson}`, note: continueTitle.value, href: c.href })
   }
+  for (const task of overdueTasks.value.slice(0, 1)) {
+    out.push({ kind: 'task', en: `Hand in: ${task.title}`, km: `ប្រគល់ ${task.title}`, note: km.value ? 'ហួសកំណត់' : 'Overdue', href: task.href })
+  }
   for (const e of upcomingEvents.value) {
     if (out.length >= 3) break
     if (e.type === 'live' || e.type === 'exam') continue
     out.push({ kind: 'task', en: `Do: ${e.title}`, km: `ធ្វើ ${e.title_km || e.title}`, note: eventMeta(e).when, href: e.href })
   }
-  out.push({ kind: 'practice', en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' })
+  out.push(totalCoursesCount.value
+    ? { kind: 'practice', en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' }
+    : { kind: 'lesson', en: 'Enrol in a course', km: 'ចុះឈ្មោះវគ្គមួយ', href: '/student/browse' })
   return out
 })
 const studentName = computed(() => {
@@ -577,7 +589,11 @@ const nextLesson = computed(() => {
 const nextDeadline = computed(() => {
   const e = upcomingEvents.value.find((x) => !['live', 'exam'].includes(x.type) && eventDay(x.date))
   const day = e && eventDay(e.date)
-  if (!e || !day) return null
+  if (!e || !day) {
+    const late = overdueTasks.value[0]
+    const was = late && eventDay(late.date)
+    return late && was ? { label: km.value ? 'ហួសកំណត់' : 'Overdue', title: late.title, note: `${was.day} ${was.month} · ${km.value ? 'នៅអាចប្រគល់បាន' : 'You can still hand it in'}`, href: late.href, urgent: true } : null
+  }
   return {
     label: km.value ? 'កាលកំណត់ជិតបំផុត' : 'Nearest deadline',
     title: km.value ? e.title_km || e.title : e.title,
@@ -716,9 +732,12 @@ const valueParts = (value: string | number) => {
 
         <!-- PROGRESS PER COURSE + QUICK ACCESS -->
         <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Learning progress'" href="/student/my-courses/enrolled" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
+          <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Learning progress'" :href="totalCoursesCount ? '/student/my-courses/enrolled' : undefined" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
             <CourseProgressChart v-if="chartCourses.length" :courses="chartCourses" :lang="currentLang === 'km' ? 'km' : 'en'" />
-            <p v-else class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុះឈ្មោះវគ្គមួយ ដើម្បីមើលវឌ្ឍនភាពនៅទីនេះ។' : 'Enrol in a course to see your progress here.' }}</p>
+            <div v-else class="flex flex-1 flex-col items-start justify-center gap-6 py-6">
+              <p class="max-w-md text-xl font-light leading-[1.7] text-(color:--d-ink) sm:text-2xl sm:leading-[1.7]">{{ km ? 'ចុះឈ្មោះវគ្គមួយ ដើម្បីមើលវឌ្ឍនភាពនៅទីនេះ។' : 'Enrol in a course to see your progress here.' }}</p>
+              <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
+            </div>
           </DashSection>
           <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
             <ul class="flex flex-1 flex-col divide-y divide-(--d-line)">
@@ -772,13 +791,13 @@ const valueParts = (value: string | number) => {
           </div>
           <CourseStage class="order-1 lg:order-2" :title="continueTitle" :image="continueCourseData.thumbnail" :href="continueCourseData.href" :progress="continueCourseData.progress" :done="continueCourseData.lessons_done || 0" :total="continueCourseData.lessons_total || 0" :lang="currentLang" />
         </section>
-        <section v-else class="flex flex-col items-start gap-6 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-7 sm:p-10">
+        <section v-else-if="totalCoursesCount" class="flex flex-col items-start gap-6 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-7 sm:p-10">
           <h2 class="max-w-md text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
           <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
         </section>
 
         <!-- TODAY'S GOALS + DEADLINES -->
-        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2" :class="{ 'items-start': upcomingEvents.length < 3 }">
+        <div class="grid grid-cols-1 gap-5 sm:gap-6 xl:grid-cols-2" :class="{ 'items-start': upcomingEvents.length + overdueTasks.length < 3 }">
           <TodaysGoalWidget
             :initial-goals="props.todayGoals"
             :suggestions="goalSuggestions"
@@ -787,8 +806,21 @@ const valueParts = (value: string | number) => {
             :is-loading="loading"
           />
           <DashSection :title="km ? 'កាលកំណត់ខាងមុខ' : 'Coming up'" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
-            <ul v-if="upcomingEvents.length" class="divide-y divide-(--d-line)">
-              <li v-for="item in upcomingEvents.slice(0, 4)" :key="item.id">
+            <ul v-if="upcomingEvents.length || overdueTasks.length" class="divide-y divide-(--d-line)">
+              <li v-for="task in overdueTasks" :key="`late-${task.id}`" data-overdue>
+                <Link :href="task.href" class="group flex items-start gap-5 rounded-md py-4">
+                  <span class="w-11 shrink-0 text-center text-(color:--d-accent)">
+                    <span class="block text-3xl font-light leading-none tabular-nums">{{ eventDay(task.date)?.day }}</span>
+                    <span class="mt-2 block text-sm leading-normal">{{ eventDay(task.date)?.month }}</span>
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ task.title }}</span>
+                    <span class="mt-0.5 block text-[13px] leading-relaxed text-(color:--d-accent)">{{ km ? 'ហួសកំណត់ នៅអាចប្រគល់បាន' : 'Overdue, you can still hand it in' }}</span>
+                    <span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ km ? task.course_km : task.course }}</span>
+                  </span>
+                </Link>
+              </li>
+              <li v-for="item in upcomingEvents.slice(0, Math.max(2, 4 - overdueTasks.length))" :key="item.id">
                 <Link :href="item.href" class="group flex items-start gap-5 rounded-md py-4">
                   <span class="w-11 shrink-0 text-center" :class="item.status === 'urgent' || item.status === 'due_soon' ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">
                     <template v-if="eventDay(item.date)">
@@ -864,7 +896,7 @@ const valueParts = (value: string | number) => {
                   <span class="mt-5 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2">{{ km ? (course.title_kh || course.title) : course.title }}</span>
                   <span class="mb-6 mt-1 text-sm leading-relaxed text-(color:--d-muted) line-clamp-1">{{ km ? (course.major_kh || course.major_name) : course.major_name }}</span>
                   <span class="mt-auto flex items-baseline justify-between gap-3 border-t border-(color:--d-line) pt-4 text-[13px] leading-relaxed text-(color:--d-muted)">
-                    <span class="min-w-0 truncate">{{ km ? `${course.lessons_done ?? 0}/${course.lessons_total ?? 0} មេរៀន` : `${course.lessons_done ?? 0}/${course.lessons_total ?? 0} lessons` }} · {{ km ? (course.teacher_kh || course.teacher) : course.teacher }}</span>
+                    <span class="min-w-0 truncate">{{ course.progress === 100 ? '' : `${course.lessons_done ?? 0}/` }}{{ course.lessons_total ?? 0 }} {{ km ? 'មេរៀន' : 'lessons' }} · {{ km ? (course.teacher_kh || course.teacher) : course.teacher }}</span>
                     <span class="shrink-0 font-semibold" :class="course.progress === 100 ? 'text-(color:--d-done)' : 'text-(color:--d-ink)'">{{ course.progress === 100 ? (km ? 'រៀនចប់' : 'Completed') : `${course.progress}%` }}</span>
                   </span>
                 </span>

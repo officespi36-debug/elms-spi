@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref } from 'vue'
+import { Link, router } from '@inertiajs/vue3'
 import { isDark } from '@/composables/useTheme'
 
 // One bar per course, 0-100 %. Bars are clickable; the hidden list says the same to screen readers.
@@ -10,6 +10,13 @@ const props = defineProps<{
 }>()
 
 const ApexChart = defineAsyncComponent(() => import('vue3-apexcharts'))
+
+// A phone has no room for the names beside the bars, so there each name sits above its own bar.
+const phone = window.matchMedia('(max-width: 639px)')
+const isPhone = ref(phone.matches)
+const onSize = () => { isPhone.value = phone.matches }
+phone.addEventListener('change', onSize)
+onBeforeUnmount(() => phone.removeEventListener('change', onSize))
 
 const km = computed(() => props.lang === 'km')
 // Cut long names between letters, never inside a Khmer cluster.
@@ -60,18 +67,25 @@ const options = computed<any>(() => {
       } },
     },
     states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },
-    responsive: [{ breakpoint: 640, options: { yaxis: axis(12, 120) } }],
   }
 })
 </script>
 
 <template>
-  <div>
+  <ul v-if="isPhone" class="space-y-5" data-course-bars>
+    <li v-for="c in courses" :key="c.id">
+      <Link :href="c.href" class="block rounded-md">
+        <span class="flex items-start justify-between gap-4 text-[14px] leading-relaxed text-(color:--d-ink)"><span class="min-w-0 line-clamp-2">{{ c.name }}</span><span class="shrink-0 tabular-nums">{{ c.progress }}%</span></span>
+        <span class="mt-2 block h-2 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true"><span class="block h-full rounded-full" :class="c.progress === 100 ? 'bg-(--d-done)' : 'bg-(--d-accent)'" :style="{ width: c.progress + '%' }"></span></span>
+      </Link>
+    </li>
+  </ul>
+  <div v-else>
     <div :style="{ minHeight: height + 'px' }" aria-hidden="true">
       <ApexChart :key="`${lang}-${isDark}`" type="bar" :height="height" :options="options" :series="series" />
     </div>
     <ul class="sr-only">
-      <li v-for="c in courses" :key="c.id">{{ c.name }}: {{ c.progress }}%, {{ c.done }}/{{ c.total }}</li>
+      <li v-for="c in courses" :key="c.id">{{ c.name }}: {{ c.progress }}%, {{ c.done }}/{{ c.total }} {{ km ? 'មេរៀន' : 'lessons' }}</li>
     </ul>
   </div>
 </template>

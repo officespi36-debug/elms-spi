@@ -29,15 +29,17 @@ const duration = (sec: number) => {
   const n = Math.max(0, Math.round(Number(sec) || 0))
   const h = Math.floor(n / 3600)
   const m = Math.floor((n % 3600) / 60)
-  if (n < 60) return `${n}s`
-  return h ? `${h}h ${m}m` : `${m}m`
+  const [H, M, S] = km.value ? ['ម៉ោង', 'នាទី', 'វិនាទី'] : ['h', 'm', 's']
+  const one = (value: number, unit: string) => (km.value ? `${value} ${unit}` : `${value}${unit}`)
+  if (n < 60) return one(n, S)
+  return h ? `${one(h, H)} ${one(m, M)}` : one(m, M)
 }
-const parts = (text: string) => [...text.matchAll(/(\d+)([a-z]+)/g)].map((x) => ({ n: x[1], u: x[2] }))
+const parts = (text: string) => [...text.matchAll(/(\d+)\s*([^\d\s]+)/g)].map((x) => ({ n: x[1], u: x[2] }))
 const totalSeconds = computed(() => series.value.reduce((sum, d) => sum + (Number(d.seconds) || 0), 0))
 
 // Round y-axis steps, in seconds (5 s ... 12 h); four steps always cover the tallest day.
 const STEPS = [5, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 28800, 36000, 43200]
-const axisLabel = (sec: number) => (sec <= 0 ? '0' : duration(sec).replace(' 0m', '').replace(' ', ''))
+const axisLabel = (sec: number) => (sec <= 0 ? '0' : duration(sec).replace(/ 0\D+$/, '').replace(/ /g, '').replace('វិនាទី', 'វិ'))
 const hasStudyTime = computed(() => series.value.length > 1 && totalSeconds.value > 0)
 const chart = computed(() => {
   const max = Math.max(0, ...series.value.map((d) => Number(d.seconds) || 0))
@@ -101,7 +103,7 @@ const split = computed(() => {
 
         <!-- Columns: one per day. The axis column stops above the day names so ticks meet their grid lines. -->
         <div class="mt-8 flex-1 flex gap-3 max-h-[19rem]">
-          <div class="relative w-8 min-h-44 mb-8 shrink-0" aria-hidden="true">
+          <div class="relative min-h-44 mb-8 shrink-0" :class="km ? 'w-14' : 'w-8'" aria-hidden="true">
             <span
               v-for="t in chart.ticks"
               :key="t.bottom"

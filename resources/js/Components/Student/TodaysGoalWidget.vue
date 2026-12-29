@@ -435,10 +435,10 @@ const handleOpenTask = (task: GoalItem) => {
             type="button"
             role="checkbox"
             :aria-checked="item.isCompleted"
-            class="flex-1 min-w-0 flex items-start gap-3 text-left rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
+            class="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
           >
             <span
-              class="nav-motion mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors duration-200"
+              class="nav-motion w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors duration-200"
               :class="item.isCompleted ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-400 dark:border-white/40 group-hover:border-(color:--d-accent)'"
             >
               <Check v-if="item.isCompleted" class="w-3.5 h-3.5" :stroke-width="3" aria-hidden="true" />
