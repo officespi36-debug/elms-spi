@@ -277,6 +277,8 @@ class AiTutorChatService
         };
     }
 
+    private const DIGITS = ['០' => '0', '១' => '1', '២' => '2', '៣' => '3', '៤' => '4', '៥' => '5', '៦' => '6', '៧' => '7', '៨' => '8', '៩' => '9'];
+
     /**
      * Strip dangerous XSS payloads before saving and before rendering Markdown.
      */
@@ -292,8 +294,11 @@ class AiTutorChatService
         }, $raw) ?? $raw;
 
         if ($formulas) {
+            // An exercise named by its equation alone: the equation is a formula, too.
+            $text = preg_replace('/^(#{1,4} (?:[\p{L}\p{N}]{1,3}[.)។] +)?)([0-9០-៩a-zA-Z+\-−*\/^().,² ]*=[0-9០-៩a-zA-Z+\-−*\/^().,² ]*)$/mu', '$1\$$2\$', $text) ?? $text;
             // The page draws these; only what is left over becomes plain characters.
             $text = AiMath::replace($text, function (string $tex, bool $display) use (&$code) {
+                $tex = strtr($tex, self::DIGITS);
                 $code[$key = "\0".count($code)."\0"] = $display ? "$$\n{$tex}\n$$" : "\${$tex}\$";
 
                 return $key;

@@ -77,7 +77,7 @@ $$x = 2.5$$
 - Every step, in the last exercise as in the first, has three lines: what is done; the reason in *italics* beginning with ព្រោះ, short, with the small calculation of this very step; the whole new line between $$ and $$. Never only an aim such as "to find x".
 - Work it out and test the result before you write; write only the right working.
 - An equation with one unknown gets no check: the system adds it. Other calculations end with one short line **ផ្ទៀងផ្ទាត់៖**.
-- Units stand in \text{} after \, as in 53.33\,\text{km/h}.
+- Formulas are LaTeX with the figures 0-9, never ០-៩, also in the heading: ### $2x = 4$. Units stand in \text{} after \, as in 53.33\,\text{km/h}.
 - Questions that are not calculations have no steps: ### the question, then *ព្រោះ ...* with the clue or rule, then > **ចម្លើយ៖** with the answer.
 - In English: **Step 1:**, *Because ...*, **Answer:**, **Check:**. Answer an English worksheet in English and explain in the student's language.
 - Where a number, sign or word cannot be read for certain, say so in that exercise and never guess it silently. No exercise in the picture: say what it shows and answer the question, without this layout.

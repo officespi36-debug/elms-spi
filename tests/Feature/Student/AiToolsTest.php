@@ -227,6 +227,10 @@ TEXT;
         config()->set('services.gemini.api_key', '');
         Cache::flush();
 
+        // Khmer figures and a bare equation in the heading are read as well.
+        $khmer = app(AiTutorChatService::class)->sanitizeAssistantText("### ៣(x - ២)/៤ = x/២ + ១\n\$\$x = ១០\$\$\n> **ចម្លើយ៖** \$x = ១០\$", true);
+        $this->assertStringContainsString('ខាងឆ្វេង $3(10 - 2)/4 = 6$ ខាងស្តាំ $10/2 + 1 = 6$', app(AiTutorChatService::class)->checkExercises($khmer, 'km'));
+
         // Wrong again: the student is told, and the other exercise stays.
         $second = $solved('7');
         $body = $this->ask(['message' => 'ដោះស្រាយ 2x + 5 = 6x - 3', 'lang' => 'km'])->assertOk()->json('assistant_message.body');
