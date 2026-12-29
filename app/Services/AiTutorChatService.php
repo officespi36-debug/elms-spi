@@ -313,7 +313,8 @@ class AiTutorChatService
         $clean = preg_replace('/(?:javascript|vbscript):/i', 'blocked:', $clean) ?? $clean;
 
         // Each step of an exercise stands apart; after the answer line Markdown would take the check into the same box.
-        $clean = preg_replace('/(?<!\n)\n(?=\*\*(?:ជំហានទី|ផ្ទៀងផ្ទាត់|Step \d|Check))/u', "\n\n", $clean) ?? $clean;
+        $clean = preg_replace('/^(?:> ?)?(ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក|ចម្លើយ)៖/mu', '**$1៖**', $clean) ?? $clean;
+        $clean = preg_replace('/(?<!\n)\n(?=\*\*(?:ជំហានទី|ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក៖|Given|Find:|Step \d|Check))/u', "\n\n", $clean) ?? $clean;
         $clean = preg_replace('/\n+(?:> ?)?(?=\*\*(?:ចម្លើយ|Answer)[៖:])/u', "\n\n> ", $clean) ?? $clean;
 
         return trim(strtr(self::plainMath($clean), $code));

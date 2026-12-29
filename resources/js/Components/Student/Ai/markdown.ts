@@ -17,5 +17,5 @@ const marked = new Marked({
   },
 })
 // Each step of an exercise stands apart, as in AiTutorChatService::sanitizeAssistantText.
-const apart = (text: string) => text.replace(/([^\n])\n(?=\*\*(?:ជំហានទី|ផ្ទៀងផ្ទាត់|Step \d|Check))/g, '$1\n\n').replace(/\n+(?:> ?)?(?=\*\*(?:ចម្លើយ|Answer)[៖:])/g, '\n\n> ')
+const apart = (text: string) => text.replace(/^(?:> ?)?(ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក|ចម្លើយ)៖/gm, '**$1៖**').replace(/([^\n])\n(?=\*\*(?:ជំហានទី|ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក៖|Given|Find:|Step \d|Check))/g, '$1\n\n').replace(/\n+(?:> ?)?(?=\*\*(?:ចម្លើយ|Answer)[៖:])/g, '\n\n> ')
 export const markdown = (text: string) => aroundMath(apart(text), plain => marked.parse(plain) as string)

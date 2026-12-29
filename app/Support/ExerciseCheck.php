@@ -8,7 +8,7 @@ namespace App\Support;
  */
 class ExerciseCheck
 {
-    private const CHECK = '/\n+\*\*(?:ផ្ទៀងផ្ទាត់|Check)\s*[៖:]?\s*\*\*[\s\S]*$/u';
+    private const CHECK = '/\n+(?:> ?)?(?:\*\*)?(?:ផ្ទៀងផ្ទាត់|Check)\s*(?:[៖:]|\*\*)[\s\S]*$/u';
 
     /**
      * @return array{text: string, right: int, wrong: array<int, string>, parts: list<string>} the answer with the check written under each equation
@@ -30,7 +30,8 @@ class ExerciseCheck
                 continue;
             }
             $right++;
-            $parts[$i] = rtrim(preg_replace(self::CHECK, '', rtrim($part)) ?? $part)."\n\n".$found."\n\n";
+            $part = preg_replace(self::CHECK, '', rtrim($part)) ?? $part;
+            $parts[$i] = Blackboard::draw(rtrim($part, "- \n"), self::letters(explode('$', $part)[1])[0])."\n\n".$found."\n\n";
         }
 
         return ['text' => trim(implode('', $parts)), 'right' => $right, 'wrong' => $wrong, 'parts' => $parts];
@@ -103,6 +104,12 @@ class ExerciseCheck
         // With one answer, every line of the working must hold for it as well.
         if ($lines && count($roots) === 1) {
             preg_match_all('/\$\$([\s\S]+?)\$\$/', $part, $steps);
+            foreach ($steps[1] as $i => $step) {
+                $steps[1][$i] = self::unmarked($step, $braces);
+                foreach ($braces as [$whole, $becomes]) {
+                    $steps[1][] = $whole.' = '.$becomes; // what stands under a brace is what the part becomes
+                }
+            }
             // Words inside a line, such as "or", part it into formulas of their own.
             foreach (preg_split('/\\\\text\{[^{}]*\}|\\\\q?quad/u', implode(' \text{;} ', $steps[1])) ?: [] as $step) {
                 if (preg_match('/\\\\approx|≈/u', $step)) {
@@ -140,7 +147,7 @@ class ExerciseCheck
     }
 
     /** A value as a student writes it: 5, -0.25 or \frac{31}{3}. */
-    private static function number(float $value): string
+    public static function number(float $value): string
     {
         if (abs($value) < 1e-9) {
             return '0';
@@ -162,6 +169,29 @@ class ExerciseCheck
     private static function same(float $a, float $b, float $most = 1e-7): bool
     {
         return abs($a - $b) <= $most * max(1.0, abs($a), abs($b));
+    }
+
+    /**
+     * A line without the teacher's marks: coloured and struck terms stay what they are.
+     *
+     * @param list<array{string, string}>|null $braces each part with a brace, and what is written at the brace
+     */
+    public static function unmarked(string $tex, ?array &$braces = null): string
+    {
+        $braces = [];
+        $group = '\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}';
+        for ($i = 0; $i < 6 && preg_match('/\\\\(?:m[kb]|b?cancel|xcancel|underbrace|overbrace)\b/', $tex); $i++) {
+            $tex = preg_replace('/\\\\(?:m[kb]|b?cancel|xcancel)\s*'.$group.'/u', '$1', $tex) ?? $tex;
+            $tex = preg_replace_callback('/\\\\(?:under|over)brace\s*'.$group.'(?:\s*[_^]\s*'.$group.')?/u', function (array $m) use (&$braces) {
+                if (isset($m[2])) {
+                    $braces[] = [$m[1], ltrim($m[2], ' =')];
+                }
+
+                return $m[1];
+            }, $tex) ?? $tex;
+        }
+
+        return $tex;
     }
 
     /** @return list<string> the unknowns of a formula */

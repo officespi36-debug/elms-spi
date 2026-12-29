@@ -249,6 +249,20 @@ TEXT;
         // A right result does not hide a wrong line, even with words in it.
         $this->assertCount(1, \App\Support\ExerciseCheck::run("### \$2x + 5 = 6x - 3\$\n\$\$-4x + 5 = -3 + 5 \\text{ (ឬ } 2x - 6x = -3 - 5)\$\$\n> **ចម្លើយ៖** \$x = 2\$")['wrong']);
         $this->assertStringContainsString('ប៉ុន្តែមានបន្ទាត់មួយ', \App\Support\ExerciseCheck::warn("### \$x + 1 = 3\$\n\$\$x = 3\$\$\n> **ចម្លើយ៖** \$x = 2\$", 'km'));
+        // The teacher's marks change nothing: a coloured or struck term counts, and a brace must say what its part becomes.
+        $marked = fn (string $brace) => "### \$5(n + 2) - 15 = 4 - (2n - 5)\$\n\$\$\\underbrace{5(n + 2)}_{{$brace}} - 15 = 4 \\underbrace{- (2n - 5)}_{-2n + 5}\$\$\n\$\$5n \\mk{+ 2n} - 5 = 9 \\cancel{- 2n} \\cancel{+ 2n}\$\$\n\$\$\\frac{\\cancel{7}n}{\\cancel{7}} = \\frac{14}{\\mk{7}}\$\$\n> **ចម្លើយ៖** \$n = 2\$";
+        $this->assertSame([1, 0], [\App\Support\ExerciseCheck::run($marked('5n + 10'))['right'], count(\App\Support\ExerciseCheck::run($marked('5n + 10'))['wrong'])]);
+        $this->assertCount(1, \App\Support\ExerciseCheck::run($marked('5n + 2'))['wrong']);
+        $this->assertCount(1, \App\Support\ExerciseCheck::run(str_replace('9 \cancel{- 2n}', '9', $marked('5n + 10')))['wrong']);
+        // Each line of an equation is shown with what was done to it.
+        $board = \App\Support\ExerciseCheck::run("### \$5(n + 2) - 15 = 4 - (2n - 5)\$\n**ជំហានទី ១៖** ក\n\$\$5n + 10 - 15 = 4 - 2n + 5\$\$\n**ជំហានទី ២៖** ខ\n\$\$5n - 5 = 9 - 2n\$\$\n**ជំហានទី ៣៖** គ\n\$\$7n = 14\$\$\n**ជំហានទី ៤៖** ឃ\n\$\$n = 2\$\$\n> **ចម្លើយ៖** \$n = 2\$")['text'];
+        foreach (['\underbrace{5(n + 2)}_{5n + 10} - 15 = 4 \underbrace{- (2n - 5)}_{-2n + 5}', '5n \mk{+ 10} \mk{- 15} = \mk{4} - 2n \mk{+ 5}', '5n \;\cancel{- 5}\;\cancel{+ 5} \mk{+ 2n} = 9 \;\cancel{- 2n}\;\cancel{+ 2n} \mk{+ 5}', '\frac{\cancel{7}n}{\cancel{7}} = \frac{14}{\mk{7}}'] as $line) {
+            $this->assertStringContainsString($line, $board);
+        }
+        $twice = app(AiTutorChatService::class)->sanitizeAssistantText("### \$x + 1 = 3\$\n> **ចម្លើយ៖** \$x = 2\$\nផ្ទៀងផ្ទាត់៖ \$2 + 1 = 3\$", true);
+        $this->assertSame(1, substr_count(\App\Support\ExerciseCheck::run($twice)['text'], 'ផ្ទៀងផ្ទាត់'));
+        $other = "### \$x^2 - 4 = 0\$\n**ជំហានទី ១៖** ក\n\$\$x^2 = 4\$\$\n> **ចម្លើយ៖** \$x = 2\$";
+        $this->assertSame($other, \App\Support\Blackboard::draw($other, 'x'));
         // What cannot be read for certain is left as it was, never called wrong.
         foreach (["### \$x + y = 3\$\n> **ចម្លើយ៖** \$x = 1\$", "### \$x^2 = 2\$\n> **ចម្លើយ៖** \$x = 1.414\$", "### \$x^2 = -1\$\n> **ចម្លើយ៖** គ្មានឫស", 'Hello'] as $text) {
             $this->assertSame([$text, []], array_values(array_intersect_key(\App\Support\ExerciseCheck::run($text), ['text' => 1, 'wrong' => 1])));

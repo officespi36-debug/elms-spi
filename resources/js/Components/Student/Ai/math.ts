@@ -30,17 +30,40 @@ const load = () => {
   loading ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(async ([katex]) => {
     // @ts-expect-error the chemistry part comes without types
     await import('katex/contrib/mhchem')
-    draw.value = (tex, displayMode) => katex.default.renderToString(tex, { displayMode, throwOnError: false, strict: false, errorColor: 'currentColor', maxExpand: 300, maxSize: 20 })
+    draw.value = (tex, displayMode) => katex.default.renderToString(tex, { displayMode, throwOnError: false, strict: false, errorColor: 'currentColor', maxExpand: 300, maxSize: 20, macros: { '\\mk': '\\htmlClass{mk}{#1}', '\\mb': '\\htmlClass{mb}{#1}' }, trust: use => use.command === '\\htmlClass' && ['mk', 'mb'].includes(use.class) })
   }).catch(() => { loading = null })
 }
 const drawn = new Map<string, string>()
 
+// A line cut before each = or ≈ that is not inside a group: ['d', '= v \times t', '= 80'].
+const cut = (tex: string) => {
+  const parts = ['']
+  let depth = 0
+  for (let i = 0; i < tex.length; i++) {
+    const about = depth === 0 && /^\\approx(?![a-zA-Z])/.test(tex.slice(i))
+    if (about || (tex[i] === '=' && depth === 0)) parts.push('')
+    const length = about ? 7 : tex[i] === '\\' ? 2 : 1
+    if (length === 1) depth += tex[i] === '{' ? 1 : tex[i] === '}' ? -1 : 0
+    parts[parts.length - 1] += tex.slice(i, i + length)
+    i += length - 1
+  }
+  return parts
+}
+// Lines of a calculation stand under each other at the = sign, as on a board; a = b = c takes a line for each step.
+const LINES = /(?:<span class="math" data-display>[^<]*<\/span>\s*(?:<br\s*\/?>\s*|<\/p>\s*<p>\s*)?)+/g
+const aligned = (html: string) => html.replace(LINES, block => {
+  const lines = [...block.matchAll(/data-display>([^<]*)</g)].map(m => cut(plain(m[1].trim())))
+  if (lines.some(line => line.length < 2 || /\\begin|\\\\|\\left|\\ce|&/.test(line.join('')) || !line[0].trim()) || (lines.length === 1 && lines[0].length < 3)) return block
+  const rows = lines.flatMap(([left, ...rest]) => rest.map((part, i) => `${i ? '' : left}&${part}`))
+  const rest = /(?:<br\s*\/?>\s*|<\/p>\s*<p>\s*)$/.exec(block)?.[0] ?? ''
+  return `<span class="math" data-display>${safe(`\\begin{aligned}${rows.join('\\\\[.5em]')}\\end{aligned}`)}</span>${rest}`
+})
 /** Draws the formulas in safe HTML; until KaTeX is there their text stays. */
 export const withMath = (html: string) => {
   if (!html.includes('class="math"')) return html
   const pen = draw.value
   if (!pen) { load(); return html }
-  return html.replace(/<span class="math"( data-display)?>([\s\S]*?)<\/span>/g, (whole, display: string | undefined, tex: string) => {
+  return aligned(html).replace(/<span class="math"( data-display)?>([\s\S]*?)<\/span>/g, (whole, display: string | undefined, tex: string) => {
     let done = drawn.get(whole)
     if (done === undefined) {
       done = `<span class="math"${display ?? ''}>${pen(plain(tex), !!display)}</span>`

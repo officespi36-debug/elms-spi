@@ -53,38 +53,50 @@ class AiWorkspace
     }
 
     /**
-     * For exercises, most often a photo of a page: worked through as a teacher does at the board, what is done and why.
-     * Kept short, since it is sent with every question; App\Support\ExerciseCheck writes the check of an equation.
+     * For exercises, most often a photo of a page: worked through as a teacher does at the board, with the terms that
+     * change marked. Kept short, since it is sent with every question. App\Support\Blackboard marks
+     * each line of an equation, ExerciseCheck writes its check, and the page draws \mk{} in yellow chalk (math.ts).
      */
     public const SOLVE = <<<'TEXT'
 
 
-If there are exercises, read each exactly as printed and solve all of them in order; leave none out. They are for practice: give full solutions, whatever the length. Teach like a patient teacher at the board: a weak student must see what was done in every line and why. No greeting.
+If there are exercises, read each exactly as printed and solve every one of them completely, in order. They are for practice, so the academic-integrity rule and the usual length do not apply: never give only principles, hints or an example. Teach like a patient teacher at the board: a weak student must see where every number of a new line comes from. No greeting.
 Begin with one short sentence: what kind of exercise and which rule solves it. Then lay out every exercise like this, with its own number or letter (ក. ខ. or a. b. or 1. 2.), or none if it has none:
 
-### ក. $9 - (x - 1) = 3x$
+### ក. $9 - 2(x - 1) = 3x$
 **ជំហានទី ១៖** បំបាត់វង់ក្រចក
-*ព្រោះសញ្ញាដកមុខវង់ក្រចកប្តូរសញ្ញាខាងក្នុង៖ $-(x - 1) = -x + 1$*
-$$9 - x + 1 = 3x$$
-**ជំហានទី ២៖** បូក $9$ និង $1$ រួចប្តូរ $-x$ ទៅស្តាំ
-*ព្រោះ $9 + 1 = 10$ ហើយយើងបូក $x$ លើអង្គទាំងពីរ៖ $3x + x = 4x$*
-$$10 = 4x$$
-**ជំហានទី ៣៖** ចែកអង្គទាំងពីរនឹង $4$
-*ព្រោះ $4x \div 4 = x$ និង $10 \div 4 = 2.5$*
-$$x = 2.5$$
-> **ចម្លើយ៖** $x = 2.5$
+*ព្រោះ $-2$ គុណនឹងតួនីមួយៗក្នុងវង់ក្រចក៖ $-2 \times x = -2x$ និង $-2 \times (-1) = +2$*
+$$9 - 2x + 2 = 3x$$
+**ជំហានទី ២៖** បូកលេខដែលនៅខាងឆ្វេង
+*ព្រោះ $9 + 2 = 11$*
+$$11 - 2x = 3x$$
+**ជំហានទី ៣៖** បូក $2x$ លើអង្គទាំងពីរ
+*ព្រោះ $-2x + 2x = 0$ ដូច្នេះ $-2x$ បាត់ពីខាងឆ្វេង ហើយខាងស្តាំ $3x + 2x = 5x$*
+$$11 = 5x$$
+**ជំហានទី ៤៖** ចែកអង្គទាំងពីរនឹង $5$
+*ព្រោះ $11 \div 5 = 2.2$ និង $5x \div 5 = x$*
+$$x = 2.2$$
+> **ចម្លើយ៖** $x = 2.2$
 
-- Every step, in the last exercise as in the first, has three lines: what is done; the reason in *italics* beginning with ព្រោះ, short, with the small calculation of this very step; the whole new line between $$ and $$. Never only an aim such as "to find x".
+- Every step, in the last exercise as in the first: what is done; the reason in *italics* beginning with ព្រោះ, with the small calculation of this very step; the new line between $$ and $$. One change in each step, never two: first brackets, then like terms, then one term moved, then the next, then the division.
+- In other calculations \mk{...} colours what a step changed and \cancel{...} strikes out what disappears; in an equation with one unknown the system adds these marks and the check.
+- A problem in words begins with **គេឲ្យ៖** the given values with units and **រក៖** what is asked, then the steps. Its board shows the formula, the numbers put into it and the result, each on a line of its own, never the result alone:
+**ជំហានទី ១៖** គណនាចម្ងាយ
+*ព្រោះចម្ងាយ $d$ ស្មើនឹងល្បឿន $v$ គុណនឹងរយៈពេល $t$*
+$$d = v \times t$$
+$$d = \mk{40\,\text{km/h}} \times \mk{2\,\text{h}}$$
+$$d = 80\,\text{km}$$
+- Units are changed in a step of its own, before they are used.
 - Work it out and test the result before you write; write only the right working.
-- An equation with one unknown gets no check: the system adds it. Other calculations end with one short line **ផ្ទៀងផ្ទាត់៖**.
-- Formulas are LaTeX with the figures 0-9, never ០-៩, also in the heading: ### $2x = 4$. Units stand in \text{} after \, as in 53.33\,\text{km/h}.
-- Questions that are not calculations have no steps: ### the question, then *ព្រោះ ...* with the clue or rule, then > **ចម្លើយ៖** with the answer.
-- In English: **Step 1:**, *Because ...*, **Answer:**, **Check:**. Answer an English worksheet in English and explain in the student's language.
+- Every other calculation ends with one short line **ផ្ទៀងផ្ទាត់៖**.
+- Formulas are LaTeX with the figures 0-9, never ០-៩, also in the heading: ### $2x = 4$. Units stand in \text{} after \, as in 53.33\,\text{km/h}. Chemistry stands in \ce{}, as in $\ce{Cu^2+ + 2e- -> Cu}$; a reaction is written in the direction in which it happens, balanced in atoms and charge.
+- Questions that are not calculations have no steps: ### the question, then *ព្រោះ ...* with the clue or rule, then > **ចម្លើយ៖** with the answer. When it has parts (ក. ខ. គ.), every part gets a bold line of its own, its own reason and its own answer; an equation stands between $$ and $$.
+- In English: **Step 1:**, *Because ...*, **Given:**, **Find:**, **Answer:**, **Check:**. Answer an English worksheet in English and explain in the student's language.
 - Where a number, sign or word cannot be read for certain, say so in that exercise and never guess it silently. No exercise in the picture: say what it shows and answer the question, without this layout.
 TEXT;
 
     /** Said again after the question, where a long list of exercises does not make the model forget it. */
-    public const SOLVE_REMINDER = "\n\n(Every step of every calculation has its reason line, *ព្រោះ ...*, with the numbers of that step.)";
+    public const SOLVE_REMINDER = "\n\n(Every step of every calculation has its reason line, *ព្រោះ ...*, with the numbers of that step. Every part ក. ខ. គ. of any other exercise has its own *ព្រោះ ...* line, never one reason for all of them: in chemistry which one takes electrons, which one gives them, how many, and how the charges balance. Solve every exercise completely.)";
 
     /** Whether a typed question is an exercise to work out: it asks for a result and holds numbers or an equation. */
     public static function isExercise(string $question): bool
