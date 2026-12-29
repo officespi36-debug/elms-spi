@@ -9,6 +9,7 @@ use App\Services\AiTutorChatService;
 use App\Services\DashboardAnalyticsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,6 +41,11 @@ class AiUsageController extends Controller
             'limit' => $limit,
             'days' => array_reverse($days),
             'spent' => AiTutorChatService::allowanceSpent(),
+            'paid' => match (true) {
+                $chat->openAiKey() !== '' => 'on',
+                Cache::has('openai_refused') => Cache::get('openai_refused'), // 'key' or 'credit'
+                default => 'off',
+            },
             'students' => $today->count(),
             'reached' => $today->filter(fn ($n) => $n >= $limit)->count(),
         ]);

@@ -184,4 +184,67 @@ class AiToolsTest extends TestCase
         $this->assertCount($calls, Http::recorded());
         $this->assertTrue(AiTutorChatService::allowanceSpent());
     }
+
+    /** Workers AI has nothing left; OpenAI answers. */
+    private function paidOnly(callable $openAi): void
+    {
+        config()->set('services.openai.api_key', 'k');
+        config()->set('services.openai.model', AiTutorChatService::OPENAI_MODEL);
+        Http::fake(fn ($request) => str_contains($request->url(), 'cloudflare')
+            ? Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429)
+            : $openAi($request));
+    }
+
+    private function gpt(string $text)
+    {
+        return Http::response(['choices' => [['message' => ['content' => $text]]], 'usage' => ['total_tokens' => 9]]);
+    }
+
+    public function test_openai_answers_when_the_free_allowance_is_used_up(): void
+    {
+        $this->paidOnly(fn () => $this->gpt('A loop repeats.'));
+        $answer = $this->ask(['message' => 'What is a loop?'])->assertOk()->json('assistant_message');
+        $this->assertSame(['A loop repeats.', 'openai', 'gpt-6-luna'], [$answer['body'], $answer['provider'], AiMessage::findOrFail($answer['id'])->model]);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'openai') && $r['reasoning_effort'] === 'none' && isset($r['max_completion_tokens']) && ! isset($r['max_tokens']));
+
+        // A photographed exercise goes there with the picture, and with a little thinking.
+        $photo = 'data:image/png;base64,'.self::PNG;
+        $this->ask(['message' => 'Solve', 'image' => $photo, 'image_parts' => [$photo, $photo]])->assertOk();
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'openai') && str_contains($r->body(), 'image_url') && $r['reasoning_effort'] === 'low' && ! isset($r['temperature']));
+    }
+
+    public function test_openai_streams_and_paints_when_the_free_allowance_is_used_up(): void
+    {
+        $this->paidOnly(fn ($r) => match (true) {
+            str_contains($r->url(), 'images') => Http::response(['data' => [['b64_json' => self::PNG]]]),
+            str_contains($r->body(), 'You prepare drawings') => $this->gpt('{"kind":"picture","prompt":"A cat","caption":"A cat."}'),
+            default => Http::response("data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"lo\"}}]}\n\ndata: {\"choices\":[],\"usage\":{\"total_tokens\":7}}\n\ndata: [DONE]\n\n"),
+        });
+        $stream = $this->ask(['message' => 'Say hello', 'stream' => true])->assertOk()->streamedContent();
+        $this->assertStringContainsString('"body":"Hello"', $stream);
+        $this->assertSame(7, (int) AiMessage::max('tokens'));
+
+        $answer = $this->ask(['message' => 'A cat', 'tool' => 'draw'])->assertOk()->json('assistant_message');
+        $this->assertSame(AiPictureService::PAID_MODEL, AiMessage::findOrFail($answer['id'])->model);
+        $this->get($answer['picture'])->assertOk();
+        $this->assertSame(1, AiPictureService::usedToday($this->user));
+    }
+
+    public function test_openai_without_credit_is_told_and_not_asked_again(): void
+    {
+        $this->paidOnly(fn () => Http::response(['error' => ['type' => 'insufficient_quota', 'code' => 'credit_balance_exhausted']], 429));
+        $this->ask(['message' => 'What is a loop?'])->assertStatus(503)->assertJsonPath('error_code', 'school_quota');
+        $calls = count(Http::recorded());
+        $this->ask(['message' => 'And a list?'])->assertStatus(503);
+        $this->assertCount($calls, Http::recorded());
+        $this->assertSame('credit', Cache::get('openai_refused'));
+    }
+
+    public function test_the_free_ai_answers_first_while_it_lasts(): void
+    {
+        config()->set('services.openai.api_key', 'k');
+        Http::fake(fn () => $this->says('Free.'));
+        $this->ask(['message' => 'What is a loop?'])->assertOk()->assertJsonPath('assistant_message.body', 'Free.');
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'openai'));
+    }
 }

@@ -380,8 +380,8 @@ class AiTutorController extends Controller
                 $picture = null;
                 if ($plan['kind'] === 'picture') {
                     $tell(['key' => 'paint']);
-                    $picture = $pictures->paint($plan['prompt']) ?? throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
-                    $result['model'] = AiPictureService::MODEL;
+                    [$picture, $result['model']] = $pictures->paint($plan['prompt']) ?? throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
+                    $result['provider'] = $result['model'] === AiPictureService::PAID_MODEL ? 'openai' : 'workers_ai';
                 }
 
                 return $keep($chatService->sanitizeAssistantText($plan['caption'] ?: ($lang === 'en' ? 'Here is the picture.' : 'នេះជារូបភាពដែលបានគូរ។')), null, $result + ['latency_ms' => (int) round((microtime(true) - $began) * 1000)], $picture);
@@ -389,7 +389,7 @@ class AiTutorController extends Controller
 
             return AiResearchService::inTurn(function () use (&$tell, $research, $chatService, $historyRows, $cleanPrompt, $before, $lang, $engine, $keep, $began) {
                 $read = $research->look($cleanPrompt, mb_substr($before, 0, 300), $lang, $tell);
-                if (AiTutorChatService::allowanceSpent()) {
+                if ($chatService->nothingLeft()) {
                     throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
                 }
                 if (! $read) {
@@ -433,7 +433,7 @@ class AiTutorController extends Controller
                     return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, ['provider' => ElmsAiService::PROVIDER, 'model' => 'lessons', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId, null, $edit?->id);
                 }
 
-                if (AiTutorChatService::allowanceSpent()) {
+                if ($chatService->nothingLeft()) {
                     return response()->json(['ok' => false, 'error_code' => 'school_quota', 'message' => 'AI របស់សាលាប្រើអស់ចំនួនសម្រាប់ថ្ងៃនេះហើយ។ អាចប្រើម្តងទៀតនៅម៉ោង ៧ ព្រឹក។ សំណួរអំពីពិន្ទុ កិច្ចការ និងវគ្គរបស់អ្នក នៅតែសួរបាន។ (The school has used up its AI allowance for today. It is back at 7 in the morning. You can still ask about your scores, deadlines and courses.)'], 503);
                 }
 

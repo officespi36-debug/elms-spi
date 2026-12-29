@@ -8,7 +8,8 @@ import { dayName, shortDate, weekday } from '@/Components/Calendar/dates'
 import { ownWords } from '@/lab/api'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 
-const props = defineProps<{ limit: number; days: { date: string; answers: number }[]; students: number; reached: number; spent: boolean }>()
+const props = defineProps<{ limit: number; days: { date: string; answers: number }[]; students: number; reached: number; spent: boolean; paid: 'on' | 'off' | 'key' | 'credit' }>()
+const warning = 'rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100'
 const form = useForm({ limit: props.limit })
 const save = () => form.post('/admin/ai-usage', { preserveScroll: true, onSuccess: () => form.defaults() })
 const km = computed(() => i18n.locale.value === 'km')
@@ -26,7 +27,9 @@ const facts = computed(() => [
     <div class="max-w-[960px] space-y-5 pb-8">
       <div><h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{{ t('ចំនួនសំណួរ AI', 'AI Usage') }}</h1><p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ t('កំណត់ថានិស្សិតម្នាក់អាចសួរ AI ប៉ុន្មានសំណួរក្នុងមួយថ្ងៃ។ ចំនួនរាប់ឡើងវិញនៅម៉ោង ១២ យប់។', 'Set how many questions a student may ask the AI in a day. Counting starts again at midnight.') }}</p></div>
 
-      <p v-if="spent" role="status" class="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100" data-spent>{{ t('ចំនួន AI ឥតគិតថ្លៃរបស់គណនី Cloudflare អស់សម្រាប់ថ្ងៃនេះហើយ។ AI នឹងឆ្លើយវិញនៅម៉ោង ៧ ព្រឹក ឬភ្លាមៗពេលប្ដូរគណនីទៅ Workers Paid។', 'The free AI allowance of the Cloudflare account is used up for today. The AI answers again at 7 in the morning, or as soon as the account is on Workers Paid.') }}</p>
+      <p v-if="spent && paid !== 'on'" role="status" :class="warning" data-spent>{{ t('ចំនួន AI ឥតគិតថ្លៃរបស់គណនី Cloudflare អស់សម្រាប់ថ្ងៃនេះហើយ។ AI នឹងឆ្លើយវិញនៅម៉ោង ៧ ព្រឹក ឬភ្លាមៗពេលប្ដូរគណនីទៅ Workers Paid ឬពេល OpenAI មាន credit។', 'The free AI allowance of the Cloudflare account is used up for today. The AI answers again at 7 in the morning, or as soon as the account is on Workers Paid or OpenAI has credit.') }}</p>
+      <p v-else-if="spent" role="status" :class="[card, 'p-4 text-sm leading-relaxed text-slate-700 dark:text-slate-200']" data-paid-now>{{ t('ចំនួនឥតគិតថ្លៃថ្ងៃនេះអស់ហើយ។ OpenAI កំពុងឆ្លើយជំនួស ហើយគិតលុយពី credit របស់សាលា។', 'Today’s free allowance is used up. OpenAI answers instead, paid from the school’s credit.') }}</p>
+      <p v-if="paid === 'credit' || paid === 'key'" role="status" :class="warning" data-paid-problem>{{ paid === 'credit' ? t('OpenAI បដិសេធ ព្រោះអស់ credit ឬដល់កម្រិតចំណាយ។ សូមបន្ថែម credit នៅ platform.openai.com។', 'OpenAI refused: no credit left, or the spending limit is reached. Add credit at platform.openai.com.') : t('OpenAI បដិសេធ API key។ សូមពិនិត្យ OPENAI_API_KEY ក្នុង Render។', 'OpenAI refused the API key. Check OPENAI_API_KEY in Render.') }}</p>
 
       <form :class="[card, 'p-4 md:p-5']" @submit.prevent="save">
         <label for="ai-limit" class="block font-medium text-slate-900 dark:text-white">{{ t('សំណួរក្នុងមួយថ្ងៃ សម្រាប់និស្សិតម្នាក់', 'Questions a day for each student') }}</label>

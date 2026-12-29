@@ -16,6 +16,9 @@ class AiPictureService
 {
     public const MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
 
+    /** Paints when the free allowance of Workers AI is used up; about 0.02 USD a picture. */
+    public const PAID_MODEL = 'gpt-image-2.6-flare';
+
     /** A picture costs about as much as three answers. */
     public const A_DAY = 10;
 
@@ -43,7 +46,7 @@ class AiPictureService
 
     public static function usedToday(User $user): int
     {
-        return AiTutorChatService::aiAnswers()->where('created_at', '>=', AiTutorChatService::dayStart())->where('model', self::MODEL)
+        return AiTutorChatService::aiAnswers()->where('created_at', '>=', AiTutorChatService::dayStart())->whereIn('model', [self::MODEL, self::PAID_MODEL])
             ->whereHas('conversation', fn ($q) => $q->withTrashed()->where('user_id', $user->id))->count();
     }
 
@@ -77,8 +80,37 @@ class AiPictureService
         return ['kind' => 'diagram', 'prompt' => '', 'caption' => ''];
     }
 
-    /** @return string|null the bytes of the picture (JPEG) */
-    public function paint(string $prompt): ?string
+    /** @return array{0: string, 1: string}|null the bytes of the picture (JPEG) and the model that made it */
+    public function paint(string $prompt): ?array
+    {
+        if ($bytes = $this->paintFree($prompt)) {
+            return [$bytes, self::MODEL];
+        }
+
+        return ($bytes = $this->paintPaid($prompt)) ? [$bytes, self::PAID_MODEL] : null;
+    }
+
+    private function paintPaid(string $prompt): ?string
+    {
+        if (($key = $this->chat->openAiKey()) === '') {
+            return null;
+        }
+        try {
+            $response = Http::withToken($key)->connectTimeout(5)->timeout(90)->retry(2, 300, fn (\Throwable $e) => str_contains($e->getMessage(), 'Failed to connect'), throw: false)
+                ->post($this->chat->openAiUrl('/images/generations'), ['model' => self::PAID_MODEL, 'prompt' => $prompt, 'size' => '1536x1024', 'quality' => 'low', 'output_format' => 'jpeg', 'n' => 1]);
+            $bytes = $response->successful() ? base64_decode((string) $response->json('data.0.b64_json'), true) : false;
+            if ($bytes && @getimagesizefromstring($bytes)) {
+                return $bytes;
+            }
+            $this->chat->noteOpenAi($response);
+        } catch (\Throwable $e) {
+            Log::warning('The OpenAI picture could not be made: '.$e->getMessage());
+        }
+
+        return null;
+    }
+
+    private function paintFree(string $prompt): ?string
     {
         [$account, $token] = $this->chat->workersAiKeys();
         if ($account === '' || $token === '' || AiTutorChatService::allowanceSpent()) {
@@ -116,7 +148,7 @@ class AiPictureService
 
     public static function isPicture(AiMessage $message): bool
     {
-        return $message->role === 'assistant' && $message->model === self::MODEL;
+        return $message->role === 'assistant' && in_array($message->model, [self::MODEL, self::PAID_MODEL], true);
     }
 
     public static function keep(int $message, string $bytes): void

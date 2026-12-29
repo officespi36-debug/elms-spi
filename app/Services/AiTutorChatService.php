@@ -23,6 +23,9 @@ class AiTutorChatService
     public const TIMEOUT_SECONDS = 20;
     // Writes correct Khmer; the older Llama 8B default did not. Used unless another model was chosen in the settings.
     private const WORKERS_AI_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+
+    /** Takes over when the free allowance is used up: OpenAI's least expensive model, which also sees pictures. */
+    public const OPENAI_MODEL = 'gpt-6-luna';
     private const WORKERS_AI_OLD_DEFAULT = '@cf/meta/llama-3.1-8b-instruct';
 
     protected static bool $schemaVerified = false;
@@ -382,7 +385,7 @@ class AiTutorChatService
     }
 
     /**
-     * Call configured real AI providers in order: the institute's own model -> Gemini -> OpenAI -> Cloudflare Workers AI.
+     * Call configured real AI providers in order: the institute's own model -> Gemini -> Cloudflare Workers AI -> OpenAI.
      *
      * @param array<int, array{role: string, body: string}> $historyMessages
      * @param list<array<string, mixed>>|null $sourcePassages from CourseKnowledgeService::search; null when the caller shows no sources
@@ -403,6 +406,7 @@ class AiTutorChatService
             $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
             $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
             $seen = $cfAccountId !== '' && $cfToken !== '' ? $this->callWorkersAi($cfAccountId, $cfToken, $systemPrompt, $trimmedHistory, $cleanUserPrompt, $image) : null;
+            $seen ??= $this->callOpenAi($systemPrompt, $trimmedHistory, $cleanUserPrompt, (array) $image);
             if ($seen !== null) {
                 return $seen;
             }
@@ -446,16 +450,7 @@ class AiTutorChatService
             }
         }
 
-        // 2. Secondary Provider: OpenAI API (or OpenAI-compatible endpoint)
-        $openAiKey = $this->getConfiguredSetting('openai_api_key', 'services.openai.api_key');
-        if ($openAiKey !== '') {
-            $openAiResult = $this->callOpenAi($openAiKey, $systemPrompt, $trimmedHistory, $cleanUserPrompt);
-            if ($openAiResult !== null) {
-                return $openAiResult;
-            }
-        }
-
-        // 3. Fallback Provider: Cloudflare Workers AI
+        // 2. Cloudflare Workers AI, whose free allowance is used first
         $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
         $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
         if ($cfAccountId !== '' && $cfToken !== '') {
@@ -465,12 +460,18 @@ class AiTutorChatService
             }
         }
 
+        // 3. OpenAI, which is paid for, when that is used up or cannot be reached
+        $openAiResult = $this->callOpenAi($systemPrompt, $trimmedHistory, $cleanUserPrompt);
+        if ($openAiResult !== null) {
+            return $openAiResult;
+        }
+
         throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
     }
 
     /**
      * Execute a custom system + user prompt through configured real AI providers
-     * (Gemini -> OpenAI -> Cloudflare Workers AI).
+     * (Gemini -> Cloudflare Workers AI -> OpenAI).
      *
      * @return array{body: string, provider: string, model: string, latency_ms: int, tokens: int|null}
      */
@@ -492,14 +493,6 @@ class AiTutorChatService
             }
         }
 
-        $openAiKey = $this->getConfiguredSetting('openai_api_key', 'services.openai.api_key');
-        if ($openAiKey !== '') {
-            $openAiResult = $this->callOpenAi($openAiKey, $systemPrompt, [], $userPrompt);
-            if ($openAiResult !== null) {
-                return $openAiResult;
-            }
-        }
-
         $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
         $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
         if ($cfAccountId !== '' && $cfToken !== '') {
@@ -507,6 +500,11 @@ class AiTutorChatService
             if ($cfResult !== null) {
                 return $cfResult;
             }
+        }
+
+        $openAiResult = $this->callOpenAi($systemPrompt, [], $userPrompt);
+        if ($openAiResult !== null) {
+            return $openAiResult;
         }
 
         throw new \RuntimeException('AI_PROVIDER_UNAVAILABLE');
@@ -655,51 +653,99 @@ class AiTutorChatService
         return null;
     }
 
-    protected function callOpenAi(string $apiKey, string $systemPrompt, array $history, string $userPrompt): ?array
+    /** The key of the paid AI, or '' when there is none or it was refused a moment ago. */
+    public function openAiKey(): string
     {
-        $model = $this->getConfiguredSetting('openai_model', 'services.openai.model', 'gpt-4o-mini');
-        $baseUrl = rtrim($this->getConfiguredSetting('openai_base_url', 'services.openai.base_url', 'https://api.openai.com/v1'), '/');
-        $url = "{$baseUrl}/chat/completions";
+        return Cache::has('openai_refused') ? '' : $this->getConfiguredSetting('openai_api_key', 'services.openai.api_key');
+    }
 
-        $started = microtime(true);
-        try {
-            $response = Http::withToken($apiKey)
-                ->timeout(self::TIMEOUT_SECONDS)
-                ->post($url, [
-                    'model'       => $model,
-                    'messages'    => $this->buildChatMessages($systemPrompt, $history, $userPrompt),
-                    'temperature' => $this->temperature,
-                    'max_tokens'  => max(1200, $this->maxTokens),
-                ]);
+    /** Whether no AI is left to ask today: the free allowance is used up and OpenAI is not there to take over. */
+    public function nothingLeft(): bool
+    {
+        return self::allowanceSpent() && $this->openAiKey() === '';
+    }
 
-            $latencyMs = (int) round((microtime(true) - $started) * 1000);
-            if (!$response->successful()) {
-                Log::warning("OpenAI API ({$model}) returned HTTP " . $response->status());
-                return null;
-            }
+    public function openAiUrl(string $path): string
+    {
+        return rtrim($this->getConfiguredSetting('openai_base_url', 'services.openai.base_url', 'https://api.openai.com/v1'), '/').$path;
+    }
 
-            $json = $response->json() ?? [];
-            $rawText = trim((string) ($json['choices'][0]['message']['content'] ?? ''));
-            if ($rawText === '') {
-                return null;
-            }
-
-            $tokens = isset($json['usage']['total_tokens'])
-                ? (int) $json['usage']['total_tokens']
-                : null;
-
-            return [
-                'body'       => $this->sanitizeAssistantText($rawText, $this->formulas),
-                'provider'   => 'openai',
-                'model'      => $model,
-                'latency_ms' => max(1, $latencyMs),
-                'tokens'     => $tokens,
-            ];
-        } catch (\Throwable $e) {
-            Log::warning('OpenAI API request exception: ' . $e->getMessage());
-            return null;
+    /** No credit left, or a key that is not right: remembered for a while, so that nobody waits for it again. */
+    public function noteOpenAi(\Illuminate\Http\Client\Response $response): void
+    {
+        $why = $response->json('error.code').' '.$response->json('error.type');
+        Log::warning('OpenAI returned HTTP '.$response->status().' '.trim($why));
+        if ($response->status() === 401 || preg_match('/insufficient_quota|credit_balance|spend_limit|usage_limit/', $why)) {
+            Cache::put('openai_refused', $response->status() === 401 ? 'key' : 'credit', 300);
         }
     }
+
+    /** @param list<string> $pictures data URLs that belong to the question */
+    protected function callOpenAi(string $systemPrompt, array $history, string $userPrompt, array $pictures = []): ?array
+    {
+        $key = $this->openAiKey();
+        if ($key === '' || ($this->stopped && ($this->stopped)())) {
+            return null;
+        }
+        $messages = $this->buildChatMessages($systemPrompt, $history, $userPrompt);
+        if ($pictures) {
+            $messages[count($messages) - 1]['content'] = [['type' => 'text', 'text' => $userPrompt], ...array_map(fn (string $url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], $pictures)];
+        }
+        $url = $this->openAiUrl('/chat/completions');
+        $configured = $this->getConfiguredSetting('openai_model', 'services.openai.model', self::OPENAI_MODEL);
+        foreach (array_unique([$configured, self::OPENAI_MODEL]) as $model) {
+            $began = microtime(true);
+            try {
+                if ($this->onText !== null && ! $this->answers((string) parse_url($url, PHP_URL_HOST))) {
+                    throw new \RuntimeException('Failed to connect');
+                }
+                $response = Http::withToken($key)->connectTimeout(4)->timeout(max(40, intdiv($this->maxTokens, 50)))
+                    ->retry(3, 300, fn (\Throwable $e) => $this->isUnreachable($e), throw: false)
+                    ->when($this->onText !== null, fn ($http) => $http->timeout(25)->withOptions(['stream' => true, 'read_timeout' => 2]))
+                    ->post($url, ['model' => $model, 'messages' => $messages] + $this->openAiLimits($model, $this->maxTokens, $this->temperature)
+                        + ($this->onText !== null ? ['stream' => true, 'stream_options' => ['include_usage' => true]] : []));
+                if (! $response->successful()) {
+                    $this->noteOpenAi($response);
+                    if ($response->status() === 404) {
+                        continue; // a model that is no longer offered
+                    }
+
+                    return null;
+                }
+                [$text, $tokens] = $this->onText !== null
+                    ? $this->readPieces($response->toPsrResponse()->getBody())
+                    : [(string) $response->json('choices.0.message.content'), $response->json('usage.total_tokens')];
+                if (trim($text) === '') {
+                    return null;
+                }
+
+                return ['body' => $this->sanitizeAssistantText($text, $this->formulas), 'provider' => 'openai', 'model' => $model, 'latency_ms' => max(1, (int) round((microtime(true) - $began) * 1000)), 'tokens' => $tokens === null ? null : (int) $tokens];
+            } catch (\Throwable $e) {
+                if ($e->getMessage() === 'AI_STOPPED') {
+                    throw $e;
+                }
+                Log::warning('OpenAI could not be reached: '.$e->getMessage());
+
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /** The GPT-5 and GPT-6 models think first and name the limit differently; a temperature is only taken when they do not think. */
+    private function openAiLimits(string $model, int $tokens, float $temperature): array
+    {
+        if (! preg_match('/^gpt-[5-9]/', $model)) {
+            return ['temperature' => $temperature, 'max_tokens' => $tokens];
+        }
+
+        // Exercises, reports and figures are long answers, and come out better with a little thinking.
+        return $tokens > 2000
+            ? ['reasoning_effort' => 'low', 'max_completion_tokens' => $tokens + 4000]
+            : ['reasoning_effort' => 'none', 'temperature' => $temperature, 'max_completion_tokens' => $tokens];
+    }
+
 
     /** True once Workers AI could not be reached at all: another model there would only keep the student waiting. */
     private bool $workersAiDown = false;
@@ -845,7 +891,7 @@ class AiTutorChatService
         $accountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
         $token = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
         if ($accountId === '' || $token === '' || self::allowanceSpent()) {
-            return null;
+            return $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
         }
         try {
             $response = Http::withToken($token)->connectTimeout(3)->timeout($seconds)
@@ -855,12 +901,37 @@ class AiTutorChatService
                     'max_tokens' => $maxTokens,
                     'chat_template_kwargs' => ['enable_thinking' => false],
                 ]);
-            self::noteSpent($response);
+            if (self::noteSpent($response)) {
+                return $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
+            }
             $text = $response->successful() ? trim((string) ($response->json('result.choices.0.message.content') ?? $response->json('result.response') ?? '')) : '';
 
             return $text === '' ? null : $text;
         } catch (\Throwable $e) {
             Log::warning('A short AI text could not be made: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
+    private function openAiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
+    {
+        if (($key = $this->openAiKey()) === '') {
+            return null;
+        }
+        try {
+            $response = Http::withToken($key)->connectTimeout(3)->timeout($seconds)->post($this->openAiUrl('/chat/completions'), [
+                'model' => self::OPENAI_MODEL, 'messages' => $this->buildChatMessages($systemPrompt, [], $userPrompt),
+            ] + $this->openAiLimits(self::OPENAI_MODEL, $maxTokens, 0.3));
+            if (! $response->successful()) {
+                $this->noteOpenAi($response);
+
+                return null;
+            }
+
+            return trim((string) $response->json('choices.0.message.content')) ?: null;
+        } catch (\Throwable $e) {
+            Log::warning('A short OpenAI text could not be made: '.$e->getMessage());
 
             return null;
         }

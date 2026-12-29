@@ -13,6 +13,8 @@ export interface Piece { code: boolean; language: string; content: string }
 
 // The assistant is the E-LMS's own. Which E-LMS AI model wrote the answer, and on which open model, is said beside it.
 export const MODEL_NAMES: { test: RegExp; name: string; engine: string; image: string }[] = [
+  { test: /gpt-image/i, name: 'E-LMS AI Draw', engine: 'GPT Image', image: 'design' },
+  { test: /gpt-6-luna/i, name: 'E-LMS AI Standard', engine: 'GPT-6 Luna', image: 'chip' },
   { test: /flux/i, name: 'E-LMS AI Draw', engine: 'FLUX.2', image: 'design' },
   { test: /sea-lion/i, name: 'E-LMS AI Khmer', engine: 'SEA-LION v4', image: 'english' },
   { test: /coder/i, name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder', image: 'code' },
