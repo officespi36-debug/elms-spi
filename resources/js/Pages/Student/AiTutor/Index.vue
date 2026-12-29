@@ -40,7 +40,7 @@ const engineNow = computed(() => {
   if (picture.value) return 'Llama 4 Scout + Gemma 4'
   if (skill.value === 'draw') return 'FLUX.2 + Gemma 4'
   if (skill.value === 'research') return 'Gemma 4'
-  const key = settings.model !== 'auto' ? settings.model : mode.value === 'code' && settings.lang === 'en' ? 'code' : settings.lang === 'km' && ['general', 'tutor', 'translate', 'writing'].includes(mode.value) ? 'khmer' : 'standard'
+  const key = settings.model === 'auto' ? 'standard' : settings.model
   return modelList.value.find(row => row.key === key)?.engine.split(' · ')[0] ?? 'Gemma 4'
 })
 

@@ -41,6 +41,7 @@ class AiUsageController extends Controller
             'limit' => $limit,
             'days' => array_reverse($days),
             'spent' => AiTutorChatService::allowanceSpent(),
+            'share' => (int) round($chat->allowanceShare() * 100),
             'paid' => match (true) {
                 $chat->openAiKey() !== '' => 'on',
                 Cache::has('openai_refused') => Cache::get('openai_refused'), // 'key' or 'credit'

@@ -79,6 +79,10 @@ class AiSuggestionService
 
     private function ask(string $system, string $user, int $tokens, int $seconds): ?string
     {
+        // Offers are nice to have: the second half of the free allowance is for answers.
+        if ($this->chat->allowanceShare() >= 0.5) {
+            return null;
+        }
         for ($slot = 0; $slot < self::AT_ONCE; $slot++) {
             $lock = Cache::lock("ai_suggest_slot_{$slot}", $seconds + 5);
             if ($lock->get()) {

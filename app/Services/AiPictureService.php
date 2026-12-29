@@ -20,7 +20,7 @@ class AiPictureService
     public const PAID_MODEL = 'gpt-image-2.6-flare';
 
     /** A picture costs about as much as three answers. */
-    public const A_DAY = 10;
+    public const A_DAY = 3;
 
     /** What the language model is told when it draws a figure itself. */
     public const DIAGRAM = "\n\nDraw what the student asks for as one SVG figure. Think of the whole layout before writing. Reply with one short sentence, then one ```svg block, then at most three short sentences about it. "

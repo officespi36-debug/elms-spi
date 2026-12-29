@@ -31,7 +31,7 @@ export interface AiModel { key: ModelKey; icon: Component; image: string; name: 
 
 // The E-LMS AI models: each runs on an open model that was tried in Khmer and with code before it was put here.
 export const models = (): AiModel[] => [
-  { key: 'auto', icon: Sparkles, image: 'ai', name: 'E-LMS AI Auto', engine: t('ជ្រើសដោយស្វ័យប្រវត្តិ', 'Picks for you'), note: t('ជ្រើស model ល្អបំផុតឲ្យរាល់សំណួរ', 'The best model for each question') },
+  { key: 'auto', icon: Sparkles, image: 'ai', name: 'E-LMS AI Auto', engine: t('ជ្រើសដោយស្វ័យប្រវត្តិ', 'Picks for you'), note: t('ល្អសម្រាប់គ្រប់សំណួរ និងសន្សំចំនួន AI របស់សាលា', 'Good for every question and easy on the school’s AI allowance') },
   { key: 'standard', icon: BrainCircuit, image: 'chip', name: 'E-LMS AI Standard', engine: 'Gemma 4 · 26B', note: t('គ្រប់ប្រធានបទ ឯកសារ និងរូបភាព', 'Any subject, documents and pictures') },
   { key: 'khmer', icon: Languages, image: 'english', name: 'E-LMS AI Khmer', engine: 'SEA-LION v4 · 27B', note: t('ភាសាខ្មែរធម្មជាតិ និងលឿន', 'Natural Khmer, fast') },
   { key: 'code', icon: CodeXml, image: 'code', name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder · 32B', note: t('សរសេរ និងកែកូដ (ពន្យល់ជាអង់គ្លេសល្អជាង)', 'Writes and fixes code (explains best in English)') },

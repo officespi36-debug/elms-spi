@@ -8,7 +8,7 @@ import { dayName, shortDate, weekday } from '@/Components/Calendar/dates'
 import { ownWords } from '@/lab/api'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 
-const props = defineProps<{ limit: number; days: { date: string; answers: number }[]; students: number; reached: number; spent: boolean; paid: 'on' | 'off' | 'key' | 'credit' }>()
+const props = defineProps<{ limit: number; days: { date: string; answers: number }[]; students: number; reached: number; spent: boolean; share: number; paid: 'on' | 'off' | 'key' | 'credit' }>()
 const warning = 'rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100'
 const form = useForm({ limit: props.limit })
 const save = () => form.post('/admin/ai-usage', { preserveScroll: true, onSuccess: () => form.defaults() })
@@ -40,6 +40,12 @@ const facts = computed(() => [
         <p v-if="form.errors.limit" role="alert" class="mt-2 text-sm text-rose-700 dark:text-rose-400">{{ ownWords(form.errors.limit, km) }}</p>
         <p id="ai-limit-note" class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ t('ពី 10 ដល់ 500។ សំណួរអំពីពិន្ទុ កិច្ចការ និងវគ្គសិក្សារបស់និស្សិត ឆ្លើយដោយ E-LMS ផ្ទាល់ មិនរាប់ទេ។', 'From 10 to 500. Questions about a student’s own scores, deadlines and courses are answered by the E-LMS itself and are not counted.') }}</p>
       </form>
+
+      <section v-if="paid !== 'on'" :class="[card, 'p-4 md:p-5']" data-share>
+        <div class="flex items-baseline justify-between gap-3"><h2 class="font-medium text-slate-900 dark:text-white">{{ t('AI ឥតគិតថ្លៃរបស់សាលាថ្ងៃនេះ', 'The school’s free AI today') }}</h2><span class="tabular-nums text-slate-900 dark:text-white">{{ t('ប្រហែល', 'about') }} {{ share }}%</span></div>
+        <div class="mt-3 h-2.5 rounded-full bg-slate-100 dark:bg-slate-700/60"><span class="block h-full rounded-full" :class="share >= 80 ? 'bg-amber-500' : 'bg-blue-600'" :style="{ width: `${share}%` }"></span></div>
+        <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ t('រាប់ឡើងវិញនៅម៉ោង ៧ ព្រឹក។ ពី 50% ឈប់ណែនាំពាក្យពេលសរសេរ ហើយពី 80% ឈប់គូររូប និង Deep research ដើម្បីទុកសម្រាប់សំណួរ។', 'Counting starts again at 7 in the morning. From 50% words are no longer suggested while typing, and from 80% drawing and Deep research pause, to keep the rest for questions.') }}</p>
+      </section>
 
       <dl class="grid gap-3 sm:grid-cols-3"><div v-for="fact in facts" :key="fact.name" :class="[card, 'p-4']"><dt class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ fact.name }}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">{{ fact.value }}</dd></div></dl>
 

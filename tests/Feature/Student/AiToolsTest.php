@@ -247,4 +247,25 @@ class AiToolsTest extends TestCase
         $this->ask(['message' => 'What is a loop?'])->assertOk()->assertJsonPath('assistant_message.body', 'Free.');
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'openai'));
     }
+
+    public function test_the_end_of_the_free_allowance_is_kept_for_questions(): void
+    {
+        $chat = app(AiTutorChatService::class);
+        $used = fn (int $tokens) => AiMessage::create(['conversation_id' => $this->talk->id, 'role' => 'assistant', 'body' => 'x', 'provider' => 'workers_ai', 'model' => '@cf/google/gemma-4-26b-a4b-it', 'tokens' => $tokens]);
+        $this->assertSame(0.0, $chat->allowanceShare());
+        $used(400000); // 5,600 neurons
+        Cache::flush();
+        $this->assertEqualsWithDelta(0.616, $chat->allowanceShare(), 0.001);
+        $used(200000);
+        Cache::flush();
+        $this->painter(['kind' => 'picture', 'prompt' => 'x', 'caption' => 'x'], 'An answer.');
+        foreach (['draw', 'research'] as $tool) {
+            $this->ask(['message' => 'A cat', 'tool' => $tool])->assertStatus(429)->assertJsonPath('error_code', 'tool_quota');
+        }
+        $this->postJson('/student/ai/finish', ['text' => 'What is a'])->assertJsonPath('rest', '');
+        Http::assertNothingSent();
+        $this->ask(['message' => 'What is a loop?'])->assertOk()->assertJsonPath('assistant_message.body', 'An answer.');
+        config()->set('services.openai.api_key', 'k');
+        $this->assertSame(0.0, $chat->allowanceShare());
+    }
 }

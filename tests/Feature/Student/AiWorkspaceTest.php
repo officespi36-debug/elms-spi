@@ -175,12 +175,11 @@ class AiWorkspaceTest extends TestCase
 
     public function test_the_chosen_model_answers_first_and_auto_picks_by_workspace_and_language(): void
     {
-        $engine = fn (?string $c, string $m, string $l) => \App\Services\AiWorkspace::engine($c, $m, $l);
-        $this->assertStringContainsString('sea-lion', $engine('auto', 'general', 'km'));
-        $this->assertStringContainsString('coder', $engine('auto', 'code', 'en'));
-        $this->assertStringContainsString('gemma-4', $engine('auto', 'math', 'km'));
-        $this->assertStringContainsString('llama-4', $engine('plus', 'general', 'km'));
-        $this->assertStringContainsString('gemma-4', $engine('nonsense', 'research', 'en'));
+        $engine = fn (?string $c) => \App\Services\AiWorkspace::engine($c);
+        $this->assertStringContainsString('gemma-4', $engine('auto'));
+        $this->assertStringContainsString('gemma-4', $engine(null));
+        $this->assertStringContainsString('sea-lion', $engine('khmer'));
+        $this->assertStringContainsString('llama-4', $engine('plus'));
 
         config()->set('services.cloudflare.account_id', 'acc');
         config()->set('services.cloudflare.ai_token', 'tok');

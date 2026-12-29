@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  */
 class AiResearchService
 {
-    public const A_DAY = 10;
+    public const A_DAY = 3;
 
     /** Kept in the message's model name, so that the day's research can be counted. */
     public const MARK = ' +research';

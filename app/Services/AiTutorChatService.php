@@ -659,6 +659,36 @@ class AiTutorChatService
         return Cache::has('openai_refused') ? '' : $this->getConfiguredSetting('openai_api_key', 'services.openai.api_key');
     }
 
+    /** From this share of the free allowance on, pictures and reports wait for the next day. */
+    public const KEEP_FOR_QUESTIONS = 0.8;
+
+    /** Neurons for a thousand tokens, about three quarters of them read and one quarter written (Cloudflare's price list, 2026-12-23). */
+    private const NEURONS = ['gemma-4' => 14, 'sea-lion' => 37, 'coder' => 68, 'llama-4' => 38];
+
+    /** About how much of today's 10,000 free neurons (from 00:00 UTC) is used: 0 to 1, or 0 when a paid AI stands behind it. */
+    public function allowanceShare(): float
+    {
+        if ($this->openAiKey() !== '') {
+            return 0.0;
+        }
+        if (self::allowanceSpent()) {
+            return 1.0;
+        }
+
+        return (float) Cache::remember('workers_ai_share', 60, function () {
+            $since = now('UTC')->startOfDay()->setTimezone((string) config('app.timezone', 'UTC'));
+            $used = 0.0;
+            foreach (AiMessage::query()->toBase()->where('created_at', '>=', $since)->where('provider', 'workers_ai')->groupBy('model')->selectRaw('model, COUNT(*) AS n, SUM(tokens) AS tokens')->get() as $row) {
+                $rate = collect(self::NEURONS)->first(fn (int $n, string $name) => str_contains((string) $row->model, $name)) ?? 38;
+                $used += str_contains((string) $row->model, 'flux') ? $row->n * 125 : ((int) $row->tokens ?: $row->n * 2500) / 1000 * $rate;
+            }
+            // Reading a photographed page is a call of its own; words offered while typing add about a tenth.
+            $used += 130 * AiMessage::query()->toBase()->where('created_at', '>=', $since)->where('role', 'user')->whereNotNull('image')->count();
+
+            return min(1, $used * 1.1 / 10000);
+        });
+    }
+
     /** Whether no AI is left to ask today: the free allowance is used up and OpenAI is not there to take over. */
     public function nothingLeft(): bool
     {

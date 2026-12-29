@@ -36,20 +36,13 @@ class AiWorkspace
         'plus' => '@cf/meta/llama-4-scout-17b-16e-instruct',
     ];
 
-    /** The Workers AI model for the student's choice; Auto picks by workspace and language. */
-    public static function engine(?string $choice, string $mode, string $lang): string
+    /**
+     * The Workers AI model for the student's choice. Auto is Gemma 4: good in Khmer and with code, and it takes two to
+     * six times less of the free daily allowance than the others, so the whole school can ask more.
+     */
+    public static function engine(?string $choice): string
     {
-        if (isset(self::MODELS[$choice ?? ''])) {
-            return self::MODELS[$choice];
-        }
-        if ($mode === 'code' && $lang === 'en') {
-            return self::MODELS['code'];
-        }
-        if ($lang === 'km' && in_array($mode, ['general', 'tutor', 'translate', 'writing'], true)) {
-            return self::MODELS['khmer'];
-        }
-
-        return self::MODELS['standard'];
+        return self::MODELS[$choice ?? ''] ?? self::MODELS['standard'];
     }
 
     /** For exercises, most often a photo of a page. */
