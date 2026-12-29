@@ -8,6 +8,7 @@ import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
 import QuestionView from '@/Components/Student/Ai/QuestionView.vue'
+import SettingsDialog, { type AiSettings } from '@/Components/Student/Ai/SettingsDialog.vue'
 import ShareDialog from '@/Components/Student/Ai/ShareDialog.vue'
 import { AnswerError, askStream, useTyping, type Step } from '@/Components/Student/Ai/stream'
 import { useSuggestions } from '@/Components/Student/Ai/useSuggestions'
@@ -30,9 +31,9 @@ const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.
 const KEPT = 'elms_ai_settings'
 const stored = (() => { try { return JSON.parse(localStorage.getItem(KEPT) ?? '{}') } catch { return {} } })()
 const MODEL_KEYS: ModelKey[] = ['auto', 'standard', 'khmer', 'code', 'plus']
-const settings = reactive<{ model: ModelKey; lang: 'km' | 'en'; voice: 'km-KH' | 'en-US'; enter: boolean; suggest: boolean }>({ model: MODEL_KEYS.includes(stored.model) ? stored.model : 'auto', lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false, suggest: stored.suggest !== false })
+const settings = reactive<AiSettings>({ model: MODEL_KEYS.includes(stored.model) ? stored.model : 'auto', lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false, suggest: stored.suggest !== false })
 watch(settings, () => localStorage.setItem(KEPT, JSON.stringify(settings)))
-const settingsBox = useTemplateRef<HTMLDialogElement>('settingsBox')
+const settingsBox = useTemplateRef<InstanceType<typeof SettingsDialog>>('settingsBox')
 const modelList = computed(models)
 const chosen = computed(() => modelList.value.find(row => row.key === settings.model) ?? modelList.value[0])
 // The open model Auto will use here, said plainly under the question box (pictures always go to Standard).
@@ -386,7 +387,7 @@ const onSaved = (message: Message, on: boolean, count: number) => {
   message.saved = on
   if (!on && view.value === 'saved') savedAnswers.value = savedAnswers.value?.filter(row => row.id !== message.id) ?? null
 }
-const openSettings = () => { drawer.value?.close(); settingsBox.value?.showModal() }
+const openSettings = () => { drawer.value?.close(); settingsBox.value?.show() }
 
 // ── Showing the chat to others ──
 const share = useTemplateRef<InstanceType<typeof ShareDialog>>('share')
@@ -581,20 +582,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
       <ShareDialog ref="share" :conversation="open" @changed="onShared" />
 
-      <dialog ref="settingsBox" class="ai-root m-auto w-[min(440px,92vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('ការកំណត់ AI', 'AI settings')" data-settings-box @click="$event.target === settingsBox && settingsBox?.close()">
-        <div class="p-5">
-          <div class="flex items-center justify-between"><h2 class="text-[18px] leading-relaxed">{{ t('ការកំណត់ AI', 'AI settings') }}</h2><button type="button" class="grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="settingsBox?.close()"><X class="size-5" aria-hidden="true" /></button></div>
-          <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('Model', 'Model') }}</legend><div class="mt-2 space-y-1.5"><button v-for="row in modelList" :key="row.key" type="button" class="model-row border border-(--d-line)" :class="settings.model === row.key && 'is-on border-(--ai)!'" :aria-pressed="settings.model === row.key" :data-set-model="row.key" @click="settings.model = row.key"><img :src="glyph(row.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="min-w-0 flex-1 truncate text-left text-[14.5px]">{{ row.name }}</span><span class="shrink-0 text-[12.5px] text-(color:--d-muted)">{{ row.engine.split(' · ')[0] }}</span></button></div></fieldset>
-          <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសានៃចម្លើយ', 'Answer language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.lang === row[0] && 'is-on'" :aria-pressed="settings.lang === row[0]" :data-set-lang="row[0]" @click="settings.lang = row[0]">{{ row[1] }}</button></div></fieldset>
-          <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសាពេលនិយាយ', 'Voice input language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km-KH', 'ភាសាខ្មែរ'], ['en-US', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.voice === row[0] && 'is-on'" :aria-pressed="settings.voice === row[0]" @click="settings.voice = row[0]">{{ row[1] }}</button></div></fieldset>
-          <label class="mt-5 flex cursor-pointer items-center justify-between gap-4 text-[14.5px] leading-relaxed"><span>{{ t('ចុច Enter ដើម្បីផ្ញើ (Shift+Enter ចុះបន្ទាត់)', 'Enter sends (Shift+Enter for a new line)') }}</span><input v-model="settings.enter" type="checkbox" class="size-5 shrink-0 cursor-pointer accent-(--ai)" data-set-enter /></label>
-          <label class="mt-4 flex cursor-pointer items-center justify-between gap-4 text-[14.5px] leading-relaxed"><span>{{ t('ណែនាំពាក្យពេលសរសេរ (ចុច Tab ដើម្បីយក)', 'Suggest words while typing (Tab takes them)') }}<span class="block text-[13px] text-(color:--d-muted)">{{ t('អ្វីដែលកំពុងសរសេរ ត្រូវផ្ញើទៅ AI ដើម្បីណែនាំ', 'What you are typing is sent to the AI for this') }}</span></span><input v-model="settings.suggest" type="checkbox" class="size-5 shrink-0 cursor-pointer accent-(--ai)" data-set-suggest /></label>
-          <div class="mt-5 rounded-xl bg-(--d-raised)/60 p-3.5 text-[13.5px] leading-relaxed text-(color:--d-muted)">
-            <p><span class="text-(color:--d-ink)">{{ chosen.name }}</span> · {{ engineNow }} · {{ t(`នៅសល់ ${quota.remaining}/${quota.limit} សំណួរថ្ងៃនេះ`, `${quota.remaining} of ${quota.limit} questions left today`) }}</p>
-            <p class="mt-1">{{ t('ការសន្ទនា ឯកសារ និងចម្លើយដែលរក្សាទុក ស្ថិតក្នុង Database របស់ E-LMS។ ការកំណត់ទាំងនេះរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។', 'Chats, files and saved answers are kept in the E-LMS database. These settings are kept in this browser.') }}</p>
-          </div>
-        </div>
-      </dialog>
+      <SettingsDialog ref="settingsBox" :model-value="settings" :quota="quota" :saved="savedCount" @saved="openSaved" />
     </div>
   </StudentLayout>
 </template>
