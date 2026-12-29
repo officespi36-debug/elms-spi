@@ -16,6 +16,7 @@ class AiConversation extends Model
         'course_id',
         'title',
         'last_message_at',
+        'pinned_at',
         'mode',
         'document_name',
         'document',
@@ -25,6 +26,7 @@ class AiConversation extends Model
 
     protected $casts = [
         'last_message_at' => 'datetime',
+        'pinned_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

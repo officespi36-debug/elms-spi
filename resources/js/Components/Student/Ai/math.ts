@@ -25,6 +25,12 @@ export const aroundMath = (text: string, toHtml: (text: string) => string) => {
 
 // What a bracket becomes stands under it as large as the line itself, and a minus before it keeps its distance.
 const braces = (tex: string) => tex.replace(/(\\underbrace\{(?:[^{}]|\{[^{}]*\})*\}_)\{([^{}]*)\}/g, '$1{\\textstyle\\mb{$2}}').replace(/([\w)}])\s*(?=\\underbrace\{\s*[-−+])/g, '$1\\;')
+// Zn^{2+} + 2e^- \to Zn: symbols of elements stand upright, as in a chemistry book, also in answers without \ce.
+const ATOM = '(?:H|B|C|N|O|F|P|S|K|V|I|W|U|Li|Be|Ne|Na|Mg|Al|Si|Cl|Ar|Ca|Cr|Mn|Fe|Co|Ni|Cu|Zn|As|Se|Br|Kr|Sr|Zr|Ag|Cd|Sn|Sb|Xe|Cs|Ba|Pt|Au|Hg|Pb|Bi)'
+const CHARGE = '(?:_\\{?\\d+\\}?|\\^\\{?\\d*[+-]\\}?|\\(|\\))'
+const REACTION = new RegExp(`^(?:\\s|\\d+(?=\\s*[A-Z(e])|${ATOM}|${CHARGE}|\\\\(?:right)?arrow(?![a-z])|\\\\to(?![a-z])|\\\\longrightarrow|\\+|/|e(?=\\^))+$`)
+// V_1, BC or P_1 + P_2 may be physics or geometry and stay as they are: only a symbol like Zn, a charge or H_2O tells chemistry.
+const upright = (tex: string) => (REACTION.test(tex) && /[A-Z][a-z]|\^\{?\d*[+-]|[A-Z]_\{?\d+\}?\(?[A-Z]/.test(tex) ? `\\mathrm{${tex}}` : tex)
 type Draw = (tex: string, display: boolean) => string
 const draw = shallowRef<Draw | null>(null)
 let loading: Promise<void> | null = null
@@ -34,7 +40,7 @@ export const load = () => {
   loading ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(async ([katex]) => {
     // @ts-expect-error the chemistry part comes without types
     await import('katex/contrib/mhchem')
-    draw.value = (tex, displayMode) => katex.default.renderToString(braces(tex), { displayMode, throwOnError: false, strict: false, errorColor: 'currentColor', maxExpand: 300, maxSize: 20, macros: { '\\mk': '\\htmlClass{mk}{#1}', '\\mb': '\\htmlClass{mb}{#1}' }, trust: use => use.command === '\\htmlClass' && ['mk', 'mb'].includes(use.class) })
+    draw.value = (tex, displayMode) => katex.default.renderToString(upright(braces(tex)), { displayMode, throwOnError: false, strict: false, errorColor: 'currentColor', maxExpand: 300, maxSize: 20, macros: { '\\mk': '\\htmlClass{mk}{#1}', '\\mb': '\\htmlClass{mb}{#1}' }, trust: use => use.command === '\\htmlClass' && ['mk', 'mb'].includes(use.class) })
   }).catch(() => { loading = null; if (++tries < 6) setTimeout(load, 3000 * tries) })
 }
 const drawn = new Map<string, string>()

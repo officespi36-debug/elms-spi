@@ -786,6 +786,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/conversations', [Student\AiTutorController::class, 'conversations'])->middleware('throttle:60,1')->name('conversations.index');
             Route::post('/conversations', [Student\AiTutorController::class, 'storeConversation'])->middleware('throttle:30,1')->name('conversations.store');
             Route::get('/conversations/{conversation}', [Student\AiTutorController::class, 'showConversation'])->middleware('throttle:60,1')->name('conversations.show');
+            Route::patch('/conversations/{conversation}', [Student\AiTutorController::class, 'updateConversation'])->middleware('throttle:60,1')->name('conversations.update');
             Route::delete('/conversations/{conversation}', [Student\AiTutorController::class, 'destroyConversation'])->middleware('throttle:30,1')->name('conversations.destroy');
             Route::post('/conversations/{conversation}/messages', [Student\AiTutorController::class, 'storeMessage'])->middleware('throttle:12,1')->name('conversations.messages.store');
             Route::post('/messages/{message}/feedback', [Student\AiTutorController::class, 'storeFeedback'])->middleware('throttle:30,1')->name('messages.feedback.store');

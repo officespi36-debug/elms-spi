@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, LoaderCircle, Maximize2, Menu, MessageSquareText, Minimize2, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
@@ -10,6 +10,7 @@ import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
 import QuestionView from '@/Components/Student/Ai/QuestionView.vue'
 import SettingsDialog, { type AiSettings } from '@/Components/Student/Ai/SettingsDialog.vue'
 import ShareDialog from '@/Components/Student/Ai/ShareDialog.vue'
+import { load as loadMath } from '@/Components/Student/Ai/math'
 import { AnswerError, askStream, useTyping, type Step } from '@/Components/Student/Ai/stream'
 import { useSuggestions } from '@/Components/Student/Ai/useSuggestions'
 import { models, workspaces, type ModelKey } from '@/Components/Student/Ai/modes'
@@ -259,8 +260,9 @@ onBeforeUnmount(() => window.clearTimeout(midnight))
 const canSend = computed(() => !waiting.value && !reading.value && mayAsk.value && (words.value.trim().length >= 2 || !!picture.value))
 
 // "edit": the question to ask again in other words (or the same ones); it and what followed are replaced.
+const pictures = new Map<number, NonNullable<typeof picture.value>>() // the large pictures of this visit, for asking again
 const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; text: string }) => {
-  const image = edit ? null : picture.value
+  const image = edit ? pictures.get(edit.id) ?? null : picture.value
   const question = edit?.text || words.value.trim() || (image && !action ? t('ដោះស្រាយលំហាត់ ឬពន្យល់រូបភាពនេះ', 'Solve or explain this picture') : '')
   if (waiting.value || reading.value || (!action && question.length < 2)) return
   if (listening.value) { hush(); recognition?.stop() }
@@ -272,7 +274,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
   // Asked again, a report stays a report and a drawing a drawing.
   const old = edit ? messages.value[messages.value.findIndex(row => row.id === edit.id) + 1] : null
   const using = action || image || file || open.value?.document_name ? null : edit ? (old?.sources?.some(row => row.web) ? 'research' : old?.picture || old?.body.includes('```svg') ? 'draw' : null) : skill.value
-  waiting.value = { text: action ? `${action.name}: ${say(nextUp.value?.lesson)}` : question, image: action ? null : image?.thumb ?? null }
+  waiting.value = { text: action ? `${action.name}: ${say(nextUp.value?.lesson)}` : question, image: action ? null : image?.thumb ?? (edit ? messages.value.find(row => row.id === edit.id)?.image ?? null : null) }
   if (!action && !edit) { words.value = ''; picture.value = null; skill.value = null }
   const before = messages.value
   if (edit) messages.value = before.slice(0, before.findIndex(row => row.id === edit.id))
@@ -295,6 +297,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
     if (!writing.value) add(answer.assistant_message.body)
     await finish()
     answer.assistant_message.fresh = true
+    if (image && !action) pictures.set(answer.user_message.id, image)
     answer.assistant_message.looked = looked.value
     answer.assistant_message.steps = steps.value
     waiting.value = null
@@ -377,7 +380,6 @@ const show = async (row: Pick<Conversation, 'id'>) => {
   } catch (error) { problem.value = { text: (error as Error).message, again: () => void show(row) } } finally { if (loading.value === row.id) loading.value = null }
 }
 const remove = async (row: Conversation) => {
-  if (!confirm(t('លុបការសន្ទនានេះចោល?', 'Delete this conversation?'))) return
   try {
     await request(`/student/ai/conversations/${row.id}`, 'DELETE')
     list.value = list.value.filter(item => item.id !== row.id)
@@ -386,6 +388,15 @@ const remove = async (row: Conversation) => {
     router.flushAll()
   } catch (error) { problem.value = { text: (error as Error).message } }
 }
+// Another name, or a place at the top: shown at once, and put back if it could not be kept.
+const change = async (row: Conversation, what: { title?: string; pinned?: boolean }) => {
+  const put = (to: Partial<Conversation>) => { list.value = list.value.map(item => (item.id === row.id ? { ...item, ...to } : item)); if (open.value?.id === row.id) Object.assign(open.value, to) }
+  const old = { title: row.title, pinned: row.pinned }
+  put(what)
+  try { await request(`/student/ai/conversations/${row.id}`, 'PATCH', what); router.flushAll() } catch (error) { put(old); problem.value = { text: (error as Error).message } }
+}
+const shared = shallowRef<Conversation | null>(null) // the chat whose share window is open
+const shareRow = (row: Conversation) => { drawer.value?.close(); shared.value = row; void nextTick(() => share.value?.open()) }
 const find = ref('')
 const finding = ref(false)
 let timer = 0
@@ -424,7 +435,7 @@ const onShared = (id: number, url: string | null) => { for (const row of [open.v
 const full = ref(true)
 const onEscape = (event: KeyboardEvent) => {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return
-  if (menu.value) menu.value = false
+  if (menu.value || ownMenu.value) menu.value = ownMenu.value = false
   else full.value = false
 }
 const holdPage = () => { document.documentElement.style.overflow = full.value ? 'hidden' : '' }
@@ -432,10 +443,18 @@ watch(full, () => { holdPage(); void nextTick(onScroll) })
 onMounted(() => { holdPage(); document.addEventListener('keydown', onEscape) })
 onBeforeUnmount(() => { document.removeEventListener('keydown', onEscape); document.documentElement.style.overflow = '' })
 
+const askOwn = (question: string) => {
+  ownMenu.value = false
+  if (!ownOpen.value) { picture.value = null; attached.value = null; fresh('general') }
+  askThis(question)
+}
+
 // ── The model menu ──
 const menu = ref(false)
+const ownMenu = ref(false) // the questions that need no AI, under the notice of a used-up day
+const ownBox = useTemplateRef<HTMLElement>('ownBox')
 const menuBox = useTemplateRef<HTMLElement>('menuBox')
-const away = (event: PointerEvent) => { if (menu.value && !menuBox.value?.contains(event.target as Node)) menu.value = false }
+const away = (event: PointerEvent) => { if (menu.value && !menuBox.value?.contains(event.target as Node)) menu.value = false; if (ownMenu.value && !ownBox.value?.contains(event.target as Node)) ownMenu.value = false }
 onMounted(() => { grow(); if (messages.value.length) { void down(); if (open.value) void loadNext(open.value.id, settings.lang) } document.addEventListener('pointerdown', away) })
 onBeforeUnmount(() => document.removeEventListener('pointerdown', away))
 
@@ -448,7 +467,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
   <StudentLayout :title="t('E-LMS AI', 'E-LMS AI')">
     <div class="ai-root flex min-w-0 overflow-hidden bg-(--d-panel) text-(color:--d-ink) notranslate" :class="full ? 'fixed inset-0 z-[90] h-dvh w-full' : 'mx-auto -mb-20 h-[calc(100dvh-112px)] min-h-[540px] w-full max-w-[1480px] rounded-[18px] border border-(--d-line)'" translate="no" :data-full="full" data-chat>
       <aside class="hidden w-[280px] shrink-0 border-r border-(--d-line) lg:block" data-history>
-        <ChatSidebar v-bind="sideProps" v-model:find="find" @fresh="fresh()" @pick="fresh" @show="show" @remove="remove" @saved="openSaved" @settings="openSettings" />
+        <ChatSidebar v-bind="sideProps" v-model:find="find" @fresh="fresh()" @pick="fresh" @show="show" @remove="remove" @change="change" @share="shareRow" @saved="openSaved" @settings="openSettings" />
       </aside>
 
       <section class="relative flex min-w-0 flex-1 flex-col" @dragover.prevent="dragging = view === 'chat'" @dragleave.self="dragging = false" @drop.prevent="drop">
@@ -477,7 +496,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
             <label class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span><select v-model="courseId" :class="[pick, 'w-full sm:w-52']" data-course><option value="">{{ t('គ្រប់វគ្គរបស់ខ្ញុំ', 'All my courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
             <label v-if="course" class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('មេរៀន', 'Lesson') }}</span><select v-model="lessonId" :class="[pick, 'w-full sm:w-48']" data-lesson><option value="">{{ t('គ្រប់មេរៀន', 'All lessons') }}</option><option v-for="row in course.lessons" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
           </div>
-          <button v-if="view === 'chat' && open && messages.length" type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(tutor && courses.length) && 'ml-auto'" :aria-label="t('ចែករំលែក', 'Share')" :title="t('ចែករំលែក', 'Share')" data-share @click="share?.open()"><Share2 class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ t('ចែករំលែក', 'Share') }}</span></button>
+          <button v-if="view === 'chat' && open && messages.length" type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(tutor && courses.length) && 'ml-auto'" :aria-label="t('ចែករំលែក', 'Share')" :title="t('ចែករំលែក', 'Share')" data-share @click="open && shareRow(open)"><Share2 class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ t('ចែករំលែក', 'Share') }}</span></button>
           <button type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(view === 'chat' && ((open && messages.length) || (tutor && courses.length))) && 'ml-auto'" :aria-pressed="full" :title="full ? t('ចេញពីពេញអេក្រង់ (Esc)', 'Leave full screen (Esc)') : t('ពេញអេក្រង់', 'Full screen')" :aria-label="full ? t('ចេញពីពេញអេក្រង់', 'Leave full screen') : t('ពេញអេក្រង់', 'Full screen')" data-full-button @click="full = !full"><Minimize2 v-if="full" class="size-[18px]" aria-hidden="true" /><Maximize2 v-else class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ full ? t('បង្រួមវិញ', 'Exit') : t('ពេញអេក្រង់', 'Full screen') }}</span></button>
         </header>
 
@@ -506,7 +525,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
             <div ref="body" class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <section v-for="turn in turns" :key="turn.key" data-turn>
                 <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting && quota.remaining > 0" :followed="turn.question.id !== lastQuestion" :loose="onBoard(turn.answer?.html)" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
-                <AnswerView v-if="turn.answer" :message="turn.answer" :last="turn.answer.id === lastAnswer && !waiting" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0 && !turn.question?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
+                <AnswerView v-if="turn.answer" :message="turn.answer" :last="turn.answer.id === lastAnswer && !waiting" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
               </section>
               <div v-if="nextAsks.length && !waiting" class="-mt-2 pl-10 sm:pl-[42px]" data-next><p class="mb-1 text-[13.5px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><ul class="-ml-2.5"><li v-for="question in nextAsks" :key="question"><button type="button" class="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[15px] leading-relaxed hover:bg-(--d-raised) disabled:cursor-default disabled:opacity-50" :disabled="!left" @click="askThis(question)"><CornerDownRight class="mt-1 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />{{ question }}</button></li></ul></div>
               <section v-if="waiting" data-turn>
@@ -557,10 +576,14 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           <div ref="foot" class="pb-3" :class="empty ? 'relative mx-auto w-full max-w-[800px] shrink-0 pb-6 [@media(max-height:820px)]:pb-3' : ['foot nav-motion pt-1', tucked && 'is-away']" data-foot @focusin="tucked = false">
             <div class="mx-auto px-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && left" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
-              <div v-else-if="!left && !waiting" class="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-(--d-line) px-4 py-3 text-left text-[14px] leading-relaxed" :class="empty && 'mt-3'" role="status" data-spent>
-                <p class="min-w-0 flex-1 basis-64">{{ t(`អ្នកបានសួរ AI គ្រប់ ${quota.limit} សំណួរសម្រាប់ថ្ងៃនេះហើយ។ អាចសួរម្តងទៀតនៅម៉ោង ១២ យប់។`, `You have asked the AI all ${quota.limit} questions for today. You can ask again after midnight.`) }}<span class="block text-(color:--d-muted)">{{ t('ពិន្ទុ កិច្ចការ និងវគ្គសិក្សារបស់អ្នក នៅតែសួរបាន។', 'You can still ask about your scores, deadlines and courses.') }}</span></p>
-                <button v-if="!ownOpen" type="button" class="chip" data-spent-own @click="picture = null; attached = null; fresh('general')">{{ t('សួរអំពីការសិក្សារបស់ខ្ញុំ', 'Ask about my studies') }}</button>
-                <template v-else-if="!empty"><button v-for="question in OWN" :key="question" type="button" class="chip" data-spent-ask @click="askThis(question)">{{ question }}</button></template>
+              <div v-else-if="!left && !waiting" class="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] leading-relaxed" :class="empty && 'mt-3'" role="status" data-spent>
+                <p class="flex items-center gap-2 text-(color:--d-muted)"><img :src="glyph('late')" alt="" width="18" height="18" class="size-[18px] shrink-0" />{{ t(`សួរអស់ ${quota.limit} សំណួរហើយ · សួរបានវិញម៉ោង ១២ យប់`, `All ${quota.limit} questions used · more after midnight`) }}</p>
+                <div v-if="!ownOpen || !empty" ref="ownBox" class="relative">
+                  <button type="button" class="chip inline-flex items-center gap-1.5" aria-haspopup="menu" :aria-expanded="ownMenu" data-spent-own @click="ownMenu = !ownMenu">{{ t('សំណួរដែលនៅសួរបាន', 'What you can still ask') }}<ChevronDown class="nav-motion size-4 transition-transform" :class="ownMenu && 'rotate-180'" aria-hidden="true" /></button>
+                  <div v-if="ownMenu" class="absolute bottom-full left-1/2 z-20 mb-2 w-[290px] max-w-[88vw] -translate-x-1/2 rounded-2xl border border-(--d-line-strong) bg-(--d-panel) p-1.5 shadow-lg" role="menu" data-spent-menu>
+                    <button v-for="question in OWN" :key="question" type="button" role="menuitem" class="block w-full cursor-pointer rounded-xl px-3 py-2 text-left text-[14.5px] leading-relaxed hover:bg-(--d-raised)" data-spent-ask @click="askOwn(question)">{{ question }}</button>
+                  </div>
+                </div>
               </div>
               <form class="composer" :class="listening && 'is-listening'" @submit.prevent="ask()">
                 <div v-if="picture || documentName" class="flex flex-wrap gap-2 px-3 pt-3" data-file>
@@ -604,11 +627,11 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
       <dialog ref="drawer" class="ai-root m-0 h-dvh max-h-none w-[min(320px,88vw)] max-w-none border-r border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('E-LMS AI', 'E-LMS AI')" data-drawer-box @click="$event.target === drawer && drawer?.close()">
         <div class="flex h-full flex-col">
           <div class="flex justify-end px-2 pt-2"><button type="button" class="grid size-10 cursor-pointer place-items-center rounded-xl text-(color:--d-muted)" :aria-label="t('បិទ', 'Close')" @click="drawer?.close()"><X class="size-5" aria-hidden="true" /></button></div>
-          <ChatSidebar class="min-h-0 flex-1" v-bind="sideProps" v-model:find="find" @fresh="fresh()" @pick="fresh" @show="show" @remove="remove" @saved="openSaved" @settings="openSettings" />
+          <ChatSidebar class="min-h-0 flex-1" v-bind="sideProps" v-model:find="find" @fresh="fresh()" @pick="fresh" @show="show" @remove="remove" @change="change" @share="shareRow" @saved="openSaved" @settings="openSettings" />
         </div>
       </dialog>
 
-      <ShareDialog ref="share" :conversation="open" @changed="onShared" />
+      <ShareDialog ref="share" :conversation="shared" @changed="onShared" />
 
       <SettingsDialog ref="settingsBox" :model-value="settings" :quota="quota" :saved="savedCount" :google="!!ai?.google" :spent="spent" @saved="openSaved" />
     </div>

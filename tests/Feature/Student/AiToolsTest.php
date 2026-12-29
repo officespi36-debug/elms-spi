@@ -473,4 +473,37 @@ TEXT;
         config()->set('services.openai.api_key', 'k');
         $this->assertSame(0.0, $chat->allowanceShare());
     }
+
+    public function test_a_question_with_a_picture_can_be_edited_and_keeps_its_picture(): void
+    {
+        $this->painter(['kind' => 'picture', 'prompt' => 'x', 'caption' => 'x'], 'The car stops 30 minutes.');
+        $photo = 'data:image/png;base64,'.self::PNG;
+        $first = $this->ask(['message' => 'Solve this', 'image' => $photo, 'image_thumb' => $photo])->assertOk();
+        $done = $this->ask(['message' => 'Solve only part 2', 'edit_id' => $first->json('user_message.id')])->assertOk();
+        $this->assertSame($photo, $done->json('user_message.image'));
+        $this->assertSame('Solve only part 2', $done->json('conversation.title'));
+        Http::assertSent(fn ($r) => str_contains($r->body(), 'This earlier answer was made from the same picture') && str_contains($r->body(), 'The car stops 30 minutes.') && str_contains($r->body(), 'image_url'));
+    }
+
+    public function test_a_chat_is_pinned_and_renamed_by_its_owner_only(): void
+    {
+        $this->painter(['kind' => 'picture', 'prompt' => 'x', 'caption' => 'x'], 'An answer.');
+        $first = $this->ask(['message' => 'What is a loop?'])->assertOk();
+        $user = $this->talk->user_id;
+        $newer = \App\Models\AiConversation::create(['user_id' => $user, 'title' => 'Newer', 'last_message_at' => now()->addMinute()]);
+        AiMessage::create(['conversation_id' => $newer->id, 'role' => 'user', 'body' => 'x']);
+        $url = "/student/ai/conversations/{$this->talk->id}";
+        $this->patchJson($url, ['pinned' => true])->assertOk()->assertJsonPath('conversation.pinned', true);
+        $this->patchJson($url, ['title' => "  My \n loops "])->assertOk()->assertJsonPath('conversation.title', 'My loops')->assertJsonPath('conversation.pinned', true);
+        $this->getJson('/student/ai/conversations')->assertOk()->assertJsonPath('conversations.0.id', $this->talk->id);
+        // The name a student gave stays when the first question is edited.
+        $this->ask(['message' => 'What is a list?', 'edit_id' => $first->json('user_message.id')])->assertOk()->assertJsonPath('conversation.title', 'My loops');
+        $this->patchJson($url, ['pinned' => false])->assertOk()->assertJsonPath('conversation.pinned', false);
+        $this->getJson('/student/ai/conversations')->assertJsonPath('conversations.0.id', $newer->id);
+        $this->patchJson($url, ['title' => ''])->assertUnprocessable();
+        $this->patchJson($url, ['title' => str_repeat('a', 81)])->assertUnprocessable();
+        $this->flushSession();
+        $this->actingAs(\App\Models\User::factory()->create(['role' => 'student']))->patchJson($url, ['pinned' => true])->assertForbidden();
+        $this->assertNull($this->talk->refresh()->pinned_at);
+    }
 }
