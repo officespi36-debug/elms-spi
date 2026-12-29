@@ -6,6 +6,7 @@ use App\Models\AiMessage;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\AiMath;
+use App\Support\ExerciseCheck;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
@@ -658,13 +659,13 @@ class AiTutorChatService
     }
 
     /** A few words for the question box or the plan of a report, from Google when Workers AI has nothing left. */
-    private function geminiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
+    private function geminiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds, bool $formulas = false): ?string
     {
         if (($key = $this->geminiKey()) === '') {
             return null;
         }
         $before = [$this->maxTokens, $this->temperature, $this->formulas];
-        [$this->maxTokens, $this->temperature, $this->formulas] = [$maxTokens, 0.3, false];
+        [$this->maxTokens, $this->temperature, $this->formulas] = [$maxTokens, 0.3, $formulas];
         try {
             return $this->callGemini($key, $systemPrompt, [], $userPrompt, [], $seconds)['body'] ?? null;
         } finally {
@@ -934,13 +935,50 @@ class AiTutorChatService
         return [$text, $tokens];
     }
 
+    /**
+     * Equations in an answer are worked out again by arithmetic. One that does not hold is solved once more, and when
+     * that does not hold either the student is told not to trust it.
+     */
+    public function checkExercises(string $answer, string $lang): string
+    {
+        try {
+            $checked = ExerciseCheck::run($answer, $lang);
+            if (! $checked['wrong']) {
+                return $checked['text'];
+            }
+            $parts = $checked['parts'];
+            $asked = implode("\n", array_map(fn (string $part) => strtok($part, "\n"), $checked['wrong']));
+            $again = $this->quickText('You are a careful mathematics teacher.'.AiWorkspace::SOLVE."\n\nWrite in ".($lang === 'en' ? 'English.' : 'natural Khmer.'),
+                "An earlier solution of these was wrong: its result does not satisfy the equation, or a line of its working is wrong. Solve each from the start, with the same heading, and test it:\n{$asked}".AiWorkspace::SOLVE_REMINDER, 3000, 30, true);
+            $new = $again === null ? [] : array_values(array_filter(preg_split('/^(?=#{1,4} )/m', $this->sanitizeAssistantText($again, true)) ?: [], fn (string $part) => str_starts_with($part, '#')));
+            $formula = fn (string $part) => preg_match('/\$([^$\n]+)\$/', (string) strtok($part, "\n"), $m) ? preg_replace('/\s+/', '', $m[1]) : '';
+            foreach ($checked['wrong'] as $i => $part) {
+                $fixed = null;
+                foreach ($new as $try) {
+                    $result = $formula($try) === $formula($part) ? ExerciseCheck::run($try, $lang) : null;
+                    if ($result !== null && $result['right'] === 1) {
+                        $fixed = strtok($part, "\n")."\n".substr($result['text'], strlen((string) strtok($result['text'], "\n")) + 1)."\n\n";
+                        break;
+                    }
+                }
+                $parts[$i] = $fixed ?? ExerciseCheck::warn($part, $lang);
+            }
+
+            return trim(implode('', $parts));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $answer; // the check is an extra: the answer stands without it
+        }
+    }
+
     /** A few words from Workers AI for the question box: one try with a short wait, and nothing when it fails. */
-    public function quickText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
+    public function quickText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds, bool $formulas = false): ?string
     {
         $accountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
         $token = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
         if ($accountId === '' || $token === '' || self::allowanceSpent()) {
-            return $this->geminiText($systemPrompt, $userPrompt, $maxTokens, $seconds) ?? $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
+            return $this->geminiText($systemPrompt, $userPrompt, $maxTokens, $seconds, $formulas) ?? $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds, $formulas);
         }
         try {
             $response = Http::withToken($token)->connectTimeout(3)->timeout($seconds)
@@ -951,7 +989,7 @@ class AiTutorChatService
                     'chat_template_kwargs' => ['enable_thinking' => false],
                 ]);
             if (self::noteSpent($response)) {
-                return $this->geminiText($systemPrompt, $userPrompt, $maxTokens, $seconds) ?? $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds);
+                return $this->geminiText($systemPrompt, $userPrompt, $maxTokens, $seconds, $formulas) ?? $this->openAiText($systemPrompt, $userPrompt, $maxTokens, $seconds, $formulas);
             }
             $text = $response->successful() ? trim((string) ($response->json('result.choices.0.message.content') ?? $response->json('result.response') ?? '')) : '';
 
@@ -963,7 +1001,7 @@ class AiTutorChatService
         }
     }
 
-    private function openAiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
+    private function openAiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds, bool $formulas = false): ?string
     {
         if (($key = $this->openAiKey()) === '') {
             return null;

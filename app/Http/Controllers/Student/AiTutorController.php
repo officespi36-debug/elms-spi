@@ -361,7 +361,7 @@ class AiTutorController extends Controller
         $lessonId = $selectedLessonId ?? (empty($data['quick_action']) ? null : ($context['active_course']['lesson_id'] ?? null));
         // A follow-up such as "why?" says little on its own, so the question before it helps the search.
         $before = mb_strlen($cleanPrompt) < 25 ? (string) (collect($historyRows)->where('role', 'user')->last()['body'] ?? '') : '';
-        $passages = $tool === null && in_array($mode, AiWorkspace::WITH_LESSONS, true) && ! $conversation->document && $image === null
+        $passages = $tool === null && in_array($mode, AiWorkspace::WITH_LESSONS, true) && ! ($mode === 'general' && AiWorkspace::isExercise($cleanPrompt)) && ! $conversation->document && $image === null
             ? $knowledge->search($user, trim($before.' '.$cleanPrompt), $effectiveCourseId, $lessonId, ! empty($data['quick_action']) && $lessonId !== null)
             : null;
 
@@ -423,6 +423,9 @@ class AiTutorController extends Controller
                     $tell(['key' => 'solve']);
                 }
                 $aiResult = $chatService->generateReply($historyRows, $cleanPrompt.($solve ? AiWorkspace::SOLVE_REMINDER : ''), $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document).($solve ? AiWorkspace::SOLVE : '').$page, $image === null ? null : [$image, ...$parts], $image === null ? AiWorkspace::engine($data['model'] ?? null) : null, $solve ? 8000 : 1500, $solve ? 0.2 : 0.5);
+                if ($solve) {
+                    $aiResult['body'] = $chatService->checkExercises($aiResult['body'], $lang ?? 'km');
+                }
             } catch (\RuntimeException $e) {
                 if ($e->getMessage() === 'AI_STOPPED') {
                     return response()->json(['ok' => false, 'error_code' => 'stopped', 'message' => ''], 409);

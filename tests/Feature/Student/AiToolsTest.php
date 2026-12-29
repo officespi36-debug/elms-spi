@@ -197,13 +197,57 @@ TEXT;
         // The check stands under the answer's box, and each step is a paragraph.
         $this->assertMatchesRegularExpression('#</blockquote>\s*<p><strong>ផ្ទៀងផ្ទាត់#u', $html);
         $this->assertSame(2, substr_count($html, '<p><strong>ជំហានទី'));
-        Http::assertSent(fn ($request) => str_contains(json_encode($request->data(), JSON_UNESCAPED_UNICODE), 'patient school teacher'));
+        Http::assertSent(fn ($request) => str_contains(json_encode($request->data(), JSON_UNESCAPED_UNICODE), 'patient teacher at the board'));
 
         foreach (['ដោះស្រាយ 2x+5=6x-3', '2x + 5 = 17', 'គណនា 15% នៃ 200'] as $yes) {
             $this->assertTrue(\App\Services\AiWorkspace::isExercise($yes), $yes);
         }
         foreach (['Write code to calculate 5 + 5', 'ឆ្នាំ 1953 មានអ្វីកើតឡើង?', 'តើសមីការជាអ្វី?', 'Hi'] as $no) {
             $this->assertFalse(\App\Services\AiWorkspace::isExercise($no), $no);
+        }
+    }
+
+    public function test_equations_are_worked_out_again_and_a_wrong_one_is_solved_once_more(): void
+    {
+        $solved = fn (string $x) => "### ក. \$2x + 5 = 6x - 3\$\n**ជំហានទី ១៖** ប្តូរ\n*ព្រោះ \$5 + 3 = 8\$*\n\$\$8 = 4x\$\$\n> **ចម្លើយ៖** \$x = {$x}\$";
+        $second = $solved('2');
+        Http::fake(function ($r) use ($solved, &$second) {
+            return (str_contains($r->url(), 'googleapis') ? $this->gpt(...) : $this->says(...))(str_contains($r->body(), 'An earlier solution') ? $second : $solved('3')."\n\n### ខ. \$x + 1 = 5\$\n> **ចម្លើយ៖** \$x = 4\$");
+        });
+        $body = $this->ask(['message' => 'ដោះស្រាយ 2x + 5 = 6x - 3', 'lang' => 'km'])->assertOk()->json('assistant_message.body');
+        $this->assertStringContainsString('**ចម្លើយ៖** $x = 2$', $body);
+        $this->assertStringNotContainsString('$x = 3$', $body);
+        $this->assertStringContainsString('ខាងឆ្វេង $2(2) + 5 = 9$ ខាងស្តាំ $6(2) - 3 = 9$', $body);
+        $this->assertSame(2, substr_count($body, 'ផ្ទៀងផ្ទាត់'));
+
+        // The same when Google answers in the place of Workers AI.
+        config()->set('services.gemini.api_key', 'g');
+        Cache::put('workers_ai_spent', true, 60);
+        $this->assertStringContainsString('**ចម្លើយ៖** $x = 2$', app(AiTutorChatService::class)->checkExercises($solved('3'), 'km'));
+        config()->set('services.gemini.api_key', '');
+        Cache::flush();
+
+        // Wrong again: the student is told, and the other exercise stays.
+        $second = $solved('7');
+        $body = $this->ask(['message' => 'ដោះស្រាយ 2x + 5 = 6x - 3', 'lang' => 'km'])->assertOk()->json('assistant_message.body');
+        $this->assertStringContainsString('សូមកុំយកចម្លើយនេះទៅប្រើ', $body);
+        $this->assertStringContainsString('$4 + 1 = 5$', $body);
+    }
+
+    public function test_arithmetic_is_read_as_in_a_school_book(): void
+    {
+        foreach (['5(2+2)-15' => 5.0, '\frac{14}{6}' => 14 / 6, '-2^2' => -4.0, '0,05(-5)+0.4' => 0.15, '15\%' => 0.15, '3-(-5)' => 8.0, '10 / 2 / 5' => 1.0, '\sqrt{9} \times 2' => 6.0, '\left(1+2\right)^{2}' => 9.0] as $tex => $value) {
+            $this->assertEqualsWithDelta($value, \App\Support\ExerciseCheck::value($tex), 1e-9, $tex);
+        }
+        foreach (['2\frac{1}{2}', '1,000', '\sin 3', '5 / 0', 'y + 1', '2^', '(1'] as $tex) {
+            $this->assertNull(\App\Support\ExerciseCheck::value($tex), $tex);
+        }
+        // A right result does not hide a wrong line, even with words in it.
+        $this->assertCount(1, \App\Support\ExerciseCheck::run("### \$2x + 5 = 6x - 3\$\n\$\$-4x + 5 = -3 + 5 \\text{ (ឬ } 2x - 6x = -3 - 5)\$\$\n> **ចម្លើយ៖** \$x = 2\$")['wrong']);
+        $this->assertStringContainsString('ប៉ុន្តែមានបន្ទាត់មួយ', \App\Support\ExerciseCheck::warn("### \$x + 1 = 3\$\n\$\$x = 3\$\$\n> **ចម្លើយ៖** \$x = 2\$", 'km'));
+        // What cannot be read for certain is left as it was, never called wrong.
+        foreach (["### \$x + y = 3\$\n> **ចម្លើយ៖** \$x = 1\$", "### \$x^2 = 2\$\n> **ចម្លើយ៖** \$x = 1.414\$", "### \$x^2 = -1\$\n> **ចម្លើយ៖** គ្មានឫស", 'Hello'] as $text) {
+            $this->assertSame([$text, []], array_values(array_intersect_key(\App\Support\ExerciseCheck::run($text), ['text' => 1, 'wrong' => 1])));
         }
     }
 

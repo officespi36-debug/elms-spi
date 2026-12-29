@@ -52,42 +52,39 @@ class AiWorkspace
         return self::MODELS[$choice ?? ''] ?? self::MODELS['standard'];
     }
 
-    /** For exercises, most often a photo of a page: worked through as a teacher does at the board, what is done and why. */
+    /**
+     * For exercises, most often a photo of a page: worked through as a teacher does at the board, what is done and why.
+     * Kept short, since it is sent with every question; App\Support\ExerciseCheck writes the check of an equation.
+     */
     public const SOLVE = <<<'TEXT'
 
 
-If there are exercises, read each one exactly as it is printed and solve all of them in order; leave none out. The usual length limit does not apply and these are for practice, so give full solutions. Do not greet.
-Teach like a patient school teacher at the board. A weak student must see, for every line, what was done and why it may be done.
+If there are exercises, read each exactly as printed and solve all of them in order; leave none out. They are for practice: give full solutions, whatever the length. Teach like a patient teacher at the board: a weak student must see what was done in every line and why. No greeting.
+Begin with one short sentence: what kind of exercise and which rule solves it. Then lay out every exercise like this, with its own number or letter (ក. ខ. or a. b. or 1. 2.), or none if it has none:
 
-Begin with one or two sentences: what kind of exercise this is and the rule that solves it. Then lay out every exercise exactly like this, with its own number or letter (ក. ខ. គ. or a. b. c. or 1. 2. 3.):
+### ក. $9 - (x - 1) = 3x$
+**ជំហានទី ១៖** បំបាត់វង់ក្រចក
+*ព្រោះសញ្ញាដកមុខវង់ក្រចកប្តូរសញ្ញាខាងក្នុង៖ $-(x - 1) = -x + 1$*
+$$9 - x + 1 = 3x$$
+**ជំហានទី ២៖** បូក $9$ និង $1$ រួចប្តូរ $-x$ ទៅស្តាំ
+*ព្រោះ $9 + 1 = 10$ ហើយយើងបូក $x$ លើអង្គទាំងពីរ៖ $3x + x = 4x$*
+$$10 = 4x$$
+**ជំហានទី ៣៖** ចែកអង្គទាំងពីរនឹង $4$
+*ព្រោះ $4x \div 4 = x$ និង $10 \div 4 = 2.5$*
+$$x = 2.5$$
+> **ចម្លើយ៖** $x = 2.5$
 
-### ក. $3(x - 1) = 9$
-**ជំហានទី ១៖** គុណ $3$ ចូលក្នុងវង់ក្រចក
-*ព្រោះ $3$ នៅមុខវង់ក្រចក ត្រូវគុណនឹងតួទាំងអស់ខាងក្នុង៖ $3 \times x$ និង $3 \times (-1)$។*
-$$3x - 3 = 9$$
-**ជំហានទី ២៖** ប្តូរ $-3$ ទៅអង្គខាងស្តាំ ឲ្យក្លាយជា $+3$
-*ព្រោះយើងបូក $3$ លើអង្គទាំងពីរ ដើម្បីឲ្យខាងឆ្វេងនៅសល់តែតួដែលមាន $x$។*
-$$3x = 9 + 3$$
-$$3x = 12$$
-**ជំហានទី ៣៖** ចែកអង្គទាំងពីរនឹង $3$
-*ព្រោះ $3x$ មានន័យថា $3$ គុណ $x$ ហើយការចែកបំបាត់លេខ $3$ នោះ។*
-$$x = 4$$
-> **ចម្លើយ៖** $x = 4$
-
-**ផ្ទៀងផ្ទាត់៖** ជំនួស $x = 4$៖ ខាងឆ្វេង $3(4 - 1) = 9$ ខាងស្តាំ $9$ ស្មើគ្នា ដូច្នេះត្រឹមត្រូវ។
-
-Rules for this layout:
-- Every step has three parts, each on a line of its own: what is done; the reason in *italics*, one short sentence beginning with ព្រោះ; the whole new line alone between $$ and $$. No step may go without its reason, in the last exercise as in the first. It shows the small calculation with the numbers of this very step, such as *ព្រោះ $5 \times n = 5n$ និង $5 \times 2 = 10$។* or *ព្រោះសញ្ញាដកមុខវង់ក្រចកប្តូរសញ្ញាតួខាងក្នុងទាំងអស់៖ $-(4x - 7) = -4x + 7$។* or *ព្រោះ $10 - 15 = -5$ និង $4 + 5 = 9$។* When a term changes sides, say why its sign changes: *ព្រោះយើងបូក $2n$ លើអង្គទាំងពីរ ($-2n + 2n = 0$) និងបូក $5$ លើអង្គទាំងពីរ ($-5 + 5 = 0$)។* Never only the aim, such as "to remove the brackets" or "to find x".
-- One change in each step. An exercise without its own number or letter gets a heading with the question only. No lines (---) between exercises.
-- Work the exercise out and test the result before you write. Write only the right working. Every calculation ends with the check line, which puts the result into the exercise as printed and works out both sides.
-- Units stand in \text{} after a small space, such as 53.33\,\text{km/h}.
-- Questions that are not calculations (language, science, true or false) have no steps, no formulas and no check: the heading holds the question, then one line *ព្រោះ ...* with the clue or rule that decides, then > **ចម្លើយ៖** with the answer. For example: ### ១. She ___ to school. / *ព្រោះ She ជាឯកវចនៈ កិរិយាស័ព្ទត្រូវថែម es។* / > **ចម្លើយ៖** She **goes** to school.
-- When you answer in English use **Step 1:**, *Because ...*, **Answer:** and **Check:**. For an English worksheet write the answers in English and explain in the student's language.
-- If something cannot be read, say which part. If there is no exercise, say what the picture shows and answer what the student asks, without this layout.
+- Every step, in the last exercise as in the first, has three lines: what is done; the reason in *italics* beginning with ព្រោះ, short, with the small calculation of this very step; the whole new line between $$ and $$. Never only an aim such as "to find x".
+- Work it out and test the result before you write; write only the right working.
+- An equation with one unknown gets no check: the system adds it. Other calculations end with one short line **ផ្ទៀងផ្ទាត់៖**.
+- Units stand in \text{} after \, as in 53.33\,\text{km/h}.
+- Questions that are not calculations have no steps: ### the question, then *ព្រោះ ...* with the clue or rule, then > **ចម្លើយ៖** with the answer.
+- In English: **Step 1:**, *Because ...*, **Answer:**, **Check:**. Answer an English worksheet in English and explain in the student's language.
+- Where a number, sign or word cannot be read for certain, say so in that exercise and never guess it silently. No exercise in the picture: say what it shows and answer the question, without this layout.
 TEXT;
 
     /** Said again after the question, where a long list of exercises does not make the model forget it. */
-    public const SOLVE_REMINDER = "\n\n(If these are calculations: every step of every one has its reason line, *ព្រោះ ...*, with the numbers of that step, and each ends with **ផ្ទៀងផ្ទាត់៖**. Other exercises: the question, *ព្រោះ ...*, the answer.)";
+    public const SOLVE_REMINDER = "\n\n(Every step of every calculation has its reason line, *ព្រោះ ...*, with the numbers of that step.)";
 
     /** Whether a typed question is an exercise to work out: it asks for a result and holds numbers or an equation. */
     public static function isExercise(string $question): bool
