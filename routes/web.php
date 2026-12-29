@@ -421,9 +421,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('certificates/template/{id}/duplicate', [Admin\CertificateController::class, 'duplicateTemplate'])->name('certificates.template.duplicate');
         Route::get('notifications', [Admin\NotificationController::class, 'notifications'])->name('notifications');
         Route::get('notifications/announcements', [Admin\NotificationController::class, 'announcements'])->name('notifications.announcements');
-        Route::get('notifications/emails', [Admin\NotificationController::class, 'emails'])->name('notifications.emails');
         Route::get('notifications/push', [Admin\NotificationController::class, 'push'])->name('notifications.push');
-        Route::get('notifications/scheduled', [Admin\NotificationController::class, 'scheduled'])->name('notifications.scheduled');
         Route::get('notifications/history', [Admin\NotificationController::class, 'notifications'])->name('notifications.history');
         Route::post('notifications/announcement', [Admin\NotificationController::class, 'storeAnnouncement'])->name('notifications.announcement.store');
         Route::put('notifications/announcement/{announcement}', [Admin\NotificationController::class, 'updateAnnouncement'])->name('notifications.announcement.update');

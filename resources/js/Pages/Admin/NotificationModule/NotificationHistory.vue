@@ -62,14 +62,8 @@ const filteredLogs = computed(() => {
         <Link href="/admin/notifications/announcements" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
           📢 Announcements
         </Link>
-        <Link href="/admin/notifications/emails" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
-          📧 Email Notifications
-        </Link>
         <Link href="/admin/notifications/push" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
           📱 Push Notifications
-        </Link>
-        <Link href="/admin/notifications/scheduled" class="px-4 py-2.5 text-xs rounded-xl border text-slate-400 hover:text-slate-200 border-transparent hover:bg-slate-800/60 transition shrink-0">
-          ⏰ Scheduled Notifications
         </Link>
         <Link href="/admin/notifications/history" class="px-4 py-2.5 text-xs rounded-xl border bg-emerald-500/15 text-emerald-300 border-emerald-500/40 font-bold shadow-sm shrink-0">
           📜 Notification History

@@ -5,13 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Course;
-use App\Models\EmailTemplate;
 use App\Models\Enrollment;
 use App\Models\Major;
 use App\Models\PushNotification;
-use App\Models\NotificationAutomation;
 use App\Models\NotificationLog;
-use App\Models\SmtpSetting;
 use App\Models\User;
 use App\Support\LocalTime;
 use Illuminate\Http\Request;
@@ -151,44 +148,6 @@ class NotificationController extends Controller
     }
 
     /**
-     * 2. 📧 Email Notifications View
-     */
-    public function emails(Request $request)
-    {
-        $templates = EmailTemplate::latest()->get();
-        if ($templates->isEmpty()) {
-            $templates = collect([
-                ['id' => 1, 'name' => '🎉 Welcome Email', 'trigger_event' => 'student.registered', 'trigger_label' => 'Student Registration', 'sent_count' => 2458, 'open_rate' => '89%', 'status' => 'active'],
-                ['id' => 2, 'name' => '💳 Payment Receipt', 'trigger_event' => 'payment.success', 'trigger_label' => 'ABA Payment Success', 'sent_count' => 1240, 'open_rate' => '94%', 'status' => 'active'],
-                ['id' => 3, 'name' => '⏰ Payment Reminder', 'trigger_event' => 'payment.unpaid_3days', 'trigger_label' => 'Unpaid after 3 days', 'sent_count' => 180, 'open_rate' => '76%', 'status' => 'active'],
-                ['id' => 4, 'name' => '🎓 Certificate Issued', 'trigger_event' => 'course.completed', 'trigger_label' => 'Course Completion', 'sent_count' => 485, 'open_rate' => '92%', 'status' => 'active'],
-                ['id' => 5, 'name' => '⚠️ At-Risk Alert', 'trigger_event' => 'progress.low', 'trigger_label' => 'Progress < 40%', 'sent_count' => 213, 'open_rate' => '54%', 'status' => 'active'],
-                ['id' => 6, 'name' => '🔐 Password Reset', 'trigger_event' => 'auth.password_reset', 'trigger_label' => 'Reset Request', 'sent_count' => 145, 'open_rate' => '98%', 'status' => 'active'],
-                ['id' => 7, 'name' => '📝 Assignment Due', 'trigger_event' => 'assignment.due_24h', 'trigger_label' => '24h before deadline', 'sent_count' => 890, 'open_rate' => '71%', 'status' => 'active'],
-                ['id' => 8, 'name' => '🤖 AI Recommendation', 'trigger_event' => 'ai.weak_topic', 'trigger_label' => 'Weak Topic Detected', 'sent_count' => 1450, 'open_rate' => '62%', 'status' => 'active'],
-            ]);
-        }
-
-        $smtp = SmtpSetting::first() ?? [
-            'provider' => 'mailgun',
-            'host' => 'smtp.mailgun.org',
-            'port' => 587,
-            'encryption' => 'tls',
-            'username' => 'postmaster@elms.com',
-            'from_email' => 'noreply@elms.com',
-            'daily_limit' => 10000,
-            'used_today' => 1245,
-            'status' => 'connected',
-        ];
-
-        return Inertia::render('Admin/NotificationModule/EmailNotifications', [
-            'templates' => $templates,
-            'smtp' => $smtp,
-            'topStats' => $this->getCommonStats(),
-        ]);
-    }
-
-    /**
      * 3. 📱 Push Notifications View
      */
     public function push(Request $request)
@@ -211,38 +170,6 @@ class NotificationController extends Controller
                 'ios' => 620,
                 'web' => 890,
             ]
-        ]);
-    }
-
-    /**
-     * 4. ⏰ Scheduled Notifications & Automations View
-     */
-    public function scheduled(Request $request)
-    {
-        $queue = collect([
-            ['id' => 101, 'time' => 'Today 18:00', 'type' => '📱 Push', 'title' => 'Daily study reminder', 'audience' => '1,890 users', 'status' => 'pending'],
-            ['id' => 102, 'time' => 'Tomorrow 08:00', 'type' => '📢 Announce', 'title' => 'Exam schedule notice', 'audience' => '245 students', 'status' => 'pending'],
-            ['id' => 103, 'time' => '28/05 09:00', 'type' => '📧 Email', 'title' => 'Payment reminder notice', 'audience' => '180 students', 'status' => 'pending'],
-            ['id' => 104, 'time' => '30/05 07:00', 'type' => '🚨 All Channels', 'title' => 'Exam day alert popup', 'audience' => '2,458 students', 'status' => 'pending'],
-        ]);
-
-        $automations = NotificationAutomation::latest()->get();
-        if ($automations->isEmpty()) {
-            $automations = collect([
-                ['id' => 1, 'name' => 'Daily Study Reminder', 'trigger' => 'Every day 18:00', 'action' => '📱 Push', 'status' => 'active'],
-                ['id' => 2, 'name' => 'Weekly Progress Report', 'trigger' => 'Every Sunday 20:00', 'action' => '📧 Email', 'status' => 'active'],
-                ['id' => 3, 'name' => 'Inactivity Nudge', 'trigger' => 'No login for 3 days', 'action' => '📱 Push', 'status' => 'active'],
-                ['id' => 4, 'name' => 'Payment Reminder', 'trigger' => 'Unpaid after 3 days', 'action' => '📧 + 📱', 'status' => 'active'],
-                ['id' => 5, 'name' => 'Deadline Alert', 'trigger' => '24h before assignment due', 'action' => '📧 + 📱', 'status' => 'active'],
-                ['id' => 6, 'name' => 'Birthday Wish 🎂', 'trigger' => 'Student birthday 08:00', 'action' => '📧 + 📱', 'status' => 'active'],
-                ['id' => 7, 'name' => 'Course Anniversary', 'trigger' => '1 year after enrollment', 'action' => '📧 Email', 'status' => 'paused'],
-            ]);
-        }
-
-        return Inertia::render('Admin/NotificationModule/ScheduledNotifications', [
-            'queue' => $queue,
-            'automations' => $automations,
-            'topStats' => $this->getCommonStats(),
         ]);
     }
 

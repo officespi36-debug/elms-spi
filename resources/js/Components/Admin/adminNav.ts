@@ -77,9 +77,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'communication', name: 'Discussions', khName: 'ការពិភាក្សា', href: '/admin/discussions/board', permission: 'Send Notifications' },
   { menu: 'communication', name: 'Reported Content', khName: 'មាតិកាត្រូវបានរាយការណ៍', href: '/admin/discussions/reports', permission: 'Send Notifications', institution: true, badge: 'reports' },
   { menu: 'communication', name: 'Digital Library', khName: 'បណ្ណាល័យឌីជីថល', href: '/admin/content', permission: 'Upload Content', institution: true },
-  { menu: 'communication', name: 'Email Notifications', khName: 'ការជូនដំណឹងតាមអ៊ីមែល', href: '/admin/notifications/emails', permission: 'Send Notifications', institution: true, searchOnly: true },
   { menu: 'communication', name: 'Push Notifications', khName: 'ការជូនដំណឹងលើទូរស័ព្ទ', href: '/admin/notifications/push', permission: 'Send Notifications', institution: true, searchOnly: true },
-  { menu: 'communication', name: 'Scheduled Notifications', khName: 'ការជូនដំណឹងតាមកាលកំណត់', href: '/admin/notifications/scheduled', permission: 'Send Notifications', institution: true, searchOnly: true },
 
   { menu: 'aiCredentials', name: 'AI Governance', khName: 'ការគ្រប់គ្រង AI', href: '/admin/ai-rules', permission: 'Configure AI Rules', institution: true },
   { menu: 'aiCredentials', name: 'Virtual Labs', khName: 'មន្ទីរអនុវត្តនិម្មិត', href: '/admin/labs', permission: 'Configure AI Rules', institution: true },
