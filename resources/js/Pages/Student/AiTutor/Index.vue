@@ -2,7 +2,7 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
@@ -158,7 +158,7 @@ const down = async (to: 'end' | 'answer' = 'end') => {
   onScroll()
 }
 // The next questions come a moment after the answer: a reader at the end sees them, one higher up is not moved.
-watch(nextAsks, rows => { if (rows.length && !far.value) void down() })
+watch(nextAsks, rows => { if (rows.length && !far.value) { void down(); window.setTimeout(() => { if (!far.value) void down() }, 160) } })
 const remember = (id: number | null) => {
   const url = new URL(window.location.href)
   for (const key of ['prompt', 'course', 'lesson', 'mode']) url.searchParams.delete(key)
@@ -171,8 +171,23 @@ const empty = computed(() => view.value === 'chat' && !messages.value.length && 
 const { typed, add, reset, finish, any: writing } = useTyping()
 let toHtml: ((text: string) => string) | null = null
 onMounted(() => { void import('@/Components/Student/Ai/markdown').then(module => { toHtml = module.markdown }).catch(() => {}) })
-const draft = computed<Message>(() => ({ id: 0, role: 'assistant', body: typed.value, html: toHtml ? toHtml(typed.value) : '', sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
+const draft = computed<Message>(() => ({ id: 0, role: 'assistant', body: typed.value, html: toHtml && typed.value ? toHtml(typed.value) : '', looked: looked.value, sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
 watch(typed, async () => { if (!below) return; await nextTick(); const el = stream.value; if (el) el.scrollTop = el.scrollHeight })
+// What was done before writing, and how long it has taken so far.
+const looked = ref<number | null>(null)
+const elapsed = ref(0)
+let clock = 0
+watch(waiting, now => { window.clearInterval(clock); elapsed.value = 0; looked.value = null; if (now) { const from = Date.now(); clock = window.setInterval(() => { elapsed.value = Math.floor((Date.now() - from) / 1000) }, 1000) } })
+onBeforeUnmount(() => window.clearInterval(clock))
+const asking = computed<Message>(() => ({ id: 0, role: 'user', body: waiting.value?.text ?? '', image: waiting.value?.image, html: null, sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
+// Each question with its answer: the question stays on top while the answer is read.
+const turns = computed(() => messages.value.reduce<{ key: number; question: Message | null; answer: Message | null }[]>((rows, row) => {
+  const last = rows.at(-1)
+  if (row.role === 'user') rows.push({ key: row.id, question: row, answer: null })
+  else if (last && !last.answer) last.answer = row
+  else rows.push({ key: row.id, question: null, answer: row })
+  return rows
+}, []))
 const stopping = ref(false)
 const stop = async () => { if (!open.value || stopping.value) return; stopping.value = true; try { await request(`/student/ai/conversations/${open.value.id}/stop`, 'POST') } catch { stopping.value = false } }
 
@@ -206,11 +221,12 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
       course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang, model: settings.model,
       ...(file ? { document: file.text, document_name: file.name } : {}),
       ...(image && !action ? { image: image.full, image_thumb: image.thumb } : {}),
-    }, add, reset)
+    }, count => { looked.value = count }, add, reset)
     // An answer from the student's own records comes in one piece and is written out the same way.
     if (!writing.value) add(answer.assistant_message.body)
     await finish()
     answer.assistant_message.fresh = true
+    answer.assistant_message.looked = looked.value
     waiting.value = null
     quota.value = answer.quota
     if (file && attached.value === file) attached.value = null
@@ -410,17 +426,18 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         <!-- Chat -->
         <div v-else class="flex min-h-0 flex-1 flex-col">
           <div v-if="!empty" ref="stream" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
-            <div class="mx-auto space-y-7 px-4 py-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
-              <template v-for="message in messages" :key="message.id">
-                <QuestionView v-if="message.role === 'user'" :message="message" :can-edit="!waiting && quota.remaining > 0" :followed="message.id !== lastQuestion" @edit="text => ask(undefined, { id: message.id, text })" />
-                <AnswerView v-else :message="message" :explain="message.id === lastAnswer && !waiting && quota.remaining > 0" :again="message.id === lastAnswer && !waiting && quota.remaining > 0 && !messages.at(-2)?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(message, on, count)" />
-              </template>
-              <div v-if="nextAsks.length && !waiting" class="sm:pl-[52px]" data-next><p class="mb-2 text-[13px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><div class="flex flex-wrap gap-2"><button v-for="question in nextAsks" :key="question" type="button" class="chip text-left" :disabled="quota.remaining < 1" @click="askThis(question)">{{ question }}</button></div></div>
-              <div v-if="waiting" class="space-y-7" data-turn>
-                <div class="flex flex-col items-end gap-2"><img v-if="waiting.image" :src="waiting.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" /><p class="question">{{ waiting.text }}</p></div>
-                <AnswerView v-if="typed" :message="draft" plain live data-live />
-                <p v-else role="status" class="flex items-center gap-3.5 text-[15px] leading-relaxed text-(color:--d-muted)" data-thinking><AiRobot head mood="thinking" class="h-9 w-auto shrink-0" />{{ waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</p>
-              </div>
+            <div class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
+              <section v-for="turn in turns" :key="turn.key" data-turn>
+                <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting && quota.remaining > 0" :followed="turn.question.id !== lastQuestion" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
+                <AnswerView v-if="turn.answer" :message="turn.answer" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0 && !turn.question?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
+              </section>
+              <div v-if="nextAsks.length && !waiting" class="-mt-2 pl-[22px] sm:pl-7" data-next><p class="mb-1 text-[13.5px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><ul class="-ml-2.5"><li v-for="question in nextAsks" :key="question"><button type="button" class="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[15px] leading-relaxed hover:bg-(--d-raised) disabled:cursor-default disabled:opacity-50" :disabled="quota.remaining < 1" @click="askThis(question)"><CornerDownRight class="mt-1 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />{{ question }}</button></li></ul></div>
+              <section v-if="waiting" data-turn>
+                <QuestionView :message="asking" :can-edit="false" :followed="false" />
+                <AnswerView :message="draft" plain live data-live>
+                  <p role="status" class="working" data-thinking><span class="dots nav-motion" aria-hidden="true"><i class="nav-motion"></i><i class="nav-motion"></i><i class="nav-motion"></i></span><span>{{ typed ? t('កំពុងសរសេរ…', 'Writing…') : waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</span><span class="tabular-nums text-(color:--d-muted)" aria-hidden="true">{{ t(`${elapsed} វិ`, `${elapsed}s`) }}</span></p>
+                </AnswerView>
+              </section>
             </div>
           </div>
 
@@ -532,6 +549,12 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 </style>
 
 <style scoped>
+.working { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.75; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--d-accent); animation: beat 1.2s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes beat { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; transform: translateY(-2px); } }
 .question { max-width: min(85%, 620px); border-radius: 18px 18px 5px 18px; background: var(--d-raised); padding: 10px 16px; font-size: 15.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .card { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; cursor: pointer; border-radius: 14px; border: 1px solid var(--d-line-strong); padding: 12px 14px; transition: background-color .15s, border-color .15s; }
 @media (max-width: 480px) { .card { gap: 8px; padding: 12px 9px; } .card img { width: 24px; height: 24px; } .card span { font-size: 13.5px; } }

@@ -1,7 +1,7 @@
 import type { Text } from '@/Components/Student/Lab/work'
 
 export interface Source extends Text { no: number; lesson_id: number; course_id: number; course: Text; excerpt: string; href: string }
-export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; fresh?: boolean; created_at_iso: string | null }
+export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; fresh?: boolean; looked?: number | null; ms?: number | null; created_at_iso: string | null }
 export interface Conversation { id: number; title: string; course_id: number | null; course_title: string | null; course_title_kh: string | null; mode: Mode; document_name: string | null; shared?: string | null; last_message_at: string | null; messages?: Message[] }
 export interface Quota { limit: number; used: number; remaining: number }
 export interface CourseOption extends Text { id: number; lessons: (Text & { id: number; done: boolean })[] }
@@ -27,6 +27,9 @@ export const engineOf = (message: { provider: string | null; model?: string | nu
 
 const plain = (html: string) => { const box = document.createElement('textarea'); box.innerHTML = html; return box.value }
 const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+// The steps of an answer, one for each heading's part and each piece of code.
+export const stepsOf = (pieces: Piece[]): Piece[] => pieces.flatMap(piece => (piece.code ? [piece] : piece.content.split(/(?=<h[1-4]>)/).filter(part => part.trim()).map(content => ({ ...piece, content }))))
 
 // The server's safe HTML in pieces: code blocks get a copy button, and [1] in the text becomes a link to its lesson.
 export const piecesOf = (message: Message, name: (source: Source) => string): Piece[] => {

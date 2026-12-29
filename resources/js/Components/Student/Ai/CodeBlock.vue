@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // Code in an answer: coloured, with line numbers, to copy, save, run or open on the whole screen.
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { Check, Copy, Download, Eye, LoaderCircle, Maximize2, MessageCircleQuestion, Play, Square, WrapText, X } from 'lucide-vue-next'
+import { Check, ChevronDown, Copy, Download, Eye, LoaderCircle, Maximize2, MessageCircleQuestion, Play, Square, WrapText, X } from 'lucide-vue-next'
 import { t } from '@/Components/Student/Lab/work'
 import type { CodeRunner } from '@/lab/runner'
 import { fileOf, languageOf, linesOf, runnable } from './code'
 
 const props = defineProps<{ code: string; language: string; full?: boolean; explain?: boolean; live?: boolean; whole?: boolean }>()
 const emit = defineEmits<{ close: []; explain: [name: string] }>()
-const LONG = 26
+const LONG = 14
 
 const kind = computed(() => languageOf(props.language, props.code))
 const file = computed(() => fileOf(props.code))
@@ -81,7 +81,7 @@ let colourNow: ((code: string, language: string) => string | null) | null = null
 </script>
 
 <template>
-  <figure class="code-view" :class="[full ? 'is-full' : 'my-4', wrap && 'is-wrapped']" data-code>
+  <figure class="code-view" :class="[full ? 'is-full' : 'my-1', wrap && 'is-wrapped']" data-code>
     <figcaption class="code-head">
       <span class="min-w-0 flex-1 basis-32"><span class="block truncate text-[14px] font-medium leading-snug text-(color:--d-ink)" data-code-title>{{ title }}</span><span class="block truncate text-[12.5px] leading-snug">{{ [folder, file && kind.label, t(`${lines.length} បន្ទាត់`, `${lines.length} lines`)].filter(Boolean).join(' · ') }}</span></span>
       <span class="flex shrink-0 items-center gap-0.5">
@@ -100,7 +100,7 @@ let colourNow: ((code: string, language: string) => string | null) | null = null
     <div v-else class="code-body custom-scrollbar" :class="cut && 'is-cut'" tabindex="0" role="region" :aria-label="title" :style="{ '--digits': String(lines.length).length }">
       <pre><code><span v-for="(line, i) in cut ? lines.slice(0, LONG) : lines" :key="i" class="code-line" v-html="line || ' '"></span></code></pre>
     </div>
-    <button v-if="!full && !live && !preview && lines.length > LONG + 6" type="button" class="code-more" :aria-expanded="!cut" data-code-more @click="all = !all">{{ cut ? t(`បង្ហាញទាំងអស់ ${lines.length} បន្ទាត់`, `Show all ${lines.length} lines`) : t('បង្ហាញតិចវិញ', 'Show less') }}</button>
+    <button v-if="!full && !live && !preview && lines.length > LONG + 6" type="button" class="code-more" :aria-expanded="!cut" data-code-more @click="all = !all">{{ cut ? t(`បង្ហាញបន្ថែម ${lines.length - LONG} បន្ទាត់`, `${lines.length - LONG} more lines`) : t('បង្ហាញតិចវិញ', 'Show less') }}<ChevronDown class="size-4 transition-transform" :class="!cut && 'rotate-180'" aria-hidden="true" /></button>
 
     <div v-if="state" class="code-output custom-scrollbar" role="status" data-code-output>
       <p class="mb-1 flex items-center gap-2 text-[13px] text-(color:--d-muted)"><LoaderCircle v-if="busy" class="size-3.5 animate-spin" aria-hidden="true" />{{ state === 'loading' ? t('កំពុងរៀបចំភាសាកូដ… លើកដំបូងអាចយូរបន្តិច', 'Preparing the language… the first time takes longer') : state === 'running' ? t('កំពុងដំណើរការ…', 'Running…') : t('លទ្ធផល', 'Output') }}</p>
@@ -134,7 +134,7 @@ let colourNow: ((code: string, language: string) => string | null) | null = null
 .code-view.is-wrapped > .code-body .code-line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-body.is-cut { overflow-y: hidden; }
 .code-more, .code-explain { display: flex; width: 100%; min-height: 42px; cursor: pointer; align-items: center; justify-content: center; gap: 8px; border-top: 1px solid var(--d-line); background: var(--d-panel); padding: 6px 16px; font-size: 14px; line-height: 1.6; color: var(--d-ink); }
-.code-explain { justify-content: flex-start; color: var(--d-muted); }
+.code-explain, .code-more { justify-content: flex-start; color: var(--d-muted); }
 .code-more:hover, .code-explain:hover { background: var(--d-raised); color: var(--d-ink); }
 .code-output { max-height: 280px; overflow: auto; border-top: 1px solid var(--d-line); background: var(--d-panel); padding: 10px 16px 12px; }
 .code-output pre { margin: 0; font-family: Consolas, Menlo, 'Noto Sans Khmer', monospace; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }

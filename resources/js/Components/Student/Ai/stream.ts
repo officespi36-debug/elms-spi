@@ -2,11 +2,11 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { ownWords, read, send } from '@/lab/api'
 import { isKm, t } from '@/Components/Student/Lab/work'
 
-type Event<T> = { type: 'start' | 'again' } | { type: 'text'; text: string } | { type: 'done'; data: T } | { type: 'error'; status: number; data: { message?: string; error_code?: string } }
+type Event<T> = { type: 'start'; looked: number | null } | { type: 'again' } | { type: 'text'; text: string } | { type: 'done'; data: T } | { type: 'error'; status: number; data: { message?: string; error_code?: string } }
 export class AnswerError extends Error { constructor(message: string, public kind: 'failed' | 'stopped' | 'lost' = 'failed') { super(message) } }
 
 /** Asks a question and hands over the answer while it is written. Some answers still come in one piece. */
-export const askStream = async <T>(url: string, body: Record<string, unknown>, onText: (text: string) => void, onAgain: () => void): Promise<T> => {
+export const askStream = async <T>(url: string, body: Record<string, unknown>, onStart: (looked: number | null) => void, onText: (text: string) => void, onAgain: () => void): Promise<T> => {
   const response = await send(url, 'POST', { ...body, stream: true })
   if (!response.ok || !response.body || !response.headers.get('Content-Type')?.startsWith('text/event-stream')) return read<T>(response)
   const reader = response.body.getReader()
@@ -24,6 +24,7 @@ export const askStream = async <T>(url: string, body: Record<string, unknown>, o
       if (!line.startsWith('data: ')) continue
       const event = JSON.parse(line.slice(6)) as Event<T>
       if (event.type === 'text') onText(event.text)
+      else if (event.type === 'start') onStart(event.looked)
       else if (event.type === 'again') onAgain()
       else if (event.type === 'done') return event.data
       else if (event.type === 'error') throw new AnswerError(ownWords(event.data.message || t('មានបញ្ហា សូមសាកល្បងម្ដងទៀត។', 'Something went wrong. Try again.'), isKm()), event.data.error_code === 'stopped' ? 'stopped' : 'failed')

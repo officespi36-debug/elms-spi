@@ -2,17 +2,17 @@
 // One answer: the text, the lessons it comes from, and the student's opinion of it.
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowUpRight, Bookmark, Check, Copy, Info, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
-import AiRobot from './AiRobot.vue'
+import { ArrowUpRight, Bookmark, Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import CodeBlock from './CodeBlock.vue'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
-import { glyph, say, t } from '@/Components/Student/Lab/work'
-import { engineOf, piecesOf, type Message } from './chat'
+import { say, t } from '@/Components/Student/Lab/work'
+import { engineOf, piecesOf, stepsOf, type Message } from './chat'
 
 const props = defineProps<{ message: Message; explain?: boolean; again?: boolean; plain?: boolean; live?: boolean }>()
 const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string]; again: [] }>()
-const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
+const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)))
+const seconds = computed(() => ((props.message.ms ?? 0) / 1000).toFixed(1))
 const maker = computed(() => {
   if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
   return engineOf(props.message)
@@ -27,7 +27,7 @@ const copy = async (text: string, key: string) => {
 // Links inside the answer: a lesson opens here, anything else in a new tab.
 const follow = (event: MouseEvent) => {
   const link = (event.target as HTMLElement).closest('a')
-  if (!link || event.ctrlKey || event.metaKey) return
+  if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey) return
   event.preventDefault()
   if (link.classList.contains('cite') || link.origin === window.location.origin) router.visit(link.href)
   else window.open(link.href, '_blank', 'noopener')
@@ -64,31 +64,30 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 </script>
 
 <template>
-  <article class="flex gap-3.5" data-answer>
-    <AiRobot head :mood="live ? 'thinking' : 'still'" class="h-9 w-auto shrink-0 self-start max-sm:hidden" />
-    <div class="min-w-0 flex-1">
-      <div class="answer" @click="follow">
-        <template v-for="(piece, i) in pieces" :key="i">
-          <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" />
-          <div v-else v-html="piece.content"></div>
-        </template>
-      </div>
+  <article class="answer steps" data-answer @click="follow">
+    <div v-if="message.looked != null" class="step" data-looked><p class="note">{{ message.looked ? t(`បានរកក្នុងមេរៀនរបស់អ្នក · ឃើញ ${message.looked} កន្លែង`, `Searched your lessons · ${message.looked} places found`) : t('បានរកក្នុងមេរៀនរបស់អ្នក · រកមិនឃើញ', 'Searched your lessons · nothing found') }}</p></div>
+    <div v-for="(piece, i) in steps" :key="i" class="step" :class="live && i === steps.length - 1 && 'is-now nav-motion'">
+      <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
+      <div v-else v-html="piece.content"></div>
+    </div>
 
-      <section v-if="message.sources?.length" class="mt-4" :aria-label="t('ប្រភព', 'Sources')" data-sources>
-        <h3 class="mb-2 text-[13px] text-(color:--d-muted)">{{ t('ប្រភពពីមេរៀនរបស់អ្នក', 'Sources in your lessons') }}</h3>
-        <ul class="grid gap-2 sm:grid-cols-2">
+    <section v-if="message.sources?.length" class="step" :aria-label="t('ប្រភព', 'Sources')" data-sources>
+      <h3 class="note mb-2">{{ t('ប្រភពពីមេរៀនរបស់អ្នក', 'Sources in your lessons') }}</h3>
+      <ul class="plain-list grid gap-2 sm:grid-cols-2">
           <li v-for="source in message.sources" :key="source.no"><Link :href="source.href" class="group flex h-full min-w-0 gap-3 rounded-xl border border-(--d-line) px-3.5 py-3 transition-colors hover:border-(--d-line-strong)" :data-source="source.lesson_id"><span class="cite mt-0.5">{{ source.no }}</span><span class="min-w-0 flex-1"><span class="block truncate text-[14.5px] leading-relaxed">{{ say(source) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(source.course) }}</span><span class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ source.excerpt }}</span></span><ArrowUpRight class="size-4 shrink-0 text-(color:--d-muted) group-hover:text-(color:--d-ink)" aria-hidden="true" /></Link></li>
-        </ul>
-      </section>
-      <p v-else-if="message.sources" class="mt-3 flex items-start gap-2.5 rounded-xl border border-(--d-line) bg-(--d-raised)/40 px-3.5 py-2.5 text-[13.5px] leading-relaxed" data-general><Info class="mt-0.5 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /><span><span class="font-medium">{{ t('ចំណេះដឹងទូទៅ', 'General knowledge') }}</span><span class="text-(color:--d-muted)"> — {{ t('ចម្លើយនេះមិនបានយកពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'not taken from your lessons. Check it before you rely on it.') }}</span></span></p>
+      </ul>
+    </section>
+    <p v-else-if="message.sources" class="step note" data-general><span><span class="font-medium">{{ t('ចំណេះដឹងទូទៅ', 'General knowledge') }}</span><span class="text-(color:--d-muted)"> — {{ t('ចម្លើយនេះមិនបានយកពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'not taken from your lessons. Check it before you rely on it.') }}</span></span></p>
 
-      <div v-if="!plain" class="mt-2 flex flex-wrap items-center gap-0.5 text-[13px] text-(color:--d-muted)">
+    <div v-if="live" class="step"><slot /></div>
+    <div v-if="!plain" class="step is-end" data-after>
+      <div class="-ml-2 flex flex-wrap items-center gap-0.5 text-[13px] text-(color:--d-muted)">
         <button type="button" :class="small" :title="t('ចម្លងចម្លើយ', 'Copy answer')" :aria-label="t('ចម្លងចម្លើយ', 'Copy answer')" @click="copy(message.body, 'all')"><Check v-if="copied === 'all'" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
         <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'up' && 'text-(color:--d-done)!']" :title="t('មានប្រយោជន៍', 'Helpful')" :aria-label="t('មានប្រយោជន៍', 'Helpful')" :aria-pressed="rating === 'up'" data-up @click="rate('up')"><ThumbsUp class="size-4" :fill="rating === 'up' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'down' && 'text-(color:--d-accent)!']" :title="t('មិនល្អ', 'Not helpful')" :aria-label="t('មិនល្អ', 'Not helpful')" :aria-pressed="rating === 'down'" data-down @click="rate('down')"><ThumbsDown class="size-4" :fill="rating === 'down' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button v-if="again" type="button" :class="small" :title="t('ឆ្លើយម្តងទៀត', 'Answer again')" :aria-label="t('ឆ្លើយម្តងទៀត', 'Answer again')" data-again @click="emit('again')"><RotateCcw class="size-4" aria-hidden="true" /></button>
-        <span class="ml-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-(--d-line) px-2.5 text-[12.5px]" data-maker><img :src="glyph(maker.image)" alt="" width="16" height="16" class="size-4 shrink-0" /><span class="truncate text-(color:--d-ink)">{{ maker.name }}</span><span v-if="maker.engine" class="truncate">· {{ maker.engine }}</span></span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
+        <span class="ml-2 truncate" data-maker>{{ [maker.name, maker.engine, message.ms ? t(`${seconds} វិនាទី`, `${seconds} s`) : ''].filter(Boolean).join(' · ') }}</span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
       </div>
       <form v-if="asking" class="mt-2 rounded-xl border border-(--d-line) p-3.5" data-why @submit.prevent="rate('down', note.trim())">
         <p class="text-sm leading-relaxed">{{ t('មានបញ្ហាអ្វី?', 'What was wrong?') }}</p>
@@ -101,6 +100,20 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 </template>
 
 <style scoped>
+/* One line down the left side with a dot for each step; the step being written has the bright dot. */
+.step { position: relative; padding: 0 0 16px 28px; }
+.step::before { content: ''; position: absolute; left: 3px; top: .72em; width: 9px; height: 9px; border-radius: 50%; background: var(--d-line-strong); }
+.step::after { content: ''; position: absolute; left: 7px; top: calc(.72em + 15px); bottom: calc(-.72em + 6px); width: 1px; background: var(--d-line-strong); opacity: .6; }
+.step:last-child { padding-bottom: 0; }
+.step:last-child::after { display: none; }
+.step.is-now::before { background: var(--d-accent); animation: now 1.2s ease-in-out infinite; }
+.step.is-end::before { background: var(--d-done); }
+.step:has(> .code-view)::before { top: 24px; }
+.step:has(> .code-view)::after { top: 39px; }
+@keyframes now { 50% { opacity: .35; transform: scale(.8); } }
+.note { max-width: none; font-size: 14px; font-weight: 400; color: var(--d-muted); }
+.steps .plain-list { list-style: none; margin: 0; padding: 0; max-width: none; }
+@media (max-width: 640px) { .step { padding-left: 22px; } }
 /* Lines of text stay short enough to read; code and tables may use the whole width. */
 .answer :deep(:is(p, ul, ol, blockquote)) { max-width: 860px; }
 .answer { font-size: 15.5px; line-height: 1.85; overflow-wrap: anywhere; }
@@ -110,7 +123,8 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 .answer :deep(ol) { list-style: decimal; }
 .answer :deep(li) { margin: .25em 0; }
 .answer :deep(:is(h1, h2, h3, h4)) { margin: 1em 0 .4em; font-size: 17px; font-weight: 500; line-height: 1.6; }
-.answer > :deep(div:first-child > :first-child) { margin-top: 0; }
+.step > div > :deep(:first-child) { margin-top: 0; }
+.step > div > :deep(:last-child) { margin-bottom: 0; }
 .answer :deep(strong) { font-weight: 600; }
 .answer :deep(p code), .answer :deep(li code), .answer :deep(td code) { border-radius: 5px; background: var(--d-raised); padding: .1em .4em; font-size: .88em; }
 .answer :deep(blockquote) { margin: .7em 0; border-left: 2px solid var(--d-line-strong); padding-left: 1em; color: var(--d-muted); }

@@ -373,7 +373,9 @@ class AiTutorController extends Controller
         $stop = self::stopKey($user, $conversation);
         Cache::forget($stop);
 
-        return response()->stream(function () use ($write, $chatService, $stop) {
+        $looked = $passages === null ? null : count($passages);
+
+        return response()->stream(function () use ($write, $chatService, $stop, $looked) {
             // The answer is kept even when the student goes to another page before it ends.
             ignore_user_abort(true);
             set_time_limit(150);
@@ -384,7 +386,8 @@ class AiTutorController extends Controller
                 }
                 flush();
             };
-            $send(['type' => 'start']);
+            // What was really done before writing: how many places in the student's lessons fit (null: not searched).
+            $send(['type' => 'start', 'looked' => $looked]);
             $chatService->writeTo(fn (?string $text) => $send($text === null ? ['type' => 'again'] : ['type' => 'text', 'text' => $text]), fn () => Cache::has($stop));
             try {
                 $result = $write();
@@ -558,6 +561,7 @@ class AiTutorController extends Controller
             'my_rating'      => $myRating,
             'saved'          => $msg->saved_at !== null,
             'image'          => $msg->role === 'user' ? $msg->image : null,
+            'ms'             => $msg->latency_ms > 100 ? (int) $msg->latency_ms : null,
             'created_at_iso' => $msg->created_at?->toIso8601String(),
         ];
     }
