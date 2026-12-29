@@ -249,7 +249,7 @@ TEXT;
         $this->assertSame(1, substr_count($body, 'ចម្លើយ៖'));
         $this->assertSame(1, substr_count($body, 'ផ្ទៀងផ្ទាត់'));
         $this->assertSame(1, substr_count($body, '\cancel{+ 3}'));
-        $this->assertStringContainsString('**របៀបទី ២៖** ផ្លាស់ទីតួ ហើយប្តូរសញ្ញា', $body); // worked out by the code, whatever the AI wrote
+        $this->assertStringContainsString('**របៀបទី ១៖** ប្តូរផ្លាស់តួ', $body); // worked out by the code, whatever the AI wrote
         $this->assertStringContainsString("2x = 7 \\mk{- 3}", $body);
         $this->assertGreaterThan(strpos($body, 'របៀបទី ២'), strpos($body, 'ចម្លើយ៖'));
         $this->assertSame(2, substr_count($svc->renderSafeHtml($body), '<p><strong>របៀបទី'));
