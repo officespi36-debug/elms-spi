@@ -56,7 +56,7 @@ const aligned = (html: string) => html.replace(LINES, block => {
   if (lines.some(line => line.length < 2 || /\\begin|\\\\|\\left|\\ce|&/.test(line.join('')) || !line[0].trim()) || (lines.length === 1 && lines[0].length < 3)) return block
   const rows = lines.flatMap(([left, ...rest]) => rest.map((part, i) => `${i ? '' : left}&${part}`))
   const rest = /(?:<br\s*\/?>\s*|<\/p>\s*<p>\s*)$/.exec(block)?.[0] ?? ''
-  return `<span class="math" data-display>${safe(`\\begin{aligned}${rows.join('\\\\[.5em]')}\\end{aligned}`)}</span>${rest}`
+  return `<span class="math" data-display>${safe(`\\begin{aligned}${rows.join('\\\\[.7em]')}\\end{aligned}`)}</span>${rest}`
 })
 /** Draws the formulas in safe HTML; until KaTeX is there their text stays. */
 export const withMath = (html: string) => {

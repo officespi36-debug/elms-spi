@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowUpRight, Bookmark, Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import AiRobot from './AiRobot.vue'
+import Blackboard from './Blackboard.vue'
 import CodeBlock from './CodeBlock.vue'
 import DrawingView from './DrawingView.vue'
 import { request } from '@/lab/api'
@@ -13,11 +14,9 @@ import { engineOf, piecesOf, stepsOf, type Message } from './chat'
 
 const props = defineProps<{ message: Message; explain?: boolean; again?: boolean; plain?: boolean; live?: boolean; last?: boolean }>()
 const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string]; again: [] }>()
-// The check of an answer and the name of a part (a line in bold alone) look different from a step.
-const named = (html: string) => html.replace(/<p>(?=<strong>(?:ផ្ទៀងផ្ទាត់|Check))/g, '<p class="check">').replace(/<p>(?=<strong>[^<]*<\/strong><\/p>)/g, '<p class="part">')
-const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)).map(piece => (isSolved(piece) ? { ...piece, content: named(piece.content) } : piece)))
+const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)))
 const isFigure = (piece: { code: boolean; language: string; content: string }) => piece.code && /^(?:svg|xml|html)?$/i.test(piece.language) && /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(piece.content)
-// An exercise worked out in steps, or its answer, gets a box of its own.
+// An exercise worked out in steps, or its answer, stands on a blackboard of its own.
 const isSolved = (piece: { code: boolean; content: string }) => !piece.code && /^\s*<h[1-4]>/.test(piece.content) && /<strong>(?:ជំហានទី|ចម្លើយ|Step \d|Answer)|<em>(?:ព្រោះ|Because)|<strong>(?:គេឲ្យ|គេឱ្យ|Given)/.test(piece.content)
 const web = computed(() => !!props.message.sources?.some(source => source.web))
 // What was done before the writing, in the words of the page's language.
@@ -96,7 +95,8 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
     <div v-for="(piece, i) in steps" :key="i" class="step" :class="live && i === steps.length - 1 && 'is-now nav-motion'">
       <DrawingView v-if="isFigure(piece)" :svg="piece.content" :live="live && i === steps.length - 1" />
       <CodeBlock v-else-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
-      <div v-else :class="isSolved(piece) && 'solved'" v-html="piece.content"></div>
+      <Blackboard v-else-if="isSolved(piece)" :html="piece.content" :live="live" />
+      <div v-else v-html="piece.content"></div>
     </div>
 
     <section v-if="message.sources?.length" class="step" :aria-label="t('ប្រភព', 'Sources')" data-sources>
@@ -156,30 +156,8 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 .step:has(> .code-view)::before { top: 24px; }
 .step:has(> .code-view)::after { top: 39px; }
 @keyframes now { 50% { opacity: .35; transform: scale(.8); } }
-/* One exercise: the question, what is done and why, the line with its marks and the new line on the board, then the answer and its check.
-   The board and its chalk are the same in light and dark. */
-.step:has(> .solved)::before { top: 25px; }
-.step:has(> .solved)::after { top: 40px; }
-.solved { max-width: 860px; border: 1px solid var(--d-line-strong); border-radius: 14px; padding: 14px 20px 16px; }
-.answer .solved :deep(:is(h1, h2, h3, h4)) { margin: 0 0 14px; border-bottom: 1px solid var(--d-line); padding-bottom: 12px; font-size: 18px; font-weight: 600; }
-.answer .solved :deep(p) { margin: 0 0 16px; }
-.answer .solved :deep(p > strong:first-child) { color: var(--d-accent); }
-.answer .solved :deep(em) { font-style: normal; font-size: 14.5px; color: var(--d-muted); }
-.answer .solved :deep(.math[data-display]) { margin-top: 10px; border-radius: 10px; background: #1c3a32; padding: .8em 20px; color: #f5f2e7; }
-.answer .solved :deep(.math[data-display] .katex) { font-size: 1.26em; }
-.answer .solved :deep(.math[data-display] .mk) { color: #ffd84d; }
-.answer .solved :deep(.math[data-display] .mb) { color: #8fd3ff; }
-.answer .solved :deep(.math[data-display] svg line) { stroke: #ff8a75; stroke-width: .09em; }
-.answer .solved :deep(.math[data-display] + br + .math[data-display]) { margin-top: 4px; }
-.answer .solved :deep(hr) { display: none; }
-.answer .solved :deep(blockquote) { margin: 0 0 14px; border: 1px solid var(--d-done); border-radius: 10px; padding: 10px 16px; font-size: 16.5px; color: var(--d-ink); }
-.answer .solved :deep(blockquote p) { margin: 0; }
-.answer .solved :deep(blockquote strong:first-child), .answer .solved :deep(p.check > strong:first-child) { color: var(--d-done); }
-.answer .solved :deep(p.part) { margin-top: 20px; font-size: 16.5px; }
-.answer .solved :deep(p.part > strong:first-child) { color: var(--d-ink); }
-.answer .solved :deep(p.check) { font-size: 14.5px; }
-.answer .solved > :deep(:last-child) { margin-bottom: 0; }
-@media (max-width: 640px) { .solved { padding: 12px 14px 14px; } }
+.step:has(> .bb)::before { top: 25px; }
+.step:has(> .bb)::after { top: 40px; }
 .note { max-width: none; font-size: 14px; font-weight: 400; color: var(--d-muted); }
 .steps .plain-list { list-style: none; margin: 0; padding: 0; max-width: none; }
 @media (max-width: 640px) { .step { padding-left: 40px; } }
