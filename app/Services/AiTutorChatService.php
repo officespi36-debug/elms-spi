@@ -393,8 +393,12 @@ class AiTutorChatService
         // A model the student chose (or Auto chose) on Workers AI, with Gemma 4 after it.
         if ($engine !== null) {
             if (str_contains($engine, 'coder') && $lang !== 'en') {
-                // The coding model knows little Khmer: short sentences, programming words left in English.
-                $systemPrompt .= ' Keep the Khmer short and simple, and leave programming words in English (function, string, array, loop, variable, return).';
+                // The coding model writes good code and poor Khmer: explaining goes to the model that writes Khmer well.
+                if (preg_match('/ពន្យល់|ហេតុអ្វី|ជាអ្វី|អ្វីជា|មានន័យ|ខុសគ្នា|\bexplain\b|\bwhy\b/iu', $cleanUserPrompt)) {
+                    $engine = self::WORKERS_AI_MODEL;
+                } else {
+                    $systemPrompt .= ' Give the finished code with short comments in simple English. Outside the code write one short Khmer sentence only, and no explanation, no steps and no headings.';
+                }
             }
             $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
             $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');

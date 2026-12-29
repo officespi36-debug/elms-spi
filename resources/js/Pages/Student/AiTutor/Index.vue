@@ -117,21 +117,35 @@ type Recognition = { lang: string; interimResults: boolean; continuous: boolean;
 const Speech = typeof window === 'undefined' ? undefined : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Recognition) | undefined
 const listening = ref(false)
 let recognition: Recognition | null = null
+let hush = () => {}
 const listen = () => {
   if (!Speech) { problem.value = { text: t('កម្មវិធីរុករកនេះមិនគាំទ្រការនិយាយទេ។ សូមប្រើ Chrome ឬ Edge។', 'This browser cannot take speech. Use Chrome or Edge.') }; return }
-  if (listening.value) { recognition?.stop(); return }
+  if (listening.value) { hush(); recognition?.stop(); return }
   problem.value = null
   const before = words.value.trim()
   recognition = new Speech()
   recognition.lang = settings.voice
   recognition.interimResults = true
   recognition.continuous = false
-  recognition.onresult = event => { words.value = [before, Array.from(event.results, row => row[0].transcript).join('')].filter(Boolean).join(' ').slice(0, 1000) }
-  recognition.onerror = event => { if (event.error !== 'aborted' && event.error !== 'no-speech') problem.value = { text: event.error === 'not-allowed' ? t('សូមអនុញ្ញាតឲ្យប្រើមីក្រូហ្វូន ក្នុងការកំណត់កម្មវិធីរុករក។', 'Allow the microphone in the browser settings.') : t('មិនអាចស្តាប់បានទេ សូមសាកម្តងទៀត។', 'Could not listen. Try again.') } }
-  recognition.onend = () => { listening.value = false; box.value?.focus() }
+  let heard = false
+  let told = false // stopped by the student, or the reason was already said
+  recognition.onresult = event => { heard = true; words.value = [before, Array.from(event.results, row => row[0].transcript).join('')].filter(Boolean).join(' ').slice(0, 1000) }
+  const silent = t('មិនឮសំឡេងទេ។ សូមពិនិត្យមីក្រូហ្វូន ហើយនិយាយម្តងទៀត។', 'Nothing was heard. Check the microphone and speak again.')
+  recognition.onerror = event => {
+    told = true
+    if (event.error === 'aborted') return
+    problem.value = { text: event.error === 'not-allowed' || event.error === 'service-not-allowed' ? t('សូមអនុញ្ញាតឲ្យប្រើមីក្រូហ្វូន ក្នុងការកំណត់កម្មវិធីរុករក។', 'Allow the microphone in the browser settings.')
+      : event.error === 'no-speech' ? silent
+        : event.error === 'audio-capture' ? t('រកមិនឃើញមីក្រូហ្វូនទេ។ សូមភ្ជាប់មីក្រូហ្វូន ហើយសាកម្តងទៀត។', 'No microphone was found. Connect one and try again.')
+          : event.error === 'network' ? t('ការស្តាប់សំឡេងត្រូវការអ៊ីនធឺណិត។ សូមពិនិត្យការតភ្ជាប់ ហើយសាកម្តងទៀត។', 'Listening needs the internet. Check the connection and try again.')
+            : event.error === 'language-not-supported' ? t('កម្មវិធីរុករកនេះមិនស្គាល់ភាសានេះទេ។ សូមប្តូរភាសានិយាយ ក្នុងការកំណត់។', 'This browser does not know that language. Change the speaking language in the settings.')
+              : t('មិនអាចស្តាប់បានទេ សូមសាកម្តងទៀត។', 'Could not listen. Try again.') }
+  }
+  recognition.onend = () => { listening.value = false; if (!heard && !told) problem.value = { text: silent }; box.value?.focus() }
+  hush = () => { told = true }
   try { recognition.start(); listening.value = true } catch { listening.value = false }
 }
-onBeforeUnmount(() => recognition?.stop())
+onBeforeUnmount(() => { hush(); recognition?.stop() })
 
 // ── Asking ──
 const words = ref((address.get('prompt') ?? '').slice(0, 1000))
@@ -198,7 +212,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
   const image = edit ? null : picture.value
   const question = edit?.text || words.value.trim() || (image && !action ? t('ពន្យល់រូបភាពនេះ', 'Explain this picture') : '')
   if (waiting.value || reading.value || (!action && question.length < 2)) return
-  if (listening.value) recognition?.stop()
+  if (listening.value) { hush(); recognition?.stop() }
   if (action && nextUp.value) { courseId.value = nextUp.value.course.id; await nextTick(); lessonId.value = nextUp.value.lesson.id }
   problem.value = null
   clearNext()

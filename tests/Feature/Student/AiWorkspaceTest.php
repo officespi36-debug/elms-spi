@@ -197,6 +197,13 @@ class AiWorkspaceTest extends TestCase
         $this->assertStringContainsString('llama-4-scout', $asked[0], 'Llama 4 may answer Khmer: only Llama 3 is kept away from it');
         $this->assertStringContainsString('llama-4', $reply->json('assistant_message.model'));
         $this->actingAs($user)->postJson("/student/ai/conversations/{$talk['id']}/messages", ['message' => 'Hello there', 'model' => 'gpt-9'])->assertStatus(422);
+
+        // The coding model writes the code; explaining in Khmer goes to the model that writes it well.
+        foreach (['សរសេរ function បូកលេខ' => 'coder', 'ពន្យល់ថា closure ជាអ្វី' => 'gemma-4'] as $question => $model) {
+            $asked = [];
+            $this->actingAs($user)->postJson("/student/ai/conversations/{$talk['id']}/messages", ['message' => $question, 'lang' => 'km', 'model' => 'code'])->assertOk();
+            $this->assertStringContainsString($model, $asked[0]);
+        }
     }
 
     public function test_code_in_an_answer_is_kept_whole_and_shown_only_as_text(): void
