@@ -66,13 +66,13 @@ const places = computed(() => {
 </script>
 
 <template>
-  <dialog ref="box" class="ai-root m-auto max-h-[92dvh] w-[min(520px,94vw)] overflow-y-auto rounded-2xl border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('ចែករំលែកការសន្ទនា', 'Share this chat')" data-share-box @click="$event.target === box && box?.close()">
+  <dialog ref="box" class="ai-root m-auto max-h-[92dvh] w-[min(520px,94vw)] overflow-y-auto rounded-[24px] border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('ចែករំលែកការសន្ទនា', 'Share this chat')" data-share-box @click="$event.target === box && box?.close()">
     <div class="p-5">
-      <div class="flex items-center justify-between gap-3"><h2 class="text-[18px] leading-relaxed">{{ t('ចែករំលែកការសន្ទនា', 'Share this chat') }}</h2><button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="box?.close()"><X class="size-5" aria-hidden="true" /></button></div>
+      <div class="flex items-center justify-between gap-3"><h2 class="text-[18px] leading-relaxed">{{ t('ចែករំលែកការសន្ទនា', 'Share this chat') }}</h2><button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="box?.close()"><X class="size-5" aria-hidden="true" /></button></div>
       <p class="mt-1 truncate text-[14.5px] leading-relaxed text-(color:--d-muted)">{{ title }}</p>
 
       <template v-if="url">
-        <div class="mt-4 flex gap-2"><input :value="url" readonly class="h-11 min-w-0 flex-1 rounded-xl border border-(--d-line-strong) bg-(--d-canvas) px-3 text-[14px] outline-none focus:border-(--ai)" :aria-label="t('តំណចែករំលែក', 'Share link')" data-share-url @focus="($event.target as HTMLInputElement).select()" /><button type="button" class="dash-solid h-11 shrink-0 cursor-pointer px-4 text-sm" data-share-copy @click="copy"><Check v-if="copied" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /><span aria-live="polite">{{ copied ? t('បានចម្លង', 'Copied') : t('ចម្លង', 'Copy') }}</span></button></div>
+        <div class="mt-4 flex gap-2"><input :value="url" readonly class="h-11 min-w-0 flex-1 rounded-full border border-(--d-line-strong) bg-(--d-canvas) px-4 text-[14px] outline-none focus:border-(--ai)" :aria-label="t('តំណចែករំលែក', 'Share link')" data-share-url @focus="($event.target as HTMLInputElement).select()" /><button type="button" class="dash-solid h-11 shrink-0 cursor-pointer px-4 text-sm" data-share-copy @click="copy"><Check v-if="copied" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /><span aria-live="polite">{{ copied ? t('បានចម្លង', 'Copied') : t('ចម្លង', 'Copy') }}</span></button></div>
         <ul class="mt-5 grid grid-cols-4 gap-x-1 gap-y-3 sm:grid-cols-5" data-share-places>
           <li v-for="place in places" :key="place.name"><a :href="place.href" target="_blank" rel="noopener noreferrer" class="place" @click="go(place.paste)"><span class="mark text-white" :style="{ background: place.colour }"><svg v-if="MARKS[place.icon]" viewBox="0 0 24 24" class="size-[26px]" fill="currentColor" aria-hidden="true"><path :d="MARKS[place.icon]" /></svg><svg v-else-if="place.icon === 'line'" viewBox="0 0 40 40" class="size-[38px]" aria-hidden="true"><path fill="#fff" d="M20 4C10.600 4 3 10.100 3 17.600c0 6.700 6 12.300 14.100 13.400 1.400.3 1.200 1 .9 2.900-.1.700-.5 2.500 2.200 1.300S34.600 27 34.600 27c1.700-2.500 2.400-5.500 2.400-9.400C37 10.100 29.400 4 20 4Z" /><text x="20" y="21.500" text-anchor="middle" font-size="9.500" font-weight="800" font-family="Arial, sans-serif" fill="#06a94d">LINE</text></svg><Mail v-else-if="place.icon === 'mail'" class="size-6" aria-hidden="true" /><i v-else :class="place.icon" style="font-size: 26px" aria-hidden="true"></i></span>{{ place.name }}</a></li>
           <li v-if="native"><button type="button" class="place w-full cursor-pointer" data-share-more @click="more"><span class="mark border border-(--d-line-strong)"><Share2 class="size-6" aria-hidden="true" /></span>{{ t('ផ្សេងទៀត', 'More') }}</button></li>
@@ -95,7 +95,7 @@ const places = computed(() => {
 </template>
 
 <style scoped>
-.place { display: flex; flex-direction: column; align-items: center; gap: 7px; border-radius: 14px; padding: 8px 2px; text-align: center; font-size: 13px; line-height: 1.6; transition: background-color .12s; }
+.place { display: flex; flex-direction: column; align-items: center; gap: 7px; border-radius: 27px; padding: 8px 2px; text-align: center; font-size: 13px; line-height: 1.6; transition: background-color .12s; }
 .place:hover { background: var(--d-raised); }
-.mark { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 16px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.mark { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 22px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
 </style>

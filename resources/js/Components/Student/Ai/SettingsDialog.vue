@@ -37,11 +37,11 @@ defineExpose({ show: () => { find.value = ''; box.value?.showModal() } })
 </script>
 
 <template>
-  <dialog ref="box" class="ai-root settings m-auto rounded-2xl border border-(--d-line-strong) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/60" :aria-label="t('ការកំណត់ AI', 'AI settings')" data-settings-box @click="$event.target === box && close()">
+  <dialog ref="box" class="ai-root settings m-auto rounded-[24px] border border-(--d-line-strong) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/60" :aria-label="t('ការកំណត់ AI', 'AI settings')" data-settings-box @click="$event.target === box && close()">
     <div class="flex h-full flex-col">
       <header class="flex h-14 shrink-0 items-center justify-between border-b border-(--d-line) pl-5 pr-2.5">
         <h2 class="text-[16.5px] leading-relaxed">{{ t('ការកំណត់ AI', 'AI settings') }}</h2>
-        <button type="button" class="grid size-10 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :aria-label="t('បិទ', 'Close')" data-settings-close @click="close"><X class="size-5" aria-hidden="true" /></button>
+        <button type="button" class="grid size-10 cursor-pointer place-items-center rounded-full text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :aria-label="t('បិទ', 'Close')" data-settings-close @click="close"><X class="size-5" aria-hidden="true" /></button>
       </header>
 
       <div class="flex min-h-0 flex-1 max-sm:flex-col">
@@ -50,7 +50,7 @@ defineExpose({ show: () => { find.value = ''; box.value?.showModal() } })
           <nav class="mt-2.5 flex gap-1 max-sm:-mx-3 max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-1 sm:flex-col" :aria-label="t('ផ្នែកនៃការកំណត់', 'Settings parts')">
             <button v-for="row in parts" :key="row.key" type="button" class="part" :class="!wanted && part === row.key && 'is-on'" :aria-current="!wanted && part === row.key ? 'true' : undefined" :autofocus="row.key === 'model'" :data-part="row.key" @click="go(row.key)"><component :is="row.icon" class="size-[18px] shrink-0 max-sm:hidden" :stroke-width="1.7" aria-hidden="true" />{{ row.name }}</button>
           </nav>
-          <Link href="/student/settings" class="mt-auto flex min-h-10 items-center justify-between rounded-lg px-2.5 text-[14px] text-(color:--d-muted) hover:text-(color:--d-ink) max-sm:hidden" data-account>{{ t('ការកំណត់គណនី', 'Account settings') }}<ArrowUpRight class="size-4" aria-hidden="true" /></Link>
+          <Link href="/student/settings" class="mt-auto flex min-h-10 items-center justify-between rounded-full px-2.5 text-[14px] text-(color:--d-muted) hover:text-(color:--d-ink) max-sm:hidden" data-account>{{ t('ការកំណត់គណនី', 'Account settings') }}<ArrowUpRight class="size-4" aria-hidden="true" /></Link>
         </aside>
 
         <div ref="body" class="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-1 sm:px-6" data-settings-body>
@@ -102,9 +102,9 @@ defineExpose({ show: () => { find.value = ''; box.value?.showModal() } })
 .settings { width: min(880px, 94vw); height: min(620px, 88dvh); max-width: none; max-height: none; overflow: hidden; }
 @media (max-width: 639px) { .settings { height: min(640px, 90dvh); } }
 
-.search { display: flex; height: 40px; flex-shrink: 0; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 10px; background: var(--d-raised); padding: 0 11px; color: var(--d-muted); }
+.search { display: flex; height: 40px; flex-shrink: 0; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 999px; background: var(--d-raised); padding: 0 11px; color: var(--d-muted); }
 .search:focus-within { border-color: var(--ai); }
-.part { display: flex; min-height: 40px; flex-shrink: 0; cursor: pointer; align-items: center; gap: 11px; border-radius: 10px; padding: 0 11px; font-size: 14.5px; line-height: 1.7; white-space: nowrap; text-align: left; }
+.part { display: flex; min-height: 40px; flex-shrink: 0; cursor: pointer; align-items: center; gap: 11px; border-radius: 999px; padding: 0 11px; font-size: 14.5px; line-height: 1.7; white-space: nowrap; text-align: left; }
 .part:hover { background: color-mix(in srgb, var(--d-raised) 60%, transparent); }
 .part.is-on { background: var(--d-raised); }
 @media (max-width: 639px) { .part { padding: 0 9px; font-size: 14px; } }
@@ -117,14 +117,14 @@ small { display: block; font-size: 13px; line-height: 1.7; color: var(--d-muted)
 .mark { display: grid; width: 22px; height: 22px; flex-shrink: 0; place-items: center; border: 1.5px solid var(--d-line-strong); border-radius: 50%; color: #fff; }
 .mark.is-on { border-color: var(--ai); background: var(--ai); }
 button.row:hover .mark:not(.is-on) { border-color: var(--ai); }
-.pick { display: inline-flex; flex-shrink: 0; gap: 2px; border-radius: 10px; background: var(--d-raised); padding: 3px; }
-.pick button { min-height: 34px; min-width: 68px; cursor: pointer; border-radius: 8px; padding: 0 12px; font-size: 14px; color: var(--d-muted); }
+.pick { display: inline-flex; flex-shrink: 0; gap: 2px; border-radius: 999px; background: var(--d-raised); padding: 3px; }
+.pick button { min-height: 34px; min-width: 68px; cursor: pointer; border-radius: 999px; padding: 0 12px; font-size: 14px; color: var(--d-muted); }
 .pick button.is-on { background: var(--d-panel); color: var(--d-ink); box-shadow: 0 0 0 1px var(--d-line-strong); }
 .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; cursor: pointer; appearance: none; border: 0; border-radius: 999px; background: var(--d-line-strong); transition: background-color .15s; }
 .switch::before { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .switch:checked { background: var(--ai); }
 .switch:checked::before { transform: translateX(18px); }
 .switch:focus-visible { outline: 2px solid var(--ai); outline-offset: 2px; }
-.button { min-height: 36px; flex-shrink: 0; cursor: pointer; border-radius: 10px; background: var(--d-raised); padding: 0 14px; font-size: 14px; }
+.button { min-height: 36px; flex-shrink: 0; cursor: pointer; border-radius: 999px; background: var(--d-raised); padding: 0 14px; font-size: 14px; }
 .button:hover { box-shadow: 0 0 0 1px var(--d-line-strong); }
 </style>

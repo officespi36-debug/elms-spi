@@ -58,7 +58,7 @@ const save = async () => {
   link.click()
 }
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
-const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)'
+const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[13.5px] text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)'
 </script>
 
 <template>
@@ -77,7 +77,7 @@ const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg p
       <button v-if="svg" type="button" :class="button" :aria-pressed="code" data-drawing-code @click="code = !code"><component :is="code ? ImageIcon : CodeXml" class="size-4" aria-hidden="true" />{{ code ? t('មើលរូប', 'Figure') : t('មើលកូដ', 'Code') }}</button>
     </figcaption>
     <dialog ref="dialog" class="m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/80" :aria-label="title" @click="dialog?.close()">
-      <img v-if="shown" :src="shown" :alt="title" class="max-h-[92dvh] w-auto max-w-[96vw] rounded-xl bg-white object-contain" :class="svg && 'h-[92dvh]'" />
+      <img v-if="shown" :src="shown" :alt="title" class="max-h-[92dvh] w-auto max-w-[96vw] rounded-[20px] bg-white object-contain" :class="svg && 'h-[92dvh]'" />
       <button type="button" class="fixed right-4 top-4 grid size-11 cursor-pointer place-items-center rounded-full bg-black/60 text-white" :aria-label="t('បិទ', 'Close')"><X class="size-5" aria-hidden="true" /></button>
     </dialog>
   </figure>
@@ -85,6 +85,6 @@ const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg p
 
 <style scoped>
 .drawing { max-width: 720px; }
-.frame { display: block; width: 100%; border: 1px solid var(--d-line); border-radius: 16px; background: #fff; }
+.frame { display: block; width: 100%; border: 1px solid var(--d-line); border-radius: 22px; background: #fff; }
 div.frame { display: grid; aspect-ratio: 10 / 7; background: var(--d-raised); }
 </style>

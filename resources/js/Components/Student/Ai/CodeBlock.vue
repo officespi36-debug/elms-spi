@@ -116,10 +116,10 @@ let colourNow: ((code: string, language: string) => string | null) | null = null
 </template>
 
 <style>
-.code-view { --k: #a626a4; --s: #2c7a34; --n: #a35200; --f: #1f5fd0; --c: #66707f; --v: #b3261e; --y: #8a5a00; overflow: hidden; border: 1px solid var(--d-line-strong); border-radius: 12px; background: var(--d-canvas); color: var(--d-ink); text-align: left; }
+.code-view { --k: #a626a4; --s: #2c7a34; --n: #a35200; --f: #1f5fd0; --c: #66707f; --v: #b3261e; --y: #8a5a00; overflow: hidden; border: 1px solid var(--d-line-strong); border-radius: 20px; background: var(--d-canvas); color: var(--d-ink); text-align: left; }
 .dark .code-view { --k: #cf9bf2; --s: #9bd49a; --n: #f0b27a; --f: #82b4ff; --c: #8f9bad; --v: #f59a9a; --y: #ecc877; }
 .code-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; border-bottom: 1px solid var(--d-line); background: var(--d-panel); padding: 8px 8px 8px 16px; color: var(--d-muted); }
-.code-button { display: inline-flex; height: 36px; cursor: pointer; align-items: center; gap: 7px; border-radius: 8px; padding: 0 10px; font-size: 13.5px; white-space: nowrap; color: var(--d-muted); transition: background-color .12s, color .12s; }
+.code-button { display: inline-flex; height: 36px; cursor: pointer; align-items: center; gap: 7px; border-radius: 999px; padding: 0 10px; font-size: 13.5px; white-space: nowrap; color: var(--d-muted); transition: background-color .12s, color .12s; }
 .code-button.is-icon { width: 36px; justify-content: center; padding: 0; }
 .code-button:hover, .code-button.is-on { background: var(--d-raised); color: var(--d-ink); }
 .code-button.is-main { color: var(--ai, var(--d-accent)); }

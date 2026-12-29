@@ -73,7 +73,7 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); wi
     <div class="space-y-0.5 p-2.5">
       <button type="button" class="item w-full font-medium" data-new @click="emit('fresh')"><img :src="glyph('correction')" alt="" width="22" height="22" class="size-[22px] shrink-0" />{{ t('សន្ទនាថ្មី', 'New Chat') }}</button>
       <button v-if="!searching" type="button" class="item w-full" data-search @click="openSearch"><img :src="glyph('inspect')" alt="" width="22" height="22" class="size-[22px] shrink-0" />{{ t('ស្វែងរកការសន្ទនា', 'Search Chats') }}</button>
-      <label v-else class="relative block"><span class="sr-only">{{ t('ស្វែងរកការសន្ទនា', 'Search chats') }}</span><Search class="pointer-events-none absolute left-3 top-3 size-[18px] text-(color:--d-muted)" aria-hidden="true" /><input ref="input" v-model="find" type="search" :placeholder="t('ស្វែងរកការសន្ទនា', 'Search chats')" class="h-11 w-full rounded-xl border border-(--d-line) bg-transparent pl-10 pr-10 text-[14.5px] outline-none placeholder:text-(color:--d-muted) focus:border-(--ai)" data-find @keydown.esc="closeSearch" /><button type="button" class="absolute right-1.5 top-1.5 grid size-8 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('បិទការស្វែងរក', 'Close search')" @click="closeSearch"><X class="size-4" aria-hidden="true" /></button></label>
+      <label v-else class="relative block"><span class="sr-only">{{ t('ស្វែងរកការសន្ទនា', 'Search chats') }}</span><Search class="pointer-events-none absolute left-3 top-3 size-[18px] text-(color:--d-muted)" aria-hidden="true" /><input ref="input" v-model="find" type="search" :placeholder="t('ស្វែងរកការសន្ទនា', 'Search chats')" class="h-11 w-full rounded-full border border-(--d-line) bg-transparent pl-10 pr-10 text-[14.5px] outline-none placeholder:text-(color:--d-muted) focus:border-(--ai)" data-find @keydown.esc="closeSearch" /><button type="button" class="absolute right-1.5 top-1.5 grid size-8 cursor-pointer place-items-center rounded-full text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('បិទការស្វែងរក', 'Close search')" @click="closeSearch"><X class="size-4" aria-hidden="true" /></button></label>
     </div>
 
     <div class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2" @scroll.passive="shut">
@@ -90,9 +90,9 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); wi
           <h2><button type="button" class="label" :aria-expanded="!!find || !folded.includes(part.key)" :disabled="!!find" :data-fold="part.key" @click="fold(part.key)">{{ part.name }}<ChevronDown v-if="!find" class="arrow nav-motion" :class="folded.includes(part.key) && 'is-shut'" aria-hidden="true" /></button></h2>
           <ul v-show="find || !folded.includes(part.key)">
             <li v-for="row in part.rows" :key="row.id" class="talk group" :class="[openId === row.id && view === 'chat' && 'is-on', menu?.row.id === row.id && 'is-open']">
-              <input v-if="naming === row.id" v-model="name" type="text" maxlength="80" class="my-1 ml-1 mr-1 h-9 min-w-0 flex-1 rounded-lg border border-(--ai) bg-transparent px-2 text-[14px] outline-none!" :aria-label="t('ឈ្មោះការសន្ទនា', 'Chat name')" :data-name="row.id" @keydown.enter.prevent="!$event.isComposing && keepName(row)" @keydown.esc.stop.prevent="naming = null" @blur="keepName(row)" />
+              <input v-if="naming === row.id" v-model="name" type="text" maxlength="80" class="my-1 ml-1 mr-1 h-9 min-w-0 flex-1 rounded-full border border-(--ai) bg-transparent px-3 text-[14px] outline-none!" :aria-label="t('ឈ្មោះការសន្ទនា', 'Chat name')" :data-name="row.id" @keydown.enter.prevent="!$event.isComposing && keepName(row)" @keydown.esc.stop.prevent="naming = null" @blur="keepName(row)" />
               <template v-else>
-                <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pl-3 text-left text-[14px] leading-relaxed" :title="row.title" :aria-current="openId === row.id ? 'true' : undefined" :data-talk="row.id" @click="emit('show', row)"><Pin v-if="row.pinned" class="size-3.5 shrink-0 text-(color:--d-muted)" aria-hidden="true" /><span class="truncate">{{ row.title }}</span></button>
+                <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full py-2 pl-3 text-left text-[14px] leading-relaxed" :title="row.title" :aria-current="openId === row.id ? 'true' : undefined" :data-talk="row.id" @click="emit('show', row)"><Pin v-if="row.pinned" class="size-3.5 shrink-0 text-(color:--d-muted)" aria-hidden="true" /><span class="truncate">{{ row.title }}</span></button>
                 <LoaderCircle v-if="loading === row.id" class="mr-2.5 size-4 shrink-0 animate-spin text-(color:--d-muted)" aria-hidden="true" />
                 <button v-else type="button" class="dots" :aria-label="t('ជម្រើសសម្រាប់ការសន្ទនានេះ', 'Options for this chat')" aria-haspopup="menu" :aria-expanded="menu?.row.id === row.id" data-more @click="openMenu(row, $event)"><Ellipsis class="size-[18px]" aria-hidden="true" /></button>
               </template>
@@ -119,18 +119,18 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); wi
 </template>
 
 <style scoped>
-.item { display: flex; min-height: 42px; cursor: pointer; align-items: center; gap: 12px; border-radius: 10px; padding: 0 12px; font-size: 15px; line-height: 1.6; color: var(--d-ink); text-align: left; transition: background-color .12s; }
+.item { display: flex; min-height: 42px; cursor: pointer; align-items: center; gap: 12px; border-radius: 999px; padding: 0 12px; font-size: 15px; line-height: 1.6; color: var(--d-ink); text-align: left; transition: background-color .12s; }
 .item:hover, .talk:hover { background: color-mix(in srgb, var(--d-raised) 60%, transparent); }
 .item.is-on, .talk.is-on { background: var(--d-raised); }
-.talk { display: flex; align-items: center; border-radius: 10px; color: color-mix(in srgb, var(--d-ink) 88%, transparent); }
+.talk { display: flex; align-items: center; border-radius: 999px; color: color-mix(in srgb, var(--d-ink) 88%, transparent); }
 .rule { margin: 10px 4px; border-color: var(--d-line); }
 .talk.is-open { background: color-mix(in srgb, var(--d-raised) 60%, transparent); }
 .dots { display: grid; width: 32px; height: 32px; flex: none; margin-right: 4px; cursor: pointer; place-items: center; border-radius: 999px; color: var(--d-muted); opacity: 0; }
 .dots:hover { background: var(--d-raised); color: var(--d-ink); }
 .talk:hover .dots, .dots:focus-visible, .is-open .dots { opacity: 1; }
 @media (pointer: coarse) { .dots { opacity: 1; } }
-.menu { position: fixed; z-index: 60; width: 208px; border: 1px solid var(--d-line-strong); border-radius: 16px; background: var(--d-panel); padding: 5px; box-shadow: 0 10px 28px rgb(0 0 0 / .22); }
-.menu button { display: flex; width: 100%; min-height: 40px; cursor: pointer; align-items: center; gap: 11px; border-radius: 11px; padding: 0 11px; font-size: 14.5px; line-height: 1.6; text-align: left; color: var(--d-ink); }
+.menu { position: fixed; z-index: 60; width: 208px; border: 1px solid var(--d-line-strong); border-radius: 22px; background: var(--d-panel); padding: 5px; box-shadow: 0 10px 28px rgb(0 0 0 / .22); }
+.menu button { display: flex; width: 100%; min-height: 40px; cursor: pointer; align-items: center; gap: 11px; border-radius: 999px; padding: 0 11px; font-size: 14.5px; line-height: 1.6; text-align: left; color: var(--d-ink); }
 .menu button:hover, .menu button:focus-visible { background: var(--d-raised); outline: none !important; }
 .menu .is-remove { color: #dc2626; }
 .dark .menu .is-remove { color: #ff8a80; }
@@ -139,6 +139,6 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); wi
 .label:disabled { cursor: default; }
 .label:not(:disabled):hover { color: var(--d-ink); }
 [data-part] + [data-part] { margin-top: 8px; }
-.label { display: flex; width: 100%; cursor: pointer; align-items: center; justify-content: space-between; border-radius: 8px; text-align: left;
+.label { display: flex; width: 100%; cursor: pointer; align-items: center; justify-content: space-between; border-radius: 999px; text-align: left;
   padding: 6px 12px 4px; font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--d-muted); }
 </style>

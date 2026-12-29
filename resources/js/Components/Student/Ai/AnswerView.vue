@@ -81,7 +81,7 @@ const keep = async () => {
     emit('saved', on, done.count)
   } catch (error) { kept.value = !on; problem.value = (error as Error).message }
 }
-const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)'
+const small = 'grid size-9 cursor-pointer place-items-center rounded-full text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)'
 </script>
 
 <template>
@@ -102,7 +102,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
     <section v-if="message.sources?.length" class="step" :aria-label="t('ប្រភព', 'Sources')" data-sources>
       <h3 class="note mb-2">{{ web ? t(`ប្រភព ${message.sources.length}`, `${message.sources.length} sources`) : t('ប្រភពពីមេរៀនរបស់អ្នក', 'Sources in your lessons') }}</h3>
       <ul class="plain-list grid gap-2 sm:grid-cols-2">
-          <li v-for="source in message.sources" :key="source.no"><component :is="source.web ? 'a' : Link" :href="source.href" :target="source.web ? '_blank' : undefined" :rel="source.web ? 'noopener noreferrer' : undefined" class="group flex h-full min-w-0 gap-3 rounded-xl border border-(--d-line) px-3.5 py-3 transition-colors hover:border-(--d-line-strong)" :data-source="source.lesson_id"><span class="cite mt-0.5">{{ source.no }}</span><span class="min-w-0 flex-1"><span class="block truncate text-[14.5px] leading-relaxed">{{ say(source) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(source.course) }}</span><span class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ source.excerpt }}</span></span><ArrowUpRight class="size-4 shrink-0 text-(color:--d-muted) group-hover:text-(color:--d-ink)" aria-hidden="true" /></component></li>
+          <li v-for="source in message.sources" :key="source.no"><component :is="source.web ? 'a' : Link" :href="source.href" :target="source.web ? '_blank' : undefined" :rel="source.web ? 'noopener noreferrer' : undefined" class="group flex h-full min-w-0 gap-3 rounded-[20px] border border-(--d-line) px-3.5 py-3 transition-colors hover:border-(--d-line-strong)" :data-source="source.lesson_id"><span class="cite mt-0.5">{{ source.no }}</span><span class="min-w-0 flex-1"><span class="block truncate text-[14.5px] leading-relaxed">{{ say(source) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(source.course) }}</span><span class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ source.excerpt }}</span></span><ArrowUpRight class="size-4 shrink-0 text-(color:--d-muted) group-hover:text-(color:--d-ink)" aria-hidden="true" /></component></li>
       </ul>
     </section>
     <p v-else-if="message.sources" class="step note" data-general><span><span class="font-medium">{{ t('ចំណេះដឹងទូទៅ', 'General knowledge') }}</span><span class="text-(color:--d-muted)"> — {{ t('ចម្លើយនេះមិនបានយកពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'not taken from your lessons. Check it before you rely on it.') }}</span></span></p>
@@ -119,9 +119,9 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
         <button v-if="again" type="button" :class="small" :title="t('ឆ្លើយម្តងទៀត', 'Answer again')" :aria-label="t('ឆ្លើយម្តងទៀត', 'Answer again')" data-again @click="emit('again')"><RotateCcw class="size-4" aria-hidden="true" /></button>
         <span class="ml-2 truncate" data-maker>{{ [maker.name, maker.engine, message.ms ? t(`${seconds} វិនាទី`, `${seconds} s`) : ''].filter(Boolean).join(' · ') }}</span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
       </div>
-      <form v-if="asking" class="mt-2 rounded-xl border border-(--d-line) p-3.5" data-why @submit.prevent="rate('down', note.trim())">
+      <form v-if="asking" class="mt-2 rounded-[20px] border border-(--d-line) p-3.5" data-why @submit.prevent="rate('down', note.trim())">
         <p class="text-sm leading-relaxed">{{ t('មានបញ្ហាអ្វី?', 'What was wrong?') }}</p>
-        <div class="mt-2 flex flex-wrap gap-2"><button v-for="reason in REASONS" :key="reason" type="button" class="h-9 cursor-pointer rounded-lg border border-(--d-line-strong) px-3 text-[13px] hover:border-(--d-ink)" data-reason @click="rate('down', reason)">{{ reason }}</button></div>
+        <div class="mt-2 flex flex-wrap gap-2"><button v-for="reason in REASONS" :key="reason" type="button" class="h-9 cursor-pointer rounded-full border border-(--d-line-strong) px-3 text-[13px] hover:border-(--d-ink)" data-reason @click="rate('down', reason)">{{ reason }}</button></div>
         <div class="mt-2.5 flex gap-2"><input v-model="note" type="text" maxlength="300" :class="field" :aria-label="t('សរសេរមូលហេតុ', 'Write the reason')" :placeholder="t('ឬសរសេរមូលហេតុ', 'Or write the reason')" /><button type="submit" class="dash-outline h-11 shrink-0 cursor-pointer px-4 text-sm" :disabled="!note.trim()">{{ t('ផ្ញើ', 'Send') }}</button></div>
       </form>
       <p v-if="problem" role="alert" :class="['mt-2 text-sm leading-relaxed', bad]">{{ problem }}</p>
@@ -173,14 +173,14 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 .step > div > :deep(:first-child) { margin-top: 0; }
 .step > div > :deep(:last-child) { margin-bottom: 0; }
 .answer :deep(strong) { font-weight: 600; }
-.answer :deep(p code), .answer :deep(li code), .answer :deep(td code) { border-radius: 5px; background: var(--d-raised); padding: .1em .4em; font-size: .88em; }
+.answer :deep(p code), .answer :deep(li code), .answer :deep(td code) { border-radius: 8px; background: var(--d-raised); padding: .1em .4em; font-size: .88em; }
 .answer :deep(hr) { max-width: 860px; margin: 1.1em 0; border: 0; border-top: 1px solid var(--d-line); }
 .answer :deep(blockquote) { margin: .7em 0; border-left: 2px solid var(--d-line-strong); padding-left: 1em; color: var(--d-muted); }
 .answer :deep(table) { display: block; max-width: 100%; overflow-x: auto; margin: .8em 0; border-collapse: collapse; font-size: 14.5px; }
 .answer :deep(:is(th, td)) { border: 1px solid var(--d-line); padding: .5em .8em; text-align: left; vertical-align: top; }
 .answer :deep(th) { font-weight: 500; background: var(--d-raised); }
 .answer :deep(a) { color: var(--d-accent); text-decoration: underline; text-underline-offset: 3px; }
-.cite, .answer :deep(a.cite) { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border-radius: 6px; background: var(--d-raised); padding: 0 5px; font-size: 12px; line-height: 1; color: var(--d-ink); text-decoration: none; font-variant-numeric: tabular-nums; }
+.cite, .answer :deep(a.cite) { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border-radius: 999px; background: var(--d-raised); padding: 0 5px; font-size: 12px; line-height: 1; color: var(--d-ink); text-decoration: none; font-variant-numeric: tabular-nums; }
 .answer :deep(a.cite) { margin: 0 1px; vertical-align: 2px; }
 .answer :deep(a.cite:hover) { background: var(--d-accent-fill); color: var(--d-on-accent); }
 </style>

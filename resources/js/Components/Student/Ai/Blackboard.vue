@@ -279,7 +279,7 @@ const figure = (no: number) => t(String(no).replace(/\d/g, d => '០១២៣៤
 .bb .is-later { visibility: hidden; }
 .bb .is-dim:not(.is-later) { opacity: .45; }
 .answer .bb .what, .answer .bb .part { font-size: 15.5px; font-weight: 600; line-height: 1.8; }
-.bb .no { cursor: pointer; border-radius: 6px; font-weight: 600; }
+.bb .no { cursor: pointer; border-radius: 999px; font-weight: 600; }
 .bb .no:hover, .bb .is-on .no { color: var(--ai, var(--d-accent)); }
 .answer .bb .why { font-size: 14.5px; line-height: 1.85; color: var(--d-muted); }
 .bb .why .math, .bb .about .math { display: inline-block; max-width: 100%; }
