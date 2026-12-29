@@ -15,6 +15,8 @@ const props = defineProps<{ message: Message; explain?: boolean; again?: boolean
 const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string]; again: [] }>()
 const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)))
 const isFigure = (piece: { code: boolean; language: string; content: string }) => piece.code && /^(?:svg|xml|html)?$/i.test(piece.language) && /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(piece.content)
+// An exercise worked out in steps, or its answer, gets a box of its own.
+const isSolved = (piece: { code: boolean; content: string }) => !piece.code && /^\s*<h[1-4]>/.test(piece.content) && /<strong>(?:ជំហានទី|ចម្លើយ|Step \d|Answer)|<em>(?:ព្រោះ|Because)/.test(piece.content)
 const web = computed(() => !!props.message.sources?.some(source => source.web))
 // What was done before the writing, in the words of the page's language.
 const done = computed(() => (props.message.steps ?? []).map((step, i, all) => {
@@ -92,7 +94,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
     <div v-for="(piece, i) in steps" :key="i" class="step" :class="live && i === steps.length - 1 && 'is-now nav-motion'">
       <DrawingView v-if="isFigure(piece)" :svg="piece.content" :live="live && i === steps.length - 1" />
       <CodeBlock v-else-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
-      <div v-else v-html="piece.content"></div>
+      <div v-else :class="isSolved(piece) && 'solved'" v-html="piece.content"></div>
     </div>
 
     <section v-if="message.sources?.length" class="step" :aria-label="t('ប្រភព', 'Sources')" data-sources>
@@ -152,6 +154,23 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 .step:has(> .code-view)::before { top: 24px; }
 .step:has(> .code-view)::after { top: 39px; }
 @keyframes now { 50% { opacity: .35; transform: scale(.8); } }
+/* One exercise: the question, what is done and why, the new line in a band, then the answer and its check. */
+.step:has(> .solved)::before { top: 25px; }
+.step:has(> .solved)::after { top: 40px; }
+.solved { max-width: 860px; border: 1px solid var(--d-line-strong); border-radius: 14px; padding: 14px 20px 16px; }
+.answer .solved :deep(:is(h1, h2, h3, h4)) { margin: 0 0 14px; border-bottom: 1px solid var(--d-line); padding-bottom: 12px; font-size: 18px; font-weight: 600; }
+.answer .solved :deep(p) { margin: 0 0 16px; }
+.answer .solved :deep(p > strong:first-child) { color: var(--d-accent); }
+.answer .solved :deep(em) { font-style: normal; font-size: 14.5px; color: var(--d-muted); }
+.answer .solved :deep(.math[data-display]) { margin-top: 8px; border-radius: 10px; background: var(--d-raised); padding: .5em 16px; }
+.answer .solved :deep(.math[data-display] + br + .math[data-display]) { margin-top: 4px; }
+.answer .solved :deep(hr) { display: none; }
+.answer .solved :deep(blockquote) { margin: 0 0 14px; border: 1px solid var(--d-done); border-radius: 10px; padding: 10px 16px; font-size: 16.5px; color: var(--d-ink); }
+.answer .solved :deep(blockquote p) { margin: 0; }
+.answer .solved :deep(blockquote strong:first-child), .answer .solved :deep(blockquote ~ p > strong:first-child) { color: var(--d-done); }
+.answer .solved :deep(blockquote ~ p) { font-size: 14.5px; }
+.answer .solved > :deep(:last-child) { margin-bottom: 0; }
+@media (max-width: 640px) { .solved { padding: 12px 14px 14px; } }
 .note { max-width: none; font-size: 14px; font-weight: 400; color: var(--d-muted); }
 .steps .plain-list { list-style: none; margin: 0; padding: 0; max-width: none; }
 @media (max-width: 640px) { .step { padding-left: 40px; } }

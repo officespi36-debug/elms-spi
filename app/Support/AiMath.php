@@ -34,6 +34,6 @@ class AiMath
     /** Between two dollar signs: a formula, a number or a short name such as x or NaCl, not a stretch of a sentence. */
     private static function isFormula(string $tex): bool
     {
-        return preg_match('/[=+^_\\\\<>×÷]|\d\s*[a-z]\b|^[-−]?\d+(?:[.,]\d+)*%?$|^[-−]?[A-Za-z0-9()\/]{1,12}\'?$/u', $tex) === 1;
+        return preg_match('/[=+^_\\\\<>×÷]|\d\s*[a-z]\b|^[-−]?\d+(?:[.,]\d+)*%?$|^[-−(\d][\d\s().,\/*−-]*$|^[-−]?[A-Za-z0-9()\/]{1,12}\'?$/u', $tex) === 1;
     }
 }

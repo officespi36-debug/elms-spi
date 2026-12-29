@@ -7,7 +7,7 @@ const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 // The same rules as App\Support\AiMath on the server, for the answer while it is being written.
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/
 const FORMULA = /\\\[([\s\S]{1,2000}?)\\\]|\\\(([\s\S]{1,800}?)\\\)|\$\$([\s\S]{1,2000}?)\$\$|\$(?=\S)([^$\n]{1,500}?)(?<=\S)\$(?!\d)/g
-const isFormula = (tex: string) => /[=+^_\\<>×÷]|\d\s*[a-z]\b|^[-−]?\d+(?:[.,]\d+)*%?$|^[-−]?[A-Za-z0-9()/]{1,12}'?$/.test(tex)
+const isFormula = (tex: string) => /[=+^_\\<>×÷]|\d\s*[a-z]\b|^[-−]?\d+(?:[.,]\d+)*%?$|^[-−(\d][\d\s().,/*−-]*$|^[-−]?[A-Za-z0-9()/]{1,12}'?$/.test(tex)
 
 /** Runs `toHtml` on the text with the formulas taken out, then puts them back. */
 export const aroundMath = (text: string, toHtml: (text: string) => string) => {

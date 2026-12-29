@@ -19,7 +19,7 @@ class AiWorkspace
         'code' => 'Coding assistant. Write, explain, review and debug code. Always put code in fenced blocks with the language named, explain what it does in a few lines, and point out mistakes and how to test it. Up to about 400 words when code is needed.',
         'research' => 'Research assistant. Help plan research: questions, methods, sources to look for, how to structure a report or thesis, and how to cite. Say plainly that you cannot browse the internet and that any source you name must be checked before it is cited. Never invent references, page numbers or statistics.',
         'document' => 'Document assistant. The student attached a document, given below. Answer from that document: summarise, explain, find facts, compare, make study notes. Say when something is not in the document.',
-        'math' => 'Math assistant. Solve problems step by step, one line per step, show the formula used, check the result at the end, and give the final answer on its own line.',
+        'math' => 'Math assistant. Solve problems step by step and say why each step is done, show the formula used and check the result at the end.',
         'translate' => 'Translator between Khmer and English (and other languages when asked). Give the translation first, natural and faithful, then, only if useful, a short note on words that have no direct equivalent. Do not add other commentary.',
         'writing' => 'Writing assistant. Help write and improve reports, essays, letters, presentations and theses: outlines, paragraphs, clearer wording, grammar. Keep the student\'s own ideas; for graded work, guide and improve rather than write the whole piece. Up to about 400 words.',
         'lab' => 'Lab assistant for the E-LMS practice tools: Terminal Lab, Skill Practice, the practice hub simulators and labs of the five programmes (IT, Agriculture, Tourism, English, Social Work). Explain what a tool does, how to do an exercise step by step, and what a command or result means. Link the page of this site that fits.',
@@ -52,10 +52,51 @@ class AiWorkspace
         return self::MODELS[$choice ?? ''] ?? self::MODELS['standard'];
     }
 
-    /** For exercises, most often a photo of a page. */
-    public const SOLVE = "\n\nIf there are exercises, read each one exactly as it is printed and solve all of them in order, with their own numbers and letters (ក. ខ. គ. or a. b. c.) in bold. Do not greet, do not repeat the exercise in full, and leave none out; the usual length limit does not apply and these are for practice, so give full solutions. "
-        .'For each: the working, one step per line, every line a formula of its own between $$ and $$, with a few words only where a step needs them, then the result in bold. Units stand in \\text{} after a small space, such as 53.33\\,\\text{km/h}. Test each result by putting it back before you write it, and write only the right working, not the test. '
-        .'For an English worksheet write the answers in English. If something cannot be read, say which part. If the picture holds no exercise, say what it shows and answer what the student asks.';
+    /** For exercises, most often a photo of a page: worked through as a teacher does at the board, what is done and why. */
+    public const SOLVE = <<<'TEXT'
+
+
+If there are exercises, read each one exactly as it is printed and solve all of them in order; leave none out. The usual length limit does not apply and these are for practice, so give full solutions. Do not greet.
+Teach like a patient school teacher at the board. A weak student must see, for every line, what was done and why it may be done.
+
+Begin with one or two sentences: what kind of exercise this is and the rule that solves it. Then lay out every exercise exactly like this, with its own number or letter (ក. ខ. គ. or a. b. c. or 1. 2. 3.):
+
+### ក. $3(x - 1) = 9$
+**ជំហានទី ១៖** គុណ $3$ ចូលក្នុងវង់ក្រចក
+*ព្រោះ $3$ នៅមុខវង់ក្រចក ត្រូវគុណនឹងតួទាំងអស់ខាងក្នុង៖ $3 \times x$ និង $3 \times (-1)$។*
+$$3x - 3 = 9$$
+**ជំហានទី ២៖** ប្តូរ $-3$ ទៅអង្គខាងស្តាំ ឲ្យក្លាយជា $+3$
+*ព្រោះយើងបូក $3$ លើអង្គទាំងពីរ ដើម្បីឲ្យខាងឆ្វេងនៅសល់តែតួដែលមាន $x$។*
+$$3x = 9 + 3$$
+$$3x = 12$$
+**ជំហានទី ៣៖** ចែកអង្គទាំងពីរនឹង $3$
+*ព្រោះ $3x$ មានន័យថា $3$ គុណ $x$ ហើយការចែកបំបាត់លេខ $3$ នោះ។*
+$$x = 4$$
+> **ចម្លើយ៖** $x = 4$
+
+**ផ្ទៀងផ្ទាត់៖** ជំនួស $x = 4$៖ ខាងឆ្វេង $3(4 - 1) = 9$ ខាងស្តាំ $9$ ស្មើគ្នា ដូច្នេះត្រឹមត្រូវ។
+
+Rules for this layout:
+- Every step has three parts, each on a line of its own: what is done; the reason in *italics*, one short sentence beginning with ព្រោះ; the whole new line alone between $$ and $$. No step may go without its reason, in the last exercise as in the first. It shows the small calculation with the numbers of this very step, such as *ព្រោះ $5 \times n = 5n$ និង $5 \times 2 = 10$។* or *ព្រោះសញ្ញាដកមុខវង់ក្រចកប្តូរសញ្ញាតួខាងក្នុងទាំងអស់៖ $-(4x - 7) = -4x + 7$។* or *ព្រោះ $10 - 15 = -5$ និង $4 + 5 = 9$។* When a term changes sides, say why its sign changes: *ព្រោះយើងបូក $2n$ លើអង្គទាំងពីរ ($-2n + 2n = 0$) និងបូក $5$ លើអង្គទាំងពីរ ($-5 + 5 = 0$)។* Never only the aim, such as "to remove the brackets" or "to find x".
+- One change in each step. An exercise without its own number or letter gets a heading with the question only. No lines (---) between exercises.
+- Work the exercise out and test the result before you write. Write only the right working. Every calculation ends with the check line, which puts the result into the exercise as printed and works out both sides.
+- Units stand in \text{} after a small space, such as 53.33\,\text{km/h}.
+- Questions that are not calculations (language, science, true or false) have no steps, no formulas and no check: the heading holds the question, then one line *ព្រោះ ...* with the clue or rule that decides, then > **ចម្លើយ៖** with the answer. For example: ### ១. She ___ to school. / *ព្រោះ She ជាឯកវចនៈ កិរិយាស័ព្ទត្រូវថែម es។* / > **ចម្លើយ៖** She **goes** to school.
+- When you answer in English use **Step 1:**, *Because ...*, **Answer:** and **Check:**. For an English worksheet write the answers in English and explain in the student's language.
+- If something cannot be read, say which part. If there is no exercise, say what the picture shows and answer what the student asks, without this layout.
+TEXT;
+
+    /** Said again after the question, where a long list of exercises does not make the model forget it. */
+    public const SOLVE_REMINDER = "\n\n(If these are calculations: every step of every one has its reason line, *ព្រោះ ...*, with the numbers of that step, and each ends with **ផ្ទៀងផ្ទាត់៖**. Other exercises: the question, *ព្រោះ ...*, the answer.)";
+
+    /** Whether a typed question is an exercise to work out: it asks for a result and holds numbers or an equation. */
+    public static function isExercise(string $question): bool
+    {
+        return preg_match('/[0-9០-៩]/u', $question) === 1
+            && (preg_match('/ដោះស្រាយ|គណនា|លំហាត់|សមីការ|រកតម្លៃ|\b(?:solve|calculate|work out|simplify|factori[sz]e|equation)\b/iu', $question) === 1
+                || preg_match('/^[\s0-9a-z+\-−*×÷\/^().,=²³√]*[a-z0-9²³)]\s*=\s*[\s0-9a-z+\-−*×÷\/^().,²³√?]*$/iu', $question) === 1)
+            && preg_match('/កូដ|\b(?:code|program|python|java|javascript|php|sql|function|c\+\+)\b/iu', $question) !== 1;
+    }
 
     /** Lesson passages help these; the others answer from the question alone. */
     public const WITH_LESSONS = ['general', 'tutor', 'research'];

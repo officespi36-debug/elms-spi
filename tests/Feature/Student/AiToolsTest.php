@@ -176,6 +176,37 @@ class AiToolsTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->body(), 'gemma') || str_contains($request->url(), 'gemma') && str_contains($request->body(), 'Price 4400 riel'));
     }
 
+    public function test_exercises_are_worked_out_step_by_step_with_reasons(): void
+    {
+        $written = <<<'TEXT'
+### ក. $2x = 4$
+**ជំហានទី ១៖** ចែកនឹង $2$
+*ព្រោះ $2$ គុណ $x$។*
+$$x = 2$$
+**ជំហានទី ២៖** ចប់
+> **ចម្លើយ៖** $x = 2$
+**ផ្ទៀងផ្ទាត់៖** $2(2) = 4$
+TEXT;
+        Http::fake(fn () => $this->says($written));
+        // The model sometimes leaves out the sign that makes the answer a box.
+        $plain = app(AiTutorChatService::class)->renderSafeHtml(str_replace('> **', '**', $written));
+        $this->assertStringContainsString('<blockquote>', $plain);
+        $this->assertStringContainsString('<span class="math">-(-5)</span>', app(AiTutorChatService::class)->renderSafeHtml('So $-(-5)$ is $5$.'));
+        $this->assertStringNotContainsString('class="math"', app(AiTutorChatService::class)->renderSafeHtml('It costs $5 or $10.'));
+        $html = $this->ask(['message' => 'ដោះស្រាយ 2x = 4', 'lang' => 'km'])->assertOk()->assertJsonPath('user_message.body', 'ដោះស្រាយ 2x = 4')->json('assistant_message.html');
+        // The check stands under the answer's box, and each step is a paragraph.
+        $this->assertMatchesRegularExpression('#</blockquote>\s*<p><strong>ផ្ទៀងផ្ទាត់#u', $html);
+        $this->assertSame(2, substr_count($html, '<p><strong>ជំហានទី'));
+        Http::assertSent(fn ($request) => str_contains(json_encode($request->data(), JSON_UNESCAPED_UNICODE), 'patient school teacher'));
+
+        foreach (['ដោះស្រាយ 2x+5=6x-3', '2x + 5 = 17', 'គណនា 15% នៃ 200'] as $yes) {
+            $this->assertTrue(\App\Services\AiWorkspace::isExercise($yes), $yes);
+        }
+        foreach (['Write code to calculate 5 + 5', 'ឆ្នាំ 1953 មានអ្វីកើតឡើង?', 'តើសមីការជាអ្វី?', 'Hi'] as $no) {
+            $this->assertFalse(\App\Services\AiWorkspace::isExercise($no), $no);
+        }
+    }
+
     public function test_a_used_up_allowance_is_told_and_the_ai_is_not_called_again(): void
     {
         Http::fake(['*' => Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429)]);
