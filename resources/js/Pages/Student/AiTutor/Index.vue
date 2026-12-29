@@ -522,7 +522,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         <!-- Chat -->
         <div v-else class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
           <div v-if="!empty" ref="stream" :style="{ '--foot': `${tucked ? 0 : footHeight}px`, paddingBottom: `${footHeight}px` }" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
-            <div ref="body" class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
+            <div ref="body" class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="empty ? 'max-w-[760px]' : 'max-w-[940px]'">
               <section v-for="turn in turns" :key="turn.key" data-turn>
                 <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting" :followed="turn.question.id !== lastQuestion" :loose="onBoard(turn.answer?.html)" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
                 <AnswerView v-if="turn.answer" :message="turn.answer" :last="turn.answer.id === lastAnswer && !waiting" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
@@ -538,12 +538,12 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           </div>
 
           <!-- The first screen of each workspace -->
-          <div v-else class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-4 pb-4 pt-4 text-center [scrollbar-width:thin] [@media(max-height:820px)]:pb-2" data-start>
+          <div v-else class="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-4 sm:px-6 pb-4 pt-4 text-center [scrollbar-width:thin] [@media(max-height:820px)]:pb-2" data-start>
             <template v-if="mode === 'general'">
               <AiRobot mood="hello" class="mx-auto h-28 w-auto shrink-0 [@media(max-height:820px)]:h-20" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">តើខ្ញុំអាចជួយអ្នកអ្វីបានខ្លះ?</h2>
               <p class="text-[15.5px] leading-relaxed text-(color:--d-muted)">How can I help you today?</p>
-              <div class="mt-6 grid grid-cols-2 gap-2.5 text-left [@media(max-height:820px)]:mt-4">
+              <div class="mt-7 grid grid-cols-2 gap-2.5 text-left sm:grid-cols-3 [@media(max-height:820px)]:mt-4">
                 <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
               </div>
               <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in HELP" :key="question" type="button" class="chip max-sm:nth-[n+3]:hidden [@media(max-height:820px)]:nth-[n+4]:hidden" data-help @click="askThis(question)">{{ question }}</button></div>
@@ -573,8 +573,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
           <!-- The question box -->
           <button v-if="!empty" type="button" class="to-end nav-motion" :class="tucked && 'is-in'" :tabindex="tucked ? 0 : -1" :aria-hidden="!tucked" :title="t('ទៅខាងក្រោម', 'Scroll to the end')" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-to-end @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
-          <div ref="foot" class="pb-3" :class="empty ? 'relative mx-auto w-full max-w-[800px] shrink-0 pb-6 [@media(max-height:820px)]:pb-3' : ['foot nav-motion pt-1', tucked && 'is-away']" data-foot @focusin="tucked = false">
-            <div class="mx-auto px-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
+          <div ref="foot" class="pb-3" :class="empty ? 'relative mx-auto w-full max-w-[760px] shrink-0 pb-6 [@media(max-height:820px)]:pb-3' : ['foot nav-motion pt-1', tucked && 'is-away']" data-foot @focusin="tucked = false">
+            <div class="mx-auto px-4 sm:px-6" :class="empty ? 'max-w-[760px]' : 'max-w-[940px]'">
               <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && left" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
               <div v-else-if="!left && !waiting" class="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] leading-relaxed" :class="empty && 'mt-3'" role="status" data-spent>
                 <p class="flex items-center gap-2 text-(color:--d-muted)"><img :src="glyph('late')" alt="" width="18" height="18" class="size-[18px] shrink-0" />{{ t(`សួរអស់ ${quota.limit} សំណួរហើយ · សួរបានវិញម៉ោង ១២ យប់`, `All ${quota.limit} questions used · more after midnight`) }}</p>
@@ -651,7 +651,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 .dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes beat { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; transform: translateY(-2px); } }
 .question { max-width: min(85%, 620px); border-radius: 24px; background: var(--d-raised); padding: 10px 16px; font-size: 15.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; cursor: pointer; border-radius: 27px; border: 1px solid var(--d-line-strong); padding: 12px 14px; transition: background-color .15s, border-color .15s; }
+.card { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; cursor: pointer; border-radius: 27px; border: 1px solid var(--d-line); padding: 12px 16px; transition: background-color .15s, border-color .15s; }
 @media (max-width: 480px) { .card { gap: 8px; padding: 12px 9px; } .card img { width: 24px; height: 24px; } .card span { font-size: 13.5px; } }
 .card:hover { border-color: var(--ai); background: color-mix(in srgb, var(--d-raised) 45%, transparent); }
 .card:disabled { opacity: .5; cursor: default; }

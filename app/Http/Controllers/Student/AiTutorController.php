@@ -113,10 +113,15 @@ class AiTutorController extends Controller
     {
         $like = '%'.addcslashes($find, '%_\\').'%';
 
-        return AiConversation::where('user_id', $user->id)->whereHas('messages')
+        $rows = AiConversation::where('user_id', $user->id)->whereHas('messages')
             ->when($find !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', $like)->orWhereHas('messages', fn ($q) => $q->where('body', 'like', $like))))
-            ->with('course:id,title,title_kh')->orderByRaw('CASE WHEN pinned_at IS NULL THEN 1 ELSE 0 END')->orderByDesc('last_message_at')->orderByDesc('id')->limit(self::LISTED)->get()
-            ->map(fn (AiConversation $c) => $this->serializeConversation($c));
+            ->with('course:id,title,title_kh')->orderByRaw('CASE WHEN pinned_at IS NULL THEN 1 ELSE 0 END')->orderByDesc('last_message_at')->orderByDesc('id')->limit(self::LISTED)->get();
+        // Older chats about a picture all carry the same words; the start of the first answer tells them apart.
+        $same = $rows->whereIn('title', AiWorkspace::PICTURE_ASKS)->pluck('id');
+        $starts = $same->isEmpty() ? collect() : AiMessage::whereIn('id', AiMessage::whereIn('conversation_id', $same)->where('role', 'assistant')->groupBy('conversation_id')->selectRaw('MIN(id)'))
+            ->selectRaw('conversation_id, SUBSTR(body, 1, 1500) AS start')->pluck('start', 'conversation_id');
+
+        return $rows->map(fn (AiConversation $c) => ['title' => AiWorkspace::pictureTitle((string) $c->title, $starts[$c->id] ?? null)] + $this->serializeConversation($c));
     }
 
     public function storeConversation(
@@ -583,7 +588,7 @@ class AiTutorController extends Controller
                 'last_message_at' => now(),
             ];
             if ($existingCount === 0 && $shortTitle !== '' && ($replaceFrom === null || $conversation->title === $firstTitle)) {
-                $updatePayload['title'] = $shortTitle;
+                $updatePayload['title'] = $thumb === null ? $shortTitle : AiWorkspace::pictureTitle($shortTitle, $answer);
             }
             if ($effectiveCourseId !== null && $conversation->course_id === null) {
                 $updatePayload['course_id'] = $effectiveCourseId;

@@ -119,7 +119,7 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', outside); wi
 </template>
 
 <style scoped>
-.item { display: flex; min-height: 42px; cursor: pointer; align-items: center; gap: 12px; border-radius: 999px; padding: 0 12px; font-size: 15px; line-height: 1.6; color: var(--d-ink); text-align: left; transition: background-color .12s; }
+.item { display: flex; min-height: 39px; cursor: pointer; align-items: center; gap: 12px; border-radius: 999px; padding: 0 12px; font-size: 15px; line-height: 1.6; color: var(--d-ink); text-align: left; transition: background-color .12s; }
 .item:hover, .talk:hover { background: color-mix(in srgb, var(--d-raised) 60%, transparent); }
 .item.is-on, .talk.is-on { background: var(--d-raised); }
 .talk { display: flex; align-items: center; border-radius: 999px; color: color-mix(in srgb, var(--d-ink) 88%, transparent); }

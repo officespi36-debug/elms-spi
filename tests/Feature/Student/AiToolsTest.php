@@ -516,4 +516,21 @@ TEXT;
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('ai_conversations', 'pinned_at'));
         $this->patchJson("/student/ai/conversations/{$this->talk->id}", ['pinned' => true])->assertOk()->assertJsonPath('conversation.pinned', true);
     }
+
+    public function test_chats_about_a_picture_are_named_after_their_answer(): void
+    {
+        $ask = AiWorkspace::PICTURE_ASKS[0];
+        $this->assertSame('ក. 5(n + 2) - 15 = 4 - (2n - 5)', AiWorkspace::pictureTitle($ask, "នេះជាសមីការ។\n\n### ក. \$5(n + 2) - 15 = 4 - (2n - 5)\$\n\nx"));
+        $this->assertSame('នេះជារូបឆ្មា។', AiWorkspace::pictureTitle($ask, 'នេះជារូបឆ្មា។ វាអង្គុយ។'));
+        $this->assertSame($ask, AiWorkspace::pictureTitle($ask, '### $\frac{1}{2}$'));
+        $this->assertSame('My own', AiWorkspace::pictureTitle('My own', '### Other'));
+        AiConversation::whereKey($this->talk->id)->update(['title' => $ask]);
+        AiMessage::create(['conversation_id' => $this->talk->id, 'role' => 'assistant', 'body' => "### ល្បឿនមធ្យម\n\nx"]);
+        AiMessage::create(['conversation_id' => $this->talk->id, 'role' => 'assistant', 'body' => "### Later\n\nx"]);
+        $this->getJson('/student/ai/conversations')->assertJsonPath('conversations.0.title', 'ល្បឿនមធ្យម');
+        $this->painter(['kind' => 'picture', 'prompt' => 'x', 'caption' => 'x'], "### Cells\n\nText.");
+        $photo = 'data:image/png;base64,'.self::PNG;
+        $talk = $this->postJson('/student/ai/conversations', ['mode' => 'general'])->json('conversation.id');
+        $this->postJson("/student/ai/conversations/{$talk}/messages", ['message' => AiWorkspace::PICTURE_ASKS[1], 'image' => $photo, 'image_thumb' => $photo])->assertOk()->assertJsonPath('conversation.title', 'Cells');
+    }
 }

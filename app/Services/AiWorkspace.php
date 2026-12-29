@@ -144,6 +144,26 @@ TEXT;
         return $text;
     }
 
+    /** What the page asks when a picture is sent without words. */
+    public const PICTURE_ASKS = ['ដោះស្រាយលំហាត់ ឬពន្យល់រូបភាពនេះ', 'Solve or explain this picture'];
+
+    /** A chat about a picture sent without words is named after its answer: the first heading, or else the first sentence. */
+    public static function pictureTitle(string $title, ?string $answer): string
+    {
+        if (! in_array($title, self::PICTURE_ASKS, true) || trim((string) $answer) === '') {
+            return $title;
+        }
+        $line = preg_match('/^#{1,4} +(.+)$/mu', $answer, $found) ? $found[1] : (preg_split('/(?<=។)|(?<=[.!?])\s|\n/u', trim($answer))[0] ?? '');
+        $line = str_replace(['\times', '\cdot', '\div', '\,', '$', '**', '`'], ['×', '·', '÷', ' ', '', '', ''], $line);
+        // A formula that cannot be written plainly would be unreadable in a list.
+        if (str_contains($line, '\\')) {
+            $line = trim(explode('\\', $line)[0]);
+        }
+        $line = trim(preg_replace('/\s+/u', ' ', $line) ?? '');
+
+        return mb_strlen($line) < 4 ? $title : mb_strimwidth($line, 0, 80, '…', 'UTF-8');
+    }
+
     /** The columns the workspaces need on tables made before them. */
     public static function ensureColumns(): void
     {
