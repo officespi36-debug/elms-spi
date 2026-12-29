@@ -108,8 +108,6 @@ const NAV_PATHS: Record<string, string> = {
   '/student/progress': 'analytics',
   '/student/assignments': 'assignments',
   '/student/quizzes/assignments': 'assignments',
-  '/student/simulations': 'assignments',
-  '/student/simulation-attempts': 'assignments',
   '/student/quizzes': 'quizzes',
   '/student/quiz': 'quizzes',
   '/student/quizzes/scores': 'results',

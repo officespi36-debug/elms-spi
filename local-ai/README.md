@@ -7,7 +7,6 @@ below are empty, the site keeps using Gemini, OpenAI or Cloudflare.
 |---|---|---|
 | Answers | llama.cpp `llama-server` with a GGUF model | `LOCAL_AI_CHAT_URL` |
 | Lesson search | `app.py`: embedding model + FAISS | `LOCAL_AI_KNOWLEDGE_URL` |
-| Fine-tuning | `train_lora.py`: PyTorch + LoRA | run by hand |
 
 It needs a machine of its own (about 8 GB of memory for a small model). The current Render web service is not
 large enough. The site must be able to reach that machine; use HTTPS or a private network, and set a key.
@@ -41,20 +40,6 @@ large enough. The site must be able to reach that machine; use HTTPS or a privat
    only changed lessons are sent. Use `--all` for a new or deleted index.
 
 Students only get passages from courses they are enrolled in.
-
-## Fine-tune
-
-```
-php artisan ai:training collect            # answers students marked as helpful, personal details removed
-php artisan ai:training list               # read them
-php artisan ai:training approve 1,2,5      # or reject
-php artisan ai:training export examples.jsonl
-python train_lora.py --data examples.jsonl --name spi-tutor-1
-php artisan ai:training record models/spi-tutor-1/result.json
-```
-
-Then convert `models/spi-tutor-1/merged` with llama.cpp's `convert_hf_to_gguf.py` and start `llama-server`
-with the new file. Compare its answers with the old model before students use it.
 
 ## Tests
 

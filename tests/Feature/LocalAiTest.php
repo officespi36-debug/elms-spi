@@ -100,24 +100,4 @@ class LocalAiTest extends TestCase
         $this->assertSame('gemini', app(AiTutorChatService::class)->generateReply([], 'Hi there')['provider']);
         $this->assertEquals(0, DB::table('ai_inference_logs')->value('succeeded'));
     }
-
-    public function test_only_approved_examples_are_exported(): void
-    {
-        $conversation = DB::table('ai_conversations')->insertGetId(['user_id' => $this->student->id, 'title' => 'T', 'created_at' => now(), 'updated_at' => now()]);
-        foreach (['one', 'two'] as $text) {
-            DB::table('ai_messages')->insert(['conversation_id' => $conversation, 'role' => 'user', 'body' => "Ask {$text} dara@example.com"]);
-            $answer = DB::table('ai_messages')->insertGetId(['conversation_id' => $conversation, 'role' => 'assistant', 'body' => "Answer {$text}"]);
-            DB::table('ai_feedback')->insert(['message_id' => $answer, 'user_id' => $this->student->id, 'rating' => 'up']);
-        }
-
-        $this->artisan('ai:training collect')->assertSuccessful();
-        $this->artisan('ai:training approve '.DB::table('ai_training_examples')->min('id'))->assertSuccessful();
-        $file = tempnam(sys_get_temp_dir(), 'ai');
-        $this->artisan('ai:training', ['action' => 'export', 'target' => $file])->assertSuccessful();
-        $lines = file($file);
-        unlink($file);
-
-        $this->assertCount(1, $lines);
-        $this->assertSame('Ask one [redacted-email]', json_decode($lines[0], true)['messages'][0]['content']);
-    }
 }
