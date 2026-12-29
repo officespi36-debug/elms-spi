@@ -239,6 +239,33 @@ TEXT;
         $this->assertStringContainsString('$4 + 1 = 5$', $body);
     }
 
+    public function test_every_way_of_an_exercise_is_worked_out_and_checked_with_one_answer(): void
+    {
+        $svc = app(AiTutorChatService::class);
+        $steps = fn (string $middle) => "**ជំហានទី ១៖** ដក\n*ព្រោះ \$3\$*\n\$\${$middle}\$\$\n**ជំហានទី ២៖** ចែក\n\$\$x = 2\$\$\n";
+        $answer = "> **ចម្លើយ៖** \$x = 2\$\n**ផ្ទៀងផ្ទាត់៖** ត្រូវ\n";
+        $text = $svc->sanitizeAssistantText("### \$2x + 3 = 7\$\n**របៀបទី ១៖** ដកមុន\n".$steps('2x = 4').$answer."**របៀបទី ២៖** ចែកមុន\n*ស្រួលពេល*\n".$steps('2x = 4').$answer, true);
+        $body = $svc->checkExercises($text, 'km');
+        $this->assertSame(1, substr_count($body, 'ចម្លើយ៖'));
+        $this->assertSame(1, substr_count($body, 'ផ្ទៀងផ្ទាត់'));
+        $this->assertSame(1, substr_count($body, '\cancel{+ 3}'));
+        $this->assertStringContainsString('**របៀបទី ២៖** ផ្លាស់ទីតួ ហើយប្តូរសញ្ញា', $body); // worked out by the code, whatever the AI wrote
+        $this->assertStringContainsString("2x = 7 \\mk{- 3}", $body);
+        $this->assertGreaterThan(strpos($body, 'របៀបទី ២'), strpos($body, 'ចម្លើយ៖'));
+        $this->assertSame(2, substr_count($svc->renderSafeHtml($body), '<p><strong>របៀបទី'));
+
+        // Names written inside the bold label, and lettered parts that each have their own working.
+        $loose = $svc->sanitizeAssistantText("### ១០. ចម្ងាយ\n**គេឲ្យ៖** \$v = 7\$\n**ក. រក \$d\$**\n**របៀបទី ១៖ រូបមន្ត**\n**ជំហានទី ១៖ គុណ \$7\$**\n\$\$d = 7\$\$\n**ខ. ពាក្យ**\nអត្ថបទ", true);
+        $this->assertStringContainsString("### ក. រក \$d\$\n", $loose);
+        $this->assertStringContainsString("**របៀបទី ១៖** រូបមន្ត\n\n**ជំហានទី ១៖** គុណ \$7\$\n", $loose);
+        $this->assertStringContainsString('**ខ. ពាក្យ**', $loose);
+
+        // A way that is only named comes after the answer in some replies, and a wrong line in any way is found.
+        $body = $svc->checkExercises("### \$2x + 3 = 7\$\n\n**របៀបទី ១៖** ដកមុន\n\n".$steps('2x = 4').$answer."\n**របៀបទី ២៖** ចែកមុន", 'km');
+        $this->assertGreaterThan(strpos($body, 'របៀបទី ២'), strpos($body, 'ចម្លើយ៖'));
+        $this->assertCount(1, \App\Support\ExerciseCheck::run("### \$2x + 3 = 7\$\n**របៀបទី ១៖** ក\n".$steps('2x = 4')."**របៀបទី ២៖** ខ\n".$steps('2x = 5').$answer)['wrong']);
+    }
+
     public function test_arithmetic_is_read_as_in_a_school_book(): void
     {
         foreach (['5(2+2)-15' => 5.0, '\frac{14}{6}' => 14 / 6, '-2^2' => -4.0, '0,05(-5)+0.4' => 0.15, '15\%' => 0.15, '3-(-5)' => 8.0, '10 / 2 / 5' => 1.0, '\sqrt{9} \times 2' => 6.0, '\left(1+2\right)^{2}' => 9.0] as $tex => $value) {

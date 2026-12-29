@@ -57,6 +57,8 @@ const cut = (tex: string) => {
 const LINES = /(?:<span class="math" data-display>[^<]*<\/span>\s*(?:<br\s*\/?>\s*|<\/p>\s*<p>\s*)?)+/g
 const aligned = (html: string) => html.replace(LINES, block => {
   const lines = [...block.matchAll(/data-display>([^<]*)</g)].map(m => cut(plain(m[1].trim())))
+  // "x = 3, x = 2" is two results, not one calculation that goes on.
+  if (lines.some(line => /(?:^|[^\\])[,;](?!\d)|\\q?quad|\\(?:Rightarrow|implies|iff)/.test(line.join('')))) return block
   if (lines.some(line => line.length < 2 || /\\begin|\\\\|\\left|\\ce|&/.test(line.join('')) || !line[0].trim()) || (lines.length === 1 && lines[0].length < 3)) return block
   const rows = lines.flatMap(([left, ...rest]) => rest.map((part, i) => `${i ? '' : left}&${part}`))
   const rest = /(?:<br\s*\/?>\s*|<\/p>\s*<p>\s*)$/.exec(block)?.[0] ?? ''
@@ -66,7 +68,7 @@ const aligned = (html: string) => html.replace(LINES, block => {
 })
 // What a student reads until KaTeX is there: 5(n + 2) - 15, never \underbrace.
 const SIGNS: Record<string, string> = { times: '×', div: '÷', cdot: '·', approx: '≈', pm: '±', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', to: '→', rightarrow: '→', Rightarrow: '⇒', pi: 'π', infty: '∞', Delta: 'Δ', degree: '°' }
-const rough = (tex: string) => {
+export const rough = (tex: string) => {
   let text = tex
   for (let i = 0, last = ''; i < 8 && text !== last; i++) {
     last = text

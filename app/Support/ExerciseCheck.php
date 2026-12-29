@@ -31,10 +31,33 @@ class ExerciseCheck
             }
             $right++;
             $part = preg_replace(self::CHECK, '', rtrim($part)) ?? $part;
-            $parts[$i] = Blackboard::draw(rtrim($part, "- \n"), self::letters(explode('$', $part)[1])[0])."\n\n".$found."\n\n";
+            $x = self::letters(explode('$', $part)[1])[0];
+            $parts[$i] = Blackboard::ways(Blackboard::draw(rtrim($part, "- \n"), $x), $x, $lang)."\n\n".$found."\n\n";
         }
 
         return ['text' => trim(implode('', $parts)), 'right' => $right, 'wrong' => $wrong, 'parts' => $parts];
+    }
+
+    /** With more than one way of doing an exercise, its answer and check stand once, after the last way. */
+    public static function oneAnswer(string $text): string
+    {
+        $parts = preg_split('/^(?=#{1,4} )/m', $text) ?: [$text];
+        foreach ($parts as $i => $part) {
+            $last = preg_match_all('/^\*\*(?:របៀបទី|Method \d)/mu', $part, $ways, PREG_OFFSET_CAPTURE) > 1 ? end($ways[0])[1] : null;
+            $line = fn (string $words) => '/^(?:> ?)?\*\*(?:'.$words.')[^\n]*\n?/mu';
+            if ($last === null || ! preg_match($line('ចម្លើយ|Answer'), $part, $first, PREG_OFFSET_CAPTURE) || $first[0][1] > $last) {
+                continue;
+            }
+            $end = '';
+            foreach (['ចម្លើយ|Answer', 'ផ្ទៀងផ្ទាត់|Check'] as $words) {
+                preg_match_all($line($words), $part, $found);
+                $end .= $found[0] ? "\n\n".trim(end($found[0])) : '';
+                $part = preg_replace($line($words), '', $part) ?? $part;
+            }
+            $parts[$i] = rtrim($part, "- \n").$end."\n\n";
+        }
+
+        return trim(implode('', $parts));
     }
 
     /** An exercise that does not hold, with a plain warning in the place of its check: a wrong result, or only a wrong line. */

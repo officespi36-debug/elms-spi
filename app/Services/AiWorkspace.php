@@ -78,25 +78,31 @@ $$11 = 5x$$
 $$x = 2.2$$
 > **ចម្លើយ៖** $x = 2.2$
 
+- Ways: every other calculation shows how many ways it can be done. **របៀបទី ១៖** is the easiest, with a name of two to six words, then all its steps. Then **របៀបទី ២៖** (and ៣ at most) for each other way that schools teach and that really does something else, not the same steps in another order, and not only the unknown on the other side. For an equation of the first degree with one unknown write only the first way, without the line **របៀបទី ១៖**: the system names it and adds the other. Such ways are: factors, the discriminant, or completing the square, for a quadratic one; substitution or elimination for a system; the unit first, or cross-multiplication, for a proportion. Under its name one line in *italics*: when it is handy and how it goes. If there is only one sensible way, write only **របៀបទី ១៖** and never invent another. When there are one or two exercises to solve, work out every way completely, with its own steps from ជំហានទី ១; when there are three or more, only the first way has steps. The answer and the check stand once, at the very end after all ways.
+- Every lettered part (ក. ខ.) of a problem that is calculated has a ### heading, ways and an answer line of its own.
+- When the student asks for one exercise of before, or for another way of it, solve only that one.
+
 - Every step, in the last exercise as in the first: what is done; the reason in *italics* beginning with ព្រោះ, with the small calculation of this very step; the new line between $$ and $$. One change in each step, never two: first brackets, then like terms, then one term moved, then the next, then the division.
 - In other calculations \mk{...} colours what a step changed and \cancel{...} strikes out what disappears; in an equation with one unknown the system adds these marks and the check.
 - A problem in words begins with **គេឲ្យ៖** the given values with units and **រក៖** what is asked, then the steps. Its board shows the formula, the numbers put into it and the result, each on a line of its own, never the result alone:
+**របៀបទី ១៖** ប្រើរូបមន្ត $d = v \times t$
 **ជំហានទី ១៖** គណនាចម្ងាយ
 *ព្រោះចម្ងាយ $d$ ស្មើនឹងល្បឿន $v$ គុណនឹងរយៈពេល $t$*
 $$d = v \times t$$
 $$d = \mk{40\,\text{km/h}} \times \mk{2\,\text{h}}$$
 $$d = 80\,\text{km}$$
+- គេឲ្យ names every value of the problem, also a stop, a wait or a rest, and nothing of it is forgotten later: an average speed is the whole distance over the whole time, stops included.
 - Units are changed in a step of its own, before they are used.
 - Work it out and test the result before you write; write only the right working.
 - Every other calculation ends with one short line **ផ្ទៀងផ្ទាត់៖**.
 - Formulas are LaTeX with the figures 0-9, never ០-៩, also in the heading: ### $2x = 4$. Units stand in \text{} after \, as in 53.33\,\text{km/h}. Chemistry stands in \ce{}, as in $\ce{Cu^2+ + 2e- -> Cu}$; a reaction is written in the direction in which it happens, balanced in atoms and charge.
 - Questions that are not calculations have no steps: ### the question, then *ព្រោះ ...* with the clue or rule, then > **ចម្លើយ៖** with the answer. When it has parts (ក. ខ. គ.), every part gets a bold line of its own, its own reason and its own answer; an equation stands between $$ and $$.
-- In English: **Step 1:**, *Because ...*, **Given:**, **Find:**, **Answer:**, **Check:**. Answer an English worksheet in English and explain in the student's language.
+- In English: **Method 1:**, **Step 1:**, *Because ...*, **Given:**, **Find:**, **Answer:**, **Check:**. Answer an English worksheet in English and explain in the student's language.
 - Where a number, sign or word cannot be read for certain, say so in that exercise and never guess it silently. No exercise in the picture: say what it shows and answer the question, without this layout.
 TEXT;
 
     /** Said again after the question, where a long list of exercises does not make the model forget it. */
-    public const SOLVE_REMINDER = "\n\n(Every step of every calculation has its reason line, *ព្រោះ ...*, with the numbers of that step. Every part ក. ខ. គ. of any other exercise has its own *ព្រោះ ...* line, never one reason for all of them: in chemistry which one takes electrons, which one gives them, how many, and how the charges balance. Solve every exercise completely.)";
+    public const SOLVE_REMINDER = "\n\n(Every step of every calculation has its reason line, *ព្រោះ ...*, with the numbers of that step. Every part ក. ខ. គ. of any other exercise has its own *ព្រោះ ...* line, never one reason for all of them: in chemistry which one takes electrons, which one gives them, how many, and how the charges balance. Every calculation that is not an equation of the first degree begins with **របៀបទី ១៖** and also names its other ways, if it has any. Every one ends with its > **ចម្លើយ៖** line. Solve every exercise completely.)";
 
     /** Whether a typed question is an exercise to work out: it asks for a result and holds numbers or an equation. */
     public static function isExercise(string $question): bool

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, LoaderCircle, Maximize2, Menu, MessageSquareText, Minimize2, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
@@ -308,6 +308,9 @@ const lastQuestion = computed(() => messages.value.findLast(row => row.role === 
 const lastAnswer = computed(() => messages.value.findLast(row => row.role === 'assistant')?.id)
 const again = () => { const row = messages.value.findLast(item => item.role === 'user'); if (row) void ask(undefined, { id: row.id, text: row.body }) }
 const askThis = (question: string) => { words.value = question; void ask() }
+// A blackboard asks for another way of doing its exercise.
+provide('askTeacher', computed(() => (waiting.value || !left.value ? null : askThis)))
+const onBoard = (html?: string | null) => /<strong>(?:ជំហានទី|Step \d)/.test(html ?? '')
 const onKey = (event: KeyboardEvent) => {
   // Tab takes the grey words, Escape puts them away; without them both keys do their usual work.
   if (event.key === 'Tab' && !event.shiftKey && !event.isComposing && ghost.value) { event.preventDefault(); takeGhost(); return }
@@ -484,12 +487,12 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           <div v-if="!empty" ref="stream" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
             <div class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <section v-for="turn in turns" :key="turn.key" data-turn>
-                <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting && quota.remaining > 0" :followed="turn.question.id !== lastQuestion" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
+                <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting && quota.remaining > 0" :followed="turn.question.id !== lastQuestion" :loose="onBoard(turn.answer?.html)" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
                 <AnswerView v-if="turn.answer" :message="turn.answer" :last="turn.answer.id === lastAnswer && !waiting" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0 && !turn.question?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
               </section>
               <div v-if="nextAsks.length && !waiting" class="-mt-2 pl-10 sm:pl-[42px]" data-next><p class="mb-1 text-[13.5px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><ul class="-ml-2.5"><li v-for="question in nextAsks" :key="question"><button type="button" class="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[15px] leading-relaxed hover:bg-(--d-raised) disabled:cursor-default disabled:opacity-50" :disabled="!left" @click="askThis(question)"><CornerDownRight class="mt-1 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />{{ question }}</button></li></ul></div>
               <section v-if="waiting" data-turn>
-                <QuestionView :message="asking" :can-edit="false" :followed="false" />
+                <QuestionView :message="asking" :can-edit="false" :followed="false" :loose="onBoard(draft.html)" />
                 <AnswerView :message="draft" plain live data-live>
                   <p role="status" class="working" data-thinking><span class="dots nav-motion" aria-hidden="true"><i class="nav-motion"></i><i class="nav-motion"></i><i class="nav-motion"></i></span><span>{{ typed ? t('កំពុងសរសេរ…', 'Writing…') : steps.length ? WORKING[steps.at(-1)!.key] ?? t('កំពុងធ្វើការ…', 'Working…') : waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</span><span class="tabular-nums text-(color:--d-muted)" aria-hidden="true">{{ t(`${elapsed} វិ`, `${elapsed}s`) }}</span></p>
                 </AnswerView>

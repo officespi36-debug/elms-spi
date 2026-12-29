@@ -17,7 +17,7 @@ const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: 
 const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)))
 const isFigure = (piece: { code: boolean; language: string; content: string }) => piece.code && /^(?:svg|xml|html)?$/i.test(piece.language) && /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(piece.content)
 // An exercise worked out in steps, or its answer, stands on a blackboard of its own.
-const isSolved = (piece: { code: boolean; content: string }) => !piece.code && /^\s*<h[1-4]>/.test(piece.content) && /<strong>(?:ជំហានទី|ចម្លើយ|Step \d|Answer)|<em>(?:ព្រោះ|Because)|<strong>(?:គេឲ្យ|គេឱ្យ|Given)/.test(piece.content)
+const isSolved = (piece: { code: boolean; content: string }) => !piece.code && /^\s*<h[1-4]>/.test(piece.content) && /<strong>(?:ជំហានទី|របៀបទី|ចម្លើយ|Step \d|Method \d|Answer)|<em>(?:ព្រោះ|Because)|<strong>(?:គេឲ្យ|គេឱ្យ|Given)/.test(piece.content)
 const web = computed(() => !!props.message.sources?.some(source => source.web))
 // What was done before the writing, in the words of the page's language.
 const done = computed(() => (props.message.steps ?? []).map((step, i, all) => {

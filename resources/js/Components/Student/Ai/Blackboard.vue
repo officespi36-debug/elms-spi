@@ -2,24 +2,34 @@
 // One exercise on a blackboard. All of it can be read at once; "Teacher explains" writes it line by line, and the hand
 // points at what each step changes. The board and its chalk are the same in light and dark.
 // The movement only starts when the student asks for it, so it also runs where Windows animations are off.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ChevronLeft, ChevronRight, CircleCheckBig, ClipboardList, Lightbulb, Pause, Play, SearchCheck, Target } from 'lucide-vue-next'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
+import { ChevronLeft, ChevronRight, CircleCheckBig, ClipboardList, Lightbulb, Pause, Play, SearchCheck, Split, Target } from 'lucide-vue-next'
 import AiRobot from './AiRobot.vue'
+import { rough } from './math'
 import { t } from '@/Components/Student/Lab/work'
 
 const props = defineProps<{ html: string; live?: boolean }>()
 
-interface Block { kind: 'step' | 'given' | 'find' | 'part' | 'answer' | 'check' | 'text'; label: string; text: string; why: string; sums: string[] }
+interface Block { way: number; no: number; kind: 'way' | 'step' | 'given' | 'find' | 'part' | 'answer' | 'check' | 'text'; label: string; text: string; why: string; sums: string[] }
 const STEP = /^(?:ជំហានទី|Step \d)/
-const KINDS: [RegExp, Block['kind']][] = [[STEP, 'step'], [/^(?:គេឲ្យ|គេឱ្យ|Given)/, 'given'], [/^(?:រក|Find)/, 'find'], [/^(?:ផ្ទៀងផ្ទាត់|Check)/, 'check']]
+const KINDS: [RegExp, Block['kind']][] = [[/^(?:របៀបទី|Method \d)/, 'way'], [STEP, 'step'], [/^(?:គេឲ្យ|គេឱ្យ|Given)/, 'given'], [/^(?:រក|Find)/, 'find'], [/^(?:ផ្ទៀងផ្ទាត់|Check)/, 'check']]
 
 // The parts of the answer's own safe HTML.
 const board = computed(() => {
   const blocks: Block[] = []
   let title = ''
+  let [ways, current] = [0, 0] // what is given, the answer and the check belong to every way
   if (typeof DOMParser === 'undefined') return { title, blocks }
   const box = new DOMParser().parseFromString(props.html, 'text/html').body
-  const add = (kind: Block['kind'], text = '') => { const block: Block = { kind, label: '', text, why: '', sums: [] }; blocks.push(block); return block }
+  const add = (kind: Block['kind'], text = '') => {
+    if (kind === 'way') current = ++ways
+    if (kind === 'answer' || kind === 'check') current = 0
+    const way = kind === 'given' || kind === 'find' ? 0 : current
+    const no = kind === 'step' ? blocks.filter(block => block.kind === 'step' && block.way === way).length + 1 : 0
+    const block: Block = { way, no, kind, label: '', text, why: '', sums: [] }
+    blocks.push(block)
+    return block
+  }
   for (const node of Array.from(box.children)) {
     if (/^H[1-4]$/.test(node.tagName) && !title) { title = node.innerHTML; continue }
     if (node.tagName === 'HR') continue
@@ -32,6 +42,9 @@ const board = computed(() => {
     // The reason or the formula of a step may stand in a paragraph of its own.
     const open = blocks[blocks.length - 1]
     const loose = !bold && open?.kind === 'step' && Array.from(node.childNodes).every(child => (child instanceof Element ? /^(?:EM|BR)$/.test(child.tagName) || child.matches('.math[data-display]') : !child.textContent?.trim()))
+    // What is said about a way stands under its name.
+    const said = !bold && open?.kind === 'way' && !node.querySelector('[data-display]')
+    if (said) { open.why += (open.why ? '<br>' : '') + (node.childElementCount === 1 && node.firstElementChild!.tagName === 'EM' && node.childNodes.length === 1 ? node.firstElementChild!.innerHTML : node.innerHTML); continue }
     const block = loose ? open : add(kind ?? 'text')
     if (bold && kind) block.label = (bold.textContent ?? '').replace(/[៖:]\s*$/, '')
     for (const child of Array.from(node.childNodes)) {
@@ -46,7 +59,23 @@ const board = computed(() => {
   return { title, blocks }
 })
 const waiting = computed(() => props.html.includes('class="math"') && !props.html.includes('katex')) // the teacher begins when the formulas are drawn
-const steps = computed(() => board.value.blocks.flatMap((block, i) => (block.kind === 'step' ? [i] : [])))
+const ways = computed(() => board.value.blocks.filter(block => block.kind === 'way').map(block => ({ no: block.way, name: block.text, why: block.why, steps: board.value.blocks.filter(row => row.kind === 'step' && row.way === block.way).length })))
+const way = ref(1)
+const chosen = computed(() => ways.value.find(row => row.no === way.value) ?? ways.value[0])
+// One way at a time; while the answer is being written all of it is seen.
+const shown = (block: Block) => props.live || (block.kind !== 'way' && (!block.way || block.way === chosen.value?.no))
+const steps = computed(() => board.value.blocks.flatMap((block, i) => (block.kind === 'step' && shown(block) ? [i] : [])))
+const choose = (no: number) => { stop(); focus.value = null; way.value = no; void place() }
+// Another way can be asked for where the chat takes questions, not on a shared page.
+const asker = inject<ComputedRef<((question: string) => void) | null> | null>('askTeacher', null)
+const words = (html: string) => {
+  const box = new DOMParser().parseFromString(html, 'text/html').body
+  box.querySelectorAll('.math').forEach(math => { math.textContent = rough(math.querySelector('annotation')?.textContent ?? math.textContent ?? '') })
+  return (box.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
+const another = () => asker?.value?.(chosen.value
+  ? t(`សូមដោះស្រាយ «${words(board.value.title)}» តាមរបៀបទី ${chosen.value.no}៖ ${words(chosen.value.name)}`, `Solve "${words(board.value.title)}" with method ${chosen.value.no}: ${words(chosen.value.name)}`)
+  : t(`«${words(board.value.title)}» មានប៉ុន្មានរបៀបធ្វើ? សូមដោះស្រាយតាមរបៀបទី 1, 2, 3 (បើមាន)`, `How many ways are there to do "${words(board.value.title)}"? Solve it with method 1, 2, 3 (if there are)`))
 
 const slate = ref<HTMLElement | null>(null)
 const rows = () => Array.from(slate.value?.querySelectorAll<HTMLElement>('[data-block]') ?? [])
@@ -158,6 +187,7 @@ const play = async () => {
   const me = turn
   playing.value = true
   for (let i = from; i < board.value.blocks.length; i++) {
+    if (!shown(board.value.blocks[i])) continue
     upTo.value = i
     focus.value = i
     await nextTick()
@@ -215,7 +245,7 @@ onMounted(() => {
   document.fonts?.addEventListener('loadingdone', place) // the formulas' own letters come later and are wider
   if (slate.value) { let wide = 0; sized = new ResizeObserver(([box]) => { if (Math.abs(box.contentRect.width - wide) > 1) { wide = box.contentRect.width; void place() } }); sized.observe(slate.value) }
 })
-watch(() => props.html, () => { stop(); void place() }, { flush: 'post' })
+watch([() => props.html, () => props.live], () => { stop(); void place() }, { flush: 'post' })
 onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone', place); sized?.disconnect() })
 </script>
 
@@ -223,13 +253,21 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
   <section class="bb" :class="playing && 'is-playing'" :data-board="steps.length">
     <div ref="slate" class="slate">
       <h3 v-if="board.title" class="title" v-html="board.title"></h3>
-      <div v-for="(block, i) in board.blocks" :key="i" data-block class="block" :class="[`is-${block.kind}`, focus === i && 'is-on', upTo !== null && i > upTo && 'is-later', focus !== null && focus !== i && (playing || hand.on) && 'is-dim', block.why && block.sums.length && 'has-why']">
+      <div v-if="!live && ways.length" class="ways" data-ways>
+        <p class="many"><Split class="fork" aria-hidden="true" />{{ t(`លំហាត់នេះមាន ${ways.length} របៀបធ្វើ`, ways.length === 1 ? 'There is 1 way to do this' : `There are ${ways.length} ways to do this`) }}</p>
+        <div class="tabs"><button v-for="row in ways" :key="row.no" type="button" class="tab" :aria-pressed="row.no === chosen?.no" :data-way="row.no" @click="choose(row.no)"><b>{{ row.no }}</b><span v-html="row.name"></span></button></div>
+        <p v-if="chosen?.why" class="about" v-html="chosen.why"></p>
+        <button v-if="chosen && !chosen.steps && asker" type="button" class="more" data-another @click="another"><Play aria-hidden="true" />{{ t('បង្ហាញជំហានតាមរបៀបនេះ', 'Show the steps this way') }}</button>
+      </div>
+      <button v-else-if="!live && steps.length && asker" type="button" class="more is-first" data-another @click="another"><Split aria-hidden="true" />{{ t('មើលរបៀបធ្វើផ្សេងទៀត', 'See other ways to do this') }}</button>
+      <div v-for="(block, i) in board.blocks" v-show="shown(block)" :key="i" data-block class="block" :class="[`is-${block.kind}`, focus === i && 'is-on', upTo !== null && i > upTo && 'is-later', focus !== null && focus !== i && (playing || hand.on) && 'is-dim', block.why && block.sums.length && 'has-why']">
         <template v-if="block.kind === 'step'">
-          <button type="button" class="no" :title="t('ចង្អុលជំហាននេះ', 'Point at this step')" :aria-label="`${block.label} · ${t('ចង្អុលជំហាននេះ', 'Point at this step')}`" data-point @click="go(i)">{{ steps.indexOf(i) + 1 }}</button>
+          <button type="button" class="no" :title="t('ចង្អុលជំហាននេះ', 'Point at this step')" :aria-label="`${block.label} · ${t('ចង្អុលជំហាននេះ', 'Point at this step')}`" data-point @click="go(i)">{{ block.no }}</button>
           <p class="what" v-html="block.text"></p>
           <div v-if="block.sums.length" class="sum"><div v-for="(sum, n) in block.sums" :key="n" v-html="sum"></div></div>
           <p v-if="block.why" class="why"><Lightbulb class="bulb" aria-hidden="true" /><span v-html="block.why"></span></p>
         </template>
+        <template v-else-if="block.kind === 'way'"><p class="part">{{ block.label }}៖ <span v-html="block.text"></span></p><p v-if="block.why" class="about" v-html="block.why"></p></template>
         <template v-else-if="block.kind === 'part'"><p class="part" v-html="block.text"></p></template>
         <template v-else-if="block.kind === 'answer'"><CircleCheckBig class="sign" aria-hidden="true" /><div class="words" v-html="block.text"></div></template>
         <template v-else>
@@ -263,6 +301,21 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
 .answer .bb .title { margin: 0 0 24px; border-bottom: 1px solid rgb(255 255 255 / .22); padding-bottom: 16px; font-size: 23px; font-weight: 600; line-height: 1.6; color: var(--yellow); }
 .answer .bb .title .katex { color: var(--chalk); }
 .answer .bb p { max-width: none; margin: 0; }
+.bb .ways { margin-bottom: 26px; }
+.answer .bb .many { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; line-height: 1.7; }
+.bb .fork { width: 20px; height: 20px; flex: none; color: var(--yellow); }
+.bb .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.bb .tab { display: inline-flex; min-height: 44px; cursor: pointer; align-items: center; gap: 10px; border: 1px solid rgb(255 255 255 / .35); border-radius: 10px; padding: 7px 16px 7px 9px; font-size: 16px; font-weight: 500; line-height: 1.6; text-align: left; color: var(--chalk); }
+.bb .tab b { display: grid; width: 27px; height: 27px; flex: none; place-items: center; border-radius: 7px; background: rgb(255 255 255 / .14); font-size: 15px; line-height: 1; }
+.bb .tab:hover { border-color: #fff; }
+.bb .tab[aria-pressed=true] { border-color: var(--chalk); background: var(--chalk); color: #16382d; }
+.answer .bb .tab[aria-pressed=true] .katex { color: #16382d; }
+.bb .tab[aria-pressed=true] b { background: #16382d; color: #fff; }
+.answer .bb .about { margin-top: 12px; font-size: 16px; line-height: 1.9; color: var(--soft); }
+.bb .more { display: inline-flex; min-height: 44px; margin-top: 14px; cursor: pointer; align-items: center; gap: 9px; border-radius: 10px; background: var(--yellow); padding: 7px 18px 7px 14px; font-size: 16px; font-weight: 600; line-height: 1.6; color: #2b2208; }
+.bb .more.is-first { margin: 0 0 24px; border: 1px solid rgb(255 255 255 / .35); background: none; font-weight: 500; color: var(--chalk); }
+.bb .more:hover { background: #ffe58c; color: #2b2208; }
+.bb .more svg { width: 18px; height: 18px; flex: none; }
 .bb .block { position: relative; }
 .bb .block + .block { margin-top: 24px; }
 .bb .is-later { visibility: hidden; }

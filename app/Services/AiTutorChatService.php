@@ -314,7 +314,10 @@ class AiTutorChatService
 
         // Each step of an exercise stands apart; after the answer line Markdown would take the check into the same box.
         $clean = preg_replace('/^(?:> ?)?(ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក|ចម្លើយ)៖/mu', '**$1៖**', $clean) ?? $clean;
-        $clean = preg_replace('/(?<!\n)\n(?=\*\*(?:ជំហានទី|ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក៖|Given|Find:|Step \d|Check))/u', "\n\n", $clean) ?? $clean;
+        // "**Step 1: what is done**": only the number is the label. A lettered part that is worked out is an exercise of its own.
+        $clean = preg_replace('/^\*\*((?:ជំហានទី|របៀបទី|Step|Method)\s*[0-9០-៩]+\s*[៖:])[ \t]*(\S[^\n]*?)\*\*[ \t]*$/mu', '**$1** $2', $clean) ?? $clean;
+        $clean = preg_replace('/^\*\*((?:[ក-អ]|[a-z]|\d{1,2})[.)] [^\n]+?)\*\*[ \t]*$(?=\s*\*\*(?:ជំហានទី|របៀបទី|គេឲ្យ|គេឱ្យ|Step|Method|Given))/mu', '### $1', $clean) ?? $clean;
+        $clean = preg_replace('/(?<!\n)\n(?=\*\*(?:ជំហានទី|របៀបទី|Method \d|ផ្ទៀងផ្ទាត់|គេឲ្យ|គេឱ្យ|រក៖|Given|Find:|Step \d|Check))/u', "\n\n", $clean) ?? $clean;
         $clean = preg_replace('/\n+(?:> ?)?(?=\*\*(?:ចម្លើយ|Answer)[៖:])/u', "\n\n> ", $clean) ?? $clean;
 
         return trim(strtr(self::plainMath($clean), $code));
@@ -948,6 +951,7 @@ class AiTutorChatService
     public function checkExercises(string $answer, string $lang): string
     {
         try {
+            $answer = ExerciseCheck::oneAnswer($answer);
             $checked = ExerciseCheck::run($answer, $lang);
             if (! $checked['wrong']) {
                 return $checked['text'];
@@ -957,6 +961,7 @@ class AiTutorChatService
             $again = $this->quickText('You are a careful mathematics teacher.'.AiWorkspace::SOLVE."\n\nWrite in ".($lang === 'en' ? 'English.' : 'natural Khmer.'),
                 "An earlier solution of these was wrong: its result does not satisfy the equation, or a line of its working is wrong. Solve each from the start, with the same heading, and test it:\n{$asked}".AiWorkspace::SOLVE_REMINDER, 3000, 30, true);
             $new = $again === null ? [] : array_values(array_filter(preg_split('/^(?=#{1,4} )/m', $this->sanitizeAssistantText($again, true)) ?: [], fn (string $part) => str_starts_with($part, '#')));
+            $new = array_map(ExerciseCheck::oneAnswer(...), $new);
             $formula = fn (string $part) => preg_match('/\$([^$\n]+)\$/', (string) strtok($part, "\n"), $m) ? preg_replace('/\s+/', '', $m[1]) : '';
             foreach ($checked['wrong'] as $i => $part) {
                 $fixed = null;
