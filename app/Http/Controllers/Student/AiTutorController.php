@@ -258,16 +258,6 @@ class AiTutorController extends Controller
             }
         }
 
-        $quota = $chatService->getQuotaStatus($user);
-        if ($quota['remaining'] <= 0) {
-            return response()->json([
-                'ok'         => false,
-                'error_code' => 'quota_exceeded',
-                'message'    => "អ្នកបានប្រើប្រាស់គ្រប់កូតា {$quota['limit']} សារសម្រាប់ថ្ងៃនេះហើយ។ សូមត្រឡប់មកវិញនៅថ្ងៃស្អែក។",
-                'quota'      => $quota,
-            ], 429);
-        }
-
         $effectiveCourseId = isset($data['course_id']) && $data['course_id'] !== null
             ? (int) $data['course_id']
             : ($conversation->course_id ? (int) $conversation->course_id : null);
@@ -323,6 +313,17 @@ class AiTutorController extends Controller
         $own = empty($data['quick_action']) && $image === null && in_array($mode, ['general', 'tutor'], true) && ! $conversation->document ? $elms->answer($user, $cleanPrompt, $lang) : null;
         if ($own !== null) {
             return $this->reply($conversation, $chatService, $user, $cleanPrompt, $own, null, ['provider' => ElmsAiService::PROVIDER, 'model' => 'records', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId, null, $edit?->id);
+        }
+
+        // Checked here, after the student's own records: those are answered without the AI, so also when no questions are left.
+        $quota = $chatService->getQuotaStatus($user);
+        if ($quota['remaining'] <= 0) {
+            return response()->json([
+                'ok'         => false,
+                'error_code' => 'quota_exceeded',
+                'message'    => "អ្នកបានសួរ AI គ្រប់ {$quota['limit']} សំណួរសម្រាប់ថ្ងៃនេះហើយ។ អាចសួរម្តងទៀតនៅម៉ោង ១២ យប់។ (You have asked the AI all {$quota['limit']} questions for today. You can ask again after midnight.)",
+                'quota'      => $quota,
+            ], 429);
         }
 
         // Without a chosen course the question is about no course in particular, so none is named to the model.

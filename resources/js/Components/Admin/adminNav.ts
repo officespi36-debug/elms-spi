@@ -80,6 +80,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'communication', name: 'Push Notifications', khName: 'ការជូនដំណឹងលើទូរស័ព្ទ', href: '/admin/notifications/push', permission: 'Send Notifications', institution: true, searchOnly: true },
 
   { menu: 'aiCredentials', name: 'AI Governance', khName: 'ការគ្រប់គ្រង AI', href: '/admin/ai-rules', permission: 'Configure AI Rules', institution: true },
+  { menu: 'aiCredentials', name: 'AI Usage', khName: 'ចំនួនសំណួរ AI', href: '/admin/ai-usage', permission: 'Configure AI Rules', institution: true },
   { menu: 'aiCredentials', name: 'Virtual Labs', khName: 'មន្ទីរអនុវត្តនិម្មិត', href: '/admin/labs', permission: 'Configure AI Rules', institution: true },
   { menu: 'aiCredentials', name: 'AI Recommendations', khName: 'ការណែនាំដោយ AI', href: '/admin/ai-rules?tab=rules', permission: 'Configure AI Rules', institution: true, searchOnly: true },
   { menu: 'aiCredentials', name: 'At-Risk Students', khName: 'និស្សិតប្រឈមហានិភ័យ', href: '/admin/ai-rules?tab=at_risk', permission: 'Configure AI Rules', institution: true, searchOnly: true },
@@ -145,7 +146,7 @@ export const adminKeyOf = (url: string): string | null => {
     case 'calendar': case 'attendance': return 'support'
     case 'discussions': return second === 'tickets' || second === 'questions' ? 'support' : 'communication'
     case 'notifications': case 'content': case 'content-delivery': return 'communication'
-    case 'ai-rules': case 'labs': case 'certificates': return 'aiCredentials'
+    case 'ai-rules': case 'ai-usage': case 'labs': case 'certificates': return 'aiCredentials'
     case 'settings': case 'auth-logs': case 'payments': return 'system'
     default: return null
   }

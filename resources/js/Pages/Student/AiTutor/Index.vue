@@ -205,7 +205,19 @@ const turns = computed(() => messages.value.reduce<{ key: number; question: Mess
 const stopping = ref(false)
 const stop = async () => { if (!open.value || stopping.value) return; stopping.value = true; try { await request(`/student/ai/conversations/${open.value.id}/stop`, 'POST') } catch { stopping.value = false } }
 
-const canSend = computed(() => !waiting.value && !reading.value && quota.value.remaining > 0 && (words.value.trim().length >= 2 || !!picture.value))
+// ── Questions left today ──
+// The E-LMS answers questions about the student's own records without the AI, so those can still be asked at zero.
+const left = computed(() => quota.value.remaining > 0)
+const ownOpen = computed(() => ['general', 'tutor'].includes(mode.value) && !documentName.value && !picture.value)
+const mayAsk = computed(() => left.value || ownOpen.value)
+let midnight = 0
+watch(() => quota.value.resets_at, at => {
+  window.clearTimeout(midnight)
+  midnight = window.setTimeout(() => { quota.value = { ...quota.value, used: 0, remaining: quota.value.limit } }, Math.max(1000, new Date(at).getTime() - Date.now() + 1000))
+}, { immediate: true })
+onBeforeUnmount(() => window.clearTimeout(midnight))
+
+const canSend = computed(() => !waiting.value && !reading.value && mayAsk.value && (words.value.trim().length >= 2 || !!picture.value))
 
 // "edit": the question to ask again in other words (or the same ones); it and what followed are replaced.
 const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; text: string }) => {
@@ -447,7 +459,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                 <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting && quota.remaining > 0" :followed="turn.question.id !== lastQuestion" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
                 <AnswerView v-if="turn.answer" :message="turn.answer" :last="turn.answer.id === lastAnswer && !waiting" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0 && !turn.question?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
               </section>
-              <div v-if="nextAsks.length && !waiting" class="-mt-2 pl-10 sm:pl-[42px]" data-next><p class="mb-1 text-[13.5px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><ul class="-ml-2.5"><li v-for="question in nextAsks" :key="question"><button type="button" class="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[15px] leading-relaxed hover:bg-(--d-raised) disabled:cursor-default disabled:opacity-50" :disabled="quota.remaining < 1" @click="askThis(question)"><CornerDownRight class="mt-1 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />{{ question }}</button></li></ul></div>
+              <div v-if="nextAsks.length && !waiting" class="-mt-2 pl-10 sm:pl-[42px]" data-next><p class="mb-1 text-[13.5px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><ul class="-ml-2.5"><li v-for="question in nextAsks" :key="question"><button type="button" class="flex min-h-9 cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[15px] leading-relaxed hover:bg-(--d-raised) disabled:cursor-default disabled:opacity-50" :disabled="!left" @click="askThis(question)"><CornerDownRight class="mt-1 size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />{{ question }}</button></li></ul></div>
               <section v-if="waiting" data-turn>
                 <QuestionView :message="asking" :can-edit="false" :followed="false" />
                 <AnswerView :message="draft" plain live data-live>
@@ -466,7 +478,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <div class="mt-6 grid grid-cols-2 gap-2.5 text-left [@media(max-height:820px)]:mt-4">
                 <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
               </div>
-              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in HELP" :key="question" type="button" class="chip max-sm:nth-[n+3]:hidden [@media(max-height:820px)]:nth-[n+4]:hidden" :disabled="quota.remaining < 1" data-help @click="askThis(question)">{{ question }}</button></div>
+              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in HELP" :key="question" type="button" class="chip max-sm:nth-[n+3]:hidden [@media(max-height:820px)]:nth-[n+4]:hidden" data-help @click="askThis(question)">{{ question }}</button></div>
             </template>
             <template v-else-if="tutor">
               <img :src="glyph(space.image)" alt="" width="56" height="56" class="mx-auto size-14" />
@@ -474,9 +486,9 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <p class="mx-auto max-w-[50ch] text-[15px] leading-relaxed text-(color:--d-muted)">{{ courses.length ? t('ស្គាល់មេរៀន ពិន្ទុ និងថ្ងៃផុតកំណត់របស់អ្នក។ ចម្លើយបង្ហាញប្រភព។', 'Knows your lessons, scores and deadlines, and shows its sources.') : t('អ្នកមិនទាន់មានវគ្គសិក្សា។ AI នឹងឆ្លើយពីចំណេះដឹងទូទៅ។', 'You have no course yet. The AI answers from general knowledge.') }}</p>
               <template v-if="nextUp">
                 <p class="mt-5 truncate text-[13.5px] text-(color:--d-muted)">{{ say(nextUp.lesson) }} · {{ say(nextUp.course) }}</p>
-                <div class="mt-2.5 grid grid-cols-2 gap-2.5 text-left"><button v-for="row in ACTIONS" :key="row.key" type="button" class="card" :disabled="quota.remaining < 1" :data-action="row.key" @click="ask(row)"><img :src="glyph(row.image)" alt="" width="20" height="20" class="size-5 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button></div>
+                <div class="mt-2.5 grid grid-cols-2 gap-2.5 text-left"><button v-for="row in ACTIONS" :key="row.key" type="button" class="card" :disabled="!left" :data-action="row.key" @click="ask(row)"><img :src="glyph(row.image)" alt="" width="20" height="20" class="size-5 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button></div>
               </template>
-              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in OWN" :key="question" type="button" class="chip" :disabled="quota.remaining < 1" data-own @click="askThis(question)">{{ question }}</button></div>
+              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in OWN" :key="question" type="button" class="chip" data-own @click="askThis(question)">{{ question }}</button></div>
             </template>
             <template v-else>
               <img :src="glyph(space.image)" alt="" width="56" height="56" class="mx-auto size-14" />
@@ -487,14 +499,19 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                 <span class="text-[15px] leading-relaxed">{{ reading ? t('កំពុងអានឯកសារ…', 'Reading the file…') : t('ជ្រើសរើស ឬទម្លាក់ឯកសារនៅទីនេះ', 'Choose a file or drop it here') }}</span>
                 <span class="text-[13px] text-(color:--d-muted)">PDF · Word · Excel · PowerPoint · CSV · TXT — {{ t('អតិបរមា 10 MB', 'up to 10 MB') }}</span>
               </button>
-              <div v-if="mode !== 'document' || attached" class="mt-5 flex flex-wrap justify-center gap-2"><button v-for="question in space.examples" :key="question" type="button" class="chip" :disabled="quota.remaining < 1" data-example @click="askThis(question)">{{ question }}</button></div>
+              <div v-if="mode !== 'document' || attached" class="mt-5 flex flex-wrap justify-center gap-2"><button v-for="question in space.examples" :key="question" type="button" class="chip" :disabled="!left" data-example @click="askThis(question)">{{ question }}</button></div>
             </template>
           </div>
 
           <!-- The question box -->
           <div class="relative shrink-0 pb-3" :class="empty ? 'mx-auto w-full max-w-[800px] pb-6 [@media(max-height:820px)]:pb-3' : 'pt-1'">
             <div class="mx-auto px-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
-              <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && quota.remaining" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
+              <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && left" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
+              <div v-else-if="!left && !waiting" class="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-(--d-line) px-4 py-3 text-left text-[14px] leading-relaxed" :class="empty && 'mt-3'" role="status" data-spent>
+                <p class="min-w-0 flex-1 basis-64">{{ t(`អ្នកបានសួរ AI គ្រប់ ${quota.limit} សំណួរសម្រាប់ថ្ងៃនេះហើយ។ អាចសួរម្តងទៀតនៅម៉ោង ១២ យប់។`, `You have asked the AI all ${quota.limit} questions for today. You can ask again after midnight.`) }}<span class="block text-(color:--d-muted)">{{ t('ពិន្ទុ កិច្ចការ និងវគ្គសិក្សារបស់អ្នក នៅតែសួរបាន។', 'You can still ask about your scores, deadlines and courses.') }}</span></p>
+                <button v-if="!ownOpen" type="button" class="chip" data-spent-own @click="picture = null; attached = null; fresh('general')">{{ t('សួរអំពីការសិក្សារបស់ខ្ញុំ', 'Ask about my studies') }}</button>
+                <template v-else-if="!empty"><button v-for="question in OWN" :key="question" type="button" class="chip" data-spent-ask @click="askThis(question)">{{ question }}</button></template>
+              </div>
               <form class="composer" :class="listening && 'is-listening'" @submit.prevent="ask()">
                 <div v-if="picture || documentName" class="flex flex-wrap gap-2 px-3 pt-3" data-file>
                   <span v-if="picture" class="relative" data-picture><img :src="picture.thumb" alt="" class="size-16 rounded-xl border border-(--d-line) object-cover" /><button type="button" class="absolute -right-2 -top-2 grid size-6 cursor-pointer place-items-center rounded-full border border-(--d-line) bg-(--d-panel) text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('ដករូបភាពចេញ', 'Remove the picture')" @click="picture = null"><X class="size-3.5" aria-hidden="true" /></button></span>
@@ -507,19 +524,19 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                 </div>
                 <div class="relative">
                   <div v-if="ghost" ref="ghostBox" class="pointer-events-none absolute inset-x-0 top-0 whitespace-pre-wrap px-4 pt-3.5 text-[15.5px] leading-relaxed [overflow-wrap:break-word]"><span class="invisible" aria-hidden="true">{{ words }}</span><span id="ai-ghost" class="text-(color:--d-muted)" data-ghost>{{ ghost }}</span><button type="button" class="pointer-events-auto relative z-10 ml-2 inline-flex h-6 cursor-pointer items-center rounded-md border border-(--d-line-strong) px-1.5 align-middle text-[12px] leading-none text-(color:--d-ink) hover:bg-(--d-raised)" tabindex="-1" :title="t('យកពាក្យនេះ', 'Use this')" :aria-label="t('យកពាក្យនេះ', 'Use this')" data-take @click="takeGhost"><span class="pointer-coarse:hidden">Tab</span><span class="hidden pointer-coarse:inline">{{ t('យក', 'Use') }}</span></button></div>
-                  <textarea ref="box" v-model="words" rows="1" maxlength="1000" class="relative block max-h-[220px] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15.5px] leading-relaxed outline-none! placeholder:text-(color:--d-muted)" :placeholder="ghost && !words ? '' : !quota.remaining ? t('អស់ចំនួនសម្រាប់ថ្ងៃនេះ ថ្ងៃស្អែកអាចសួរបន្ត', 'No questions left today. Come back tomorrow.') : listening ? t('កំពុងស្តាប់… សូមនិយាយ', 'Listening… speak now') : mode === 'general' ? t('សួរ E-LMS AI អ្វីក៏បាន…', 'Ask E-LMS AI anything...') : space.ask" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :disabled="!quota.remaining" :aria-describedby="ghost ? 'ai-ghost' : undefined" data-words @keydown="onKey" @paste="onPaste"></textarea>
+                  <textarea ref="box" v-model="words" rows="1" maxlength="1000" class="relative block max-h-[220px] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15.5px] leading-relaxed outline-none! placeholder:text-(color:--d-muted)" :placeholder="ghost && !words ? '' : !mayAsk ? t('អស់សំណួរ AI សម្រាប់ថ្ងៃនេះ', 'No AI questions left today') : !left ? t('សួរអំពីការសិក្សារបស់អ្នក…', 'Ask about your studies…') : listening ? t('កំពុងស្តាប់… សូមនិយាយ', 'Listening… speak now') : mode === 'general' ? t('សួរ E-LMS AI អ្វីក៏បាន…', 'Ask E-LMS AI anything...') : space.ask" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :disabled="!mayAsk" :aria-describedby="ghost ? 'ai-ghost' : undefined" data-words @keydown="onKey" @paste="onPaste"></textarea>
                 </div>
                 <div class="flex items-center gap-0.5 px-2 pb-2">
                   <button type="button" :class="tool" :disabled="reading || !!waiting" :title="t('ភ្ជាប់ឯកសារ', 'Attach a file')" :aria-label="t('ភ្ជាប់ឯកសារ', 'Attach a file')" data-attach @click="picker?.click()"><Paperclip class="size-[18px]" aria-hidden="true" /></button>
-                  <button type="button" :class="[tool, listening && 'bg-(--ai)/15 text-(color:--ai)!']" :disabled="!!waiting || !quota.remaining" :title="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-label="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-pressed="listening" data-mic @click="listen"><Square v-if="listening" class="size-4" fill="currentColor" aria-hidden="true" /><Mic v-else class="size-[18px]" aria-hidden="true" /></button>
+                  <button type="button" :class="[tool, listening && 'bg-(--ai)/15 text-(color:--ai)!']" :disabled="!!waiting || !mayAsk" :title="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-label="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-pressed="listening" data-mic @click="listen"><Square v-if="listening" class="size-4" fill="currentColor" aria-hidden="true" /><Mic v-else class="size-[18px]" aria-hidden="true" /></button>
                   <button type="button" :class="tool" :disabled="reading || !!waiting" :title="t('ភ្ជាប់រូបភាព', 'Add a picture')" :aria-label="t('ភ្ជាប់រូបភាព', 'Add a picture')" data-image @click="imagePicker?.click()"><ImagePlus class="size-[18px]" aria-hidden="true" /></button>
                   <LoaderCircle v-if="reading" class="ml-1 size-4 animate-spin text-(color:--d-muted)" aria-hidden="true" />
                   <input ref="picker" type="file" class="hidden" :accept="ACCEPT" data-picker @change="attach(($event.target as HTMLInputElement).files?.[0])" />
                   <input ref="imagePicker" type="file" class="hidden" accept="image/png,image/jpeg,image/webp" data-image-picker @change="addPicture(($event.target as HTMLInputElement).files?.[0])" />
                   <button v-if="far && !empty" type="button" :class="[tool, 'ml-auto']" :title="t('ទៅខាងក្រោម', 'Scroll to the end')" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-down @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
-                  <span class="mr-2 hidden text-[12.5px] tabular-nums text-(color:--d-muted) sm:inline" :class="(!far || empty) && 'ml-auto'" data-quota>{{ t(`នៅសល់ ${quota.remaining}/${quota.limit}`, `${quota.remaining}/${quota.limit} left`) }}</span>
-                  <button v-if="waiting" type="button" class="send" :class="(!far || empty) && 'max-sm:ml-auto'" :disabled="stopping || !open" :title="t('ឈប់សរសេរ', 'Stop writing')" :aria-label="t('ឈប់សរសេរ', 'Stop writing')" data-stop @click="stop"><LoaderCircle v-if="stopping" class="size-[18px] animate-spin" aria-hidden="true" /><Square v-else class="size-3.5" fill="currentColor" aria-hidden="true" /></button>
-                  <button v-else type="submit" class="send" :class="(!far || empty) && 'max-sm:ml-auto'" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><ArrowUp class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
+                  <span class="mr-2 text-[12.5px] tabular-nums text-(color:--d-muted)" :class="(!far || empty) && 'ml-auto'" data-quota>{{ left && quota.remaining <= 10 ? t(`នៅសល់ ${quota.remaining} សំណួរ`, `${quota.remaining} left today`) : '' }}</span>
+                  <button v-if="waiting" type="button" class="send" :disabled="stopping || !open" :title="t('ឈប់សរសេរ', 'Stop writing')" :aria-label="t('ឈប់សរសេរ', 'Stop writing')" data-stop @click="stop"><LoaderCircle v-if="stopping" class="size-[18px] animate-spin" aria-hidden="true" /><Square v-else class="size-3.5" fill="currentColor" aria-hidden="true" /></button>
+                  <button v-else type="submit" class="send" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><ArrowUp class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
                 </div>
               </form>
               <p class="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] leading-relaxed text-(color:--d-muted)" data-engine>

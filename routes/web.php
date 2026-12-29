@@ -452,6 +452,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('attendance/requests/{attendanceRequest}', [Admin\AttendanceController::class, 'decide'])->whereNumber('attendanceRequest')->name('attendance.decide');
         Route::get('labs', [Admin\LabController::class, 'index'])->name('labs');
         Route::post('labs', [Admin\LabController::class, 'update'])->name('labs.update');
+        Route::get('ai-usage', [Admin\AiUsageController::class, 'index'])->name('ai-usage');
+        Route::post('ai-usage', [Admin\AiUsageController::class, 'update'])->name('ai-usage.update');
     });
 
     // ─── TEACHER (FR: A5 Teacher column) ───

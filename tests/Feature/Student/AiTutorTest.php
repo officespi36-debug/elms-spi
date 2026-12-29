@@ -249,9 +249,9 @@ class AiTutorTest extends TestCase
         $this->actingAs($student)->postJson("/student/ai/messages/{$msgId}/feedback", ['rating' => 'down'])->assertStatus(200);
         $this->assertSame(1, AiFeedback::where('message_id', $msgId)->where('user_id', $student->id)->count());
 
-        // Quota exceeded (60 messages/day) -> 429
-        for ($i = 0; $i < 60; $i++) {
-            AiMessage::create(['conversation_id' => $conv->id, 'role' => 'user', 'body' => "q{$i}"]);
+        // Quota exceeded (100 AI answers a day) -> 429
+        for ($i = 0; $i < 100; $i++) {
+            AiMessage::create(['conversation_id' => $conv->id, 'role' => 'assistant', 'body' => "a{$i}", 'provider' => 'workers_ai']);
         }
         $this->actingAs($student)->postJson("/student/ai/conversations/{$conv->id}/messages", [
             'message' => 'Over daily quota test',

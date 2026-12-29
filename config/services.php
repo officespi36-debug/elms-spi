@@ -97,7 +97,7 @@ return [
     ],
 
     'ai_tutor' => [
-        'daily_quota' => (int) env('AI_TUTOR_DAILY_QUOTA', 60),
+        'daily_quota' => 100, // questions a student may ask the AI in a day; an administrator changes it on the "AI Usage" page
     ],
 
     'cloudflare' => [

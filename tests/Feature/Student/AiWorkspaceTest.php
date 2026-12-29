@@ -223,4 +223,36 @@ class AiWorkspaceTest extends TestCase
         $this->assertStringNotContainsString('<button', $html);
         $this->assertStringNotContainsString('<script', $service->renderSafeHtml("```\nx\n```\n<script>alert(4)</script>\n~~~\n<script>alert(5)</script>"));
     }
+
+    public function test_the_daily_limit_counts_only_the_ai_and_an_administrator_changes_it(): void
+    {
+        config()->set('services.cloudflare.account_id', 'acc');
+        config()->set('services.cloudflare.ai_token', 'tok');
+        Http::fake(['*' => Http::response(['result' => ['choices' => [['message' => ['content' => 'An answer']]]]], 200)]);
+        $user = $this->student();
+        $chat = app(\App\Services\AiTutorChatService::class);
+        $this->assertSame(100, $chat->getQuotaStatus($user)['limit']);
+
+        $admin = User::factory()->createOne(['role' => 'admin', 'password' => $user->password]); // the same password, so changing users keeps the session
+        $this->actingAs($user)->post('/admin/ai-usage', ['limit' => 500])->assertRedirect();
+        $this->assertSame(100, $chat->getQuotaStatus($user)['limit']);
+        $this->actingAs($admin)->post('/admin/ai-usage', ['limit' => 5])->assertSessionHasErrors('limit');
+        $this->actingAs($admin)->post('/admin/ai-usage', ['limit' => 10])->assertSessionHasNoErrors();
+
+        $talk = $this->actingAs($user)->postJson('/student/ai/conversations', [])->json('conversation');
+        $ask  = fn (string $q) => $this->actingAs($user)->postJson("/student/ai/conversations/{$talk['id']}/messages", ['message' => $q, 'lang' => 'en']);
+        $this->assertSame(1, $ask('Explain a loop in programming')->assertOk()->json('quota.used'));
+        $own = $ask('What deadlines do I have?')->assertOk();
+        $this->assertSame(['elms', 1, 10], [$own->json('assistant_message.provider'), $own->json('quota.used'), $own->json('quota.limit')]);
+
+        foreach (range(1, 9) as $i) {
+            \App\Models\AiMessage::create(['conversation_id' => $talk['id'], 'role' => 'assistant', 'body' => 'a', 'provider' => 'workers_ai']);
+        }
+        \App\Models\AiMessage::create(['conversation_id' => $talk['id'], 'role' => 'assistant', 'body' => 'old', 'provider' => 'workers_ai'])->forceFill(['created_at' => now()->subDays(2)])->save();
+        $ask('Explain an array')->assertStatus(429)->assertJsonPath('error_code', 'quota_exceeded');
+        $ask('What deadlines do I have?')->assertOk()->assertJsonPath('quota.remaining', 0);
+
+        $this->actingAs($admin)->get('/admin/ai-usage')->assertOk()->assertInertia(fn ($page) => $page->component('Admin/AiUsage/Index')
+            ->where('limit', 10)->where('students', 1)->where('reached', 1)->has('days', 7)->where('days.6.answers', 10)->where('days.4.answers', 1));
+    }
 }

@@ -182,6 +182,7 @@ class FeatureAccess
 
         'admin/ai-rules' => ['Configure AI Rules'],
         'admin/labs' => ['Configure AI Rules'],
+        'admin/ai-usage' => ['Configure AI Rules'],
         'api/ai' => ['Configure AI Rules'],
         'admin/certificates' => ['Issue Certificate'],
 
@@ -202,7 +203,7 @@ class FeatureAccess
 
     /** Work on the whole institution, closed to an administrator of one faculty: always, or only changes. */
     private const WHOLE_INSTITUTION = [
-        'admin/settings', 'admin/auth', 'admin/auth-logs', 'admin/ai-rules', 'admin/labs', 'admin/notifications',
+        'admin/settings', 'admin/auth', 'admin/auth-logs', 'admin/ai-rules', 'admin/ai-usage', 'admin/labs', 'admin/notifications',
         'admin/content', 'admin/content-delivery', 'admin/discussions/reports',
         'admin/dashboard/broadcast-announcement',
     ];

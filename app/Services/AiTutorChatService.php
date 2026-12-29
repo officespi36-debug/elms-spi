@@ -6,6 +6,7 @@ use App\Models\AiMessage;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -15,7 +16,8 @@ use Illuminate\Support\Str;
 
 class AiTutorChatService
 {
-    public const DAILY_QUOTA = 60;
+    public const DAILY_QUOTA = 100;
+    public const QUOTA_SETTING = 'ai_daily_quota';
     public const MAX_HISTORY = 6;
     public const TIMEOUT_SECONDS = 20;
     // Writes correct Khmer; the older Llama 8B default did not. Used unless another model was chosen in the settings.
@@ -168,7 +170,7 @@ class AiTutorChatService
         $limit = (int) config('services.ai_tutor.daily_quota', self::DAILY_QUOTA);
 
         try {
-            $stored = Setting::get('ai_daily_quota');
+            $stored = Setting::get(self::QUOTA_SETTING);
             if (is_numeric($stored) && (int) $stored > 0) {
                 $limit = (int) $stored;
             }
@@ -179,43 +181,41 @@ class AiTutorChatService
         return max(1, min(500, $limit));
     }
 
+    /** Answers written by an AI. Those the E-LMS gives from the student's own records cost nothing and are not counted. */
+    public static function aiAnswers(): Builder
+    {
+        return AiMessage::query()->where('ai_messages.role', 'assistant')
+            ->where(fn ($q) => $q->whereNull('ai_messages.provider')->orWhere('ai_messages.provider', '!=', ElmsAiService::PROVIDER));
+    }
+
+    /** The moment a day of the school began: 0 is today, 1 yesterday. */
+    public static function dayStart(int $ago = 0): Carbon
+    {
+        return Carbon::now(DashboardAnalyticsService::TIMEZONE)->startOfDay()->subDays($ago)->setTimezone((string) config('app.timezone', 'UTC'));
+    }
+
     /**
-     * Count user messages sent today in Asia/Phnom_Penh (including soft-deleted conversations).
+     * Questions the AI answered for this student today (Asia/Phnom_Penh), deleted chats included.
      */
     public function getQuotaStatus(User $user): array
     {
         $limit = $this->getDailyQuotaLimit();
-
-        if (!$this->ensureTablesExist()) {
-            return [
-                'limit'     => $limit,
-                'used'      => 0,
-                'remaining' => $limit,
-            ];
-        }
-
         $used = 0;
         try {
-            $tz = DashboardAnalyticsService::TIMEZONE;
-            $appTz = (string) config('app.timezone', 'UTC');
-            $dayStart = Carbon::now($tz)->startOfDay()->setTimezone($appTz);
-            $dayEnd = Carbon::now($tz)->endOfDay()->setTimezone($appTz);
-
-            $used = AiMessage::where('role', 'user')
-                ->whereBetween('created_at', [$dayStart, $dayEnd])
-                ->whereHas('conversation', function ($q) use ($user) {
-                    $q->withTrashed()->where('user_id', $user->id);
-                })
-                ->count();
+            if ($this->ensureTablesExist()) {
+                $used = self::aiAnswers()->where('created_at', '>=', self::dayStart())
+                    ->whereHas('conversation', fn ($q) => $q->withTrashed()->where('user_id', $user->id))
+                    ->count();
+            }
         } catch (\Throwable $e) {
             Log::warning('AI Tutor quota query warning: ' . $e->getMessage());
-            $used = 0;
         }
 
         return [
             'limit'     => $limit,
             'used'      => $used,
             'remaining' => max(0, $limit - $used),
+            'resets_at' => self::dayStart(-1)->toIso8601String(),
         ];
     }
 
