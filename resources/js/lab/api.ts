@@ -13,10 +13,13 @@ export const ownWords = (message: string, km: boolean) => {
 
 // Sends a request. Throws an Error whose message can be shown to the person.
 export async function request<T>(url: string, method: Method = 'GET', body?: unknown): Promise<T> {
+  return read<T>(await send(url, method, body))
+}
+
+export async function send(url: string, method: Method, body?: unknown): Promise<Response> {
   const km = i18n.locale.value === 'km'
-  let response: Response
   try {
-    response = await fetch(url, {
+    return await fetch(url, {
       method,
       credentials: 'same-origin',
       headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken(), ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }) },
@@ -25,6 +28,10 @@ export async function request<T>(url: string, method: Method = 'GET', body?: unk
   } catch {
     throw new Error(km ? 'មិនមានអ៊ីនធឺណិត សូមពិនិត្យការតភ្ជាប់។' : 'No connection. Check your internet and try again.')
   }
+}
+
+export async function read<T>(response: Response): Promise<T> {
+  const km = i18n.locale.value === 'km'
   const data = await response.json().catch(() => null)
   if (response.ok && data) return data as T
   if (response.status === 419 || response.status === 401) throw new Error(km ? 'វគ្គចូលប្រើបានផុតកំណត់ សូមផ្ទុកទំព័រឡើងវិញ។' : 'Your session has expired. Reload the page.')

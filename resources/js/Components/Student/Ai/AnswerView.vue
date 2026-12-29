@@ -2,7 +2,7 @@
 // One answer: the text, the lessons it comes from, and the student's opinion of it.
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowUpRight, Bookmark, Check, Copy, Info, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import { ArrowUpRight, Bookmark, Check, Copy, Info, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import AiRobot from './AiRobot.vue'
 import CodeBlock from './CodeBlock.vue'
 import { request } from '@/lab/api'
@@ -10,8 +10,8 @@ import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
 import { engineOf, piecesOf, type Message } from './chat'
 
-const props = defineProps<{ message: Message; explain?: boolean; plain?: boolean }>()
-const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string] }>()
+const props = defineProps<{ message: Message; explain?: boolean; again?: boolean; plain?: boolean; live?: boolean }>()
+const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string]; again: [] }>()
 const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
 const maker = computed(() => {
   if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
@@ -65,11 +65,11 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 
 <template>
   <article class="flex gap-3.5" data-answer>
-    <AiRobot class="h-10 w-auto shrink-0 self-start max-sm:hidden" />
+    <AiRobot head :mood="live ? 'thinking' : 'still'" class="h-9 w-auto shrink-0 self-start max-sm:hidden" />
     <div class="min-w-0 flex-1">
       <div class="answer" @click="follow">
         <template v-for="(piece, i) in pieces" :key="i">
-          <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" @explain="name => emit('explain', name)" />
+          <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" />
           <div v-else v-html="piece.content"></div>
         </template>
       </div>
@@ -87,6 +87,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
         <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'up' && 'text-(color:--d-done)!']" :title="t('មានប្រយោជន៍', 'Helpful')" :aria-label="t('មានប្រយោជន៍', 'Helpful')" :aria-pressed="rating === 'up'" data-up @click="rate('up')"><ThumbsUp class="size-4" :fill="rating === 'up' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'down' && 'text-(color:--d-accent)!']" :title="t('មិនល្អ', 'Not helpful')" :aria-label="t('មិនល្អ', 'Not helpful')" :aria-pressed="rating === 'down'" data-down @click="rate('down')"><ThumbsDown class="size-4" :fill="rating === 'down' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
+        <button v-if="again" type="button" :class="small" :title="t('ឆ្លើយម្តងទៀត', 'Answer again')" :aria-label="t('ឆ្លើយម្តងទៀត', 'Answer again')" data-again @click="emit('again')"><RotateCcw class="size-4" aria-hidden="true" /></button>
         <span class="ml-2 inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-(--d-line) px-2.5 text-[12.5px]" data-maker><img :src="glyph(maker.image)" alt="" width="16" height="16" class="size-4 shrink-0" /><span class="truncate text-(color:--d-ink)">{{ maker.name }}</span><span v-if="maker.engine" class="truncate">· {{ maker.engine }}</span></span><span v-if="thanked" role="status" class="ml-2">· {{ t('បានកត់ត្រា', 'Noted') }}</span>
       </div>
       <form v-if="asking" class="mt-2 rounded-xl border border-(--d-line) p-3.5" data-why @submit.prevent="rate('down', note.trim())">

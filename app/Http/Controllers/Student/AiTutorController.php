@@ -16,6 +16,7 @@ use App\Services\CourseKnowledgeService;
 use App\Services\ElmsAiService;
 use App\Services\StudentLearningFacts;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -226,6 +227,8 @@ class AiTutorController extends Controller
             'message'      => 'required_without:quick_action|nullable|string|min:2|max:1000',
             'course_id'    => 'nullable|integer',
             'lesson_id'    => 'nullable|integer',
+            'edit_id'      => 'nullable|integer',
+            'stream'       => 'nullable|boolean',
             'lang'         => 'nullable|string|in:km,en',
             'document'      => 'nullable|string|max:'.AiWorkspace::DOCUMENT_LIMIT,
             'document_name' => 'nullable|string|max:160',
@@ -239,6 +242,11 @@ class AiTutorController extends Controller
         }
         $thumb = AiWorkspace::isImage($data['image_thumb'] ?? null, 120_000) ? $data['image_thumb'] : null;
         $mode = AiWorkspace::mode($conversation->mode);
+        // An edited question takes the place of the old one and of everything after it.
+        $edit = isset($data['edit_id']) ? $conversation->messages()->where('role', 'user')->findOrFail((int) $data['edit_id']) : null;
+        if ($edit?->image !== null) {
+            throw ValidationException::withMessages(['edit_id' => ['សំណួរដែលមានរូបភាពមិនអាចកែបានទេ សូមសួរថ្មី (A question with a picture cannot be edited, ask again)']]);
+        }
         if (! empty($data['document'])) {
             // A new file replaces the one before it; the chat goes on reading it in later questions.
             $conversation->update(['document' => $chatService->scrubPii((string) $data['document']), 'document_name' => trim((string) ($data['document_name'] ?? '')) ?: 'document']);
@@ -295,6 +303,7 @@ class AiTutorController extends Controller
         }
 
         $historyRows = $conversation->messages()
+            ->when($edit, fn ($q) => $q->where('id', '<', $edit->id))
             ->reorder()
             ->orderByDesc('id')
             ->limit(AiTutorChatService::MAX_HISTORY)
@@ -313,7 +322,7 @@ class AiTutorController extends Controller
 
         $own = empty($data['quick_action']) && $image === null && in_array($mode, ['general', 'tutor'], true) && ! $conversation->document ? $elms->answer($user, $cleanPrompt, $lang) : null;
         if ($own !== null) {
-            return $this->reply($conversation, $chatService, $user, $cleanPrompt, $own, null, ['provider' => ElmsAiService::PROVIDER, 'model' => 'records', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId);
+            return $this->reply($conversation, $chatService, $user, $cleanPrompt, $own, null, ['provider' => ElmsAiService::PROVIDER, 'model' => 'records', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId, null, $edit?->id);
         }
 
         // Without a chosen course the question is about no course in particular, so none is named to the model.
@@ -325,36 +334,85 @@ class AiTutorController extends Controller
             ? $knowledge->search($user, trim($before.' '.$cleanPrompt), $effectiveCourseId, $lessonId, ! empty($data['quick_action']) && $lessonId !== null)
             : null;
 
-        try {
-            $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document), $image, $image === null ? AiWorkspace::engine($data['model'] ?? null, $mode, $lang) : null);
-        } catch (\RuntimeException $e) {
-            // No model can be reached: the student's own lessons can still answer.
-            $quoted = $passages ? $elms->fromLessons($passages, $lang) : null;
-            if ($quoted !== null) {
-                [$answer, $sources] = CourseKnowledgeService::cite($quoted, $passages);
+        $write = function () use ($chatService, $historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, $conversation, $mode, $image, $data, $elms, $user, $effectiveCourseId, $lessonId, $thumb, $edit) {
+            try {
+                $aiResult = $chatService->generateReply($historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document), $image, $image === null ? AiWorkspace::engine($data['model'] ?? null, $mode, $lang) : null);
+            } catch (\RuntimeException $e) {
+                if ($e->getMessage() === 'AI_STOPPED') {
+                    return response()->json(['ok' => false, 'error_code' => 'stopped', 'message' => ''], 409);
+                }
+                // No model can be reached: the student's own lessons can still answer.
+                $quoted = $passages ? $elms->fromLessons($passages, $lang) : null;
+                if ($quoted !== null) {
+                    [$answer, $sources] = CourseKnowledgeService::cite($quoted, $passages);
 
-                return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, ['provider' => ElmsAiService::PROVIDER, 'model' => 'lessons', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId);
+                    return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, ['provider' => ElmsAiService::PROVIDER, 'model' => 'lessons', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId, null, $edit?->id);
+                }
+
+                return response()->json([
+                    'ok'         => false,
+                    'error_code' => 'provider_unavailable',
+                    'message'    => 'សេវា AI បច្ចុប្បន្នមិនអាចឆ្លើយតបបានទេ សូមសាកល្បងម្ដងទៀត។',
+                ], 503);
             }
 
-            return response()->json([
-                'ok'         => false,
-                'error_code' => 'provider_unavailable',
-                'message'    => 'សេវា AI បច្ចុប្បន្នមិនអាចឆ្លើយតបបានទេ សូមសាកល្បងម្ដងទៀត។',
-            ], 503);
+            // Outside the lesson workspaces an answer has no lesson sources to name, and says nothing about them.
+            [$answer, $sources] = $passages === null ? [$aiResult['body'], null] : CourseKnowledgeService::cite($aiResult['body'], $passages);
+            if (! $sources && $passages && ! empty($data['quick_action']) && $lessonId !== null) {
+                // The student asked about this very lesson and the model was given its text, even if it forgot the number.
+                $sources = CourseKnowledgeService::cite('[1]', $passages)[1];
+            }
+
+            return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, $aiResult, $effectiveCourseId, $thumb, $edit?->id);
+        };
+
+        if (! $request->boolean('stream')) {
+            return $write();
         }
 
-        // Outside the lesson workspaces an answer has no lesson sources to name, and says nothing about them.
-        [$answer, $sources] = $passages === null ? [$aiResult['body'], null] : CourseKnowledgeService::cite($aiResult['body'], $passages);
-        if (! $sources && $passages && ! empty($data['quick_action']) && $lessonId !== null) {
-            // The student asked about this very lesson and the model was given its text, even if it forgot the number.
-            $sources = CourseKnowledgeService::cite('[1]', $passages)[1];
-        }
+        $stop = self::stopKey($user, $conversation);
+        Cache::forget($stop);
 
-        return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, $aiResult, $effectiveCourseId, $thumb);
+        return response()->stream(function () use ($write, $chatService, $stop) {
+            // The answer is kept even when the student goes to another page before it ends.
+            ignore_user_abort(true);
+            set_time_limit(150);
+            $send = function (array $event) {
+                echo 'data: '.json_encode($event, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";
+                if (ob_get_level() > 0) {
+                    ob_flush();
+                }
+                flush();
+            };
+            $send(['type' => 'start']);
+            $chatService->writeTo(fn (?string $text) => $send($text === null ? ['type' => 'again'] : ['type' => 'text', 'text' => $text]), fn () => Cache::has($stop));
+            try {
+                $result = $write();
+            } catch (\Throwable $e) {
+                report($e);
+                $result = response()->json(['ok' => false, 'message' => 'មានបញ្ហា សូមសាកល្បងម្ដងទៀត។'], 500);
+            }
+            Cache::forget($stop);
+            $send(['type' => $result->getStatusCode() < 400 ? 'done' : 'error', 'status' => $result->getStatusCode(), 'data' => $result->getData(true)]);
+        }, 200, ['Content-Type' => 'text/event-stream; charset=utf-8', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no']);
+    }
+
+    private static function stopKey(User $user, AiConversation $conversation): string
+    {
+        return "ai_stop_{$user->id}_{$conversation->id}";
+    }
+
+    /** Ends the answer being written; what is there already is kept. */
+    public function stop(Request $request, AiConversation $conversation)
+    {
+        Gate::forUser($request->user())->authorize('update', $conversation);
+        Cache::put(self::stopKey($request->user(), $conversation), true, 60);
+
+        return response()->json(['ok' => true]);
     }
 
     /** Saves the question with its answer and sends both back. */
-    private function reply(AiConversation $conversation, AiTutorChatService $chatService, User $user, string $cleanPrompt, string $answer, ?array $sources, array $aiResult, ?int $effectiveCourseId, ?string $thumb = null)
+    private function reply(AiConversation $conversation, AiTutorChatService $chatService, User $user, string $cleanPrompt, string $answer, ?array $sources, array $aiResult, ?int $effectiveCourseId, ?string $thumb = null, ?int $replaceFrom = null)
     {
         [$userMsg, $assistantMsg] = DB::transaction(function () use (
             $conversation,
@@ -363,8 +421,12 @@ class AiTutorController extends Controller
             $answer,
             $sources,
             $effectiveCourseId,
-            $thumb
+            $thumb,
+            $replaceFrom
         ) {
+            if ($replaceFrom !== null) {
+                $conversation->messages()->where('id', '>=', $replaceFrom)->update(['replaced_at' => now()]);
+            }
             $existingCount = $conversation->messages()->count();
             $normalizedTitle = preg_replace('/\s+/u', ' ', $cleanPrompt) ?? $cleanPrompt;
             $shortTitle = mb_strimwidth(trim($normalizedTitle), 0, 80, '…', 'UTF-8');

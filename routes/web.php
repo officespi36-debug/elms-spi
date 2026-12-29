@@ -786,6 +786,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/conversations/{conversation}/messages', [Student\AiTutorController::class, 'storeMessage'])->middleware('throttle:12,1')->name('conversations.messages.store');
             Route::post('/messages/{message}/feedback', [Student\AiTutorController::class, 'storeFeedback'])->middleware('throttle:30,1')->name('messages.feedback.store');
             Route::post('/messages/{message}/save', [Student\AiTutorController::class, 'save'])->middleware('throttle:60,1')->name('messages.save');
+            Route::post('/conversations/{conversation}/stop', [Student\AiTutorController::class, 'stop'])->middleware('throttle:30,1')->name('conversations.stop');
             Route::post('/conversations/{conversation}/next', [Student\AiTutorController::class, 'next'])->middleware('throttle:15,1')->name('conversations.next');
             Route::post('/conversations/{conversation}/share', [\App\Http\Controllers\AiShareController::class, 'store'])->middleware('throttle:20,1')->name('conversations.share');
             Route::delete('/conversations/{conversation}/share', [\App\Http\Controllers\AiShareController::class, 'destroy'])->middleware('throttle:20,1')->name('conversations.unshare');

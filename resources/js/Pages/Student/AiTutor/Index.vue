@@ -7,7 +7,9 @@ import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
+import QuestionView from '@/Components/Student/Ai/QuestionView.vue'
 import ShareDialog from '@/Components/Student/Ai/ShareDialog.vue'
+import { AnswerError, askStream, useTyping } from '@/Components/Student/Ai/stream'
 import { useSuggestions } from '@/Components/Student/Ai/useSuggestions'
 import { models, workspaces, type ModelKey } from '@/Components/Student/Ai/modes'
 import { ACCEPT, readFile, shrinkImage, type Attached } from '@/Components/Student/Ai/files'
@@ -145,7 +147,8 @@ const { next: nextAsks, ghost, take, hide, loadNext, clearNext } = useSuggestion
 const takeGhost = () => { if (take()) void nextTick(() => { const el = box.value; el?.focus(); el?.setSelectionRange(el.value.length, el.value.length) }) }
 watch([words, ghost], () => nextTick(grow))
 const far = ref(false)
-const onScroll = () => { const el = stream.value; far.value = !!el && el.scrollHeight - el.scrollTop - el.clientHeight > 240 }
+let below = true // the reader is at the end, so the page follows the answer as it grows
+const onScroll = () => { const el = stream.value; const rest = el ? el.scrollHeight - el.scrollTop - el.clientHeight : 0; far.value = rest > 240; below = rest < 60 }
 const down = async (to: 'end' | 'answer' = 'end') => {
   await nextTick()
   const el = stream.value
@@ -164,11 +167,21 @@ const remember = (id: number | null) => {
   window.history.replaceState(window.history.state, '', url)
 }
 const empty = computed(() => view.value === 'chat' && !messages.value.length && !waiting.value)
+// ── The answer while it is written ──
+const { typed, add, reset, finish, any: writing } = useTyping()
+let toHtml: ((text: string) => string) | null = null
+onMounted(() => { void import('@/Components/Student/Ai/markdown').then(module => { toHtml = module.markdown }).catch(() => {}) })
+const draft = computed<Message>(() => ({ id: 0, role: 'assistant', body: typed.value, html: toHtml ? toHtml(typed.value) : '', sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
+watch(typed, async () => { if (!below) return; await nextTick(); const el = stream.value; if (el) el.scrollTop = el.scrollHeight })
+const stopping = ref(false)
+const stop = async () => { if (!open.value || stopping.value) return; stopping.value = true; try { await request(`/student/ai/conversations/${open.value.id}/stop`, 'POST') } catch { stopping.value = false } }
+
 const canSend = computed(() => !waiting.value && !reading.value && quota.value.remaining > 0 && (words.value.trim().length >= 2 || !!picture.value))
 
-const ask = async (action?: typeof ACTIONS.value[number]) => {
-  const image = picture.value
-  const question = words.value.trim() || (image && !action ? t('ពន្យល់រូបភាពនេះ', 'Explain this picture') : '')
+// "edit": the question to ask again in other words (or the same ones); it and what followed are replaced.
+const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; text: string }) => {
+  const image = edit ? null : picture.value
+  const question = edit?.text || words.value.trim() || (image && !action ? t('ពន្យល់រូបភាពនេះ', 'Explain this picture') : '')
   if (waiting.value || reading.value || (!action && question.length < 2)) return
   if (listening.value) recognition?.stop()
   if (action && nextUp.value) { courseId.value = nextUp.value.course.id; await nextTick(); lessonId.value = nextUp.value.lesson.id }
@@ -177,33 +190,53 @@ const ask = async (action?: typeof ACTIONS.value[number]) => {
   view.value = 'chat'
   const file = attached.value
   waiting.value = { text: action ? `${action.name}: ${say(nextUp.value?.lesson)}` : question, image: action ? null : image?.thumb ?? null }
-  if (!action) { words.value = ''; picture.value = null }
+  if (!action && !edit) { words.value = ''; picture.value = null }
+  const before = messages.value
+  if (edit) messages.value = before.slice(0, before.findIndex(row => row.id === edit.id))
+  reset()
+  stopping.value = false
+  below = true
   void down()
   try {
     const talk = open.value ?? (await request<{ conversation: Conversation }>('/student/ai/conversations', 'POST', { course_id: tutor.value ? courseId.value || null : null, mode: mode.value })).conversation
     open.value = talk
-    const answer = await request<{ conversation: Conversation; user_message: Message; assistant_message: Message; quota: Quota }>(`/student/ai/conversations/${talk.id}/messages`, 'POST', {
+    const answer = await askStream<{ conversation: Conversation; user_message: Message; assistant_message: Message; quota: Quota }>(`/student/ai/conversations/${talk.id}/messages`, {
+      ...(edit ? { edit_id: edit.id } : {}),
       ...(action ? { quick_action: action.key } : { message: question }),
       course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang, model: settings.model,
       ...(file ? { document: file.text, document_name: file.name } : {}),
       ...(image && !action ? { image: image.full, image_thumb: image.thumb } : {}),
-    })
+    }, add, reset)
+    // An answer from the student's own records comes in one piece and is written out the same way.
+    if (!writing.value) add(answer.assistant_message.body)
+    await finish()
+    answer.assistant_message.fresh = true
     waiting.value = null
     quota.value = answer.quota
     if (file && attached.value === file) attached.value = null
-    if (open.value?.id === talk.id) { open.value = answer.conversation; messages.value.push(answer.user_message, answer.assistant_message); remember(talk.id); void down('answer'); void loadNext(talk.id, settings.lang) }
+    if (open.value?.id === talk.id) { open.value = answer.conversation; messages.value.push(answer.user_message, answer.assistant_message); remember(talk.id); if (below) void down(); void loadNext(talk.id, settings.lang) }
     list.value = [answer.conversation, ...list.value.filter(row => row.id !== talk.id)]
     router.flushAll()
   } catch (error) {
     waiting.value = null
-    if (!action && !words.value) { words.value = question; if (image && !picture.value) picture.value = image }
-    problem.value = { text: (error as Error).message, again: () => void ask(action) }
+    const kind = error instanceof AnswerError ? error.kind : 'failed'
+    if (edit) messages.value = before
+    if (kind === 'lost' && open.value) {
+      const row = open.value
+      problem.value = { text: (error as Error).message, again: () => { open.value = null; void show(row) } }
+      void down()
+      return
+    }
+    if (!action && !edit && !words.value) { words.value = question; if (image && !picture.value) picture.value = image }
+    if (kind !== 'stopped') problem.value = { text: (error as Error).message, again: () => void ask(action, edit) }
     void down()
   }
 }
 // Said about one piece of code in the last answers; the chat already has the code itself.
 const explainCode = (name: string) => askThis(name ? t(`សូមពន្យល់កូដ ${name} មួយជំហានម្តងៗ ជាពាក្យងាយៗ`, `Explain the ${name} code step by step in simple words`) : t('សូមពន្យល់កូដខាងលើ មួយជំហានម្តងៗ ជាពាក្យងាយៗ', 'Explain the code above step by step in simple words'))
+const lastQuestion = computed(() => messages.value.findLast(row => row.role === 'user')?.id)
 const lastAnswer = computed(() => messages.value.findLast(row => row.role === 'assistant')?.id)
+const again = () => { const row = messages.value.findLast(item => item.role === 'user'); if (row) void ask(undefined, { id: row.id, text: row.body }) }
 const askThis = (question: string) => { words.value = question; void ask() }
 const onKey = (event: KeyboardEvent) => {
   // Tab takes the grey words, Escape puts them away; without them both keys do their usual work.
@@ -377,15 +410,16 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         <!-- Chat -->
         <div v-else class="flex min-h-0 flex-1 flex-col">
           <div v-if="!empty" ref="stream" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
-            <div class="mx-auto space-y-7 px-4 py-4 sm:px-6" :class="full ? 'max-w-[1240px]' : 'max-w-[980px]'">
+            <div class="mx-auto space-y-7 px-4 py-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <template v-for="message in messages" :key="message.id">
-                <div v-if="message.role === 'user'" class="flex flex-col items-end gap-2" data-turn><img v-if="message.image" :src="message.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" data-turn-image /><p class="question">{{ message.body }}</p></div>
-                <AnswerView v-else :message="message" :explain="message.id === lastAnswer && !waiting && quota.remaining > 0" @explain="explainCode" @saved="(on, count) => onSaved(message, on, count)" />
+                <QuestionView v-if="message.role === 'user'" :message="message" :can-edit="!waiting && quota.remaining > 0" :followed="message.id !== lastQuestion" @edit="text => ask(undefined, { id: message.id, text })" />
+                <AnswerView v-else :message="message" :explain="message.id === lastAnswer && !waiting && quota.remaining > 0" :again="message.id === lastAnswer && !waiting && quota.remaining > 0 && !messages.at(-2)?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(message, on, count)" />
               </template>
               <div v-if="nextAsks.length && !waiting" class="sm:pl-[52px]" data-next><p class="mb-2 text-[13px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><div class="flex flex-wrap gap-2"><button v-for="question in nextAsks" :key="question" type="button" class="chip text-left" :disabled="quota.remaining < 1" @click="askThis(question)">{{ question }}</button></div></div>
               <div v-if="waiting" class="space-y-7" data-turn>
                 <div class="flex flex-col items-end gap-2"><img v-if="waiting.image" :src="waiting.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" /><p class="question">{{ waiting.text }}</p></div>
-                <p role="status" class="flex items-center gap-3 text-[15px] leading-relaxed text-(color:--d-muted)" data-thinking><AiRobot mood="thinking" class="h-11 w-auto shrink-0" />{{ waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</p>
+                <AnswerView v-if="typed" :message="draft" plain live data-live />
+                <p v-else role="status" class="flex items-center gap-3.5 text-[15px] leading-relaxed text-(color:--d-muted)" data-thinking><AiRobot head mood="thinking" class="h-9 w-auto shrink-0" />{{ waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</p>
               </div>
             </div>
           </div>
@@ -393,7 +427,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           <!-- The first screen of each workspace -->
           <div v-else class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-4 pb-4 pt-4 text-center [scrollbar-width:thin] [@media(max-height:820px)]:pb-2" data-start>
             <template v-if="mode === 'general'">
-              <AiRobot mood="hello" class="mx-auto h-21 w-auto shrink-0 [@media(max-height:820px)]:h-16" />
+              <AiRobot mood="hello" class="mx-auto h-28 w-auto shrink-0 [@media(max-height:820px)]:h-20" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">តើខ្ញុំអាចជួយអ្នកអ្វីបានខ្លះ?</h2>
               <p class="text-[15.5px] leading-relaxed text-(color:--d-muted)">How can I help you today?</p>
               <div class="mt-6 grid grid-cols-2 gap-2.5 text-left [@media(max-height:820px)]:mt-4">
@@ -425,8 +459,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           </div>
 
           <!-- The question box -->
-          <div class="relative shrink-0 px-3 pb-3 sm:px-5" :class="empty ? 'mx-auto w-full max-w-[600px] px-4! pb-6 [@media(max-height:820px)]:pb-3' : 'pt-1'">
-            <div class="mx-auto" :class="full ? 'max-w-[1000px]' : 'max-w-[932px]'">
+          <div class="relative shrink-0 pb-3" :class="empty ? 'mx-auto w-full max-w-[800px] pb-6 [@media(max-height:820px)]:pb-3' : 'pt-1'">
+            <div class="mx-auto px-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && quota.remaining" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
               <form class="composer" :class="listening && 'is-listening'" @submit.prevent="ask()">
                 <div v-if="picture || documentName" class="flex flex-wrap gap-2 px-3 pt-3" data-file>
@@ -451,7 +485,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                   <input ref="imagePicker" type="file" class="hidden" accept="image/png,image/jpeg,image/webp" data-image-picker @change="addPicture(($event.target as HTMLInputElement).files?.[0])" />
                   <button v-if="far && !empty" type="button" :class="[tool, 'ml-auto']" :title="t('ទៅខាងក្រោម', 'Scroll to the end')" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-down @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
                   <span class="mr-2 hidden text-[12.5px] tabular-nums text-(color:--d-muted) sm:inline" :class="(!far || empty) && 'ml-auto'" data-quota>{{ t(`នៅសល់ ${quota.remaining}/${quota.limit}`, `${quota.remaining}/${quota.limit} left`) }}</span>
-                  <button type="submit" class="send" :class="(!far || empty) && 'max-sm:ml-auto'" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><LoaderCircle v-if="waiting" class="size-[18px] animate-spin" aria-hidden="true" /><ArrowUp v-else class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
+                  <button v-if="waiting" type="button" class="send" :class="(!far || empty) && 'max-sm:ml-auto'" :disabled="stopping || !open" :title="t('ឈប់សរសេរ', 'Stop writing')" :aria-label="t('ឈប់សរសេរ', 'Stop writing')" data-stop @click="stop"><LoaderCircle v-if="stopping" class="size-[18px] animate-spin" aria-hidden="true" /><Square v-else class="size-3.5" fill="currentColor" aria-hidden="true" /></button>
+                  <button v-else type="submit" class="send" :class="(!far || empty) && 'max-sm:ml-auto'" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><ArrowUp class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
                 </div>
               </form>
               <p class="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] leading-relaxed text-(color:--d-muted)" data-engine>

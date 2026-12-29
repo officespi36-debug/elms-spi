@@ -686,6 +686,72 @@ class AiTutorChatService
         return preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()) === 1;
     }
 
+    /** @var (callable(?string): void)|null given each new piece of the answer; null means "start again" */
+    private $onText = null;
+
+    /** @var (callable(): bool)|null says whether the student pressed stop */
+    private $stopped = null;
+
+    /** Sends the answer on while it is written. Workers AI does this; other providers still answer in one piece. */
+    public function writeTo(callable $onText, callable $stopped): static
+    {
+        $this->onText = $onText;
+        $this->stopped = $stopped;
+
+        return $this;
+    }
+
+    /**
+     * Reads an answer sent piece by piece.
+     *
+     * @return array{0: string, 1: int|null} the text and the tokens used
+     */
+    private function readPieces(\Psr\Http\Message\StreamInterface $body): array
+    {
+        [$text, $left, $tokens, $whole, $looked] = ['', '', null, false, 0.0];
+        while (! $whole && ! $body->eof()) {
+            $left .= $body->read(2048);
+            while (($end = strpos($left, "\n")) !== false) {
+                $line = trim(substr($left, 0, $end));
+                $left = substr($left, $end + 1);
+                if (! str_starts_with($line, 'data:')) {
+                    continue;
+                }
+                $data = trim(substr($line, 5));
+                if ($data === '[DONE]') {
+                    $whole = true;
+                    break;
+                }
+                $json = json_decode($data, true);
+                $piece = (string) (isset($json['choices']) ? ($json['choices'][0]['delta']['content'] ?? '') : ($json['response'] ?? ''));
+                $tokens = max((int) $tokens, (int) ($json['usage']['total_tokens'] ?? 0)) ?: null;
+                if ($piece !== '') {
+                    $text .= $piece;
+                    ($this->onText)($piece);
+                }
+            }
+            if (microtime(true) - $looked > 0.4) {
+                $looked = microtime(true);
+                if ($this->stopped && ($this->stopped)()) {
+                    if (trim($text) === '') {
+                        throw new \RuntimeException('AI_STOPPED');
+                    }
+
+                    return [$text, $tokens];
+                }
+            }
+        }
+        if (! $whole) {
+            if ($text !== '') {
+                ($this->onText)(null);
+            }
+
+            return ['', null]; // cut off in the middle: the next address or model writes it again
+        }
+
+        return [$text, $tokens];
+    }
+
     /** A few words from Workers AI for the question box: one try with a short wait, and nothing when it fails. */
     public function quickText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
     {
@@ -749,12 +815,13 @@ class AiTutorChatService
                         ->timeout($model === $models[0] ? 35 : 20)
                         // A connection that could not be made is worth a second try before a weaker model answers.
                         ->retry(3, 200, $this->isUnreachable(...), throw: false)
+                        ->when($this->onText !== null, fn ($http) => $http->timeout(12)->withOptions(['stream' => true, 'read_timeout' => 25]))
                         ->post($url, [
                             'messages'    => $messages,
                             'temperature' => 0.5,
                             'max_tokens'  => 1500, // Khmer takes several tokens a word; 800 cut answers in the middle
                             // Without this Gemma thinks aloud first: three times slower for the same answer.
-                        ] + (str_contains($model, 'gemma-4') ? ['chat_template_kwargs' => ['enable_thinking' => false]] : []));
+                        ] + (str_contains($model, 'gemma-4') ? ['chat_template_kwargs' => ['enable_thinking' => false]] : []) + ($this->onText !== null ? ['stream' => true] : []));
 
                     $latencyMs = (int) round((microtime(true) - $started) * 1000);
                     if (!$response->successful()) {
@@ -763,6 +830,15 @@ class AiTutorChatService
                         }
                         Log::warning("Workers AI ({$model}) returned HTTP {$response->status()} on {$url}");
                         continue;
+                    }
+
+                    if ($this->onText !== null) {
+                        [$rawText, $tokens] = $this->readPieces($response->toPsrResponse()->getBody());
+                        if (trim($rawText) === '') {
+                            continue;
+                        }
+
+                        return ['body' => $this->sanitizeAssistantText($rawText), 'provider' => 'workers_ai', 'model' => $model, 'latency_ms' => max(1, (int) round((microtime(true) - $started) * 1000)), 'tokens' => $tokens];
                     }
 
                     $json = $response->json() ?? [];
@@ -789,6 +865,9 @@ class AiTutorChatService
                         'tokens'     => $tokens,
                     ];
                 } catch (\Throwable $e) {
+                    if ($e->getMessage() === 'AI_STOPPED') {
+                        throw $e;
+                    }
                     Log::warning("Workers AI request exception on {$url}: " . $e->getMessage());
                     $failed += (int) $this->isUnreachable($e);
                     $this->workersAiDown = $failed === count($urls);

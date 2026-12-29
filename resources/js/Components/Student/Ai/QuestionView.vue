@@ -1,0 +1,44 @@
+<script setup lang="ts">
+// A question the student asked: to copy, or to change and ask again.
+import { nextTick, ref, useTemplateRef } from 'vue'
+import { Check, Copy, Pencil } from 'lucide-vue-next'
+import { t } from '@/Components/Student/Lab/work'
+import type { Message } from './chat'
+
+const props = defineProps<{ message: Message; canEdit: boolean; followed: boolean }>()
+const emit = defineEmits<{ edit: [text: string] }>()
+const copied = ref(false)
+const copy = async () => {
+  try { await navigator.clipboard.writeText(props.message.body) } catch { return }
+  copied.value = true
+  setTimeout(() => { copied.value = false }, 1800)
+}
+const editing = ref(false)
+const words = ref('')
+const box = useTemplateRef<HTMLTextAreaElement>('box')
+const grow = () => { const el = box.value; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 320)}px` } }
+const start = async () => { words.value = props.message.body.slice(0, 1000); editing.value = true; await nextTick(); grow(); box.value?.focus() }
+const send = () => { const text = words.value.trim(); if (text.length < 2 || !props.canEdit) return; editing.value = false; emit('edit', text) }
+const onKey = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') { event.preventDefault(); editing.value = false }
+  else if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); send() }
+}
+const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)'
+</script>
+
+<template>
+  <div class="group flex flex-col items-end gap-2" data-turn>
+    <img v-if="message.image" :src="message.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" data-turn-image />
+    <form v-if="editing" class="w-full max-w-[860px] rounded-[18px] border border-(--ai) bg-(--d-raised)/60 p-3" data-editing @submit.prevent="send">
+      <textarea ref="box" v-model="words" rows="2" maxlength="1000" class="custom-scrollbar block w-full resize-none bg-transparent px-1.5 py-1 text-[15.5px] leading-[1.75] outline-none!" :aria-label="t('កែសំណួរ', 'Edit the question')" @input="grow" @keydown="onKey"></textarea>
+      <div class="mt-2 flex flex-wrap items-center justify-end gap-2"><p v-if="followed" class="mr-auto text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('សារខាងក្រោមសំណួរនេះ នឹងត្រូវជំនួស', 'The messages below this one will be replaced') }}</p><button type="button" class="dash-outline h-10 cursor-pointer px-4 text-sm" @click="editing = false">{{ t('បោះបង់', 'Cancel') }}</button><button type="submit" class="h-10 cursor-pointer rounded-xl bg-(--ai) px-5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50" :disabled="words.trim().length < 2 || !canEdit" data-edit-send>{{ t('ផ្ញើ', 'Send') }}</button></div>
+    </form>
+    <template v-else>
+      <p class="max-w-[min(85%,760px)] whitespace-pre-wrap rounded-[18px_18px_5px_18px] bg-(--d-raised) px-4 py-2.5 text-[15.5px] leading-[1.75] [overflow-wrap:anywhere]" data-question>{{ message.body }}</p>
+      <div class="-mt-1 flex opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+        <button type="button" :class="small" :title="t('ចម្លងសំណួរ', 'Copy question')" :aria-label="t('ចម្លងសំណួរ', 'Copy question')" @click="copy"><Check v-if="copied" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
+        <button v-if="canEdit && !message.image" type="button" :class="small" :title="t('កែសំណួរ', 'Edit question')" :aria-label="t('កែសំណួរ', 'Edit question')" data-edit @click="start"><Pencil class="size-4" aria-hidden="true" /></button>
+      </div>
+    </template>
+  </div>
+</template>

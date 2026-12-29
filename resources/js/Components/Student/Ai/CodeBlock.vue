@@ -6,7 +6,7 @@ import { t } from '@/Components/Student/Lab/work'
 import type { CodeRunner } from '@/lab/runner'
 import { fileOf, languageOf, linesOf, runnable } from './code'
 
-const props = defineProps<{ code: string; language: string; full?: boolean; explain?: boolean }>()
+const props = defineProps<{ code: string; language: string; full?: boolean; explain?: boolean; live?: boolean; whole?: boolean }>()
 const emit = defineEmits<{ close: []; explain: [name: string] }>()
 const LONG = 26
 
@@ -16,13 +16,15 @@ const title = computed(() => file.value.split('/').pop() || kind.value.label || 
 const folder = computed(() => file.value.split('/').slice(0, -1).join('/'))
 const coloured = shallowRef<string | null>(null)
 watch(() => [props.code, kind.value.colours] as const, async ([code, colours]) => {
+  if (!colours) { coloured.value = null; return }
+  // Loaded already: coloured in the same moment, so that code being written does not flicker.
+  if (colourNow) { coloured.value = colourNow(code, colours); return }
   coloured.value = null
-  if (!colours) return
-  try { const done = (await import('./highlight')).colour(code, colours); if (code === props.code) coloured.value = done } catch { /* Plain code is still readable. */ }
+  try { colourNow = (await import('./highlight')).colour; if (code === props.code) coloured.value = colourNow(code, colours) } catch { /* Plain code is still readable. */ }
 }, { immediate: true })
 const lines = computed(() => linesOf(props.code, coloured.value))
-const all = ref(false)
-const cut = computed(() => !props.full && !all.value && lines.value.length > LONG + 6)
+const all = ref(props.whole ?? false)
+const cut = computed(() => !props.full && !props.live && !all.value && lines.value.length > LONG + 6)
 
 const wrap = ref(false)
 const copied = ref(false)
@@ -74,13 +76,17 @@ onBeforeUnmount(() => runner?.dispose())
 const busy = computed(() => state.value === 'loading' || state.value === 'running')
 </script>
 
+<script lang="ts">
+let colourNow: ((code: string, language: string) => string | null) | null = null
+</script>
+
 <template>
   <figure class="code-view" :class="[full ? 'is-full' : 'my-4', wrap && 'is-wrapped']" data-code>
     <figcaption class="code-head">
       <span class="min-w-0 flex-1 basis-32"><span class="block truncate text-[14px] font-medium leading-snug text-(color:--d-ink)" data-code-title>{{ title }}</span><span class="block truncate text-[12.5px] leading-snug">{{ [folder, file && kind.label, t(`${lines.length} បន្ទាត់`, `${lines.length} lines`)].filter(Boolean).join(' · ') }}</span></span>
       <span class="flex shrink-0 items-center gap-0.5">
-        <button v-if="runs" type="button" class="code-button is-main" data-code-run @click="run"><Square v-if="busy" class="size-3.5" fill="currentColor" aria-hidden="true" /><Play v-else class="size-3.5" fill="currentColor" aria-hidden="true" />{{ busy ? t('បញ្ឈប់', 'Stop') : t('ដំណើរការ', 'Run') }}</button>
-        <button v-if="shows" type="button" class="code-button is-main" :aria-pressed="preview" data-code-preview @click="preview = !preview"><Eye class="size-4" aria-hidden="true" />{{ preview ? t('មើលកូដ', 'Code') : t('មើលលទ្ធផល', 'Preview') }}</button>
+        <button v-if="runs && !live" type="button" class="code-button is-main" data-code-run @click="run"><Square v-if="busy" class="size-3.5" fill="currentColor" aria-hidden="true" /><Play v-else class="size-3.5" fill="currentColor" aria-hidden="true" />{{ busy ? t('បញ្ឈប់', 'Stop') : t('ដំណើរការ', 'Run') }}</button>
+        <button v-if="shows && !live" type="button" class="code-button is-main" :aria-pressed="preview" data-code-preview @click="preview = !preview"><Eye class="size-4" aria-hidden="true" />{{ preview ? t('មើលកូដ', 'Code') : t('មើលលទ្ធផល', 'Preview') }}</button>
         <button type="button" class="code-button" data-code-copy @click="copy"><Check v-if="copied" class="size-4 text-(color:--d-done)" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /><span aria-live="polite">{{ copied ? t('បានចម្លង', 'Copied') : t('ចម្លង', 'Copy') }}</span></button>
         <button type="button" class="code-button is-icon is-save" :title="t('ទាញយកជាឯកសារ', 'Download as a file')" :aria-label="t('ទាញយកជាឯកសារ', 'Download as a file')" data-code-save @click="save"><Download class="size-4" aria-hidden="true" /></button>
         <button type="button" class="code-button is-icon" :class="wrap && 'is-on'" :title="t('បំបែកបន្ទាត់វែង', 'Wrap long lines')" :aria-label="t('បំបែកបន្ទាត់វែង', 'Wrap long lines')" :aria-pressed="wrap" data-code-wrap @click="wrap = !wrap"><WrapText class="size-4" aria-hidden="true" /></button>
@@ -94,7 +100,7 @@ const busy = computed(() => state.value === 'loading' || state.value === 'runnin
     <div v-else class="code-body custom-scrollbar" :class="cut && 'is-cut'" tabindex="0" role="region" :aria-label="title" :style="{ '--digits': String(lines.length).length }">
       <pre><code><span v-for="(line, i) in cut ? lines.slice(0, LONG) : lines" :key="i" class="code-line" v-html="line || ' '"></span></code></pre>
     </div>
-    <button v-if="!full && !preview && lines.length > LONG + 6" type="button" class="code-more" :aria-expanded="!cut" data-code-more @click="all = !all">{{ cut ? t(`បង្ហាញទាំងអស់ ${lines.length} បន្ទាត់`, `Show all ${lines.length} lines`) : t('បង្ហាញតិចវិញ', 'Show less') }}</button>
+    <button v-if="!full && !live && !preview && lines.length > LONG + 6" type="button" class="code-more" :aria-expanded="!cut" data-code-more @click="all = !all">{{ cut ? t(`បង្ហាញទាំងអស់ ${lines.length} បន្ទាត់`, `Show all ${lines.length} lines`) : t('បង្ហាញតិចវិញ', 'Show less') }}</button>
 
     <div v-if="state" class="code-output custom-scrollbar" role="status" data-code-output>
       <p class="mb-1 flex items-center gap-2 text-[13px] text-(color:--d-muted)"><LoaderCircle v-if="busy" class="size-3.5 animate-spin" aria-hidden="true" />{{ state === 'loading' ? t('កំពុងរៀបចំភាសាកូដ… លើកដំបូងអាចយូរបន្តិច', 'Preparing the language… the first time takes longer') : state === 'running' ? t('កំពុងដំណើរការ…', 'Running…') : t('លទ្ធផល', 'Output') }}</p>
