@@ -78,7 +78,11 @@ class StoredFiles
         throw_unless($source, new \RuntimeException('The uploaded file could not be read.'));
         try {
             DB::transaction(function () use ($slot, $file, $mime, $source) {
-                self::delete($slot);
+                rewind($source);
+                // In MySQL, deleting a row that is not there locks the gap for its neighbours too: two people saving at once stopped each other.
+                if (DB::table('stored_files')->where('slot', $slot)->exists()) {
+                    self::delete($slot);
+                }
                 for ($part = 0; ($chunk = (string) stream_get_contents($source, self::PART)) !== '' || $part === 0; $part++) {
                     DB::table('stored_files')->insert([
                         'slot' => $slot,
@@ -90,7 +94,7 @@ class StoredFiles
                         'updated_at' => now(),
                     ]);
                 }
-            });
+            }, 3);
         } finally {
             fclose($source);
         }

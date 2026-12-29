@@ -1,7 +1,9 @@
 import type { Text } from '@/Components/Student/Lab/work'
+import { withMath } from './math'
+import type { Step } from './stream'
 
-export interface Source extends Text { no: number; lesson_id: number; course_id: number; course: Text; excerpt: string; href: string }
-export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; fresh?: boolean; looked?: number | null; ms?: number | null; created_at_iso: string | null }
+export interface Source extends Text { no: number; web?: boolean; lesson_id: number; course_id: number; course: Text; excerpt: string; href: string }
+export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; picture?: string | null; steps?: Step[]; fresh?: boolean; looked?: number | null; ms?: number | null; created_at_iso: string | null }
 export interface Conversation { id: number; title: string; course_id: number | null; course_title: string | null; course_title_kh: string | null; mode: Mode; document_name: string | null; shared?: string | null; last_message_at: string | null; messages?: Message[] }
 export interface Quota { limit: number; used: number; remaining: number; resets_at: string }
 export interface CourseOption extends Text { id: number; lessons: (Text & { id: number; done: boolean })[] }
@@ -11,6 +13,7 @@ export interface Piece { code: boolean; language: string; content: string }
 
 // The assistant is the E-LMS's own. Which E-LMS AI model wrote the answer, and on which open model, is said beside it.
 export const MODEL_NAMES: { test: RegExp; name: string; engine: string; image: string }[] = [
+  { test: /flux/i, name: 'E-LMS AI Draw', engine: 'FLUX.2', image: 'design' },
   { test: /sea-lion/i, name: 'E-LMS AI Khmer', engine: 'SEA-LION v4', image: 'english' },
   { test: /coder/i, name: 'E-LMS AI Code', engine: 'Qwen 2.5 Coder', image: 'code' },
   { test: /llama-4/i, name: 'E-LMS AI Plus', engine: 'Llama 4 Scout', image: 'target' },
@@ -33,12 +36,12 @@ export const stepsOf = (pieces: Piece[]): Piece[] => pieces.flatMap(piece => (pi
 
 // The server's safe HTML in pieces: code blocks get a copy button, and [1] in the text becomes a link to its lesson.
 export const piecesOf = (message: Message, name: (source: Source) => string): Piece[] => {
-  const cite = (html: string) => html.split(/(<code>[\s\S]*?<\/code>)/g).map((part, i) => (i % 2 ? part : part.replace(/\[(\d{1,2})\]/g, (mark, no) => {
+  const cite = (html: string) => html.split(/(<code>[\s\S]*?<\/code>|<span class="math"[\s\S]*?<\/span>)/g).map((part, i) => (i % 2 ? part : part.replace(/\[(\d{1,2})\]/g, (mark, no) => {
     const source = message.sources?.find(row => row.no === Number(no))
     return source ? `<a class="cite" href="${attribute(source.href)}" title="${attribute(name(source))}">${no}</a>` : mark
   }))).join('')
   return (message.html ?? '').split(/(<pre><code[^>]*>[\s\S]*?<\/code><\/pre>)/g).filter(part => part.trim()).map(part => {
     const code = /^<pre><code(?:\s+class="language-([^"]*)")?[^>]*>([\s\S]*?)<\/code><\/pre>$/.exec(part)
-    return code ? { code: true, language: code[1] ?? '', content: plain(code[2]).trimEnd() } : { code: false, language: '', content: cite(part) }
+    return code ? { code: true, language: code[1] ?? '', content: plain(code[2]).trimEnd() } : { code: false, language: '', content: withMath(cite(part)) }
   })
 }

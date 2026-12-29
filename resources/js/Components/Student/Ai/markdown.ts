@@ -1,9 +1,11 @@
 import { Marked } from 'marked'
+import { aroundMath } from './math'
 
 // The answer while it is being written. When it is complete, the server's own safe HTML takes its place.
 const safe = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const marked = new Marked({
   gfm: true,
+  breaks: true,
   async: false,
   renderer: {
     html: () => '',
@@ -14,4 +16,4 @@ const marked = new Marked({
     },
   },
 })
-export const markdown = (text: string) => marked.parse(text) as string
+export const markdown = (text: string) => aroundMath(text, plain => marked.parse(plain) as string)

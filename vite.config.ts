@@ -7,6 +7,8 @@ import path from 'path'
 
 export default defineConfig({
   plugins: [
+    // KaTeX lists every font in three formats; all browsers this site is built for read woff2.
+    { name: 'katex-woff2', enforce: 'pre', transform: (code, id) => (/katex[^?]*\.css/.test(id) ? code.replace(/,url\([^)]*\.(?:woff|ttf)\) format\("[^"]*"\)/g, '') : undefined) },
     laravel({
       input: ['resources/css/app.css', 'resources/js/app.ts'],
       ssr: 'resources/js/ssr.ts',

@@ -2,17 +2,17 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, Palette, RotateCcw, Share2, Square, Telescope, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
 import QuestionView from '@/Components/Student/Ai/QuestionView.vue'
 import ShareDialog from '@/Components/Student/Ai/ShareDialog.vue'
-import { AnswerError, askStream, useTyping } from '@/Components/Student/Ai/stream'
+import { AnswerError, askStream, useTyping, type Step } from '@/Components/Student/Ai/stream'
 import { useSuggestions } from '@/Components/Student/Ai/useSuggestions'
 import { models, workspaces, type ModelKey } from '@/Components/Student/Ai/modes'
-import { ACCEPT, readFile, shrinkImage, type Attached } from '@/Components/Student/Ai/files'
+import { ACCEPT, halves, readFile, shrinkImage, type Attached } from '@/Components/Student/Ai/files'
 import { request } from '@/lab/api'
 import { bad } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, isKm, say, t } from '@/Components/Student/Lab/work'
@@ -37,7 +37,9 @@ const modelList = computed(models)
 const chosen = computed(() => modelList.value.find(row => row.key === settings.model) ?? modelList.value[0])
 // The open model Auto will use here, said plainly under the question box (pictures always go to Standard).
 const engineNow = computed(() => {
-  if (picture.value) return 'Gemma 4'
+  if (picture.value) return 'Llama 4 Scout + Gemma 4'
+  if (skill.value === 'draw') return 'FLUX.2 + Gemma 4'
+  if (skill.value === 'research') return 'Gemma 4'
   const key = settings.model !== 'auto' ? settings.model : mode.value === 'code' && settings.lang === 'en' ? 'code' : settings.lang === 'km' && ['general', 'tutor', 'translate', 'writing'].includes(mode.value) ? 'khmer' : 'standard'
   return modelList.value.find(row => row.key === key)?.engine.split(' · ')[0] ?? 'Gemma 4'
 })
@@ -87,7 +89,7 @@ const nextUp = computed(() => {
 
 // ── A file or a picture to read ──
 const attached = ref<Attached | null>(null)
-const picture = ref<{ full: string; thumb: string; name: string } | null>(null)
+const picture = ref<{ full: string; thumb: string; parts: string[]; name: string } | null>(null)
 const reading = ref(false)
 const picker = useTemplateRef<HTMLInputElement>('picker')
 const imagePicker = useTemplateRef<HTMLInputElement>('imagePicker')
@@ -102,7 +104,7 @@ const addPicture = async (file: File | undefined) => {
   if (!file) return
   problem.value = null
   reading.value = true
-  try { picture.value = { full: await shrinkImage(file, 1280), thumb: await shrinkImage(file, 320, 0.7), name: file.name || t('រូបភាព', 'Picture') }; void nextTick(() => box.value?.focus()) } catch (error) { problem.value = { text: (error as Error).message } } finally { reading.value = false; if (imagePicker.value) imagePicker.value.value = '' }
+  try { picture.value = { full: await shrinkImage(file, 1280), thumb: await shrinkImage(file, 320, 0.7), parts: await halves(file), name: file.name || t('រូបភាព', 'Picture') }; void nextTick(() => box.value?.focus()) } catch (error) { problem.value = { text: (error as Error).message } } finally { reading.value = false; if (imagePicker.value) imagePicker.value.value = '' }
 }
 const onPaste = (event: ClipboardEvent) => {
   const item = Array.from(event.clipboardData?.items ?? []).find(row => row.type.startsWith('image/'))
@@ -110,6 +112,15 @@ const onPaste = (event: ClipboardEvent) => {
 }
 const dragging = ref(false)
 const drop = (event: DragEvent) => { dragging.value = false; void attach(event.dataTransfer?.files?.[0]) }
+// ── Deep research and drawing: chosen for the next question only ──
+type Skill = 'research' | 'draw'
+const skill = ref<Skill | null>(null)
+const skills = computed(() => [
+  { key: 'research' as Skill, icon: Telescope, name: 'Deep research', about: t('ស្វែងរកក្នុង Wikipedia និងអត្ថបទវិទ្យាសាស្ត្រ ហើយសរសេររបាយការណ៍មានប្រភព (ប្រហែល ១ នាទី)', 'Searches Wikipedia and scientific papers and writes a report with its sources (about a minute)'), ask: t('ចង់ស្រាវជ្រាវអំពីអ្វី?', 'What should be researched?') },
+  { key: 'draw' as Skill, icon: Palette, name: t('គូររូប', 'Draw'), about: t('គូររូបភាព ដ្យាក្រាម ឬក្រាហ្វ តាមពាក្យរបស់អ្នក', 'Draws a picture, a diagram or a graph from your words'), ask: t('ចង់ឲ្យគូររូបអ្វី?', 'What should be drawn?') },
+])
+const chosenSkill = computed(() => skills.value.find(row => row.key === skill.value) ?? null)
+const choose = (key: Skill) => { skill.value = skill.value === key ? null : key; box.value?.focus() }
 const documentName = computed(() => attached.value?.name ?? open.value?.document_name ?? '')
 
 // ── Speaking the question ──
@@ -185,14 +196,19 @@ const empty = computed(() => view.value === 'chat' && !messages.value.length && 
 const { typed, add, reset, finish, any: writing } = useTyping()
 let toHtml: ((text: string) => string) | null = null
 onMounted(() => { void import('@/Components/Student/Ai/markdown').then(module => { toHtml = module.markdown }).catch(() => {}) })
-const draft = computed<Message>(() => ({ id: 0, role: 'assistant', body: typed.value, html: toHtml && typed.value ? toHtml(typed.value) : '', looked: looked.value, sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
+const draft = computed<Message>(() => ({ id: 0, role: 'assistant', body: typed.value, html: toHtml && typed.value ? toHtml(typed.value) : '', looked: looked.value, steps: steps.value, sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
+const steps = ref<Step[]>([])
 watch(typed, async () => { if (!below) return; await nextTick(); const el = stream.value; if (el) el.scrollTop = el.scrollHeight })
 // What was done before writing, and how long it has taken so far.
 const looked = ref<number | null>(null)
 const elapsed = ref(0)
 let clock = 0
-watch(waiting, now => { window.clearInterval(clock); elapsed.value = 0; looked.value = null; if (now) { const from = Date.now(); clock = window.setInterval(() => { elapsed.value = Math.floor((Date.now() - from) / 1000) }, 1000) } })
+watch(waiting, now => { window.clearInterval(clock); elapsed.value = 0; looked.value = null; steps.value = []; if (now) { const from = Date.now(); clock = window.setInterval(() => { elapsed.value = Math.floor((Date.now() - from) / 1000) }, 1000) } })
 onBeforeUnmount(() => window.clearInterval(clock))
+const WORKING = computed<Record<string, string>>(() => ({
+  plan: t('កំពុងរៀបចំផែនការ…', 'Planning…'), search: t('កំពុងស្វែងរកប្រភព…', 'Searching for sources…'), read: t('កំពុងអានប្រភព…', 'Reading the sources…'), write: t('កំពុងសរសេររបាយការណ៍…', 'Writing the report…'),
+  look: t('កំពុងអានរូបភាព…', 'Reading the picture…'), solve: t('កំពុងគិត និងសរសេរចម្លើយ…', 'Working out the answer…'), think: t('កំពុងគិតអំពីរូប…', 'Thinking about the drawing…'), paint: t('កំពុងគូររូបភាព…', 'Painting the picture…'), draw: t('កំពុងគូររូបគំនូស…', 'Drawing the figure…'),
+}))
 const asking = computed<Message>(() => ({ id: 0, role: 'user', body: waiting.value?.text ?? '', image: waiting.value?.image, html: null, sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
 // Each question with its answer: the question stays on top while the answer is read.
 const turns = computed(() => messages.value.reduce<{ key: number; question: Message | null; answer: Message | null }[]>((rows, row) => {
@@ -208,7 +224,7 @@ const stop = async () => { if (!open.value || stopping.value) return; stopping.v
 // ── Questions left today ──
 // The E-LMS answers questions about the student's own records without the AI, so those can still be asked at zero.
 const left = computed(() => quota.value.remaining > 0)
-const ownOpen = computed(() => ['general', 'tutor'].includes(mode.value) && !documentName.value && !picture.value)
+const ownOpen = computed(() => ['general', 'tutor'].includes(mode.value) && !documentName.value && !picture.value && !skill.value)
 const mayAsk = computed(() => left.value || ownOpen.value)
 let midnight = 0
 watch(() => quota.value.resets_at, at => {
@@ -222,7 +238,7 @@ const canSend = computed(() => !waiting.value && !reading.value && mayAsk.value 
 // "edit": the question to ask again in other words (or the same ones); it and what followed are replaced.
 const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; text: string }) => {
   const image = edit ? null : picture.value
-  const question = edit?.text || words.value.trim() || (image && !action ? t('ពន្យល់រូបភាពនេះ', 'Explain this picture') : '')
+  const question = edit?.text || words.value.trim() || (image && !action ? t('ដោះស្រាយលំហាត់ ឬពន្យល់រូបភាពនេះ', 'Solve or explain this picture') : '')
   if (waiting.value || reading.value || (!action && question.length < 2)) return
   if (listening.value) { hush(); recognition?.stop() }
   if (action && nextUp.value) { courseId.value = nextUp.value.course.id; await nextTick(); lessonId.value = nextUp.value.lesson.id }
@@ -230,8 +246,11 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
   clearNext()
   view.value = 'chat'
   const file = attached.value
+  // Asked again, a report stays a report and a drawing a drawing.
+  const old = edit ? messages.value[messages.value.findIndex(row => row.id === edit.id) + 1] : null
+  const using = action || image || file || open.value?.document_name ? null : edit ? (old?.sources?.some(row => row.web) ? 'research' : old?.picture || old?.body.includes('```svg') ? 'draw' : null) : skill.value
   waiting.value = { text: action ? `${action.name}: ${say(nextUp.value?.lesson)}` : question, image: action ? null : image?.thumb ?? null }
-  if (!action && !edit) { words.value = ''; picture.value = null }
+  if (!action && !edit) { words.value = ''; picture.value = null; skill.value = null }
   const before = messages.value
   if (edit) messages.value = before.slice(0, before.findIndex(row => row.id === edit.id))
   reset()
@@ -246,13 +265,15 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
       ...(action ? { quick_action: action.key } : { message: question }),
       course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang, model: settings.model,
       ...(file ? { document: file.text, document_name: file.name } : {}),
-      ...(image && !action ? { image: image.full, image_thumb: image.thumb } : {}),
-    }, count => { looked.value = count }, add, reset)
+      ...(image && !action ? { image: image.full, image_thumb: image.thumb, image_parts: image.parts } : {}),
+      ...(using ? { tool: using } : {}),
+    }, count => { looked.value = count }, add, reset, step => { steps.value.push(step); if (below) void down() })
     // An answer from the student's own records comes in one piece and is written out the same way.
     if (!writing.value) add(answer.assistant_message.body)
     await finish()
     answer.assistant_message.fresh = true
     answer.assistant_message.looked = looked.value
+    answer.assistant_message.steps = steps.value
     waiting.value = null
     quota.value = answer.quota
     if (file && attached.value === file) attached.value = null
@@ -269,8 +290,8 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
       void down()
       return
     }
-    if (!action && !edit && !words.value) { words.value = question; if (image && !picture.value) picture.value = image }
-    if (kind !== 'stopped') problem.value = { text: (error as Error).message, again: () => void ask(action, edit) }
+    if (!action && !edit && !words.value) { words.value = question; if (image && !picture.value) picture.value = image; if (using && !picture.value) skill.value = using }
+    if (kind !== 'stopped') problem.value = { text: (error as Error).message, again: kind === 'spent' ? undefined : () => void ask(action, edit) }
     void down()
   }
 }
@@ -463,7 +484,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <section v-if="waiting" data-turn>
                 <QuestionView :message="asking" :can-edit="false" :followed="false" />
                 <AnswerView :message="draft" plain live data-live>
-                  <p role="status" class="working" data-thinking><span class="dots nav-motion" aria-hidden="true"><i class="nav-motion"></i><i class="nav-motion"></i><i class="nav-motion"></i></span><span>{{ typed ? t('កំពុងសរសេរ…', 'Writing…') : waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</span><span class="tabular-nums text-(color:--d-muted)" aria-hidden="true">{{ t(`${elapsed} វិ`, `${elapsed}s`) }}</span></p>
+                  <p role="status" class="working" data-thinking><span class="dots nav-motion" aria-hidden="true"><i class="nav-motion"></i><i class="nav-motion"></i><i class="nav-motion"></i></span><span>{{ typed ? t('កំពុងសរសេរ…', 'Writing…') : steps.length ? WORKING[steps.at(-1)!.key] ?? t('កំពុងធ្វើការ…', 'Working…') : waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</span><span class="tabular-nums text-(color:--d-muted)" aria-hidden="true">{{ t(`${elapsed} វិ`, `${elapsed}s`) }}</span></p>
                 </AnswerView>
               </section>
             </div>
@@ -524,12 +545,14 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                 </div>
                 <div class="relative">
                   <div v-if="ghost" ref="ghostBox" class="pointer-events-none absolute inset-x-0 top-0 whitespace-pre-wrap px-4 pt-3.5 text-[15.5px] leading-relaxed [overflow-wrap:break-word]"><span class="invisible" aria-hidden="true">{{ words }}</span><span id="ai-ghost" class="text-(color:--d-muted)" data-ghost>{{ ghost }}</span><button type="button" class="pointer-events-auto relative z-10 ml-2 inline-flex h-6 cursor-pointer items-center rounded-md border border-(--d-line-strong) px-1.5 align-middle text-[12px] leading-none text-(color:--d-ink) hover:bg-(--d-raised)" tabindex="-1" :title="t('យកពាក្យនេះ', 'Use this')" :aria-label="t('យកពាក្យនេះ', 'Use this')" data-take @click="takeGhost"><span class="pointer-coarse:hidden">Tab</span><span class="hidden pointer-coarse:inline">{{ t('យក', 'Use') }}</span></button></div>
-                  <textarea ref="box" v-model="words" rows="1" maxlength="1000" class="relative block max-h-[220px] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15.5px] leading-relaxed outline-none! placeholder:text-(color:--d-muted)" :placeholder="ghost && !words ? '' : !mayAsk ? t('អស់សំណួរ AI សម្រាប់ថ្ងៃនេះ', 'No AI questions left today') : !left ? t('សួរអំពីការសិក្សារបស់អ្នក…', 'Ask about your studies…') : listening ? t('កំពុងស្តាប់… សូមនិយាយ', 'Listening… speak now') : mode === 'general' ? t('សួរ E-LMS AI អ្វីក៏បាន…', 'Ask E-LMS AI anything...') : space.ask" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :disabled="!mayAsk" :aria-describedby="ghost ? 'ai-ghost' : undefined" data-words @keydown="onKey" @paste="onPaste"></textarea>
+                  <textarea ref="box" v-model="words" rows="1" maxlength="1000" class="relative block max-h-[220px] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15.5px] leading-relaxed outline-none! placeholder:text-(color:--d-muted)" :placeholder="ghost && !words ? '' : !mayAsk ? t('អស់សំណួរ AI សម្រាប់ថ្ងៃនេះ', 'No AI questions left today') : !left ? t('សួរអំពីការសិក្សារបស់អ្នក…', 'Ask about your studies…') : listening ? t('កំពុងស្តាប់… សូមនិយាយ', 'Listening… speak now') : chosenSkill ? chosenSkill.ask : mode === 'general' ? t('សួរ E-LMS AI អ្វីក៏បាន…', 'Ask E-LMS AI anything...') : space.ask" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :disabled="!mayAsk" :aria-describedby="ghost ? 'ai-ghost' : undefined" data-words @keydown="onKey" @paste="onPaste"></textarea>
                 </div>
                 <div class="flex items-center gap-0.5 px-2 pb-2">
                   <button type="button" :class="tool" :disabled="reading || !!waiting" :title="t('ភ្ជាប់ឯកសារ', 'Attach a file')" :aria-label="t('ភ្ជាប់ឯកសារ', 'Attach a file')" data-attach @click="picker?.click()"><Paperclip class="size-[18px]" aria-hidden="true" /></button>
                   <button type="button" :class="[tool, listening && 'bg-(--ai)/15 text-(color:--ai)!']" :disabled="!!waiting || !mayAsk" :title="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-label="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-pressed="listening" data-mic @click="listen"><Square v-if="listening" class="size-4" fill="currentColor" aria-hidden="true" /><Mic v-else class="size-[18px]" aria-hidden="true" /></button>
                   <button type="button" :class="tool" :disabled="reading || !!waiting" :title="t('ភ្ជាប់រូបភាព', 'Add a picture')" :aria-label="t('ភ្ជាប់រូបភាព', 'Add a picture')" data-image @click="imagePicker?.click()"><ImagePlus class="size-[18px]" aria-hidden="true" /></button>
+                  <span class="mx-1 h-5 w-px shrink-0 bg-(--d-line)" aria-hidden="true"></span>
+                  <button v-for="row in skills" :key="row.key" type="button" class="skill" :class="skill === row.key && 'is-on'" :disabled="!!waiting || !left || !!picture || !!documentName" :title="row.about" :aria-pressed="skill === row.key" :data-skill="row.key" @click="choose(row.key)"><component :is="row.icon" class="size-[18px] shrink-0" aria-hidden="true" /><span :class="skill !== row.key && 'max-sm:sr-only'">{{ row.name }}</span></button>
                   <LoaderCircle v-if="reading" class="ml-1 size-4 animate-spin text-(color:--d-muted)" aria-hidden="true" />
                   <input ref="picker" type="file" class="hidden" :accept="ACCEPT" data-picker @change="attach(($event.target as HTMLInputElement).files?.[0])" />
                   <input ref="imagePicker" type="file" class="hidden" accept="image/png,image/jpeg,image/webp" data-image-picker @change="addPicture(($event.target as HTMLInputElement).files?.[0])" />
@@ -596,6 +619,10 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 .chip { min-height: 38px; cursor: pointer; border-radius: 999px; border: 1px solid var(--d-line); padding: 6px 15px; font-size: 14px; line-height: 1.6; transition: background-color .15s, border-color .15s; }
 .chip:hover { border-color: var(--d-line-strong); background: color-mix(in srgb, var(--d-raised) 50%, transparent); }
 .chip:disabled { opacity: .5; cursor: default; }
+.skill { display: inline-flex; height: 36px; flex-shrink: 0; cursor: pointer; align-items: center; gap: 7px; border-radius: 10px; padding: 0 10px; font-size: 13.5px; white-space: nowrap; color: var(--d-muted); transition: background-color .15s, color .15s; }
+.skill:hover { background: var(--d-raised); color: var(--d-ink); }
+.skill.is-on { background: color-mix(in srgb, var(--ai) 15%, transparent); color: var(--ai); }
+.skill:disabled { opacity: .4; cursor: default; }
 .composer { border-radius: 22px; border: 1px solid var(--d-line-strong); background: var(--d-panel); transition: border-color .15s, box-shadow .15s; }
 .composer:focus-within { border-color: var(--ai); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai) 16%, transparent); }
 .composer.is-listening { border-color: var(--ai); }

@@ -104,11 +104,11 @@ class CourseKnowledgeService
             if ($i % 2) {
                 continue; // code: [0] is an index there
             }
-            $parts[$i] = preg_replace_callback('/[ \t]*\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/u', function (array $m) use ($byNo, &$sources) {
+            $parts[$i] = preg_replace_callback('/[ \t]*\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/u', function (array $m) use ($passages, $byNo, &$sources) {
                 $marks = [];
                 foreach (preg_split('/\s*,\s*/', $m[1]) as $no) {
                     // With a single passage a slip in the number can only mean that one.
-                    if (! $passage = $byNo[(int) $no] ?? (count($passages) === 1 ? $passages[0] : null)) {
+                    if (! $passage = $byNo[(int) $no] ?? (count($passages) === 1 && empty($passages[0]['web']) ? $passages[0] : null)) {
                         continue;
                     }
                     $id = $passage['lesson_id'];

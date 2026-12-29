@@ -5,6 +5,7 @@ import { Link, router } from '@inertiajs/vue3'
 import { ArrowUpRight, Bookmark, Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import AiRobot from './AiRobot.vue'
 import CodeBlock from './CodeBlock.vue'
+import DrawingView from './DrawingView.vue'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { say, t } from '@/Components/Student/Lab/work'
@@ -13,6 +14,22 @@ import { engineOf, piecesOf, stepsOf, type Message } from './chat'
 const props = defineProps<{ message: Message; explain?: boolean; again?: boolean; plain?: boolean; live?: boolean; last?: boolean }>()
 const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string]; again: [] }>()
 const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)))
+const isFigure = (piece: { code: boolean; language: string; content: string }) => piece.code && /^(?:svg|xml|html)?$/i.test(piece.language) && /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(piece.content)
+const web = computed(() => !!props.message.sources?.some(source => source.web))
+// What was done before the writing, in the words of the page's language.
+const done = computed(() => (props.message.steps ?? []).map((step, i, all) => {
+  const now = !!props.live && i === all.length - 1 && !props.message.body
+  const words = (step.words ?? []).join(' · ')
+  const name = step.key === 'plan' ? t('រៀបចំផែនការស្រាវជ្រាវ', 'Planned the research')
+    : step.key === 'search' ? t('ស្វែងរកក្នុង Wikipedia និងអត្ថបទវិទ្យាសាស្ត្រ', 'Searched Wikipedia and scientific papers')
+      : step.key === 'read' ? t(`អានប្រភព ${step.count}`, `Read ${step.count} sources`)
+        : step.key === 'write' ? t('ប្រៀបធៀបប្រភព ហើយសរសេររបាយការណ៍', 'Compared the sources and wrote the report')
+          : step.key === 'look' ? t('អានរូបភាព', 'Read the picture')
+            : step.key === 'solve' ? t('គិត និងសរសេរចម្លើយ', 'Worked out the answer')
+              : step.key === 'think' ? t('គិតអំពីរូបដែលត្រូវគូរ', 'Thought about the drawing')
+                : step.key === 'paint' ? t('គូររូបភាព', 'Painted the picture') : t('គូររូបគំនូស', 'Drew the figure')
+  return { key: step.key, name, now, words: step.key === 'search' ? words : '' }
+}))
 const seconds = computed(() => ((props.message.ms ?? 0) / 1000).toFixed(1))
 const maker = computed(() => {
   if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
@@ -30,7 +47,7 @@ const follow = (event: MouseEvent) => {
   const link = (event.target as HTMLElement).closest('a')
   if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey) return
   event.preventDefault()
-  if (link.classList.contains('cite') || link.origin === window.location.origin) router.visit(link.href)
+  if (link.origin === window.location.origin) router.visit(link.href)
   else window.open(link.href, '_blank', 'noopener')
 }
 
@@ -70,15 +87,18 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
       <AiRobot head :mood="live && !message.body ? 'thinking' : 'still'" class="bot" />
       <p class="note"><span class="font-medium text-(color:--d-ink)">{{ t('ជំនួយការ AI', 'AI Assistant') }}</span><span v-if="message.looked != null" data-looked> · {{ message.looked ? t(`បានរកក្នុងមេរៀនរបស់អ្នក · ឃើញ ${message.looked} កន្លែង`, `Searched your lessons · ${message.looked} places found`) : t('បានរកក្នុងមេរៀនរបស់អ្នក · រកមិនឃើញ', 'Searched your lessons · nothing found') }}</span></p>
     </div>
+    <div v-for="row in done" :key="row.key" class="step is-done" :class="row.now && 'is-now nav-motion'" data-done><p class="note">{{ row.name }}<span v-if="row.words" class="block text-[13px]">{{ row.words }}</span></p></div>
+    <div v-if="message.picture" class="step"><DrawingView :picture="message.picture" /></div>
     <div v-for="(piece, i) in steps" :key="i" class="step" :class="live && i === steps.length - 1 && 'is-now nav-motion'">
-      <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
+      <DrawingView v-if="isFigure(piece)" :svg="piece.content" :live="live && i === steps.length - 1" />
+      <CodeBlock v-else-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
       <div v-else v-html="piece.content"></div>
     </div>
 
     <section v-if="message.sources?.length" class="step" :aria-label="t('ប្រភព', 'Sources')" data-sources>
-      <h3 class="note mb-2">{{ t('ប្រភពពីមេរៀនរបស់អ្នក', 'Sources in your lessons') }}</h3>
+      <h3 class="note mb-2">{{ web ? t(`ប្រភព ${message.sources.length}`, `${message.sources.length} sources`) : t('ប្រភពពីមេរៀនរបស់អ្នក', 'Sources in your lessons') }}</h3>
       <ul class="plain-list grid gap-2 sm:grid-cols-2">
-          <li v-for="source in message.sources" :key="source.no"><Link :href="source.href" class="group flex h-full min-w-0 gap-3 rounded-xl border border-(--d-line) px-3.5 py-3 transition-colors hover:border-(--d-line-strong)" :data-source="source.lesson_id"><span class="cite mt-0.5">{{ source.no }}</span><span class="min-w-0 flex-1"><span class="block truncate text-[14.5px] leading-relaxed">{{ say(source) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(source.course) }}</span><span class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ source.excerpt }}</span></span><ArrowUpRight class="size-4 shrink-0 text-(color:--d-muted) group-hover:text-(color:--d-ink)" aria-hidden="true" /></Link></li>
+          <li v-for="source in message.sources" :key="source.no"><component :is="source.web ? 'a' : Link" :href="source.href" :target="source.web ? '_blank' : undefined" :rel="source.web ? 'noopener noreferrer' : undefined" class="group flex h-full min-w-0 gap-3 rounded-xl border border-(--d-line) px-3.5 py-3 transition-colors hover:border-(--d-line-strong)" :data-source="source.lesson_id"><span class="cite mt-0.5">{{ source.no }}</span><span class="min-w-0 flex-1"><span class="block truncate text-[14.5px] leading-relaxed">{{ say(source) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(source.course) }}</span><span class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ source.excerpt }}</span></span><ArrowUpRight class="size-4 shrink-0 text-(color:--d-muted) group-hover:text-(color:--d-ink)" aria-hidden="true" /></component></li>
       </ul>
     </section>
     <p v-else-if="message.sources" class="step note" data-general><span><span class="font-medium">{{ t('ចំណេះដឹងទូទៅ', 'General knowledge') }}</span><span class="text-(color:--d-muted)"> — {{ t('ចម្លើយនេះមិនបានយកពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'not taken from your lessons. Check it before you rely on it.') }}</span></span></p>
@@ -117,6 +137,16 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 .step.is-bot::after { top: 36px; }
 .bot { position: absolute; left: 0; top: 2px; width: 32px; height: auto; }
 .is-bot > .note { padding-top: 3px; }
+.step.is-done { padding-bottom: 10px; }
+.step.is-done .note { font-size: 14.5px; }
+.step:has(> .drawing)::before { top: 14px; }
+.step:has(> .drawing)::after { top: 29px; }
+.answer :deep(.math[data-display]) { display: block; max-width: 100%; margin: 0; padding: .55em 0 .4em; overflow-x: auto; overflow-y: hidden; }
+.answer :deep(.math[data-display] + br) { display: none; }
+.answer :deep(.math[data-display] .katex-display) { margin: 0; text-align: left; }
+.answer :deep(.math[data-display] .katex-display > .katex) { text-align: left; }
+.answer :deep(.katex) { font-size: 1.14em; }
+.answer :deep(.katex .cjk_fallback), .answer :deep(.katex .text) { font-family: inherit; }
 .step.is-now::before { background: var(--d-accent); animation: now 1.2s ease-in-out infinite; }
 .step.is-end::before { background: var(--d-done); }
 .step:has(> .code-view)::before { top: 24px; }
@@ -138,6 +168,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 .step > div > :deep(:last-child) { margin-bottom: 0; }
 .answer :deep(strong) { font-weight: 600; }
 .answer :deep(p code), .answer :deep(li code), .answer :deep(td code) { border-radius: 5px; background: var(--d-raised); padding: .1em .4em; font-size: .88em; }
+.answer :deep(hr) { max-width: 860px; margin: 1.1em 0; border: 0; border-top: 1px solid var(--d-line); }
 .answer :deep(blockquote) { margin: .7em 0; border-left: 2px solid var(--d-line-strong); padding-left: 1em; color: var(--d-muted); }
 .answer :deep(table) { display: block; max-width: 100%; overflow-x: auto; margin: .8em 0; border-collapse: collapse; font-size: 14.5px; }
 .answer :deep(:is(th, td)) { border: 1px solid var(--d-line); padding: .5em .8em; text-align: left; vertical-align: top; }

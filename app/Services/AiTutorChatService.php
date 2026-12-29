@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AiMessage;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\AiMath;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
@@ -275,7 +276,7 @@ class AiTutorChatService
     /**
      * Strip dangerous XSS payloads before saving and before rendering Markdown.
      */
-    public function sanitizeAssistantText(string $raw): string
+    public function sanitizeAssistantText(string $raw, bool $formulas = false): string
     {
         // Code the student asked for stays exactly as written: a page shows it as text, never as HTML.
         $code = [];
@@ -285,6 +286,15 @@ class AiTutorChatService
 
             return $key;
         }, $raw) ?? $raw;
+
+        if ($formulas) {
+            // The page draws these; only what is left over becomes plain characters.
+            $text = AiMath::replace($text, function (string $tex, bool $display) use (&$code) {
+                $code[$key = "\0".count($code)."\0"] = $display ? "$$\n{$tex}\n$$" : "\${$tex}\$";
+
+                return $key;
+            });
+        }
 
         $clean = preg_replace('/<script\b[^>]*>[\s\S]*?<\/script>/i', '', $text) ?? $text;
         $clean = preg_replace('/<iframe\b[^>]*>[\s\S]*?<\/iframe>/i', '', $clean) ?? $clean;
@@ -330,15 +340,23 @@ class AiTutorChatService
      */
     public function renderSafeHtml(string $markdown): string
     {
-        $clean = $this->sanitizeAssistantText($markdown);
+        $clean = $this->sanitizeAssistantText($markdown, true);
+        // Markdown would read _ and * in a formula as its own signs, so it sees only a mark in its place.
+        $formulas = [];
+        $clean = AiMath::replace($clean, function (string $tex, bool $display) use (&$formulas) {
+            $formulas[$key = "\u{E000}".count($formulas)."\u{E001}"] = '<span class="math"'.($display ? ' data-display' : '').'>'.e($tex).'</span>';
+
+            return $key;
+        });
 
         try {
-            return trim(Str::markdown($clean, [
+            return trim(strtr(Str::markdown($clean, [
                 'html_input'         => 'strip',
                 'allow_unsafe_links' => false,
-            ]));
+                'renderer'           => ['soft_break' => "<br>\n"], // a calculation keeps one step on each line
+            ]), $formulas));
         } catch (\Throwable $e) {
-            return nl2br(e($clean));
+            return strtr(nl2br(e($clean)), $formulas);
         }
     }
 
@@ -370,8 +388,9 @@ class AiTutorChatService
      * @param list<array<string, mixed>>|null $sourcePassages from CourseKnowledgeService::search; null when the caller shows no sources
      * @return array{body: string, provider: string, model: string, latency_ms: int, tokens: int|null}
      */
-    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null, string $workspace = '', ?string $image = null, ?string $engine = null): array
+    public function generateReply(array $historyMessages, string $cleanUserPrompt, ?array $safeCourseContext = null, ?array $sourcePassages = null, ?string $lang = null, string $workspace = '', string|array|null $image = null, ?string $engine = null, int $maxTokens = 1500, float $temperature = 0.5): array
     {
+        [$this->maxTokens, $this->temperature, $this->formulas] = [$maxTokens, $temperature, true];
         // Numbered passages replace the plain excerpt, so the answer can name where it comes from.
         $systemPrompt = $this->buildSystemPrompt($sourcePassages === null ? $safeCourseContext : array_diff_key($safeCourseContext ?? [], ['lesson_excerpt' => 1]))
             .($sourcePassages === null ? '' : ElmsAiService::siteGuide().CourseKnowledgeService::asContext($sourcePassages))
@@ -380,7 +399,7 @@ class AiTutorChatService
         $trimmedHistory = array_slice($historyMessages, -self::MAX_HISTORY);
 
         if ($image !== null) {
-            // Pictures are read by Gemma 4 on Workers AI, the one model here tried with them.
+            // Pictures go to Gemma 4 on Workers AI, or to Llama 4 Scout when it is full: the models here tried with them.
             $cfAccountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
             $cfToken = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
             $seen = $cfAccountId !== '' && $cfToken !== '' ? $this->callWorkersAi($cfAccountId, $cfToken, $systemPrompt, $trimmedHistory, $cleanUserPrompt, $image) : null;
@@ -414,7 +433,7 @@ class AiTutorChatService
             $passages = $sourcePassages === null ? $local->search($cleanUserPrompt, auth()->user()) : [];
             $answer = $local->chat($this->buildChatMessages($systemPrompt.$local->asContext($passages), $trimmedHistory, $cleanUserPrompt), $passages ?: array_values(array_filter(array_column($sourcePassages ?? [], 'chunk'))));
             if ($answer !== null) {
-                return ['body' => $this->sanitizeAssistantText($answer['body'])] + $answer;
+                return ['body' => $this->sanitizeAssistantText($answer['body'], true)] + $answer;
             }
         }
 
@@ -502,7 +521,7 @@ class AiTutorChatService
             . "- Always respond in the same language the student uses (natural Khmer or English).\n"
             . "- Format replies in rich, readable GitHub-Flavored Markdown: use headings (## / ###), bullet points, numbered steps, Markdown tables where helpful, and fenced code blocks with language tags.\n"
             . "- Be brief: about 150 words, unless the student asks for more detail.\n"
-            . "- Write no LaTeX: use plain text and characters such as → and ×.\n"
+            . "- Write formulas in LaTeX: \$...\$ inside a sentence, \$\$...\$\$ on a line of its own; Khmer words inside a formula go in \\text{}. No LaTeX anywhere else.\n"
             . "- You cannot see the student's scores, deadlines or timetable. For those, tell the student to ask about them directly (for example \"my scores\" or \"my deadlines\"), which the E-LMS answers from its own records, and never guess.\n"
             . "- Base explanations directly on the student's SPI course, chapter, and lesson content when provided.\n"
             . "- Academic Integrity: NEVER hand over complete direct answers to full graded exams or assignments. Instead, explain core principles, give guided hints, and walk through examples step by step.";
@@ -589,8 +608,8 @@ class AiTutorChatService
                         ],
                         'contents'         => $contents,
                         'generationConfig' => [
-                            'temperature'     => 0.5,
-                            'maxOutputTokens' => 1200,
+                            'temperature'     => $this->temperature,
+                            'maxOutputTokens' => max(1200, $this->maxTokens),
                         ],
                     ]);
 
@@ -621,7 +640,7 @@ class AiTutorChatService
                     : null;
 
                 return [
-                    'body'       => $this->sanitizeAssistantText($rawText),
+                    'body'       => $this->sanitizeAssistantText($rawText, $this->formulas),
                     'provider'   => 'gemini',
                     'model'      => $model,
                     'latency_ms' => max(1, $latencyMs),
@@ -649,8 +668,8 @@ class AiTutorChatService
                 ->post($url, [
                     'model'       => $model,
                     'messages'    => $this->buildChatMessages($systemPrompt, $history, $userPrompt),
-                    'temperature' => 0.5,
-                    'max_tokens'  => 1200,
+                    'temperature' => $this->temperature,
+                    'max_tokens'  => max(1200, $this->maxTokens),
                 ]);
 
             $latencyMs = (int) round((microtime(true) - $started) * 1000);
@@ -670,7 +689,7 @@ class AiTutorChatService
                 : null;
 
             return [
-                'body'       => $this->sanitizeAssistantText($rawText),
+                'body'       => $this->sanitizeAssistantText($rawText, $this->formulas),
                 'provider'   => 'openai',
                 'model'      => $model,
                 'latency_ms' => max(1, $latencyMs),
@@ -723,6 +742,20 @@ class AiTutorChatService
         array_map('fclose', $lines);
 
         return $found;
+    }
+
+    /** How long an answer may be: Khmer takes several tokens a word. */
+    private int $maxTokens = 1500;
+
+    private float $temperature = 0.5;
+
+    /** Whether formulas stay as LaTeX for the chat page to draw. */
+    private bool $formulas = false;
+
+    /** @return array{0: string, 1: string} the account and the token of Workers AI, empty when not set */
+    public function workersAiKeys(): array
+    {
+        return [$this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id'), $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token')];
     }
 
     /** @var (callable(?string): void)|null given each new piece of the answer; null means "start again" */
@@ -811,7 +844,7 @@ class AiTutorChatService
     {
         $accountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
         $token = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
-        if ($accountId === '' || $token === '') {
+        if ($accountId === '' || $token === '' || self::allowanceSpent()) {
             return null;
         }
         try {
@@ -822,15 +855,71 @@ class AiTutorChatService
                     'max_tokens' => $maxTokens,
                     'chat_template_kwargs' => ['enable_thinking' => false],
                 ]);
+            self::noteSpent($response);
             $text = $response->successful() ? trim((string) ($response->json('result.choices.0.message.content') ?? $response->json('result.response') ?? '')) : '';
 
             return $text === '' ? null : $text;
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('A short AI text could not be made: '.$e->getMessage());
+
             return null;
         }
     }
 
-    protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, ?string $image = null, ?string $engine = null): ?array
+    /**
+     * The printed text of a photographed page. Gemma sees too little of a page to read small Khmer print and its digits;
+     * this model reads them well, best from two halves, and Gemma then solves with the picture and this text together.
+     *
+     * @param list<string> $pictures data URLs, from the top of the page to the bottom
+     */
+    public function readPage(array $pictures): ?string
+    {
+        [$account, $token] = $this->workersAiKeys();
+        if ($account === '' || $token === '' || self::allowanceSpent()) {
+            return null;
+        }
+        $content = [['type' => 'text', 'text' => 'Copy all printed or written text of this page exactly, in its own language, line by line, with every number, sign and exponent as it stands. The pictures are parts of one page from top to bottom and overlap a little: write a line that appears in both only once. Write formulas between $ signs. Do not solve or explain anything. If there is no text, reply NONE.']];
+        foreach ($pictures as $picture) {
+            $content[] = ['type' => 'image_url', 'image_url' => ['url' => $picture]];
+        }
+        try {
+            $response = Http::withToken($token)->connectTimeout(5)->timeout(45)
+                ->retry(3, 300, fn (\Throwable $e) => $this->isUnreachable($e) || $this->isBusy($e), throw: false)
+                ->post("https://api.cloudflare.com/client/v4/accounts/{$account}/ai/run/".AiWorkspace::MODELS['plus'], ['messages' => [['role' => 'user', 'content' => $content]], 'temperature' => 0, 'max_tokens' => 2500]);
+            $text = $response->successful() ? $response->json('result.response') ?? $response->json('result.choices.0.message.content') : null;
+
+            return is_string($text) && mb_strlen(trim($text)) > 5 ? mb_substr(trim($text), 0, 8000) : null;
+        } catch (\Throwable $e) {
+            Log::warning('A page could not be read: '.$e->getMessage());
+
+            return null; // the picture alone still gives an answer
+        }
+    }
+
+    /** Workers AI turns requests away for a moment when it is full, which is not the same as the day's allowance being used up. */
+    private function isBusy(\Throwable $e): bool
+    {
+        return $e instanceof \Illuminate\Http\Client\RequestException && $e->response->status() === 429 && ! self::noteSpent($e->response);
+    }
+
+    /** Whether the account's free allowance for today is used up; it comes back at 00:00 UTC, 7 in the morning here. */
+    public static function allowanceSpent(): bool
+    {
+        return Cache::has('workers_ai_spent');
+    }
+
+    /** Remembered for a while, so that students hear it at once; not all day, as the account may be upgraded meanwhile. */
+    public static function noteSpent(\Illuminate\Http\Client\Response $response): bool
+    {
+        if ($response->status() !== 429 || ! str_contains($response->body(), 'daily free allocation')) {
+            return false;
+        }
+        Cache::put('workers_ai_spent', true, min(900, (int) now('UTC')->diffInSeconds(now('UTC')->addDay()->startOfDay(), true) + 1));
+
+        return true;
+    }
+
+    protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, string|array|null $image = null, ?string $engine = null): ?array
     {
         $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', self::WORKERS_AI_OLD_DEFAULT);
         $gateway = $this->getConfiguredSetting('cloudflare_ai_gateway', 'services.cloudflare.ai_gateway', 'spilms-ai-gateway');
@@ -838,7 +927,7 @@ class AiTutorChatService
             ? [self::WORKERS_AI_MODEL, $configuredModel]
             : array_values(array_unique([$configuredModel, self::WORKERS_AI_MODEL]));
         if ($engine !== null) {
-            $models = array_values(array_unique([$engine, self::WORKERS_AI_MODEL]));
+            $models = array_values(array_unique([$engine, self::WORKERS_AI_MODEL, AiWorkspace::MODELS['plus']]));
         }
         // Llama 3.1 8B writes Khmer that reads well and means nothing. No answer is better than that one.
         if (preg_match('/\p{Khmer}/u', $userPrompt) || str_contains($systemPrompt, 'natural Khmer')) {
@@ -846,15 +935,15 @@ class AiTutorChatService
         }
         $messages = $this->buildChatMessages($systemPrompt, $history, $userPrompt);
         if ($image !== null) {
-            $models = [self::WORKERS_AI_MODEL];
-            $messages[count($messages) - 1]['content'] = [['type' => 'text', 'text' => $userPrompt], ['type' => 'image_url', 'image_url' => ['url' => $image]]];
+            $models = [self::WORKERS_AI_MODEL, AiWorkspace::MODELS['plus']];
+            $messages[count($messages) - 1]['content'] = [['type' => 'text', 'text' => $userPrompt], ...array_map(fn (string $url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], (array) $image)];
         }
 
         // A student does not wait for a minute to hear that nothing answers: no new try begins after this many seconds.
         $began = microtime(true);
         $late = fn (int $seconds): bool => microtime(true) - $began > $seconds;
         foreach ($models as $model) {
-            if ($this->workersAiDown || $late(20)) {
+            if ($this->workersAiDown || $late(20) || self::allowanceSpent()) {
                 return null;
             }
             $failed = 0;
@@ -865,6 +954,9 @@ class AiTutorChatService
             $urls[] = "https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/{$model}";
 
             foreach ($urls as $url) {
+                if (self::allowanceSpent()) {
+                    return null;
+                }
                 $started = microtime(true);
                 try {
                     if ($this->onText !== null && ! $this->answers((string) parse_url($url, PHP_URL_HOST))) {
@@ -872,14 +964,14 @@ class AiTutorChatService
                     }
                     $response = Http::withToken($token)
                         ->connectTimeout(4)
-                        ->timeout($model === $models[0] ? 35 : 20)
+                        ->timeout($model === $models[0] ? max(35, intdiv($this->maxTokens, 50)) : 20)
                         // A connection that could not be made is worth a second try before a weaker model answers.
-                        ->retry(3, 200, fn (\Throwable $e) => $this->isUnreachable($e) && ! $late(8), throw: false)
+                        ->retry(3, fn (int $try, $e) => $e instanceof \Throwable && $this->isBusy($e) ? 900 : 200, fn (\Throwable $e) => ($this->isUnreachable($e) || $this->isBusy($e)) && ! $late(8), throw: false)
                         ->when($this->onText !== null, fn ($http) => $http->timeout(12)->withOptions(['stream' => true, 'read_timeout' => 2]))
                         ->post($url, [
                             'messages'    => $messages,
-                            'temperature' => 0.5,
-                            'max_tokens'  => 1500, // Khmer takes several tokens a word; 800 cut answers in the middle
+                            'temperature' => $this->temperature,
+                            'max_tokens'  => $this->maxTokens, // Khmer takes several tokens a word; 800 cut answers in the middle
                             // Without this Gemma thinks aloud first: three times slower for the same answer.
                         ] + (str_contains($model, 'gemma-4') ? ['chat_template_kwargs' => ['enable_thinking' => false]] : []) + ($this->onText !== null ? ['stream' => true] : []));
 
@@ -898,7 +990,7 @@ class AiTutorChatService
                             continue;
                         }
 
-                        return ['body' => $this->sanitizeAssistantText($rawText), 'provider' => 'workers_ai', 'model' => $model, 'latency_ms' => max(1, (int) round((microtime(true) - $started) * 1000)), 'tokens' => $tokens];
+                        return ['body' => $this->sanitizeAssistantText($rawText, $this->formulas), 'provider' => 'workers_ai', 'model' => $model, 'latency_ms' => max(1, (int) round((microtime(true) - $started) * 1000)), 'tokens' => $tokens];
                     }
 
                     $json = $response->json() ?? [];
@@ -918,7 +1010,7 @@ class AiTutorChatService
                         : null;
 
                     return [
-                        'body'       => $this->sanitizeAssistantText($rawText),
+                        'body'       => $this->sanitizeAssistantText($rawText, $this->formulas),
                         'provider'   => 'workers_ai',
                         'model'      => $model,
                         'latency_ms' => max(1, $latencyMs),

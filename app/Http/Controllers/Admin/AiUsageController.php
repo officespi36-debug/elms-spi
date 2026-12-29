@@ -39,6 +39,7 @@ class AiUsageController extends Controller
         return Inertia::render('Admin/AiUsage/Index', [
             'limit' => $limit,
             'days' => array_reverse($days),
+            'spent' => AiTutorChatService::allowanceSpent(),
             'students' => $today->count(),
             'reached' => $today->filter(fn ($n) => $n >= $limit)->count(),
         ]);

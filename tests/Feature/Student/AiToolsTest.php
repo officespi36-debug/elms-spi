@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature\Student;
+
+use App\Models\AiConversation;
+use App\Models\AiMessage;
+use App\Models\User;
+use App\Services\AiPictureService;
+use App\Services\AiResearchService;
+use App\Services\AiTutorChatService;
+use App\Support\AiMath;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/** Drawing, deep research and exercises from a photo in the AI Assistant. */
+class AiToolsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    private User $user;
+
+    private AiConversation $talk;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        Schema::disableForeignKeyConstraints();
+    }
+
+    protected function afterRefreshingDatabase(): void
+    {
+        Schema::enableForeignKeyConstraints();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+        config()->set('services.gemini.api_key', '');
+        config()->set('services.openai.api_key', '');
+        config()->set('services.cloudflare.account_id', 'a');
+        config()->set('services.cloudflare.ai_token', 'b');
+        $this->user = $this->person('tools@spilms.test');
+        $this->talk = AiConversation::create(['user_id' => $this->user->id, 'title' => 'x', 'mode' => 'general']);
+        $this->actingAs($this->user);
+    }
+
+    private function person(string $email): User
+    {
+        return User::create(['name' => 'S', 'email' => $email, 'password' => Hash::make('Password123!'), 'role' => 'student', 'status' => 'active', 'is_active' => true, 'email_verified_at' => now()]);
+    }
+
+    private function ask(array $data)
+    {
+        return $this->postJson("/student/ai/conversations/{$this->talk->id}/messages", $data + ['lang' => 'en']);
+    }
+
+    private function says(string $text)
+    {
+        return Http::response(['result' => ['response' => $text]]);
+    }
+
+    /** @param array<string, mixed> $plan */
+    private function painter(array $plan, string $answer = 'x'): void
+    {
+        Http::fake(fn ($request) => match (true) {
+            str_contains($request->url(), 'flux') => Http::response(['result' => ['image' => self::PNG]]),
+            str_contains($request->body(), 'You prepare drawings') => $this->says('Here it is: '.json_encode($plan)),
+            default => $this->says($answer),
+        });
+    }
+
+    public function test_formulas_are_found_and_money_and_code_are_left(): void
+    {
+        $mark = fn (string $text) => AiMath::replace($text, fn ($tex, $display) => $display ? "<<{$tex}>>" : "<{$tex}>");
+        $this->assertSame('<v = 5> and <<\frac{1}{2}>> and <x> and <<a>>', $mark('$v = 5$ and $$\frac{1}{2}$$ and \(x\) and \[a\]'));
+        $this->assertSame('It costs $5 or $10, `$a = 1$`', $mark('It costs $5 or $10, `$a = 1$`'));
+        $this->assertSame("```php\n\$a = \$b\$c;\n```", $mark("```php\n\$a = \$b\$c;\n```"));
+
+        $html = app(AiTutorChatService::class)->renderSafeHtml("\$d_1 = 3\$\n\$d_2 < 4\$\n\n\$\$x_1 * y_1 * z\$\$ <script>alert(1)</script>");
+        $this->assertStringContainsString("<span class=\"math\">d_1 = 3</span><br>\n<span class=\"math\">d_2 &lt; 4</span>", $html);
+        $this->assertStringContainsString('<span class="math" data-display>x_1 * y_1 * z</span>', $html);
+        $this->assertStringNotContainsString('<script', $html);
+    }
+
+    public function test_a_drawing_is_kept_and_only_its_owner_or_a_shared_link_shows_it(): void
+    {
+        $this->painter(['kind' => 'picture', 'prompt' => 'A temple at sunset', 'caption' => 'A temple.']);
+        $answer = $this->ask(['message' => 'A temple at sunset', 'tool' => 'draw'])->assertOk()->json('assistant_message');
+        $this->assertSame('A temple.', $answer['body']);
+        $this->assertSame(AiPictureService::MODEL, AiMessage::findOrFail($answer['id'])->model);
+        $this->assertSame(1, DB::table('stored_files')->where('slot', "ai-picture:{$answer['id']}")->count());
+
+        $shown = $this->get($answer['picture'])->assertOk();
+        $this->assertSame('image/png', $shown->headers->get('Content-Type'));
+        $this->assertSame(base64_decode(self::PNG), $shown->getContent());
+        $this->assertContains($this->actingAs($this->person('other@spilms.test'))->get($answer['picture'])->status(), [302, 403, 404]);
+    }
+
+    public function test_words_that_ask_for_a_drawing_draw_without_the_button(): void
+    {
+        $this->painter(['kind' => 'picture', 'prompt' => 'A cat', 'caption' => 'A cat.']);
+        $this->ask(['message' => 'Draw a cat'])->assertOk()->assertJsonPath('assistant_message.body', 'A cat.');
+        $this->assertFalse(AiPictureService::asked('How to draw a graph?', null, false));
+        $this->assertTrue(AiPictureService::asked('គូររូបឆ្មា', null, false));
+        $this->assertTrue(AiPictureService::asked('make it blue', null, true));
+        $this->assertFalse(AiPictureService::asked('make it blue', null, false));
+    }
+
+    public function test_an_exact_figure_is_drawn_as_svg_and_a_refusal_paints_nothing(): void
+    {
+        $figure = "The graph.\n\n```svg\n<svg viewBox=\"0 0 800 560\"><path d=\"M0 0L9 9\"/></svg>\n```";
+        $this->painter(['kind' => 'diagram', 'prompt' => '', 'caption' => ''], $figure);
+        $this->ask(['message' => 'The graph of y = x', 'tool' => 'draw'])->assertOk()->assertJsonPath('assistant_message.body', $figure)->assertJsonPath('assistant_message.picture', null);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'flux'));
+    }
+
+    public function test_a_picture_that_may_not_be_drawn_is_refused(): void
+    {
+        $this->painter(['kind' => 'no', 'prompt' => '', 'caption' => 'This cannot be drawn.']);
+        $this->ask(['message' => 'A famous person', 'tool' => 'draw'])->assertOk()->assertJsonPath('assistant_message.body', 'This cannot be drawn.')->assertJsonPath('assistant_message.picture', null);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'flux'));
+    }
+
+    public function test_drawings_and_reports_have_a_daily_limit_and_other_questions_go_on(): void
+    {
+        $this->painter(['kind' => 'picture', 'prompt' => 'x', 'caption' => 'x'], 'An answer.');
+        foreach ([[AiPictureService::MODEL, AiPictureService::A_DAY], ['m'.AiResearchService::MARK, AiResearchService::A_DAY]] as [$model, $times]) {
+            for ($i = 0; $i < $times; $i++) {
+                AiMessage::create(['conversation_id' => $this->talk->id, 'role' => 'assistant', 'body' => 'x', 'provider' => 'workers_ai', 'model' => $model]);
+            }
+        }
+        foreach (['draw', 'research'] as $tool) {
+            $this->ask(['message' => 'One more', 'tool' => $tool])->assertStatus(429)->assertJsonPath('error_code', 'tool_quota');
+        }
+        $this->ask(['message' => 'What is a loop?'])->assertOk();
+    }
+
+    public function test_research_reads_open_sources_and_names_them(): void
+    {
+        $long = str_repeat('Rice yield in Cambodia falls with drought and heat stress. ', 5);
+        Http::fake(fn ($request) => match (true) {
+            str_contains($request->url(), 'wikipedia') => Http::response(['query' => ['pages' => [['title' => 'Rice', 'extract' => $long, 'fullurl' => 'https://en.wikipedia.org/wiki/Rice', 'index' => 1]]]]),
+            str_contains($request->url(), 'openalex') => Http::response(['results' => [['title' => 'Drought and rice', 'publication_year' => 2020, 'doi' => 'https://doi.org/10.1/x', 'abstract_inverted_index' => array_map(fn ($p) => [$p], array_flip(explode(' ', 'rice yield drought cambodia '.implode(' ', array_map(fn ($i) => "word{$i}", range(1, 40)))))), 'authorships' => [['author' => ['display_name' => 'A. Writer']]]]]]),
+            str_contains($request->url(), 'ebi.ac.uk') => Http::response([], 500),
+            str_contains($request->body(), 'You plan the search') => $this->says("1. rice yield Cambodia\n2. rice drought"),
+            default => $this->says("# Rice\n\nYields fall [1][2]. Invented [9]."),
+        });
+        $answer = $this->ask(['message' => 'Does drought harm rice in Cambodia?', 'tool' => 'research'])->assertOk()->json('assistant_message');
+        $this->assertStringContainsString('Yields fall', $answer['body']);
+        $this->assertStringNotContainsString('[9]', $answer['body']);
+        $this->assertSame(['https://en.wikipedia.org/wiki/Rice', 'https://doi.org/10.1/x'], array_column($answer['sources'], 'href'));
+        $this->assertSame(1, AiResearchService::usedToday($this->user));
+        Http::assertNotSent(fn ($request) => ! str_contains($request->url(), 'cloudflare') && str_contains(urldecode($request->url()).$request->body(), 'tools@spilms.test'));
+    }
+
+    public function test_research_without_sources_writes_nothing(): void
+    {
+        Http::fake(fn ($request) => str_contains($request->url(), 'cloudflare') ? $this->says('rice') : Http::response([], 500));
+        $this->ask(['message' => 'Rice?', 'tool' => 'research'])->assertStatus(503)->assertJsonPath('error_code', 'no_sources');
+        $this->assertSame(0, AiMessage::count());
+    }
+
+    public function test_a_photo_is_read_first_and_solved_with_its_text(): void
+    {
+        $photo = 'data:image/png;base64,'.self::PNG;
+        Http::fake(fn ($request) => $this->says(str_contains($request->body(), 'Copy all printed') ? 'Price 4400 riel' : 'The answer is $4400$.'));
+        $this->ask(['message' => 'Solve this', 'image' => $photo, 'image_parts' => [$photo, $photo]])->assertOk()->assertJsonPath('assistant_message.body', 'The answer is $4400$.');
+        Http::assertSent(fn ($request) => str_contains($request->body(), 'gemma') || str_contains($request->url(), 'gemma') && str_contains($request->body(), 'Price 4400 riel'));
+    }
+
+    public function test_a_used_up_allowance_is_told_and_the_ai_is_not_called_again(): void
+    {
+        Http::fake(['*' => Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429)]);
+        $this->ask(['message' => 'What is a loop?'])->assertStatus(503)->assertJsonPath('error_code', 'school_quota');
+        $calls = count(Http::recorded());
+        $this->ask(['message' => 'A cat', 'tool' => 'draw'])->assertStatus(503)->assertJsonPath('error_code', 'school_quota');
+        $this->assertCount($calls, Http::recorded());
+        $this->assertTrue(AiTutorChatService::allowanceSpent());
+    }
+}

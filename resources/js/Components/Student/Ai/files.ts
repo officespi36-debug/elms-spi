@@ -54,3 +54,26 @@ export async function shrinkImage(file: File | Blob, side: number, quality = 0.8
   bitmap.close()
   return canvas.toDataURL('image/jpeg', quality)
 }
+
+/** The two halves of a picture, enlarged and overlapping a little: small print on a photographed page can be read in them. */
+export async function halves(file: Blob): Promise<string[]> {
+  const bitmap = await createImageBitmap(file)
+  try {
+    // A wide picture or a small icon has no page of text to enlarge.
+    if (bitmap.height < bitmap.width * 0.35 || bitmap.width < 200) return []
+    const part = bitmap.height / 2
+    const more = bitmap.height * 0.06
+    const width = Math.min(1280, Math.max(bitmap.width, 1000))
+    return [[0, part + more], [part - more, bitmap.height]].map(([top, bottom]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = Math.round((bottom - top) * width / bitmap.width)
+      const pen = canvas.getContext('2d')!
+      pen.imageSmoothingQuality = 'high'
+      pen.fillStyle = '#fff'
+      pen.fillRect(0, 0, canvas.width, canvas.height)
+      pen.drawImage(bitmap, 0, top, bitmap.width, bottom - top, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/jpeg', 0.85)
+    })
+  } finally { bitmap.close() }
+}

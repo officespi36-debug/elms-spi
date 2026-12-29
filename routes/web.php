@@ -112,6 +112,8 @@ Route::get('/verify-certificate/{code?}', [CertificateController::class, 'verify
 // A chat with the AI that a student chose to share.
 Route::get('/shared/ai/{token}', [\App\Http\Controllers\AiShareController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('ai.shared');
+Route::get('/shared/ai/{token}/picture/{message}', [\App\Http\Controllers\AiShareController::class, 'picture'])
+    ->where('token', '[A-Za-z0-9]{32}')->whereNumber('message')->middleware('throttle:120,1')->name('ai.shared.picture');
 
 // ─── Legal & Google OAuth Compliance (Privacy & Terms) ───
 Route::get('/privacy', function () {
@@ -787,6 +789,7 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/conversations/{conversation}', [Student\AiTutorController::class, 'destroyConversation'])->middleware('throttle:30,1')->name('conversations.destroy');
             Route::post('/conversations/{conversation}/messages', [Student\AiTutorController::class, 'storeMessage'])->middleware('throttle:12,1')->name('conversations.messages.store');
             Route::post('/messages/{message}/feedback', [Student\AiTutorController::class, 'storeFeedback'])->middleware('throttle:30,1')->name('messages.feedback.store');
+            Route::get('/messages/{message}/picture', [Student\AiTutorController::class, 'picture'])->middleware('throttle:120,1')->name('messages.picture');
             Route::post('/messages/{message}/save', [Student\AiTutorController::class, 'save'])->middleware('throttle:60,1')->name('messages.save');
             Route::post('/conversations/{conversation}/stop', [Student\AiTutorController::class, 'stop'])->middleware('throttle:30,1')->name('conversations.stop');
             Route::post('/conversations/{conversation}/next', [Student\AiTutorController::class, 'next'])->middleware('throttle:15,1')->name('conversations.next');

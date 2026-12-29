@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\AiConversation;
 use App\Models\AiMessage;
+use App\Services\AiPictureService;
 use App\Services\AiTutorChatService;
 use App\Services\AiWorkspace;
 use App\Services\ElmsAiService;
+use App\Services\StoredFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -55,16 +57,26 @@ class AiShareController extends Controller
                 'id' => (int) $m->id,
                 'role' => $m->role,
                 'body' => $m->body,
-                'html' => $m->role === 'assistant' ? $this->withoutSourceNumbers($chatService->renderSafeHtml($m->body), $m->sources ?? []) : null,
+                'html' => $m->role === 'assistant' ? $this->withoutSourceNumbers($chatService->renderSafeHtml($m->body), array_filter($m->sources ?? [], fn ($source) => empty($source['web']))) : null,
                 'provider' => $m->provider,
                 'model' => $m->model,
-                'sources' => null,
+                // Pages on the web are for everybody; the student's lessons are not.
+                'sources' => array_values(array_filter($m->sources ?? [], fn ($source) => ! empty($source['web']))) ?: null,
+                'picture' => AiPictureService::isPicture($m) ? route('ai.shared.picture', [$token, $m->id], false) : null,
                 'my_rating' => null,
                 'created_at_iso' => null,
                 'had_image' => $m->image !== null,
             ])->values(),
         ])->withViewData(['share' => ['title' => $title.' · E-LMS AI', 'description' => Str::limit(html_entity_decode($answer, ENT_QUOTES), 180), 'url' => self::url($conversation)]])
             ->toResponse($request)->withHeaders(['X-Robots-Tag' => 'noindex, nofollow']);
+    }
+
+    public function picture(string $token, int $message)
+    {
+        $conversation = AiConversation::where('share_token', $token)->firstOrFail();
+        abort_unless($this->messages($conversation, (int) $conversation->shared_to_id)->contains('id', $message), 404);
+
+        return StoredFiles::picture(AiPictureService::slot($message));
     }
 
     public static function url(AiConversation $conversation): ?string

@@ -8,7 +8,7 @@ import { dayName, shortDate, weekday } from '@/Components/Calendar/dates'
 import { ownWords } from '@/lab/api'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 
-const props = defineProps<{ limit: number; days: { date: string; answers: number }[]; students: number; reached: number }>()
+const props = defineProps<{ limit: number; days: { date: string; answers: number }[]; students: number; reached: number; spent: boolean }>()
 const form = useForm({ limit: props.limit })
 const save = () => form.post('/admin/ai-usage', { preserveScroll: true, onSuccess: () => form.defaults() })
 const km = computed(() => i18n.locale.value === 'km')
@@ -25,6 +25,8 @@ const facts = computed(() => [
   <AdminLayout plain :title="t('ចំនួនសំណួរ AI', 'AI Usage')">
     <div class="max-w-[960px] space-y-5 pb-8">
       <div><h1 class="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{{ t('ចំនួនសំណួរ AI', 'AI Usage') }}</h1><p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ t('កំណត់ថានិស្សិតម្នាក់អាចសួរ AI ប៉ុន្មានសំណួរក្នុងមួយថ្ងៃ។ ចំនួនរាប់ឡើងវិញនៅម៉ោង ១២ យប់។', 'Set how many questions a student may ask the AI in a day. Counting starts again at midnight.') }}</p></div>
+
+      <p v-if="spent" role="status" class="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100" data-spent>{{ t('ចំនួន AI ឥតគិតថ្លៃរបស់គណនី Cloudflare អស់សម្រាប់ថ្ងៃនេះហើយ។ AI នឹងឆ្លើយវិញនៅម៉ោង ៧ ព្រឹក ឬភ្លាមៗពេលប្ដូរគណនីទៅ Workers Paid។', 'The free AI allowance of the Cloudflare account is used up for today. The AI answers again at 7 in the morning, or as soon as the account is on Workers Paid.') }}</p>
 
       <form :class="[card, 'p-4 md:p-5']" @submit.prevent="save">
         <label for="ai-limit" class="block font-medium text-slate-900 dark:text-white">{{ t('សំណួរក្នុងមួយថ្ងៃ សម្រាប់និស្សិតម្នាក់', 'Questions a day for each student') }}</label>
