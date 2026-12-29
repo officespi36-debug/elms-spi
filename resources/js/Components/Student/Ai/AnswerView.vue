@@ -3,13 +3,14 @@
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowUpRight, Bookmark, Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import AiRobot from './AiRobot.vue'
 import CodeBlock from './CodeBlock.vue'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { say, t } from '@/Components/Student/Lab/work'
 import { engineOf, piecesOf, stepsOf, type Message } from './chat'
 
-const props = defineProps<{ message: Message; explain?: boolean; again?: boolean; plain?: boolean; live?: boolean }>()
+const props = defineProps<{ message: Message; explain?: boolean; again?: boolean; plain?: boolean; live?: boolean; last?: boolean }>()
 const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string]; again: [] }>()
 const steps = computed(() => stepsOf(piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`)))
 const seconds = computed(() => ((props.message.ms ?? 0) / 1000).toFixed(1))
@@ -65,7 +66,10 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 
 <template>
   <article class="answer steps" data-answer @click="follow">
-    <div v-if="message.looked != null" class="step" data-looked><p class="note">{{ message.looked ? t(`បានរកក្នុងមេរៀនរបស់អ្នក · ឃើញ ${message.looked} កន្លែង`, `Searched your lessons · ${message.looked} places found`) : t('បានរកក្នុងមេរៀនរបស់អ្នក · រកមិនឃើញ', 'Searched your lessons · nothing found') }}</p></div>
+    <div class="step is-bot" data-bot>
+      <AiRobot head :mood="live && !message.body ? 'thinking' : 'still'" class="bot" />
+      <p class="note"><span class="font-medium text-(color:--d-ink)">{{ t('ជំនួយការ AI', 'AI Assistant') }}</span><span v-if="message.looked != null" data-looked> · {{ message.looked ? t(`បានរកក្នុងមេរៀនរបស់អ្នក · ឃើញ ${message.looked} កន្លែង`, `Searched your lessons · ${message.looked} places found`) : t('បានរកក្នុងមេរៀនរបស់អ្នក · រកមិនឃើញ', 'Searched your lessons · nothing found') }}</span></p>
+    </div>
     <div v-for="(piece, i) in steps" :key="i" class="step" :class="live && i === steps.length - 1 && 'is-now nav-motion'">
       <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
       <div v-else v-html="piece.content"></div>
@@ -79,8 +83,10 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
     </section>
     <p v-else-if="message.sources" class="step note" data-general><span><span class="font-medium">{{ t('ចំណេះដឹងទូទៅ', 'General knowledge') }}</span><span class="text-(color:--d-muted)"> — {{ t('ចម្លើយនេះមិនបានយកពីមេរៀនរបស់អ្នកទេ។ សូមផ្ទៀងផ្ទាត់មុនប្រើ។', 'not taken from your lessons. Check it before you rely on it.') }}</span></span></p>
 
-    <div v-if="live" class="step"><slot /></div>
-    <div v-if="!plain" class="step is-end" data-after>
+    <!-- A long answer scrolls its first robot away, so the newest one also ends with the robot. -->
+    <div v-if="live" class="step" :class="message.body && 'has-bot'"><AiRobot v-if="message.body" head mood="thinking" class="bot" /><slot /></div>
+    <div v-if="!plain" class="step is-end" :class="last && 'has-bot'" data-after>
+      <AiRobot v-if="last" head class="bot" />
       <div class="-ml-2 flex flex-wrap items-center gap-0.5 text-[13px] text-(color:--d-muted)">
         <button type="button" :class="small" :title="t('ចម្លងចម្លើយ', 'Copy answer')" :aria-label="t('ចម្លងចម្លើយ', 'Copy answer')" @click="copy(message.body, 'all')"><Check v-if="copied === 'all'" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
         <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
@@ -100,12 +106,17 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 </template>
 
 <style scoped>
-/* One line down the left side with a dot for each step; the step being written has the bright dot. */
-.step { position: relative; padding: 0 0 16px 28px; }
-.step::before { content: ''; position: absolute; left: 3px; top: .72em; width: 9px; height: 9px; border-radius: 50%; background: var(--d-line-strong); }
-.step::after { content: ''; position: absolute; left: 7px; top: calc(.72em + 15px); bottom: calc(-.72em + 6px); width: 1px; background: var(--d-line-strong); opacity: .6; }
+/* One line down the left side, starting at the robot, with a dot for each step; the step being written has the bright dot. */
+.step { position: relative; padding: 0 0 16px 42px; }
+.step::before { content: ''; position: absolute; left: 11px; top: .72em; width: 9px; height: 9px; border-radius: 50%; background: var(--d-line-strong); }
+.step::after { content: ''; position: absolute; left: 15px; top: calc(.72em + 15px); bottom: calc(-.72em + 6px); width: 1px; background: var(--d-line-strong); opacity: .6; }
 .step:last-child { padding-bottom: 0; }
 .step:last-child::after { display: none; }
+.step.is-bot { display: flex; min-height: 50px; align-items: flex-start; }
+.step.is-bot::before, .step.has-bot::before { display: none; }
+.step.is-bot::after { top: 36px; }
+.bot { position: absolute; left: 0; top: 2px; width: 32px; height: auto; }
+.is-bot > .note { padding-top: 3px; }
 .step.is-now::before { background: var(--d-accent); animation: now 1.2s ease-in-out infinite; }
 .step.is-end::before { background: var(--d-done); }
 .step:has(> .code-view)::before { top: 24px; }
@@ -113,7 +124,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 @keyframes now { 50% { opacity: .35; transform: scale(.8); } }
 .note { max-width: none; font-size: 14px; font-weight: 400; color: var(--d-muted); }
 .steps .plain-list { list-style: none; margin: 0; padding: 0; max-width: none; }
-@media (max-width: 640px) { .step { padding-left: 22px; } }
+@media (max-width: 640px) { .step { padding-left: 40px; } }
 /* Lines of text stay short enough to read; code and tables may use the whole width. */
 .answer :deep(:is(p, ul, ol, blockquote)) { max-width: 860px; }
 .answer { font-size: 15.5px; line-height: 1.85; overflow-wrap: anywhere; }
