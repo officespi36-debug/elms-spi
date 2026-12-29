@@ -490,11 +490,11 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
             </div>
           </div>
           <span v-if="view === 'chat' && mode !== 'general'" class="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-(--d-line) px-3 text-[13px] text-(color:--d-muted)" data-space-title><img :src="glyph(space.image)" alt="" width="16" height="16" class="size-4 shrink-0" /><span class="truncate">{{ space.name }}</span></span>
-          <span v-else-if="view === 'saved'" class="text-[14px] text-(color:--d-muted)" data-space-title>{{ t('ចម្លើយដែលបានរក្សាទុក', 'Saved Answers') }}</span>
+          <span v-else-if="view === 'saved'" class="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-(--d-line) px-3 text-[13px] text-(color:--d-muted)" data-space-title><img :src="glyph('saved')" alt="" width="16" height="16" class="size-4 shrink-0" />{{ t('ចម្លើយដែលបានរក្សាទុក', 'Saved Answers') }}</span>
           <span v-else class="sr-only" data-space-title>{{ space.name }}</span>
           <div v-if="tutor && view === 'chat' && courses.length" class="ml-auto flex min-w-0 flex-wrap gap-2 max-sm:w-full">
-            <label class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span><select v-model="courseId" :class="[pick, 'w-full sm:w-52']" data-course><option value="">{{ t('គ្រប់វគ្គរបស់ខ្ញុំ', 'All my courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
-            <label v-if="course" class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('មេរៀន', 'Lesson') }}</span><select v-model="lessonId" :class="[pick, 'w-full sm:w-48']" data-lesson><option value="">{{ t('គ្រប់មេរៀន', 'All lessons') }}</option><option v-for="row in course.lessons" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
+            <label class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span><select v-model="courseId" :class="[pick, 'choose w-full sm:w-52']" data-course><option value="">{{ t('គ្រប់វគ្គរបស់ខ្ញុំ', 'All my courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
+            <label v-if="course" class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('មេរៀន', 'Lesson') }}</span><select v-model="lessonId" :class="[pick, 'choose w-full sm:w-48']" data-lesson><option value="">{{ t('គ្រប់មេរៀន', 'All lessons') }}</option><option v-for="row in course.lessons" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
           </div>
           <button v-if="view === 'chat' && open && messages.length" type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(tutor && courses.length) && 'ml-auto'" :aria-label="t('ចែករំលែក', 'Share')" :title="t('ចែករំលែក', 'Share')" data-share @click="open && shareRow(open)"><Share2 class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ t('ចែករំលែក', 'Share') }}</span></button>
           <button type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(view === 'chat' && ((open && messages.length) || (tutor && courses.length))) && 'ml-auto'" :aria-pressed="full" :title="full ? t('ចេញពីពេញអេក្រង់ (Esc)', 'Leave full screen (Esc)') : t('ពេញអេក្រង់', 'Full screen')" :aria-label="full ? t('ចេញពីពេញអេក្រង់', 'Leave full screen') : t('ពេញអេក្រង់', 'Full screen')" data-full-button @click="full = !full"><Minimize2 v-if="full" class="size-[18px]" aria-hidden="true" /><Maximize2 v-else class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ full ? t('បង្រួមវិញ', 'Exit') : t('ពេញអេក្រង់', 'Full screen') }}</span></button>
@@ -639,11 +639,13 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 </template>
 
 <style>
-.ai-root { --ai: #2563eb; }
-.dark .ai-root { --ai: #5b9cf0; }
+.ai-root { --ai: #2563eb; --d-accent: var(--ai); --d-accent-fill: #2563eb; --d-accent-hover: #1d4fc4; }
+.dark .ai-root { --ai: #5b9cf0; --d-accent: var(--ai); --d-accent-fill: #2f6bd0; --d-accent-hover: #3a78de; }
+.ai-root :is(.dash-solid, .dash-outline) { border-radius: 999px; }
 </style>
 
 <style scoped>
+.choose { appearance: none; padding-right: 36px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 16px; background-repeat: no-repeat; }
 .working { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.75; }
 .dots { display: inline-flex; gap: 4px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--d-accent); animation: beat 1.2s ease-in-out infinite; }
