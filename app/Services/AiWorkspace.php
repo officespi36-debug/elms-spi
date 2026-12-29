@@ -160,6 +160,7 @@ TEXT;
 
     private static function addColumns(): void
     {
+        AiTutorChatService::addPinned();
         if (Schema::hasTable('ai_conversations') && ! Schema::hasColumn('ai_conversations', 'mode')) {
             Schema::table('ai_conversations', function (Blueprint $table) {
                 $table->string('mode', 20)->nullable();

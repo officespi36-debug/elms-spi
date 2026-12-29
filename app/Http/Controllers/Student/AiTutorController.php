@@ -101,8 +101,9 @@ class AiTutorController extends Controller
         return response()->json(['name' => mb_strimwidth($file->getClientOriginalName(), 0, 150, '…'), 'text' => mb_substr($text, 0, AiWorkspace::DOCUMENT_LIMIT), 'chars' => mb_strlen($text), 'cut' => mb_strlen($text) > AiWorkspace::DOCUMENT_LIMIT]);
     }
 
-    public function conversations(Request $request)
+    public function conversations(Request $request, AiTutorChatService $chatService)
     {
+        $chatService->ensureTablesExist();
         $find = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:80']])['q'] ?? ''));
 
         return response()->json(['conversations' => $this->listed($request->user(), $find)]);
@@ -197,8 +198,9 @@ class AiTutorController extends Controller
     }
 
     /** A chat gets another name, or stays at the top of the list. */
-    public function updateConversation(Request $request, AiConversation $conversation)
+    public function updateConversation(Request $request, AiConversation $conversation, AiTutorChatService $chatService)
     {
+        $chatService->ensureTablesExist();
         Gate::forUser($request->user())->authorize('update', $conversation);
         $data = $request->validate(['title' => 'sometimes|required|string|max:80', 'pinned' => 'sometimes|boolean']);
         if (isset($data['title'])) {

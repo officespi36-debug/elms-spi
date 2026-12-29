@@ -41,7 +41,7 @@ class AiTutorChatService
      */
     public function ensureTablesExist(): bool
     {
-        if (self::$schemaVerified || Cache::get('schema.ai_tutor_workspace2')) {
+        if (self::$schemaVerified || Cache::get('schema.ai_tutor_workspace3')) {
             return self::$schemaVerified = true;
         }
 
@@ -131,7 +131,7 @@ class AiTutorChatService
             if ($okConversations && $okMessages && $okFeedback) {
                 self::addSources();
                 AiWorkspace::ensureColumns();
-                Cache::put('schema.ai_tutor_workspace2', true, 86400);
+                Cache::put('schema.ai_tutor_workspace3', true, 86400);
                 self::$schemaVerified = true;
                 return true;
             }
@@ -140,6 +140,14 @@ class AiTutorChatService
         } catch (\Throwable $e) {
             Log::warning('AI Tutor runtime schema check failed: ' . $e->getMessage());
             return false;
+        }
+    }
+
+    /** Set while the student keeps a chat at the top of the list. */
+    public static function addPinned(): void
+    {
+        if (Schema::hasTable('ai_conversations') && ! Schema::hasColumn('ai_conversations', 'pinned_at')) {
+            Schema::table('ai_conversations', fn (Blueprint $table) => $table->timestamp('pinned_at')->nullable());
         }
     }
 

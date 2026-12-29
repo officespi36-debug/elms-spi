@@ -506,4 +506,14 @@ TEXT;
         $this->actingAs(\App\Models\User::factory()->create(['role' => 'student']))->patchJson($url, ['pinned' => true])->assertForbidden();
         $this->assertNull($this->talk->refresh()->pinned_at);
     }
+
+    public function test_the_pin_column_is_added_when_the_migration_did_not_run(): void
+    {
+        \Illuminate\Support\Facades\Schema::table('ai_conversations', fn ($table) => $table->dropColumn('pinned_at'));
+        Cache::flush();
+        (new \ReflectionProperty(AiTutorChatService::class, 'schemaVerified'))->setValue(null, false);
+        $this->get('/student/ai-tutor/chat')->assertOk();
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('ai_conversations', 'pinned_at'));
+        $this->patchJson("/student/ai/conversations/{$this->talk->id}", ['pinned' => true])->assertOk()->assertJsonPath('conversation.pinned', true);
+    }
 }
