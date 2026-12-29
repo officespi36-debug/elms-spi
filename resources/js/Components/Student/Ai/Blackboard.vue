@@ -45,6 +45,7 @@ const board = computed(() => {
   }
   return { title, blocks }
 })
+const waiting = computed(() => props.html.includes('class="math"') && !props.html.includes('katex')) // the teacher begins when the formulas are drawn
 const steps = computed(() => board.value.blocks.flatMap((block, i) => (block.kind === 'step' ? [i] : [])))
 
 const slate = ref<HTMLElement | null>(null)
@@ -54,9 +55,8 @@ const focus = ref<number | null>(null)
 const playing = ref(false)
 const hand = ref({ x: 0, y: 0, on: false })
 const ring = ref<{ x: number; y: number; w: number; h: number } | null>(null)
-const arrows = ref<Record<number, string>>({})
 
-// Every = of the exercise under the one before, and an arrow from each reason to its line.
+// Every = of the exercise under the one before, and the reasons right beside the working, all at one chalk line.
 const place = async () => {
   await nextTick()
   const area = slate.value
@@ -64,6 +64,8 @@ const place = async () => {
   const all = rows()
   const sums = steps.value.map(i => all[i]?.querySelector<HTMLElement>('.sum')).filter((sum): sum is HTMLElement => !!sum)
   sums.forEach(sum => { sum.style.paddingLeft = '' })
+  area.style.removeProperty('--work')
+  let work = 230
   const at = sums.map(sum => {
     const sign = Array.from(sum.querySelectorAll('.katex-html .mrel')).find(rel => rel.textContent?.trim() === '=')
     return sign ? sign.getBoundingClientRect().left - sum.getBoundingClientRect().left : 0
@@ -74,18 +76,9 @@ const place = async () => {
     const wide = parts.length ? edges(parts).right - sum.getBoundingClientRect().left : 0
     const move = most - at[i]
     if (at[i] && move > 1 && wide + move < sum.clientWidth) sum.style.paddingLeft = `${move}px`
+    work = Math.max(work, wide + (sum.style.paddingLeft ? move : 0))
   })
-  const paths: Record<number, string> = {}
-  for (const i of steps.value) {
-    const [why, line] = [all[i]?.querySelector<HTMLElement>('.why'), lines(all[i])[0]]
-    if (!why || !line?.length) continue
-    const [from, to, base] = [why.getBoundingClientRect(), edges(line), all[i].getBoundingClientRect()]
-    if (from.left < to.right + 34) continue // the reason stands below: no room for an arrow, and no need
-    const [x1, y1, x2, y2] = [from.left - base.left - 8, from.top - base.top + 14, to.right - base.left + 12, (to.top + to.bottom) / 2 - base.top]
-    const bend = Math.min(18, (x1 - x2) / 4)
-    paths[i] = `M${x1} ${y1}C${x1 - (x1 - x2) / 3} ${y1 - bend} ${x2 + (x1 - x2) / 3} ${y2 - bend} ${x2} ${y2}m9 -7.500L${x2} ${y2}l10 4.500`
-  }
-  arrows.value = paths
+  area.style.setProperty('--work', `${Math.ceil(work) + 30}px`)
 }
 const edges = (parts: Element[]) => {
   const all = parts.map(part => part.getBoundingClientRect()).filter(rect => rect.width)
@@ -134,7 +127,9 @@ const point = async (row: HTMLElement, me: number) => {
     if (me !== turn) return
     const at = spot(mark)
     if (!at.w) continue
-    hand.value = { x: at.x + at.w / 2, y: at.y + at.h + 3, on: true }
+    const under = mark.matches('.munder') ? mark.querySelector('.mb') : null // below what the bracket becomes, not over it
+    const foot = under ? spot(under) : at
+    hand.value = { x: at.x + at.w / 2, y: foot.y + foot.h + 3, on: true }
     await wait(320)
     if (me !== turn) return
     ring.value = at
@@ -173,14 +168,12 @@ const play = async () => {
     all.flat().forEach(part => hide(part, 'clip'))
     row.querySelectorAll<SVGElement>('.sum .cancel-lap svg').forEach(svg => hide(svg, 'clip'))
     hide(why, 'fade')
-    const arrow = row.querySelector<SVGElement>('.arrow')
-    hide(arrow, 'fade')
     see(row)
     await wait(450)
     if (all.length) {
       await write(all[0], me)
       if (me !== turn) return
-      void show(why, 350); void show(arrow, 350)
+      void show(why, 350)
       await point(row, me)
       if (me !== turn) return
       await wait(all.length > 1 ? 500 : 900)
@@ -236,7 +229,6 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
           <p class="what" v-html="block.text"></p>
           <div v-if="block.sums.length" class="sum"><div v-for="(sum, n) in block.sums" :key="n" v-html="sum"></div></div>
           <p v-if="block.why" class="why"><Lightbulb class="bulb" aria-hidden="true" /><span v-html="block.why"></span></p>
-          <svg v-if="arrows[i]" class="arrow" aria-hidden="true"><path :d="arrows[i]" /></svg>
         </template>
         <template v-else-if="block.kind === 'part'"><p class="part" v-html="block.text"></p></template>
         <template v-else-if="block.kind === 'answer'"><CircleCheckBig class="sign" aria-hidden="true" /><div class="words" v-html="block.text"></div></template>
@@ -255,7 +247,7 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
     <div class="tray">
       <AiRobot :mood="playing ? 'thinking' : 'still'" class="teacher" />
       <span class="chalks" aria-hidden="true"><i style="background:#fdfaf0"></i><i style="background:#ffd84d"></i><i style="background:#8fd3ff"></i><i style="background:#ff8a75"></i></span>
-      <div v-if="steps.length && !live" class="tools">
+      <div v-if="steps.length && !live && !waiting" class="tools">
         <span class="count" role="status">{{ said }}</span>
         <button type="button" class="tool" :title="t('ជំហានមុន', 'Previous step')" :aria-label="t('ជំហានមុន', 'Previous step')" data-step-back @click="turnTo(-1)"><ChevronLeft aria-hidden="true" /></button>
         <button type="button" class="tool" :title="t('ជំហានបន្ទាប់', 'Next step')" :aria-label="t('ជំហានបន្ទាប់', 'Next step')" data-step-next @click="turnTo(1)"><ChevronRight aria-hidden="true" /></button>
@@ -266,35 +258,37 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
 </template>
 
 <style>
-.bb { --chalk: #f7f4ea; --soft: #bcd0c6; --yellow: #ffd84d; --blue: #8fd3ff; --red: #ff8a75; --green: #8ff0b4; max-width: 960px; border-radius: 16px; background: #8a5a34; padding: 11px 11px 0; color: var(--chalk); container-type: inline-size; }
-.bb .slate { position: relative; overflow: hidden; border-radius: 7px; background: #1b3b32; box-shadow: 0 0 0 2px #5e3a1e; padding: 20px 24px 22px; }
-.answer .bb .title { width: fit-content; max-width: 100%; margin: 0 0 20px; border-bottom: 2px solid var(--yellow); padding-bottom: 8px; font-size: 20px; font-weight: 600; line-height: 1.6; color: var(--chalk); }
+.bb { --chalk: #ffffff; --soft: #d5e3dc; --yellow: #ffd95a; --blue: #9ad8ff; --red: #ff8a75; --green: #8ff0b4; max-width: 920px; border-radius: 14px; background: #6e4a2e; padding: 7px 7px 0; color: var(--chalk); container-type: inline-size; overflow: clip; }
+.bb .slate { position: relative; overflow: hidden; border-radius: 8px; background: #16382d; padding: 24px 30px 28px; }
+.answer .bb .title { margin: 0 0 24px; border-bottom: 1px solid rgb(255 255 255 / .22); padding-bottom: 16px; font-size: 23px; font-weight: 600; line-height: 1.6; color: var(--yellow); }
+.answer .bb .title .katex { color: var(--chalk); }
 .answer .bb p { max-width: none; margin: 0; }
 .bb .block { position: relative; }
-.bb .block + .block { margin-top: 18px; }
+.bb .block + .block { margin-top: 24px; }
 .bb .is-later { visibility: hidden; }
-.bb .is-dim:not(.is-later) { opacity: .5; }
-.bb .is-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 12px; border-top: 1px dashed rgb(247 244 234 / .2); padding-top: 18px; }
-.bb .no { display: grid; width: 34px; height: 34px; cursor: pointer; place-items: center; border: 2px solid var(--yellow); border-radius: 50%; font-size: 16px; font-weight: 600; line-height: 1; color: var(--yellow); }
-.bb .no:hover, .bb .is-on .no { background: var(--yellow); color: #1b3b32; }
-.answer .bb .what { align-self: center; font-size: 16.5px; font-weight: 500; line-height: 1.7; }
+.bb .is-dim:not(.is-later) { opacity: .45; }
+.bb .is-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px 16px; }
+.bb .is-step + .is-step { border-top: 1px solid rgb(255 255 255 / .1); padding-top: 24px; }
+.bb .no { display: grid; width: 34px; height: 34px; cursor: pointer; place-items: center; border-radius: 50%; background: var(--yellow); font-size: 17px; font-weight: 700; line-height: 1; color: #16382d; }
+.bb .no:hover, .bb .is-on .no { background: #fff; }
+.answer .bb .what { align-self: center; font-size: 18px; font-weight: 600; line-height: 1.7; }
 .bb .sum { grid-column: 2; min-width: 0; transition-property: none !important; } /* measured right after it is moved */
 .answer .bb .math[data-display] { margin: 0; padding: .35em 0; overflow-x: auto; overflow-y: hidden; color: var(--chalk); }
-.answer .bb .math[data-display] .katex { font-size: 1.42em; }
+.answer .bb .math[data-display] .katex { font-size: 1.6em; }
 .bb .mk { color: var(--yellow); }
 .bb .mb { color: var(--blue); }
 .bb .sum svg line { stroke: var(--red); stroke-width: .1em; }
-.answer .bb .why { grid-column: 2; display: flex; gap: 8px; font-size: 15px; line-height: 1.8; color: var(--soft); }
+.answer .bb .why { grid-column: 2; display: flex; gap: 9px; font-size: 16px; line-height: 1.9; color: var(--soft); }
 .answer .bb .why .katex { color: var(--chalk); }
-.bb .bulb { width: 18px; height: 18px; flex: none; margin-top: 4px; color: var(--yellow); }
-.bb .arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.bb .arrow path { fill: none; stroke: var(--yellow); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.bb .bulb { width: 19px; height: 19px; flex: none; margin-top: 5px; color: var(--yellow); }
+.bb .has-why > .why .bulb { margin-top: 0; }
+.bb .why .math { display: inline-block; max-width: 100%; }
 @container (min-width: 660px) {
-  .bb .is-step.has-why { grid-template-columns: 34px minmax(0, 1.35fr) minmax(0, 1fr); }
+  .bb .is-step.has-why { grid-template-columns: 34px min(var(--work, 60%), 60%) minmax(0, 1fr); }
   .bb .has-why .what { grid-column: 2 / 4; }
-  .answer .bb .has-why > .why { grid-column: 3; align-self: start; padding: 6px 0 0 14px; }
+  .answer .bb .has-why > .why { grid-column: 3; align-items: center; border-left: 1px solid rgb(255 255 255 / .28); padding-left: 20px; }
 }
-@container (max-width: 480px) { .bb .slate { padding: 16px 14px 18px; } .answer .bb .math[data-display] .katex { font-size: 1.14em; } .bb .count { display: none; } }
+@container (max-width: 480px) { .bb .slate { padding: 18px 15px 20px; } .answer .bb .title { font-size: 20px; } .bb .is-step { column-gap: 12px; } .bb .is-step > .sum, .answer .bb .is-step > .why { grid-column: 1 / -1; } .bb .has-why > .why .bulb { margin-top: 5px; } .answer .bb .math[data-display] .katex { font-size: 1.2em; } .bb .count { display: none; } }
 .bb .is-given, .bb .is-find, .bb .is-check, .bb .is-answer { display: flex; gap: 10px; }
 .bb .words { min-width: 0; flex: 1; }
 .answer .bb .words p { margin: 0; }
@@ -302,22 +296,24 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
 .bb .is-find .sign, .bb .is-find .name { color: var(--yellow); }
 .answer .bb .name { font-weight: 600; color: var(--blue); }
 .answer .bb .part { margin-top: 8px; font-size: 17px; font-weight: 600; color: var(--chalk); }
-.bb .is-answer { width: fit-content; min-width: min(100%, 260px); max-width: 100%; border: 2.5px solid var(--green); border-radius: 14px 18px 13px 20px; padding: 10px 20px 10px 16px; font-size: 18px; }
-.bb .is-answer .sign, .bb .is-check .sign, .answer .bb .is-answer strong, .answer .bb .is-check .name { color: var(--green); }
-.bb .is-check { font-size: 15px; }
+.bb .is-answer { align-items: center; border-radius: 10px; background: var(--green); padding: 12px 20px; font-size: 20px; font-weight: 600; color: #0d2a20; }
+.answer .bb .is-answer .katex, .answer .bb .is-answer strong, .bb .is-answer .sign { color: #0d2a20; }
+.bb .is-answer .sign { width: 25px; height: 25px; margin-top: 0; }
+.bb .is-check .sign, .answer .bb .is-check .name { color: var(--green); }
+.bb .is-check { font-size: 16px; line-height: 1.9; }
 .bb .circled { position: absolute; z-index: 2; overflow: visible; pointer-events: none; }
 .bb .circled path { fill: none; stroke: var(--yellow); stroke-width: 2.6; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100; animation: bb-ring .4s ease-out both; }
 @keyframes bb-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .bb .hand { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; transition: transform .3s cubic-bezier(.3, .7, .3, 1); filter: none; }
 .bb.is-playing .hand { transition-duration: .2s; }
-.bb .tray { display: flex; min-height: 62px; align-items: center; gap: 14px; padding: 6px 8px 7px; }
+.bb .tray { position: sticky; bottom: 0; z-index: 4; display: flex; min-height: 56px; align-items: center; gap: 14px; margin: 0 -7px; background: #6e4a2e; padding: 6px 15px; }
 .bb .teacher { width: 40px; height: auto; flex: none; }
 .bb .chalks { display: flex; align-items: end; gap: 6px; }
 .bb .chalks i { width: 24px; height: 7px; border-radius: 3px; }
 .bb .tools { display: flex; margin-left: auto; align-items: center; gap: 8px; }
 .bb .count { margin-right: 4px; font-size: 14px; color: #fff3e2; }
-.bb .tool { display: inline-flex; min-width: 42px; height: 42px; cursor: pointer; align-items: center; justify-content: center; gap: 8px; border-radius: 11px; background: #5e3a1e; font-size: 15px; font-weight: 500; color: #fff3e2; }
-.bb .tool:hover { background: #4a2c15; }
+.bb .tool { display: inline-flex; min-width: 42px; height: 42px; cursor: pointer; align-items: center; justify-content: center; gap: 8px; border-radius: 11px; background: #4d321d; font-size: 15px; font-weight: 500; color: #fff3e2; }
+.bb .tool:hover { background: #3b2514; }
 .bb .tool svg { width: 20px; height: 20px; }
 .bb .tool.is-main { background: var(--yellow); padding: 0 17px 0 14px; color: #33230f; }
 .bb .tool.is-main:hover { background: #ffe37d; }

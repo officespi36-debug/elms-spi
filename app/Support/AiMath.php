@@ -7,8 +7,8 @@ class AiMath
 {
     private const CODE = '/(```[\s\S]*?(?:```|\z)|`[^`\n]*`)/';
 
-    // \[...\]  \(...\)  $$...$$  $...$ ; a sign followed by a digit ends no formula: "$5 or $10" is money.
-    private const FORMULA = '/\\\\\[([\s\S]{1,2000}?)\\\\\]|\\\\\(([\s\S]{1,800}?)\\\\\)|\$\$([\s\S]{1,2000}?)\$\$|\$(?=\S)([^$\n\x00]{1,500}?)(?<=\S)\$(?!\d)/u';
+    // \[...\]  \(...\)  $$...$$  $...$ ; a sign followed by a digit ends no formula: "$5 or $10" is money. A \ce{...} is chemistry also where the AI forgot the signs.
+    private const FORMULA = '/\\\\\[([\s\S]{1,2000}?)\\\\\]|\\\\\(([\s\S]{1,800}?)\\\\\)|\$\$([\s\S]{1,2000}?)\$\$|\$(?=\S)([^$\n\x00]{1,500}?)(?<=\S)\$(?!\d)|(\\\\ce\{(?:[^{}\n]|\{[^{}\n]*\})*\})/u';
 
     /** @param callable(string $tex, bool $display): string $to what stands in the place of each formula outside code */
     public static function replace(string $text, callable $to): string
@@ -17,6 +17,9 @@ class AiMath
         foreach ($parts as $i => $part) {
             if ($i % 2 === 0) {
                 $parts[$i] = preg_replace_callback(self::FORMULA, function (array $m) use ($to) {
+                    if (($m[5] ?? '') !== '') {
+                        return $to($m[5], false);
+                    }
                     $tex = trim($m[4] ?? '');
                     if ($tex !== '') {
                         return self::isFormula($tex) ? $to($tex, false) : $m[0];

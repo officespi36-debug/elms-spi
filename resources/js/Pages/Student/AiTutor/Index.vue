@@ -200,7 +200,7 @@ const empty = computed(() => view.value === 'chat' && !messages.value.length && 
 // ── The answer while it is written ──
 const { typed, add, reset, finish, any: writing } = useTyping()
 let toHtml: ((text: string) => string) | null = null
-onMounted(() => { void import('@/Components/Student/Ai/markdown').then(module => { toHtml = module.markdown }).catch(() => {}) })
+onMounted(() => { void loadMath(); void import('@/Components/Student/Ai/markdown').then(module => { toHtml = module.markdown }).catch(() => {}) })
 const draft = computed<Message>(() => ({ id: 0, role: 'assistant', body: typed.value, html: toHtml && typed.value ? toHtml(typed.value) : '', looked: looked.value, steps: steps.value, sources: null, provider: null, model: null, my_rating: null, created_at_iso: null }))
 const steps = ref<Step[]>([])
 watch(typed, async () => { if (!below) return; await nextTick(); const el = stream.value; if (el) el.scrollTop = el.scrollHeight })

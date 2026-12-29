@@ -81,6 +81,7 @@ class AiToolsTest extends TestCase
     {
         $mark = fn (string $text) => AiMath::replace($text, fn ($tex, $display) => $display ? "<<{$tex}>>" : "<{$tex}>");
         $this->assertSame('<v = 5> and <<\frac{1}{2}>> and <x> and <<a>>', $mark('$v = 5$ and $$\frac{1}{2}$$ and \(x\) and \[a\]'));
+        $this->assertSame('ion <\ce{Ag^+}> (<\ce{SO4^{2-}}>), <\ce{Zn}>, `\ce{Zn}`', $mark('ion \ce{Ag^+} (\ce{SO4^{2-}}), $\ce{Zn}$, `\ce{Zn}`'));
         $this->assertSame('It costs $5 or $10, `$a = 1$`', $mark('It costs $5 or $10, `$a = 1$`'));
         $this->assertSame("```php\n\$a = \$b\$c;\n```", $mark("```php\n\$a = \$b\$c;\n```"));
 
