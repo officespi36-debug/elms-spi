@@ -345,15 +345,16 @@ const openSettings = () => { drawer.value?.close(); settingsBox.value?.showModal
 const share = useTemplateRef<InstanceType<typeof ShareDialog>>('share')
 const onShared = (id: number, url: string | null) => { for (const row of [open.value, ...list.value]) if (row?.id === id) row.shared = url }
 
-// ── The whole window: the chats and the answers, without the site around them ──
-const full = ref(false)
+// ── The whole window: the chats and the answers, without the site around them. The page opens this way ──
+const full = ref(true)
 const onEscape = (event: KeyboardEvent) => {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return
   if (menu.value) menu.value = false
   else full.value = false
 }
-watch(full, on => { document.documentElement.style.overflow = on ? 'hidden' : ''; void nextTick(onScroll) })
-onMounted(() => document.addEventListener('keydown', onEscape))
+const holdPage = () => { document.documentElement.style.overflow = full.value ? 'hidden' : '' }
+watch(full, () => { holdPage(); void nextTick(onScroll) })
+onMounted(() => { holdPage(); document.addEventListener('keydown', onEscape) })
 onBeforeUnmount(() => { document.removeEventListener('keydown', onEscape); document.documentElement.style.overflow = '' })
 
 // ── The model menu ──
@@ -379,6 +380,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         <header class="flex min-h-[62px] flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
           <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised) lg:hidden" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
           <Link v-if="cameFrom" :href="cameFrom" class="flex h-10 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[14.5px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" data-back><ArrowLeft class="size-[18px]" aria-hidden="true" />{{ t('ទៅមេរៀនវិញ', 'Back to the lesson') }}</Link>
+          <Link v-else-if="full" href="/student/dashboard" class="hidden h-10 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[14.5px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink) sm:flex" data-home><ArrowLeft class="size-[18px]" aria-hidden="true" />{{ t('ផ្ទាំងគ្រប់គ្រង', 'Dashboard') }}</Link>
           <div ref="menuBox" class="relative">
             <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><img :src="glyph(chosen.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
             <div v-if="menu" class="absolute left-0 top-12 z-30 w-[min(380px,88vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-2 shadow-xl" role="menu" data-model-menu>
