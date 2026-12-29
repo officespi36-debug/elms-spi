@@ -1,0 +1,536 @@
+{
+  "info": {
+    "name": "AI chat live",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login page",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{base}}/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200',()=>pm.response.to.have.status(200));",
+              "const m=pm.response.text().match(/name=\"csrf-token\" content=\"([^\"]+)\"/);pm.test('page gives a CSRF token',()=>pm.expect(m).to.be.ok);pm.collectionVariables.set('csrf',m?m[1]:'');",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));",
+              "pm.test('under 3 s',()=>pm.expect(pm.response.responseTime).to.be.below(3000));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Chat page sends a visitor to login",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{base}}/student/ai-tutor/chat"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 302',()=>pm.response.to.have.status(302));",
+              "pm.test('to /login',()=>pm.expect(pm.response.headers.get('Location')).to.match(/\\/login$/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: list chats",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: open a chat",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations/999999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: saved answers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/saved"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: picture",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/messages/999999999/picture"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: start a chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"mode\": \"general\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: ask",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations/999999999/messages",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"message\": \"hello\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: rename",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations/999999999",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: share",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations/999999999/share",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: delete",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations/999999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: finish my words",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/finish",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\": \"What is a\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Visitor: read a file",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/read-file",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401',()=>pm.response.to.have.status(401));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Change without CSRF token",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/student/ai/conversations/999999999",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 419',()=>pm.response.to.have.status(419));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "Unknown share link",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{base}}/shared/ai/notarealtoken000000000000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 404',()=>pm.response.to.have.status(404));",
+              "pm.test('no error page or stack trace',()=>pm.expect(pm.response.text()).to.not.match(/Stack trace|vendor.laravel|SQLSTATE/));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "chat",
+      "value": ""
+    },
+    {
+      "key": "question",
+      "value": ""
+    },
+    {
+      "key": "answer",
+      "value": ""
+    },
+    {
+      "key": "shared",
+      "value": ""
+    }
+  ]
+}
