@@ -7,6 +7,7 @@ use App\Models\AiMessage;
 use App\Services\AiPictureService;
 use App\Services\AiTutorChatService;
 use App\Services\AiWorkspace;
+use App\Services\AiResearchService;
 use App\Services\ElmsAiService;
 use App\Services\StoredFiles;
 use Illuminate\Http\Request;
@@ -92,7 +93,7 @@ class AiShareController extends Controller
         return $rows->reject(function (AiMessage $m, int $i) use ($rows) {
             $answer = $m->role === 'assistant' ? $m : $rows->get($i + 1);
 
-            return $answer?->provider === ElmsAiService::PROVIDER && $answer->model !== 'lessons';
+            return $answer?->provider === ElmsAiService::PROVIDER && ! in_array($answer->model, ['lessons', AiResearchService::QUOTED], true);
         })->values();
     }
 

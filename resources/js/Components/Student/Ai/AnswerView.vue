@@ -32,7 +32,7 @@ const done = computed(() => (props.message.steps ?? []).map((step, i, all) => {
 }))
 const seconds = computed(() => ((props.message.ms ?? 0) / 1000).toFixed(1))
 const maker = computed(() => {
-  if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
+  if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: web.value ? t('ដកស្រង់ពី Wikipedia', 'quoted from Wikipedia') : t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
   return engineOf(props.message)
 })
 

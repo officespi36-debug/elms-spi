@@ -573,7 +573,7 @@ class AiTutorChatService
     protected function callGemini(string $apiKey, string $systemPrompt, array $history, string $userPrompt): ?array
     {
         $configuredModel = $this->getConfiguredSetting('gemini_model', 'services.gemini.model', 'gemini-2.5-flash');
-        $modelsToTry = array_values(array_unique([$configuredModel, 'gemini-2.0-flash']));
+        $modelsToTry = array_values(array_unique([$configuredModel, 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite']));
 
         $contents = [];
         foreach ($history as $msg) {

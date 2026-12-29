@@ -185,6 +185,28 @@ class AiToolsTest extends TestCase
         $this->assertTrue(AiTutorChatService::allowanceSpent());
     }
 
+    public function test_what_is_questions_are_quoted_from_wikipedia_when_no_ai_is_left(): void
+    {
+        $page = fn (string $title, string $text, array $more = []) => ['title' => $title, 'extract' => $text, 'fullurl' => 'https://km.wikipedia.org/wiki/'.$title] + $more;
+        Http::fake(fn ($r) => match (true) {
+            str_contains($r->url(), 'cloudflare') => Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429),
+            str_contains($r->url(), 'km.wikipedia') => Http::response(['query' => ['pages' => [str_contains(urldecode($r->url()), 'CPU') ? $page('CPU', str_repeat('CPU គឺជាផ្នែករឹង [2]។ ', 9)) : ['title' => 'x', 'missing' => true]]]]),
+            default => Http::response(['query' => ['pages' => [$page('Bank', str_repeat('Bank may refer to many things. ', 4), ['pageprops' => ['disambiguation' => '']])]]]),
+        });
+        $answer = $this->ask(['message' => 'តើ CPU ជាអ្វី?', 'lang' => 'km'])->assertOk()->json('assistant_message');
+        $this->assertStringContainsString('Wikipedia', $answer['body']);
+        $this->assertStringContainsString('ផ្នែករឹង (2)', $answer['body']);
+        $this->assertSame(['CPU', true], [$answer['sources'][0]['km'], $answer['sources'][0]['web']]);
+        $this->assertSame(0, app(AiTutorChatService::class)->getQuotaStatus($this->user)['used']);
+
+        // Several meanings, another kind of question, or the student's own things: said plainly instead.
+        foreach (['What is a bank?', 'Write a poem about rain'] as $question) {
+            $this->ask(['message' => $question])->assertStatus(503)->assertJsonPath('error_code', 'school_quota');
+        }
+        $this->assertNull(\App\Services\AiResearchService::subject('តើលេខសម្ងាត់របស់ខ្ញុំជាអ្វី?'));
+        $this->assertSame('CPU', \App\Services\AiResearchService::subject('អ្វីជា CPU?'));
+    }
+
     /** Workers AI has nothing left; OpenAI answers. */
     private function paidOnly(callable $openAi): void
     {

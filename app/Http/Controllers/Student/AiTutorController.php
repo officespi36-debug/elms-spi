@@ -408,7 +408,7 @@ class AiTutorController extends Controller
 
         // Exercises need room for every step and a steady hand; a photo of a page is read the same way.
         $solve = $image !== null || $mode === 'math';
-        $write = function () use (&$tell, $tool, $useTool, $solve, $parts, $chatService, $historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, $conversation, $mode, $image, $data, $elms, $user, $effectiveCourseId, $lessonId, $thumb, $edit) {
+        $write = function () use (&$tell, $tool, $useTool, $research, $solve, $parts, $chatService, $historyRows, $cleanPrompt, $safeCoursePayload, $passages, $lang, $conversation, $mode, $image, $data, $elms, $user, $effectiveCourseId, $lessonId, $thumb, $edit) {
             try {
                 if ($tool !== null) {
                     return $useTool();
@@ -436,8 +436,16 @@ class AiTutorController extends Controller
                     return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, ['provider' => ElmsAiService::PROVIDER, 'model' => 'lessons', 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId, null, $edit?->id);
                 }
 
+                // Nor do the lessons have it: until the AI is back, "What is X?" is quoted from Wikipedia, and says so.
+                $found = $chatService->nothingLeft() && $tool === null && $image === null && ! $conversation->document && in_array($mode, ['general', 'tutor', 'research'], true) ? $research->quote($cleanPrompt, $lang) : null;
+                if ($found !== null) {
+                    [$answer, $sources] = CourseKnowledgeService::cite(...$found);
+
+                    return $this->reply($conversation, $chatService, $user, $cleanPrompt, $answer, $sources, ['provider' => ElmsAiService::PROVIDER, 'model' => AiResearchService::QUOTED, 'latency_ms' => 1, 'tokens' => null], $effectiveCourseId, null, $edit?->id);
+                }
+
                 if ($chatService->nothingLeft()) {
-                    return response()->json(['ok' => false, 'error_code' => 'school_quota', 'message' => 'AI របស់សាលាប្រើអស់ចំនួនសម្រាប់ថ្ងៃនេះហើយ។ អាចប្រើម្តងទៀតនៅម៉ោង ៧ ព្រឹក។ សំណួរអំពីពិន្ទុ កិច្ចការ និងវគ្គរបស់អ្នក នៅតែសួរបាន។ (The school has used up its AI allowance for today. It is back at 7 in the morning. You can still ask about your scores, deadlines and courses.)'], 503);
+                    return response()->json(['ok' => false, 'error_code' => 'school_quota', 'message' => 'AI របស់សាលាប្រើអស់ចំនួនសម្រាប់ថ្ងៃនេះហើយ។ អាចប្រើម្តងទៀតនៅម៉ោង ៧ ព្រឹក។ សំណួរអំពីពិន្ទុ កិច្ចការ និងវគ្គរបស់អ្នក ឬសំណួរដូចជា «CPU ជាអ្វី?» នៅតែសួរបាន។ (The school has used up its AI allowance for today. It is back at 7 in the morning. You can still ask about your scores, deadlines and courses, or questions such as "What is a CPU?".)'], 503);
                 }
 
                 return response()->json([
