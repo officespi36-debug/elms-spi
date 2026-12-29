@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// One exercise on a blackboard. All of it can be read at once; "Teacher explains" writes it line by line, and the hand
-// points at what each step changes. The board and its chalk are the same in light and dark.
+// One worked exercise, plain on the page as the rest of the answer. All of it can be read at once; "Teacher explains"
+// writes it line by line, and the hand points at what each step changes.
 // The movement only starts when the student asks for it, so it also runs where Windows animations are off.
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
-import { ChevronLeft, ChevronRight, CircleCheckBig, ClipboardList, Lightbulb, Pause, Play, SearchCheck, Split, Target } from 'lucide-vue-next'
-import AiRobot from './AiRobot.vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
+import { ChevronLeft, ChevronRight, CircleCheckBig, Pause, Play, Split, X } from 'lucide-vue-next'
 import { rough } from './math'
 import { t } from '@/Components/Student/Lab/work'
 
@@ -65,7 +64,7 @@ const chosen = computed(() => ways.value.find(row => row.no === way.value) ?? wa
 // One way at a time; while the answer is being written all of it is seen.
 const shown = (block: Block) => props.live || (block.kind !== 'way' && (!block.way || block.way === chosen.value?.no))
 const steps = computed(() => board.value.blocks.flatMap((block, i) => (block.kind === 'step' && shown(block) ? [i] : [])))
-const choose = (no: number) => { stop(); focus.value = null; way.value = no; void place() }
+const choose = (no: number) => { stop(); focus.value = null; way.value = no }
 // Another way can be asked for where the chat takes questions, not on a shared page.
 const asker = inject<ComputedRef<((question: string) => void) | null> | null>('askTeacher', null)
 const words = (html: string) => {
@@ -85,34 +84,6 @@ const playing = ref(false)
 const hand = ref({ x: 0, y: 0, on: false })
 const ring = ref<{ x: number; y: number; w: number; h: number } | null>(null)
 
-// Every = of the exercise under the one before, and the reasons right beside the working, all at one chalk line.
-const place = async () => {
-  await nextTick()
-  const area = slate.value
-  if (!area) return
-  const all = rows()
-  const sums = steps.value.map(i => all[i]?.querySelector<HTMLElement>('.sum')).filter((sum): sum is HTMLElement => !!sum)
-  sums.forEach(sum => { sum.style.paddingLeft = '' })
-  area.style.removeProperty('--work')
-  let work = 230
-  const at = sums.map(sum => {
-    const sign = Array.from(sum.querySelectorAll('.katex-html .mrel')).find(rel => rel.textContent?.trim() === '=')
-    return sign ? sign.getBoundingClientRect().left - sum.getBoundingClientRect().left : 0
-  })
-  const most = Math.max(0, ...at)
-  sums.forEach((sum, i) => {
-    const parts = Array.from(sum.querySelectorAll('.katex-html .base'))
-    const wide = parts.length ? edges(parts).right - sum.getBoundingClientRect().left : 0
-    const move = most - at[i]
-    if (at[i] && move > 1 && wide + move < sum.clientWidth) sum.style.paddingLeft = `${move}px`
-    work = Math.max(work, wide + (sum.style.paddingLeft ? move : 0))
-  })
-  area.style.setProperty('--work', `${Math.ceil(work) + 30}px`)
-}
-const edges = (parts: Element[]) => {
-  const all = parts.map(part => part.getBoundingClientRect()).filter(rect => rect.width)
-  return { left: Math.min(...all.map(r => r.left)), right: Math.max(...all.map(r => r.right)), top: Math.min(...all.map(r => r.top)), bottom: Math.max(...all.map(r => r.bottom)) }
-}
 // The lines of a step's calculation, each as the pieces KaTeX drew it in: left and right of the = sign.
 const lines = (row?: HTMLElement): HTMLElement[][] => Array.from(row?.querySelectorAll<HTMLElement>('.sum .katex-html') ?? []).flatMap(drawn => {
   const columns = Array.from(drawn.querySelectorAll<HTMLElement>('.mtable')).slice(0, 1).flatMap(table => Array.from(table.children).filter(child => /col-align/.test(child.className)))
@@ -239,41 +210,36 @@ const said = computed(() => {
   return no < 0 ? t(`${steps.value.length} ជំហាន`, `${steps.value.length} steps`) : t(`ជំហាន ${no + 1} / ${steps.value.length}`, `Step ${no + 1} of ${steps.value.length}`)
 })
 
-let sized: ResizeObserver | null = null
-onMounted(() => {
-  void place()
-  document.fonts?.addEventListener('loadingdone', place) // the formulas' own letters come later and are wider
-  if (slate.value) { let wide = 0; sized = new ResizeObserver(([box]) => { if (Math.abs(box.contentRect.width - wide) > 1) { wide = box.contentRect.width; void place() } }); sized.observe(slate.value) }
-})
-watch([() => props.html, () => props.live], () => { stop(); void place() }, { flush: 'post' })
-onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone', place); sized?.disconnect() })
+watch([() => props.html, () => props.live], stop, { flush: 'post' })
+onBeforeUnmount(stop)
+const close = () => { stop(); focus.value = null }
+const figure = (no: number) => t(String(no).replace(/\d/g, d => '០១២៣៤៥៦៧៨៩'[Number(d)]), String(no))
 </script>
 
 <template>
   <section class="bb" :class="playing && 'is-playing'" :data-board="steps.length">
     <div ref="slate" class="slate">
-      <h3 v-if="board.title" class="title" v-html="board.title"></h3>
-      <div v-if="!live && ways.length" class="ways" data-ways>
-        <p class="many"><Split class="fork" aria-hidden="true" />{{ t(`លំហាត់នេះមាន ${ways.length} របៀបធ្វើ`, ways.length === 1 ? 'There is 1 way to do this' : `There are ${ways.length} ways to do this`) }}</p>
-        <div class="tabs"><button v-for="row in ways" :key="row.no" type="button" class="tab" :aria-pressed="row.no === chosen?.no" :data-way="row.no" @click="choose(row.no)"><b>{{ row.no }}</b><span v-html="row.name"></span></button></div>
-        <p v-if="chosen?.why" class="about" v-html="chosen.why"></p>
-        <button v-if="chosen && !chosen.steps && asker" type="button" class="more" data-another @click="another"><Play aria-hidden="true" />{{ t('បង្ហាញជំហានតាមរបៀបនេះ', 'Show the steps this way') }}</button>
+      <div class="head">
+        <h3 v-if="board.title" class="title" v-html="board.title"></h3>
+        <button v-if="steps.length && !live && !waiting" type="button" class="pill" data-teach @click="play"><Pause v-if="playing" aria-hidden="true" /><Play v-else aria-hidden="true" />{{ playing ? t('ឈប់', 'Pause') : t('គ្រូពន្យល់', 'Teacher explains') }}</button>
       </div>
-      <button v-else-if="!live && steps.length && asker" type="button" class="more is-first" data-another @click="another"><Split aria-hidden="true" />{{ t('មើលរបៀបធ្វើផ្សេងទៀត', 'See other ways to do this') }}</button>
-      <div v-for="(block, i) in board.blocks" v-show="shown(block)" :key="i" data-block class="block" :class="[`is-${block.kind}`, focus === i && 'is-on', upTo !== null && i > upTo && 'is-later', focus !== null && focus !== i && (playing || hand.on) && 'is-dim', block.why && block.sums.length && 'has-why']">
+      <div v-if="!live && ways.length" class="ways" data-ways>
+        <p class="many">{{ t(`លំហាត់នេះមាន ${ways.length} របៀបធ្វើ`, ways.length === 1 ? 'There is 1 way to do this' : `There are ${ways.length} ways to do this`) }}</p>
+        <div class="tabs"><button v-for="row in ways" :key="row.no" type="button" class="pill" :aria-pressed="row.no === chosen?.no" :data-way="row.no" @click="choose(row.no)"><span>{{ figure(row.no) }}.</span><span v-html="row.name"></span></button></div>
+        <p v-if="chosen?.why" class="about" v-html="chosen.why"></p>
+        <button v-if="chosen && !chosen.steps && asker" type="button" class="pill" data-another @click="another"><Play aria-hidden="true" />{{ t('បង្ហាញជំហានតាមរបៀបនេះ', 'Show the steps this way') }}</button>
+      </div>
+      <button v-else-if="!live && steps.length && asker" type="button" class="pill is-first" data-another @click="another"><Split aria-hidden="true" />{{ t('មើលរបៀបធ្វើផ្សេងទៀត', 'See other ways to do this') }}</button>
+      <div v-for="(block, i) in board.blocks" v-show="shown(block)" :key="i" data-block class="block" :class="[`is-${block.kind}`, focus === i && 'is-on', upTo !== null && i > upTo && 'is-later', focus !== null && focus !== i && (playing || hand.on) && 'is-dim']">
         <template v-if="block.kind === 'step'">
-          <button type="button" class="no" :title="t('ចង្អុលជំហាននេះ', 'Point at this step')" :aria-label="`${block.label} · ${t('ចង្អុលជំហាននេះ', 'Point at this step')}`" data-point @click="go(i)">{{ block.no }}</button>
-          <p class="what" v-html="block.text"></p>
+          <p class="what"><button type="button" class="no" :title="t('ចង្អុលជំហាននេះ', 'Point at this step')" :aria-label="`${block.label} · ${t('ចង្អុលជំហាននេះ', 'Point at this step')}`" data-point @click="go(i)">{{ figure(block.no) }}.</button> <span v-html="block.text"></span></p>
+          <p v-if="block.why" class="why" v-html="block.why"></p>
           <div v-if="block.sums.length" class="sum"><div v-for="(sum, n) in block.sums" :key="n" v-html="sum"></div></div>
-          <p v-if="block.why" class="why"><Lightbulb class="bulb" aria-hidden="true" /><span v-html="block.why"></span></p>
         </template>
         <template v-else-if="block.kind === 'way'"><p class="part">{{ block.label }}៖ <span v-html="block.text"></span></p><p v-if="block.why" class="about" v-html="block.why"></p></template>
         <template v-else-if="block.kind === 'part'"><p class="part" v-html="block.text"></p></template>
         <template v-else-if="block.kind === 'answer'"><CircleCheckBig class="sign" aria-hidden="true" /><div class="words" v-html="block.text"></div></template>
-        <template v-else>
-          <component :is="{ given: ClipboardList, find: Target, check: SearchCheck }[block.kind as 'given']" v-if="block.label" class="sign" aria-hidden="true" />
-          <div class="words"><strong v-if="block.label" class="name">{{ block.label }}៖ </strong><span v-html="block.text"></span><p v-if="block.why" class="why"><Lightbulb class="bulb" aria-hidden="true" /><span v-html="block.why"></span></p><div v-if="block.sums.length" class="sum"><div v-for="(sum, n) in block.sums" :key="n" v-html="sum"></div></div></div>
-        </template>
+        <div v-else class="words"><strong v-if="block.label" class="name">{{ block.label }}៖ </strong><span v-html="block.text"></span><p v-if="block.why" class="why" v-html="block.why"></p><div v-if="block.sums.length" class="sum"><div v-for="(sum, n) in block.sums" :key="n" v-html="sum"></div></div></div>
       </div>
       <svg v-if="ring" class="circled" :style="{ left: `${ring.x - 9}px`, top: `${ring.y - 7}px`, width: `${ring.w + 18}px`, height: `${ring.h + 14}px` }" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="nav-motion" pathLength="100" d="M88 14C70 2 26 1 9 24-5 46 6 88 44 97c34 6 56-18 53-50C95 20 74 6 50 6" /></svg>
       <svg v-show="hand.on" class="hand nav-motion" :style="{ transform: `translate(${hand.x}px, ${hand.y}px)` }" viewBox="0 0 48 58" width="44" height="53" aria-hidden="true" data-hand>
@@ -282,96 +248,62 @@ onBeforeUnmount(() => { stop(); document.fonts?.removeEventListener('loadingdone
         <path d="M17 19l3 6.500M22.800 19.600l2.700 5.900M28.600 21l2.300 5" stroke="#6B3F1D" stroke-width="1.600" stroke-linecap="round" />
       </svg>
     </div>
-    <div class="tray">
-      <AiRobot :mood="playing ? 'thinking' : 'still'" class="teacher" />
-      <span class="chalks" aria-hidden="true"><i style="background:#fdfaf0"></i><i style="background:#ffd84d"></i><i style="background:#8fd3ff"></i><i style="background:#ff8a75"></i></span>
-      <div v-if="steps.length && !live && !waiting" class="tools">
-        <span class="count" role="status">{{ said }}</span>
-        <button type="button" class="tool" :title="t('ជំហានមុន', 'Previous step')" :aria-label="t('ជំហានមុន', 'Previous step')" data-step-back @click="turnTo(-1)"><ChevronLeft aria-hidden="true" /></button>
-        <button type="button" class="tool" :title="t('ជំហានបន្ទាប់', 'Next step')" :aria-label="t('ជំហានបន្ទាប់', 'Next step')" data-step-next @click="turnTo(1)"><ChevronRight aria-hidden="true" /></button>
-        <button type="button" class="tool is-main" data-teach @click="play"><Pause v-if="playing" aria-hidden="true" /><Play v-else aria-hidden="true" />{{ playing ? t('ឈប់', 'Pause') : t('គ្រូពន្យល់', 'Teacher explains') }}</button>
-      </div>
+    <!-- Only while a step is being shown: its small round controls float at the end of what is seen. -->
+    <div v-if="steps.length && !live && (playing || focus !== null)" class="tools" data-tools>
+      <button type="button" class="tool" :title="t('ជំហានមុន', 'Previous step')" :aria-label="t('ជំហានមុន', 'Previous step')" data-step-back @click="turnTo(-1)"><ChevronLeft aria-hidden="true" /></button>
+      <span class="count" role="status">{{ said }}</span>
+      <button type="button" class="tool" :title="t('ជំហានបន្ទាប់', 'Next step')" :aria-label="t('ជំហានបន្ទាប់', 'Next step')" data-step-next @click="turnTo(1)"><ChevronRight aria-hidden="true" /></button>
+      <button type="button" class="tool" :title="playing ? t('ឈប់', 'Pause') : t('ពន្យល់បន្ត', 'Go on')" :aria-label="playing ? t('ឈប់', 'Pause') : t('ពន្យល់បន្ត', 'Go on')" data-hold @click="play"><Pause v-if="playing" aria-hidden="true" /><Play v-else aria-hidden="true" /></button>
+      <button type="button" class="tool" :title="t('បិទ', 'Close')" :aria-label="t('បិទ', 'Close')" data-close-tools @click="close"><X aria-hidden="true" /></button>
     </div>
   </section>
 </template>
 
 <style>
-.bb { --chalk: #ffffff; --soft: #d5e3dc; --yellow: #ffd95a; --blue: #9ad8ff; --red: #ff8a75; --green: #8ff0b4; max-width: 920px; border-radius: 14px; background: #6e4a2e; padding: 7px 7px 0; color: var(--chalk); container-type: inline-size; overflow: clip; }
-.bb .slate { position: relative; overflow: hidden; border-radius: 8px; background: #16382d; padding: 24px 30px 28px; }
-.answer .bb .title { margin: 0 0 24px; border-bottom: 1px solid rgb(255 255 255 / .22); padding-bottom: 16px; font-size: 23px; font-weight: 600; line-height: 1.6; color: var(--yellow); }
-.answer .bb .title .katex { color: var(--chalk); }
+.bb { --hot: #b45309; --cool: #1d63d8; --cut: #dc2626; --good: #15803d; max-width: 860px; }
+.dark .bb { --hot: #f3c74f; --cool: #8ab9ff; --cut: #ff8a75; --good: #6fdc9b; }
+.bb .slate { position: relative; }
 .answer .bb p { max-width: none; margin: 0; }
-.bb .ways { margin-bottom: 26px; }
-.answer .bb .many { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; line-height: 1.7; }
-.bb .fork { width: 20px; height: 20px; flex: none; color: var(--yellow); }
-.bb .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.bb .tab { display: inline-flex; min-height: 44px; cursor: pointer; align-items: center; gap: 10px; border: 1px solid rgb(255 255 255 / .35); border-radius: 10px; padding: 7px 16px 7px 9px; font-size: 16px; font-weight: 500; line-height: 1.6; text-align: left; color: var(--chalk); }
-.bb .tab b { display: grid; width: 27px; height: 27px; flex: none; place-items: center; border-radius: 7px; background: rgb(255 255 255 / .14); font-size: 15px; line-height: 1; }
-.bb .tab:hover { border-color: #fff; }
-.bb .tab[aria-pressed=true] { border-color: var(--chalk); background: var(--chalk); color: #16382d; }
-.answer .bb .tab[aria-pressed=true] .katex { color: #16382d; }
-.bb .tab[aria-pressed=true] b { background: #16382d; color: #fff; }
-.answer .bb .about { margin-top: 12px; font-size: 16px; line-height: 1.9; color: var(--soft); }
-.bb .more { display: inline-flex; min-height: 44px; margin-top: 14px; cursor: pointer; align-items: center; gap: 9px; border-radius: 10px; background: var(--yellow); padding: 7px 18px 7px 14px; font-size: 16px; font-weight: 600; line-height: 1.6; color: #2b2208; }
-.bb .more.is-first { margin: 0 0 24px; border: 1px solid rgb(255 255 255 / .35); background: none; font-weight: 500; color: var(--chalk); }
-.bb .more:hover { background: #ffe58c; color: #2b2208; }
-.bb .more svg { width: 18px; height: 18px; flex: none; }
-.bb .block { position: relative; }
-.bb .block + .block { margin-top: 24px; }
+.bb .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; }
+.answer .bb .title { min-width: 0; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.7; }
+.bb .pill { display: inline-flex; min-height: 38px; flex: none; max-width: 100%; cursor: pointer; align-items: center; gap: 7px; border: 1px solid var(--d-line-strong); border-radius: 999px; padding: 5px 16px; font-size: 14px; font-weight: 500; line-height: 1.6; text-align: left; color: var(--d-ink); transition: background-color .15s, border-color .15s; }
+.bb .pill:hover { background: var(--d-raised); }
+.bb .pill svg { width: 15px; height: 15px; flex: none; color: var(--ai, var(--d-accent)); }
+.bb .pill[aria-pressed=true] { border-color: transparent; background: var(--d-raised); }
+.bb .pill[aria-pressed=false] { color: var(--d-muted); }
+.bb .ways { margin-bottom: 18px; }
+.answer .bb .many, .answer .bb .about { font-size: 14.5px; line-height: 1.8; color: var(--d-muted); }
+.bb .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.bb .is-first { margin-bottom: 16px; }
+.bb .block + .block { margin-top: 18px; }
 .bb .is-later { visibility: hidden; }
 .bb .is-dim:not(.is-later) { opacity: .45; }
-.bb .is-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px 16px; }
-.bb .is-step + .is-step { border-top: 1px solid rgb(255 255 255 / .1); padding-top: 24px; }
-.bb .no { display: grid; width: 34px; height: 34px; cursor: pointer; place-items: center; border-radius: 50%; background: var(--yellow); font-size: 17px; font-weight: 700; line-height: 1; color: #16382d; }
-.bb .no:hover, .bb .is-on .no { background: #fff; }
-.answer .bb .what { align-self: center; font-size: 18px; font-weight: 600; line-height: 1.7; }
-.bb .sum { grid-column: 2; min-width: 0; transition-property: none !important; } /* measured right after it is moved */
-.answer .bb .math[data-display] { margin: 0; padding: .35em 0; overflow-x: auto; overflow-y: hidden; color: var(--chalk); }
-.answer .bb .math[data-display] .katex { font-size: 1.6em; }
-.bb .mk { color: var(--yellow); }
-.bb .mb { color: var(--blue); }
-.bb .sum svg line { stroke: var(--red); stroke-width: .1em; }
-.answer .bb .why { grid-column: 2; display: flex; gap: 9px; font-size: 16px; line-height: 1.9; color: var(--soft); }
-.answer .bb .why .katex { color: var(--chalk); }
-.bb .bulb { width: 19px; height: 19px; flex: none; margin-top: 5px; color: var(--yellow); }
-.bb .has-why > .why .bulb { margin-top: 0; }
-.bb .why .math { display: inline-block; max-width: 100%; }
-@container (min-width: 660px) {
-  .bb .is-step.has-why { grid-template-columns: 34px min(var(--work, 60%), 60%) minmax(0, 1fr); }
-  .bb .has-why .what { grid-column: 2 / 4; }
-  .answer .bb .has-why > .why { grid-column: 3; align-items: center; border-left: 1px solid rgb(255 255 255 / .28); padding-left: 20px; }
-}
-@container (max-width: 480px) { .bb .slate { padding: 18px 15px 20px; } .answer .bb .title { font-size: 20px; } .bb .is-step { column-gap: 12px; } .bb .is-step > .sum, .answer .bb .is-step > .why { grid-column: 1 / -1; } .bb .has-why > .why .bulb { margin-top: 5px; } .answer .bb .math[data-display] .katex { font-size: 1.2em; } .bb .count { display: none; } }
-.bb .is-given, .bb .is-find, .bb .is-check, .bb .is-answer { display: flex; gap: 10px; }
+.answer .bb .what, .answer .bb .part { font-size: 15.5px; font-weight: 600; line-height: 1.8; }
+.bb .no { cursor: pointer; border-radius: 6px; font-weight: 600; }
+.bb .no:hover, .bb .is-on .no { color: var(--ai, var(--d-accent)); }
+.answer .bb .why { font-size: 14.5px; line-height: 1.85; color: var(--d-muted); }
+.bb .why .math, .bb .about .math { display: inline-block; max-width: 100%; }
+.bb .sum { min-width: 0; margin-top: 4px; transition-property: none !important; }
+.answer .bb .math[data-display] { margin: 0; padding: .3em 0; overflow-x: auto; overflow-y: hidden; }
+.answer .bb .math[data-display] .katex { font-size: 1.2em; }
+.bb .mk { color: var(--hot); }
+.bb .mb { color: var(--cool); }
+.bb .sum svg line { stroke: var(--cut); stroke-width: .08em; }
 .bb .words { min-width: 0; flex: 1; }
-.answer .bb .words p { margin: 0; }
-.bb .sign { width: 21px; height: 21px; flex: none; margin-top: 4px; color: var(--blue); }
-.bb .is-find .sign, .bb .is-find .name { color: var(--yellow); }
-.answer .bb .name { font-weight: 600; color: var(--blue); }
-.answer .bb .part { margin-top: 8px; font-size: 17px; font-weight: 600; color: var(--chalk); }
-.bb .is-answer { align-items: center; border-radius: 10px; background: var(--green); padding: 12px 20px; font-size: 20px; font-weight: 600; color: #0d2a20; }
-.answer .bb .is-answer .katex, .answer .bb .is-answer strong, .bb .is-answer .sign { color: #0d2a20; }
-.bb .is-answer .sign { width: 25px; height: 25px; margin-top: 0; }
-.bb .is-check .sign, .answer .bb .is-check .name { color: var(--green); }
-.bb .is-check { font-size: 16px; line-height: 1.9; }
+.bb .is-answer { display: flex; align-items: flex-start; gap: 9px; font-size: 16px; font-weight: 600; }
+.bb .sign { width: 19px; height: 19px; flex: none; margin-top: 5px; color: var(--good); }
+.bb .is-check { font-size: 14.5px; color: var(--d-muted); }
+.answer .bb .name { font-weight: 600; color: var(--d-ink); }
 .bb .circled { position: absolute; z-index: 2; overflow: visible; pointer-events: none; }
-.bb .circled path { fill: none; stroke: var(--yellow); stroke-width: 2.6; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100; animation: bb-ring .4s ease-out both; }
+.bb .circled path { fill: none; stroke: var(--hot); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100; animation: bb-ring .4s ease-out both; }
 @keyframes bb-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-.bb .hand { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; transition: transform .3s cubic-bezier(.3, .7, .3, 1); filter: none; }
+.bb .hand { position: absolute; left: 0; top: 0; z-index: 3; width: 34px; height: 41px; pointer-events: none; transition: transform .3s cubic-bezier(.3, .7, .3, 1); }
 .bb.is-playing .hand { transition-duration: .2s; }
-.bb .tray { position: sticky; bottom: 0; z-index: 4; display: flex; min-height: 56px; align-items: center; gap: 14px; margin: 0 -7px; background: #6e4a2e; padding: 6px 15px; }
-.bb .teacher { width: 40px; height: auto; flex: none; }
-.bb .chalks { display: flex; align-items: end; gap: 6px; }
-.bb .chalks i { width: 24px; height: 7px; border-radius: 3px; }
-.bb .tools { display: flex; margin-left: auto; align-items: center; gap: 8px; }
-.bb .count { margin-right: 4px; font-size: 14px; color: #fff3e2; }
-.bb .tool { display: inline-flex; min-width: 42px; height: 42px; cursor: pointer; align-items: center; justify-content: center; gap: 8px; border-radius: 11px; background: #4d321d; font-size: 15px; font-weight: 500; color: #fff3e2; }
-.bb .tool:hover { background: #3b2514; }
-.bb .tool svg { width: 20px; height: 20px; }
-.bb .tool.is-main { background: var(--yellow); padding: 0 17px 0 14px; color: #33230f; }
-.bb .tool.is-main:hover { background: #ffe37d; }
-.bb .tool.is-main svg { fill: currentColor; }
-.bb button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-@media (max-width: 640px) { .bb { padding: 8px 8px 0; } .bb .chalks { display: none; } }
-@media print { .bb .tools, .bb .hand { display: none; } }
+.bb .tools { position: sticky; bottom: calc(var(--foot, 0px) + 14px); z-index: 4; display: flex; width: fit-content; align-items: center; gap: 2px; margin-top: 16px; border: 1px solid var(--d-line-strong); border-radius: 999px; background: var(--d-panel); padding: 4px; }
+.bb .count { padding: 0 6px; font-size: 13.5px; white-space: nowrap; color: var(--d-muted); }
+.bb .tool { display: grid; width: 38px; height: 38px; cursor: pointer; place-items: center; border-radius: 999px; color: var(--d-ink); transition: background-color .15s; }
+.bb .tool:hover { background: var(--d-raised); }
+.bb .tool svg { width: 18px; height: 18px; }
+@media (max-width: 480px) { .answer .bb .math[data-display] .katex { font-size: 1.12em; } }
+@media print { .bb .pill, .bb .tools, .bb .hand { display: none; } }
 </style>

@@ -178,8 +178,26 @@ const takeGhost = () => { if (take()) void nextTick(() => { const el = box.value
 watch([words, ghost], () => nextTick(grow))
 const far = ref(false)
 let below = true // the reader is at the end, so the page follows the answer as it grows
-const onScroll = () => { const el = stream.value; const rest = el ? el.scrollHeight - el.scrollTop - el.clientHeight : 0; far.value = rest > 240; below = rest < 60 }
+const onScroll = () => { const el = stream.value; const rest = el ? el.scrollHeight - el.scrollTop - el.clientHeight : 0; far.value = rest > 240; below = rest < 60; tucked.value = rest > 160 && !words.value && !picture.value && !attached.value && !problem.value && !waiting.value && !reading.value && !listening.value }
+// The question box slides down out of sight while an answer is read, and comes back at its end or when it is needed.
+const tucked = ref(false)
+watch([words, waiting, problem], () => { tucked.value = false })
+const foot = useTemplateRef<HTMLElement>('foot')
+const footHeight = ref(0)
+const footSize = new ResizeObserver(([row]) => {
+  const height = Math.ceil((row.target as HTMLElement).offsetHeight)
+  if (height === footHeight.value) return
+  footHeight.value = height
+  if (below) void nextTick(() => { const el = stream.value; if (el) el.scrollTop = el.scrollHeight })
+})
+const body = useTemplateRef<HTMLElement>('body')
+const bodySize = new ResizeObserver(() => { const el = stream.value; if (el && below && Date.now() < settling) el.scrollTop = el.scrollHeight })
+watch(body, (el, old) => { if (old) bodySize.unobserve(old); if (el) bodySize.observe(el) }, { flush: 'post' })
+watch(foot, (el, old) => { if (old) footSize.unobserve(old); if (el) footSize.observe(el) }, { flush: 'post' })
+onBeforeUnmount(() => { footSize.disconnect(); bodySize.disconnect() })
+let settling = 0 // formulas are drawn a moment after the page went to the end and make it longer
 const down = async (to: 'end' | 'answer' = 'end') => {
+  settling = to === 'end' ? Date.now() + 4000 : 0
   await nextTick()
   const el = stream.value
   if (!el) return
@@ -483,9 +501,9 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         </div>
 
         <!-- Chat -->
-        <div v-else class="flex min-h-0 flex-1 flex-col">
-          <div v-if="!empty" ref="stream" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
-            <div class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
+        <div v-else class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div v-if="!empty" ref="stream" :style="{ '--foot': `${tucked ? 0 : footHeight}px`, paddingBottom: `${footHeight}px` }" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
+            <div ref="body" class="mx-auto space-y-8 px-4 pb-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <section v-for="turn in turns" :key="turn.key" data-turn>
                 <QuestionView v-if="turn.question" :message="turn.question" :can-edit="!waiting && quota.remaining > 0" :followed="turn.question.id !== lastQuestion" :loose="onBoard(turn.answer?.html)" @edit="text => ask(undefined, { id: turn.question!.id, text })" />
                 <AnswerView v-if="turn.answer" :message="turn.answer" :last="turn.answer.id === lastAnswer && !waiting" :explain="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0" :again="turn.answer.id === lastAnswer && !waiting && quota.remaining > 0 && !turn.question?.image" @again="again" @explain="explainCode" @saved="(on, count) => onSaved(turn.answer!, on, count)" />
@@ -535,7 +553,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           </div>
 
           <!-- The question box -->
-          <div class="relative shrink-0 pb-3" :class="empty ? 'mx-auto w-full max-w-[800px] pb-6 [@media(max-height:820px)]:pb-3' : 'pt-1'">
+          <button v-if="!empty" type="button" class="to-end nav-motion" :class="tucked && 'is-in'" :tabindex="tucked ? 0 : -1" :aria-hidden="!tucked" :title="t('ទៅខាងក្រោម', 'Scroll to the end')" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-to-end @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
+          <div ref="foot" class="pb-3" :class="empty ? 'relative mx-auto w-full max-w-[800px] shrink-0 pb-6 [@media(max-height:820px)]:pb-3' : ['foot nav-motion pt-1', tucked && 'is-away']" data-foot @focusin="tucked = false">
             <div class="mx-auto px-4 sm:px-6" :class="full ? 'max-w-[1480px]' : 'max-w-[1180px]'">
               <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && left" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
               <div v-else-if="!left && !waiting" class="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-(--d-line) px-4 py-3 text-left text-[14px] leading-relaxed" :class="empty && 'mt-3'" role="status" data-spent>
@@ -620,7 +639,12 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 .skill:hover { background: var(--d-raised); color: var(--d-ink); }
 .skill.is-on { background: color-mix(in srgb, var(--ai) 15%, transparent); color: var(--ai); }
 .skill:disabled { opacity: .4; cursor: default; }
-.composer { border-radius: 22px; border: 1px solid var(--d-line-strong); background: var(--d-panel); transition: border-color .15s, box-shadow .15s; }
+.foot { position: absolute; inset: auto 10px 0 0; z-index: 10; background: var(--d-panel); transition: transform .32s cubic-bezier(.3, .7, .3, 1); }
+.foot.is-away { transform: translateY(100%); }
+.to-end { position: absolute; right: 26px; bottom: 16px; z-index: 11; display: grid; width: 44px; height: 44px; cursor: pointer; place-items: center; border-radius: 999px; border: 1px solid var(--d-line-strong); background: var(--d-panel); opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity .25s, transform .32s cubic-bezier(.3, .7, .3, 1), background-color .15s; }
+.to-end.is-in { opacity: 1; pointer-events: auto; transform: none; }
+.to-end:hover { background: var(--d-raised); }
+.composer { border-radius: 28px; border: 1px solid var(--d-line-strong); background: var(--d-panel); transition: border-color .15s, box-shadow .15s; }
 .composer:focus-within { border-color: var(--ai); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai) 16%, transparent); }
 .composer.is-listening { border-color: var(--ai); }
 .send { display: grid; width: 38px; height: 38px; flex-shrink: 0; cursor: pointer; place-items: center; border-radius: 999px; background: var(--ai); color: #fff; transition: opacity .15s, filter .15s; }

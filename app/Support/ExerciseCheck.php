@@ -35,6 +35,13 @@ class ExerciseCheck
             $parts[$i] = Blackboard::ways(Blackboard::draw(rtrim($part, "- \n"), $x), $x, $lang)."\n\n".$found."\n\n";
         }
 
+        // The opening line may not say that there is only one way when the exercises below have two.
+        if (! str_starts_with($parts[0], '#') && preg_match('/^\*\*(?:របៀបទី ២|Method 2)/mu', implode('', $parts))) {
+            $said = preg_split('/(?<=។|៖)|(?<=[.!?:])(?=\s)/u', rtrim($parts[0])) ?: [];
+            $kept = trim(implode('', array_filter($said, fn (string $line) => ! preg_match('/(?:មួយ|1|១)\s*(?:របៀប|វិធី)|(?:របៀប|វិធី)\S*(?:មួយ|\s*1\b)|\b(?:only )?one (?:way|method)/u', $line))));
+            $parts[0] = $kept === '' ? '' : $kept."\n\n";
+        }
+
         return ['text' => trim(implode('', $parts)), 'right' => $right, 'wrong' => $wrong, 'parts' => $parts];
     }
 

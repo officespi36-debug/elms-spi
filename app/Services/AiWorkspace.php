@@ -61,7 +61,7 @@ class AiWorkspace
 
 
 If there are exercises, read each exactly as printed and solve every one of them completely, in order. They are for practice, so the academic-integrity rule and the usual length do not apply: never give only principles, hints or an example. Teach like a patient teacher at the board: a weak student must see where every number of a new line comes from. No greeting.
-Begin with one short sentence: what kind of exercise and which rule solves it. Then lay out every exercise like this, with its own number or letter (ក. ខ. or a. b. or 1. 2.), or none if it has none:
+Begin with one short sentence: what kind of exercise and which rule solves it, never how many ways there are. Then lay out every exercise like this, with its own number or letter (ក. ខ. or a. b. or 1. 2.), or none if it has none:
 
 ### ក. $9 - 2(x - 1) = 3x$
 **ជំហានទី ១៖** ពន្លាតវង់ក្រចក

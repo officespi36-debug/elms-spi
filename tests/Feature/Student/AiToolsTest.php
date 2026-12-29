@@ -248,6 +248,8 @@ TEXT;
         $body = $svc->checkExercises($text, 'km');
         $this->assertSame(1, substr_count($body, 'ចម្លើយ៖'));
         $this->assertSame(1, substr_count($body, 'ផ្ទៀងផ្ទាត់'));
+        $said = $svc->checkExercises('សមីការដឺក្រេទី១។ វាមានតែមួយរបៀបគត់ក្នុងការដោះស្រាយ។'."\n\n".$text, 'km');
+        $this->assertStringStartsWith("សមីការដឺក្រេទី១។\n\n###", $said);
         $this->assertSame(1, substr_count($body, '\cancel{+ 3}'));
         $this->assertStringContainsString('**របៀបទី ១៖** ប្តូរផ្លាស់តួ', $body); // worked out by the code, whatever the AI wrote
         $this->assertStringContainsString("2x = 7 \\mk{- 3}", $body);
