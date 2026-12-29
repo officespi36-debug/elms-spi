@@ -19,6 +19,9 @@ class ElmsAiTest extends TestCase
         return [
             ['hi', true], ['អរគុណច្រើន', true], ['My quiz scores', true], ['What deadlines do I have?', true],
             ['ពិន្ទុរបស់ខ្ញុំ', true], ['តើខ្ញុំគួររៀនអ្វីបន្ទាប់?', true], ['តើខ្ញុំដាក់កិច្ចការនៅឯណា?', true],
+            ['តើខ្ញុំប្តូរពាក្យសម្ងាត់ដោយរបៀបណា?', true], ['How do I change my password?', true], ['តើខ្ញុំបង់ថ្លៃសិក្សានៅឯណា?', true],
+            ['តើខ្ញុំចុះឈ្មោះចូលរៀនវគ្គសិក្សាថ្មីដោយរបៀបណា?', true], ['Where can I print my student ID?', true], ['How do I switch the language?', true],
+            ['Translate this to Khmer: where is the teacher?', false], ['How do I say teacher in English?', false], ['What is a password hash?', false],
             ['hi what is html', false], ['តើ HTML ជាអ្វី?', false], ['write a quiz program for me', false],
             ['How do I test my Python code?', false], ['សូមជួយខ្ញុំពន្យល់ SQL JOIN', false],
         ];

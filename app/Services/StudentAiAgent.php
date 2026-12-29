@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The student portal's built-in "AI Support" agent.
+ * What the AI Assistant answers without a language model.
  *
  * It recognises the common student questions in Khmer and English, looks up the student's own data
  * (the same data the dashboard shows, plus certificates, payments and suggested courses) and answers
@@ -69,9 +69,6 @@ class StudentAiAgent
         $this->data = null;
 
         $intent = $this->detectIntent($message);
-        if ($intent === 'explain' && preg_match('/មេរៀនមួយ|a lesson/iu', $message)) {
-            return $this->answerWhichLesson();
-        }
         if ($intent === null || $intent === 'explain') {
             return null;
         }
@@ -116,58 +113,6 @@ class StudentAiAgent
         }
 
         return $best;
-    }
-
-    /**
-     * The lesson of the student's own courses that a message names, so that the AI tutor answers about that
-     * lesson. Null when no lesson is named.
-     *
-     * @return array{context_course: string, lesson: string}|null
-     */
-    public function lessonNamedIn(User $user, string $message): ?array
-    {
-        $text = mb_strtolower($message, 'UTF-8');
-        foreach ($this->studentLessons($user, 200) as $lesson) {
-            foreach (array_filter([$lesson->kh_title, $lesson->title]) as $title) {
-                if (mb_strlen($title) > 5 && str_contains($text, mb_strtolower($title, 'UTF-8'))
-                    && (!str_contains($message, '(') || str_contains($message, $lesson->course_kh ?: $lesson->course) || str_contains($message, $lesson->course))) {
-                    return ['context_course' => $lesson->course, 'lesson' => $lesson->title ?: $lesson->kh_title];
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /** Lessons of the student's courses, the most recently opened first. */
-    private function studentLessons(User $user, int $limit): \Illuminate\Support\Collection
-    {
-        return DB::table('lessons as l')
-            ->leftJoin('modules as m', 'm.id', '=', 'l.module_id')
-            ->join('courses as c', fn ($j) => $j->on('c.id', '=', DB::raw('COALESCE(l.course_id, m.course_id)')))
-            ->join('enrollments as e', fn ($j) => $j->on('e.course_id', '=', 'c.id')->where('e.student_id', $user->id)->whereIn('e.status', ['active', 'completed']))
-            ->leftJoin('lesson_progress as p', fn ($j) => $j->on('p.lesson_id', '=', 'l.id')->where('p.user_id', $user->id))
-            ->where('c.status', 'published')
-            ->orderByDesc('p.updated_at')->orderBy('l.id')
-            ->limit($limit)
-            ->get(['l.id', 'l.title', 'l.kh_title', 'c.title as course', 'c.title_kh as course_kh'])
-            ->unique('id')->values();
-    }
-
-    private function answerWhichLesson(): array
-    {
-        $lessons = rescue(fn () => $this->studentLessons($this->user, 4), collect());
-
-        return [
-            'intent'      => 'explain',
-            'reply'       => $lessons->isEmpty()
-                ? $this->t('សូមវាយឈ្មោះមេរៀន ឬប្រធានបទដែលចង់ឲ្យពន្យល់។', 'Type the name of the lesson or topic you want explained.')
-                : $this->t('តើចង់ឲ្យពន្យល់មេរៀនណា? ជ្រើសខាងក្រោម ឬវាយឈ្មោះប្រធានបទផ្សេង។', 'Which lesson should I explain? Pick one below, or type another topic.'),
-            'actions'     => [],
-            'suggestions' => $lessons->map(fn ($l) => $this->t('ពន្យល់ ', 'Explain ')
-                . $this->t($l->kh_title ?: $l->title, $l->title ?: $l->kh_title)
-                . ' (' . $this->t($l->course_kh ?: $l->course, $l->course) . ')')->all(),
-        ];
     }
 
     // ---------------------------------------------------------------- intents
@@ -298,7 +243,8 @@ class StudentAiAgent
     private function answerDeadlines(): array
     {
         $events = $this->data('upcomingEvents', []);
-        if (!$events) {
+        $late = $this->overdue();
+        if (!$events && $late === '') {
             return [
                 'reply' => $this->t('អ្នកមិនមាន Quiz ឬកិច្ចការដែលជិតផុតកំណត់ទេនៅពេលនេះ។ ល្អណាស់! អាចបន្តរៀនមេរៀនបន្ទាប់បាន។', "You have no quizzes or assignments coming up right now. Nice! It's a good time to continue your next lesson."),
                 'actions' => [
@@ -310,7 +256,7 @@ class StudentAiAgent
         }
 
         return [
-            'reply' => '### ' . $this->t('ខាងមុខ (' . $this->n(count($events)) . ')', 'Coming up (' . count($events) . ')') . "\n" . implode("\n", array_map(fn ($e) => $this->eventLine($e), array_slice($events, 0, 8))),
+            'reply' => trim($late . ($events ? "\n\n### " . $this->t('ខាងមុខ (' . $this->n(count($events)) . ')', 'Coming up (' . count($events) . ')') . "\n" . implode("\n", array_map(fn ($e) => $this->eventLine($e), array_slice($events, 0, 8))) : '')),
             'actions' => [
                 $this->action('ប្រតិទិន', 'Calendar', '/student/calendar'),
                 $this->action('ថ្ងៃផុតកំណត់កិច្ចការ', 'Assignment deadlines', '/student/calendar?show=assignment'),
@@ -318,6 +264,20 @@ class StudentAiAgent
             ],
             'suggestions' => $this->suggest(['plan', 'quiz', 'assignment']),
         ];
+    }
+
+    /** Work that is late but still accepted, the same as on the Dashboard; '' when there is none. */
+    private function overdue(): string
+    {
+        $tasks = $this->data('overview', [])['overdueTasks'] ?? [];
+        if (!$tasks) {
+            return '';
+        }
+
+        return '### ' . $this->t('ហួសកំណត់ តែនៅអាចប្រគល់បាន', 'Overdue, but you can still hand it in') . "\n" . implode("\n", array_map(
+            fn (array $task) => "- [{$task['title']}]({$task['href']}) — " . $this->t($task['course_km'], $task['course']) . ' · ' . $this->when($task),
+            $tasks
+        ));
     }
 
     private function answerQuiz(): array
@@ -361,13 +321,14 @@ class StudentAiAgent
     {
         $due = array_values(array_filter($this->data('upcomingEvents', []), fn ($e) => ($e['type'] ?? '') !== 'quiz'));
 
-        $parts = [];
+        $late = $this->overdue();
+        $parts = $late === '' ? [] : [$late];
         if ($due) {
             $parts[] = '### ' . $this->t('កិច្ចការដែលត្រូវដាក់', 'Work to hand in');
             foreach (array_slice($due, 0, 5) as $e) {
                 $parts[] = $this->eventLine($e);
             }
-        } else {
+        } elseif ($late === '') {
             $parts[] = $this->t('អ្នកមិនមានកិច្ចការជិតផុតកំណត់ទេ។', 'You have no assignments due soon.');
         }
         $parts[] = '### ' . $this->t('របៀបដាក់កិច្ចការ', 'How to submit an assignment');
@@ -686,10 +647,10 @@ class StudentAiAgent
     {
         return [
             'reply' => '### ' . $this->t('ពាក្យសម្ងាត់ និងការចូលគណនី', 'Password & login') . "\n" . $this->t(
-                "- **ប្តូរពាក្យសម្ងាត់**៖ ប្រវត្តិរូប → ផ្ទាំង **សុវត្ថិភាព** → បញ្ចូលពាក្យសម្ងាត់ចាស់ និងថ្មី → **រក្សាទុក**\n- **ភ្លេចពាក្យសម្ងាត់**៖ នៅទំព័រចូលគណនី ចុច **ភ្លេចពាក្យសម្ងាត់?** ហើយអនុវត្តតាមតំណដែលផ្ញើទៅអ៊ីមែល\n- នៅផ្ទាំងសុវត្ថិភាព អ្នកក៏អាចមើលឧបករណ៍ដែលកំពុងចូលគណនី ហើយចាកចេញពីឧបករណ៍ដែលមិនស្គាល់បាន",
-                "- **Change password**: Profile → **Security** tab → enter your current and new password → **Save**\n- **Forgot it**: on the login page press **Forgot password?** and follow the link sent to your email\n- The Security tab also lists the devices signed in to your account, so you can sign out of any you don't recognise"
+                "- **ប្តូរពាក្យសម្ងាត់**៖ **ការកំណត់** → បញ្ចូលពាក្យសម្ងាត់ចាស់ និងថ្មី → **រក្សាទុក**\n- **ភ្លេចពាក្យសម្ងាត់**៖ នៅទំព័រចូលគណនី ចុច **ភ្លេចពាក្យសម្ងាត់?** ហើយអនុវត្តតាមតំណដែលផ្ញើទៅអ៊ីមែល\n- នៅទំព័រការកំណត់ អ្នកក៏អាចមើលឧបករណ៍ដែលកំពុងចូលគណនី ហើយចាកចេញពីឧបករណ៍ដែលមិនស្គាល់បាន",
+                "- **Change password**: **Settings** → enter your current and new password → **Save**\n- **Forgot it**: on the login page press **Forgot password?** and follow the link sent to your email\n- Settings also lists the devices signed in to your account, so you can sign out of any you don't recognise"
             ),
-            'actions' => [$this->action('សុវត្ថិភាពគណនី', 'Account security', '/student/settings')],
+            'actions' => [$this->action('ការកំណត់', 'Settings', '/student/settings')],
             'suggestions' => $this->suggest(['settings', 'idcard', 'language']),
         ];
     }
@@ -766,12 +727,12 @@ class StudentAiAgent
     {
         return [
             'reply' => '### ' . $this->t('ប្រវត្តិរូប និងការកំណត់', 'Profile & settings') . "\n" . $this->t(
-                "- **ព័ត៌មានផ្ទាល់ខ្លួន**៖ ប្រវត្តិរូប → ផ្ទាំង **ព័ត៌មានផ្ទាល់ខ្លួន** → កែ ហើយ **រក្សាទុក**\n- **រូបប្រវត្តិរូប**៖ ចុចរូបនៅរបារខាងលើ → រូបកាមេរ៉ា\n- **ពាក្យសម្ងាត់**៖ ផ្ទាំង **សុវត្ថិភាព**\n- **Light/Dark Mode**៖ ប៊ូតុង ព្រះអាទិត្យ/ព្រះចន្ទ នៅរបារខាងលើ",
-                "- **Personal details**: Profile → **Personal info** tab → edit and **Save**\n- **Profile photo**: press your picture in the top bar, then the camera icon\n- **Password**: the **Security** tab\n- **Light/Dark mode**: the sun/moon button in the top bar"
+                "- **ព័ត៌មានផ្ទាល់ខ្លួន**៖ ប្រវត្តិរូប → ផ្ទាំង **ព័ត៌មានផ្ទាល់ខ្លួន** → កែ ហើយ **រក្សាទុក**\n- **រូបប្រវត្តិរូប**៖ ចុចរូបនៅរបារខាងលើ → រូបកាមេរ៉ា\n- **ពាក្យសម្ងាត់**៖ ទំព័រ **ការកំណត់**\n- **Light/Dark Mode**៖ ប៊ូតុង ព្រះអាទិត្យ/ព្រះចន្ទ នៅរបារខាងលើ",
+                "- **Personal details**: Profile → **Personal info** tab → edit and **Save**\n- **Profile photo**: press your picture in the top bar, then the camera icon\n- **Password**: the **Settings** page\n- **Light/Dark mode**: the sun/moon button in the top bar"
             ),
             'actions' => [
                 $this->action('ព័ត៌មានផ្ទាល់ខ្លួន', 'Personal info', '/student/profile?tab=personal'),
-                $this->action('សុវត្ថិភាព', 'Security', '/student/settings'),
+                $this->action('ការកំណត់', 'Settings', '/student/settings'),
             ],
             'suggestions' => $this->suggest(['password', 'language', 'idcard']),
         ];
@@ -961,6 +922,10 @@ class StudentAiAgent
     /** "26 Dec 2026, 23:59" in the student's language. */
     private function when(array $e): string
     {
+        if (empty($e['time']) && $day = $this->parseEventDate($e['date'] ?? '', DashboardAnalyticsService::TIMEZONE)) {
+            return $this->t($this->n($day->day) . ' ' . self::KM_MONTHS[$day->month - 1] . ' ' . $this->n($day->year), $day->format('j M Y'));
+        }
+
         try {
             $at = Carbon::createFromFormat('M d, Y h:i A', ($e['date'] ?? '') . ' ' . ($e['time'] ?? ''));
         } catch (\Throwable) {

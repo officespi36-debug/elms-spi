@@ -58,22 +58,18 @@ const steps = computed(() => {
       title: t('តាមដានវឌ្ឍនភាព', 'Track your progress'),
       text: t('មើលម៉ោងសិក្សា ពិន្ទុ និងភាគរយនៃវគ្គ។', 'See your study time, scores and course completion.'),
       fact: '', go: t('មើលវឌ្ឍនភាព', 'See my progress') },
-    { image: '/images/ai-robot-avatar.png', href: '', counts: false, finished: false,
-      title: t('សួរជំនួយ AI', 'Ask AI Support'),
+    { image: '/images/glyphs/ai.svg', href: '/student/ai-tutor/chat', counts: false, finished: false,
+      title: t('សួរជំនួយការ AI', 'Ask the AI Assistant'),
       text: t('មានចម្ងល់? សួរជាភាសាខ្មែរ ឬអង់គ្លេស បានគ្រប់ពេល។', 'Have a question? Ask any time, in Khmer or English.'),
       fact: '', go: t('សួរឥឡូវនេះ', 'Ask now') },
   ]
-  return list.map(step => ({ ...step, open: !step.href || canOpen(step.href, page.props.student_permissions ?? null) }))
+  return list.map(step => ({ ...step, open: canOpen(step.href, page.props.student_permissions ?? null) }))
 })
 const finished = computed(() => steps.value.filter(s => s.finished).length)
 const total = computed(() => steps.value.filter(s => s.counts).length)
 const next = computed(() => (done.value ? steps.value.findIndex(s => s.counts && !s.finished) : -1))
 
 const onOpen = () => { isOpen.value = true; load() }
-const askAi = () => {
-  close()
-  window.dispatchEvent(new CustomEvent('open-ai-support'))
-}
 onMounted(() => window.addEventListener('open-student-tutorial', onOpen))
 onUnmounted(() => window.removeEventListener('open-student-tutorial', onOpen))
 
@@ -114,7 +110,6 @@ const link = 'mt-2 inline-flex min-h-9 items-center gap-1.5 text-sm font-medium 
               <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ s.text }}</p>
               <p v-if="s.fact" class="mt-1 text-sm leading-relaxed text-emerald-700 dark:text-emerald-300">{{ s.fact }}</p>
               <Link v-if="s.href && s.open" :href="s.href" :class="link" @click="close">{{ s.go }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
-              <button v-else-if="!s.href" type="button" :class="link" @click="askAi">{{ s.go }}<ArrowRight class="size-4" aria-hidden="true" /></button>
             </div>
           </li>
         </ol>

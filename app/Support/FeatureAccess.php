@@ -54,8 +54,6 @@ class FeatureAccess
         'student/practice-lab/ai' => ['Use Practice Lab', 'Use AI Assistant'],
         'student/ai-tutor' => ['Use AI Assistant'],
         'student/ai' => ['Use AI Assistant'],
-        'student/api/ai-tutor' => ['Use AI Assistant'],
-        'student/learn/ai-tutor' => ['View Courses', 'Use AI Assistant'],
         'api/ai' => ['Use AI Assistant'],
 
         // Own progress. The study timer keeps recording, whatever the student may view.

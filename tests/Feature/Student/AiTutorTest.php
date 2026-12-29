@@ -86,6 +86,39 @@ class AiTutorTest extends TestCase
         ]);
     }
 
+    public function test_how_the_site_works_is_answered_without_a_model_and_kept(): void
+    {
+        Http::fake();
+        $user = $this->makeUser();
+        $id = $this->actingAs($user)->postJson('/student/ai/conversations', ['mode' => 'general'])->assertCreated()->json('conversation.id');
+        $this->postJson("/student/ai/conversations/{$id}/messages", ['message' => 'How do I change my password?', 'lang' => 'en'])
+            ->assertOk()->assertJsonPath('assistant_message.provider', 'elms');
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('/student/settings', AiMessage::where('conversation_id', $id)->where('role', 'assistant')->value('body'));
+        $this->postJson('/student/api/ai-tutor/chat', ['message' => 'Hello'])->assertNotFound();
+        $this->postJson('/student/api/ai-agent/ask', ['message' => 'Hello'])->assertNotFound();
+    }
+
+    public function test_no_connection_to_the_model_ends_soon_with_a_clear_answer(): void
+    {
+        config()->set('services.cloudflare.account_id', 'account');
+        config()->set('services.cloudflare.ai_token', 'token');
+        config()->set('services.gemini.api_key', '');
+        $calls = 0;
+        Http::fake(function () use (&$calls) {
+            $calls++;
+            throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Connection timeout after 4008 ms');
+        });
+        $user = $this->makeUser();
+        $id = $this->actingAs($user)->postJson('/student/ai/conversations', ['mode' => 'general'])->json('conversation.id');
+        $this->postJson("/student/ai/conversations/{$id}/messages", ['message' => 'What is a for loop?', 'lang' => 'en'])
+            ->assertStatus(503)->assertJsonPath('error_code', 'provider_unavailable');
+
+        // Three tries at each of the two addresses, and none for a second model.
+        $this->assertSame(6, $calls);
+    }
+
     public function test_send_persists_messages_and_title_and_survives_reload(): void
     {
         config()->set('services.gemini.api_key', 'fake-gemini-key');

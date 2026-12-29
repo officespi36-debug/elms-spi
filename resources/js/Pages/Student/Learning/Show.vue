@@ -427,52 +427,6 @@ const submitQuestion = () => {
     })
 }
 
-// AI Smart Tutor Chat State
-const aiMessages = ref<{ role: 'user' | 'assistant'; text: string; time: string }[]>([
-  {
-    role: 'assistant',
-    text: `សួស្តី! ខ្ញុំជា **SPI AI Tutor 24/7** សម្រាប់មេរៀននេះ។ តើអ្នកមានចម្ងល់ត្រង់ណា ឬចង់ឱ្យខ្ញុំពន្យល់ពីចំណុចណាខ្លះ?`,
-    time: 'ឥឡូវនេះ'
-  }
-])
-const aiInputText = ref('')
-const isAiLoading = ref(false)
-
-const askAiTutor = () => {
-  if (!aiInputText.value.trim() || isAiLoading.value || !activeLesson.value?.id) return
-  const q = aiInputText.value
-  aiMessages.value.push({ role: 'user', text: q, time: 'ឥឡូវនេះ' })
-  aiInputText.value = ''
-  isAiLoading.value = true
-
-  fetch(`/student/learn/ai-tutor/${activeLesson.value.id}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': (document.head.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '',
-      'Accept': 'application/json'
-    },
-    body: JSON.stringify({ question: q })
-  })
-    .then(res => res.json())
-    .then(data => {
-      isAiLoading.value = false
-      aiMessages.value.push({
-        role: 'assistant',
-        text: data.reply || 'ខ្ញុំបានយល់ពីសំណួររបស់អ្នក! សូមអនុវត្តតាមជំហានក្នុងមេរៀនដើម្បីផ្ទៀងផ្ទាត់។',
-        time: data.time || 'ឥឡូវនេះ'
-      })
-    })
-    .catch(() => {
-      isAiLoading.value = false
-      aiMessages.value.push({
-        role: 'assistant',
-        text: '💡 **ការណែនាំសង្ខេប៖** សូមពិនិត្យមើល Syntax និងអានសម្រង់ទ្រឹស្តីក្នុង Tab Overview បន្ថែម។',
-        time: 'ឥឡូវនេះ'
-      })
-    })
-}
-
 // Personal Notes State (100% DB-driven)
 interface PersonalNote {
   id: number | string
@@ -1391,49 +1345,13 @@ onUnmounted(() => {
 
             <!-- Tab 4: AI Smart Tutor 24/7 -->
             <div v-show="activeTab === 'aiTutor'" class="p-6 space-y-4">
-              <!-- Chat Stream -->
-              <div class="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
-                <div
-                  v-for="(msg, mIdx) in aiMessages"
-                  :key="mIdx"
-                  :class="[
-                    msg.role === 'user' ? 'ml-auto bg-indigo-600 text-white' : 'mr-auto bg-slate-950 border border-slate-800 text-slate-200',
-                    'max-w-[85%] p-3.5 rounded-2xl text-xs leading-relaxed space-y-1 shadow-md'
-                  ]"
-                >
-                  <div class="flex items-center justify-between gap-2 text-[10px] opacity-70">
-                    <span class="font-bold inline-flex items-center gap-1">
-                      <img v-if="msg.role !== 'user'" :src="'/images/ai-robot-avatar.png'" alt="AI" class="w-3.5 h-3.5 rounded-sm object-contain shrink-0 select-none" />
-                      <span>{{ msg.role === 'user' ? 'You' : 'SPI AI Tutor' }}</span>
-                    </span>
-                    <span>{{ msg.time }}</span>
-                  </div>
-                  <div class="whitespace-pre-wrap">{{ msg.text }}</div>
-                </div>
-
-                <div v-if="isAiLoading" class="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-purple-400 flex items-center gap-2 max-w-[200px]">
-                  <span class="animate-spin">⏳</span>
-                  <span>AI កំពុងវិភាគចម្លើយ...</span>
-                </div>
-              </div>
-
-              <!-- Input -->
-              <div class="flex gap-2 pt-2">
-                <input
-                  v-model="aiInputText"
-                  type="text"
-                  placeholder="សួរ AI ពីមេរៀននេះ (ឧ. ពន្យល់ចំណុចនេះជាភាសាខ្មែរ)..."
-                  @keyup.enter="askAiTutor"
-                  class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
-                />
-                <button
-                  @click="askAiTutor"
-                  :disabled="isAiLoading || !aiInputText.trim()"
-                  class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-bold text-xs shadow-md transition-all shrink-0 cursor-pointer"
-                >
-                  Ask AI ✨
-                </button>
-              </div>
+              <p class="text-sm leading-relaxed text-slate-300">សួរ AI អំពីមេរៀននេះ។ សំណួរ និងចម្លើយត្រូវបានរក្សាទុកក្នុង ជំនួយការ AI។</p>
+              <Link
+                :href="`/student/ai-tutor/chat?course=${course.id}&lesson=${activeLesson?.id ?? ''}`"
+                class="inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-700 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+              >
+                <img :src="'/images/glyphs/ai.svg'" alt="" class="size-5" />បើកជំនួយការ AI
+              </Link>
             </div>
 
             <!-- Tab 5: Personal Notes -->

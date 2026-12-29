@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
-import { router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
+import { Link, router } from '@inertiajs/vue3'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
@@ -50,6 +50,8 @@ const asked = props.courses.find(row => row.id === Number(address.get('course'))
 const courseId = ref<number | ''>(asked?.id ?? props.courses.find(row => row.id === props.open?.course_id)?.id ?? '')
 const course = computed(() => props.courses.find(row => row.id === courseId.value) ?? null)
 const lessonId = ref<number | ''>(asked?.lessons.find(row => row.id === Number(address.get('lesson')))?.id ?? '')
+// Opened from a lesson: the way back to it.
+const cameFrom = asked && lessonId.value ? `/student/my-courses/${asked.id}/lessons/${lessonId.value}` : ''
 watch(courseId, () => { if (!course.value?.lessons.some(row => row.id === lessonId.value)) lessonId.value = '' })
 
 const ACTIONS = computed(() => [
@@ -60,6 +62,8 @@ const ACTIONS = computed(() => [
 ])
 // Answered by the E-LMS from the student's own records.
 const OWN = computed(() => [t('តើខ្ញុំមានកិច្ចការអ្វីខ្លះខាងមុខ?', 'What deadlines do I have?'), t('ពិន្ទុរបស់ខ្ញុំ', 'My quiz scores'), t('តើខ្ញុំគួររៀនអ្វីបន្ទាប់?', 'What should I study next?')])
+// Asked on the first screen: the student's own records and how this site works.
+const HELP = computed(() => [t('សង្ខេបការសិក្សារបស់ខ្ញុំ', 'Summarise my learning'), t('តើខ្ញុំមានកិច្ចការអ្វីខ្លះខាងមុខ?', 'What deadlines do I have?'), t('តើខ្ញុំបង់ថ្លៃសិក្សានៅឯណា?', 'Where do I pay tuition?'), t('តើខ្ញុំប្តូរពាក្យសម្ងាត់នៅឯណា?', 'Where do I change my password?')])
 // The first screen: six ways in, each to its workspace.
 const STARTS = computed(() => [
   { mode: 'code' as Mode, image: 'code', name: t('សរសេរកូដ', 'Write Code') },
@@ -290,6 +294,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
       <section class="relative flex min-w-0 flex-1 flex-col" @dragover.prevent="dragging = view === 'chat'" @dragleave.self="dragging = false" @drop.prevent="drop">
         <header class="flex min-h-[62px] flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
           <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised) lg:hidden" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
+          <Link v-if="cameFrom" :href="cameFrom" class="flex h-10 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[14.5px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" data-back><ArrowLeft class="size-[18px]" aria-hidden="true" />{{ t('ទៅមេរៀនវិញ', 'Back to the lesson') }}</Link>
           <div ref="menuBox" class="relative">
             <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><img :src="glyph(chosen.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
             <div v-if="menu" class="absolute left-0 top-12 z-30 w-[min(380px,88vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-2 shadow-xl" role="menu" data-model-menu>
@@ -354,8 +359,9 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">តើខ្ញុំអាចជួយអ្នកអ្វីបានខ្លះ?</h2>
               <p class="text-[15.5px] leading-relaxed text-(color:--d-muted)">How can I help you today?</p>
               <div class="mt-6 grid grid-cols-2 gap-2.5 text-left [@media(max-height:820px)]:mt-4">
-                <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7" /><span class="mt-2.5 block truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
+                <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
               </div>
+              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in HELP" :key="question" type="button" class="chip max-sm:nth-[n+3]:hidden" :disabled="quota.remaining < 1" data-help @click="askThis(question)">{{ question }}</button></div>
             </template>
             <template v-else-if="tutor">
               <img :src="glyph(space.image)" alt="" width="56" height="56" class="mx-auto size-14" />
@@ -363,7 +369,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               <p class="mx-auto max-w-[50ch] text-[15px] leading-relaxed text-(color:--d-muted)">{{ courses.length ? t('ស្គាល់មេរៀន ពិន្ទុ និងថ្ងៃផុតកំណត់របស់អ្នក។ ចម្លើយបង្ហាញប្រភព។', 'Knows your lessons, scores and deadlines, and shows its sources.') : t('អ្នកមិនទាន់មានវគ្គសិក្សា។ AI នឹងឆ្លើយពីចំណេះដឹងទូទៅ។', 'You have no course yet. The AI answers from general knowledge.') }}</p>
               <template v-if="nextUp">
                 <p class="mt-5 truncate text-[13.5px] text-(color:--d-muted)">{{ say(nextUp.lesson) }} · {{ say(nextUp.course) }}</p>
-                <div class="mt-2.5 grid grid-cols-2 gap-2.5 text-left"><button v-for="row in ACTIONS" :key="row.key" type="button" class="card" :disabled="quota.remaining < 1" :data-action="row.key" @click="ask(row)"><img :src="glyph(row.image)" alt="" width="20" height="20" class="size-5" /><span class="mt-2 block truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button></div>
+                <div class="mt-2.5 grid grid-cols-2 gap-2.5 text-left"><button v-for="row in ACTIONS" :key="row.key" type="button" class="card" :disabled="quota.remaining < 1" :data-action="row.key" @click="ask(row)"><img :src="glyph(row.image)" alt="" width="20" height="20" class="size-5 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button></div>
               </template>
               <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in OWN" :key="question" type="button" class="chip" :disabled="quota.remaining < 1" data-own @click="askThis(question)">{{ question }}</button></div>
             </template>
@@ -448,7 +454,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
 <style scoped>
 .question { max-width: min(85%, 620px); border-radius: 18px 18px 5px 18px; background: var(--d-raised); padding: 10px 16px; font-size: 15.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card { display: block; min-width: 0; text-align: left; cursor: pointer; border-radius: 14px; border: 1px solid var(--d-line-strong); padding: 12px 14px; transition: background-color .15s, border-color .15s; }
+.card { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; cursor: pointer; border-radius: 14px; border: 1px solid var(--d-line-strong); padding: 12px 14px; transition: background-color .15s, border-color .15s; }
+@media (max-width: 480px) { .card { gap: 8px; padding: 12px 9px; } .card img { width: 24px; height: 24px; } .card span { font-size: 13.5px; } }
 .card:hover { border-color: var(--ai); background: color-mix(in srgb, var(--d-raised) 45%, transparent); }
 .card:disabled { opacity: .5; cursor: default; }
 .chip { min-height: 38px; cursor: pointer; border-radius: 999px; border: 1px solid var(--d-line); padding: 6px 15px; font-size: 14px; line-height: 1.6; transition: background-color .15s, border-color .15s; }

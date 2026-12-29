@@ -39,6 +39,14 @@ class ElmsAiService
     /** Questions the student's records answer. Others, such as "explain", belong to the model. */
     private const OWN = ['overview', 'courses', 'continue', 'deadlines', 'quiz', 'assignment', 'progress', 'certificates', 'goals', 'plan', 'profile_info', 'announcements'];
 
+    /** How this site works. The words must also say what the student wants to do here, see HOW_TO. */
+    private const SITE = ['enroll', 'teacher', 'password', 'tuition', 'idcard', 'language', 'settings'];
+
+    private const HOW_TO = '/\b(change|switch|reset|forgot|pay|enrol|enroll|join|ask|contact|edit|update|print|find|where|see|view)\b|ប្តូរ|ប្ដូរ|ភ្លេច|បង់|ចុះឈ្មោះ|សួរ|ទាក់ទង|កែ|បោះពុម្ព|មើល|រកវគ្គ|នៅឯណា|នៅទីណា/u';
+
+    /** Study questions, which belong to the model even when they name something of this site. */
+    private const STUDY = '/\b(code|program|function|write|solve|sql|html|css|php|java|javascript|python|loop|explain|mean|translate|say|essay|sentence|grammar)\b|កូដ|សរសេរ|ដោះស្រាយ|ពន្យល់|មានន័យ|បកប្រែ|និយាយ|ប្រយោគ|វេយ្យាករណ៍/u';
+
     public function __construct(private StudentAiAgent $agent) {}
 
     /** The answer in Markdown, or null when the question is not about the student's own records. */
@@ -68,10 +76,13 @@ class ElmsAiService
         }
 
         // "My quiz score" is about the student; "write a quiz program for me" is not.
-        return in_array($intent, self::OWN, true)
-            && mb_strlen($text) <= 90
-            && preg_match('/\b(my|am i|do i|did i|have i|should i|i have|where)\b|របស់ខ្ញុំ|ខ្ញុំមាន|ខ្ញុំបាន|ខ្ញុំត្រូវ|ខ្ញុំគួរ|ខ្ញុំរៀន|នៅឯណា|នៅទីណា|ឲ្យខ្ញុំ|អោយខ្ញុំ/u', $text) === 1
-            && preg_match('/\b(code|program|function|write|solve|sql|html|css|php|java|javascript|python|loop|explain|mean)\b|កូដ|សរសេរ|ដោះស្រាយ|ពន្យល់|មានន័យ/u', $text) !== 1;
+        if (mb_strlen($text) > 90 || preg_match(self::STUDY, $text) === 1) {
+            return false;
+        }
+
+        return (in_array($intent, self::SITE, true) && preg_match(self::HOW_TO, $text) === 1)
+            || (in_array($intent, self::OWN, true)
+                && preg_match('/\b(my|am i|do i|did i|have i|should i|i have|where)\b|របស់ខ្ញុំ|ខ្ញុំមាន|ខ្ញុំបាន|ខ្ញុំត្រូវ|ខ្ញុំគួរ|ខ្ញុំរៀន|នៅឯណា|នៅទីណា|ឲ្យខ្ញុំ|អោយខ្ញុំ/u', $text) === 1);
     }
 
     /**

@@ -1456,13 +1456,8 @@ const toggleExpandAll = () => {
   })
 }
 
-// Open AI Tutor FAB Panel
-const openAiAssistant = (promptText = '') => {
-  const defaultPrompt = promptText || `Could you explain key points of "${props.currentLesson.title}" in course "${props.course.title}"?`
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('open-ai-tutor', { detail: { prompt: defaultPrompt } }))
-  }
-}
+// The AI Assistant opens on this lesson and keeps the chat with the others.
+const openAiAssistant = () => router.visit(`/student/ai-tutor/chat?course=${props.course.id}&lesson=${props.currentLesson.id}`)
 
 // ─── Reactive Resources & Discussion Comments ───
 const localResources = ref<any[]>(props.resources || [])

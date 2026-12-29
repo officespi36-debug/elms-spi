@@ -6,7 +6,6 @@ import { useTheme, initTheme, playNotificationSound, playClickSound } from '@/co
 import { useAppToast } from '@/composables/useAppToast'
 import GlobalToast from '@/Components/GlobalToast.vue'
 import GlobalLoadingOverlay from '@/Components/GlobalLoadingOverlay.vue'
-import AiTutorFloatingWidget from '@/Components/AiTutorFloatingWidget.vue'
 import LogoutConfirmModal from '@/Components/LogoutConfirmModal.vue'
 import NotificationPanel from '@/Components/Student/Topbar/NotificationPanel.vue'
 import type { NotificationItem } from '@/Components/Student/Topbar/NotificationList.vue'
@@ -15,7 +14,6 @@ import { loadWaiting, syncProgress, syncState, waiting as unsent } from '@/offli
 import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
 import SearchPalette, { type SearchCommand } from '@/Components/Student/Topbar/SearchPalette.vue'
 import { rememberPage } from '@/Components/Student/Topbar/recentPages'
-import AiSupportModal from '@/Components/Student/AiSupportModal.vue'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
 import { startEdgeLight } from '@/edgeLight'
@@ -24,7 +22,7 @@ import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
-import { Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, ChevronDown, Bot, PlayCircle, Bell, X } from 'lucide-vue-next'
+import { Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, ChevronDown, Bell, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
 
@@ -323,7 +321,6 @@ const onFullscreenChange = () => {
 }
 
 // Top bar menus: "tools" is the round help button (AI Support, tutorial).
-const isToolsMenuOpen = ref(false)
 
 const closeAllDropdowns = () => {
   isSearchOpen.value = false
@@ -332,16 +329,14 @@ const closeAllDropdowns = () => {
   isQuickActionOpen.value = false
   isLangOpen.value = false
   isStatusOpen.value = false
-  isToolsMenuOpen.value = false
 }
 
-const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' | 'lang' | 'status' | 'tools') => {
+const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' | 'lang' | 'status') => {
   const current = target === 'search' ? isSearchOpen.value
     : target === 'notification' ? isNotificationOpen.value
     : target === 'profile' ? isProfileOpen.value
     : target === 'quick' ? isQuickActionOpen.value
     : target === 'lang' ? isLangOpen.value
-    : target === 'tools' ? isToolsMenuOpen.value
     : isStatusOpen.value
 
   closeAllDropdowns()
@@ -352,7 +347,6 @@ const toggleDropdown = (target: 'search' | 'notification' | 'profile' | 'quick' 
   else if (target === 'quick') isQuickActionOpen.value = !current
   else if (target === 'lang') isLangOpen.value = !current
   else if (target === 'status') isStatusOpen.value = !current
-  else if (target === 'tools') isToolsMenuOpen.value = !current
 }
 
 // --- Navy top bar & sidebar ---
@@ -364,10 +358,6 @@ const topbarToolBtn = 'relative w-8 h-8 shrink-0 rounded-full items-center justi
 // Dropdown panels under the top bar: white in Light Mode, navy card in Dark Mode.
 const topbarPanel = 'portal-panel rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/90 dark:border-white/[0.12] shadow-[0_20px_48px_-16px_rgba(15,23,42,0.35)] dark:shadow-[0_24px_60px_-16px_rgba(2,6,23,0.65)] overflow-hidden z-50'
 
-const openAiSupport = () => {
-  closeAllDropdowns()
-  window.dispatchEvent(new CustomEvent('open-ai-support'))
-}
 const openTutorial = () => {
   closeAllDropdowns()
   window.dispatchEvent(new Event('open-student-tutorial'))
@@ -753,7 +743,6 @@ const runCommand = (command: SearchCommand) => {
   isSearchOpen.value = false
   if (command === 'theme') handleThemeToggle()
   else if (command === 'language') toggleLanguage()
-  else if (command === 'ai') openAiSupport()
   else if (command === 'tutorial') openTutorial()
   else triggerLogout()
 }
@@ -1124,22 +1113,14 @@ const onIconError = (e: Event) => {
         @go="pendingNavPath = $event; sidebarOpen = false"
       >
         <template #foot>
-          <div class="mb-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              @click="sidebarOpen = false; openAiSupport()"
-              class="drawer-action flex items-center justify-center gap-2 h-11 rounded-full bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
-            >
-              <Bot class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
-              <span class="truncate">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
-            </button>
+          <div class="mb-2 grid gap-2">
             <button
               type="button"
               @click="sidebarOpen = false; openTutorial()"
               class="drawer-action flex items-center justify-center gap-2 h-11 rounded-full bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
             >
-              <PlayCircle class="w-[18px] h-[18px] shrink-0 text-[#a7b6db]" />
-              <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំ' : 'Tutorial' }}</span>
+              <img :src="'/images/glyphs/play.svg'" alt="" class="size-[18px] shrink-0" />
+              <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS' }}</span>
             </button>
           </div>
         </template>
@@ -1252,50 +1233,18 @@ const onIconError = (e: Event) => {
               </transition>
             </div>
 
-            <!-- Help: AI Support and tutorial -->
-            <div class="relative nav-dropdown-scope hidden sm:block">
-              <button
-                type="button"
-                data-topbar="help"
-                @click.stop="toggleDropdown('tools')"
-                :class="[topbarToolBtn, 'flex', isToolsMenuOpen ? 'bg-white/[0.14]' : '']"
-                :aria-expanded="isToolsMenuOpen"
-                aria-haspopup="menu"
-                :title="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
-                :data-tip-note="currentLang === 'km' ? 'សួរ AI ឬមើលរបៀបប្រើ E-LMS ជាជំហានៗ។' : 'Ask the AI, or see how E-LMS works step by step.'"
-                :aria-label="currentLang === 'km' ? 'ជំនួយ AI និងការណែនាំ' : 'AI Support & tutorial'"
-              >
-                <Bot class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
-              </button>
-              <transition
-                enter-active-class="transition duration-150 ease-out"
-                enter-from-class="opacity-0 -translate-y-1"
-                leave-active-class="transition duration-100 ease-in"
-                leave-to-class="opacity-0 -translate-y-1"
-              >
-                <div
-                  v-if="isToolsMenuOpen"
-                  @click.stop
-                  role="menu"
-                  :class="[topbarPanel, 'absolute left-0 mt-3 w-80 p-2']"
-                >
-                  <button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.06]" @click="openAiSupport">
-                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]"><img :src="'/images/ai-robot-avatar.png'" alt="" class="size-7 object-contain" /></span>
-                    <span class="min-w-0">
-                      <span class="block text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ជំនួយ AI' : 'AI Support' }}</span>
-                      <span class="block text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'សួរអំពីការសិក្សា និងការប្រើប្រាស់' : 'Ask about your studies and the system' }}</span>
-                    </span>
-                  </button>
-                  <button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.06]" @click="openTutorial">
-                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 dark:bg-white/[0.07]"><img :src="'/images/glyphs/play.svg'" alt="" class="size-7 object-contain" /></span>
-                    <span class="min-w-0">
-                      <span class="block text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS' }}</span>
-                      <span class="block text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? '៦ ជំហាន និងអ្វីដែលអ្នកបានធ្វើ' : 'Six steps and what you have done' }}</span>
-                    </span>
-                  </button>
-                </div>
-              </transition>
-            </div>
+            <!-- How to use E-LMS. The AI has one place: AI Assistant in the sidebar. -->
+            <button
+              type="button"
+              data-topbar="guide"
+              @click="openTutorial"
+              :class="[topbarToolBtn, 'hidden sm:flex']"
+              :title="currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS'"
+              :data-tip-note="currentLang === 'km' ? '៦ ជំហាន និងអ្វីដែលអ្នកបានធ្វើ។' : 'Six steps and what you have done.'"
+              :aria-label="currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS'"
+            >
+              <img :src="'/images/glyphs/play.svg'" alt="" class="size-[18px]" />
+            </button>
           </div>
         </div>
 
@@ -1458,11 +1407,6 @@ const onIconError = (e: Event) => {
       </div>
     </main>
 
-    <!-- 24/7 AI Tutor Assistant Floating Button & Drawer -->
-    <AiTutorFloatingWidget v-if="!$page.url.startsWith('/student/quiz/') && !$page.url.startsWith('/student/ai-tutor') && !$page.url.startsWith('/student/ai-path/next-course') && !$page.url.startsWith('/student/ai-path/weak-topics')" />
-
-    <!-- Opened from the top bar menu -->
-    <AiSupportModal />
     <TutorialGuideModal />
 
     <LogoutConfirmModal

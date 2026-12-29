@@ -669,6 +669,14 @@ class AiTutorChatService
         }
     }
 
+    /** True once Workers AI could not be reached at all: another model there would only keep the student waiting. */
+    private bool $workersAiDown = false;
+
+    private function isUnreachable(\Throwable $e): bool
+    {
+        return preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()) === 1;
+    }
+
     protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, ?string $image = null, ?string $engine = null): ?array
     {
         $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', self::WORKERS_AI_OLD_DEFAULT);
@@ -690,6 +698,10 @@ class AiTutorChatService
         }
 
         foreach ($models as $model) {
+            if ($this->workersAiDown) {
+                return null;
+            }
+            $failed = 0;
             $urls = [];
             if ($gateway !== '' && !Cache::has('workers_ai_gateway_refused')) {
                 $urls[] = "https://gateway.ai.cloudflare.com/v1/{$accountId}/{$gateway}/workers-ai/{$model}";
@@ -703,7 +715,7 @@ class AiTutorChatService
                         ->connectTimeout(4)
                         ->timeout($model === $models[0] ? 35 : 20)
                         // A connection that could not be made is worth a second try before a weaker model answers.
-                        ->retry(3, 200, fn (\Throwable $e) => (bool) preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()), throw: false)
+                        ->retry(3, 200, $this->isUnreachable(...), throw: false)
                         ->post($url, [
                             'messages'    => $messages,
                             'temperature' => 0.5,
@@ -745,6 +757,8 @@ class AiTutorChatService
                     ];
                 } catch (\Throwable $e) {
                     Log::warning("Workers AI request exception on {$url}: " . $e->getMessage());
+                    $failed += (int) $this->isUnreachable($e);
+                    $this->workersAiDown = $failed === count($urls);
                 }
             }
         }

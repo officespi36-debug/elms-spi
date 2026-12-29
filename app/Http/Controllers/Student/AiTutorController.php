@@ -430,66 +430,6 @@ class AiTutorController extends Controller
         ]);
     }
 
-    public function askTutor(Request $request, AiTutorChatService $chatService)
-    {
-        $request->validate([
-            'message'        => 'required|string|min:2|max:2000',
-            'context_course' => 'nullable|string|max:255',
-            'major'          => 'nullable|string|max:100',
-            'lesson'         => 'nullable|string|max:255',
-            'progress'       => 'nullable|integer|min:0|max:100',
-            // Earlier turns of the dashboard's inline chat, so follow-up questions keep their context.
-            'history'        => 'nullable|array|max:12',
-            'history.*.role' => 'required|string|in:user,assistant',
-            'history.*.body' => 'required|string|max:4000',
-        ]);
-
-        $message = $chatService->scrubPii(trim((string) $request->input('message')));
-        $course = trim((string) $request->input('context_course', ''));
-        $major = trim((string) $request->input('major', ''));
-        $lesson = trim((string) $request->input('lesson', ''));
-
-        $safeContext = $course !== ''
-            ? [
-                'course_title'     => $course,
-                'module_title'     => $major !== '' ? $major : null,
-                'lesson_title'     => $lesson !== '' ? $lesson : null,
-                'progress_percent' => (int) $request->input('progress', 0),
-            ]
-            : null;
-
-        $history = [];
-        foreach ((array) $request->input('history', []) as $turn) {
-            $body = $chatService->scrubPii(trim((string) ($turn['body'] ?? '')));
-            if ($body !== '') {
-                $history[] = [
-                    'role' => ($turn['role'] ?? '') === 'assistant' ? 'assistant' : 'user',
-                    'body' => $body,
-                ];
-            }
-        }
-
-        try {
-            $aiResult = $chatService->generateReply($history, $message, $safeContext);
-
-            return response()->json([
-                'success'  => true,
-                'reply'    => $aiResult['body'],
-                'html'     => $chatService->renderSafeHtml($aiResult['body']),
-                'provider' => $aiResult['provider'],
-                'model'    => $aiResult['model'],
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('AI Tutor endpoint unavailable: ' . $e->getMessage());
-
-            return response()->json([
-                'success'    => false,
-                'error_code' => 'provider_unavailable',
-                'message'    => 'សេវា AI បច្ចុប្បន្នមិនអាចឆ្លើយតបបានទេ សូមសាកល្បងម្ដងទៀត។',
-            ], 503);
-        }
-    }
-
     protected function serializeConversation(
         AiConversation $conv,
         ?AiTutorChatService $chatService = null,

@@ -13,7 +13,6 @@ use App\Models\LessonNote;
 use App\Models\LessonProgress;
 use App\Models\LessonResource;
 use App\Services\LibraryService;
-use App\Services\CloudflareAIService;
 use App\Services\DashboardAnalyticsService;
 use App\Services\StudentLearningService;
 use Illuminate\Http\Request;
@@ -508,40 +507,6 @@ class LearningController extends Controller
             'is_completed'        => $isCompleted,
             'course_progress'     => $courseProgress,
             'is_course_completed' => $allComplete,
-        ]);
-    }
-
-    /**
-     * AI Tutor Instant Q&A in Focus Mode (Powered by Cloudflare Workers AI)
-     */
-    public function askAi(Request $request, Lesson $lesson, CloudflareAIService $cfAi)
-    {
-        $request->validate([
-            'question' => 'required|string|max:1000',
-        ]);
-
-        $question = trim($request->input('question'));
-        $title = $lesson->title ?: 'Current Lesson';
-        $course = $lesson->course ?: Course::find($lesson->course_id);
-        $courseTitle = $course ? $course->title : 'Saint Paul Institute Course';
-
-        $messages = [
-            [
-                'role'    => 'system',
-                'content' => "You are an intelligent AI Tutor at Saint Paul Institute. The student is currently studying: Course: '{$courseTitle}', Lesson: '{$title}'.\nProvide a helpful, pedagogical, structured explanation answering their question. Explain key points clearly with code snippets or practical steps if applicable.\nAnswer in Khmer or English matching the user's language.",
-            ],
-            [
-                'role'    => 'user',
-                'content' => $question,
-            ],
-        ];
-
-        $reply = $cfAi->chat($messages);
-
-        return response()->json([
-            'success' => true,
-            'reply'   => $reply,
-            'time'    => now()->format('h:i A'),
         ]);
     }
 

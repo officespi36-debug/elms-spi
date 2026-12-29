@@ -704,7 +704,6 @@ Route::middleware(['auth'])->group(function () {
             ->name('courses.wishlist.destroy');
         Route::get('/learn/{course}', [Student\LearningController::class, 'show'])->name('learn');
         Route::post('/learn/progress/{lesson}', [Student\LearningController::class, 'updateProgress'])->name('learn.progress');
-        Route::post('/learn/ai-tutor/{lesson}', [Student\LearningController::class, 'askAi'])->name('learn.ai-tutor');
         Route::post('/learn/discussion/{lesson}', [Student\LearningController::class, 'postDiscussion'])->name('learn.discussion');
         Route::post('/learn/notes/{lesson}', [Student\LearningController::class, 'saveNote'])->name('learn.notes');
         Route::delete('/learn/notes/{note}', [Student\LearningController::class, 'deleteNote'])->name('learn.notes.destroy');
@@ -969,12 +968,6 @@ Route::middleware(['auth'])->group(function () {
         // Route Aliases for Direct Dashboard Links
         Route::get('/materials', [Student\LearningController::class, 'content'])->name('materials');
         Route::redirect('/learning-content/resources', '/student/content')->name('learning-content.resources');
-
-        // 14. 24/7 AI Academic Tutor Endpoint
-        Route::post('/api/ai-tutor/chat', [Student\AiTutorController::class, 'askTutor'])->name('ai.tutor.chat');
-
-        // AI Support agent (top bar): answers from the student's own data, no outside AI call.
-        Route::post('/api/ai-agent/ask', [Student\AiAgentController::class, 'ask'])->middleware('throttle:40,1')->name('ai.agent.ask');
 
         // 15. Student Preferences (sidebar_collapsed, theme, locale)
         Route::patch('/preferences', [Student\PreferenceController::class, 'update'])->name('preferences.update');

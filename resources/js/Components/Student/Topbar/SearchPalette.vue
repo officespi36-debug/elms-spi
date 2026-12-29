@@ -8,7 +8,7 @@ import { addRecent, forgetRecent, readRecent, type RecentPage, type RecentType }
 
 // Search over every page (Ctrl K): what the student opened last, the pages of the menu, and courses,
 // lessons, tasks and files from the database. A ">" in front lists things to do instead.
-export type SearchCommand = 'theme' | 'language' | 'ai' | 'tutorial' | 'logout'
+export type SearchCommand = 'theme' | 'language' | 'tutorial' | 'logout'
 const props = defineProps<{ lang: string; dark: boolean; userId?: number; allowed: string[] | null }>()
 const emit = defineEmits<{ close: []; run: [command: SearchCommand] }>()
 
@@ -90,7 +90,6 @@ const commands = computed<Row[]>(() => {
   const all: Row[] = [
     { key: 'c-theme', command: 'theme', icon: props.dark ? Sun : Moon, title: props.dark ? t('ប្តូរទៅផ្ទៃភ្លឺ', 'Switch to light mode') : t('ប្តូរទៅផ្ទៃងងឹត', 'Switch to dark mode'), note: '' },
     { key: 'c-language', command: 'language', icon: Languages, title: t('ប្តូរទៅភាសាអង់គ្លេស', 'Switch to Khmer'), note: t('Switch to English', 'ប្តូរទៅភាសាខ្មែរ') },
-    { key: 'c-ai', command: 'ai', image: '/images/glyphs/ai.svg', title: t('សួរជំនួយ AI', 'Ask AI Support'), note: '' },
     { key: 'c-tutorial', command: 'tutorial', image: '/images/glyphs/play.svg', title: t('មើលការណែនាំប្រើប្រាស់', 'Show how to use E-LMS'), note: '' },
     { key: 'c-logout', command: 'logout', icon: LogOut, title: t('ចាកចេញពីគណនី', 'Log out'), note: '' },
   ]
