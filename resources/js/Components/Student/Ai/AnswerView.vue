@@ -4,13 +4,14 @@ import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowUpRight, Bookmark, Check, Copy, Info, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import AiRobot from './AiRobot.vue'
+import CodeBlock from './CodeBlock.vue'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
 import { engineOf, piecesOf, type Message } from './chat'
 
-const props = defineProps<{ message: Message }>()
-const emit = defineEmits<{ saved: [on: boolean, count: number] }>()
+const props = defineProps<{ message: Message; explain?: boolean }>()
+const emit = defineEmits<{ saved: [on: boolean, count: number]; explain: [name: string] }>()
 const pieces = computed(() => piecesOf(props.message, source => `${say(source)} · ${say(source.course)}`))
 const maker = computed(() => {
   if (props.message.provider === 'elms') return { name: 'E-LMS AI', engine: t('ពីទិន្នន័យក្នុង E-LMS', 'from E-LMS records'), image: 'database' }
@@ -68,7 +69,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
     <div class="min-w-0 flex-1">
       <div class="answer" @click="follow">
         <template v-for="(piece, i) in pieces" :key="i">
-          <div v-if="piece.code" class="my-3 overflow-hidden rounded-xl border border-(--d-line) bg-(--d-canvas)"><div class="flex h-10 items-center justify-between border-b border-(--d-line) pl-4 pr-1.5 text-[13px] text-(color:--d-muted)"><span>{{ piece.language || 'code' }}</span><button type="button" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 hover:text-(color:--d-ink)" @click.stop="copy(piece.content, `c${i}`)"><Check v-if="copied === `c${i}`" class="size-3.5" aria-hidden="true" /><Copy v-else class="size-3.5" aria-hidden="true" />{{ copied === `c${i}` ? t('បានចម្លង', 'Copied') : t('ចម្លង', 'Copy') }}</button></div><pre class="overflow-x-auto px-4 py-3 text-[13.5px] leading-relaxed"><code>{{ piece.content }}</code></pre></div>
+          <CodeBlock v-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" @explain="name => emit('explain', name)" />
           <div v-else v-html="piece.content"></div>
         </template>
       </div>
@@ -99,6 +100,8 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 </template>
 
 <style scoped>
+/* Lines of text stay short enough to read; code and tables may use the whole width. */
+.answer :deep(:is(p, ul, ol, blockquote)) { max-width: 860px; }
 .answer { font-size: 15.5px; line-height: 1.85; overflow-wrap: anywhere; }
 .answer :deep(p) { margin: 0 0 .7em; }
 .answer :deep(ul), .answer :deep(ol) { margin: .4em 0 .8em; padding-left: 1.4em; }

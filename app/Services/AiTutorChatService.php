@@ -277,14 +277,23 @@ class AiTutorChatService
      */
     public function sanitizeAssistantText(string $raw): string
     {
-        $clean = preg_replace('/<script\b[^>]*>[\s\S]*?<\/script>/i', '', $raw) ?? $raw;
+        // Code the student asked for stays exactly as written: a page shows it as text, never as HTML.
+        $code = [];
+        $raw  = str_replace("\0", '', $raw);
+        $text = preg_replace_callback('/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|\z)|`[^`\n]+`/m', function (array $found) use (&$code) {
+            $code[$key = "\0".count($code)."\0"] = $found[0];
+
+            return $key;
+        }, $raw) ?? $raw;
+
+        $clean = preg_replace('/<script\b[^>]*>[\s\S]*?<\/script>/i', '', $text) ?? $text;
         $clean = preg_replace('/<iframe\b[^>]*>[\s\S]*?<\/iframe>/i', '', $clean) ?? $clean;
         $clean = preg_replace('/<style\b[^>]*>[\s\S]*?<\/style>/i', '', $clean) ?? $clean;
         $clean = preg_replace('/<(?:script|iframe|object|embed)\b[^>]*>/i', '', $clean) ?? $clean;
         $clean = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean) ?? $clean;
         $clean = preg_replace('/(?:javascript|vbscript):/i', 'blocked:', $clean) ?? $clean;
 
-        return trim(self::plainMath($clean));
+        return trim(strtr(self::plainMath($clean), $code));
     }
 
     /** Models write LaTeX although told not to; outside code it becomes plain characters the page can show. */

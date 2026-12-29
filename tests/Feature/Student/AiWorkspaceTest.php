@@ -197,4 +197,22 @@ class AiWorkspaceTest extends TestCase
         $this->assertStringContainsString('llama-4', $reply->json('assistant_message.model'));
         $this->actingAs($user)->postJson("/student/ai/conversations/{$talk['id']}/messages", ['message' => 'Hello there', 'model' => 'gpt-9'])->assertStatus(422);
     }
+
+    public function test_code_in_an_answer_is_kept_whole_and_shown_only_as_text(): void
+    {
+        $service = app(\App\Services\AiTutorChatService::class);
+        $code    = "```html\n<button onclick=\"go()\">Go</button>\n<script>go = () => alert(1)</script>\n```";
+        $body    = $service->sanitizeAssistantText("Hi <script>alert(2)</script>\n\n{$code}\n\nUse `<script>` <img src=x onerror=alert(3)>");
+
+        $this->assertStringContainsString($code, $body);
+        $this->assertStringContainsString('`<script>`', $body);
+        $this->assertStringNotContainsString('alert(2)', $body);
+        $this->assertStringNotContainsString('onerror', $body);
+
+        $html = $service->renderSafeHtml($body);
+        $this->assertStringContainsString('&lt;script&gt;go = () =&gt; alert(1)&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('<button', $html);
+        $this->assertStringNotContainsString('<script', $service->renderSafeHtml("```\nx\n```\n<script>alert(4)</script>\n~~~\n<script>alert(5)</script>"));
+    }
 }

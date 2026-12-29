@@ -2,7 +2,7 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
@@ -191,6 +191,9 @@ const ask = async (action?: typeof ACTIONS.value[number]) => {
     void down()
   }
 }
+// Said about one piece of code in the last answers; the chat already has the code itself.
+const explainCode = (name: string) => askThis(name ? t(`សូមពន្យល់កូដ ${name} មួយជំហានម្តងៗ ជាពាក្យងាយៗ`, `Explain the ${name} code step by step in simple words`) : t('សូមពន្យល់កូដខាងលើ មួយជំហានម្តងៗ ជាពាក្យងាយៗ', 'Explain the code above step by step in simple words'))
+const lastAnswer = computed(() => messages.value.findLast(row => row.role === 'assistant')?.id)
 const askThis = (question: string) => { words.value = question; void ask() }
 const onKey = (event: KeyboardEvent) => {
   // While a Khmer or other input method composes a letter, Enter belongs to it.
@@ -273,6 +276,17 @@ const onSaved = (message: Message, on: boolean, count: number) => {
 }
 const openSettings = () => { drawer.value?.close(); settingsBox.value?.showModal() }
 
+// ── The whole window: only the chat, without the site around it ──
+const full = ref(false)
+const onEscape = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return
+  if (menu.value) menu.value = false
+  else full.value = false
+}
+watch(full, on => { document.documentElement.style.overflow = on ? 'hidden' : ''; void nextTick(onScroll) })
+onMounted(() => document.addEventListener('keydown', onEscape))
+onBeforeUnmount(() => { document.removeEventListener('keydown', onEscape); document.documentElement.style.overflow = '' })
+
 // ── The model menu ──
 const menu = ref(false)
 const menuBox = useTemplateRef<HTMLElement>('menuBox')
@@ -287,14 +301,14 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
 <template>
   <StudentLayout :title="t('E-LMS AI', 'E-LMS AI')">
-    <div class="ai-root mx-auto -mb-20 flex h-[calc(100dvh-112px)] min-h-[540px] w-full max-w-[1480px] min-w-0 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel) text-(color:--d-ink) notranslate" translate="no" data-chat>
-      <aside class="hidden w-[280px] shrink-0 border-r border-(--d-line) lg:block" data-history>
+    <div class="ai-root flex min-w-0 overflow-hidden bg-(--d-panel) text-(color:--d-ink) notranslate" :class="full ? 'fixed inset-0 z-[90] h-dvh w-full' : 'mx-auto -mb-20 h-[calc(100dvh-112px)] min-h-[540px] w-full max-w-[1480px] rounded-[18px] border border-(--d-line)'" translate="no" :data-full="full" data-chat>
+      <aside class="hidden w-[280px] shrink-0 border-r border-(--d-line)" :class="!full && 'lg:block'" data-history>
         <ChatSidebar v-bind="sideProps" v-model:find="find" @fresh="fresh()" @pick="fresh" @show="show" @remove="remove" @saved="openSaved" @settings="openSettings" />
       </aside>
 
       <section class="relative flex min-w-0 flex-1 flex-col" @dragover.prevent="dragging = view === 'chat'" @dragleave.self="dragging = false" @drop.prevent="drop">
         <header class="flex min-h-[62px] flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
-          <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised) lg:hidden" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
+          <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised)" :class="!full && 'lg:hidden'" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
           <Link v-if="cameFrom" :href="cameFrom" class="flex h-10 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[14.5px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" data-back><ArrowLeft class="size-[18px]" aria-hidden="true" />{{ t('ទៅមេរៀនវិញ', 'Back to the lesson') }}</Link>
           <div ref="menuBox" class="relative">
             <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><img :src="glyph(chosen.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
@@ -317,6 +331,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
             <label class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span><select v-model="courseId" :class="[pick, 'w-full sm:w-52']" data-course><option value="">{{ t('គ្រប់វគ្គរបស់ខ្ញុំ', 'All my courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
             <label v-if="course" class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('មេរៀន', 'Lesson') }}</span><select v-model="lessonId" :class="[pick, 'w-full sm:w-48']" data-lesson><option value="">{{ t('គ្រប់មេរៀន', 'All lessons') }}</option><option v-for="row in course.lessons" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
           </div>
+          <button type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(tutor && view === 'chat' && courses.length) && 'ml-auto'" :aria-pressed="full" :title="full ? t('ចេញពីពេញអេក្រង់ (Esc)', 'Leave full screen (Esc)') : t('ពេញអេក្រង់', 'Full screen')" :aria-label="full ? t('ចេញពីពេញអេក្រង់', 'Leave full screen') : t('ពេញអេក្រង់', 'Full screen')" data-full-button @click="full = !full"><Minimize2 v-if="full" class="size-[18px]" aria-hidden="true" /><Maximize2 v-else class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ full ? t('បង្រួមវិញ', 'Exit') : t('ពេញអេក្រង់', 'Full screen') }}</span></button>
         </header>
 
         <!-- Saved answers -->
@@ -340,11 +355,11 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
         <!-- Chat -->
         <div v-else class="flex min-h-0 flex-1 flex-col">
-          <div v-if="!empty" ref="stream" class="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
-            <div class="mx-auto max-w-[820px] space-y-7 px-4 py-4 sm:px-6">
+          <div v-if="!empty" ref="stream" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain" data-stream @scroll.passive="onScroll">
+            <div class="mx-auto space-y-7 px-4 py-4 sm:px-6" :class="full ? 'max-w-[1240px]' : 'max-w-[980px]'">
               <template v-for="message in messages" :key="message.id">
                 <div v-if="message.role === 'user'" class="flex flex-col items-end gap-2" data-turn><img v-if="message.image" :src="message.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" data-turn-image /><p class="question">{{ message.body }}</p></div>
-                <AnswerView v-else :message="message" @saved="(on, count) => onSaved(message, on, count)" />
+                <AnswerView v-else :message="message" :explain="message.id === lastAnswer && !waiting && quota.remaining > 0" @explain="explainCode" @saved="(on, count) => onSaved(message, on, count)" />
               </template>
               <div v-if="waiting" class="space-y-7" data-turn>
                 <div class="flex flex-col items-end gap-2"><img v-if="waiting.image" :src="waiting.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" /><p class="question">{{ waiting.text }}</p></div>
@@ -389,8 +404,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 
           <!-- The question box -->
           <div class="relative shrink-0 px-3 pb-3 sm:px-5" :class="empty ? 'mx-auto w-full max-w-[600px] px-4! pb-6 [@media(max-height:820px)]:pb-3' : 'pt-1'">
-            <button v-if="far && !empty" type="button" class="absolute -top-12 left-1/2 grid size-10 -translate-x-1/2 cursor-pointer place-items-center rounded-full border border-(--d-line-strong) bg-(--d-panel) shadow-md hover:bg-(--d-raised)" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-down @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
-            <div class="mx-auto max-w-[820px]">
+            <div class="mx-auto" :class="full ? 'max-w-[1000px]' : 'max-w-[932px]'">
               <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && quota.remaining" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
               <form class="composer" :class="listening && 'is-listening'" @submit.prevent="ask()">
                 <div v-if="picture || documentName" class="flex flex-wrap gap-2 px-3 pt-3" data-file>
@@ -410,8 +424,9 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                   <LoaderCircle v-if="reading" class="ml-1 size-4 animate-spin text-(color:--d-muted)" aria-hidden="true" />
                   <input ref="picker" type="file" class="hidden" :accept="ACCEPT" data-picker @change="attach(($event.target as HTMLInputElement).files?.[0])" />
                   <input ref="imagePicker" type="file" class="hidden" accept="image/png,image/jpeg,image/webp" data-image-picker @change="addPicture(($event.target as HTMLInputElement).files?.[0])" />
-                  <span class="ml-auto mr-2 hidden text-[12.5px] tabular-nums text-(color:--d-muted) sm:inline" data-quota>{{ t(`នៅសល់ ${quota.remaining}/${quota.limit}`, `${quota.remaining}/${quota.limit} left`) }}</span>
-                  <button type="submit" class="send max-sm:ml-auto" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><LoaderCircle v-if="waiting" class="size-[18px] animate-spin" aria-hidden="true" /><ArrowUp v-else class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
+                  <button v-if="far && !empty" type="button" :class="[tool, 'ml-auto']" :title="t('ទៅខាងក្រោម', 'Scroll to the end')" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-down @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
+                  <span class="mr-2 hidden text-[12.5px] tabular-nums text-(color:--d-muted) sm:inline" :class="(!far || empty) && 'ml-auto'" data-quota>{{ t(`នៅសល់ ${quota.remaining}/${quota.limit}`, `${quota.remaining}/${quota.limit} left`) }}</span>
+                  <button type="submit" class="send" :class="(!far || empty) && 'max-sm:ml-auto'" :disabled="!canSend" :aria-label="t('ផ្ញើសំណួរ', 'Send question')" data-send><LoaderCircle v-if="waiting" class="size-[18px] animate-spin" aria-hidden="true" /><ArrowUp v-else class="size-[18px]" :stroke-width="2.4" aria-hidden="true" /></button>
                 </div>
               </form>
               <p class="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] leading-relaxed text-(color:--d-muted)" data-engine>
