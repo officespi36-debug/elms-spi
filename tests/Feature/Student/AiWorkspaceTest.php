@@ -168,6 +168,7 @@ class AiWorkspaceTest extends TestCase
         $this->assertSame('Solve 2x + 5 = 17 so x = 6.', $plain('Solve $2x + 5 = 17$ so $x = 6$.'));
         $this->assertSame('It costs $5 and $10 today.', $plain('It costs $5 and $10 today.'));
         $this->assertSame('Area: A = π r²', $plain('Area: $$A = \pi r^2$$'));
+        $this->assertSame('The numbers are -2 and 3; find x.', $plain('The numbers are $-2$ and $3$; find $x$.'));
         $this->assertSame('(12)/(3) × 2', $plain('$\frac{12}{3} \times 2$'));
         $this->assertSame("```php\necho \$a + \$b;\n```", $plain("```php\necho \$a + \$b;\n```"));
     }

@@ -1,4 +1,5 @@
 import type { LabLanguage } from '@/lab/runner'
+import { runsAsC } from '@/lab/cSource'
 
 // What the AI writes after ```, the name people know, the colours to use and the ending of a saved file.
 const LANGUAGES: [names: string, label: string, colours: string, ending: string][] = [
@@ -47,7 +48,7 @@ export const linesOf = (code: string, coloured: string | null) => {
 export const runnable = (label: string, code: string): LabLanguage | null => {
   if (label === 'Python') return /\binput\(|^\s*(?:import|from)\s+(?!math\b|random\b|datetime\b|json\b|re\b|collections\b|itertools\b|functools\b|statistics\b|string\b|time\b|typing\b|dataclasses\b)/m.test(code) || !/\bprint\(/.test(code) ? null : 'python'
   if (label === 'JavaScript') return /\b(?:document|window|require|localStorage|fetch|prompt|alert|process)\b|^\s*(?:import|export)\b/m.test(code) || !/\bconsole\.\w+\(/.test(code) ? null : 'javascript'
-  if (label === 'C') return /\b(?:scanf|gets|fgets|getchar)\b/.test(code) || !/\bmain\s*\(/.test(code) ? null : 'c'
+  if (label === 'C') return runsAsC(code) ? 'c' : null
   if (label === 'PHP') return /^\s*(?:namespace|use)\s|\b(?:Route|Schema|DB|Auth)::|\b(?:require|include)(?:_once)?\b|\$_(?:GET|POST|SESSION|FILES|SERVER)|\b(?:mysqli|PDO|readline|fgets)\b|<\/?[a-z]+>\s*$/m.test(code) || !/\b(?:echo|print|printf|print_r|var_dump)\b/.test(code) ? null : 'php'
   return null
 }

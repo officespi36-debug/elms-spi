@@ -306,8 +306,8 @@ class AiTutorChatService
             }
             $part = preg_replace_callback('/\$\$([\s\S]{1,400}?)\$\$|\$(?=\S)([^$\n]{1,160}?)(?<=\S)\$/u', function (array $m) {
                 $inner = $m[1] !== '' ? $m[1] : ($m[2] ?? '');
-                // "$5 and $10" is money, not math: only what looks like a formula loses its signs.
-                return preg_match('/[=+^_\\\\]|\d\s*[a-z]\b|[a-z]\s*[<>]/i', $inner) ? self::latexToText($inner) : $m[0];
+                // "$5 and $10" is money, not math: only a formula, a lone number or a lone letter loses its signs.
+                return preg_match('/[=+^_\\\\]|\d\s*[a-z]\b|[a-z]\s*[<>]|^[-−]?\d+(?:[.,]\d+)*$|^[a-z]$/iu', $inner) ? self::latexToText($inner) : $m[0];
             }, $part) ?? $part;
             $parts[$i] = preg_match('/\\\\(times|div|frac|sqrt|cdot|pm|leq?|geq?|neq|approx)\b/', $part) ? self::latexToText($part) : $part;
         }
@@ -683,7 +683,42 @@ class AiTutorChatService
 
     private function isUnreachable(\Throwable $e): bool
     {
-        return preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()) === 1;
+        return preg_match('/Failed to connect|Connection timeout|Could not resolve|Connection refused/i', $e->getMessage()) === 1;
+    }
+
+    /**
+     * Whether a connection can be made at all. An answer sent piece by piece goes through PHP's own streams, which
+     * wait the full time for every address of the server in turn: about a minute before a student hears of it.
+     */
+    protected function answers(string $host): bool
+    {
+        if (app()->runningUnitTests()) {
+            return true; // answers are made up there, nothing is sent
+        }
+        // Up to four addresses are called at the same moment; the first that picks up is enough.
+        $lines = array_filter(array_map(
+            fn (string $address) => @stream_socket_client("tcp://{$address}:443", $code, $why, 5, STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT),
+            array_slice(gethostbynamel($host) ?: [], 0, 4)
+        ));
+        $until = microtime(true) + 5;
+        $found = false;
+        while (! $found && $lines && ($left = $until - microtime(true)) > 0) {
+            [$read, $ready, $broken] = [null, $lines, $lines];
+            if (! @stream_select($read, $ready, $broken, 0, (int) min(500_000, $left * 1_000_000))) {
+                continue;
+            }
+            foreach ($ready + $broken as $key => $line) {
+                if (stream_socket_get_name($line, true) !== false) {
+                    $found = true;
+                    break;
+                }
+                fclose($line);
+                unset($lines[$key]);
+            }
+        }
+        array_map('fclose', $lines);
+
+        return $found;
     }
 
     /** @var (callable(?string): void)|null given each new piece of the answer; null means "start again" */
@@ -709,8 +744,23 @@ class AiTutorChatService
     private function readPieces(\Psr\Http\Message\StreamInterface $body): array
     {
         [$text, $left, $tokens, $whole, $looked] = ['', '', null, false, 0.0];
+        $heard = microtime(true);
         while (! $whole && ! $body->eof()) {
-            $left .= $body->read(2048);
+            // A read waits two seconds at most, so that Stop works while the model says nothing.
+            try {
+                $more = $body->read(2048);
+            } catch (\RuntimeException $e) {
+                if (! $body->getMetadata('timed_out')) {
+                    throw $e;
+                }
+                $more = '';
+            }
+            if ($more !== '') {
+                $heard = microtime(true);
+            } elseif (microtime(true) - $heard > 25) {
+                break;
+            }
+            $left .= $more;
             while (($end = strpos($left, "\n")) !== false) {
                 $line = trim(substr($left, 0, $end));
                 $left = substr($left, $end + 1);
@@ -796,8 +846,11 @@ class AiTutorChatService
             $messages[count($messages) - 1]['content'] = [['type' => 'text', 'text' => $userPrompt], ['type' => 'image_url', 'image_url' => ['url' => $image]]];
         }
 
+        // A student does not wait for a minute to hear that nothing answers: no new try begins after this many seconds.
+        $began = microtime(true);
+        $late = fn (int $seconds): bool => microtime(true) - $began > $seconds;
         foreach ($models as $model) {
-            if ($this->workersAiDown) {
+            if ($this->workersAiDown || $late(20)) {
                 return null;
             }
             $failed = 0;
@@ -810,12 +863,15 @@ class AiTutorChatService
             foreach ($urls as $url) {
                 $started = microtime(true);
                 try {
+                    if ($this->onText !== null && ! $this->answers((string) parse_url($url, PHP_URL_HOST))) {
+                        throw new \RuntimeException('Failed to connect');
+                    }
                     $response = Http::withToken($token)
                         ->connectTimeout(4)
                         ->timeout($model === $models[0] ? 35 : 20)
                         // A connection that could not be made is worth a second try before a weaker model answers.
-                        ->retry(3, 200, $this->isUnreachable(...), throw: false)
-                        ->when($this->onText !== null, fn ($http) => $http->timeout(12)->withOptions(['stream' => true, 'read_timeout' => 25]))
+                        ->retry(3, 200, fn (\Throwable $e) => $this->isUnreachable($e) && ! $late(8), throw: false)
+                        ->when($this->onText !== null, fn ($http) => $http->timeout(12)->withOptions(['stream' => true, 'read_timeout' => 2]))
                         ->post($url, [
                             'messages'    => $messages,
                             'temperature' => 0.5,

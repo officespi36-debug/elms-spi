@@ -2,6 +2,7 @@
 import launcher from 'JSCPP/lib/launcher'
 import { createOutput } from './output'
 import { TRACE_LIMIT } from './trace'
+import { fromRunnableC, toRunnableC } from './cSource'
 
 const { run, includes } = (launcher as any).default ?? launcher
 
@@ -12,7 +13,7 @@ function trace(code: string, input: string) {
   let end = 'done'
   let error = ''
   try {
-    const program = run.call({ includes }, code, input, { stdio: { write: (text: string) => { output += text } }, unsigned_overflow: 'warn', debug: true })
+    const program = run.call({ includes }, toRunnableC(code), input, { stdio: { write: (text: string) => { output += fromRunnableC(text) } }, unsigned_overflow: 'warn', debug: true })
     // A loop written on one line goes back inside that line; that is a new step too.
     program.setCondition('goesBack', (last: any, next: any) => last?.sLine === next.sLine && next.sOffset < last.sOffset)
     program.enableCondition('goesBack')
@@ -20,7 +21,7 @@ function trace(code: string, input: string) {
       // Functions have no type here. NaN is a number that has no value yet.
       const names = program.variable()
         .filter((row: any) => row.type && !row.name.startsWith('__'))
-        .map((row: any) => [row.name, String(row.value).replace(/\bNaN\b/g, '?').slice(0, 120)])
+        .map((row: any) => [row.name, fromRunnableC(String(row.value)).replace(/\bNaN\b/g, '?').slice(0, 120)])
       const step = [line, '', names.slice(0, 14), output.length]
       if (JSON.stringify(step) !== JSON.stringify(steps.at(-1))) steps.push(step)
     }
@@ -44,13 +45,13 @@ self.onmessage = ({ data }: MessageEvent<{ code: string; input: string; trace?: 
       output.write(trace(data.code, data.input))
       return output.end(0)
     }
-    const code = run.call({ includes }, data.code, data.input, {
-      stdio: { write: (text: string) => output.write(text) },
+    const code = run.call({ includes }, toRunnableC(data.code), data.input, {
+      stdio: { write: (text: string) => output.write(fromRunnableC(text)) },
       unsigned_overflow: 'warn',
     })
     output.end(code ?? 0)
   } catch (error: any) {
-    output.write(`${error?.message ?? error}\n`, true)
+    output.write(`${fromRunnableC(String(error?.message ?? error))}\n`, true)
     output.end(1)
   }
 }

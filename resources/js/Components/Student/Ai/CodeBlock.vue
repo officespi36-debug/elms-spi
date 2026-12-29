@@ -12,7 +12,7 @@ const LONG = 14
 
 const kind = computed(() => languageOf(props.language, props.code))
 const file = computed(() => fileOf(props.code))
-const title = computed(() => file.value.split('/').pop() || kind.value.label || t('កូដ', 'Code'))
+const title = computed(() => file.value.split('/').pop() || kind.value.label || t('អត្ថបទ', 'Text'))
 const folder = computed(() => file.value.split('/').slice(0, -1).join('/'))
 const coloured = shallowRef<string | null>(null)
 watch(() => [props.code, kind.value.colours] as const, async ([code, colours]) => {
@@ -107,7 +107,7 @@ let colourNow: ((code: string, language: string) => string | null) | null = null
       <pre v-if="output.length"><span v-for="(part, i) in output" :key="i" :class="part.error && 'code-error'">{{ part.text }}</span></pre>
       <p v-if="ending" class="text-[13.5px] leading-relaxed">{{ ending }}</p>
     </div>
-    <button v-if="explain && lines.length > 7" type="button" class="code-explain" data-code-explain @click="emit('explain', file ? title : '')"><MessageCircleQuestion class="size-4" aria-hidden="true" />{{ t('ពន្យល់កូដនេះមួយជំហានម្តងៗ', 'Explain this code step by step') }}</button>
+    <button v-if="explain && kind.label && lines.length > 7" type="button" class="code-explain" data-code-explain @click="emit('explain', file ? title : '')"><MessageCircleQuestion class="size-4" aria-hidden="true" />{{ t('ពន្យល់កូដនេះមួយជំហានម្តងៗ', 'Explain this code step by step') }}</button>
 
     <dialog v-if="opened" ref="dialog" class="code-dialog" :aria-label="title" data-code-dialog @close="opened = false">
       <CodeBlock :code="code" :language="language" :explain="explain" full @close="dialog?.close()" @explain="name => { dialog?.close(); emit('explain', name) }" />
