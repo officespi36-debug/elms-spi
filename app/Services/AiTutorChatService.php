@@ -686,6 +686,30 @@ class AiTutorChatService
         return preg_match('/Failed to connect|Connection timeout|Could not resolve/i', $e->getMessage()) === 1;
     }
 
+    /** A few words from Workers AI for the question box: one try with a short wait, and nothing when it fails. */
+    public function quickText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds): ?string
+    {
+        $accountId = $this->getConfiguredSetting('cloudflare_account_id', 'services.cloudflare.account_id');
+        $token = $this->getConfiguredSetting('cloudflare_ai_token', 'services.cloudflare.ai_token');
+        if ($accountId === '' || $token === '') {
+            return null;
+        }
+        try {
+            $response = Http::withToken($token)->connectTimeout(3)->timeout($seconds)
+                ->post("https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/".self::WORKERS_AI_MODEL, [
+                    'messages' => [['role' => 'system', 'content' => $systemPrompt], ['role' => 'user', 'content' => $userPrompt]],
+                    'temperature' => 0.3,
+                    'max_tokens' => $maxTokens,
+                    'chat_template_kwargs' => ['enable_thinking' => false],
+                ]);
+            $text = $response->successful() ? trim((string) ($response->json('result.choices.0.message.content') ?? $response->json('result.response') ?? '')) : '';
+
+            return $text === '' ? null : $text;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     protected function callWorkersAi(string $accountId, string $token, string $systemPrompt, array $history, string $userPrompt, ?string $image = null, ?string $engine = null): ?array
     {
         $configuredModel = $this->getConfiguredSetting('cloudflare_default_model', 'services.cloudflare.default_model', self::WORKERS_AI_OLD_DEFAULT);

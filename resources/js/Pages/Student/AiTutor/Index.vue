@@ -2,11 +2,13 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Maximize2, Menu, MessageSquareText, Mic, Minimize2, Paperclip, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
+import ShareDialog from '@/Components/Student/Ai/ShareDialog.vue'
+import { useSuggestions } from '@/Components/Student/Ai/useSuggestions'
 import { models, workspaces, type ModelKey } from '@/Components/Student/Ai/modes'
 import { ACCEPT, readFile, shrinkImage, type Attached } from '@/Components/Student/Ai/files'
 import { request } from '@/lab/api'
@@ -26,7 +28,7 @@ const address = new URLSearchParams(typeof window === 'undefined' ? '' : window.
 const KEPT = 'elms_ai_settings'
 const stored = (() => { try { return JSON.parse(localStorage.getItem(KEPT) ?? '{}') } catch { return {} } })()
 const MODEL_KEYS: ModelKey[] = ['auto', 'standard', 'khmer', 'code', 'plus']
-const settings = reactive<{ model: ModelKey; lang: 'km' | 'en'; voice: 'km-KH' | 'en-US'; enter: boolean }>({ model: MODEL_KEYS.includes(stored.model) ? stored.model : 'auto', lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false })
+const settings = reactive<{ model: ModelKey; lang: 'km' | 'en'; voice: 'km-KH' | 'en-US'; enter: boolean; suggest: boolean }>({ model: MODEL_KEYS.includes(stored.model) ? stored.model : 'auto', lang: stored.lang === 'en' || stored.lang === 'km' ? stored.lang : isKm() ? 'km' : 'en', voice: stored.voice === 'en-US' ? 'en-US' : 'km-KH', enter: stored.enter !== false, suggest: stored.suggest !== false })
 watch(settings, () => localStorage.setItem(KEPT, JSON.stringify(settings)))
 const settingsBox = useTemplateRef<HTMLDialogElement>('settingsBox')
 const modelList = computed(models)
@@ -135,8 +137,13 @@ const waiting = ref<{ text: string; image: string | null } | null>(null)
 const problem = ref<{ text: string; again?: () => void } | null>(null)
 const box = useTemplateRef<HTMLTextAreaElement>('box')
 const stream = useTemplateRef<HTMLElement>('stream')
-const grow = () => { const el = box.value; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 220)}px` } }
-watch(words, () => nextTick(grow))
+const ghostBox = useTemplateRef<HTMLElement>('ghostBox')
+const grow = () => { const el = box.value; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(Math.max(el.scrollHeight, ghostBox.value?.scrollHeight ?? 0), 220)}px` } }
+const { next: nextAsks, ghost, take, hide, loadNext, clearNext } = useSuggestions(words,
+  () => [...HELP.value, ...OWN.value, ...space.value.examples, ...spaces.value.flatMap(row => row.examples), ...messages.value.filter(row => row.role === 'user').map(row => row.body)],
+  () => ({ lang: settings.lang, mode: mode.value, conversation: open.value?.id ?? null }), () => settings.suggest && !waiting.value && quota.value.remaining > 0)
+const takeGhost = () => { if (take()) void nextTick(() => { const el = box.value; el?.focus(); el?.setSelectionRange(el.value.length, el.value.length) }) }
+watch([words, ghost], () => nextTick(grow))
 const far = ref(false)
 const onScroll = () => { const el = stream.value; far.value = !!el && el.scrollHeight - el.scrollTop - el.clientHeight > 240 }
 const down = async (to: 'end' | 'answer' = 'end') => {
@@ -147,6 +154,8 @@ const down = async (to: 'end' | 'answer' = 'end') => {
   el.scrollTo({ top: to === 'answer' && last ? last.offsetTop - 20 : el.scrollHeight })
   onScroll()
 }
+// The next questions come a moment after the answer: a reader at the end sees them, one higher up is not moved.
+watch(nextAsks, rows => { if (rows.length && !far.value) void down() })
 const remember = (id: number | null) => {
   const url = new URL(window.location.href)
   for (const key of ['prompt', 'course', 'lesson', 'mode']) url.searchParams.delete(key)
@@ -164,6 +173,7 @@ const ask = async (action?: typeof ACTIONS.value[number]) => {
   if (listening.value) recognition?.stop()
   if (action && nextUp.value) { courseId.value = nextUp.value.course.id; await nextTick(); lessonId.value = nextUp.value.lesson.id }
   problem.value = null
+  clearNext()
   view.value = 'chat'
   const file = attached.value
   waiting.value = { text: action ? `${action.name}: ${say(nextUp.value?.lesson)}` : question, image: action ? null : image?.thumb ?? null }
@@ -181,7 +191,7 @@ const ask = async (action?: typeof ACTIONS.value[number]) => {
     waiting.value = null
     quota.value = answer.quota
     if (file && attached.value === file) attached.value = null
-    if (open.value?.id === talk.id) { open.value = answer.conversation; messages.value.push(answer.user_message, answer.assistant_message); remember(talk.id); void down('answer') }
+    if (open.value?.id === talk.id) { open.value = answer.conversation; messages.value.push(answer.user_message, answer.assistant_message); remember(talk.id); void down('answer'); void loadNext(talk.id, settings.lang) }
     list.value = [answer.conversation, ...list.value.filter(row => row.id !== talk.id)]
     router.flushAll()
   } catch (error) {
@@ -196,6 +206,9 @@ const explainCode = (name: string) => askThis(name ? t(`សូមពន្យល
 const lastAnswer = computed(() => messages.value.findLast(row => row.role === 'assistant')?.id)
 const askThis = (question: string) => { words.value = question; void ask() }
 const onKey = (event: KeyboardEvent) => {
+  // Tab takes the grey words, Escape puts them away; without them both keys do their usual work.
+  if (event.key === 'Tab' && !event.shiftKey && !event.isComposing && ghost.value) { event.preventDefault(); takeGhost(); return }
+  if (event.key === 'Escape' && hide()) { event.preventDefault(); return }
   // While a Khmer or other input method composes a letter, Enter belongs to it.
   if (event.key !== 'Enter' || event.isComposing || event.shiftKey || (!settings.enter && !event.ctrlKey && !event.metaKey)) return
   event.preventDefault()
@@ -210,6 +223,7 @@ const fresh = (next: Mode = mode.value) => {
   view.value = 'chat'
   open.value = null
   messages.value = []
+  clearNext()
   problem.value = null
   remember(null)
   drawer.value?.close()
@@ -230,10 +244,12 @@ const show = async (row: Pick<Conversation, 'id'>) => {
     open.value = conversation
     mode.value = conversation.mode ?? 'general'
     messages.value = conversation.messages ?? []
+    clearNext()
     attached.value = null
     courseId.value = props.courses.find(item => item.id === conversation.course_id)?.id ?? ''
     remember(row.id)
     void down()
+    if (messages.value.length) void loadNext(row.id, settings.lang)
   } catch (error) { problem.value = { text: (error as Error).message, again: () => void show(row) } } finally { if (loading.value === row.id) loading.value = null }
 }
 const remove = async (row: Conversation) => {
@@ -276,7 +292,11 @@ const onSaved = (message: Message, on: boolean, count: number) => {
 }
 const openSettings = () => { drawer.value?.close(); settingsBox.value?.showModal() }
 
-// ── The whole window: only the chat, without the site around it ──
+// ── Showing the chat to others ──
+const share = useTemplateRef<InstanceType<typeof ShareDialog>>('share')
+const onShared = (id: number, url: string | null) => { for (const row of [open.value, ...list.value]) if (row?.id === id) row.shared = url }
+
+// ── The whole window: the chats and the answers, without the site around them ──
 const full = ref(false)
 const onEscape = (event: KeyboardEvent) => {
   if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return
@@ -291,7 +311,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onEscape); docum
 const menu = ref(false)
 const menuBox = useTemplateRef<HTMLElement>('menuBox')
 const away = (event: PointerEvent) => { if (menu.value && !menuBox.value?.contains(event.target as Node)) menu.value = false }
-onMounted(() => { grow(); if (messages.value.length) void down(); document.addEventListener('pointerdown', away) })
+onMounted(() => { grow(); if (messages.value.length) { void down(); if (open.value) void loadNext(open.value.id, settings.lang) } document.addEventListener('pointerdown', away) })
 onBeforeUnmount(() => document.removeEventListener('pointerdown', away))
 
 const pick = 'h-10 min-w-0 cursor-pointer rounded-xl border border-(--d-line) bg-(--d-panel) px-3 text-sm outline-none hover:border-(--d-line-strong) focus:border-(--ai) dark:[color-scheme:dark]'
@@ -302,13 +322,13 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 <template>
   <StudentLayout :title="t('E-LMS AI', 'E-LMS AI')">
     <div class="ai-root flex min-w-0 overflow-hidden bg-(--d-panel) text-(color:--d-ink) notranslate" :class="full ? 'fixed inset-0 z-[90] h-dvh w-full' : 'mx-auto -mb-20 h-[calc(100dvh-112px)] min-h-[540px] w-full max-w-[1480px] rounded-[18px] border border-(--d-line)'" translate="no" :data-full="full" data-chat>
-      <aside class="hidden w-[280px] shrink-0 border-r border-(--d-line)" :class="!full && 'lg:block'" data-history>
+      <aside class="hidden w-[280px] shrink-0 border-r border-(--d-line) lg:block" data-history>
         <ChatSidebar v-bind="sideProps" v-model:find="find" @fresh="fresh()" @pick="fresh" @show="show" @remove="remove" @saved="openSaved" @settings="openSettings" />
       </aside>
 
       <section class="relative flex min-w-0 flex-1 flex-col" @dragover.prevent="dragging = view === 'chat'" @dragleave.self="dragging = false" @drop.prevent="drop">
         <header class="flex min-h-[62px] flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
-          <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised)" :class="!full && 'lg:hidden'" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
+          <button type="button" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:bg-(--d-raised) lg:hidden" :aria-label="t('ម៉ឺនុយ AI', 'AI menu')" data-drawer @click="drawer?.showModal()"><Menu class="size-5" aria-hidden="true" /></button>
           <Link v-if="cameFrom" :href="cameFrom" class="flex h-10 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[14.5px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" data-back><ArrowLeft class="size-[18px]" aria-hidden="true" />{{ t('ទៅមេរៀនវិញ', 'Back to the lesson') }}</Link>
           <div ref="menuBox" class="relative">
             <button type="button" class="flex h-10 max-w-[62vw] cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[17px] font-semibold hover:bg-(--d-raised)" :aria-expanded="menu" aria-haspopup="menu" data-model @click="menu = !menu"><img :src="glyph(chosen.image)" alt="" width="22" height="22" class="size-[22px] shrink-0" /><span class="truncate">{{ chosen.name }}</span><ChevronDown class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></button>
@@ -331,7 +351,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
             <label class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span><select v-model="courseId" :class="[pick, 'w-full sm:w-52']" data-course><option value="">{{ t('គ្រប់វគ្គរបស់ខ្ញុំ', 'All my courses') }}</option><option v-for="row in courses" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
             <label v-if="course" class="min-w-0 flex-1 sm:flex-none"><span class="sr-only">{{ t('មេរៀន', 'Lesson') }}</span><select v-model="lessonId" :class="[pick, 'w-full sm:w-48']" data-lesson><option value="">{{ t('គ្រប់មេរៀន', 'All lessons') }}</option><option v-for="row in course.lessons" :key="row.id" :value="row.id">{{ say(row) }}</option></select></label>
           </div>
-          <button type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(tutor && view === 'chat' && courses.length) && 'ml-auto'" :aria-pressed="full" :title="full ? t('ចេញពីពេញអេក្រង់ (Esc)', 'Leave full screen (Esc)') : t('ពេញអេក្រង់', 'Full screen')" :aria-label="full ? t('ចេញពីពេញអេក្រង់', 'Leave full screen') : t('ពេញអេក្រង់', 'Full screen')" data-full-button @click="full = !full"><Minimize2 v-if="full" class="size-[18px]" aria-hidden="true" /><Maximize2 v-else class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ full ? t('បង្រួមវិញ', 'Exit') : t('ពេញអេក្រង់', 'Full screen') }}</span></button>
+          <button v-if="view === 'chat' && open && messages.length" type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(tutor && courses.length) && 'ml-auto'" :aria-label="t('ចែករំលែក', 'Share')" :title="t('ចែករំលែក', 'Share')" data-share @click="share?.open()"><Share2 class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ t('ចែករំលែក', 'Share') }}</span></button>
+          <button type="button" class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-[14px] text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" :class="!(view === 'chat' && ((open && messages.length) || (tutor && courses.length))) && 'ml-auto'" :aria-pressed="full" :title="full ? t('ចេញពីពេញអេក្រង់ (Esc)', 'Leave full screen (Esc)') : t('ពេញអេក្រង់', 'Full screen')" :aria-label="full ? t('ចេញពីពេញអេក្រង់', 'Leave full screen') : t('ពេញអេក្រង់', 'Full screen')" data-full-button @click="full = !full"><Minimize2 v-if="full" class="size-[18px]" aria-hidden="true" /><Maximize2 v-else class="size-[18px]" aria-hidden="true" /><span class="max-sm:hidden">{{ full ? t('បង្រួមវិញ', 'Exit') : t('ពេញអេក្រង់', 'Full screen') }}</span></button>
         </header>
 
         <!-- Saved answers -->
@@ -361,6 +382,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                 <div v-if="message.role === 'user'" class="flex flex-col items-end gap-2" data-turn><img v-if="message.image" :src="message.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" data-turn-image /><p class="question">{{ message.body }}</p></div>
                 <AnswerView v-else :message="message" :explain="message.id === lastAnswer && !waiting && quota.remaining > 0" @explain="explainCode" @saved="(on, count) => onSaved(message, on, count)" />
               </template>
+              <div v-if="nextAsks.length && !waiting" class="sm:pl-[52px]" data-next><p class="mb-2 text-[13px] text-(color:--d-muted)">{{ t('សួរបន្ត', 'Ask next') }}</p><div class="flex flex-wrap gap-2"><button v-for="question in nextAsks" :key="question" type="button" class="chip text-left" :disabled="quota.remaining < 1" @click="askThis(question)">{{ question }}</button></div></div>
               <div v-if="waiting" class="space-y-7" data-turn>
                 <div class="flex flex-col items-end gap-2"><img v-if="waiting.image" :src="waiting.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" /><p class="question">{{ waiting.text }}</p></div>
                 <p role="status" class="flex items-center gap-3 text-[15px] leading-relaxed text-(color:--d-muted)" data-thinking><AiRobot mood="thinking" class="h-11 w-auto shrink-0" />{{ waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</p>
@@ -416,7 +438,10 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                     <button v-if="attached" type="button" class="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('ដកឯកសារចេញ', 'Remove the file')" @click="attached = null"><X class="size-4" aria-hidden="true" /></button>
                   </span>
                 </div>
-                <textarea ref="box" v-model="words" rows="1" maxlength="1000" class="block max-h-[220px] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15.5px] leading-relaxed outline-none! placeholder:text-(color:--d-muted)" :placeholder="!quota.remaining ? t('អស់ចំនួនសម្រាប់ថ្ងៃនេះ ថ្ងៃស្អែកអាចសួរបន្ត', 'No questions left today. Come back tomorrow.') : listening ? t('កំពុងស្តាប់… សូមនិយាយ', 'Listening… speak now') : mode === 'general' ? t('សួរ E-LMS AI អ្វីក៏បាន…', 'Ask E-LMS AI anything...') : space.ask" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :disabled="!quota.remaining" data-words @keydown="onKey" @paste="onPaste"></textarea>
+                <div class="relative">
+                  <div v-if="ghost" ref="ghostBox" class="pointer-events-none absolute inset-x-0 top-0 whitespace-pre-wrap px-4 pt-3.5 text-[15.5px] leading-relaxed [overflow-wrap:break-word]"><span class="invisible" aria-hidden="true">{{ words }}</span><span id="ai-ghost" class="text-(color:--d-muted)" data-ghost>{{ ghost }}</span><button type="button" class="pointer-events-auto relative z-10 ml-2 inline-flex h-6 cursor-pointer items-center rounded-md border border-(--d-line-strong) px-1.5 align-middle text-[12px] leading-none text-(color:--d-ink) hover:bg-(--d-raised)" tabindex="-1" :title="t('យកពាក្យនេះ', 'Use this')" :aria-label="t('យកពាក្យនេះ', 'Use this')" data-take @click="takeGhost"><span class="pointer-coarse:hidden">Tab</span><span class="hidden pointer-coarse:inline">{{ t('យក', 'Use') }}</span></button></div>
+                  <textarea ref="box" v-model="words" rows="1" maxlength="1000" class="relative block max-h-[220px] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15.5px] leading-relaxed outline-none! placeholder:text-(color:--d-muted)" :placeholder="ghost && !words ? '' : !quota.remaining ? t('អស់ចំនួនសម្រាប់ថ្ងៃនេះ ថ្ងៃស្អែកអាចសួរបន្ត', 'No questions left today. Come back tomorrow.') : listening ? t('កំពុងស្តាប់… សូមនិយាយ', 'Listening… speak now') : mode === 'general' ? t('សួរ E-LMS AI អ្វីក៏បាន…', 'Ask E-LMS AI anything...') : space.ask" :aria-label="t('សំណួររបស់អ្នក', 'Your question')" :disabled="!quota.remaining" :aria-describedby="ghost ? 'ai-ghost' : undefined" data-words @keydown="onKey" @paste="onPaste"></textarea>
+                </div>
                 <div class="flex items-center gap-0.5 px-2 pb-2">
                   <button type="button" :class="tool" :disabled="reading || !!waiting" :title="t('ភ្ជាប់ឯកសារ', 'Attach a file')" :aria-label="t('ភ្ជាប់ឯកសារ', 'Attach a file')" data-attach @click="picker?.click()"><Paperclip class="size-[18px]" aria-hidden="true" /></button>
                   <button type="button" :class="[tool, listening && 'bg-(--ai)/15 text-(color:--ai)!']" :disabled="!!waiting || !quota.remaining" :title="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-label="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-pressed="listening" data-mic @click="listen"><Square v-if="listening" class="size-4" fill="currentColor" aria-hidden="true" /><Mic v-else class="size-[18px]" aria-hidden="true" /></button>
@@ -446,6 +471,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
         </div>
       </dialog>
 
+      <ShareDialog ref="share" :conversation="open" @changed="onShared" />
+
       <dialog ref="settingsBox" class="ai-root m-auto w-[min(440px,92vw)] rounded-2xl border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" :aria-label="t('ការកំណត់ AI', 'AI settings')" data-settings-box @click="$event.target === settingsBox && settingsBox?.close()">
         <div class="p-5">
           <div class="flex items-center justify-between"><h2 class="text-[18px] leading-relaxed">{{ t('ការកំណត់ AI', 'AI settings') }}</h2><button type="button" class="grid size-9 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('បិទ', 'Close')" @click="settingsBox?.close()"><X class="size-5" aria-hidden="true" /></button></div>
@@ -453,6 +480,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសានៃចម្លើយ', 'Answer language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km', 'ភាសាខ្មែរ'], ['en', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.lang === row[0] && 'is-on'" :aria-pressed="settings.lang === row[0]" :data-set-lang="row[0]" @click="settings.lang = row[0]">{{ row[1] }}</button></div></fieldset>
           <fieldset class="mt-4"><legend class="text-[14px] text-(color:--d-muted)">{{ t('ភាសាពេលនិយាយ', 'Voice input language') }}</legend><div class="mt-2 grid grid-cols-2 gap-2"><button v-for="row in ([['km-KH', 'ភាសាខ្មែរ'], ['en-US', 'English']] as const)" :key="row[0]" type="button" class="option" :class="settings.voice === row[0] && 'is-on'" :aria-pressed="settings.voice === row[0]" @click="settings.voice = row[0]">{{ row[1] }}</button></div></fieldset>
           <label class="mt-5 flex cursor-pointer items-center justify-between gap-4 text-[14.5px] leading-relaxed"><span>{{ t('ចុច Enter ដើម្បីផ្ញើ (Shift+Enter ចុះបន្ទាត់)', 'Enter sends (Shift+Enter for a new line)') }}</span><input v-model="settings.enter" type="checkbox" class="size-5 shrink-0 cursor-pointer accent-(--ai)" data-set-enter /></label>
+          <label class="mt-4 flex cursor-pointer items-center justify-between gap-4 text-[14.5px] leading-relaxed"><span>{{ t('ណែនាំពាក្យពេលសរសេរ (ចុច Tab ដើម្បីយក)', 'Suggest words while typing (Tab takes them)') }}<span class="block text-[13px] text-(color:--d-muted)">{{ t('អ្វីដែលកំពុងសរសេរ ត្រូវផ្ញើទៅ AI ដើម្បីណែនាំ', 'What you are typing is sent to the AI for this') }}</span></span><input v-model="settings.suggest" type="checkbox" class="size-5 shrink-0 cursor-pointer accent-(--ai)" data-set-suggest /></label>
           <div class="mt-5 rounded-xl bg-(--d-raised)/60 p-3.5 text-[13.5px] leading-relaxed text-(color:--d-muted)">
             <p><span class="text-(color:--d-ink)">{{ chosen.name }}</span> · {{ engineNow }} · {{ t(`នៅសល់ ${quota.remaining}/${quota.limit} សំណួរថ្ងៃនេះ`, `${quota.remaining} of ${quota.limit} questions left today`) }}</p>
             <p class="mt-1">{{ t('ការសន្ទនា ឯកសារ និងចម្លើយដែលរក្សាទុក ស្ថិតក្នុង Database របស់ E-LMS។ ការកំណត់ទាំងនេះរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។', 'Chats, files and saved answers are kept in the E-LMS database. These settings are kept in this browser.') }}</p>

@@ -241,21 +241,21 @@
     @endif
 
     <!-- Primary Meta Tags & SEO Snippet -->
-    <title inertia>E-LMS | Smart Learning Management System — Saint Paul Institute</title>
+    <title inertia>{{ $share['title'] ?? 'E-LMS | Smart Learning Management System — Saint Paul Institute' }}</title>
     <meta name="title" content="SPI AI-ELMS | Smart Learning Management System — Saint Paul Institute">
     <meta name="description"
         content="SPI AI-ELMS — Intelligent Next-Generation Learning Management System for Students & Faculty at Saint Paul Institute. Access smart courses, live schedules, and academic excellence.">
     <meta name="keywords"
         content="SPI AI-ELMS, Saint Paul Institute, ELMS, SPI, Smart Learning Platform, Higher Education, spilms, e-learning">
     <meta name="author" content="Saint Paul Institute">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="{{ isset($share) ? 'noindex, nofollow' : 'index, follow' }}">
 
     <!-- Open Graph / Facebook / Telegram Previews -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://spilms.tech/">
-    <meta property="og:title" content="SPI AI-ELMS | Smart Learning Management System — Saint Paul Institute">
+    <meta property="og:url" content="{{ $share['url'] ?? 'https://spilms.tech/' }}">
+    <meta property="og:title" content="{{ $share['title'] ?? 'SPI AI-ELMS | Smart Learning Management System — Saint Paul Institute' }}">
     <meta property="og:description"
-        content="SPI AI-ELMS — Intelligent Next-Generation Learning Management System for Students & Faculty at Saint Paul Institute. Access smart courses, live schedules, and academic excellence.">
+        content="{{ $share['description'] ?? 'SPI AI-ELMS — Intelligent Next-Generation Learning Management System for Students & Faculty at Saint Paul Institute. Access smart courses, live schedules, and academic excellence.' }}">
     <meta property="og:image" content="https://spilms.tech/images/og-cover.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -263,10 +263,10 @@
 
     <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://spilms.tech/">
-    <meta name="twitter:title" content="SPI AI-ELMS | Smart Learning Management System — Saint Paul Institute">
+    <meta name="twitter:url" content="{{ $share['url'] ?? 'https://spilms.tech/' }}">
+    <meta name="twitter:title" content="{{ $share['title'] ?? 'SPI AI-ELMS | Smart Learning Management System — Saint Paul Institute' }}">
     <meta name="twitter:description"
-        content="SPI AI-ELMS — Intelligent Next-Generation Learning Management System for Students & Faculty at Saint Paul Institute. Access smart courses, live schedules, and academic excellence.">
+        content="{{ $share['description'] ?? 'SPI AI-ELMS — Intelligent Next-Generation Learning Management System for Students & Faculty at Saint Paul Institute. Access smart courses, live schedules, and academic excellence.' }}">
     <meta name="twitter:image" content="https://spilms.tech/images/og-cover.png">
 
     <!-- Structured Data (Schema.org) for Google Search & Knowledge Graph -->

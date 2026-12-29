@@ -24,7 +24,7 @@ const closeSearch = () => { searching.value = false; find.value = '' }
       <label v-else class="relative block"><span class="sr-only">{{ t('ស្វែងរកការសន្ទនា', 'Search chats') }}</span><Search class="pointer-events-none absolute left-3 top-3 size-[18px] text-(color:--d-muted)" aria-hidden="true" /><input ref="input" v-model="find" type="search" :placeholder="t('ស្វែងរកការសន្ទនា', 'Search chats')" class="h-11 w-full rounded-xl border border-(--d-line) bg-transparent pl-10 pr-10 text-[14.5px] outline-none placeholder:text-(color:--d-muted) focus:border-(--ai)" data-find @keydown.esc="closeSearch" /><button type="button" class="absolute right-1.5 top-1.5 grid size-8 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('បិទការស្វែងរក', 'Close search')" @click="closeSearch"><X class="size-4" aria-hidden="true" /></button></label>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2">
+    <div class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2">
       <template v-if="!find">
         <hr class="rule" />
         <h2 class="label">{{ t('កន្លែងធ្វើការ AI', 'AI Workspace') }}</h2>

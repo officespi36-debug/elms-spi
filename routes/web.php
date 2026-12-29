@@ -109,6 +109,10 @@ Route::get('/verify/{code?}', [CertificateController::class, 'verify']);
 Route::get('/certificate/verify/{code?}', [CertificateController::class, 'verify'])->name('certificate.verify');
 Route::get('/verify-certificate/{code?}', [CertificateController::class, 'verify'])->name('verify-certificate.public');
 
+// A chat with the AI that a student chose to share.
+Route::get('/shared/ai/{token}', [\App\Http\Controllers\AiShareController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('ai.shared');
+
 // ─── Legal & Google OAuth Compliance (Privacy & Terms) ───
 Route::get('/privacy', function () {
     return Inertia::render('Privacy');
@@ -782,6 +786,10 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/conversations/{conversation}/messages', [Student\AiTutorController::class, 'storeMessage'])->middleware('throttle:12,1')->name('conversations.messages.store');
             Route::post('/messages/{message}/feedback', [Student\AiTutorController::class, 'storeFeedback'])->middleware('throttle:30,1')->name('messages.feedback.store');
             Route::post('/messages/{message}/save', [Student\AiTutorController::class, 'save'])->middleware('throttle:60,1')->name('messages.save');
+            Route::post('/conversations/{conversation}/next', [Student\AiTutorController::class, 'next'])->middleware('throttle:15,1')->name('conversations.next');
+            Route::post('/conversations/{conversation}/share', [\App\Http\Controllers\AiShareController::class, 'store'])->middleware('throttle:20,1')->name('conversations.share');
+            Route::delete('/conversations/{conversation}/share', [\App\Http\Controllers\AiShareController::class, 'destroy'])->middleware('throttle:20,1')->name('conversations.unshare');
+            Route::post('/finish', [Student\AiTutorController::class, 'finish'])->middleware('throttle:25,1')->name('finish');
             Route::get('/saved', [Student\AiTutorController::class, 'saved'])->middleware('throttle:60,1')->name('saved');
             Route::post('/read-file', [Student\AiTutorController::class, 'readFile'])->middleware('throttle:20,1')->name('read-file');
         });

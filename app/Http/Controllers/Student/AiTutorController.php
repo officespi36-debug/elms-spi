@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Http\Controllers\AiShareController;
 use App\Http\Controllers\Controller;
 use App\Models\AiConversation;
 use App\Models\AiFeedback;
 use App\Models\AiMessage;
 use App\Models\User;
 use App\Services\AiContextService;
+use App\Services\AiSuggestionService;
 use App\Services\AiTutorChatService;
 use App\Services\AiWorkspace;
 use App\Services\CourseKnowledgeService;
@@ -168,6 +170,24 @@ class AiTutorController extends Controller
             'ok'           => true,
             'conversation' => $this->serializeConversation($conversation, $chatService, true),
         ]);
+    }
+
+    /** What the student might ask next, offered in the question box. */
+    public function next(Request $request, AiConversation $conversation, AiSuggestionService $suggestions)
+    {
+        Gate::forUser($request->user())->authorize('view', $conversation);
+        $data = $request->validate(['lang' => 'nullable|string|in:km,en']);
+
+        return response()->json(['questions' => $suggestions->next($conversation, $data['lang'] ?? 'km')]);
+    }
+
+    /** The rest of the question being typed. */
+    public function finish(Request $request, AiSuggestionService $suggestions)
+    {
+        $data = $request->validate(['text' => 'required|string|min:4|max:300', 'lang' => 'nullable|string|in:km,en', 'mode' => 'nullable|string|max:20', 'conversation' => 'nullable|integer']);
+        $conversation = isset($data['conversation']) ? AiConversation::where('user_id', $request->user()->id)->find($data['conversation']) : null;
+
+        return response()->json(['rest' => $suggestions->finish((string) $request->input('text'), AiWorkspace::mode($data['mode'] ?? null), $data['lang'] ?? 'km', $conversation)]);
     }
 
     public function destroyConversation(
@@ -443,6 +463,7 @@ class AiTutorController extends Controller
             'title'           => $conv->title,
             'mode'            => AiWorkspace::mode($conv->mode),
             'document_name'   => $conv->document_name,
+            'shared'          => AiShareController::url($conv),
             'last_message_at' => $conv->last_message_at?->toIso8601String(),
         ];
 
