@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTempl
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, FileText, ImagePlus, LoaderCircle, Menu, MessageSquareText, Mic, Paperclip, RotateCcw, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
 import ChatSidebar from '@/Components/Student/Ai/ChatSidebar.vue'
 import { models, workspaces, type ModelKey } from '@/Components/Student/Ai/modes'
@@ -347,21 +348,21 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
               </template>
               <div v-if="waiting" class="space-y-7" data-turn>
                 <div class="flex flex-col items-end gap-2"><img v-if="waiting.image" :src="waiting.image" alt="" class="max-h-56 max-w-[min(70%,320px)] rounded-2xl border border-(--d-line) object-contain" /><p class="question">{{ waiting.text }}</p></div>
-                <p role="status" class="flex items-center gap-3 text-[15px] leading-relaxed text-(color:--d-muted)" data-thinking><LoaderCircle class="size-5 animate-spin text-(color:--ai)" aria-hidden="true" />{{ waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</p>
+                <p role="status" class="flex items-center gap-3 text-[15px] leading-relaxed text-(color:--d-muted)" data-thinking><AiRobot mood="thinking" class="h-11 w-auto shrink-0" />{{ waiting.image ? t('កំពុងមើលរូបភាព ហើយសរសេរចម្លើយ…', 'Looking at the picture and writing the answer…') : documentName ? t('កំពុងអានឯកសារ ហើយសរសេរចម្លើយ…', 'Reading the document and writing the answer…') : tutor && courses.length ? t('កំពុងស្វែងរកក្នុងមេរៀនរបស់អ្នក ហើយសរសេរចម្លើយ…', 'Searching your lessons and writing the answer…') : t('កំពុងសរសេរចម្លើយ…', 'Writing the answer…') }}</p>
               </div>
             </div>
           </div>
 
           <!-- The first screen of each workspace -->
-          <div v-else class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-4 pb-4 pt-2 text-center [scrollbar-width:thin] [@media(max-height:820px)]:pb-2" data-start>
+          <div v-else class="mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-4 pb-4 pt-4 text-center [scrollbar-width:thin] [@media(max-height:820px)]:pb-2" data-start>
             <template v-if="mode === 'general'">
-              <img :src="glyph('ai')" alt="" width="56" height="56" class="mx-auto size-14 [@media(max-height:820px)]:size-11" />
+              <AiRobot mood="hello" class="mx-auto h-21 w-auto shrink-0 [@media(max-height:820px)]:h-16" />
               <h2 class="mt-3 text-[24px] leading-[1.7] sm:text-[28px]">តើខ្ញុំអាចជួយអ្នកអ្វីបានខ្លះ?</h2>
               <p class="text-[15.5px] leading-relaxed text-(color:--d-muted)">How can I help you today?</p>
               <div class="mt-6 grid grid-cols-2 gap-2.5 text-left [@media(max-height:820px)]:mt-4">
                 <button v-for="row in STARTS" :key="row.mode + row.name" type="button" class="card" :data-start-mode="row.mode" @click="start(row.mode)"><img :src="glyph(row.image)" alt="" width="28" height="28" class="size-7 shrink-0" /><span class="min-w-0 truncate text-[14.5px] leading-relaxed">{{ row.name }}</span></button>
               </div>
-              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in HELP" :key="question" type="button" class="chip max-sm:nth-[n+3]:hidden" :disabled="quota.remaining < 1" data-help @click="askThis(question)">{{ question }}</button></div>
+              <div class="mt-4 flex flex-wrap justify-center gap-2"><button v-for="question in HELP" :key="question" type="button" class="chip max-sm:nth-[n+3]:hidden [@media(max-height:820px)]:nth-[n+4]:hidden" :disabled="quota.remaining < 1" data-help @click="askThis(question)">{{ question }}</button></div>
             </template>
             <template v-else-if="tutor">
               <img :src="glyph(space.image)" alt="" width="56" height="56" class="mx-auto size-14" />

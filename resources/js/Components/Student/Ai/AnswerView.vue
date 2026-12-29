@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ArrowUpRight, Bookmark, Check, Copy, Info, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
+import AiRobot from './AiRobot.vue'
 import { request } from '@/lab/api'
 import { bad, field } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, say, t } from '@/Components/Student/Lab/work'
@@ -63,7 +64,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-lg text-(co
 
 <template>
   <article class="flex gap-3.5" data-answer>
-    <img :src="glyph('ai')" alt="" width="32" height="32" class="mt-0.5 size-8 shrink-0 max-sm:hidden" />
+    <AiRobot class="h-10 w-auto shrink-0 self-start max-sm:hidden" />
     <div class="min-w-0 flex-1">
       <div class="answer" @click="follow">
         <template v-for="(piece, i) in pieces" :key="i">
