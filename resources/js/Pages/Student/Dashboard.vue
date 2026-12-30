@@ -409,12 +409,16 @@ const chartCourses = computed(() =>
 const workParts = computed(() => {
   const o = props.overview
   return [
-    { key: 'graded', name: km.value ? 'មានពិន្ទុ' : 'Marked', count: o?.gradedAssignments ?? 0, colour: 'var(--c-green)' },
+    { key: 'graded', name: km.value ? 'មានពិន្ទុហើយ' : 'Marked', count: o?.gradedAssignments ?? 0, colour: 'var(--c-green)' },
     { key: 'submitted', name: km.value ? 'រង់ចាំពិន្ទុ' : 'Waiting for marks', count: o?.submittedAssignments ?? 0, colour: 'var(--c-violet)' },
     { key: 'open', name: km.value ? 'ត្រូវធ្វើ' : 'To do', count: o?.pendingAssignments ?? 0, colour: 'var(--c-grey)' },
     { key: 'overdue', name: km.value ? 'ហួសកំណត់' : 'Overdue', count: o?.overdueAssignments ?? 0, colour: 'var(--c-orange)' },
   ]
 })
+// One plain sentence over each chart, so nobody has to work the picture out.
+const workLeft = computed(() => (props.overview?.pendingAssignments ?? 0) + overdueCount.value)
+const workDone = computed(() => (props.overview?.gradedAssignments ?? 0) + (props.overview?.submittedAssignments ?? 0))
+const finishedCourses = computed(() => chartCourses.value.filter((c) => c.progress === 100).length)
 const STATUS_NAMES: Record<string, [string, string]> = {
   completed: ['រៀនចប់', 'Completed'],
   in_progress: ['កំពុងរៀន', 'In progress'],
@@ -603,13 +607,18 @@ const valueParts = (value: string | number) => {
         <template v-if="totalCoursesCount">
           <!-- THREE CHARTS -->
           <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <DashSection class="md:col-span-2 xl:col-span-1" :title="km ? 'សកម្មភាព 8 សប្តាហ៍' : 'Activity in 8 weeks'">
+            <DashSection class="md:col-span-2 xl:col-span-1" :title="km ? 'ការរៀនក្នុង 8 សប្តាហ៍' : 'My last 8 weeks'">
               <WeeklyChart :weeks="props.overview?.weeks ?? []" :km="km" />
             </DashSection>
             <DashSection :title="km ? 'កិច្ចការទាំងអស់' : 'All assignments'">
-              <WorkRing :parts="workParts" :centre="km ? 'កិច្ចការ' : 'assignments'" :empty="km ? 'មិនទាន់មានកិច្ចការទេ' : 'No assignments yet'" />
+              <p v-if="workLeft + workDone" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">
+                <template v-if="workLeft">{{ km ? `នៅសល់ ${workLeft} ត្រូវប្រគល់` : `${workLeft} left to hand in` }}<span v-if="overdueCount" class="text-(color:--d-accent)">{{ km ? ` ហួសកំណត់ ${overdueCount}` : `, ${overdueCount} overdue` }}</span></template>
+                <template v-else>{{ km ? 'ប្រគល់អស់ហើយ ល្អណាស់' : 'All handed in, well done' }}</template>
+              </p>
+              <WorkRing :parts="workParts" :done="workDone" :centre="km ? 'ប្រគល់រួច' : 'handed in'" :empty="km ? 'មិនទាន់មានកិច្ចការទេ' : 'No assignments yet'" />
             </DashSection>
             <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Progress per course'">
+              <p v-if="chartCourses.length" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនចប់ ${finishedCourses} ក្នុង ${chartCourses.length} វគ្គ` : `${finishedCourses} of ${chartCourses.length} courses finished` }}</p>
               <CourseColumns v-if="chartCourses.length" :courses="chartCourses" :km="km" />
               <p v-else class="flex flex-1 items-center justify-center py-10 text-center text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'វគ្គរបស់អ្នកមិនទាន់មានមេរៀនទេ' : 'Your courses have no lessons yet' }}</p>
             </DashSection>
