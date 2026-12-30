@@ -82,6 +82,9 @@ return [
         'model'   => env('GEMINI_MODEL'),
     ],
 
+    // Drawing in the AI chat is still being worked on: its button shows a lock until AI_DRAWING=true.
+    'ai_drawing' => (bool) env('AI_DRAWING', false),
+
     'openai' => [
         'api_key'  => env('OPENAI_API_KEY'),
         'model'    => env('OPENAI_MODEL', 'gpt-6-luna'),

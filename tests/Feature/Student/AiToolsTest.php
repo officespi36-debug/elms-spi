@@ -45,6 +45,7 @@ class AiToolsTest extends TestCase
         Cache::flush();
         config()->set('services.gemini.api_key', '');
         config()->set('services.openai.api_key', '');
+        config()->set('services.ai_drawing', true);
         config()->set('services.cloudflare.account_id', 'a');
         config()->set('services.cloudflare.ai_token', 'b');
         $this->user = $this->person('tools@spilms.test');
@@ -175,6 +176,60 @@ class AiToolsTest extends TestCase
         Http::fake(fn ($request) => $this->says(str_contains($request->body(), 'Copy all printed') ? 'Price 4400 riel' : 'The answer is $4400$.'));
         $this->ask(['message' => 'Solve this', 'image' => $photo, 'image_parts' => [$photo, $photo]])->assertOk()->assertJsonPath('assistant_message.body', 'The answer is $4400$.');
         Http::assertSent(fn ($request) => str_contains($request->body(), 'gemma') || str_contains($request->url(), 'gemma') && str_contains($request->body(), 'Price 4400 riel'));
+    }
+
+    public function test_drawing_is_locked_until_it_is_switched_on(): void
+    {
+        config()->set('services.ai_drawing', false);
+        $this->painter([], 'An answer.');
+        foreach ([['message' => 'A cat', 'tool' => 'draw'], ['message' => 'គូររូបឆ្មាមួយ']] as $asked) {
+            $this->ask($asked)->assertStatus(422)->assertJsonPath('error_code', 'coming_soon');
+        }
+        Http::assertNothingSent();
+        $this->assertSame(0, AiMessage::count());
+        $this->ask(['message' => 'What is a loop?'])->assertOk();
+    }
+
+    public function test_the_statements_of_a_page_are_read_with_care(): void
+    {
+        $this->assertSame([['no' => 'ក', 'text' => 'រក $x$ ។ ចម្លើយខ្លី', 'figure' => false], ['no' => '', 'text' => 'y', 'figure' => true]], AiWorkspace::exercises("ក) ||| ក) រក \$x\$ ฯ\nចម្លើយខ្លី\n- ||| y ||| FIGURE"));
+        $this->assertSame([], AiWorkspace::exercises('NONE'));
+        $this->assertSame('រកតម្លៃធំបំផុតនៃ $P$', AiWorkspace::withLimit('រកតម្លៃតូចបំផុតនៃ $P$', true));
+        $this->assertSame('រកតម្លៃតូចបំផុតនៃ $P$', AiWorkspace::withLimit('រកតម្លៃធំបំផុតនៃ $P$', false));
+        $this->assertSame('រកតម្លៃអតិបរមា', AiWorkspace::withLimit('រកតម្លៃអតិបរមា', true));
+        $this->assertStringContainsString('(តម្លៃធំបំផុត)', AiWorkspace::withLimit('រកតម្លៃំបផុតនៃ $P$', true));
+        $this->assertFalse(AiWorkspace::asksLimit('រកតម្លៃធំបំផុត និងតូចបំផុត'));
+        $this->assertSame('រក $a$, $b$, $c_1$ និង $5', app(AiTutorChatService::class)->sanitizeAssistantText('រក $a, b, c_1$ និង $5', true));
+
+        config()->set('services.gemini.api_key', 'g');
+        Http::fake(fn ($r) => $this->gpt(str_contains($r->body(), 'List every exercise') ? "1 ||| រកតម្លៃតូចបំផុតនៃ \$P\$\n2 ||| គណនា \$1+1\$" : 'A. GREATEST'));
+        $this->assertSame('រកតម្លៃធំបំផុតនៃ $P$', app(AiTutorChatService::class)->listExercises('x', ['data:image/png;base64,'.self::PNG], null)[0]['text']);
+        Http::assertSent(fn ($r) => str_contains($r->body(), 'letter by letter. Which') && ! str_contains($r->body(), json_encode('តូចបំផុតនៃ')) && ! str_contains($r->body(), 'តូចបំផុតនៃ'));
+    }
+
+    public function test_every_exercise_of_a_page_is_solved_under_its_own_statement(): void
+    {
+        config()->set('services.gemini.api_key', 'g');
+        \Illuminate\Support\Facades\Cache::put('workers_ai_spent', true, 60);
+        $list = "លំហាត់ទី១ · ១ ||| ១. គណនា \$1+1\$\nលំហាត់ទី១ · ២ ||| គណនា \$2+2\$\nលំហាត់ទី២ ||| គណនា \$3+3\$\nលំហាត់ទី៣ ||| គណនា \$4+4\$\nលំហាត់ទី៤ ||| មើលរូប ||| FIGURE";
+        $turn = 0;
+        Http::fake(function ($r) use ($list, &$turn) {
+            if (str_contains($r->body(), 'List every exercise')) {
+                return $this->gpt($list);
+            }
+            // The first turn forgets its third exercise: it comes back in the next.
+            $many = $turn++ === 0 ? 2 : preg_match_all('/^### /m', (string) collect(is_array($c = last($r['messages'])['content']) ? $c : [['text' => $c]])->pluck('text')->filter()->first());
+
+            return $this->gpt("Hello.\n\n".implode("\n\n", array_map(fn ($i) => "### x\n**ជំហានទី ១៖** បូក\n> **ចម្លើយ៖** \${$turn}{$i}\$", range(1, $many))));
+        });
+        $body = $this->ask(['message' => 'ដោះស្រាយលំហាត់', 'lang' => 'km', 'image' => 'data:image/png;base64,'.self::PNG])->assertOk()->json('assistant_message.body');
+        preg_match_all('/^### (.+)$/m', $body, $heads);
+        $this->assertSame(['លំហាត់ទី១ · ១៖ គណនា $1+1$', 'លំហាត់ទី១ · ២៖ គណនា $2+2$', 'លំហាត់ទី២៖ គណនា $3+3$', 'លំហាត់ទី៣៖ គណនា $4+4$', 'លំហាត់ទី៤៖ មើលរូប'], $heads[1]);
+        $this->assertSame(5, substr_count($body, 'ចម្លើយ៖'));
+        $this->assertStringNotContainsString('មិនទាន់ដោះស្រាយ', $body);
+        $this->assertSame(3, Http::recorded()->count());
+        $this->assertSame(2, Http::recorded(fn ($r) => str_contains($r->body(), 'image_url'))->count()); // the list, and the turn with a figure
+        $this->assertSame(1, AiMessage::where('role', 'assistant')->count());
     }
 
     public function test_exercises_are_worked_out_step_by_step_with_reasons(): void
@@ -383,7 +438,7 @@ TEXT;
 
             return $left ? $this->says('Workers.') : Http::response(['errors' => [['code' => 4006, 'message' => 'daily free allocation']]], 429);
         });
-        $this->get('/student/ai-tutor/chat')->assertInertia(fn ($page) => $page->where('ai', ['google' => true, 'spent' => false]));
+        $this->get('/student/ai-tutor/chat')->assertInertia(fn ($page) => $page->where('ai', ['google' => true, 'spent' => false, 'draws' => true]));
         $row = fn (array $answer) => AiMessage::findOrFail($answer['assistant_message']['id'])->only(['provider', 'model', 'role']);
         foreach (['auto' => 'standard'] + array_combine(array_keys(AiWorkspace::MODELS), array_keys(AiWorkspace::MODELS)) as $choice => $model) {
             $answer = $this->ask(['message' => 'Write a poem', 'model' => $choice, 'lang' => 'en'])->assertOk()->assertJsonPath('spent', false)->json();

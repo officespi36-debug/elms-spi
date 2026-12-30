@@ -5,11 +5,12 @@ import { isKm, t } from '@/Components/Student/Lab/work'
 /** Something the server did before it writes: look at a page, search, read, paint. */
 export interface Step { key: string; words?: string[]; count?: number }
 type Event<T> = ({ type: 'step' } & Step) | { type: 'start'; looked: number | null } | { type: 'again' } | { type: 'text'; text: string } | { type: 'done'; data: T } | { type: 'error'; status: number; data: { message?: string; error_code?: string } }
-export class AnswerError extends Error { constructor(message: string, public kind: 'failed' | 'stopped' | 'lost' | 'spent' = 'failed') { super(message) } }
+export class AnswerError extends Error { constructor(message: string, public kind: 'failed' | 'stopped' | 'lost' | 'spent' | 'soon' = 'failed') { super(message) } }
 
 /** Asks a question and hands over the answer while it is written. Some answers still come in one piece. */
 export const askStream = async <T>(url: string, body: Record<string, unknown>, onStart: (looked: number | null) => void, onText: (text: string) => void, onAgain: () => void, onStep: (step: Step) => void = () => {}): Promise<T> => {
   const response = await send(url, 'POST', { ...body, stream: true })
+  if (response.status === 422 && (await response.clone().json().catch(() => null))?.error_code === 'coming_soon') throw new AnswerError('', 'soon')
   if (!response.ok || !response.body || !response.headers.get('Content-Type')?.startsWith('text/event-stream')) return read<T>(response)
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -30,7 +31,7 @@ export const askStream = async <T>(url: string, body: Record<string, unknown>, o
       else if (event.type === 'start') onStart(event.looked)
       else if (event.type === 'again') onAgain()
       else if (event.type === 'done') return event.data
-      else if (event.type === 'error') throw new AnswerError(ownWords(event.data.message || t('មានបញ្ហា សូមសាកល្បងម្ដងទៀត។', 'Something went wrong. Try again.'), isKm()), event.data.error_code === 'stopped' ? 'stopped' : ['school_quota', 'tool_quota'].includes(event.data.error_code ?? '') ? 'spent' : 'failed')
+      else if (event.type === 'error') throw new AnswerError(ownWords(event.data.message || t('មានបញ្ហា សូមសាកល្បងម្ដងទៀត។', 'Something went wrong. Try again.'), isKm()), event.data.error_code === 'stopped' ? 'stopped' : event.data.error_code === 'coming_soon' ? 'soon' : ['school_quota', 'tool_quota'].includes(event.data.error_code ?? '') ? 'spent' : 'failed')
     }
   }
 }

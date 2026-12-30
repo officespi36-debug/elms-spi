@@ -2,7 +2,7 @@
 // E-LMS AI (STU-014): workspaces for any question, the student's own lessons and records, files and pictures to read, voice, and answers to keep.
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, LoaderCircle, Maximize2, Menu, MessageSquareText, Minimize2, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, CornerDownRight, FileText, LoaderCircle, Lock, Maximize2, Menu, MessageSquareText, Minimize2, RotateCcw, Share2, Square, Upload, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import AnswerView from '@/Components/Student/Ai/AnswerView.vue'
@@ -20,7 +20,7 @@ import { bad } from '@/Components/Student/Lab/Tools/ui'
 import { glyph, isKm, say, t } from '@/Components/Student/Lab/work'
 import type { Conversation, CourseOption, Message, Mode, Quota, SavedAnswer } from '@/Components/Student/Ai/chat'
 
-const props = defineProps<{ courses: CourseOption[]; conversations: Conversation[]; open: Conversation | null; quota: Quota; saved: number; ai?: { google: boolean; spent: boolean } }>()
+const props = defineProps<{ courses: CourseOption[]; conversations: Conversation[]; open: Conversation | null; quota: Quota; saved: number; ai?: { google: boolean; spent: boolean; draws?: boolean } }>()
 const list = ref([...props.conversations])
 const open = ref<Conversation | null>(props.open)
 const messages = ref<Message[]>(props.open?.messages ?? [])
@@ -126,7 +126,13 @@ const skills = computed(() => [
   { key: 'draw' as Skill, image: 'palette', name: t('គូររូប', 'Draw'), about: t('គូររូបភាព ដ្យាក្រាម ឬក្រាហ្វ តាមពាក្យរបស់អ្នក', 'Draws a picture, a diagram or a graph from your words'), ask: t('ចង់ឲ្យគូររូបអ្វី?', 'What should be drawn?') },
 ])
 const chosenSkill = computed(() => skills.value.find(row => row.key === skill.value) ?? null)
-const choose = (key: Skill) => { skill.value = skill.value === key ? null : key; box.value?.focus() }
+// Drawing is still being worked on: its button carries a lock and says so.
+const locked = (key: Skill) => key === 'draw' && !props.ai?.draws
+const soon = ref(false)
+let soonOver = 0
+const showSoon = () => { soon.value = true; window.clearTimeout(soonOver); soonOver = window.setTimeout(() => { soon.value = false }, 6000) }
+onBeforeUnmount(() => window.clearTimeout(soonOver))
+const choose = (key: Skill) => { if (locked(key)) { showSoon(); return } skill.value = skill.value === key ? null : key; box.value?.focus() }
 const documentName = computed(() => attached.value?.name ?? open.value?.document_name ?? '')
 
 // ── Speaking the question ──
@@ -268,6 +274,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
   if (listening.value) { hush(); recognition?.stop() }
   if (action && nextUp.value) { courseId.value = nextUp.value.course.id; await nextTick(); lessonId.value = nextUp.value.lesson.id }
   problem.value = null
+  soon.value = false
   clearNext()
   view.value = 'chat'
   const file = attached.value
@@ -319,7 +326,8 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
     }
     if (!action && !edit && !words.value) { words.value = question; if (image && !picture.value) picture.value = image; if (using && !picture.value) skill.value = using }
     if (kind === 'spent' && !using) spent.value = true
-    if (kind !== 'stopped') problem.value = { text: (error as Error).message, again: kind === 'spent' ? undefined : () => void ask(action, edit) }
+    if (kind === 'soon') { skill.value = null; showSoon() }
+    else if (kind !== 'stopped') problem.value = { text: (error as Error).message, again: kind === 'spent' ? undefined : () => void ask(action, edit) }
     void down()
   }
 }
@@ -575,7 +583,8 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
           <button v-if="!empty" type="button" class="to-end nav-motion" :class="tucked && 'is-in'" :tabindex="tucked ? 0 : -1" :aria-hidden="!tucked" :title="t('ទៅខាងក្រោម', 'Scroll to the end')" :aria-label="t('ទៅខាងក្រោម', 'Scroll to the end')" data-to-end @click="down()"><ArrowDown class="size-[18px]" aria-hidden="true" /></button>
           <div ref="foot" class="pb-3" :class="empty ? 'relative mx-auto w-full max-w-[760px] shrink-0 pb-6 [@media(max-height:820px)]:pb-3' : ['foot nav-motion pt-1', tucked && 'is-away']" data-foot @focusin="tucked = false">
             <div class="mx-auto px-4 sm:px-6" :class="empty ? 'max-w-[760px]' : 'max-w-[940px]'">
-              <div v-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && left" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
+              <p v-if="soon" role="status" class="mb-2.5 flex items-center gap-2 text-[14px] leading-relaxed text-(color:--d-muted)" data-soon><Lock class="size-4 shrink-0" aria-hidden="true" />{{ t('ការគូររូបកំពុងអភិវឌ្ឍន៍ មិនទាន់ប្រើបានទេ', 'Drawing is still being developed and cannot be used yet') }}</p>
+              <div v-else-if="problem && view === 'chat'" role="alert" :class="['mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed', bad]" data-problem><span class="min-w-0">{{ problem.text }}</span><button v-if="problem.again && left" type="button" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 underline underline-offset-4" @click="problem.again()"><RotateCcw class="size-3.5" aria-hidden="true" />{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button></div>
               <div v-else-if="!left && !waiting" class="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] leading-relaxed" :class="empty && 'mt-3'" role="status" data-spent>
                 <p class="flex items-center gap-2 text-(color:--d-muted)"><img :src="glyph('late')" alt="" width="18" height="18" class="size-[18px] shrink-0" />{{ t(`សួរអស់ ${quota.limit} សំណួរហើយ · សួរបានវិញម៉ោង ១២ យប់`, `All ${quota.limit} questions used · more after midnight`) }}</p>
                 <div v-if="!ownOpen || !empty" ref="ownBox" class="relative">
@@ -604,7 +613,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
                   <button type="button" :class="[tool, listening && 'bg-(--ai)/15 text-(color:--ai)!']" :disabled="!!waiting || !mayAsk" :title="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-label="listening ? t('ឈប់ស្តាប់', 'Stop listening') : t('និយាយសំណួរ', 'Speak your question')" :aria-pressed="listening" data-mic @click="listen"><Square v-if="listening" class="size-4" fill="currentColor" aria-hidden="true" /><img v-else :src="glyph('mic')" alt="" width="20" height="20" class="size-5 shrink-0" /></button>
                   <button type="button" :class="tool" :disabled="reading || !!waiting" :title="t('ភ្ជាប់រូបភាព', 'Add a picture')" :aria-label="t('ភ្ជាប់រូបភាព', 'Add a picture')" data-image @click="imagePicker?.click()"><img :src="glyph('picture')" alt="" width="20" height="20" class="size-5 shrink-0" /></button>
                   <span class="mx-1 h-5 w-px shrink-0 bg-(--d-line)" aria-hidden="true"></span>
-                  <button v-for="row in skills" :key="row.key" type="button" class="skill" :class="skill === row.key && 'is-on'" :disabled="!!waiting || !left || !!picture || !!documentName" :title="row.about" :aria-pressed="skill === row.key" :data-skill="row.key" @click="choose(row.key)"><img :src="glyph(row.image)" alt="" width="20" height="20" class="size-5 shrink-0" /><span :class="skill !== row.key && 'max-sm:sr-only'">{{ row.name }}</span></button>
+                  <button v-for="row in skills" :key="row.key" type="button" class="skill" :class="[skill === row.key && 'is-on', locked(row.key) && 'is-locked']" :disabled="!locked(row.key) && (!!waiting || !left || !!picture || !!documentName)" :aria-disabled="locked(row.key) || undefined" :title="locked(row.key) ? t('កំពុងអភិវឌ្ឍន៍ មិនទាន់ប្រើបាន', 'Still being developed, not ready yet') : row.about" :aria-pressed="skill === row.key" :data-skill="row.key" @click="choose(row.key)"><img :src="glyph(row.image)" alt="" width="20" height="20" class="size-5 shrink-0" /><span :class="skill !== row.key && 'max-sm:sr-only'">{{ row.name }}</span><Lock v-if="locked(row.key)" class="size-3.5 shrink-0" aria-hidden="true" data-lock /></button>
                   <LoaderCircle v-if="reading" class="ml-1 size-4 animate-spin text-(color:--d-muted)" aria-hidden="true" />
                   <input ref="picker" type="file" class="hidden" :accept="ACCEPT" data-picker @change="attach(($event.target as HTMLInputElement).files?.[0])" />
                   <input ref="imagePicker" type="file" class="hidden" accept="image/png,image/jpeg,image/webp" data-image-picker @change="addPicture(($event.target as HTMLInputElement).files?.[0])" />
@@ -663,6 +672,7 @@ const sideProps = computed(() => ({ spaces: spaces.value, mode: mode.value, list
 .skill { display: inline-flex; height: 36px; flex-shrink: 0; cursor: pointer; align-items: center; gap: 7px; border-radius: 999px; padding: 0 10px; font-size: 13.5px; white-space: nowrap; color: var(--d-muted); transition: background-color .15s, color .15s; }
 .skill:hover { background: var(--d-raised); color: var(--d-ink); }
 .skill.is-on { background: color-mix(in srgb, var(--ai) 15%, transparent); color: var(--ai); }
+.skill.is-locked img { filter: grayscale(1); opacity: .6; }
 .skill:disabled { opacity: .4; cursor: default; }
 .foot { position: absolute; inset: auto 10px 0 0; z-index: 10; background: var(--d-panel); transition: transform .32s cubic-bezier(.3, .7, .3, 1); }
 .foot.is-away { transform: translateY(100%); }

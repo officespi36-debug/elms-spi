@@ -102,6 +102,72 @@ $$d = 80\,\text{km}$$
 - Where a number, sign or word cannot be read for certain, say so in that exercise and never guess it silently. No exercise in the picture: say what it shows and answer the question, without this layout.
 TEXT;
 
+    /** Asks for the exercises of a page as a plain list, so that none of them is forgotten when they are solved. */
+    public const LIST = 'List every exercise of the page, from top to bottom, none left out. Write one line for each question that has an answer of its own, and nothing else: NUMBER ||| STATEMENT. '
+        .'An exercise with parts (1. 2. or ក. ខ.) that are worked out separately gives one line for each part. NUMBER is the number as printed, the exercise and then the part, such as "លំហាត់ទី១ · ក", "លំហាត់ទី២" or "ខ"; "-" when it has none. '
+        .'STATEMENT is the whole question exactly as printed, in its own language, on one line, with every formula in LaTeX between single $ signs; a part repeats the sentence above it that it needs. '
+        .'Look at every sign closely: factors that stand side by side with no sign between them are multiplied, so never put a + or - there. Copy the Khmer words letter by letter, never by guessing from the sense: ធំបំផុត (greatest) and តូចបំផុត (least), ស្រាយបញ្ជាក់ (prove) and ដោះស្រាយ (solve) make another exercise of it. When the question needs a drawing, map or table that words cannot give, end the line with ||| FIGURE. '
+        .'Leave out headings with nothing under them. Solve nothing. When the student asks for certain exercises only, list only those. When there are no exercises, reply NONE.';
+
+    /** How many exercises are solved in one go: with more, the models leave some out or cut them short. */
+    public const AT_ONCE = 3;
+
+    /** @return list<array{no: string, text: string, figure: bool}> the exercises in a reply to LIST */
+    public static function exercises(string $reply): array
+    {
+        $found = [];
+        foreach (preg_split('/\R/u', trim(str_replace('ฯ', '។', $reply))) ?: [] as $line) {
+            $cells = array_map('trim', explode('|||', $line));
+            if (count($cells) < 2) {
+                if ($found && $line !== '' && ! str_starts_with($line, '```')) {
+                    $found[count($found) - 1]['text'] .= ' '.trim($line); // a statement broken over two lines
+                }
+
+                continue;
+            }
+            $no = trim($cells[0], " \t-*.)");
+            // The number is not said twice.
+            $part = trim((string) last(explode('·', $no)));
+            $text = $part === '' ? $cells[1] : (preg_replace('/^'.preg_quote($part, '/').'\s*[.)។៖:]\s*/u', '', $cells[1]) ?? $cells[1]);
+            if ($text !== '') {
+                $found[] = ['no' => $no, 'text' => $text, 'figure' => strtoupper($cells[2] ?? '') === 'FIGURE'];
+            }
+        }
+
+        return array_slice($found, 0, 40);
+    }
+
+    private const GREATEST = '/ធំ|អតិប|greatest|largest|maxim/iu';
+
+    private const LEAST = '/តូច|តិចប|អប្បប|least|smallest|minim/iu';
+
+    /** Whether a statement asks for a greatest or a least value: two words that are easily read wrong in a photo. */
+    public static function asksLimit(string $text): bool
+    {
+        return preg_match('/ផុត|តម្លៃំ|អតិប|អប្បប|greatest|least|maxim|minim/iu', $text) === 1
+            && ! (preg_match(self::GREATEST, $text) && preg_match(self::LEAST, $text));
+    }
+
+    /** The statement with the word that was found when the page was looked at once more. */
+    public static function withLimit(string $text, bool $greatest): string
+    {
+        if (preg_match($greatest ? self::GREATEST : self::LEAST, $text)) {
+            return $text;
+        }
+        $pairs = ['ធំបំផុត' => 'តូចបំផុត', 'អតិប' => 'អប្បប', 'greatest' => 'least', 'largest' => 'smallest', 'maxim' => 'minim'];
+        $right = strtr($text, $greatest ? array_flip($pairs) + ['តិចបំផុត' => 'ធំបំផុត'] : $pairs);
+
+        return $right !== $text ? $right : $text.($greatest ? ' (តម្លៃធំបំផុត)' : ' (តម្លៃតូចបំផុត)');
+    }
+
+    /** @param array{no: string, text: string} $exercise */
+    public static function heading(array $exercise): string
+    {
+        $no = $exercise['no'];
+
+        return '### '.($no === '' ? '' : $no.(mb_strlen($no) < 4 ? '. ' : '៖ ')).$exercise['text'];
+    }
+
     /** Said again after the question, where a long list of exercises does not make the model forget it. */
     public const SOLVE_REMINDER = "\n\n(Every step of every calculation has its reason line, *ព្រោះ ...*, with the numbers of that step. Every part ក. ខ. គ. of any other exercise has its own *ព្រោះ ...* line, never one reason for all of them: in chemistry which one takes electrons, which one gives them, how many, and how the charges balance. Every calculation that is not an equation of the first degree begins with **របៀបទី ១៖** and also names its other ways, if it has any. Every one ends with its > **ចម្លើយ៖** line. Solve every exercise completely.)";
 

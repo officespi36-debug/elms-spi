@@ -49,7 +49,7 @@ class AiTutorController extends Controller
             'quota' => $chatService->getQuotaStatus($user),
             'saved' => $this->savedCount($user),
             // Which AI is there now, so that the page names the one that will answer.
-            'ai' => ['google' => $chatService->geminiKey() !== '', 'spent' => AiTutorChatService::allowanceSpent()],
+            'ai' => ['google' => $chatService->geminiKey() !== '', 'spent' => AiTutorChatService::allowanceSpent(), 'draws' => (bool) config('services.ai_drawing')],
         ]);
     }
 
@@ -347,6 +347,9 @@ class AiTutorController extends Controller
             && AiPictureService::asked($cleanPrompt, $last?->body, $last !== null && AiPictureService::isPicture($last))) {
             $tool = 'draw';
         }
+        if ($tool === 'draw' && ! config('services.ai_drawing')) {
+            return response()->json(['ok' => false, 'error_code' => 'coming_soon', 'message' => 'ការគូររូបកំពុងអភិវឌ្ឍន៍ មិនទាន់ប្រើបានទេ។ សំណួរផ្សេងទៀតសួរបានធម្មតា។ (Drawing is still being developed and cannot be used yet. Other questions work as usual.)'], 422);
+        }
         // Answers from the student's own records hold scores and a name: they, and the questions they answer, stay here.
         $historyRows = $talk
             ->reject(fn (AiMessage $m, int $i) => ($m->role === 'assistant' ? $m : $talk->get($i + 1))?->provider === ElmsAiService::PROVIDER)
@@ -450,7 +453,7 @@ class AiTutorController extends Controller
                 if ($tool !== null) {
                     return $useTool();
                 }
-                $page = '';
+                [$page, $text] = ['', null];
                 if ($image !== null) {
                     $tell(['key' => 'look']);
                     $text = $earlier === null ? $chatService->readPage($parts ?: [$image]) : null;
@@ -460,7 +463,12 @@ class AiTutorController extends Controller
                     }
                     $tell(['key' => 'solve']);
                 }
-                $aiResult = $chatService->generateReply($historyRows, $cleanPrompt.($solve ? AiWorkspace::SOLVE_REMINDER : ''), $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document).($solve ? AiWorkspace::SOLVE : '').$page, $image === null ? null : [$image, ...$parts], $image === null ? AiWorkspace::engine($data['model'] ?? null) : null, $solve ? 8000 : 1500, $solve ? 0.2 : 0.5);
+                // A page or a long question may hold many exercises. They are listed first, then solved a few at a time.
+                $many = $solve && $earlier === null && ($image !== null || preg_match_all('/^.*[0-9០-៩].*$/mu', $cleanPrompt) > 2);
+                $exercises = $many ? $chatService->listExercises($cleanPrompt, $image === null ? [] : [$image, ...$parts], $text) : [];
+                $aiResult = count($exercises) > 1
+                    ? $chatService->solveAll($exercises, AiWorkspace::prompt($mode, null, null).AiWorkspace::SOLVE, $lang, $image === null ? [] : [$image, ...$parts], AiWorkspace::engine($data['model'] ?? null))
+                    : $chatService->generateReply($historyRows, $cleanPrompt.($solve ? AiWorkspace::SOLVE_REMINDER : ''), $safeCoursePayload, $passages, $lang, AiWorkspace::prompt($conversation->document ? 'document' : $mode, $conversation->document_name, $conversation->document).($solve ? AiWorkspace::SOLVE : '').$page, $image === null ? null : [$image, ...$parts], $image === null ? AiWorkspace::engine($data['model'] ?? null) : null, $solve ? 8000 : 1500, $solve ? 0.2 : 0.5);
                 if ($solve) {
                     $aiResult['body'] = $chatService->checkExercises($aiResult['body'], $lang ?? 'km');
                 }
