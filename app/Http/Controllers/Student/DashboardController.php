@@ -91,6 +91,9 @@ class DashboardController extends Controller
             $payload['dashboardSentAt'] = now()->getTimestampMs();
             $payload['dashboardUnavailable'] = false;
 
+            // Used by other callers of the payload, not shown on this page.
+            unset($payload['enrollments'], $payload['recentActivities'], $payload['studyTimeBreakdown'], $payload['quizPerformance']);
+
             $response = Inertia::render('Student/Dashboard', $payload);
             if ($forceFresh) {
                 $response = $response->toResponse($request);
