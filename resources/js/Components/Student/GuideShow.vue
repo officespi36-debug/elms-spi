@@ -101,9 +101,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="show relative isolate overflow-hidden rounded-[20px] px-3 pb-3 pt-10 sm:px-10 sm:pb-12 sm:pt-14" :aria-label="km ? 'របៀបប្រើ E-LMS' : 'How E-LMS works'">
+  <section ref="root" class="show relative isolate overflow-hidden rounded-[28px] px-3 pb-3 pt-10 sm:px-10 sm:pb-12 sm:pt-14" :aria-label="km ? 'របៀបប្រើ E-LMS' : 'How E-LMS works'">
     <div class="sky" aria-hidden="true"></div>
-    <div class="frame relative mx-auto max-w-[1080px] rounded-[16px] px-4 pb-5 pt-5 sm:px-12 sm:pb-10 sm:pt-6">
+    <div class="frame relative mx-auto max-w-[1080px] rounded-[24px] px-4 pb-5 pt-5 sm:px-12 sm:pb-10 sm:pt-6">
       <button type="button" class="nav-motion absolute right-2 top-2 grid size-11 cursor-pointer place-items-center rounded-full text-[#a4a7ae] transition-colors hover:bg-white/10 hover:text-white sm:right-3 sm:top-3" :title="playing ? (km ? 'ផ្អាក' : 'Pause') : (km ? 'ចាក់' : 'Play')" :aria-label="playing ? (km ? 'ផ្អាក' : 'Pause') : (km ? 'ចាក់' : 'Play')" @click="toggle">
         <component :is="playing ? Pause : Play" class="size-4" aria-hidden="true" />
       </button>
@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
       <div class="grid">
         <div v-for="(s, i) in steps" :key="i" class="scene nav-motion col-start-1 row-start-1 flex min-w-0 flex-col" :class="i === at ? 'is-on' : 'invisible opacity-0'" :data-scene="i">
           <h2 class="mt-4 text-center text-[26px] font-normal leading-[1.6] text-[#ffe3cc] sm:mt-6 sm:text-[44px] sm:leading-[1.5]">{{ s.title[0] }} <span class="text-[#ff7a45]">{{ s.title[1] }}</span></h2>
-          <div class="window mt-6 flex flex-1 flex-col rounded-[14px] border-[5px] border-[#3a3533] bg-black sm:mt-9">
+          <div class="window mt-6 flex flex-1 flex-col rounded-[20px] border-[5px] border-[#3a3533] bg-black sm:mt-9">
             <p class="flex h-10 shrink-0 items-center gap-2 border-b border-white/10 px-4 text-xs text-[#a4a7ae]">
               <span v-for="n in 3" :key="n" class="size-2.5 rounded-full bg-[#33302e]" aria-hidden="true"></span>
               <span class="ml-2 truncate">E-LMS · {{ s.place }}</span>
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
                   <span class="min-w-0">{{ f.text }}</span>
                 </li>
               </ul>
-              <Link v-if="allowed(s.href)" :href="s.href" class="nav-motion mt-6 inline-flex h-11 items-center gap-2 self-start rounded-[10px] border border-white/25 px-5 text-sm text-[#f4f3f1] transition-colors hover:border-[#ff7a45] hover:text-[#ff9a70]">{{ s.go }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
+              <Link v-if="allowed(s.href)" :href="s.href" class="nav-motion mt-6 inline-flex h-11 items-center gap-2 self-start rounded-full border border-white/25 px-5 text-sm text-[#f4f3f1] transition-colors hover:border-[#ff7a45] hover:text-[#ff9a70]">{{ s.go }}<ArrowRight class="size-4" aria-hidden="true" /></Link>
             </div>
           </div>
         </div>

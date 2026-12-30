@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import { BookOpen, ClipboardCheck, Dumbbell, Check, Plus, X } from 'lucide-vue-next'
+import { Check, Plus, X } from 'lucide-vue-next'
 import DashSection from '@/Components/Student/DashSection.vue'
 
 export interface GoalItem {
@@ -291,7 +291,7 @@ const saveNewGoal = async () => {
   }
 }
 
-const SUGGESTION_ICONS = { lesson: BookOpen, task: ClipboardCheck, practice: Dumbbell }
+const SUGGESTION_ICONS = { lesson: 'lesson', task: 'assignment', practice: 'practice' }
 
 // With fewer than three goals the card has room: offer next steps that are not goals yet.
 const openSuggestions = computed(() => {
@@ -354,7 +354,7 @@ const handleOpenTask = (task: GoalItem) => {
       <button
         @click="openAddInput"
         type="button"
-        class="nav-motion -mr-2 h-8 pl-1.5 pr-2 rounded-lg inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+        class="nav-motion dash-outline h-9 px-4 text-[13px] cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
         :aria-expanded="isAddingGoal"
       >
         <Plus class="w-4 h-4" aria-hidden="true" />
@@ -364,7 +364,7 @@ const handleOpenTask = (task: GoalItem) => {
 
     <div v-if="isLoading" class="space-y-4 animate-pulse" aria-busy="true">
       <div class="h-2 w-full bg-slate-100 dark:bg-white/[0.06] rounded-full"></div>
-      <div v-for="n in 3" :key="n" class="h-11 w-full bg-slate-100 dark:bg-white/[0.06] rounded-lg"></div>
+      <div v-for="n in 3" :key="n" class="h-16 w-full bg-slate-100 dark:bg-white/[0.06] rounded-[22px]"></div>
     </div>
 
     <template v-else>
@@ -392,32 +392,32 @@ const handleOpenTask = (task: GoalItem) => {
           maxlength="120"
           :aria-label="currentLang === 'km' ? 'គោលដៅថ្មី' : 'New goal'"
           :placeholder="currentLang === 'km' ? 'ថ្ងៃនេះអ្នកចង់រៀនអ្វី?' : 'What do you want to study today?'"
-          class="w-full h-11 px-3.5 rounded-[10px] bg-white dark:bg-student-inset border border-slate-300 dark:border-white/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-(color:--d-accent) focus:ring-1 focus:ring-(color:--d-accent)"
+          class="w-full h-11 px-5 rounded-full bg-white dark:bg-student-inset border border-slate-300 dark:border-white/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-(color:--d-accent) focus:ring-1 focus:ring-(color:--d-accent)"
           @keydown.esc.prevent="cancelAddGoal"
         />
         <div class="flex items-center justify-end gap-2">
           <button
             @click="cancelAddGoal"
             type="button"
-            class="nav-motion h-9 px-3 rounded-[10px] text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion h-9 px-3 rounded-full text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
           >{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
           <button
             type="submit"
             :disabled="!newGoalTitle.trim() || isSaving"
-            class="nav-motion h-9 px-4 rounded-[10px] bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-(color:--d-on-accent) text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion h-9 px-4 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-(color:--d-on-accent) text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
           >{{ isSaving ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុក' : 'Save') }}</button>
         </div>
       </form>
 
       <p v-if="goalError" role="alert" class="mt-3 text-[13px] font-medium text-rose-700 dark:text-rose-400">{{ goalError }}</p>
 
-      <div v-if="undoGoal" role="status" class="mt-3 flex items-center justify-between gap-3 rounded-[10px] bg-slate-100 dark:bg-white/[0.07] pl-3.5 pr-1.5 py-1.5 text-[13px] text-slate-700 dark:text-slate-200">
+      <div v-if="undoGoal" role="status" class="mt-3 flex items-center justify-between gap-3 rounded-full bg-slate-100 dark:bg-white/[0.07] pl-5 pr-1.5 py-1.5 text-[13px] text-slate-700 dark:text-slate-200">
         <span class="min-w-0">{{ currentLang === 'km' ? 'បានលុបគោលដៅ' : 'Goal deleted' }}</span>
         <button
           ref="undoButtonRef"
           @click="undoDelete"
           type="button"
-          class="nav-motion h-9 px-3 shrink-0 rounded-lg font-semibold text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+          class="nav-motion h-9 px-3 shrink-0 rounded-full font-semibold text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
         >{{ currentLang === 'km' ? 'មិនលុបវិញ' : 'Undo' }}</button>
       </div>
 
@@ -426,19 +426,19 @@ const handleOpenTask = (task: GoalItem) => {
         v-if="visibleGoals.length > 0"
         name="goal-list"
         tag="ul"
-        class="relative mt-3 flex flex-col divide-y divide-slate-100 dark:divide-white/[0.07]"
+        class="relative mt-4 flex flex-col gap-2.5"
         :class="{ 'flex-1': !openSuggestions.length }"
       >
-        <li v-for="item in visibleGoals" :key="item.id" class="group flex flex-1 items-center gap-2 py-2.5 min-h-[3.75rem] max-h-24">
+        <li v-for="item in visibleGoals" :key="item.id" class="dash-row nav-motion group flex flex-1 items-center gap-2 min-h-[4rem] max-h-24">
           <button
             @click="toggleGoal(item.id)"
             type="button"
             role="checkbox"
             :aria-checked="item.isCompleted"
-            class="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
+            class="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left rounded-2xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
           >
             <span
-              class="nav-motion w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors duration-200"
+              class="nav-motion w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors duration-200"
               :class="item.isCompleted ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-400 dark:border-white/40 group-hover:border-(color:--d-accent)'"
             >
               <Check v-if="item.isCompleted" class="w-3.5 h-3.5" :stroke-width="3" aria-hidden="true" />
@@ -452,7 +452,7 @@ const handleOpenTask = (task: GoalItem) => {
           <button
             @click="deleteGoal(item)"
             type="button"
-            class="nav-motion w-8 h-8 shrink-0 rounded-lg inline-flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
             :aria-label="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
             :title="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
           >
@@ -461,7 +461,7 @@ const handleOpenTask = (task: GoalItem) => {
           <button
             @click="handleOpenTask(item)"
             type="button"
-            class="nav-motion -mr-2 h-8 px-2 shrink-0 rounded-lg text-[13px] font-medium text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion h-8 px-3 shrink-0 rounded-full text-[13px] font-medium text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
           >{{ currentLang === 'km' ? 'បើក' : 'Open' }}</button>
         </li>
       </TransitionGroup>
@@ -471,22 +471,22 @@ const handleOpenTask = (task: GoalItem) => {
         <p class="text-sm leading-relaxed text-(color:--d-muted)">
           {{ currentLang === 'km' ? (totalCount > 0 ? 'ចុចដើម្បីបន្ថែមគោលដៅបន្ទាប់' : 'ចុចដើម្បីដាក់ជាគោលដៅថ្ងៃនេះ') : (totalCount > 0 ? 'Tap one to add your next goal' : 'Tap one to make it a goal for today') }}
         </p>
-        <ul class="mt-2 flex flex-1 flex-col divide-y divide-(--d-line)">
+        <ul class="mt-3 flex flex-1 flex-col gap-2.5">
           <li v-for="q in openSuggestions" :key="q.href + q.en" class="flex flex-1 items-stretch">
             <button
               @click="quickAddGoal(q.en, q.km, q.href)"
               :disabled="isSaving"
               type="button"
-              class="nav-motion group flex min-h-[4.25rem] w-full items-center gap-4 rounded-md py-3 text-left disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+              class="dash-row nav-motion group flex min-h-[4.5rem] w-full items-center gap-4 text-left disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
             >
-              <span class="grid size-10 shrink-0 place-items-center rounded-[10px] bg-(--d-raised) text-(color:--d-ink)">
-                <component :is="SUGGESTION_ICONS[q.kind]" class="size-[18px]" :stroke-width="1.6" aria-hidden="true" />
+              <span class="grid size-11 shrink-0 place-items-center">
+                <img :src="`/images/glyphs/${SUGGESTION_ICONS[q.kind]}.svg`" alt="" decoding="async" class="size-8 object-contain" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ currentLang === 'km' ? q.km : q.en }}</span>
                 <span v-if="q.note" class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
               </span>
-              <Plus class="size-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" />
+              <span class="grid size-8 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) text-(color:--d-accent)"><Plus class="size-4" aria-hidden="true" /></span>
             </button>
           </li>
         </ul>

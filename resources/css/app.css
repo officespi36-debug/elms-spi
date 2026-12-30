@@ -1068,7 +1068,7 @@ html:not(.dark) .dashboard-shell {
     .nav-row { color: #3b3d43; }
     .nav-icon { color: #5d5f66; }
     .nav-row:is(:hover,.is-open) { background: #f5f3ef; color: var(--d-ink); }
-    .nav-marker, .nav-row.is-painted { background: #efede8; box-shadow: none; border-radius: 10px; }
+    .nav-marker, .nav-row.is-painted { background: #efede8; box-shadow: none; border-radius: 9999px; }
     .nav-row.is-here, .nav-row.is-here .nav-icon { color: var(--d-accent); }
     .nav-foot, .nav-branch, > div { border-color: var(--d-line); }
     .nav-foot, .nav-flyout { background: #fff; }
@@ -1259,6 +1259,29 @@ html.dark .edge-light { --edge-text: var(--edge); }
   background: var(--d-raised);
 }
 html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
+
+/* The Dashboard is round all over: pill buttons, soft rows and round dates inside 28px cards. */
+.student-dashboard {
+  :is(.dash-outline, .dash-solid) { border-radius: 9999px; }
+  .dash-row {
+    padding: .75rem 1rem;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--d-raised) 50%, transparent);
+    transition: background-color .2s;
+  }
+  :is(a, button, li).dash-row:hover { background: var(--d-raised); }
+  .dash-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 3.75rem;
+    height: 3.75rem;
+    border: 1px solid var(--d-line-strong);
+    border-radius: 9999px;
+  }
+}
 
 /* Hints on hover (hoverTips.ts): dark in both themes, with a corner that points at the button. */
 .hover-tip {

@@ -1254,7 +1254,7 @@ const onIconError = (e: Event) => {
             type="button"
             data-topbar="search"
             @click.stop="toggleDropdown('search')"
-            class="hidden h-10 w-full max-w-2xl cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.06] px-4 transition-colors hover:border-white/[0.16] hover:bg-white/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 md:flex"
+            class="hidden h-10 w-full max-w-2xl cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/10 bg-white/[0.06] px-4 transition-colors hover:border-white/[0.16] hover:bg-white/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 md:flex"
             :title="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
             :data-tip-note="currentLang === 'km' ? 'រកវគ្គ មេរៀន និងឯកសារ ពីទំព័រណាក៏បាន។' : 'Find courses, lessons and files from any page.'"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
@@ -1288,7 +1288,7 @@ const onIconError = (e: Event) => {
             :aria-label="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស' : 'Switch to Khmer'"
           >
             <!-- Both flags stay loaded, so the switch never waits for a picture. -->
-            <img v-for="lang in languages" v-show="currentLang === lang.code" :key="lang.code" :src="lang.flagUrl" :alt="lang.name" class="w-5 h-3.5 object-cover rounded-[3px] ring-1 ring-white/20" />
+            <img v-for="lang in languages" v-show="currentLang === lang.code" :key="lang.code" :src="lang.flagUrl" :alt="lang.name" class="size-5 object-cover rounded-full ring-1 ring-white/20" />
           </button>
 
           <!-- Notifications -->
