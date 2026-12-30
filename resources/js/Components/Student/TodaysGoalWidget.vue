@@ -354,10 +354,10 @@ const handleOpenTask = (task: GoalItem) => {
       <button
         @click="openAddInput"
         type="button"
-        class="nav-motion dash-outline h-11 sm:h-10 px-4 text-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+        class="nav-motion dash-outline h-11 sm:h-10 pl-2 pr-4 text-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
         :aria-expanded="isAddingGoal"
       >
-        <Plus class="w-4 h-4" aria-hidden="true" />
+        <span class="dash-play" aria-hidden="true"><Plus class="size-3.5" :stroke-width="3" /></span>
         {{ currentLang === 'km' ? 'បន្ថែម' : 'Add' }}
       </button>
     </template>
@@ -486,7 +486,7 @@ const handleOpenTask = (task: GoalItem) => {
                 <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ currentLang === 'km' ? q.km : q.en }}</span>
                 <span v-if="q.note" class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
               </span>
-              <span class="grid size-8 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) text-(color:--d-accent)"><Plus class="size-4" aria-hidden="true" /></span>
+              <span class="dash-disc nav-motion" aria-hidden="true"><Plus class="size-[18px]" :stroke-width="2.25" /></span>
             </button>
           </li>
         </ul>

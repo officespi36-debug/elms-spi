@@ -1291,6 +1291,29 @@ html.dark .student-dashboard { --c-orange: #ff5c38; --c-violet: #8f7bff; --c-gre
   --c-green: var(--d-done);
   --c-violet: #6f55e0;
   --c-grey: #9a958a;
+  /* Round marks: a soft one at the end of a row, a solid one inside a button. */
+  .dash-disc {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--edge, var(--d-accent)) 16%, transparent);
+    color: var(--edge-text, var(--d-accent));
+    transition: background-color .2s, color .2s;
+  }
+  :is(a, button):is(:hover, :focus-visible) > .dash-disc { background: var(--edge-text, var(--d-accent)); color: var(--d-panel); }
+  .dash-play {
+    display: grid;
+    place-items: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 9999px;
+    background: var(--d-accent-fill);
+    color: var(--d-on-accent);
+  }
+  .dash-solid > .dash-play { background: #fff; color: var(--d-accent-fill); }
   /* The number cards wear a thin line in the colour of their own icon. */
   .dash-kpi.dash-kpi.dash-kpi { border-color: color-mix(in srgb, var(--edge) 55%, var(--d-line)); }
   .dash-section {

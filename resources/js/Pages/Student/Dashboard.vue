@@ -345,7 +345,7 @@ type KpiCardData = {
 
 // The headline numbers. Every value comes from the student's own records.
 // The light on a card's edge has the colour of its icon (public/images/duo).
-const EDGE: Record<string, string> = { courses: '#a78bff', progress: '#46c2b6', assignment: '#ff8a3d', score: '#ffb733', attendance: '#4d9bff', play: '#ff8a3d', ai: '#a78bff', lab: '#46c2b6' }
+const EDGE: Record<string, string> = { courses: '#a78bff', progress: '#46c2b6', assignment: '#ff8a3d', score: '#ffb733', attendance: '#4d9bff', play: '#ff8a3d', ai: '#a78bff', lab: '#46c2b6', practice: '#ff8a3d' }
 const edgeOf = (icon: string) => EDGE[icon.replace(/^.*\/|\.svg$/g, '')] ?? '#4d9bff'
 
 const kpiCards = computed<KpiCardData[]>(() => {
@@ -384,11 +384,14 @@ const kpiCards = computed<KpiCardData[]>(() => {
 })
 
 const km = computed(() => currentLang.value === 'km')
+const noticeIcon = (title: string) =>
+  /exam|quiz|ប្រឡង|សំណួរ/i.test(title) ? 'exam' : /semester|enrol|schedule|calendar|holiday|ឆមាស|ចុះឈ្មោះ|កាលវិភាគ|ឈប់សម្រាក/i.test(title) ? 'calendar' : 'announcement'
 const notices = computed(() => (props.announcements ?? []).slice(0, 3).map((a) => ({
   ...a,
   title: km.value ? a.title_kh || a.title_en : a.title_en || a.title_kh,
   body: km.value ? a.body_kh || a.body_en : a.body_en || a.body_kh,
   when: a.published_at ? formatMoment(a.published_at, km.value, false) : '',
+  icon: noticeIcon(`${a.title_en} ${a.title_kh}`),
 })))
 const notStartedYet = computed(() => continueCourseData.value?.state === 'not_started')
 
@@ -555,8 +558,8 @@ const valueParts = (value: string | number) => {
               </p>
             </div>
           </div>
-          <Link :href="continueCourseData.href" class="dash-solid h-11 shrink-0 px-5 text-sm">
-            <Play class="size-4 fill-current" aria-hidden="true" />
+          <Link :href="continueCourseData.href" class="dash-solid h-11 shrink-0 pl-2.5 pr-5 text-sm">
+            <span class="dash-play" aria-hidden="true"><Play class="size-3 translate-x-px fill-current" /></span>
             {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : notStartedYet ? (km ? 'ចាប់ផ្តើមរៀន' : 'Start learning') : (km ? 'រៀនបន្ត' : 'Continue learning') }}
           </Link>
         </section>
@@ -720,7 +723,7 @@ const valueParts = (value: string | number) => {
                     <span class="edge-title nav-motion block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>
                     <span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
                   </span>
-                  <component :is="q.install ? Download : ArrowRight" class="edge-arrow nav-motion size-4 shrink-0 text-(color:--d-muted)" :class="q.install && 'is-down'" aria-hidden="true" />
+                  <span class="dash-disc nav-motion" aria-hidden="true"><component :is="q.install ? Download : ArrowRight" class="size-[18px]" :stroke-width="2.25" /></span>
                 </component>
               </li>
             </ul>
@@ -731,13 +734,16 @@ const valueParts = (value: string | number) => {
         <DashSection v-if="notices.length" :title="km ? 'សេចក្តីប្រកាស' : 'Notices'" href="/student/notifications?tab=announcements" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
           <ul class="space-y-2.5">
             <li v-for="a in notices" :key="a.id">
-              <Link :href="a.href || '/student/notifications?tab=announcements'" class="dash-row nav-motion group block">
+              <Link :href="a.href || '/student/notifications?tab=announcements'" class="dash-row nav-motion group flex items-start gap-3.5 sm:gap-4">
+                <img :src="`/images/duo/${a.icon}.svg`" alt="" decoding="async" class="mt-1 size-10 shrink-0" />
+                <span class="min-w-0 flex-1">
                 <span class="flex items-start justify-between gap-4">
                   <span class="nav-motion min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ a.title }}</span>
-                  <span v-if="!a.is_read" class="shrink-0 rounded-full border border-(--d-accent) px-2.5 py-0.5 text-xs leading-relaxed text-(color:--d-accent)">{{ km ? 'ថ្មី' : 'New' }}</span>
+                  <span v-if="!a.is_read" class="shrink-0 rounded-full bg-(--d-accent-fill) px-2.5 py-0.5 text-xs leading-relaxed text-(color:--d-on-accent)">{{ km ? 'ថ្មី' : 'New' }}</span>
                 </span>
                 <span class="mt-1 block text-sm leading-relaxed text-(color:--d-muted) line-clamp-2">{{ a.body }}</span>
                 <span class="mt-1 block text-sm leading-relaxed text-(color:--d-muted)">{{ a.when }}</span>
+                </span>
               </Link>
             </li>
           </ul>
