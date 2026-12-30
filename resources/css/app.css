@@ -1061,6 +1061,8 @@ html:not(.dark) .dashboard-shell {
     border-color: var(--d-line);
     box-shadow: none;
   }
+  .portal-bar[data-full] { background: var(--d-canvas); }
+  #learning-side input { color-scheme: light; }
   .student-rail {
     .sidebar-nav-item p:first-child { color: var(--d-ink); }
     .sidebar-nav-item p:last-child, .nav-label, .nav-caret { color: var(--d-muted); }
@@ -1136,6 +1138,7 @@ html.dark .dashboard-shell {
     background: #ffffff08;
     border-color: #ffffff1a;
   }
+  .portal-bar[data-full] { background: var(--d-canvas); }
   .student-rail .nav-shell {
     --here-bar: var(--d-accent);
     --row-text: #d6d7d9;

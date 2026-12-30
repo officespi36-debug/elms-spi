@@ -14,7 +14,7 @@ import { NAV_CARET, NAV_GLYPHS, type NavGlyphName } from '@/Components/Student/n
 import type { NavItem, NavPage } from '@/Components/Student/studentNav'
 
 const props = withDefaults(defineProps<{
-  id: 'desktop' | 'drawer'
+  id: 'desktop' | 'drawer' | 'learning'
   items: NavItem[]
   lang: string
   activeKey: string | null
@@ -24,6 +24,8 @@ const props = withDefaults(defineProps<{
   roomy?: boolean
   // Gradient pictures instead of one-colour glyphs; every row key needs one in navPictures.
   colourful?: boolean
+  // Sections that open a page of their own when clicked, instead of only unfolding.
+  direct?: string[]
 }>(), { collapsed: false })
 
 const emit = defineEmits<{
@@ -31,6 +33,7 @@ const emit = defineEmits<{
   peek: [href: string]
   peekSection: [hrefs: string[]]
   logout: []
+  section: [key: string]
 }>()
 
 const past = memory[props.id]
@@ -42,7 +45,7 @@ const glyph = (name: NavGlyphName, filled: boolean) => NAV_GLYPHS[name][filled ?
 const zones = computed(() => [
   { key: 'menu', foot: false, items: props.items.filter(item => !item.pinned) },
   { key: 'foot', foot: true, items: props.items.filter(item => item.pinned) },
-])
+].filter(zone => props.id !== 'learning' || zone.items.length))
 
 // The menu row that is, or holds, the page the student is on.
 const holder = computed(() => props.items.find(item => item.key === props.activeKey || item.children?.some(page => page.key === props.activeKey)) ?? null)
@@ -219,7 +222,7 @@ onBeforeUnmount(() => {
                 :aria-label="collapsed ? text(item) : undefined"
                 :class="['nav-motion nav-row', rowState(item.key, zone.foot), !collapsed && open === item.key ? 'is-open' : '']"
                 @mouseenter="peekSection(item)"
-                @click="toggle(item)"
+                @click="direct?.includes(item.key) ? emit('section', item.key) : toggle(item)"
               >
                 <NavIcon v-if="colourful" :name="item.key" class="nav-motion nav-icon" />
                 <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
@@ -299,6 +302,7 @@ onBeforeUnmount(() => {
           </li>
         </ul>
       </div>
+      <slot v-if="!zone.foot" name="more" />
     </div>
   </nav>
 </template>

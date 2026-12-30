@@ -5,6 +5,7 @@ import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
 import { ArrowDownWideNarrow, Bookmark, ChevronDown, LayoutGrid, List, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-vue-next'
 import CourseCard from '@/Components/Student/CourseCard.vue'
+import { learningSide } from '@/Components/Student/learningFull'
 import { coursePicture } from '@/Components/Student/courseIcons'
 
 interface CatalogInstructor {
@@ -758,9 +759,10 @@ onUnmounted(() => {
       { label: t('browse_title') }
     ]"
   >
-    <div class="mx-auto grid max-w-[1600px] items-start gap-x-8 pb-10 xl:grid-cols-[216px_minmax(0,1fr)]">
-      <!-- MAJORS AND LEVELS, beside the courses on a wide screen -->
-      <aside class="sticky top-20 hidden xl:block" :aria-label="t('browse_filter_courses')">
+    <div class="mx-auto grid max-w-[1600px] items-start gap-x-8 pb-10" :class="!learningSide && 'xl:grid-cols-[216px_minmax(0,1fr)]'">
+      <!-- MAJORS AND LEVELS, beside the courses on a wide screen, or in the learning menu -->
+      <Teleport :key="String(learningSide)" defer to="#learning-side" :disabled="!learningSide">
+      <aside :class="learningSide ? 'mt-4 border-t border-(color:--d-line) pt-4' : 'sticky top-20 hidden xl:block'" :aria-label="t('browse_filter_courses')">
         <nav :aria-label="t('browse_categories')" class="space-y-0.5">
           <button type="button" :aria-pressed="selectedCategories.length === 0" :class="[sideRow, selectedCategories.length === 0 ? 'bg-(--d-raised) font-medium text-(color:--d-accent)' : 'text-(color:--d-ink) hover:bg-(--d-raised)']" v-on="catalogIntent(() => ({ categories: [] }))" @click="toggleTopCategory('all')">
             <img :src="'/images/glyphs/courses.svg'" alt="" class="size-5" />{{ km ? 'វគ្គទាំងអស់' : 'All courses' }}<span :class="filterCount">{{ allMajorsCount }}</span>
@@ -782,6 +784,7 @@ onUnmounted(() => {
           </label>
         </fieldset>
       </aside>
+      </Teleport>
 
       <div class="min-w-0">
       <h1 class="mb-3 text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ heading }}</h1>
@@ -831,6 +834,7 @@ onUnmounted(() => {
             aria-controls="browse-filter-drawer"
             :aria-expanded="isDrawerOpen ? 'true' : 'false'"
             class="dash-outline h-11 cursor-pointer bg-(--d-panel) px-4 text-[15px] xl:hidden!"
+            :class="learningSide && 'hidden!'"
             @click="openFilterDrawer"
           >
             <SlidersHorizontal class="size-4 text-(color:--d-muted)" aria-hidden="true" />
@@ -854,7 +858,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <nav :aria-label="t('browse_categories')" class="-mx-3 flex gap-2.5 overflow-x-auto px-3 py-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0 xl:hidden">
+        <nav :aria-label="t('browse_categories')" class="-mx-3 flex gap-2.5 overflow-x-auto px-3 py-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0 xl:hidden" :class="learningSide && 'hidden'">
           <button type="button" :aria-pressed="selectedCategories.length === 0 ? 'true' : 'false'" :class="[chipBase, selectedCategories.length === 0 ? chipActive : chipIdle]" v-on="catalogIntent(() => ({ categories: [] }))" @click="toggleTopCategory('all')">
             <img :src="'/images/glyphs/courses.svg'" alt="" class="size-5" />
             {{ t('browse_price_all') }}

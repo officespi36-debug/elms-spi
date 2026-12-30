@@ -148,6 +148,22 @@ export const navKeyOf = (url: string): string | null => {
   return best ? NAV_PATHS[best] : null
 }
 
+// The menu of My Learning when it fills the window: its pages, with finding and saving courses beside them.
+const LEARNING_NAV: NavItem[] = [
+  STUDENT_NAV[1].children![0],
+  { key: 'browse', name: 'Browse Courses', khName: 'ស្វែងរកវគ្គសិក្សា', href: '/student/browse', icon: 'books', permission: 'View Courses' },
+  { key: 'saved', name: 'Saved Courses', khName: 'វគ្គបានរក្សាទុក', href: '/student/my-courses/wishlist', icon: 'books', permission: 'View Courses' },
+  ...STUDENT_NAV[1].children!.slice(1),
+]
+export const learningNavFor = (permissions: string[] | null) => LEARNING_NAV.filter(row => !permissions || !row.permission || permissions.includes(row.permission))
+// The row of that menu an address belongs to; null outside My Learning.
+export const learningKeyOf = (url: string): string | null => {
+  if (/^\/student\/browse(?![\w-])/.test(url)) return 'browse'
+  if (/^\/student\/my-courses\/wishlist(?![\w-])/.test(url)) return 'saved'
+  const key = navKeyOf(url)
+  return LEARNING_NAV.some(row => row.key === key) ? key : null
+}
+
 // Whether the student may open the feature behind an address (used to skip closed pages in advance loading).
 export const canOpen = (href: string, permissions: string[] | null): boolean => {
   const key = navKeyOf(href)
