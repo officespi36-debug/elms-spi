@@ -72,16 +72,6 @@ const setView = (view: 'grid' | 'list') => {
   load({ view, page: props.pagination.current_page })
 }
 
-// ---- numbers, in the colours of their icons ----
-const numbers = computed(() => [
-  { icon: 'courses', edge: '#9b6bff', label: t('វគ្គទាំងអស់', 'All courses'), value: props.counts.all, unit: '', href: undefined,
-    note: [[props.counts.in_progress, t('កំពុងរៀន', 'in progress')], [props.counts.completed, t('រៀនចប់', 'finished')], [props.counts.not_started, t('មិនទាន់ចាប់ផ្តើម', 'not started')]].filter(([n]) => n).slice(0, 2).map(([n, name]) => (km.value ? `${name} ${n}` : `${n} ${name}`)).join(' · ') || t('គ្រូកំពុងរៀបចំមេរៀន', 'Lessons are being prepared') },
-  { icon: 'progress', edge: '#2fb5a5', label: t('វឌ្ឍនភាពសិក្សា', 'Learning progress'), value: props.summary.overallProgress, unit: '%', href: '/student/progress/learning-time', note: t('មធ្យមនៃវគ្គទាំងអស់', 'Average of all courses') },
-  { icon: 'lesson', edge: '#3d8bff', label: t('មេរៀនដែលរៀនចប់', 'Lessons finished'), value: props.summary.totalLessonsDone, unit: `/${props.summary.totalLessonsAll}`, href: undefined,
-    note: props.summary.totalLessonsDone < props.summary.totalLessonsAll ? t(`នៅសល់ ${props.summary.totalLessonsAll - props.summary.totalLessonsDone} មេរៀន`, `${props.summary.totalLessonsAll - props.summary.totalLessonsDone} to go`) : t('រៀនគ្រប់មេរៀនហើយ', 'All lessons finished') },
-  { icon: 'certificate', edge: '#f2a93b', label: t('វិញ្ញាបនបត្រ', 'Certificates'), value: props.summary.certificatesCount, unit: '', href: '/student/certificates/my-certificates', note: props.summary.certificatesCount ? t('ចុចដើម្បីមើល', 'Select to view') : t('រៀនចប់វគ្គ ដើម្បីទទួល', 'Finish a course to earn one') },
-])
-
 // ---- cards ----
 const action = (c: Course) => {
   if (c.status === 'completed') return { text: t('ពិនិត្យឡើងវិញ', 'Review'), solid: false }
@@ -108,37 +98,32 @@ const box = 'nav-motion h-11 cursor-pointer appearance-none rounded-full border 
 <template>
   <StudentLayout :title="t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses')">
     <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-8">
-      <!-- The page and where the student stopped, side by side like on the Dashboard -->
-      <header class="grid items-center gap-4 pb-4 sm:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-6">
-        <div class="min-w-0">
-          <h1 class="text-[24px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses') }}</h1>
-          <Link href="/student/browse" prefetch="hover" cache-for="30s" class="inline-flex min-h-11 items-center gap-2 text-sm leading-relaxed text-(color:--d-muted) underline decoration-(--d-line-strong) underline-offset-4 hover:text-(color:--d-ink) sm:min-h-8"><Compass class="size-4" aria-hidden="true" />{{ t('ស្វែងរកវគ្គថ្មី', 'Find more courses') }}</Link>
-        </div>
-        <section v-if="resume" class="dash-glow flex min-w-0 flex-col gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center sm:gap-5" aria-labelledby="resume-title" data-resume>
-          <div class="flex min-w-0 flex-1 items-center gap-3.5">
-            <span class="grid size-12 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong)"><CourseMark :title="resume.title" :major="resume.category" class="size-7" /></span>
-            <div class="min-w-0 flex-1">
-              <h2 id="resume-title" class="line-clamp-2 text-[15px] font-normal leading-relaxed text-(color:--d-ink) xl:line-clamp-1"><Link :href="resume.overviewHref" prefetch="hover" cache-for="30s" class="hover:text-(color:--d-accent)" @click="markSeen(resume)">{{ titleOf(resume) }}</Link></h2>
-              <p class="line-clamp-2 text-sm leading-relaxed text-(color:--d-muted) sm:line-clamp-1">{{ resume.status === 'in_progress' ? t('មេរៀនបន្ទាប់', 'Next lesson') : t('មេរៀនដំបូង', 'First lesson') }}: {{ pick(resume.currentLessonKh, resume.currentLesson) }}</p>
-              <div class="mt-2 flex items-center gap-3">
-                <LessonBar class="max-w-56 flex-1" :done="resume.completedLessons" :total="resume.totalLessons" :percent="resume.progress" :label="lessonsText(resume)" />
-                <span class="shrink-0 text-[13px] tabular-nums leading-normal text-(color:--d-muted)">{{ lessonsText(resume) }}</span>
-              </div>
-            </div>
-          </div>
-          <Link :href="resume.learningHref" prefetch="hover" cache-for="30s" class="dash-solid h-11 shrink-0 pl-2.5 pr-5 text-sm" @click="markSeen(resume)"><span class="dash-play" aria-hidden="true"><Play class="size-3 translate-x-px fill-current" /></span>{{ resume.status === 'in_progress' ? t('រៀនបន្ត', 'Continue') : t('ចាប់ផ្តើមរៀន', 'Start') }}</Link>
-        </section>
+      <header class="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
+        <h1 class="text-[24px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses') }}</h1>
+        <dl v-if="counts.all" class="flex flex-wrap gap-x-6 gap-y-1 text-sm leading-relaxed text-(color:--d-muted)" data-summary>
+          <div><dt class="inline">{{ t('វឌ្ឍនភាពសរុប', 'Overall') }}</dt> <dd class="inline font-medium tabular-nums text-(color:--d-ink)">{{ summary.overallProgress }}%</dd></div>
+          <div><dt class="inline">{{ t('មេរៀនដែលរៀនចប់', 'Lessons done') }}</dt> <dd class="inline font-medium tabular-nums text-(color:--d-ink)">{{ summary.totalLessonsDone }}/{{ summary.totalLessonsAll }}</dd></div>
+          <div><dt class="inline">{{ t('វិញ្ញាបនបត្រ', 'Certificates') }}</dt> <dd class="inline font-medium tabular-nums text-(color:--d-ink)">{{ summary.certificatesCount }}</dd></div>
+        </dl>
       </header>
 
-      <section v-if="counts.all" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" :aria-label="t('ស្ថិតិវគ្គសិក្សា', 'Course numbers')" data-summary>
-        <component :is="card.href ? Link : 'div'" v-for="card in numbers" :key="card.icon" :href="card.href" class="dash-glow dash-kpi nav-motion flex min-w-0 flex-col rounded-[24px] p-4" :class="card.href && 'edge-light'" :style="{ '--edge': card.edge }">
-          <span class="flex items-center gap-2 sm:gap-3 lg:max-xl:gap-2">
-            <img :src="`/images/duo/${card.icon}.svg`" alt="" class="size-10 shrink-0 sm:size-11 lg:max-xl:size-9" />
-            <span class="min-w-0 text-sm leading-normal [overflow-wrap:anywhere] text-(color:--d-muted)" :class="card.href && 'edge-title nav-motion'">{{ card.label }}</span>
-          </span>
-          <span class="mt-auto whitespace-nowrap pt-2 text-[30px] font-light leading-[1.15] tabular-nums text-(color:--d-ink) sm:text-[34px]">{{ card.value }}<span v-if="card.unit" class="ml-1 text-lg text-(color:--d-muted)">{{ card.unit }}</span></span>
-          <span class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ card.note }}</span>
-        </component>
+      <!-- Where the student stopped -->
+      <section v-if="resume" class="mt-3 grid overflow-hidden rounded-[24px] border border-(color:--d-line-strong) bg-(--d-panel) sm:grid-cols-[minmax(0,1fr)_240px] xl:grid-cols-[minmax(0,1fr)_340px]" aria-labelledby="resume-title" data-resume>
+        <div class="flex min-w-0 flex-col justify-center px-4 py-4 sm:px-6">
+          <h2 id="resume-title" class="text-lg font-normal leading-[1.6] text-(color:--d-ink) sm:text-xl sm:leading-[1.6]">{{ titleOf(resume) }}</h2>
+          <p class="text-sm leading-[1.8] text-(color:--d-muted)">{{ resume.status === 'in_progress' ? t('មេរៀនបន្ទាប់', 'Next lesson') : t('មេរៀនដំបូង', 'First lesson') }}: {{ pick(resume.currentLessonKh, resume.currentLesson) }}</p>
+          <div class="mt-2 flex items-center gap-3">
+            <LessonBar class="max-w-64 flex-1" :done="resume.completedLessons" :total="resume.totalLessons" :percent="resume.progress" :label="lessonsText(resume)" />
+            <span class="shrink-0 text-sm tabular-nums leading-relaxed text-(color:--d-muted)">{{ lessonsText(resume) }}</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2.5">
+            <Link :href="resume.learningHref" prefetch="hover" cache-for="30s" class="dash-solid h-11 px-6 text-sm" @click="markSeen(resume)"><Play class="size-3.5 fill-current" aria-hidden="true" />{{ resume.status === 'in_progress' ? t('រៀនបន្ត', 'Continue') : t('ចាប់ផ្តើមរៀន', 'Start') }}</Link>
+            <Link :href="resume.overviewHref" prefetch="hover" cache-for="30s" class="dash-outline h-11 px-5 text-sm" @click="markSeen(resume)">{{ t('មើលម៉ូឌុល និងមេរៀន', 'Modules and lessons') }}</Link>
+          </div>
+        </div>
+        <Link :href="resume.learningHref" tabindex="-1" aria-hidden="true" class="hidden sm:block" @click="markSeen(resume)">
+          <CourseCover :title="resume.title" :major="resume.category" :image="resume.thumbnail" class="aspect-auto! h-full" />
+        </Link>
       </section>
 
       <template v-if="counts.all">
@@ -196,6 +181,7 @@ const box = 'nav-motion h-11 cursor-pointer appearance-none rounded-full border 
         <nav v-if="pagination.last_page > 1" :aria-label="t('ទំព័រ', 'Pages')" class="mt-10 flex flex-wrap justify-center gap-2">
           <button v-for="n in pagination.last_page" :key="n" type="button" :aria-current="n === pagination.current_page ? 'page' : undefined" :class="[chip, 'min-w-11 justify-center', n === pagination.current_page ? chipOn : chipOff]" @click="load({ page: n })">{{ n }}</button>
         </nav>
+        <div class="mt-6 text-center"><Link href="/student/browse" prefetch="hover" cache-for="30s" class="dash-outline h-11 px-6 text-sm"><Compass class="size-4" aria-hidden="true" />{{ t('ស្វែងរកវគ្គថ្មី', 'Find more courses') }}</Link></div>
       </template>
 
       <div v-else class="mt-8 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-6 py-16 text-center">
