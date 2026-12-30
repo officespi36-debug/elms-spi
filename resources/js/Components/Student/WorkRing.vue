@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { Check, Clock3, Pencil, TriangleAlert } from 'lucide-vue-next'
 
 // All assignments of the student as one ring; the middle says how many are handed in.
-const props = defineProps<{ parts: Array<{ key: string; name: string; count: number; colour: string }>; done: number; centre: string; empty: string }>()
+const props = defineProps<{ parts: Array<{ key: string; name: string; count: number; colour: string }>; done: number | null; centre: string; empty: string }>()
 const total = computed(() => props.parts.reduce((sum, p) => sum + p.count, 0))
 // Each part is a real slice with softly rounded corners, so one single task still looks like a slice.
 const OUT = 46
@@ -39,7 +39,7 @@ const middle = computed(() => props.parts.find((p) => p.key === at.value && p.co
         </template>
       </svg>
       <p class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span class="text-[32px] font-light leading-none tabular-nums text-(color:--d-ink)">{{ middle ? middle.count : done }}<span class="text-lg text-(color:--d-muted)">/{{ total }}</span></span>
+        <span class="text-[32px] font-light leading-none tabular-nums text-(color:--d-ink)"><template v-if="done === null">–</template><template v-else>{{ middle ? middle.count : done }}<span class="text-lg text-(color:--d-muted)">/{{ total }}</span></template></span>
         <span class="mt-1.5 max-w-24 text-xs leading-normal text-(color:--d-muted)">{{ middle ? middle.name : centre }}</span>
       </p>
     </div>

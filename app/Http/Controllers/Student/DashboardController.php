@@ -35,19 +35,53 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v25';
+    private const DASHBOARD_CACHE_VERSION = 'v26';
     private const DASHBOARD_FRESH_SECONDS = 60;
     private const DASHBOARD_KEEP_SECONDS = 6 * 3600;
+
+    /** @var list<string> parts of the payload being built that the database did not answer for */
+    private array $failedParts = [];
+
+    /** A part could not be read. The page must say so: a zero would look like a real number. */
+    private function partFailed(string $part, \Throwable $e, User $user): void
+    {
+        $this->failedParts[] = $part;
+        Log::warning("Dashboard {$part} failed: " . $e->getMessage(), ['user_id' => $user->id]);
+    }
 
     /**
      * Build the dashboard payload and store it with the generation it was built for. The
      * generation is read before building, so an invalidation during the build keeps it stale.
+     *
+     * When the database does not answer for everything, the last complete copy is shown with its
+     * time, and nothing is stored, so the next visit asks the database again.
      */
     private function storeDashboardEntry(string $cacheKey, User $user): array
     {
         $gen = Cache::get(DashboardAnalyticsService::dashboardGenerationKey($user->id));
         $time = Cache::get(DashboardAnalyticsService::studyTimeKey($user->id));
-        $entry = ['data' => $this->buildDashboardPayload($user), 'gen' => $gen, 'time' => $time, 'at' => now()->getTimestamp()];
+        $this->failedParts = [];
+        $data = null;
+        try {
+            $data = $this->buildDashboardPayload($user);
+        } catch (\Throwable $e) {
+            $this->partFailed('courses', $e, $user);
+        }
+        if ($data === null || $this->failedParts) {
+            $last = Cache::get($cacheKey);
+            if (is_array($last['data'] ?? null)) {
+                $last['data']['dashboardOldAt'] = $last['at'] * 1000;
+
+                return $last;
+            }
+            if ($data === null) {
+                throw $e;
+            }
+        }
+        $entry = ['data' => $data + ['failedParts' => $this->failedParts], 'gen' => $gen, 'time' => $time, 'at' => now()->getTimestamp()];
+        if ($this->failedParts) {
+            return $entry;
+        }
         Cache::put($cacheKey, $entry, self::DASHBOARD_KEEP_SECONDS);
 
         return $entry;
@@ -90,6 +124,7 @@ class DashboardController extends Controller
             // Lets the page notice that it was opened from a stored copy and ask for new numbers.
             $payload['dashboardSentAt'] = now()->getTimestampMs();
             $payload['dashboardUnavailable'] = false;
+            $payload += ['dashboardOldAt' => null, 'failedParts' => []];
 
             // Used by other callers of the payload, not shown on this page.
             unset($payload['enrollments'], $payload['recentActivities'], $payload['studyTimeBreakdown'], $payload['quizPerformance']);
@@ -252,6 +287,7 @@ class DashboardController extends Controller
         try {
             $continueCourseData = $this->buildContinueCourse($user, $myCoursesList, $computedProgress, $progressService);
         } catch (\Throwable $e) {
+            $this->partFailed('continue', $e, $user);
             $continueCourseData = null;
         }
 
@@ -259,6 +295,7 @@ class DashboardController extends Controller
         try {
             $recentActivitiesList = $this->buildRecentActivities($user);
         } catch (\Throwable $e) {
+            $this->partFailed('activity', $e, $user);
             $recentActivitiesList = [];
         }
 
@@ -266,6 +303,7 @@ class DashboardController extends Controller
         try {
             $upcomingEventsList = $this->buildUpcomingEvents($user, $enrollments);
         } catch (\Throwable $e) {
+            $this->partFailed('deadlines', $e, $user);
             $upcomingEventsList = [];
         }
 
@@ -273,6 +311,7 @@ class DashboardController extends Controller
         try {
             $todayGoalsList = $this->buildTodayGoalsPayload($user);
         } catch (\Throwable $e) {
+            $this->partFailed('goals', $e, $user);
             $todayGoalsList = [
                 'completedCount' => 0,
                 'totalCount'     => 0,
@@ -285,6 +324,7 @@ class DashboardController extends Controller
         try {
             [$announcementsList, $unreadAnnouncementsCount] = $this->buildAnnouncements($user);
         } catch (\Throwable $e) {
+            $this->partFailed('announcements', $e, $user);
             $announcementsList = [];
             $unreadAnnouncementsCount = 0;
         }
@@ -293,6 +333,7 @@ class DashboardController extends Controller
         try {
             $hasAnyLessonProgress = LessonProgress::where('user_id', $user->id)->exists();
         } catch (\Throwable $e) {
+            $this->partFailed('activity', $e, $user);
             $hasAnyLessonProgress = false;
         }
 
@@ -527,6 +568,7 @@ class DashboardController extends Controller
             $completedCount = $computedProgress->where('state', 'completed')->count();
             $inProgressCount = $computedProgress->where('state', 'in_progress')->count();
         } catch (\Throwable $e) {
+            $this->partFailed('courses', $e, $user);
             $enrolledCount = 0;
             $inProgressCount = 0;
             $completedCount = 0;
@@ -539,7 +581,7 @@ class DashboardController extends Controller
                 })
                 ->count();
         } catch (\Throwable $e) {
-            Log::warning('Dashboard certificates count query failed: ' . $e->getMessage());
+            $this->partFailed('certificates', $e, $user);
             $certsCount = 0;
         }
 
@@ -594,7 +636,7 @@ class DashboardController extends Controller
     {
         static $tables = null;
         if ($tables === null) {
-            $tables = Cache::remember('student_dash_schema_tables_v1', 3600, function () {
+            $tables = Cache::remember('student_dash_schema_tables_v2', 3600, function () {
                 $check = [
                     'academic_years',
                     'semesters',
@@ -607,6 +649,7 @@ class DashboardController extends Controller
                     'course_materials',
                     'announcements',
                     'study_daily',
+                    'attendance_records',
                 ];
                 $map = [];
                 foreach ($check as $t) {
@@ -1068,7 +1111,7 @@ class DashboardController extends Controller
             usort($recentActivitiesList, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
             $recentActivitiesList = array_slice($recentActivitiesList, 0, 6);
         } catch (\Throwable $e) {
-            Log::warning('Dashboard recent activity failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+            $this->partFailed('activity', $e, $user);
             $recentActivitiesList = [];
         }
 
@@ -1139,7 +1182,10 @@ class DashboardController extends Controller
                     ->each(function ($class) use ($from) {
                         $class->next = collect(TimetableService::occurrences($class, $from, $from->copy()->addMonths(3)))->first(fn ($times) => $times[0]->gte($from))[0] ?? null;
                     })
-                    ->filter(fn ($class) => $class->next)->sortBy('next')->take(4);
+                    ->filter(fn ($class) => $class->next)
+                    // The same class saved twice is still one class.
+                    ->unique(fn ($class) => $class->course_id . '|' . $class->title . '|' . $class->next->timestamp)
+                    ->sortBy('next')->take(4);
 
                 foreach ($liveClasses as $lc) {
                     $startAt = $lc->next;
@@ -1170,7 +1216,7 @@ class DashboardController extends Controller
                 return $ev;
             }, array_slice($events, 0, 4));
         } catch (\Throwable $e) {
-            Log::warning('Dashboard upcoming events query failed: ' . $e->getMessage());
+            $this->partFailed('deadlines', $e, $user);
             return [];
         }
 
@@ -1321,7 +1367,7 @@ class DashboardController extends Controller
             $overview['averageScore'] = $scores->isEmpty() ? null : (int) round($scores->avg());
             $overview['weeks'] = $this->buildWeeks($user, $attempts->pluck('submitted_at')->concat($handedIn->pluck('submitted_at')));
         } catch (\Throwable $e) {
-            Log::warning('Dashboard overview numbers failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+            $this->partFailed('work', $e, $user);
         }
 
         return $overview;
@@ -1477,7 +1523,7 @@ class DashboardController extends Controller
 
             return [$items, $unreadCount];
         } catch (\Throwable $e) {
-            Log::warning('Dashboard announcements failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+            $this->partFailed('announcements', $e, $user);
 
             return [[], 0];
         }
@@ -1507,7 +1553,7 @@ class DashboardController extends Controller
                 ],
             ];
         } catch (\Throwable $e) {
-            Log::warning('Dashboard attendance failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+            $this->partFailed('attendance', $e, $user);
 
             return null;
         }

@@ -26,6 +26,9 @@ const props = defineProps<{
   // true when the server showed its stored copy and is rebuilding it in the background
   dashboardStale?: boolean
   dashboardUnavailable?: boolean
+  // when the database did not answer: the time of the stored numbers shown instead, and the parts without numbers
+  dashboardOldAt?: number | null
+  failedParts?: string[]
   studentProfile?: {
     id: number
     student_id?: string | number
@@ -195,6 +198,8 @@ const refreshDashboard = () => {
     replace: true,
     only: [
       'dashboardUnavailable',
+      'dashboardOldAt',
+      'failedParts',
       'dashboardStale',
       'studentProfile',
       'hasStudiedBefore',
@@ -232,7 +237,7 @@ const reloadIfOld = () => {
 }
 
 onMounted(() => {
-  if (props.dashboardStale) scheduleFreshReload()
+  if (needsReload()) scheduleFreshReload()
   else reloadIfOld()
   document.addEventListener('visibilitychange', reloadIfOld)
 })
@@ -250,6 +255,9 @@ const canPrefetch = (href?: string | null): boolean =>
 const FRESH_RELOAD_DELAYS = [4000, 6000, 8000, 12000, 20000]
 let freshReloadTimer: ReturnType<typeof setTimeout> | null = null
 let freshReloadAttempt = 0
+// Also when the database did not answer: the page asks again by itself until the numbers are complete.
+const troubled = computed(() => !!(props.dashboardUnavailable || props.dashboardOldAt || props.failedParts?.length))
+const needsReload = () => !!props.dashboardStale || troubled.value
 function scheduleFreshReload() {
   if (freshReloadTimer || freshReloadAttempt >= FRESH_RELOAD_DELAYS.length) return
   freshReloadTimer = setTimeout(() => {
@@ -260,7 +268,7 @@ function scheduleFreshReload() {
       showProgress: false,
       preserveScroll: true,
       preserveState: true,
-      onSuccess: () => { if (props.dashboardStale) scheduleFreshReload() },
+      onFinish: () => { if (needsReload()) scheduleFreshReload() },
     })
   }, FRESH_RELOAD_DELAYS[freshReloadAttempt])
 }
@@ -366,6 +374,8 @@ const kpiCards = computed<KpiCardData[]>(() => {
     o?.scoredQuizzes ? `Quiz ${o.scoredQuizzes}` : '',
     o?.gradedAssignments ? (km ? `កិច្ចការ ${o.gradedAssignments}` : `${o.gradedAssignments} assignments`) : '',
   ].filter(Boolean).join(' · ')
+  const noWork = props.failedParts?.includes('work')
+  const notRead = km ? 'ទាញទិន្នន័យមិនបាន' : 'Could not be loaded'
   const open = (o?.pendingAssignments ?? 0) + (o?.overdueAssignments ?? 0)
   const seen = props.attendance
   return [
@@ -373,13 +383,13 @@ const kpiCards = computed<KpiCardData[]>(() => {
       caption: courseParts || (km ? 'មិនទាន់មានវគ្គ' : 'No courses yet'), href: '/student/my-courses/enrolled' },
     { key: 'in_progress', icon: 'progress', label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
       caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
-    { key: 'goals', icon: 'assignment', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending work', value: open,
-      caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
+    { key: 'goals', icon: 'assignment', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending work', value: noWork ? '–' : open,
+      caption: noWork ? notRead : o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
     { key: 'quiz', icon: 'score', label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
-      caption: scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
+      caption: noWork ? notRead : scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
     { key: 'calendar', icon: 'attendance', label: km ? 'វត្តមាន' : 'Attendance', value: seen?.rate == null ? '–' : `${seen.rate}%`,
-      caption: seen ? STATUSES.filter((status) => seen[status]).map((status) => `${statusName(status)} ${seen[status]}`).join(' · ') : (km ? 'មិនទាន់ស្រង់វត្តមាន' : 'Not recorded yet'), href: '/student/attendance' },
+      caption: seen ? STATUSES.filter((status) => seen[status]).map((status) => `${statusName(status)} ${seen[status]}`).join(' · ') : props.failedParts?.includes('attendance') ? notRead : (km ? 'មិនទាន់ស្រង់វត្តមាន' : 'Not recorded yet'), href: '/student/attendance' },
   ]
 })
 
@@ -393,6 +403,7 @@ const notices = computed(() => (props.announcements ?? []).slice(0, 3).map((a) =
   when: a.published_at ? formatMoment(a.published_at, km.value, false) : '',
   icon: noticeIcon(`${a.title_en} ${a.title_kh}`),
 })))
+const oldTime = computed(() => props.dashboardOldAt ? new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Phnom_Penh' }).format(props.dashboardOldAt) : '')
 const notStartedYet = computed(() => continueCourseData.value?.state === 'not_started')
 
 const chartCourses = computed(() =>
@@ -577,6 +588,13 @@ const valueParts = (value: string | number) => {
         </button>
       </div>
       <div v-else class="space-y-3 sm:space-y-4">
+        <div v-if="troubled" role="status" data-old-numbers class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-amber-400/40 bg-amber-50 px-5 py-3 text-sm leading-relaxed text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
+          <p v-if="props.dashboardOldAt">{{ km ? `Database ឆ្លើយមិនទាន់។ លេខទាំងនេះពីម៉ោង ${oldTime} ហើយនឹងប្តូរដោយខ្លួនឯង។` : `The database is slow to answer. These numbers are from ${oldTime} and will update by themselves.` }}</p>
+          <p v-else>{{ km ? 'ទិន្នន័យខ្លះទាញមិនបាន។ ទំព័រកំពុងព្យាយាមម្តងទៀត។' : 'Some data could not be loaded. The page is trying again.' }}</p>
+          <button type="button" :disabled="isRefreshing" class="dash-outline h-11 px-4 text-sm sm:h-10" @click="refreshDashboard">
+            <RefreshCw class="size-4" :class="{ 'animate-spin': isRefreshing }" aria-hidden="true" />{{ km ? 'ផ្ទុកឡើងវិញ' : 'Refresh' }}
+          </button>
+        </div>
 
         <!-- NUMBERS -->
         <section :aria-busy="loading" :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
@@ -610,14 +628,15 @@ const valueParts = (value: string | number) => {
           <!-- THREE CHARTS -->
           <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             <DashSection class="md:col-span-2 xl:col-span-1" :title="km ? 'ការរៀនក្នុង 8 សប្តាហ៍' : 'My last 8 weeks'">
-              <WeeklyChart :weeks="props.overview?.weeks ?? []" :km="km" />
+              <p v-if="props.failedParts?.includes('work')" class="flex flex-1 items-center justify-center py-10 text-sm text-(color:--d-muted)">{{ km ? 'ទាញទិន្នន័យមិនបាន' : 'Could not be loaded' }}</p>
+              <WeeklyChart v-else :weeks="props.overview?.weeks ?? []" :km="km" />
             </DashSection>
             <DashSection :title="km ? 'កិច្ចការទាំងអស់' : 'All assignments'">
-              <p v-if="workLeft + workDone" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">
+              <p v-if="workLeft + workDone && !props.failedParts?.includes('work')" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">
                 <template v-if="workLeft">{{ km ? `នៅសល់ ${workLeft} ត្រូវប្រគល់` : `${workLeft} left to hand in` }}<span v-if="overdueCount" class="text-(color:--d-accent)">{{ km ? ` ហួសកំណត់ ${overdueCount}` : `, ${overdueCount} overdue` }}</span></template>
                 <template v-else>{{ km ? 'ប្រគល់អស់ហើយ ល្អណាស់' : 'All handed in, well done' }}</template>
               </p>
-              <WorkRing :parts="workParts" :done="workDone" :centre="km ? 'ប្រគល់រួច' : 'handed in'" :empty="km ? 'មិនទាន់មានកិច្ចការទេ' : 'No assignments yet'" />
+              <WorkRing :parts="props.failedParts?.includes('work') ? [] : workParts" :done="props.failedParts?.includes('work') ? null : workDone" :centre="km ? 'ប្រគល់រួច' : 'handed in'" :empty="props.failedParts?.includes('work') ? (km ? 'ទាញទិន្នន័យមិនបាន' : 'Could not be loaded') : (km ? 'មិនទាន់មានកិច្ចការទេ' : 'No assignments yet')" />
             </DashSection>
             <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Progress per course'">
               <p v-if="chartCourses.length" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនចប់ ${finishedCourses} ក្នុង ${chartCourses.length} វគ្គ` : `${finishedCourses} of ${chartCourses.length} courses finished` }}</p>
@@ -698,7 +717,7 @@ const valueParts = (value: string | number) => {
                 </li>
               </ul>
               <Link v-if="overdueCount > overdueTasks.length" href="/student/assignments" class="dash-outline mt-3 h-11 w-full px-4 text-sm sm:h-10" data-all-overdue>{{ km ? `មើលកិច្ចការហួសកំណត់ទាំង ${overdueCount}` : `See all ${overdueCount} overdue assignments` }}</Link>
-              <p v-if="!upcomingEvents.length && !overdueTasks.length" class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.' }}</p>
+              <p v-if="!upcomingEvents.length && !overdueTasks.length" class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ props.failedParts?.includes('deadlines') ? (km ? 'ទាញទិន្នន័យមិនបាន' : 'Could not be loaded') : (km ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.') }}</p>
             </DashSection>
           </div>
         </template>

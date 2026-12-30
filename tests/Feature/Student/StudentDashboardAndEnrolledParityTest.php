@@ -49,7 +49,7 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
             DB::table('deadlines')->insert($keys + ['title' => "Due $hours", 'due_at' => $base->copy()->addHours($hours)]);
         }
         $session = $keys + [
-            'title' => 'First class', 'start_at' => now()->addHour(), 'end_at' => now()->addMinutes(90),
+            'title' => 'First class', 'start_at' => now()->addHour(), 'end_at' => now()->addMinutes(90), 'published_at' => now(),
         ];
         DB::table('teacher_schedules')->insert([$session, $session]);
         // Teacher updates do not necessarily invalidate individual student caches.
@@ -74,18 +74,60 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
         $this->assertSame(35, $updated['stats']['totalSeconds']);
     }
 
+    public function test_dashboard_never_shows_a_failed_query_as_a_zero(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $major = Major::create(['name' => 'Failure test major']);
+        $course = Course::create(['title' => 'Open', 'code' => strtoupper(substr(md5('Open'), 0, 8)), 'major_id' => $major->id, 'teacher_id' => $teacher->id, 'status' => 'published']);
+        Enrollment::create(['student_id' => $student->id, 'course_id' => $course->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $dashboard = app(DashboardController::class);
+
+        // Nothing stored yet: the part is named, and the answer is not kept.
+        \Illuminate\Support\Facades\Schema::rename('quiz_attempts', 'quiz_attempts_away');
+        [$partly] = $dashboard->resolveDashboardPayload($student);
+        $this->assertContains('work', $partly['failedParts']);
+        \Illuminate\Support\Facades\Schema::rename('quiz_attempts_away', 'quiz_attempts');
+
+        foreach (['deadlines' => 'deadlines', 'teacher_schedules' => 'deadlines', 'announcements' => 'announcements', 'certificates' => 'certificates', 'student_goals' => 'goals', 'attendance_records' => 'attendance'] as $table => $part) {
+            \Illuminate\Support\Facades\Schema::rename($table, $table . '_away');
+            [$partly] = $dashboard->resolveDashboardPayload($student);
+            $this->assertContains($part, $partly['failedParts'], $table);
+            \Illuminate\Support\Facades\Schema::rename($table . '_away', $table);
+        }
+        [$whole] = $dashboard->resolveDashboardPayload($student);
+        $this->assertSame([], $whole['failedParts']);
+        $this->assertArrayNotHasKey('dashboardOldAt', $whole);
+
+        // A complete copy exists: it is shown with its time until the database answers again.
+        app(DashboardAnalyticsService::class)->invalidateUserCache($student->id);
+        foreach (['quiz_attempts', 'enrollments'] as $table) {
+            \Illuminate\Support\Facades\Schema::rename($table, $table . '_away');
+            [$old] = $dashboard->resolveDashboardPayload($student);
+            $this->assertSame($whole['overview'], $old['overview']);
+            $this->assertNotNull($old['dashboardOldAt']);
+            \Illuminate\Support\Facades\Schema::rename($table . '_away', $table);
+        }
+        [$again] = $dashboard->resolveDashboardPayload($student);
+        $this->assertArrayNotHasKey('dashboardOldAt', $again);
+        $this->getJson('/health?check=student-dashboard')->assertOk()->assertJson(['dashboardDatabase' => 'ready']);
+    }
+
     public function test_course_progress_service_states_and_percentages(): void
     {
         $student = User::factory()->create(['role' => 'student']);
         $teacher = User::factory()->create(['role' => 'teacher']);
 
-        $courseEmpty = Course::create(['title' => 'Empty Course', 'teacher_id' => $teacher->id, 'status' => 'published']);
-        $courseOne = Course::create(['title' => 'One Lesson', 'teacher_id' => $teacher->id, 'status' => 'published']);
-        $courseTwo = Course::create(['title' => 'Two Lessons', 'teacher_id' => $teacher->id, 'status' => 'published']);
+        $major = Major::create(['name' => 'Progress test major']);
+        $courseEmpty = Course::create(['title' => 'Empty Course', 'code' => strtoupper(substr(md5('Empty Course'), 0, 8)), 'major_id' => $major->id, 'teacher_id' => $teacher->id, 'status' => 'published']);
+        $courseOne = Course::create(['title' => 'One Lesson', 'code' => strtoupper(substr(md5('One Lesson'), 0, 8)), 'major_id' => $major->id, 'teacher_id' => $teacher->id, 'status' => 'published']);
+        $courseTwo = Course::create(['title' => 'Two Lessons', 'code' => strtoupper(substr(md5('Two Lessons'), 0, 8)), 'major_id' => $major->id, 'teacher_id' => $teacher->id, 'status' => 'published']);
 
-        $l1 = Lesson::create(['course_id' => $courseOne->id, 'title' => 'L1', 'order' => 1, 'duration_seconds' => 600]);
-        $l2a = Lesson::create(['course_id' => $courseTwo->id, 'title' => 'L2A', 'order' => 1, 'duration_seconds' => 600]);
-        $l2b = Lesson::create(['course_id' => $courseTwo->id, 'title' => 'L2B', 'order' => 2, 'duration_seconds' => 600]);
+        $moduleOne = Module::create(['course_id' => $courseOne->id, 'title' => 'M1']);
+        $moduleTwo = Module::create(['course_id' => $courseTwo->id, 'title' => 'M2']);
+        $l1 = Lesson::create(['course_id' => $courseOne->id, 'module_id' => $moduleOne->id, 'title' => 'L1', 'order' => 1, 'duration_seconds' => 600]);
+        $l2a = Lesson::create(['course_id' => $courseTwo->id, 'module_id' => $moduleTwo->id, 'title' => 'L2A', 'order' => 1, 'duration_seconds' => 600]);
+        $l2b = Lesson::create(['course_id' => $courseTwo->id, 'module_id' => $moduleTwo->id, 'title' => 'L2B', 'order' => 2, 'duration_seconds' => 600]);
 
         $svc = app(CourseProgressService::class);
         $this->assertSame('coming_soon', $svc->calculate($student, $courseEmpty)['state']);
@@ -106,8 +148,10 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'student']);
         $teacher = User::factory()->create(['role' => 'teacher']);
-        $course = Course::create(['title' => 'Threshold Course', 'teacher_id' => $teacher->id, 'status' => 'published']);
-        $lesson = Lesson::create(['course_id' => $course->id, 'title' => 'Watched Lesson', 'order' => 1, 'duration_seconds' => 600]);
+        $major = Major::create(['name' => 'Threshold test major']);
+        $course = Course::create(['title' => 'Threshold Course', 'code' => strtoupper(substr(md5('Threshold Course'), 0, 8)), 'major_id' => $major->id, 'teacher_id' => $teacher->id, 'status' => 'published']);
+        $module = Module::create(['course_id' => $course->id, 'title' => 'M']);
+        $lesson = Lesson::create(['course_id' => $course->id, 'module_id' => $module->id, 'title' => 'Watched Lesson', 'order' => 1, 'duration_seconds' => 600]);
 
         LessonProgress::create([
             'user_id' => $student->id,
@@ -118,7 +162,7 @@ class StudentDashboardAndEnrolledParityTest extends TestCase
 
         $progress = app(CourseProgressService::class)->calculate($student, $course);
         $this->assertSame('in_progress', $progress['state']);
-        $this->assertSame(90, $progress['percent']);
+        $this->assertSame(0, $progress['percent'], 'Only finished lessons count.');
         $this->assertSame(0, $progress['lessons_done']);
     }
 

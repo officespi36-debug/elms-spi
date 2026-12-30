@@ -40,7 +40,21 @@ Route::get('/health', function () {
                 ->join('courses as c', 'c.id', '=', 'e.course_id')
                 ->leftJoin('lesson_progress as lp', 'lp.user_id', '=', 'e.student_id')
                 ->whereRaw('1 = 0')
-                ->get(['e.status', 'c.status', 'lp.lesson_id', 'lp.percent']);
+                ->get(['e.status', 'c.status', 'lp.lesson_id', 'lp.percent', 'lp.completed_at']);
+            // Every other table and column the numbers on the page come from.
+            foreach ([
+                'quizzes' => ['id', 'title', 'course_id', 'type', 'status'],
+                'assignment_submissions' => ['id', 'user_id', 'quiz_id', 'status', 'score', 'submitted_at'],
+                'quiz_attempts' => ['id', 'user_id', 'quiz_id', 'score', 'submitted_at'],
+                'deadlines' => ['linked_type', 'linked_id', 'due_at', 'auto_lock'],
+                'attendance_records' => ['student_id', 'status'],
+                'student_goals' => ['id', 'user_id'],
+                'announcements' => ['id', 'is_pinned'],
+                'modules' => ['id', 'course_id', 'order'],
+                'lessons' => ['id', 'module_id', 'course_id', 'order'],
+            ] as $table => $columns) {
+                \Illuminate\Support\Facades\DB::table($table)->whereRaw('1 = 0')->get($columns);
+            }
         } catch (\Throwable $e) {
             report($e);
             return response()->json(['status' => 'unavailable'], 503)->header('Cache-Control', 'no-store');
