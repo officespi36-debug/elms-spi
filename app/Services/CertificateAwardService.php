@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\Certificate;
 use App\Models\CertificateNomination;
 use App\Models\Course;
+use App\Models\CourseGradeRule;
+use App\Models\LessonProgress;
 use App\Models\Quiz;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -142,13 +145,9 @@ class CertificateAwardService
      */
     private static function requirements(array $row, Collection $quizzes, bool $assigned): array
     {
-        $items = collect($row['items']);
-        $passed = fn ($rows) => $rows->filter(fn ($item) => $item['score'] !== null && $item['score'] >= $item['pass'])->count();
+        $passed = fn ($rows) => $rows->filter(fn ($item) => self::passed($item))->count();
         $needs = [['key' => 'lessons', 'done' => $row['finished'], 'have' => $row['finished'] ? $row['lessons']['total'] : $row['lessons']['done'], 'of' => $row['lessons']['total']]];
-
-        // The pre-test measures what a student knows before the course, so it is not asked for.
-        $tests = $items->whereNotIn('kind', ['assignment', 'pre_test'])->filter(fn ($item) => $quizzes->has($item['id']));
-        $work = $items->where('kind', 'assignment')->filter(fn ($item) => $assigned || $item['state'] !== 'todo');
+        [$tests, $work] = self::asked($row, $quizzes, $assigned);
         foreach (['quizzes' => $tests, 'assignments' => $work] as $name => $rows) {
             if ($rows->isNotEmpty()) {
                 $needs[] = ['key' => $name, 'done' => $passed($rows) >= $rows->count(), 'have' => $passed($rows), 'of' => $rows->count()];
@@ -160,6 +159,61 @@ class CertificateAwardService
         }
 
         return $needs;
+    }
+
+    private static function passed(array $item): bool
+    {
+        return $item['score'] !== null && $item['score'] >= $item['pass'];
+    }
+
+    /** The quizzes and the assignments a certificate asks for. @return array{0: Collection, 1: Collection} */
+    private static function asked(array $row, Collection $quizzes, bool $assigned): array
+    {
+        $items = collect($row['items']);
+
+        return [
+            // The pre-test measures what a student knows before the course, so it is not asked for.
+            $items->whereNotIn('kind', ['assignment', 'pre_test'])->filter(fn ($item) => $quizzes->has($item['id'])),
+            $items->where('kind', 'assignment')->filter(fn ($item) => $assigned || $item['state'] !== 'todo'),
+        ];
+    }
+
+    /**
+     * One course from the first lesson to the certificate, also for a student who has not enrolled yet.
+     *
+     * @return array<string, mixed>
+     */
+    public function path(User $student, Course $course): array
+    {
+        CourseGradeRule::ready();
+        $row = $this->results->forStudent($student, courseId: $course->id, items: true)[0] ?? null;
+        $quizzes = Quiz::where('course_id', $course->id)->where('type', '!=', 'assignment')->whereHas('questions')->pluck('id')->flip();
+        $assigned = ! $student->major_id || (int) $student->major_id === (int) $course->major_id;
+        $stand = $row ? $this->stand(collect([$row]))[0] : null;
+        $row ??= [
+            'items' => $this->results->openWork($course)->all(), 'finished' => false, 'average' => null, 'result' => null,
+            'lessons' => ['done' => 0, 'total' => app(CourseProgressService::class)->lessonsForCourse($course)->count()],
+        ];
+        $asked = self::asked($row, $quizzes, $assigned);
+        $enrollment = $stand ? StudentRecords::enrollments($student)->where('course_id', $course->id)->sortBy('id')->first() : null;
+        $lessons = $row['finished'] ? app(CourseProgressService::class)->lessonsForCourse($course)->pluck('id') : null;
+        $finished = $lessons ? LessonProgress::where('user_id', $student->id)->whereIn('lesson_id', $lessons)->max('completed_at') : null;
+
+        return [
+            'enrolled' => $stand !== null,
+            'state' => $stand['state'] ?? 'learning',
+            'needs' => $stand['needs'] ?? self::requirements($row, $quizzes, $assigned),
+            'pass_mark' => $asked[0]->isEmpty() && $asked[1]->isEmpty() ? null
+                : (int) ($row['result']['pass_mark'] ?? CourseGradeRule::where('course_id', $course->id)->value('pass_mark') ?? CourseResultService::LOW_AVERAGE),
+            'work' => collect($asked)->flatten(1)->map(fn ($item) => [
+                'id' => $item['id'], 'title' => $item['title'], 'kind' => $item['kind'], 'state' => $item['state'],
+                'score' => $item['score'], 'pass' => $item['pass'], 'passed' => self::passed($item),
+                'href' => ($item['kind'] === 'assignment' ? '/student/assignments/' : '/student/quiz/').$item['id'],
+            ])->values()->all(),
+            'certificate_id' => $stand['certificate_id'] ?? null,
+            'started_at' => ($enrollment?->enrolled_at ?? $enrollment?->created_at)?->toIso8601String(),
+            'finished_at' => $finished ? Carbon::parse($finished)->toIso8601String() : null,
+        ];
     }
 
     // ---- Teacher

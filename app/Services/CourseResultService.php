@@ -194,6 +194,14 @@ class CourseResultService
         ];
     }
 
+    /** The published work of a course as a newcomer finds it. @return Collection<int, array<string, mixed>> */
+    public function openWork(Course $course): Collection
+    {
+        return Quiz::where('course_id', $course->id)->where('title', '!=', 'General Question Bank Vault')->orderBy('id')
+            ->get(['id', 'course_id', 'title', 'type', 'status', 'passing_score'])
+            ->map(fn (Quiz $quiz) => $this->item($quiz, null, null))->where('open', true)->values();
+    }
+
     private function average(Collection $scored): ?int
     {
         return $scored->isEmpty() ? null : (int) round((float) $scored->avg('score'));

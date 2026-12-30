@@ -667,6 +667,7 @@ Route::middleware(['auth'])->group(function () {
         });
         Route::get('/courses/{course}/continue', [Student\CourseController::class, 'continueCourse'])->missing([Student\CourseController::class, 'lessonMissing']);
         Route::get('/courses/{course}/overview', [Student\CourseController::class, 'overview'])->name('courses.overview');
+        Route::get('/courses/{course}/path', [Student\CourseController::class, 'path'])->name('courses.path');
         Route::get('/courses/{course}/lessons/{lesson}', [Student\CourseController::class, 'showLesson'])->missing([Student\CourseController::class, 'lessonMissing']);
         Route::get('/courses/{course}', [Student\CourseController::class, 'overview'])
             ->where('course', '^(?!enrolled$|current$|completed$).*')

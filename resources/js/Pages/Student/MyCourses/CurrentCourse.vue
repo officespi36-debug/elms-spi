@@ -9,6 +9,8 @@ import { parseVideoLink } from '@/composables/videoLink'
 import LessonTabs from '@/Components/LessonPlayer/LessonTabs.vue'
 import CourseContentSidebar from '@/Components/LessonPlayer/CourseContentSidebar.vue'
 import StickyActionBar from '@/Components/LessonPlayer/StickyActionBar.vue'
+import { refreshLearningCourses } from '@/Components/Student/learningFull'
+import LessonDone from '@/Components/Student/Path/LessonDone.vue'
 import LessonFiles from '@/Components/LessonPlayer/LessonFiles.vue'
 import LessonWork, { type WorkRow } from '@/Components/LessonPlayer/LessonWork.vue'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
@@ -226,6 +228,8 @@ const mainActionRef = ref<HTMLElement | null>(null)
 const isMainActionVisible = ref(true)
 const readingPercent = ref(0)
 const justCompleted = ref(false)
+const doneOpen = ref(false)
+const courseDone = ref(false)
 const isSwitchingLesson = ref(false)
 let inlineBarObserver: IntersectionObserver | null = null
 
@@ -867,6 +871,7 @@ watch(() => props.currentLesson, (newLesson) => {
     completionError.value = null
     hasMediaActivity.value = false
     justCompleted.value = false
+    doneOpen.value = false
     isVideoPlaying.value = false
     isLockedPlay.value = false
     isPreviewMode.value = false
@@ -970,6 +975,7 @@ const handleLinkedPlaying = (on: boolean) => {
 const handleLinkedEnd = () => {
   isVideoPlaying.value = false
   if (hasMediaActivity.value) saveVideoProgress(currentDuration.value)
+  finishAfterVideo()
 }
 
 // ─── YouTube-Style Hover to Play Preview Handlers ───
@@ -1242,7 +1248,22 @@ watch(isMuted, (muted) => {
   }
 })
 
-// ─── Complete & Next Lesson (Server-authoritative) ───
+// ─── The moment a lesson or the whole course is finished ───
+const lessonName = (row?: { title: string; kh_title?: string } | null) => (row ? (isKm.value ? row.kh_title || row.title : row.title) : '')
+const doneNext = computed(() => nextLessonItem.value
+  ? { title: lessonName(nextLessonItem.value), href: `/student/my-courses/${props.course.id}/lessons/${nextLessonItem.value.id}` }
+  : null)
+const doneWork = computed(() => (props.assessments as WorkRow[] | undefined)?.find(row => row.here && row.score === null && ['todo', 'draft', 'open', 'resume', 'returned'].includes(row.state)) ?? null)
+const closeDone = () => {
+  doneOpen.value = false
+  justCompleted.value = false
+}
+// A video watched to its end finishes the lesson by itself, when nothing else is asked.
+const finishAfterVideo = () => {
+  if (!isLessonCompletedLocally.value && isEligibleToComplete.value) handleCompleteAndNext()
+}
+
+// ─── Complete Lesson (Server-authoritative) ───
 const handleCompleteAndNext = async () => {
   if (isCompleting.value || !props.currentLesson?.id) return
   isCompleting.value = true
@@ -1356,27 +1377,12 @@ const handleCompleteAndNext = async () => {
       orderedAfterComplete[completedIdx + 1].is_locked = false
     }
 
-    toastType.value = 'success'
-    toastMessage.value = data.is_course_completed
-      ? (isKm.value
-        ? 'អបអរសាទរ! អ្នកបានបញ្ចប់វគ្គសិក្សាទាំងមូលដោយជោគជ័យ!'
-        : 'Congratulations! You completed the entire course!')
-      : (isKm.value
-        ? 'មេរៀនត្រូវបានបញ្ចប់! កំពុងប្តូរទៅមេរៀនបន្ទាប់...'
-        : 'Lesson completed! Moving to the next lesson...')
-    showToast.value = true
-
-    // Navigate to next lesson, or to certificates when the whole course is finished
-    setTimeout(() => {
-      showToast.value = false
-      if (data.is_course_completed) {
-        router.visit('/student/certificates/my-certificates?tab=eligibility')
-      } else if (data.next_lesson_url) {
-        router.visit(data.next_lesson_url)
-      } else if (props.completionAction?.next_url) {
-        router.visit(props.completionAction.next_url)
-      }
-    }, 1200)
+    // The player may fill the screen; what comes next must be seen above it.
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
+    showToast.value = false
+    courseDone.value = Boolean(data.is_course_completed)
+    refreshLearningCourses()
+    doneOpen.value = true
 
   } catch (error) {
     // Network/API failure: never navigate next; show persistent retry state.
@@ -2260,7 +2266,7 @@ const smartActionLabel = computed(() => {
     if (nextLessonItem.value) {
       return isKm.value ? 'មេរៀនបន្ទាប់' : 'Next Lesson'
     }
-    return isKm.value ? 'មើលវិញ្ញាបនបត្រ' : 'View Certificate'
+    return isKm.value ? 'មើលជំហានបន្ទាប់' : 'See what is next'
   }
   if (!reqAssessmentsSatisfied.value) {
     return isKm.value ? 'ធ្វើកិច្ចការខាងក្រោមសិន' : 'Do the work below first'
@@ -2290,7 +2296,8 @@ const handleSmartAction = () => {
       // Ensure final lesson explicitly persists completed_at, enrollment status, and certificate in DB
       handleCompleteAndNext()
     } else {
-      router.visit('/student/certificates/my-certificates?tab=eligibility')
+      courseDone.value = localProgressPercent.value >= 100
+      doneOpen.value = true
     }
   } else {
     if (!isEligibleToComplete.value) {
@@ -2308,6 +2315,7 @@ const handleSmartAction = () => {
 
 // Keyboard shortcuts (Space, Left/Right, F, N)
 const handleKeydown = (e: KeyboardEvent) => {
+  if (doneOpen.value) return
   // Ignore when typing inside input / textarea
   const target = e.target as HTMLElement
   if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
@@ -2562,7 +2570,7 @@ onUnmounted(() => {
                 @play="hasStartedVideoOnce = true; isVideoPlaying = true; revealControlsTemporarily()"
                 @pause="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
                 @seeked="saveVideoProgress(html5VideoRef?.currentTime || currentSeconds)"
-                @ended="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(currentDuration)"
+                @ended="isVideoPlaying = false; showControlsOverlay = true; saveVideoProgress(currentDuration); finishAfterVideo()"
                 @timeupdate="handleHtml5TimeUpdate"
                 @enterpictureinpicture="isPipActive = true; isMiniPlayer = false"
                 @leavepictureinpicture="isPipActive = false"
@@ -3925,6 +3933,11 @@ onUnmounted(() => {
         @action="handleSmartAction"
       />
 
+      <LessonDone
+        :open="doneOpen" :course-id="course.id" :course="isKm ? (course.title_kh || course.title) : course.title" :lesson="lessonName(currentLesson)"
+        :number="currentLessonIndex + 1" :done="localCompletedCount" :total="totalLessonsCount || allOrderedLessons.length"
+        :finished="courseDone" :next="doneNext" :work="doneWork" @close="closeDone"
+      />
     </div>
   </StudentLayout>
 </template>

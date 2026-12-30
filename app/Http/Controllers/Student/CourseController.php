@@ -3039,6 +3039,15 @@ class CourseController extends Controller
         ]);
     }
 
+    /** The way of one course, from the first lesson to the certificate. */
+    public function path(Request $request, Course $course, \App\Services\CertificateAwardService $awards)
+    {
+        $path = $awards->path($request->user(), $course);
+        abort_if(! $path['enrolled'] && $course->status !== 'published', 404);
+
+        return response()->json($path);
+    }
+
     /**
      * Store or update a student's rating & review for a course they are enrolled in.
      */

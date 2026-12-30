@@ -8,6 +8,10 @@ import CourseCover from '@/Components/Student/CourseCover.vue'
 import CourseLevel from '@/Components/Student/CourseLevel.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import LessonBar from '@/Components/Student/LessonBar.vue'
+import PathSteps from '@/Components/Student/Path/PathSteps.vue'
+import PathWork from '@/Components/Student/Path/PathWork.vue'
+import type { CoursePath } from '@/Components/Student/Path/path'
+import { request } from '@/lab/api'
 import {
   ArrowLeft,
   Bookmark,
@@ -271,6 +275,16 @@ const playHref = computed(() => {
 })
 const bannerFailed = ref(false)
 
+// The whole way to the certificate; the page itself does not wait for it.
+const path = ref<CoursePath | null>(null)
+const pathFailed = ref(false)
+const loadPath = async () => {
+  if (!course.value?.totalLessons) return
+  pathFailed.value = false
+  try { path.value = await request<CoursePath>(`/student/courses/${course.value.id}/path`) } catch { pathFailed.value = true }
+}
+onMounted(loadPath)
+
 const toggleWishlist = async () => {
   if (!course.value || wishlistPending.value) return
   const prev = wishlistedState.value
@@ -403,7 +417,7 @@ onMounted(() => {
           <template v-if="isEnrolledComputed && course.totalLessons">
             <h2 class="text-lg font-semibold leading-[1.6] text-(color:--d-ink)">{{ km ? `រៀនបាន ${course.completedLessons} នៃ ${course.totalLessons} មេរៀន` : `${course.completedLessons} of ${course.totalLessons} lessons done` }}</h2>
             <LessonBar class="mt-3" :done="course.completedLessons" :total="course.totalLessons" :percent="course.progress" :label="km ? 'វឌ្ឍនភាព' : 'Progress'" />
-            <p class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ course.status === 'completed' ? (km ? 'អ្នកបានរៀនចប់វគ្គនេះ' : 'You finished this course') : (km ? 'បញ្ចប់មេរៀនទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ' : 'Finish every lesson to earn the certificate') }}</p>
+            <p class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ course.status === 'completed' ? (km ? 'អ្នកបានរៀនចប់វគ្គនេះ' : 'You finished this course') : (km ? 'មេរៀននីមួយៗ នាំអ្នកកាន់តែជិតវិញ្ញាបនបត្រ' : 'Every lesson brings you closer to the certificate') }}</p>
           </template>
           <template v-else>
             <h2 class="text-xl font-semibold tabular-nums leading-[1.6] text-(color:--d-ink)">{{ course.isFree ? t('browse_price_free') : course.priceDisplay }}</h2>
@@ -420,6 +434,14 @@ onMounted(() => {
         </aside>
 
         <div class="min-w-0 lg:order-1">
+        <!-- THE WHOLE WAY -->
+        <section v-if="course.totalLessons" class="mb-7 @container" aria-labelledby="path-title" data-path>
+          <h2 id="path-title" class="text-lg font-semibold leading-[1.6] text-(color:--d-ink) sm:text-xl">{{ km ? 'ផ្លូវពីមេរៀនដំបូង ដល់វិញ្ញាបនបត្រ' : 'From the first lesson to the certificate' }}</h2>
+          <PathSteps v-if="path" class="mt-4" :path="path" />
+          <p v-else-if="pathFailed" class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ផ្ទុកផ្លូវរៀនមិនបាន។' : 'The steps could not be loaded.' }} <button type="button" class="min-h-11 cursor-pointer font-medium text-(color:--d-accent) underline underline-offset-4" @click="loadPath">{{ km ? 'ព្យាយាមម្តងទៀត' : 'Try again' }}</button></p>
+          <div v-else class="mt-4 h-[284px] animate-pulse rounded-[16px] bg-(--d-raised) @lg:h-[108px]" role="status"><span class="sr-only">{{ km ? 'កំពុងផ្ទុក' : 'Loading' }}</span></div>
+        </section>
+
         <!-- LESSONS -->
         <section aria-labelledby="lessons-title" data-lessons>
           <div class="mb-2 flex items-baseline justify-between gap-4">
@@ -444,6 +466,13 @@ onMounted(() => {
           </template>
           <button v-if="visibleRows.length < lessonRows.length" type="button" class="mx-auto mt-2 flex h-11 cursor-pointer items-center gap-1.5 px-4 text-sm font-medium text-(color:--d-accent) underline-offset-4 hover:underline" @click="showAll = true">{{ km ? `បង្ហាញមេរៀនទាំង ${lessonRows.length}` : `Show all ${lessonRows.length} lessons` }}<ChevronDown class="size-4" aria-hidden="true" /></button>
           <p v-if="!lessonRows.length" class="px-4 py-6 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('overview_no_lessons') }}</p>
+        </section>
+
+        <!-- WORK THAT COUNTS FOR THE CERTIFICATE -->
+        <section v-if="path?.work.length" class="mt-7" aria-labelledby="work-title" data-path-work>
+          <h2 id="work-title" class="text-lg font-semibold leading-[1.6] text-(color:--d-ink) sm:text-xl">{{ km ? 'កម្រងសំណួរ និងកិច្ចការ' : 'Quizzes and assignments' }}</h2>
+          <p class="mb-2 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? `ត្រូវជាប់ទាំងអស់ ហើយមធ្យមភាគចាប់ពី ${path.pass_mark}% ដើម្បីទទួលវិញ្ញាបនបត្រ` : `Pass them all, with an average of at least ${path.pass_mark}%, for the certificate` }}</p>
+          <PathWork :items="path.work" :open="path.enrolled" />
         </section>
 
         <div class="mt-7 space-y-5">

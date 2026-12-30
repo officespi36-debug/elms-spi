@@ -30,3 +30,8 @@ export const loadLearningCourses = async (userId: number) => {
     if (userId === owner && Array.isArray(data.courses)) learningCourses.value = data.courses
   } catch {}
 }
+// After a lesson is finished the numbers in the menu have moved.
+export const refreshLearningCourses = () => {
+  loadedAt = 0
+  if (owner) void loadLearningCourses(owner)
+}
