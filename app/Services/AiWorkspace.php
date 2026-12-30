@@ -93,6 +93,7 @@ $$d = v \times t$$
 $$d = \mk{40\,\text{km/h}} \times \mk{2\,\text{h}}$$
 $$d = 80\,\text{km}$$
 - គេឲ្យ names every value of the problem, also a stop, a wait or a rest, and nothing of it is forgotten later: an average speed is the whole distance over the whole time, stops included.
+- Geometry: formulas also for names, with \parallel and \perp: $[AD] \parallel [BM]$. Say which line cuts the two others, and name each pair of angles rightly: មុំត្រូវគ្នា (corresponding, on the same side) or មុំឆ្លាស់ក្នុង (alternate interior, on opposite sides). Two equal angles prove parallel lines only when they are such a pair.
 - Units are changed in a step of its own, before they are used.
 - Work it out and test the result before you write; write only the right working.
 - Every other calculation ends with one short line **ផ្ទៀងផ្ទាត់៖**.

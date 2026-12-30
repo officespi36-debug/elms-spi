@@ -84,6 +84,8 @@ class AiToolsTest extends TestCase
         $this->assertSame('<v = 5> and <<\frac{1}{2}>> and <x> and <<a>>', $mark('$v = 5$ and $$\frac{1}{2}$$ and \(x\) and \[a\]'));
         $this->assertSame('ion <\ce{Ag^+}> (<\ce{SO4^{2-}}>), <\ce{Zn}>, `\ce{Zn}`', $mark('ion \ce{Ag^+} (\ce{SO4^{2-}}), $\ce{Zn}$, `\ce{Zn}`'));
         $this->assertSame('It costs $5 or $10, `$a = 1$`', $mark('It costs $5 or $10, `$a = 1$`'));
+        $this->assertSame('<[AD] // [BM]>, <(AB) ⊥ (CD)>, <∠ABC>, <A, B, C>, <A\'B\'>', $mark('$[AD] // [BM]$, $(AB) ⊥ (CD)$, $∠ABC$, $A, B, C$, $A\'B\'$'));
+        $this->assertSame('$US and AU$ or $five to ten$', $mark('$US and AU$ or $five to ten$'));
         $this->assertSame("```php\n\$a = \$b\$c;\n```", $mark("```php\n\$a = \$b\$c;\n```"));
 
         $html = app(AiTutorChatService::class)->renderSafeHtml("\$d_1 = 3\$\n\$d_2 < 4\$\n\n\$\$x_1 * y_1 * z\$\$ <script>alert(1)</script>");
