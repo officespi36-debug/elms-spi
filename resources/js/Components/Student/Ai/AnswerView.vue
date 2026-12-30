@@ -95,8 +95,8 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-full text-(
     <div v-for="(piece, i) in steps" :key="i" class="step" :class="live && i === steps.length - 1 && 'is-now nav-motion'">
       <DrawingView v-if="isFigure(piece)" :svg="piece.content" :live="live && i === steps.length - 1" />
       <CodeBlock v-else-if="piece.code" :code="piece.content" :language="piece.language" :explain="explain" :live="live" :whole="message.fresh" @explain="name => emit('explain', name)" @click.stop />
-      <Blackboard v-else-if="isSolved(piece)" :html="piece.content" :live="live" />
-      <div v-else v-html="piece.content"></div>
+      <Blackboard v-else-if="isSolved(piece)" :html="piece.content" :live="live"><DrawingView v-for="box in message.photo ? piece.boxes : []" :key="box" :picture="message.photo!" :box="box" /></Blackboard>
+      <template v-else><div v-html="piece.content"></div><DrawingView v-for="box in message.photo ? piece.boxes : []" :key="box" :picture="message.photo!" :box="box" /></template>
     </div>
 
     <section v-if="message.sources?.length" class="step" :aria-label="t('ប្រភព', 'Sources')" data-sources>
@@ -112,7 +112,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-full text-(
     <div v-if="!plain" class="step is-end" :class="last && 'has-bot'" data-after>
       <AiRobot v-if="last" head class="bot" />
       <div class="-ml-2 flex flex-wrap items-center gap-0.5 text-[13px] text-(color:--d-muted)">
-        <button type="button" :class="small" :title="t('ចម្លងចម្លើយ', 'Copy answer')" :aria-label="t('ចម្លងចម្លើយ', 'Copy answer')" @click="copy(message.body, 'all')"><Check v-if="copied === 'all'" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
+        <button type="button" :class="small" :title="t('ចម្លងចម្លើយ', 'Copy answer')" :aria-label="t('ចម្លងចម្លើយ', 'Copy answer')" @click="copy(message.body.replace(/```figure\n[\d ]+\n```\n*/g, ''), 'all')"><Check v-if="copied === 'all'" class="size-4" aria-hidden="true" /><Copy v-else class="size-4" aria-hidden="true" /></button>
         <button type="button" :class="[small, kept && 'text-(color:--d-accent)!']" :title="kept ? t('បានរក្សាទុក', 'Saved') : t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-label="t('រក្សាទុកចម្លើយ', 'Save answer')" :aria-pressed="kept" data-keep @click="keep"><Bookmark class="size-4" :fill="kept ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'up' && 'text-(color:--d-done)!']" :title="t('មានប្រយោជន៍', 'Helpful')" :aria-label="t('មានប្រយោជន៍', 'Helpful')" :aria-pressed="rating === 'up'" data-up @click="rate('up')"><ThumbsUp class="size-4" :fill="rating === 'up' ? 'currentColor' : 'none'" aria-hidden="true" /></button>
         <button type="button" :class="[small, rating === 'down' && 'text-(color:--d-accent)!']" :title="t('មិនល្អ', 'Not helpful')" :aria-label="t('មិនល្អ', 'Not helpful')" :aria-pressed="rating === 'down'" data-down @click="rate('down')"><ThumbsDown class="size-4" :fill="rating === 'down' ? 'currentColor' : 'none'" aria-hidden="true" /></button>

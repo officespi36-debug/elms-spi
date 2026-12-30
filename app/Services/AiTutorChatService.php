@@ -1026,6 +1026,39 @@ class AiTutorChatService
         return $pictures && count($found) > 1 ? $this->checkLimits($found, $pictures) : $found;
     }
 
+    /**
+     * Where the figures of a page stand, each with its exercise. When they cannot be looked for but an exercise needs
+     * one, it gets the whole picture: better too much than no figure.
+     *
+     * @return list<array{exercise: int, box: list<int>}>
+     */
+    public function findFigures(array $exercises, string $picture): array
+    {
+        $exercises = array_slice($exercises, 0, 26);
+        if (! $exercises) {
+            return [];
+        }
+        $said = null;
+        if (($key = $this->geminiKey()) !== '') {
+            $ask = \App\Support\PageFigures::ASK."\n\nThe exercises:";
+            foreach ($exercises as $i => $exercise) {
+                $ask .= "\n".chr(65 + $i).". {$exercise['no']}: ".mb_substr($exercise['text'], 0, 300);
+            }
+            $before = [$this->maxTokens, $this->temperature, $this->formulas, $this->effort];
+            [$this->maxTokens, $this->temperature, $this->formulas, $this->effort] = [2000, 0.0, false, 'low'];
+            try {
+                $look = fn () => $this->callGemini($key, 'You find figures on photographed pages exactly.', [], $ask, [$picture], 15)['body'] ?? null;
+                $said = $look() ?? $look();
+            } finally {
+                [$this->maxTokens, $this->temperature, $this->formulas, $this->effort] = $before;
+            }
+        }
+        $found = $said === null ? [] : \App\Support\PageFigures::read($said, count($exercises));
+        $needs = array_key_first(array_filter($exercises, fn (array $exercise) => $exercise['figure']));
+
+        return $found || $needs === null ? $found : [['exercise' => $needs, 'box' => [0, 0, 1000, 1000]]];
+    }
+
     /** Asked straight out, the models tell "greatest" from "least" in a photo every time; copying the page they did not. */
     private function checkLimits(array $exercises, array $pictures): array
     {

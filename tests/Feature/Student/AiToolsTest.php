@@ -180,6 +180,52 @@ class AiToolsTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->body(), 'gemma') || str_contains($request->url(), 'gemma') && str_contains($request->body(), 'Price 4400 riel'));
     }
 
+    public function test_the_figures_of_a_page_stand_under_their_exercises(): void
+    {
+        config()->set('services.gemini.api_key', 'g');
+        Cache::put('workers_ai_spent', true, 60);
+        $boxes = "B 168 573 338 941\nZ 1 1 500 500\nC 10 10 12 12";
+        Http::fake(function ($r) use (&$boxes) {
+            return match (true) {
+                str_contains($r->body(), 'List every exercise') => $this->gpt("1 ||| គណនា \$1+1\$\n2 · ក ||| MAB\n2 · ខ ||| ABC"),
+                str_contains($r->body(), 'Find every figure') => $boxes === null ? Http::response('busy', 503) : $this->gpt($boxes),
+                default => $this->gpt("### a\n> **ចម្លើយ៖** \$2\$\n\n### b\n> **ចម្លើយ៖** \$3\$\n\n### c\n> **ចម្លើយ៖** \$4\$"),
+            };
+        });
+        $photo = 'data:image/png;base64,'.self::PNG;
+        $answer = $this->ask(['message' => 'Solve this', 'image' => $photo, 'image_thumb' => $photo])->assertOk()->json('assistant_message');
+        $this->assertStringContainsString("### 2 · ក៖ MAB\n\n```figure\n136 517 370 997\n```\n", $answer['body']);
+        $this->assertSame(1, substr_count($answer['body'], '```figure'));
+        $this->assertStringContainsString('language-figure', $answer['html']);
+        $this->assertSame(base64_decode(self::PNG), $this->get($answer['photo'])->assertOk()->getContent());
+        // The exercises with the figure are solved with the picture beside them.
+        Http::assertSent(fn ($r) => str_contains($r->body(), 'Solve all 3') && str_contains($r->body(), 'image_url'));
+
+        // Asked again with only the small picture: the figure and its photo stay.
+        $user = AiMessage::where('role', 'user')->firstOrFail();
+        $again = $this->ask(['message' => 'Solve this again', 'edit_id' => $user->id])->assertOk()->json('assistant_message');
+        $this->assertStringContainsString("### b\n\n```figure\n136 517 370 997\n```", $again['body']);
+        $this->get($again['photo'])->assertOk();
+
+        // The AI does not read the boxes later, others do not get the photo, and a shared chat holds none of it.
+        $this->ask(['message' => 'Why is that so?'])->assertOk();
+        Http::assertNotSent(fn ($r) => str_contains($r->body(), 'figure\\n136'));
+        $token = basename($this->postJson("/student/ai/conversations/{$this->talk->id}/share")->assertOk()->json('url'));
+        $this->get("/shared/ai/{$token}")->assertOk()->assertDontSee('language-figure')->assertDontSee('136 517');
+        $this->get("/shared/ai/{$token}/picture/{$again['id']}")->assertNotFound();
+        $this->flushSession();
+        $this->actingAs($this->person('other@spilms.test'))->get($again['photo'])->assertNotFound();
+        $this->flushSession();
+
+        // No figures: nothing is kept.
+        $this->actingAs($this->user);
+        $boxes = 'NONE';
+        $this->ask(['message' => 'Solve this', 'image' => $photo])->assertOk()->assertJsonPath('assistant_message.photo', null);
+        // They cannot be looked for, and no exercise needs one: the answer comes all the same.
+        $boxes = null;
+        $this->ask(['message' => 'Solve this', 'image' => $photo])->assertOk()->assertJsonPath('assistant_message.photo', null);
+    }
+
     public function test_drawing_is_locked_until_it_is_switched_on(): void
     {
         config()->set('services.ai_drawing', false);
@@ -219,6 +265,9 @@ class AiToolsTest extends TestCase
             if (str_contains($r->body(), 'List every exercise')) {
                 return $this->gpt($list);
             }
+            if (str_contains($r->body(), 'Find every figure')) {
+                return $this->gpt('NONE');
+            }
             // The first turn forgets its third exercise: it comes back in the next.
             $many = $turn++ === 0 ? 2 : preg_match_all('/^### /m', (string) collect(is_array($c = last($r['messages'])['content']) ? $c : [['text' => $c]])->pluck('text')->filter()->first());
 
@@ -229,8 +278,9 @@ class AiToolsTest extends TestCase
         $this->assertSame(['លំហាត់ទី១ · ១៖ គណនា $1+1$', 'លំហាត់ទី១ · ២៖ គណនា $2+2$', 'លំហាត់ទី២៖ គណនា $3+3$', 'លំហាត់ទី៣៖ គណនា $4+4$', 'លំហាត់ទី៤៖ មើលរូប'], $heads[1]);
         $this->assertSame(5, substr_count($body, 'ចម្លើយ៖'));
         $this->assertStringNotContainsString('មិនទាន់ដោះស្រាយ', $body);
-        $this->assertSame(3, Http::recorded()->count());
-        $this->assertSame(2, Http::recorded(fn ($r) => str_contains($r->body(), 'image_url'))->count()); // the list, and the turn with a figure
+        $this->assertSame(4, Http::recorded()->count());
+        $this->assertSame(3, Http::recorded(fn ($r) => str_contains($r->body(), 'image_url'))->count()); // the list, the search for figures, and the turn with a figure
+        $this->assertStringContainsString("មើលរូប\n\n```figure\n0 0 1000 1000\n```", $body); // none was found, but this exercise needs one
         $this->assertSame(1, AiMessage::where('role', 'assistant')->count());
     }
 

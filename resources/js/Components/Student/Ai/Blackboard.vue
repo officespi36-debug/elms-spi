@@ -223,6 +223,7 @@ const figure = (no: number) => t(String(no).replace(/\d/g, d => '០១២៣៤
         <h3 v-if="board.title" class="title" v-html="board.title"></h3>
         <button v-if="steps.length && !live && !waiting" type="button" class="pill" data-teach @click="play"><Pause v-if="playing" aria-hidden="true" /><Play v-else aria-hidden="true" />{{ playing ? t('ឈប់', 'Pause') : t('គ្រូពន្យល់', 'Teacher explains') }}</button>
       </div>
+      <slot />
       <div v-if="!live && ways.length" class="ways" data-ways>
         <p class="many">{{ t(`លំហាត់នេះមាន ${ways.length} របៀបធ្វើ`, ways.length === 1 ? 'There is 1 way to do this' : `There are ${ways.length} ways to do this`) }}</p>
         <div class="tabs"><button v-for="row in ways" :key="row.no" type="button" class="pill" :aria-pressed="row.no === chosen?.no" :data-way="row.no" @click="choose(row.no)"><span>{{ figure(row.no) }}.</span><span v-html="row.name"></span></button></div>

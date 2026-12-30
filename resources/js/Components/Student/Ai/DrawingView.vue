@@ -6,8 +6,8 @@ import { CodeXml, Download, Image as ImageIcon, LoaderCircle, Maximize2, RotateC
 import { t } from '@/Components/Student/Lab/work'
 import CodeBlock from './CodeBlock.vue'
 
-const props = defineProps<{ svg?: string; picture?: string; live?: boolean }>()
-const shown = ref(props.picture ?? '')
+const props = defineProps<{ svg?: string; picture?: string; live?: boolean; /** The part of the picture to show: top, left, bottom, right, from 0 to 1000. */ box?: string }>()
+const shown = ref(props.box ? '' : props.picture ?? '')
 const failed = ref(false)
 const code = ref(false)
 
@@ -37,8 +37,26 @@ const show = () => {
 watch(() => [props.svg, props.live] as const, () => { if (props.svg === undefined) return; if (!props.live) { window.clearTimeout(timer); show() } else if (!timer) timer = window.setTimeout(show, 260) }, { immediate: true })
 onBeforeUnmount(() => { window.clearTimeout(timer); turn++ })
 
+// A figure of a photographed page is cut out of the photo here.
+const cut = async (address: string) => {
+  const [top, left, bottom, right] = (props.box ?? '').split(' ').map(Number)
+  const image = new Image()
+  image.src = address
+  try {
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    const width = image.naturalWidth * (right - left) / 1000
+    const height = image.naturalHeight * (bottom - top) / 1000
+    canvas.width = Math.max(1, Math.round(width))
+    canvas.height = Math.max(1, Math.round(height))
+    canvas.getContext('2d')!.drawImage(image, image.naturalWidth * left / 1000, image.naturalHeight * top / 1000, width, height, 0, 0, canvas.width, canvas.height)
+    shown.value = canvas.toDataURL('image/jpeg', 0.92)
+  } catch { failed.value = true }
+}
+if (props.box && props.picture) void cut(props.picture)
+
 const tries = ref(0)
-const again = () => { failed.value = false; tries.value++; shown.value = `${props.picture}?again=${tries.value}` }
+const again = () => { failed.value = false; tries.value++; const address = `${props.picture}?again=${tries.value}`; if (props.box) void cut(address); else shown.value = address }
 const title = computed(() => (props.svg ? /<title[^>]*>([^<]{1,120})<\/title>/.exec(props.svg)?.[1].trim() : '') || (props.svg ? t('រូបគំនូស', 'Figure') : t('រូបភាព', 'Picture')))
 const save = async () => {
   const link = document.createElement('a')
@@ -62,7 +80,7 @@ const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full
 </script>
 
 <template>
-  <figure class="drawing" :class="live && 'is-live'" data-drawing @click.stop>
+  <figure class="drawing" :class="[live && 'is-live', box && 'is-cut']" data-drawing @click.stop>
     <CodeBlock v-if="code && svg" :code="svg" language="svg" whole />
     <template v-else>
       <button v-if="shown && !failed" type="button" class="block w-full cursor-zoom-in" :disabled="live" :aria-label="t('មើលរូបឲ្យធំ', 'See it larger')" data-drawing-open @click="dialog?.showModal()"><img :src="shown" :alt="title" class="frame" data-drawing-image @error="picture && (failed = true)" /></button>
@@ -85,6 +103,9 @@ const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full
 
 <style scoped>
 .drawing { max-width: 720px; }
+.is-cut { width: fit-content; max-width: min(100%, 460px); margin: 6px 0 14px; }
+.is-cut img.frame { width: auto; min-width: min(280px, 100%); max-height: 420px; object-fit: contain; }
+.is-cut div.frame { width: 280px; max-width: 100%; }
 .frame { display: block; width: 100%; border: 1px solid var(--d-line); border-radius: 22px; background: #fff; }
 div.frame { display: grid; aspect-ratio: 10 / 7; background: var(--d-raised); }
 </style>

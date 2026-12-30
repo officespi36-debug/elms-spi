@@ -3,13 +3,13 @@ import { withMath } from './math'
 import type { Step } from './stream'
 
 export interface Source extends Text { no: number; web?: boolean; lesson_id: number; course_id: number; course: Text; excerpt: string; href: string }
-export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; picture?: string | null; steps?: Step[]; fresh?: boolean; looked?: number | null; ms?: number | null; created_at_iso: string | null }
+export interface Message { id: number; role: 'user' | 'assistant'; body: string; html: string | null; sources: Source[] | null; provider: string | null; model: string | null; my_rating: 'up' | 'down' | null; saved?: boolean; image?: string | null; picture?: string | null; photo?: string | null; steps?: Step[]; fresh?: boolean; looked?: number | null; ms?: number | null; created_at_iso: string | null }
 export interface Conversation { id: number; title: string; course_id: number | null; course_title: string | null; course_title_kh: string | null; mode: Mode; document_name: string | null; shared?: string | null; last_message_at: string | null; pinned?: boolean; messages?: Message[] }
 export interface Quota { limit: number; used: number; remaining: number; resets_at: string }
 export interface CourseOption extends Text { id: number; lessons: (Text & { id: number; done: boolean })[] }
 export type Mode = 'general' | 'tutor' | 'code' | 'research' | 'document' | 'math' | 'translate' | 'writing' | 'lab'
 export interface SavedAnswer extends Message { conversation: { id: number; title: string | null; mode: Mode } }
-export interface Piece { code: boolean; language: string; content: string }
+export interface Piece { code: boolean; language: string; content: string; boxes?: string[] }
 
 // The assistant is the E-LMS's own. Which E-LMS AI model wrote the answer, and on which open model, is said beside it.
 export const MODEL_NAMES: { test: RegExp; name: string; engine: string; image: string }[] = [
@@ -33,8 +33,12 @@ export const engineOf = (message: { provider: string | null; model?: string | nu
 const plain = (html: string) => { const box = document.createElement('textarea'); box.innerHTML = html; return box.value }
 const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
+// A figure of the photographed page: where it stands there. It belongs to the part of its heading.
+const BOX = /<div data-box="([\d ]+)"><\/div>/g
+const withoutBoxes = (content: string) => ({ content: content.replace(BOX, ''), boxes: [...content.matchAll(BOX)].map(found => found[1]) })
+
 // The steps of an answer, one for each heading's part and each piece of code.
-export const stepsOf = (pieces: Piece[]): Piece[] => pieces.flatMap(piece => (piece.code ? [piece] : piece.content.split(/(?=<h[1-4]>)/).filter(part => part.trim()).map(content => ({ ...piece, content }))))
+export const stepsOf = (pieces: Piece[]): Piece[] => pieces.flatMap(piece => (piece.code ? [piece] : piece.content.split(/(?=<h[1-4]>)/).filter(part => part.trim()).map(content => ({ ...piece, ...withoutBoxes(content) }))))
 
 // The server's safe HTML in pieces: code blocks get a copy button, and [1] in the text becomes a link to its lesson.
 export const piecesOf = (message: Message, name: (source: Source) => string): Piece[] => {
@@ -42,7 +46,7 @@ export const piecesOf = (message: Message, name: (source: Source) => string): Pi
     const source = message.sources?.find(row => row.no === Number(no))
     return source ? `<a class="cite" href="${attribute(source.href)}" title="${attribute(name(source))}">${no}</a>` : mark
   }))).join('')
-  return (message.html ?? '').split(/(<pre><code[^>]*>[\s\S]*?<\/code><\/pre>)/g).filter(part => part.trim()).map(part => {
+  return (message.html ?? '').replace(/<pre><code class="language-figure">\s*([\d ]+?)\s*<\/code><\/pre>/g, '<div data-box="$1"></div>').split(/(<pre><code[^>]*>[\s\S]*?<\/code><\/pre>)/g).filter(part => part.trim()).map(part => {
     const code = /^<pre><code(?:\s+class="language-([^"]*)")?[^>]*>([\s\S]*?)<\/code><\/pre>$/.exec(part)
     return code ? { code: true, language: code[1] ?? '', content: plain(code[2]).trimEnd() } : { code: false, language: '', content: withMath(cite(part)) }
   })

@@ -10,6 +10,7 @@ use App\Services\AiWorkspace;
 use App\Services\AiResearchService;
 use App\Services\ElmsAiService;
 use App\Services\StoredFiles;
+use App\Support\PageFigures;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -49,7 +50,7 @@ class AiShareController extends Controller
         $messages = $this->messages($conversation, (int) $conversation->shared_to_id);
         abort_if($messages->isEmpty(), 404);
         $title = Str::limit(trim((string) preg_replace('/\s+/u', ' ', (string) $messages->firstWhere('role', 'user')?->body)), 80) ?: 'E-LMS AI';
-        $answer = trim((string) preg_replace('/\s+/u', ' ', strip_tags($chatService->renderSafeHtml((string) $messages->firstWhere('role', 'assistant')?->body))));
+        $answer = trim((string) preg_replace('/\s+/u', ' ', strip_tags($chatService->renderSafeHtml(PageFigures::without((string) $messages->firstWhere('role', 'assistant')?->body)))));
 
         return Inertia::render('Shared/AiChat', [
             'title' => $title,
@@ -57,8 +58,8 @@ class AiShareController extends Controller
             'messages' => $messages->map(fn (AiMessage $m) => [
                 'id' => (int) $m->id,
                 'role' => $m->role,
-                'body' => $m->body,
-                'html' => $m->role === 'assistant' ? $this->withoutSourceNumbers($chatService->renderSafeHtml($m->body), array_filter($m->sources ?? [], fn ($source) => empty($source['web']))) : null,
+                'body' => PageFigures::without($m->body), // the photo of the page stays with the student
+                'html' => $m->role === 'assistant' ? $this->withoutSourceNumbers($chatService->renderSafeHtml(PageFigures::without($m->body)), array_filter($m->sources ?? [], fn ($source) => empty($source['web']))) : null,
                 'provider' => $m->provider,
                 'model' => $m->model,
                 // Pages on the web are for everybody; the student's lessons are not.
@@ -75,7 +76,7 @@ class AiShareController extends Controller
     public function picture(string $token, int $message)
     {
         $conversation = AiConversation::where('share_token', $token)->firstOrFail();
-        abort_unless($this->messages($conversation, (int) $conversation->shared_to_id)->contains('id', $message), 404);
+        abort_unless($this->messages($conversation, (int) $conversation->shared_to_id)->contains(fn (AiMessage $m) => $m->id === $message && AiPictureService::isPicture($m)), 404);
 
         return StoredFiles::picture(AiPictureService::slot($message));
     }
