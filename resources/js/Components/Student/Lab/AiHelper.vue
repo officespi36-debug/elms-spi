@@ -52,7 +52,7 @@ const parts = computed(() => Object.entries(NAMES).filter(([key]) => answer.valu
 </script>
 
 <template>
-  <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" data-ai>
+  <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" data-ai>
     <div class="flex items-center gap-4"><img :src="glyph('ai')" alt="" width="40" height="40" class="size-10 shrink-0" /><div class="min-w-0"><h2 class="text-[17px] font-medium leading-relaxed">{{ t(...kind.title) }}</h2><p class="text-sm leading-relaxed text-(color:--d-muted)">{{ t(...kind.about) }}</p></div></div>
     <form class="mt-5 grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]" @submit.prevent="ask">
       <div v-if="kind.choice"><label for="ai-choice" :class="label">{{ t(...kind.choice.label) }}</label><select id="ai-choice" v-model="choice" :class="field"><option v-for="[value, km, en] in kind.choice.options" :key="value" :value="value">{{ t(km, en) }}</option></select></div>

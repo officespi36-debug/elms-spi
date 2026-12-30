@@ -130,20 +130,20 @@ const showHidden = ref(false)
 
       <template v-if="tab === 'next'">
         <ul v-if="now.proposals.length" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <li v-for="card in now.proposals" :key="card.key" class="flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" :data-card="card.key">
+          <li v-for="card in now.proposals" :key="card.key" class="flex min-w-0 flex-col rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5" :data-card="card.key">
             <div class="flex min-w-0 gap-3.5"><img :src="glyph(IMAGE[card.kind])" alt="" width="40" height="40" class="size-10 shrink-0" /><div class="min-w-0"><h3 class="line-clamp-2 text-[16px] font-medium leading-relaxed"><Link :href="card.href" class="hover:underline hover:underline-offset-4">{{ say(card) }}</Link></h3><p class="flex text-sm leading-relaxed text-(color:--d-muted)"><span class="truncate">{{ card.course ? say(card.course) : kindName(card) }}</span><span v-if="card.minutes" class="shrink-0 whitespace-pre"> · {{ t(`${card.minutes} នាទី`, `${card.minutes} min`) }}</span></p></div></div>
             <p class="mb-5 mt-3.5 text-[15px] leading-relaxed" data-reason>{{ say(card.why) }}</p>
             <div class="mt-auto flex gap-2.5"><button type="button" class="dash-solid h-11 flex-1 cursor-pointer px-4 text-sm disabled:opacity-60" :disabled="!!busy" data-accept @click="answer(card.key, 'accepted', t('បានដាក់ក្នុងផែនការរៀន', 'Added to your study plan'))"><LoaderCircle v-if="busy === card.key" class="size-4 animate-spin" aria-hidden="true" /><Plus v-else class="size-4" aria-hidden="true" />{{ t('ដាក់ក្នុងផែនការ', 'Add to plan') }}</button><button type="button" class="dash-outline h-11 cursor-pointer px-4 text-sm disabled:opacity-60" :disabled="!!busy" data-dismiss @click="answer(card.key, 'dismissed')">{{ t('មិនយក', 'Dismiss') }}</button></div>
           </li>
         </ul>
         <div v-else class="empty" data-none><p class="text-lg leading-relaxed">{{ now.has_courses ? t('មិនមានការណែនាំថ្មីទេ', 'Nothing new to recommend') : t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no course yet') }}</p><button v-if="now.plan.length" type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="open('plan')">{{ t('មើលផែនការរៀន', 'See the study plan') }}</button><Link v-else :href="now.has_courses ? '/student/my-courses/enrolled' : '/student/browse'" class="dash-solid mt-5 h-11 px-6 text-sm">{{ now.has_courses ? t('ទៅវគ្គសិក្សារបស់ខ្ញុំ', 'Go to my courses') : t('រកវគ្គសិក្សា', 'Find a course') }}</Link></div>
-        <div v-if="now.dismissed.length" class="mt-6" data-dismissed><button type="button" class="min-h-10 cursor-pointer text-sm text-(color:--d-muted) underline underline-offset-4 hover:text-(color:--d-ink)" :aria-expanded="showHidden" @click="showHidden = !showHidden">{{ t(`មិនយក ${now.dismissed.length}`, `${now.dismissed.length} dismissed`) }}</button><ul v-if="showHidden" class="mt-3 divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel)"><li v-for="card in now.dismissed" :key="card.key" class="flex min-w-0 items-center gap-4 px-5 py-3"><span class="min-w-0 flex-1 truncate text-[15px] leading-relaxed">{{ say(card) }} <span class="text-(color:--d-muted)">· {{ about(card) }}</span></span><button type="button" class="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-2 text-sm hover:underline" :disabled="!!busy" data-restore @click="answer(card.key, 'open')"><RotateCcw class="size-4" aria-hidden="true" />{{ t('យកមកវិញ', 'Bring back') }}</button></li></ul></div>
+        <div v-if="now.dismissed.length" class="mt-6" data-dismissed><button type="button" class="min-h-10 cursor-pointer text-sm text-(color:--d-muted) underline underline-offset-4 hover:text-(color:--d-ink)" :aria-expanded="showHidden" @click="showHidden = !showHidden">{{ t(`មិនយក ${now.dismissed.length}`, `${now.dismissed.length} dismissed`) }}</button><ul v-if="showHidden" class="mt-3 divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)"><li v-for="card in now.dismissed" :key="card.key" class="flex min-w-0 items-center gap-4 px-5 py-3"><span class="min-w-0 flex-1 truncate text-[15px] leading-relaxed">{{ say(card) }} <span class="text-(color:--d-muted)">· {{ about(card) }}</span></span><button type="button" class="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-2 text-sm hover:underline" :disabled="!!busy" data-restore @click="answer(card.key, 'open')"><RotateCcw class="size-4" aria-hidden="true" />{{ t('យកមកវិញ', 'Bring back') }}</button></li></ul></div>
       </template>
 
       <template v-else-if="tab === 'plan'">
         <div v-if="days.length" class="mt-6 space-y-6">
           <section v-for="group in days" :key="group.key" :data-day="group.key"><h2 class="mb-2.5 text-[15px] leading-relaxed" :class="group.late ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ group.name }}</h2>
-            <ul class="divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel)">
+            <ul class="divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)">
               <li v-for="row in group.rows" :key="row.key" class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4" :data-plan="row.key">
                 <img :src="glyph(IMAGE[row.kind])" alt="" width="36" height="36" class="size-9 shrink-0" />
                 <span class="min-w-0 flex-1 basis-[220px]"><span class="block truncate text-[16px] leading-relaxed">{{ say(row) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ about(row) }} · {{ say(row.why) }}</span></span>
@@ -157,7 +157,7 @@ const showHidden = ref(false)
       </template>
 
       <template v-else>
-        <ul v-if="now.done.length" class="mt-6 divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel)"><li v-for="row in now.done" :key="row.id" class="flex min-w-0 items-center gap-4 px-5 py-4" :data-done="row.key"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-(--d-done) text-(color:--d-panel)"><Check class="size-4" aria-hidden="true" /></span><span class="min-w-0 flex-1"><Link :href="row.href" class="block truncate text-[16px] leading-relaxed hover:underline hover:underline-offset-4">{{ say(row) }}</Link><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ about(row) }}</span></span><span class="shrink-0 text-[13px] text-(color:--d-muted)">{{ when(row.done_at, false) }}</span></li></ul>
+        <ul v-if="now.done.length" class="mt-6 divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)"><li v-for="row in now.done" :key="row.id" class="flex min-w-0 items-center gap-4 px-5 py-4" :data-done="row.key"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-(--d-done) text-(color:--d-panel)"><Check class="size-4" aria-hidden="true" /></span><span class="min-w-0 flex-1"><Link :href="row.href" class="block truncate text-[16px] leading-relaxed hover:underline hover:underline-offset-4">{{ say(row) }}</Link><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ about(row) }}</span></span><span class="shrink-0 text-[13px] text-(color:--d-muted)">{{ when(row.done_at, false) }}</span></li></ul>
         <div v-else class="empty"><p class="text-lg leading-relaxed">{{ t('មិនទាន់មានអ្វីបានធ្វើពីផែនការទេ', 'Nothing from the plan is done yet') }}</p><button type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="open(now.plan.length ? 'plan' : 'next')">{{ now.plan.length ? t('មើលផែនការរៀន', 'See the study plan') : t('មើលការណែនាំ', 'See the recommendations') }}</button></div>
       </template>
     </div>
@@ -165,7 +165,7 @@ const showHidden = ref(false)
 </template>
 
 <style scoped>
-.empty { margin-top: 24px; border: 1px solid var(--d-line); border-radius: 18px; background: var(--d-panel); padding: 56px 20px; text-align: center; }
+.empty { margin-top: 24px; border: 1px solid var(--d-line); border-radius: 28px; background: var(--d-panel); padding: 56px 20px; text-align: center; }
 .note :deep(p) { margin-bottom: .6em; }
 .note :deep(ol), .note :deep(ul) { margin: .3em 0 .6em; padding-left: 1.4em; list-style: decimal; }
 .note :deep(ul) { list-style: disc; }

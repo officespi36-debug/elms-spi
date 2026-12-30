@@ -316,7 +316,7 @@ const askReview = async () => {
   } finally { reviewing.value = false }
 }
 
-const panel = 'rounded-[18px] border border-(--d-line) bg-(--d-panel)'
+const panel = 'rounded-[28px] border border-(--d-line) bg-(--d-panel)'
 const secondary = 'dash-outline h-11 cursor-pointer px-5 text-sm disabled:opacity-50'
 const field = 'w-full rounded-xl border border-(--d-line-strong) bg-(--d-panel) px-3.5 py-2 text-[15px] outline-none focus:border-(--d-accent)'
 </script>
@@ -354,7 +354,7 @@ const field = 'w-full rounded-xl border border-(--d-line-strong) bg-(--d-panel) 
         <section :class="[panel, 'h-[460px] overflow-hidden']" :aria-label="t('កម្មវិធីសរសេរកូដ', 'Code editor')">
           <CodeEditor v-model="code" :language="current.monaco" :label="t('កម្មវិធីសរសេរកូដ', 'Code editor')" @run="run" />
         </section>
-        <section v-show="!isDiagram" ref="screenBox" class="h-[460px] scroll-mt-24 overflow-hidden rounded-[18px] border border-(--d-line) bg-slate-900" aria-label="Terminal">
+        <section v-show="!isDiagram" ref="screenBox" class="h-[460px] scroll-mt-24 overflow-hidden rounded-[28px] border border-(--d-line) bg-slate-900" aria-label="Terminal">
           <LabTerminal ref="terminal" @command="command" />
         </section>
         <section v-if="isDiagram" :class="[panel, 'h-[460px] overflow-hidden']">

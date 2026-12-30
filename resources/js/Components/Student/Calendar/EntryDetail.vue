@@ -92,7 +92,7 @@ const sameTitle = computed(() => !!props.entry && courseOf(props.entry.item) ===
 .state.is-late { background: #c22744; color: #fff; }
 .state.is-soon { background: var(--d-ink); color: var(--d-canvas); }
 .state.is-done { color: var(--d-done); }
-.leaf { display: flex; width: 68px; flex-shrink: 0; flex-direction: column; overflow: hidden; text-align: center; border: 1px solid var(--d-line-strong); border-radius: 14px; }
+.leaf { display: flex; width: 68px; flex-shrink: 0; flex-direction: column; overflow: hidden; text-align: center; border: 1px solid var(--d-line-strong); border-radius: 20px; }
 .leaf-month { padding: 2px 4px; font-size: 12px; line-height: 1.8; white-space: nowrap; color: var(--d-ink); background: color-mix(in srgb, var(--k) 34%, var(--d-panel)); }
 .leaf-day { padding: 5px 0 7px; font-size: 28px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 </style>

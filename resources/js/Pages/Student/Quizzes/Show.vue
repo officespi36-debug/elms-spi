@@ -227,7 +227,7 @@ const shut = computed(() => ({
   <StudentLayout :title="quiz.title">
     <div class="mx-auto space-y-6 pb-10 text-(color:--d-ink)" :class="sitting && !result ? 'max-w-6xl' : 'max-w-3xl'" data-quiz-page>
       <!-- Result -->
-      <section v-if="result" class="flex flex-col items-center gap-3 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-6 py-12 text-center" data-result>
+      <section v-if="result" class="flex flex-col items-center gap-3 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-6 py-12 text-center" data-result>
         <p class="text-sm text-(color:--d-muted)">{{ quiz.title }}</p>
         <template v-if="result.waiting">
           <h1 ref="top" tabindex="-1" class="text-2xl font-normal leading-relaxed focus:outline-none">{{ t('បានផ្ញើចម្លើយរួចហើយ', 'Your answers are handed in') }}</h1>
@@ -259,7 +259,7 @@ const shut = computed(() => ({
         <p class="sr-only" role="status">{{ warning }}</p>
 
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_21rem]">
-          <form class="flex min-h-[26rem] flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-8" data-paper @submit.prevent="isLast ? ask() : go(index + 1)">
+          <form class="flex min-h-[26rem] flex-col rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-8" data-paper @submit.prevent="isLast ? ask() : go(index + 1)">
             <fieldset :key="question.id" :data-asked="question.id">
               <legend ref="paper" tabindex="-1" class="mb-5 w-full focus:outline-none">
                 <span class="mb-2 block text-sm text-(color:--d-muted)">{{ t(`សំណួរទី ${index + 1} ក្នុង ${questions.length} · ${question.points} ពិន្ទុ`, `Question ${index + 1} of ${questions.length} · ${question.points} ${question.points === 1 ? 'point' : 'points'}`) }}</span>
@@ -279,14 +279,14 @@ const shut = computed(() => ({
             <div class="mt-auto pt-8">
               <div class="flex flex-wrap items-center justify-between gap-3 border-t border-(--d-line) pt-5">
                 <button type="button" class="dash-outline h-11 px-5 text-sm" :disabled="index === 0" @click="go(index - 1)"><ChevronLeft class="h-4 w-4" aria-hidden="true" />{{ t('ថយក្រោយ', 'Back') }}</button>
-                <button type="button" class="inline-flex h-11 items-center gap-2 rounded-[10px] px-3 text-sm transition-colors max-sm:order-first max-sm:w-full max-sm:justify-center" :class="marked.has(question.id) ? 'text-(color:--d-accent)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" :aria-pressed="marked.has(question.id)" data-mark-question @click="toggleMark"><Bookmark class="h-4 w-4" :fill="marked.has(question.id) ? 'currentColor' : 'none'" aria-hidden="true" />{{ marked.has(question.id) ? t('បានចំណាំ', 'Marked') : t('ចំណាំ ដើម្បីពិនិត្យឡើងវិញ', 'Mark to check later') }}</button>
+                <button type="button" class="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm transition-colors max-sm:order-first max-sm:w-full max-sm:justify-center" :class="marked.has(question.id) ? 'text-(color:--d-accent)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" :aria-pressed="marked.has(question.id)" data-mark-question @click="toggleMark"><Bookmark class="h-4 w-4" :fill="marked.has(question.id) ? 'currentColor' : 'none'" aria-hidden="true" />{{ marked.has(question.id) ? t('បានចំណាំ', 'Marked') : t('ចំណាំ ដើម្បីពិនិត្យឡើងវិញ', 'Mark to check later') }}</button>
                 <button v-if="!isLast" key="next" type="submit" class="dash-solid h-11 px-6 text-sm">{{ t('បន្ទាប់', 'Next') }}<ChevronRight class="h-4 w-4" aria-hidden="true" /></button>
                 <button v-else key="send" type="submit" class="dash-solid h-11 px-6 text-sm" :disabled="sending" data-send>{{ sending ? t('កំពុងផ្ញើ…', 'Sending…') : t('ផ្ញើចម្លើយ', 'Hand in') }}</button>
               </div>
             </div>
           </form>
 
-          <aside class="rounded-[18px] border border-(--d-line) bg-(--d-panel) lg:sticky lg:top-24" data-panel>
+          <aside class="rounded-[28px] border border-(--d-line) bg-(--d-panel) lg:sticky lg:top-24" data-panel>
             <div v-if="seconds !== null" class="border-b border-(--d-line) p-5 max-lg:hidden sm:p-6">
               <p class="text-[13px] text-(color:--d-muted)">{{ t('ពេលនៅសល់', 'Time left') }}</p>
               <p class="mt-1 text-5xl font-light tabular-nums leading-tight" :class="hurry && 'text-(color:--d-accent)'" role="timer" data-clock>{{ clock(seconds) }}</p>
@@ -310,7 +310,7 @@ const shut = computed(() => ({
           </aside>
         </div>
 
-        <dialog ref="confirmBox" aria-labelledby="confirm-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[18px] border border-(--d-line-strong) bg-(--d-panel) p-6 text-(color:--d-ink) backdrop:bg-black/60">
+        <dialog ref="confirmBox" aria-labelledby="confirm-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[28px] border border-(--d-line-strong) bg-(--d-panel) p-6 text-(color:--d-ink) backdrop:bg-black/60">
           <h2 id="confirm-title" class="text-lg leading-relaxed">{{ left ? t(`នៅសល់ ${left} សំណួរមិនទាន់ឆ្លើយ`, `${left} ${left === 1 ? 'question is' : 'questions are'} not answered`) : t('ផ្ញើចម្លើយឥឡូវនេះ?', 'Hand in now?') }}</h2>
           <p v-if="marked.size" class="mt-1 text-sm leading-relaxed">{{ t(`អ្នកបានចំណាំ ${marked.size} សំណួរ ដើម្បីពិនិត្យឡើងវិញ។`, `You marked ${marked.size} to check again.`) }}</p>
           <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ left ? t('សំណួរមិនឆ្លើយ មិនបានពិន្ទុទេ។ ផ្ញើហើយ កែវិញមិនបាន។', 'They earn no points, and you cannot change anything after you hand in.') : t('ផ្ញើហើយ កែចម្លើយវិញមិនបានទេ។', 'You cannot change your answers after you hand in.') }}</p>
@@ -330,7 +330,7 @@ const shut = computed(() => ({
           <p class="text-sm leading-relaxed text-(color:--d-muted)">{{ [km ? quiz.course_km || quiz.course : quiz.course, km ? quiz.module_km || quiz.module : quiz.module].filter(Boolean).join(' · ') }}</p>
         </header>
 
-        <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel)">
+        <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel)">
           <dl class="grid grid-cols-2 border-b border-(--d-line) sm:grid-cols-4">
             <div v-for="(r, i) in rules" :key="r.label" class="p-5 sm:p-6" :class="[i % 2 && 'border-l border-(--d-line)', i > 1 && 'max-sm:border-t', i === 2 && 'sm:border-l', 'border-(--d-line)']">
               <dt class="text-[13px] text-(color:--d-muted)">{{ r.label }}</dt><dd class="mt-1 text-3xl font-light tabular-nums">{{ r.value }}</dd><dd class="text-[13px] text-(color:--d-muted)">{{ r.note }}</dd>
@@ -358,7 +358,7 @@ const shut = computed(() => ({
           </div>
         </section>
 
-        <section v-if="attempts.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7">
+        <section v-if="attempts.length" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7">
           <h2 class="text-lg font-normal">{{ t('លើកមុនៗ', 'Earlier tries') }}</h2>
           <ul class="mt-2 divide-y divide-(--d-line)">
             <li v-for="a in attempts" :key="a.id">

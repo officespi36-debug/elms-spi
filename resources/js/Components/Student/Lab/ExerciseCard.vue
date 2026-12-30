@@ -9,7 +9,7 @@ const now = computed(() => props.exercises.find(row => row.id === props.current)
 </script>
 
 <template>
-  <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" data-exercises>
+  <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" data-exercises>
     <div class="flex flex-wrap gap-2" role="group" :aria-label="t('ជ្រើសលំហាត់', 'Choose an exercise')">
       <button v-for="row in exercises" :key="row.id" type="button" class="pick" :class="row.id === current && 'is-on'" :aria-pressed="row.id === current" :data-exercise="row.id" @click="row.id !== current && emit('load', row)">{{ say(row.title) }}</button>
       <button type="button" class="pick" :class="!current && 'is-on'" :aria-pressed="!current" data-exercise="free" @click="current && emit('load', null)">{{ t('អនុវត្តសេរី', 'Free practice') }}</button>
@@ -25,7 +25,7 @@ const now = computed(() => props.exercises.find(row => row.id === props.current)
 </template>
 
 <style scoped>
-.pick { min-height: 40px; border: 1px solid var(--d-line-strong); border-radius: 12px; padding: 6px 14px; font-size: 14px; line-height: 1.6; text-align: left; cursor: pointer; transition: border-color .15s; }
+.pick { min-height: 40px; border: 1px solid var(--d-line-strong); border-radius: 999px; padding: 6px 14px; font-size: 14px; line-height: 1.6; text-align: left; cursor: pointer; transition: border-color .15s; }
 .pick:hover { border-color: var(--d-ink); }
 .pick.is-on { border-color: transparent; background: var(--d-ink); color: var(--d-canvas); }
 </style>

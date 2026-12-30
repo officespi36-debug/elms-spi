@@ -1,4 +1,4 @@
-export const panel = 'rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6'
+export const panel = 'rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6'
 export const heading = 'text-[17px] font-medium leading-relaxed text-(color:--d-ink)'
 export const text = 'text-[15px] leading-relaxed text-(color:--d-muted)'
 export const label = 'block mb-1.5 text-[14px] leading-relaxed text-(color:--d-muted)'

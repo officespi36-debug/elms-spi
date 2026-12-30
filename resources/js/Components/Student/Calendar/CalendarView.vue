@@ -83,14 +83,14 @@ const tint = (kind: Kind) => ({ '--k': COLOURS[kind] })
     </div>
 
     <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <section class="min-w-0 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" :aria-label="title">
+      <section class="min-w-0 overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" :aria-label="title">
         <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-5 sm:py-4">
           <h2 class="min-w-0 pl-1 text-xl font-normal leading-relaxed text-(color:--d-ink)" aria-live="polite">{{ title }}</h2>
           <div class="flex items-center gap-2">
             <button type="button" class="arrow" :aria-label="t('មុន', 'Previous')" @click="move(-1)"><ChevronLeft class="size-5" aria-hidden="true" /></button>
             <button type="button" class="dash-outline h-10 px-4 text-sm" @click="day = today">{{ t('ថ្ងៃនេះ', 'Today') }}</button>
             <button type="button" class="arrow" :aria-label="t('បន្ទាប់', 'Next')" @click="move(1)"><ChevronRight class="size-5" aria-hidden="true" /></button>
-            <div class="ml-1 flex rounded-[10px] border border-(--d-line-strong) p-1" role="group" :aria-label="t('របៀបមើល', 'View')">
+            <div class="ml-1 flex rounded-full border border-(--d-line-strong) p-1" role="group" :aria-label="t('របៀបមើល', 'View')">
               <button v-for="v in (['month', 'week'] as const)" :key="v" type="button" :aria-pressed="view === v" class="h-8 cursor-pointer rounded-md px-3 text-sm transition-colors" :class="view === v ? 'bg-(--d-ink) text-(color:--d-canvas)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="view = v">{{ v === 'month' ? t('ខែ', 'Month') : t('សប្តាហ៍', 'Week') }}</button>
             </div>
           </div>
@@ -163,12 +163,12 @@ const tint = (kind: Kind) => ({ '--k': COLOURS[kind] })
 
       <!-- The day chosen, and what comes after -->
       <aside class="grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-1">
-        <section v-if="!(phone && view === 'week')" class="min-w-0 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-3" data-chosen>
+        <section v-if="!(phone && view === 'week')" class="min-w-0 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-3" data-chosen>
           <h2 class="px-3 pb-2 pt-2.5 text-base font-medium leading-relaxed text-(color:--d-ink)">{{ day === today ? t('ថ្ងៃនេះ', 'Today') : longDate(day) }}</h2>
           <EntryRow v-for="e in on(day)" :key="e.id" :entry="e" :dim="over(e)" :late="isLate(e, now)" @click="emit('open', e)" />
           <p v-if="!on(day).length" class="px-3 pb-4 pt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('គ្មានអ្វីក្នុងថ្ងៃនេះទេ។', 'Nothing on this day.') }}</p>
         </section>
-        <section class="min-w-0 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-3" data-ahead>
+        <section class="min-w-0 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-3" data-ahead>
           <h2 class="px-3 pb-2 pt-2.5 text-base font-medium leading-relaxed text-(color:--d-ink)">{{ t('ខាងមុខ', 'Coming up') }}</h2>
           <EntryRow v-for="e in ahead" :key="e.id" :entry="e" :when="when(e.date)" @click="emit('open', e)" />
           <p v-if="!ahead.length" class="px-3 pb-4 pt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ aheadNote }}</p>
@@ -180,16 +180,16 @@ const tint = (kind: Kind) => ({ '--k': COLOURS[kind] })
 
 <style scoped>
 .no-bar { scrollbar-width: none; }
-.chip { display: inline-flex; height: 40px; flex-shrink: 0; cursor: pointer; align-items: center; gap: 8px; white-space: nowrap; border: 1px solid var(--d-line-strong); border-radius: 10px; padding: 0 14px; font-size: 14px; color: var(--d-ink); transition: background-color .18s, border-color .18s; }
+.chip { display: inline-flex; height: 40px; flex-shrink: 0; cursor: pointer; align-items: center; gap: 8px; white-space: nowrap; border: 1px solid var(--d-line-strong); border-radius: 999px; padding: 0 14px; font-size: 14px; color: var(--d-ink); transition: background-color .18s, border-color .18s; }
 .chip:hover { border-color: var(--d-ink); }
 .chip[aria-pressed="true"] { border-color: var(--d-ink); background: var(--d-ink); color: var(--d-canvas); }
-.arrow { display: grid; width: 40px; height: 40px; cursor: pointer; place-items: center; border-radius: 10px; color: var(--d-ink); transition: background-color .18s; }
+.arrow { display: grid; width: 40px; height: 40px; cursor: pointer; place-items: center; border-radius: 999px; color: var(--d-ink); transition: background-color .18s; }
 .arrow:hover { background: var(--d-raised); }
 .is-day { box-shadow: inset 0 0 0 2px var(--d-accent); }
 .pill, .block-pill, .due { cursor: pointer; overflow: hidden; text-align: left; color: var(--d-ink); background: color-mix(in srgb, var(--k) 20%, var(--d-panel)); border-left: 3px solid var(--k); transition: background-color .18s; }
-.pill { display: block; width: 100%; border-radius: 6px; padding: 2px 6px; font-size: 12px; line-height: 1.65; text-overflow: ellipsis; white-space: nowrap; }
-.due { display: flex; width: 100%; align-items: flex-start; gap: 6px; border-radius: 8px; padding: 5px 6px; font-size: 12px; line-height: 1.65; }
-.block-pill { display: flex; flex-direction: column; position: absolute; z-index: 2; border-radius: 8px; padding: 4px 6px; }
+.pill { display: block; width: 100%; border-radius: 999px; padding: 2px 6px; font-size: 12px; line-height: 1.65; text-overflow: ellipsis; white-space: nowrap; }
+.due { display: flex; width: 100%; align-items: flex-start; gap: 6px; border-radius: 14px; padding: 5px 6px; font-size: 12px; line-height: 1.65; }
+.block-pill { display: flex; flex-direction: column; position: absolute; z-index: 2; border-radius: 14px; padding: 4px 6px; }
 .pill:hover, .block-pill:hover, .due:hover { background: color-mix(in srgb, var(--k) 36%, var(--d-panel)); }
 .lines { overflow-wrap: anywhere; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); }
 .is-past { opacity: .62; }

@@ -14,7 +14,7 @@ const items = computed(() => track.value.items.filter(row => !only.value || row.
 
 <template>
   <div class="grid items-start gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-    <nav class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-2.5" :aria-label="t('វគ្គទាំងអស់', 'All courses')">
+    <nav class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-2.5" :aria-label="t('វគ្គទាំងអស់', 'All courses')">
       <button v-for="row in tracks" :key="row.key" type="button" class="track" :class="chosen === row.key && 'is-on'" :aria-pressed="chosen === row.key" :data-track="row.key" @click="chosen = row.key">
         <img :src="row.icon" alt="" width="32" height="32" class="size-8 shrink-0" />
         <span class="min-w-0 flex-1 text-left">
@@ -24,7 +24,7 @@ const items = computed(() => track.value.items.filter(row => !only.value || row.
       </button>
     </nav>
 
-    <section class="min-w-0 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" :aria-label="say(track.name)">
+    <section class="min-w-0 overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" :aria-label="say(track.name)">
       <div class="border-b border-(--d-line) px-5 py-5 sm:px-7">
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <div class="min-w-0"><h2 class="truncate text-[20px] font-medium leading-relaxed">{{ say(track.name) }}</h2><p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ say(track.about) }}</p></div>
@@ -38,7 +38,7 @@ const items = computed(() => track.value.items.filter(row => !only.value || row.
 </template>
 
 <style scoped>
-.track { display: flex; width: 100%; min-width: 0; align-items: center; gap: 14px; border-radius: 12px; padding: 9px 12px; cursor: pointer; }
+.track { display: flex; width: 100%; min-width: 0; align-items: center; gap: 14px; border-radius: 22px; padding: 9px 12px; cursor: pointer; }
 .track:hover { background: color-mix(in srgb, var(--d-ink) 5%, transparent); }
 .track.is-on { background: color-mix(in srgb, var(--d-accent) 12%, var(--d-panel)); box-shadow: inset 0 0 0 1px var(--d-accent); }
 </style>

@@ -78,8 +78,8 @@ const signOut = () => {
   router.delete('/student/settings/devices', { ...quietly, only: ['devices', 'flash', 'errors'], data: leaving.value === 'all' ? {} : { device: (leaving.value as Device).key }, onSuccess: () => { leaving.value = null }, onFinish: () => { working.value = false } })
 }
 const machine = (row: Machine) => [row.browser, row.system].filter(Boolean).join(' · ') || t('ឧបករណ៍មិនស្គាល់', 'Unknown device')
-const card = 'rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7'
-const pick = (on: boolean) => ['nav-motion relative flex min-h-16 cursor-pointer items-center gap-3.5 rounded-[14px] border px-4 text-left text-[15px] transition-colors', on ? 'border-(--d-accent) bg-(--d-raised)/60' : 'border-(--d-line) hover:border-(--d-line-strong)']
+const card = 'rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7'
+const pick = (on: boolean) => ['nav-motion relative flex min-h-16 cursor-pointer items-center gap-3.5 rounded-[22px] border px-4 text-left text-[15px] transition-colors', on ? 'border-(--d-accent) bg-(--d-raised)/60' : 'border-(--d-line) hover:border-(--d-line-strong)']
 </script>
 
 <template>

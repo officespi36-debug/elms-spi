@@ -127,7 +127,7 @@ const rowsText = (n: number) => t(`${n} ជួរដេក`, `${n} ${n === 1 ? '
 .control:disabled { opacity: .3; cursor: default; }
 .control.is-main { margin: 0 4px; background: var(--d-ink); color: var(--d-canvas); }
 .control.is-main:hover { background: var(--d-ink); opacity: .88; }
-.stage { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; border: 1px solid var(--d-line-strong); border-radius: 10px; padding: 0 12px; font: 13px ui-monospace, Consolas, monospace; color: var(--d-muted); cursor: pointer; }
+.stage { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; border: 1px solid var(--d-line-strong); border-radius: 20px; padding: 0 12px; font: 13px ui-monospace, Consolas, monospace; color: var(--d-muted); cursor: pointer; }
 .stage.is-past { border-color: var(--d-done); color: var(--d-ink); }
 .stage.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 10%, var(--d-panel)); color: var(--d-ink); }
 </style>

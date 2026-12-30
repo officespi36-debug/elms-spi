@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
 
     <div ref="desk" class="desk" :style="{ height: `${height}px`, '--wide': `${wide}%` }" data-desk>
       <!-- The task -->
-      <section class="side flex min-h-0 min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel)" :class="side !== 'task' && 'max-lg:hidden'" :aria-label="t('ភារកិច្ច', 'Task')">
+      <section class="side flex min-h-0 min-w-0 flex-col rounded-[28px] border border-(--d-line) bg-(--d-panel)" :class="side !== 'task' && 'max-lg:hidden'" :aria-label="t('ភារកិច្ច', 'Task')">
         <header class="flex items-center justify-between gap-3 border-b border-(--d-line) px-5 py-2.5">
           <Link :href="home" class="inline-flex min-h-10 min-w-0 items-center gap-2 text-sm text-(color:--d-muted) hover:text-(color:--d-ink)"><ArrowLeft class="size-4 shrink-0" aria-hidden="true" /><img :src="task.icon" alt="" width="20" height="20" class="size-5 shrink-0"><span class="truncate">{{ say(task.trackName) }}</span></Link>
           <span v-if="run.passed" class="inline-flex shrink-0 items-center gap-1.5 text-sm text-(color:--d-done)" data-passed><Check class="size-4" aria-hidden="true" />{{ lesson ? t('អានរួច', 'Read') : t(`ជាប់ · ${run.xp} XP`, `Passed · ${run.xp} XP`) }}</span>
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
       <div class="bar" role="separator" aria-orientation="vertical" tabindex="0" :aria-label="t('ប្តូរទំហំ', 'Resize')" :aria-valuenow="Math.round(wide)" aria-valuemin="24" aria-valuemax="60" @pointerdown.prevent="drag" @keydown.left.prevent="wide = Math.max(24, wide - 3)" @keydown.right.prevent="wide = Math.min(60, wide + 3)" />
 
       <!-- The machines -->
-      <section class="lab relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" :class="side !== 'lab' && 'max-lg:hidden'" :aria-label="t('ម៉ាស៊ីន', 'Machines')">
+      <section class="lab relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" :class="side !== 'lab' && 'max-lg:hidden'" :aria-label="t('ម៉ាស៊ីន', 'Machines')">
         <div v-show="!tall" class="flex h-[42%] min-h-0 flex-col border-b border-(--d-line)">
           <div class="flex items-center gap-6 border-b border-(--d-line) px-5" role="group" :aria-label="t('ខាងលើ', 'Upper part')">
             <button v-if="names.length > 1" type="button" class="tab" :class="upper === 'map' && 'is-on'" :aria-pressed="upper === 'map'" data-top="map" @click="top = 'map'"><img :src="glyph('network')" alt="" width="18" height="18" class="size-[18px]">{{ t('ផែនទីបណ្តាញ', 'Network map') }}</button>
@@ -395,18 +395,18 @@ onBeforeUnmount(() => {
 .tab:hover { color: var(--d-ink); }
 .tab.is-on { border-color: var(--d-accent); color: var(--d-ink); }
 .badge { min-width: 20px; border-radius: 999px; background: #c22744; padding: 0 6px; text-align: center; font-size: 12px; line-height: 20px; color: #fff; font-variant-numeric: tabular-nums; }
-.tool { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 10px; color: var(--d-muted); cursor: pointer; }
+.tool { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 999px; color: var(--d-muted); cursor: pointer; }
 .tool:hover { background: var(--d-line); color: var(--d-ink); }
-.host { display: inline-flex; flex-shrink: 0; align-items: center; border-radius: 8px 8px 0 0; font-family: Consolas, 'SFMono-Regular', Menlo, monospace; font-size: 13px; color: #93a0b4; }
+.host { display: inline-flex; flex-shrink: 0; align-items: center; border-radius: 14px 14px 0 0; font-family: Consolas, 'SFMono-Regular', Menlo, monospace; font-size: 13px; color: #93a0b4; }
 .host.is-on { background: #232a36; color: #fff; }
-.try { width: 100%; overflow-wrap: anywhere; border-radius: 8px; background: #11151c; padding: 7px 14px; text-align: left; font-family: Consolas, 'SFMono-Regular', Menlo, monospace; font-size: 13px; line-height: 1.7; color: #e6e9ef; cursor: pointer; }
+.try { width: 100%; overflow-wrap: anywhere; border-radius: 999px; background: #11151c; padding: 7px 14px; text-align: left; font-family: Consolas, 'SFMono-Regular', Menlo, monospace; font-size: 13px; line-height: 1.7; color: #e6e9ef; cursor: pointer; }
 .try:hover:not(:disabled) { background: #232a36; }
 .try:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
 .try.is-ticked { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .flow { display: flex; margin-top: 18px; }
 .flow li { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; }
 .flow li:not(:first-child) { flex: 1.25; margin-left: 8px; }
-.box { display: flex; height: 100%; min-width: 0; flex: 1; flex-direction: column; align-items: center; border: 1px solid var(--d-line); border-radius: 14px; padding: 14px 6px; text-align: center; overflow-wrap: anywhere; }
+.box { display: flex; height: 100%; min-width: 0; flex: 1; flex-direction: column; align-items: center; border: 1px solid var(--d-line); border-radius: 22px; padding: 14px 6px; text-align: center; overflow-wrap: anywhere; }
 .help { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; text-underline-offset: 4px; }
 .help:hover { text-decoration: underline; }
 .empty { padding: 28px 20px; text-align: center; font-size: 15px; line-height: 1.8; color: var(--d-muted); text-wrap: balance; }

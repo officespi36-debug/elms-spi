@@ -8,7 +8,7 @@ defineProps<{ rows: Try[]; named?: boolean; current?: number }>()
 </script>
 
 <template>
-  <ul class="divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-history>
+  <ul class="divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)" data-history>
     <li v-for="row in rows" :key="row.id">
       <Link :href="`/student/skill-practice/${row.slug}?try=${row.id}`" class="row" :class="row.id === current && 'is-on'" :aria-current="row.id === current || undefined" :data-try="row.id">
         <img v-if="named" :src="exerciseGlyph(row)" alt="" width="32" height="32" class="size-8 shrink-0" />
@@ -28,7 +28,7 @@ defineProps<{ rows: Try[]; named?: boolean; current?: number }>()
 <style scoped>
 .row { display: flex; min-height: 68px; align-items: center; gap: 14px; padding: 10px 18px; }
 .row:hover, .row.is-on { background: color-mix(in srgb, var(--d-raised) 55%, transparent); }
-li:first-child .row { border-radius: 17px 17px 0 0; }
-li:last-child .row { border-radius: 0 0 17px 17px; }
-li:only-child .row { border-radius: 17px; }
+li:first-child .row { border-radius: 27px 27px 0 0; }
+li:last-child .row { border-radius: 0 0 27px 27px; }
+li:only-child .row { border-radius: 27px; }
 </style>

@@ -2872,7 +2872,7 @@ onUnmounted(() => {
           <!-- 2b. YOUTUBE-STYLE ACTION BAR (Instructor + Thumbnail + Like + Share + Ask AI + Bookmark + More) -->
           <div
             v-if="videoProvider !== 'none'"
-            class="bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-[20px] px-4 sm:px-5 py-3 shadow-[0_2px_14px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3"
+            class="bg-white dark:bg-student-panel border border-slate-200/80 dark:border-student-line rounded-[28px] px-4 sm:px-5 py-3 shadow-[0_2px_14px_rgba(15,23,42,0.03)] flex flex-wrap items-center justify-between gap-3"
           >
             <!-- Left: Instructor Channel Identity + Add Thumbnail Pill -->
             <div class="flex items-center gap-3 min-w-0">
@@ -3181,7 +3181,7 @@ onUnmounted(() => {
           <!-- 3. UNIFIED SEAMLESS TABS + CONTENT CARD (Zero gap between tabs and panels) -->
           <div
             id="lesson-content-section"
-            class="scroll-mt-24 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)"
+            class="scroll-mt-24 overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)"
           >
             <LessonTabs
               v-model="activeTab"

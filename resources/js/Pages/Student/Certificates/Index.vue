@@ -90,7 +90,7 @@ const verify = async () => {
       <!-- Certificates -->
       <template v-if="tab === 'certificates'">
         <ul v-if="certificates.length" class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3" data-certificates>
-          <li v-for="row in certificates" :key="row.id" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-4" style="--edge: #8a5cf6">
+          <li v-for="row in certificates" :key="row.id" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[28px] border border-(--d-line) bg-(--d-panel) p-4" style="--edge: #8a5cf6">
             <CertificateSheet :sheet="row" class="rounded-lg" />
             <h2 class="edge-title mt-4 text-[17px] font-medium leading-relaxed line-clamp-2"><button type="button" class="card-link cursor-pointer text-left after:absolute after:inset-0 after:z-[2]" :data-open="row.id" @click="openId = row.id">{{ say(row.course) }}</button></h2>
             <p class="text-[13px] leading-relaxed tabular-nums text-(color:--d-muted)">{{ row.number }} · {{ when(row.issued_at, false) }}</p>
@@ -98,7 +98,7 @@ const verify = async () => {
             <div v-else class="mt-4 flex gap-2.5"><a :href="`/certificate/download/${row.id}`" class="dash-solid relative z-[4] h-11 flex-1 px-4 text-sm" :data-download="row.id"><Download class="size-4" aria-hidden="true" />{{ t('ទាញយក PDF', 'Download PDF') }}</a></div>
           </li>
         </ul>
-        <section v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-4 py-10 sm:px-10 sm:py-14" data-none>
+        <section v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-4 py-10 sm:px-10 sm:py-14" data-none>
           <div class="text-center"><img :src="glyph('certificate')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('អ្នកមិនទាន់មានវិញ្ញាបនបត្រទេ', 'You have no certificate yet') }}</h2><p class="mx-auto mt-1 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ coursesWait ? t('កំពុងគណនាលក្ខខណ្ឌរបស់អ្នក', 'Counting your requirements') : nearest ? t(`ជិតបំផុត៖ ${say(nearest.course)}។ ${next(nearest)}`, `Closest: ${say(nearest.course)}. ${next(nearest)}`) : t('ចុះឈ្មោះវគ្គសិក្សា ដើម្បីចាប់ផ្តើម។', 'Enrol in a course to begin.') }}</p></div>
           <div class="mx-auto mt-9 max-w-3xl"><AwardSteps :at="nearest ? stepOf(nearest.state) : 0" /></div>
           <p v-if="!coursesWait" class="mt-9 text-center"><button v-if="nearest" type="button" class="dash-solid h-11 cursor-pointer px-6 text-sm" @click="show('eligibility')">{{ t('មើលលក្ខខណ្ឌ', 'See the requirements') }}</button><Link v-else href="/student/browse" class="dash-solid h-11 px-6 text-sm">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</Link></p>
@@ -109,7 +109,7 @@ const verify = async () => {
       <template v-else-if="tab === 'eligibility'">
         <RowsWait v-if="coursesWait" class="mt-6" />
         <ul v-else-if="courses.length" class="mt-6 space-y-5" data-eligibility>
-          <li v-for="row in courses" :key="row.course_id" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" :data-course="row.course_id" :data-state="row.state">
+          <li v-for="row in courses" :key="row.course_id" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" :data-course="row.course_id" :data-state="row.state">
             <div class="flex flex-wrap items-start justify-between gap-x-8 gap-y-2"><div class="min-w-0"><h2 class="text-[19px] font-medium leading-relaxed">{{ say(row.course) }}</h2><p class="text-[14px] leading-relaxed text-(color:--d-muted)">{{ say(row.teacher) || t('មិនទាន់មានគ្រូ', 'No teacher yet') }}</p></div><p class="text-[15px] leading-relaxed" :class="row.state === 'issued' ? 'text-(color:--d-done)' : ['returned', 'revoked'].includes(row.state) ? bad : 'text-(color:--d-accent)'">{{ stateName(row.state) }}</p></div>
             <div class="mt-6"><AwardSteps :at="stepOf(row.state)" /></div>
             <ul v-if="row.state !== 'issued'" class="mt-7 grid gap-x-8 gap-y-4 border-t border-(--d-line) pt-5 sm:grid-cols-2" :class="row.needs.length > 2 && 'xl:grid-cols-4'">
@@ -126,14 +126,14 @@ const verify = async () => {
             </div>
           </li>
         </ul>
-        <section v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center"><p class="text-lg leading-relaxed">{{ t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no course yet') }}</p><Link href="/student/browse" class="dash-solid mt-5 h-11 px-6 text-sm">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</Link></section>
+        <section v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center"><p class="text-lg leading-relaxed">{{ t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no course yet') }}</p><Link href="/student/browse" class="dash-solid mt-5 h-11 px-6 text-sm">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</Link></section>
       </template>
 
       <!-- Badges -->
       <RowsWait v-else-if="tab === 'badges' && badgesWait" kind="cards" class="mt-6" />
       <ul v-else-if="tab === 'badges'" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5" data-badges>
         <li v-for="row in badges" :key="row.key" class="flex min-w-0" :data-badge="row.key" :data-earned="!!row.earned_at">
-          <component :is="row.earned_at ? 'div' : Link" v-bind="row.earned_at ? {} : { href: BADGES[row.key].href }" class="relative flex w-full min-w-0 flex-col items-center rounded-[18px] border border-(--d-line) bg-(--d-panel) px-3 py-6 text-center sm:px-5" :class="!row.earned_at && 'edge-light nav-motion'" :style="{ '--edge': BADGES[row.key].from }">
+          <component :is="row.earned_at ? 'div' : Link" v-bind="row.earned_at ? {} : { href: BADGES[row.key].href }" class="relative flex w-full min-w-0 flex-col items-center rounded-[28px] border border-(--d-line) bg-(--d-panel) px-3 py-6 text-center sm:px-5" :class="!row.earned_at && 'edge-light nav-motion'" :style="{ '--edge': BADGES[row.key].from }">
             <BadgeArt :name="row.key" :earned="!!row.earned_at" class="w-20 sm:w-24" />
             <h2 class="edge-title mt-4 text-[15px] font-medium leading-relaxed sm:text-[16px]">{{ say(BADGES[row.key].name) }}</h2>
             <p class="mb-3 text-[13px] leading-relaxed text-(color:--d-muted)">{{ say(BADGES[row.key].how) }}</p>
@@ -145,7 +145,7 @@ const verify = async () => {
 
       <!-- Verification -->
       <div v-else class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" data-verify>
-        <form class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" @submit.prevent="verify">
+        <form class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" @submit.prevent="verify">
           <h2 class="text-xl leading-relaxed">{{ t('ពិនិត្យថាវិញ្ញាបនបត្រពិតឬអត់', 'Check that a certificate is genuine') }}</h2>
           <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('សរសេរលេខ ឬបិទតំណពីវិញ្ញាបនបត្រ។ អ្នកក្រៅសាលាអាចស្កេន QR លើវិញ្ញាបនបត្រ ដោយមិនបាច់ចូលគណនី។', 'Type the number or paste the link. Anyone outside the school can scan the QR code on the certificate, without an account.') }}</p>
           <label for="verify-code" class="mb-1.5 mt-5 block text-[14px] text-(color:--d-muted)">{{ t('លេខវិញ្ញាបនបត្រ', 'Certificate number') }}</label>

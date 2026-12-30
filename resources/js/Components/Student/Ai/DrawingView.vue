@@ -121,7 +121,7 @@ const button = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full
       <button v-if="svg" type="button" :class="button" :aria-pressed="code" data-drawing-code @click="code = !code"><component :is="code ? ImageIcon : CodeXml" class="size-4" aria-hidden="true" />{{ code ? t('មើលរូប', 'Figure') : t('មើលកូដ', 'Code') }}</button>
     </figcaption>
     <dialog ref="dialog" class="m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/80" :aria-label="title" @click="dialog?.close()">
-      <img v-if="shown" :src="shown" :alt="title" class="max-h-[92dvh] w-auto max-w-[96vw] rounded-[20px] bg-white object-contain" :class="svg ? 'h-[92dvh]' : box && 'w-[min(96vw,1100px)]'" />
+      <img v-if="shown" :src="shown" :alt="title" class="max-h-[92dvh] w-auto max-w-[96vw] rounded-[28px] bg-white object-contain" :class="svg ? 'h-[92dvh]' : box && 'w-[min(96vw,1100px)]'" />
       <button type="button" class="fixed right-4 top-4 grid size-11 cursor-pointer place-items-center rounded-full bg-black/60 text-white" :aria-label="t('បិទ', 'Close')"><X class="size-5" aria-hidden="true" /></button>
     </dialog>
   </figure>

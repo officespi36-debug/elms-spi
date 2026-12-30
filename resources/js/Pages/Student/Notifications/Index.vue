@@ -95,7 +95,7 @@ const plain = (html: string) => {
 
       <label v-if="rows.length > 8" class="relative mt-5 block"><span class="sr-only">{{ t('ស្វែងរក', 'Search') }}</span><Search class="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" /><input v-model="words" type="search" :class="[field, 'pl-10!']" :placeholder="t('ស្វែងរកការជូនដំណឹង', 'Search notifications')" /></label>
 
-      <section class="mt-5 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-2 pb-2 sm:px-3">
+      <section class="mt-5 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-2 pb-2 sm:px-3">
         <NotificationList v-if="shown.length" :items="shown.slice(0, limit)" :lang="isKm() ? 'km' : 'en'" @open="open" />
         <div v-else class="px-6 py-16 text-center" data-none><img :src="glyph(tab === 'announcements' ? 'announcement' : tab === 'assignments' ? 'assignment' : 'bell')" alt="" width="56" height="56" class="mx-auto size-14" /><p class="mt-4 text-[17px] leading-relaxed">{{ words ? t('រកមិនឃើញទេ', 'Nothing found') : tab === 'unread' ? t('អ្នកបានអានអស់ហើយ', 'You have read everything') : t('មិនទាន់មានការជូនដំណឹងនៅទីនេះទេ', 'Nothing here yet') }}</p></div>
         <p v-if="shown.length > limit" class="px-3 py-3"><button type="button" class="dash-outline h-11 cursor-pointer px-5 text-sm" @click="limit += STEP">{{ t(`បង្ហាញបន្ថែម (នៅសល់ ${shown.length - limit})`, `Show more (${shown.length - limit} left)`) }}</button></p>

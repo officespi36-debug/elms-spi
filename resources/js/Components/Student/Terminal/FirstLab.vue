@@ -76,7 +76,7 @@ const run = (command: string) => { pane.value?.run(command); pane.value?.focus()
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" :aria-label="t('Lab ដំបូងរបស់អ្នក', 'Your first lab')" data-first>
+  <section class="overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" :aria-label="t('Lab ដំបូងរបស់អ្នក', 'Your first lab')" data-first>
     <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-(--d-line) px-5 py-4 sm:px-7">
       <h2 class="min-w-0 truncate text-[20px] font-light leading-[1.6]">{{ step === 1 ? t('តើអ្នកចង់រៀនអ្វី?', 'What do you want to learn?') : step === 2 ? t('សាក lab ដំបូងរបស់អ្នក', 'Try your first lab') : t('ធ្វើបានល្អ!', 'Well done!') }}</h2>
       <p class="flex items-center gap-3 text-[14px] text-(color:--d-muted)" data-step><span class="flex gap-1.5" aria-hidden="true"><span v-for="n in 3" :key="n" class="h-1.5 w-8 rounded-full" :class="n <= step ? 'bg-(--d-accent)' : 'bg-(--d-line-strong)'" /></span>{{ t(`ជំហាន ${step} នៃ 3`, `Step ${step} of 3`) }}</p>
@@ -120,12 +120,12 @@ const run = (command: string) => { pane.value?.run(command); pane.value?.focus()
 </template>
 
 <style scoped>
-.pick { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; border: 1px solid var(--d-line-strong); border-radius: 16px; padding: 20px; text-align: left; cursor: pointer; }
+.pick { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; border: 1px solid var(--d-line-strong); border-radius: 24px; padding: 20px; text-align: left; cursor: pointer; }
 .pick:hover { border-color: var(--d-ink); }
 .pick.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 8%, transparent); box-shadow: inset 0 0 0 1px var(--d-accent); }
 .tab { height: 46px; border-bottom: 2px solid transparent; font-size: 14.5px; color: var(--d-muted); cursor: pointer; }
 .tab.is-on { border-color: var(--d-accent); color: var(--d-ink); }
-.try { width: 100%; overflow-wrap: anywhere; border-radius: 8px; background: #11151c; padding: 7px 14px; text-align: left; font-family: Consolas, 'SFMono-Regular', Menlo, monospace; font-size: 13px; line-height: 1.7; color: #e6e9ef; cursor: pointer; }
+.try { width: 100%; overflow-wrap: anywhere; border-radius: 999px; background: #11151c; padding: 7px 14px; text-align: left; font-family: Consolas, 'SFMono-Regular', Menlo, monospace; font-size: 13px; line-height: 1.7; color: #e6e9ef; cursor: pointer; }
 .try:hover { background: #232a36; }
 .bad { color: #c22744; }
 :global(.dark [data-first] .bad) { color: #ff8b9c; }

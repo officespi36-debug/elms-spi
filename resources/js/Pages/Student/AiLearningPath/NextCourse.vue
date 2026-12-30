@@ -620,7 +620,7 @@ onMounted(() => {
       <!-- Error Banner with Retry -->
       <div
         v-if="fetchError"
-        class="rounded-[20px] border border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 p-4 flex items-center justify-between gap-4"
+        class="rounded-[28px] border border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 p-4 flex items-center justify-between gap-4"
       >
         <div class="flex items-center gap-2.5 text-xs font-medium text-rose-800 dark:text-rose-200">
           <AlertCircle class="w-4 h-4 shrink-0" />
@@ -638,15 +638,15 @@ onMounted(() => {
 
       <!-- Loading Skeleton -->
       <div v-if="isLoadingRoadmap" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse motion-reduce:animate-none">
-        <div class="lg:col-span-8 h-52 rounded-[20px] bg-slate-200 dark:bg-student-raised"></div>
-        <div class="lg:col-span-4 h-52 rounded-[20px] bg-slate-200 dark:bg-student-raised"></div>
-        <div class="lg:col-span-12 h-40 rounded-[20px] bg-slate-200 dark:bg-student-raised"></div>
+        <div class="lg:col-span-8 h-52 rounded-[28px] bg-slate-200 dark:bg-student-raised"></div>
+        <div class="lg:col-span-4 h-52 rounded-[28px] bg-slate-200 dark:bg-student-raised"></div>
+        <div class="lg:col-span-12 h-40 rounded-[28px] bg-slate-200 dark:bg-student-raised"></div>
       </div>
 
       <!-- EMPTY STATE 1: No published learning paths in catalog -->
       <section
         v-else-if="!roadmapState.hasPublishedPaths"
-        class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-8 sm:p-12 text-center space-y-4 shadow-xs"
+        class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-8 sm:p-12 text-center space-y-4 shadow-xs"
       >
         <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-student-raised text-slate-500 dark:text-slate-300 flex items-center justify-center mx-auto">
           <Compass class="w-7 h-7" />
@@ -676,7 +676,7 @@ onMounted(() => {
       <!-- EMPTY STATE 2: Student has not selected a Learning Goal yet (ZERO fake 58%) -->
       <section
         v-else-if="!roadmapState.hasGoal"
-        class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 sm:p-8 shadow-xs space-y-6"
+        class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-6 sm:p-8 shadow-xs space-y-6"
       >
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-student-line pb-5">
           <div class="flex items-start gap-3.5">
@@ -733,7 +733,7 @@ onMounted(() => {
         <!-- 2. TOP SECTION: YOUR LEARNING GOAL (8 cols) & WHY THIS ROADMAP? (4 cols) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <!-- Goal Summary Card -->
-          <div class="lg:col-span-8 rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-7 shadow-xs flex flex-col justify-between gap-6">
+          <div class="lg:col-span-8 rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-7 shadow-xs flex flex-col justify-between gap-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div class="space-y-3 min-w-0">
                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
@@ -861,7 +861,7 @@ onMounted(() => {
           </div>
 
           <!-- Why this roadmap? (Real factors only + compact non-overlapping robot icon) -->
-          <div class="lg:col-span-4 rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
+          <div class="lg:col-span-4 rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-3">
                 <div>
@@ -892,7 +892,7 @@ onMounted(() => {
         <!-- Path has 0 published courses -->
         <section
           v-if="roadmapState.stages.length === 0"
-          class="rounded-[20px] border border-dashed border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-8 text-center space-y-3"
+          class="rounded-[28px] border border-dashed border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-8 text-center space-y-3"
         >
           <p class="text-sm font-bold text-slate-900 dark:text-white">{{ labels.emptyCoursesTitle }}</p>
           <p class="text-xs text-slate-500 dark:text-slate-400">{{ labels.emptyCoursesDesc }}</p>
@@ -908,7 +908,7 @@ onMounted(() => {
 
         <template v-else>
           <!-- 3. ROADMAP STAGES + VIEW MODE SWITCHER -->
-          <section class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5">
+          <section class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                 {{ labels.roadmapTitle }}
@@ -1023,7 +1023,7 @@ onMounted(() => {
               <!-- VIEW MODE = ROADMAP (Active Stage Courses) -->
               <div
                 v-if="viewMode === 'roadmap' && activeStage"
-                class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5"
+                class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-5"
               >
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-student-line pb-4">
                   <div>
@@ -1164,7 +1164,7 @@ onMounted(() => {
                 <div
                   v-for="stg in roadmapState.stages"
                   :key="stg.id"
-                  class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-4"
+                  class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 sm:p-6 shadow-xs space-y-4"
                 >
                   <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-student-line pb-3">
                     <div>
@@ -1222,7 +1222,7 @@ onMounted(() => {
               <!-- RECOMMENDATION BANNER ("AI" badge ONLY when AI truly wrote explanation) -->
               <div
                 v-if="roadmapState.recommendation"
-                class="rounded-[20px] border border-purple-200/80 dark:border-purple-800/50 bg-gradient-to-r from-purple-50 via-indigo-50/60 to-white dark:from-[#1b1438] dark:via-[#151b30] dark:to-[#18152b] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                class="rounded-[28px] border border-purple-200/80 dark:border-purple-800/50 bg-gradient-to-r from-purple-50 via-indigo-50/60 to-white dark:from-[#1b1438] dark:via-[#151b30] dark:to-[#18152b] p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div class="flex items-start gap-3.5">
                   <img
@@ -1258,7 +1258,7 @@ onMounted(() => {
               <!-- NEXT UP -->
               <div
                 v-if="roadmapState.nextUp"
-                class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3.5"
+                class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3.5"
               >
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-student-line pb-3">
                   {{ labels.nextUpTitle }}
@@ -1306,7 +1306,7 @@ onMounted(() => {
               <!-- SKILLS YOU WILL GAIN (Hidden cleanly when `skills.length === 0`) -->
               <div
                 v-if="roadmapState.skills.length > 0"
-                class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3"
+                class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3"
               >
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-student-line pb-3">
                   {{ labels.skillsTitle }}
@@ -1334,7 +1334,7 @@ onMounted(() => {
               </div>
 
               <!-- ROADMAP TIPS (Monochrome Lucide icons, zero colorful emojis) -->
-              <div class="rounded-[20px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3.5">
+              <div class="rounded-[28px] border border-slate-200 dark:border-student-line bg-white dark:bg-student-panel p-5 shadow-xs space-y-3.5">
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-200/80 dark:border-student-line pb-3">
                   {{ labels.tipsTitle }}
                 </h3>

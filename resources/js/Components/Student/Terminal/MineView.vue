@@ -27,7 +27,7 @@ const facts = computed(() => [
 
 <template>
   <div class="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-    <section v-if="now" class="flex min-w-0 flex-col gap-5 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-6 sm:flex-row sm:items-center sm:px-7" :aria-label="t('បន្តពីកន្លែងដែលឈប់', 'Continue where you stopped')" data-continue>
+    <section v-if="now" class="flex min-w-0 flex-col gap-5 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-6 sm:flex-row sm:items-center sm:px-7" :aria-label="t('បន្តពីកន្លែងដែលឈប់', 'Continue where you stopped')" data-continue>
       <img :src="now.track.icon" alt="" width="56" height="56" class="size-14 shrink-0" />
       <div class="min-w-0 flex-1">
         <p class="truncate text-[14px] leading-relaxed text-(color:--d-muted)">{{ say(now.track.name) }} · {{ nextLabel(now.item) }}</p>
@@ -36,10 +36,10 @@ const facts = computed(() => [
       </div>
       <Link :href="`${LAB}/${now.item.slug}`" class="dash-solid h-12 shrink-0 px-6 text-[15px]" data-continue-go>{{ t('បន្តរៀន', 'Continue') }}<ArrowRight class="size-4 shrink-0" aria-hidden="true" /></Link>
     </section>
-    <section v-else class="flex min-w-0 items-center gap-5 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-6 sm:px-7">
+    <section v-else class="flex min-w-0 items-center gap-5 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-6 sm:px-7">
       <img :src="glyph('present')" alt="" width="48" height="48" class="size-12 shrink-0" /><p class="text-[17px] leading-relaxed">{{ t('អ្នកបានបញ្ចប់វគ្គដែលបានចាប់ផ្តើមទាំងអស់។', 'You have finished every course that you began.') }}</p>
     </section>
-    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-6 py-5" data-facts><div v-for="fact in facts" :key="fact.name"><dd class="text-[26px] font-light leading-snug tabular-nums">{{ fact.value }}</dd><dt class="truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ fact.name }}</dt></div></dl>
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-6 py-5" data-facts><div v-for="fact in facts" :key="fact.name"><dd class="text-[26px] font-light leading-snug tabular-nums">{{ fact.value }}</dd><dt class="truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ fact.name }}</dt></div></dl>
   </div>
 
   <section class="mt-8" aria-labelledby="mine-title">
@@ -55,5 +55,5 @@ const facts = computed(() => [
 </template>
 
 <style scoped>
-.card { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; gap: 18px; border: 1px solid var(--d-line); border-radius: 16px; background: var(--d-panel); padding: 16px 20px; cursor: pointer; }
+.card { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; gap: 18px; border: 1px solid var(--d-line); border-radius: 24px; background: var(--d-panel); padding: 16px 20px; cursor: pointer; }
 </style>

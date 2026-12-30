@@ -11,7 +11,7 @@ const href = computed(() => `/student/portfolio/${props.project.id}${!props.show
 </script>
 
 <template>
-  <li class="edge-light nav-motion relative flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" :data-project="project.id">
+  <li class="edge-light nav-motion relative flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" :data-project="project.id">
     <div class="grid aspect-[16/9] place-items-center overflow-hidden border-b border-(--d-line) bg-(--d-raised)/50"><img v-if="project.cover" :src="project.cover" alt="" loading="lazy" class="size-full object-cover" /><img v-else :src="glyph('portfolio')" alt="" width="64" height="64" class="size-16" /></div>
     <div class="flex flex-1 flex-col p-5">
       <h3 class="edge-title truncate text-[17px] font-medium leading-relaxed" :title="project.title"><Link :href="href" class="after:absolute after:inset-0 after:z-[1]">{{ project.title }}</Link></h3>

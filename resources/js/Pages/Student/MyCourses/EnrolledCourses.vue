@@ -84,10 +84,10 @@ const markSeen = (c: Course) => {
   fetch(`/student/enrollments/${c.enrollment_id}/seen`, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '' } }).catch(() => {})
 }
 
-const chip = 'nav-motion inline-flex h-11 shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[10px] border px-4 text-sm transition-colors'
+const chip = 'nav-motion inline-flex h-11 shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors'
 const chipOn = 'border-(color:--d-accent) bg-(--d-raised) text-(color:--d-ink)'
 const chipOff = 'border-(color:--d-line) bg-(--d-panel) text-(color:--d-ink) hover:border-(color:--d-line-strong)'
-const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-[10px] border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) dark:[color-scheme:dark]'
+const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) dark:[color-scheme:dark]'
 </script>
 
 <template>
@@ -128,7 +128,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-[10px] borde
         <div class="mt-10 flex flex-wrap items-center gap-3">
           <div class="relative w-full sm:w-auto sm:max-w-md sm:flex-1">
             <Search class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            <input v-model="query" type="search" maxlength="100" :aria-label="t('ស្វែងរកវគ្គរបស់ខ្ញុំ', 'Search my courses')" :placeholder="t('ស្វែងរកវគ្គ មេរៀន ឬគ្រូ', 'Course, lesson or teacher')" class="nav-motion h-12 w-full rounded-[10px] border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-4 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted)" @input="onSearch" />
+            <input v-model="query" type="search" maxlength="100" :aria-label="t('ស្វែងរកវគ្គរបស់ខ្ញុំ', 'Search my courses')" :placeholder="t('ស្វែងរកវគ្គ មេរៀន ឬគ្រូ', 'Course, lesson or teacher')" class="nav-motion h-12 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-4 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted)" @input="onSearch" />
           </div>
           <div class="relative flex-1 sm:flex-none">
             <ArrowDownWideNarrow class="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
@@ -137,11 +137,11 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-[10px] borde
             </select>
             <ChevronDown class="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
           </div>
-          <select v-if="enrolledCategories.length > 1" :value="filters.category" :aria-label="t('ជំនាញ', 'Major')" :class="[box, 'max-w-full pl-4! dark:[color-scheme:dark]']" class="flex-1 appearance-auto! pr-3! sm:flex-none" @change="load({ category: ($event.target as HTMLSelectElement).value })">
+          <select v-if="enrolledCategories.length > 1" :value="filters.category" :aria-label="t('ជំនាញ', 'Major')" :class="[box, 'max-w-full pl-4! dark:[color-scheme:dark]']" class="own-arrow flex-1 pr-10! sm:flex-none" @change="load({ category: ($event.target as HTMLSelectElement).value })">
             <option value="all">{{ t('គ្រប់ជំនាញ', 'All majors') }}</option><option v-for="c in enrolledCategories" :key="c.value" :value="c.value">{{ pick(c.label_km, c.label_en) }}</option>
           </select>
-          <div class="ml-auto hidden rounded-[10px] border border-(color:--d-line-strong) bg-(--d-panel) p-1 sm:flex">
-            <button v-for="v in VIEWS" :key="v.key" type="button" :aria-pressed="filters.view === v.key" :aria-label="t(v.kh, v.en)" :title="t(v.kh, v.en)" class="nav-motion grid size-[38px] cursor-pointer place-items-center rounded-[7px] transition-colors" :class="filters.view === v.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="setView(v.key)"><component :is="v.icon" class="size-[18px]" aria-hidden="true" /></button>
+          <div class="ml-auto hidden rounded-full border border-(color:--d-line-strong) bg-(--d-panel) p-1 sm:flex">
+            <button v-for="v in VIEWS" :key="v.key" type="button" :aria-pressed="filters.view === v.key" :aria-label="t(v.kh, v.en)" :title="t(v.kh, v.en)" class="nav-motion grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors" :class="filters.view === v.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="setView(v.key)"><component :is="v.icon" class="size-[18px]" aria-hidden="true" /></button>
           </div>
         </div>
         <div class="no-scrollbar -mx-3 mt-4 flex gap-2.5 overflow-x-auto px-3 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -149,14 +149,14 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-[10px] borde
           <button v-if="filtered" type="button" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 px-2 text-sm text-(color:--d-accent) underline-offset-4 hover:underline" @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតតម្រង', 'Clear') }}</button>
         </div>
 
-        <p v-if="failed" role="alert" class="mt-6 flex flex-wrap items-center gap-4 rounded-[14px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ t('ផ្ទុកវគ្គមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត។', 'Could not load your courses. Check your connection.') }}<button type="button" class="dash-outline h-10 cursor-pointer px-4 text-sm" @click="load({})">{{ t('សាកម្តងទៀត', 'Try again') }}</button></p>
+        <p v-if="failed" role="alert" class="mt-6 flex flex-wrap items-center gap-4 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ t('ផ្ទុកវគ្គមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត។', 'Could not load your courses. Check your connection.') }}<button type="button" class="dash-outline h-10 cursor-pointer px-4 text-sm" @click="load({})">{{ t('សាកម្តងទៀត', 'Try again') }}</button></p>
 
         <ul v-if="enrollments.length" class="mt-7 transition-opacity" :class="[filters.view === 'grid' ? 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-4', loading && 'opacity-60']" :aria-busy="loading">
-          <li v-for="c in enrollments" :key="c.id" data-course class="course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel)" :class="filters.view === 'list' && 'sm:flex-row'">
+          <li v-for="c in enrollments" :key="c.id" data-course class="course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[28px] border border-(color:--d-line) bg-(--d-panel)" :class="filters.view === 'list' && 'sm:flex-row'">
             <CourseCover :title="c.title" :major="c.category" :image="c.thumbnail" :class="filters.view === 'list' && 'shrink-0 sm:aspect-auto sm:min-h-[190px] sm:w-[300px] lg:w-[340px]'" />
             <span v-if="c.is_new" class="absolute right-3 top-3 z-[2] rounded-full bg-black/75 px-3 py-1 text-[13px] leading-relaxed text-white">{{ t('ថ្មី', 'New') }}</span>
             <div class="flex min-w-0 flex-1 flex-col px-5 pb-5 sm:px-6" :class="filters.view === 'list' && 'sm:pt-5'">
-              <span class="relative -mt-8 grid size-14 shrink-0 place-items-center rounded-[14px] border border-(color:--d-line-strong) bg-(--d-canvas)" :class="filters.view === 'list' && 'sm:hidden'"><CourseMark :title="c.title" :major="c.category" class="size-7" /></span>
+              <span class="relative -mt-8 grid size-14 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)" :class="filters.view === 'list' && 'sm:hidden'"><CourseMark :title="c.title" :major="c.category" class="size-7" /></span>
               <h3 class="mt-4 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2" :class="filters.view === 'list' && 'sm:mt-0'"><Link :href="c.overviewHref" prefetch="hover" cache-for="30s" class="card-link edge-title nav-motion" @click="markSeen(c)">{{ titleOf(c) }}</Link></h3>
               <p class="mt-1 text-sm leading-[1.75] text-(color:--d-muted) line-clamp-2">{{ where(c) }}</p>
               <p class="mb-5 mt-3 text-[13px] leading-[1.8] text-(color:--d-muted)">{{ pick(c.teacher.name_kh, c.teacher.name) }}<template v-if="c.totalChapters"> · {{ c.totalChapters }} Module</template></p>
@@ -171,7 +171,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-[10px] borde
             </div>
           </li>
         </ul>
-        <div v-else-if="!failed" class="mt-7 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) px-6 py-14 text-center">
+        <div v-else-if="!failed" class="mt-7 rounded-[28px] border border-(color:--d-line) bg-(--d-panel) px-6 py-14 text-center">
           <p class="text-xl leading-relaxed text-(color:--d-ink)">{{ t('រកមិនឃើញវគ្គ', 'No course found') }}</p>
           <button type="button" class="dash-outline mt-5 h-11 cursor-pointer px-6 text-sm" @click="clear">{{ t('បង្ហាញវគ្គទាំងអស់', 'Show all courses') }}</button>
         </div>
@@ -192,7 +192,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-[10px] borde
 
 <style scoped>
 /* The whole card opens the course; its buttons sit above that link. */
-.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
 .course-card:has(.card-link:focus-visible) { border-color: var(--d-accent); }
 @media (hover: hover) {
   :is(.course-card, .resume):hover :deep(.cover-photo img) { filter: none; }

@@ -237,7 +237,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', guard))
         <div class="min-w-0 space-y-4">
           <ExerciseCard :exercises="exercises" :current="exercise" @load="choose" />
 
-          <div class="z-20 sm:sticky sm:top-[72px] rounded-[18px] border border-(--d-line) bg-(--d-panel) px-4 py-3 sm:px-5" data-bar>
+          <div class="z-20 sm:sticky sm:top-[72px] rounded-[28px] border border-(--d-line) bg-(--d-panel) px-4 py-3 sm:px-5" data-bar>
             <div class="flex flex-wrap items-center gap-2.5">
               <button type="button" class="dash-solid h-11 cursor-pointer px-6 text-sm disabled:opacity-60 max-sm:w-full" :disabled="running" data-run-button @click="run"><LoaderCircle v-if="running" class="size-4 animate-spin" aria-hidden="true" /><Play v-else class="size-4" aria-hidden="true" />{{ runName }}</button>
               <input v-model="name" maxlength="120" :aria-label="t('ឈ្មោះការងារ', 'Name of the work')" :placeholder="exerciseTitle" class="h-11 min-w-0 flex-1 rounded-xl border border-(--d-line-strong) bg-transparent px-3.5 text-[15px] outline-none placeholder:text-(color:--d-muted) focus:border-(--d-accent) max-sm:w-full max-sm:flex-none" data-name />

@@ -90,7 +90,7 @@ const empty = computed(() => ({
         <p class="mt-1 text-sm text-(color:--d-muted)">{{ open ? t(`អ្នកមាន ${open} កិច្ចការត្រូវប្រគល់`, `You have ${open} to hand in`) : t('អ្នកបានប្រគល់កិច្ចការទាំងអស់ហើយ', 'Everything is handed in') }}</p>
       </header>
 
-      <Link v-if="next" :href="`/student/assignments/${next.id}`" data-next class="dash-glow group grid overflow-hidden rounded-[18px] sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-center">
+      <Link v-if="next" :href="`/student/assignments/${next.id}`" data-next class="dash-glow group grid overflow-hidden rounded-[28px] sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-center">
         <span class="hidden h-full place-items-center border-r border-(--d-line) p-4 sm:grid">
           <DotNumber :value="day(next.due_at!)" class="w-40" />
           <span class="text-[13px] text-(color:--d-muted)">{{ month(next.due_at!) }}</span>
@@ -103,7 +103,7 @@ const empty = computed(() => ({
         <span class="px-5 pb-5 sm:p-6"><span class="dash-solid h-11 px-6 text-sm">{{ action(next) }}<ChevronRight class="h-4 w-4" aria-hidden="true" /></span></span>
       </Link>
 
-      <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel)">
+      <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel)">
         <div role="tablist" :aria-label="t('ស្ថានភាពកិច្ចការ', 'Assignment status')" class="grid grid-cols-4 border-b border-(--d-line) sm:flex sm:px-3" @keydown.right.prevent="moveTab($event, 1)" @keydown.left.prevent="moveTab($event, -1)">
           <button
             v-for="row in tabs" :id="`tab-${row.key}`" :key="row.key" type="button" role="tab" :data-tab="row.key" :aria-selected="tab === row.key" aria-controls="assignment-panel" :tabindex="tab === row.key ? 0 : -1"
@@ -117,11 +117,11 @@ const empty = computed(() => ({
           <label class="relative min-w-48 flex-1">
             <span class="sr-only">{{ t('ស្វែងរកកិច្ចការ', 'Search assignments') }}</span>
             <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            <input v-model="search" type="search" :placeholder="t('ស្វែងរកកិច្ចការ ឬវគ្គ', 'Search an assignment or course')" class="h-11 w-full rounded-[10px] border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
+            <input v-model="search" type="search" :placeholder="t('ស្វែងរកកិច្ចការ ឬវគ្គ', 'Search an assignment or course')" class="h-11 w-full rounded-full border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
           </label>
           <label v-if="courses.length > 1" class="relative max-sm:w-full">
             <span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span>
-            <select v-model="course" class="h-11 w-full appearance-none truncate rounded-[10px] border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-64">
+            <select v-model="course" class="h-11 w-full appearance-none truncate rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-64">
               <option value="">{{ t('វគ្គទាំងអស់', 'All courses') }}</option>
               <option v-for="row in courses" :key="row.course_id" :value="row.course_id">{{ courseName(row) }}</option>
             </select>

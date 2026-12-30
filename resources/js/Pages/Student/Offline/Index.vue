@@ -145,7 +145,7 @@ const steps = computed(() => [
           <p role="status" class="inline-flex h-11 items-center gap-2.5 rounded-full border border-(--d-line) bg-(--d-panel) px-5 text-[15px]" :data-online="online"><component :is="online ? Wifi : WifiOff" class="size-[18px]" :class="online ? 'text-(color:--d-done)' : bad" aria-hidden="true" />{{ online ? t('មានអ៊ីនធឺណិត', 'Online') : t('គ្មានអ៊ីនធឺណិត', 'Offline') }}</p>
         </header>
 
-        <section v-if="syncText || refused.length" class="mb-5 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-sync>
+        <section v-if="syncText || refused.length" class="mb-5 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5" data-sync>
           <div v-if="syncText" class="flex flex-wrap items-center gap-x-5 gap-y-3"><img :src="glyph('history')" alt="" width="32" height="32" class="size-8" /><p role="status" class="min-w-0 flex-1 basis-60 text-[15px] leading-relaxed">{{ syncText }}</p><button v-if="online" type="button" :class="plain" :disabled="syncState === 'sending'" data-send @click="send"><RefreshCw class="size-4" :class="syncState === 'sending' && 'animate-spin'" aria-hidden="true" />{{ t('ផ្ញើឥឡូវ', 'Send now') }}</button></div>
           <ul v-if="refused.length" :class="syncText && 'mt-4 border-t border-(--d-line) pt-3'" class="space-y-2"><li v-for="row in refused" :key="row.lesson" class="flex items-start gap-3" data-refused><span class="min-w-0 flex-1 text-[15px] leading-relaxed"><b class="font-medium">{{ say(row.title) }}</b><span class="block" :class="bad">{{ ownWords(row.reason, isKm()) }}</span></span><button type="button" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-(color:--d-muted) hover:bg-(--d-raised)" :aria-label="t('លុបចេញ', 'Remove')" @click="drop(row.lesson)"><X class="size-4" aria-hidden="true" /></button></li></ul>
         </section>
@@ -154,11 +154,11 @@ const steps = computed(() => [
 
         <div class="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div class="min-w-0 space-y-6">
-            <p v-if="blocked" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 text-[15px] leading-relaxed" :class="bad" role="alert">{{ t('កម្មវិធីមើលអ៊ីនធឺណិតនេះមិនអនុញ្ញាតឲ្យរក្សាទុកមេរៀនទេ។ សូមបិទរបៀបឯកជន (Private) រួចសាកម្តងទៀត។', 'This browser does not allow lessons to be kept. Leave private mode and try again.') }}</p>
+            <p v-if="blocked" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 text-[15px] leading-relaxed" :class="bad" role="alert">{{ t('កម្មវិធីមើលអ៊ីនធឺណិតនេះមិនអនុញ្ញាតឲ្យរក្សាទុកមេរៀនទេ។ សូមបិទរបៀបឯកជន (Private) រួចសាកម្តងទៀត។', 'This browser does not allow lessons to be kept. Leave private mode and try again.') }}</p>
 
             <!-- Saved -->
             <template v-if="tab === 'saved'">
-              <section v-for="group in groups" :key="group.id" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-4 pb-2 pt-5 sm:px-6" :data-group="group.id">
+              <section v-for="group in groups" :key="group.id" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) px-4 pb-2 pt-5 sm:px-6" :data-group="group.id">
                 <h2 class="flex items-center gap-3 text-[18px] font-medium leading-relaxed"><img :src="glyph('courses')" alt="" width="30" height="30" class="size-[30px] shrink-0" />{{ say(group.title) }}</h2>
                 <ul class="mt-2 divide-y divide-(--d-line)"><li v-for="row in group.lessons" :key="row.id" class="flex items-center gap-1" :data-saved="row.id">
                   <button type="button" class="nav-motion -mx-2 flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-xl px-2 py-3.5 text-left transition-colors hover:bg-(--d-raised)/60 disabled:cursor-default disabled:hover:bg-transparent" :disabled="!opens(row)" @click="openId = row.id">
@@ -169,7 +169,7 @@ const steps = computed(() => [
                   <button type="button" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-(color:--d-muted) transition-colors hover:bg-(--d-raised) hover:text-(color:--d-ink)" :aria-label="t(`លុប ${say(row.title)} ចេញពីឧបករណ៍`, `Remove ${say(row.title)} from this device`)" :data-remove="row.id" @click="removing = row"><Trash2 class="size-[18px]" aria-hidden="true" /></button>
                 </li></ul>
               </section>
-              <section v-if="ready && !lessons.length && !blocked" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><img :src="glyph('download')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('មិនទាន់មានមេរៀនក្នុងឧបករណ៍នេះ', 'No lessons on this device yet') }}</h2><p class="mx-auto mt-1 max-w-md" :class="quiet">{{ online ? t('ទាញយកមេរៀនឥឡូវ ដើម្បីរៀនពេលគ្មានអ៊ីនធឺណិត។', 'Save lessons now to study without internet later.') : t('ពេលមានអ៊ីនធឺណិត សូមមកទីនេះ ដើម្បីទាញយកមេរៀន។', 'Come back here when you are online to save lessons.') }}</p><button v-if="online" type="button" class="mt-6" :class="primary" @click="show('more')">{{ t('ជ្រើសមេរៀន', 'Choose lessons') }}</button></section>
+              <section v-if="ready && !lessons.length && !blocked" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><img :src="glyph('download')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('មិនទាន់មានមេរៀនក្នុងឧបករណ៍នេះ', 'No lessons on this device yet') }}</h2><p class="mx-auto mt-1 max-w-md" :class="quiet">{{ online ? t('ទាញយកមេរៀនឥឡូវ ដើម្បីរៀនពេលគ្មានអ៊ីនធឺណិត។', 'Save lessons now to study without internet later.') : t('ពេលមានអ៊ីនធឺណិត សូមមកទីនេះ ដើម្បីទាញយកមេរៀន។', 'Come back here when you are online to save lessons.') }}</p><button v-if="online" type="button" class="mt-6" :class="primary" @click="show('more')">{{ t('ជ្រើសមេរៀន', 'Choose lessons') }}</button></section>
             </template>
 
             <!-- More -->
@@ -179,9 +179,9 @@ const steps = computed(() => [
                 <button v-if="current" type="button" :class="plain" data-stop @click="stop"><X class="size-4" aria-hidden="true" />{{ t('បញ្ឈប់', 'Stop') }}<span v-if="total > 1" class="tabular-nums">{{ total - queue.length }}/{{ total }}</span></button>
               </div>
               <p v-if="coursesProblem" role="alert" class="flex flex-wrap items-center gap-4 text-[15px] leading-relaxed"><span :class="bad">{{ coursesProblem }}</span><button type="button" :class="plain" @click="loadCourses">{{ t('សាកម្តងទៀត', 'Try again') }}</button></p>
-              <div v-else-if="!courses" role="status" class="space-y-5"><span class="sr-only">{{ t('កំពុងផ្ទុក', 'Loading') }}</span><div v-for="i in 2" :key="i" class="space-y-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-6" aria-hidden="true"><span class="block h-4 w-56 max-w-[70%] rounded-full bg-(--d-raised)"></span><span v-for="n in 3" :key="n" class="block h-11 rounded-xl bg-(--d-raised)/60"></span></div></div>
+              <div v-else-if="!courses" role="status" class="space-y-5"><span class="sr-only">{{ t('កំពុងផ្ទុក', 'Loading') }}</span><div v-for="i in 2" :key="i" class="space-y-4 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-6" aria-hidden="true"><span class="block h-4 w-56 max-w-[70%] rounded-full bg-(--d-raised)"></span><span v-for="n in 3" :key="n" class="block h-11 rounded-xl bg-(--d-raised)/60"></span></div></div>
               <template v-else>
-                <section v-for="course in courses" :key="course.id" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-4 pb-2 pt-5 sm:px-6" :data-course="course.id">
+                <section v-for="course in courses" :key="course.id" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) px-4 pb-2 pt-5 sm:px-6" :data-course="course.id">
                   <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="flex min-w-0 flex-1 basis-60 items-center gap-3 text-[18px] font-medium leading-relaxed"><img :src="glyph('courses')" alt="" width="30" height="30" class="size-[30px] shrink-0" />{{ say(course.title) }}</h2><button v-if="course.lessons.filter(canSave).length > 1" type="button" :class="plain" :data-all="course.id" @click="add(course, course.lessons)"><Download class="size-4" aria-hidden="true" />{{ t(`ទាញយក ${course.lessons.filter(canSave).length} មេរៀន`, `Save ${course.lessons.filter(canSave).length} lessons`) }}</button></div>
                   <p v-if="course.lessons.length && !course.lessons.some(row => row.allowed)" class="py-4" :class="quiet">{{ t('គ្រូមិនទាន់អនុញ្ញាតឲ្យទាញយកមេរៀនក្នុងវគ្គនេះទេ។', 'The teacher does not allow the lessons of this course to be saved yet.') }}</p>
                   <p v-else-if="!course.lessons.length" class="py-4" :class="quiet">{{ t('វគ្គនេះមិនទាន់មានមេរៀន។', 'This course has no lessons yet.') }}</p>
@@ -195,22 +195,22 @@ const steps = computed(() => [
                     <span v-else class="inline-flex items-center gap-2 text-[14px] text-(color:--d-done)" data-have><Check class="size-4" :stroke-width="2.6" aria-hidden="true" />{{ t('មានហើយ', 'Saved') }}</span>
                   </li></ul>
                 </section>
-                <section v-if="!courses.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center"><img :src="glyph('courses')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no courses yet') }}</h2><a href="/student/browse" class="mt-6 inline-flex" :class="primary">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</a></section>
+                <section v-if="!courses.length" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center"><img :src="glyph('courses')" alt="" width="64" height="64" class="mx-auto size-16" /><h2 class="mt-5 text-[22px] leading-relaxed">{{ t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no courses yet') }}</h2><a href="/student/browse" class="mt-6 inline-flex" :class="primary">{{ t('រកវគ្គសិក្សា', 'Find a course') }}</a></section>
               </template>
             </template>
           </div>
 
           <aside class="grid gap-6 md:grid-cols-2 xl:grid-cols-1">
-            <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-6" data-install>
+            <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-6" data-install>
               <img :src="glyph('phone')" alt="" width="40" height="40" class="size-10" /><h2 class="mt-3 text-[18px] font-medium leading-relaxed">{{ isInstalled ? t('បានដំឡើងកម្មវិធីហើយ', 'The app is installed') : t('ដំឡើងកម្មវិធី', 'Install the app') }}</h2>
               <p class="mt-1" :class="quiet">{{ isInstalled ? t('អ្នកកំពុងប្រើវាជាកម្មវិធី។', 'You are using it as an app.') : canInstall ? t('បើកពីអេក្រង់ដើម លឿន និងមិនចាំបាច់វាយអាសយដ្ឋាន។', 'Open it from your home screen, without typing an address.') : t('Chrome ឬ Edge៖ បើកម៉ឺនុយ ⋮ រួចជ្រើស «ដំឡើងកម្មវិធី»។ iPhone៖ ចុចប៊ូតុងចែករំលែក រួច «Add to Home Screen»។', 'Chrome or Edge: open the ⋮ menu and choose “Install app”. iPhone: press Share, then “Add to Home Screen”.') }}</p>
               <button v-if="canInstall && !isInstalled" type="button" class="mt-4" :class="primary" @click="installApp">{{ t('ដំឡើង', 'Install') }}</button>
             </section>
-            <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-6">
+            <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-6">
               <img :src="glyph('saved')" alt="" width="40" height="40" class="size-10" /><h2 class="mt-3 text-[18px] font-medium leading-relaxed">{{ t('ក្នុងឧបករណ៍នេះ', 'On this device') }}</h2>
               <dl class="mt-2 space-y-1.5 text-[15px] leading-relaxed"><div class="flex justify-between gap-4"><dt class="text-(color:--d-muted)">{{ t('មេរៀន', 'Lessons') }}</dt><dd class="tabular-nums">{{ lessons.length }}<template v-if="room && lessons.length"> · {{ size(room.used) }}</template></dd></div><div v-if="room" class="flex justify-between gap-4"><dt class="text-(color:--d-muted)">{{ t('កន្លែងទំនេរ', 'Free space') }}</dt><dd class="tabular-nums">{{ size(room.free) }}</dd></div><div class="flex justify-between gap-4"><dt class="text-(color:--d-muted)">{{ t('បើកពេលគ្មានអ៊ីនធឺណិត', 'Opens without internet') }}</dt><dd :class="kept ? 'text-(color:--d-done)' : ''" :data-kept="kept">{{ kept === null ? t('កំពុងរៀបចំ', 'Getting ready') : kept ? t('បាន', 'Yes') : t('មិនទាន់', 'Not yet') }}</dd></div></dl>
             </section>
-            <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-6 md:col-span-2 xl:col-span-1">
+            <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-6 md:col-span-2 xl:col-span-1">
               <h2 class="text-[18px] font-medium leading-relaxed">{{ t('របៀបដំណើរការ', 'How it works') }}</h2>
               <ol class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-1"><li v-for="step in steps" :key="step.icon" class="flex items-center gap-3.5"><img :src="glyph(step.icon)" alt="" width="30" height="30" class="size-[30px] shrink-0" /><span class="min-w-0"><span class="block text-[15px] leading-relaxed">{{ step.name }}</span><span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ step.about }}</span></span></li></ol>
             </section>

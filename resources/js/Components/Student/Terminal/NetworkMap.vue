@@ -36,7 +36,7 @@ const cables = computed(() => (void props.version, props.world.cables.map(ends =
 <style scoped>
 .cable { stroke: var(--d-done); stroke-width: 2; }
 .cable.is-off { stroke: #e0566b; stroke-dasharray: 5 6; }
-.node { position: absolute; display: grid; width: 60px; height: 60px; place-items: center; transform: translate(-50%, -50%); border: 1px solid var(--d-line-strong); border-radius: 16px; background: var(--d-panel); cursor: pointer; transition: border-color .15s; }
+.node { position: absolute; display: grid; width: 60px; height: 60px; place-items: center; transform: translate(-50%, -50%); border: 1px solid var(--d-line-strong); border-radius: 22px; background: var(--d-panel); cursor: pointer; transition: border-color .15s; }
 .node:hover { border-color: var(--d-ink); }
 .node.is-on { border-color: var(--d-accent); box-shadow: 0 0 0 1px var(--d-accent); }
 .tag { position: absolute; top: calc(100% + 4px); left: 50%; display: grid; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 11.5px; line-height: 1.35; color: var(--d-muted); font-variant-numeric: tabular-nums; pointer-events: none; }

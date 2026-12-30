@@ -42,7 +42,7 @@ const others = computed(() => (type.value && type.value !== 'code' ? [] : props.
 </template>
 
 <style scoped>
-.play { position: relative; display: flex; height: 100%; min-width: 0; align-items: center; gap: 14px; border: 1px solid var(--d-line); border-radius: 16px; background: var(--d-panel); padding: 16px 18px; }
+.play { position: relative; display: flex; height: 100%; min-width: 0; align-items: center; gap: 14px; border: 1px solid var(--d-line); border-radius: 24px; background: var(--d-panel); padding: 16px 18px; }
 .play.is-small { padding: 12px 16px; }
 .about { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 </style>

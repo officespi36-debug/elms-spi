@@ -86,7 +86,7 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
 
       <template v-if="tab === 'labs'">
         <div v-if="extras.length && !find" class="mt-6 grid gap-4" :class="extras.length > 1 && 'lg:grid-cols-2'">
-          <Link v-for="row in extras" :key="row.href" :href="row.href" class="edge-light nav-motion flex min-w-0 items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" :data-extra="row.key" :data-terminal="row.key === 'terminal' ? '' : undefined">
+          <Link v-for="row in extras" :key="row.href" :href="row.href" class="edge-light nav-motion flex min-w-0 items-center gap-4 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" :data-extra="row.key" :data-terminal="row.key === 'terminal' ? '' : undefined">
             <img :src="glyph(row.image)" alt="" width="44" height="44" class="size-11 shrink-0" /><span class="min-w-0 flex-1"><span class="edge-title block truncate text-[17px] font-medium leading-relaxed">{{ row.name }}</span><span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ row.about }}</span></span><ArrowRight class="edge-arrow size-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>
@@ -94,7 +94,7 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
           <section v-for="group in groups" :key="group.program.key" :aria-label="say(group.program)">
             <h2 v-if="!program" class="mb-4 flex items-center gap-3 text-[20px] font-light leading-[1.6]"><img :src="group.program.image" alt="" width="26" height="26" class="size-[26px]" />{{ say(group.program) }}</h2>
             <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <li v-for="lab in group.labs" :key="lab.code" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" :data-lab="lab.code">
+              <li v-for="lab in group.labs" :key="lab.code" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5" :data-lab="lab.code">
                 <div class="flex min-w-0 items-center gap-3.5"><img :src="labImage(lab.code)" alt="" width="40" height="40" class="size-10 shrink-0" /><div class="min-w-0"><h3 class="edge-title truncate text-[16px] font-medium leading-relaxed" :title="t(lab.km, lab.en)"><Link :href="lab.href" class="card-link">{{ t(lab.km, lab.en) }}</Link></h3><p class="truncate text-sm leading-relaxed text-(color:--d-muted)" :title="lab.exercises.map(say).join(' · ')">{{ lab.exercises.map(say).join(' · ') }}</p></div></div>
                 <p class="mt-4 flex items-center justify-between gap-3 border-t border-(--d-line) pt-3.5 text-sm">
                   <StatusMark v-if="latest.get(lab.code)" :status="latest.get(lab.code)!.status" :score="latest.get(lab.code)!.score" />
@@ -105,17 +105,17 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
             </ul>
           </section>
         </div>
-        <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><p class="text-lg leading-relaxed">{{ t('រកមិនឃើញបន្ទប់អនុវត្តទេ', 'No lab found') }}</p><button v-if="find" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" @click="find = ''"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតការស្វែងរក', 'Clear search') }}</button></div>
+        <div v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><p class="text-lg leading-relaxed">{{ t('រកមិនឃើញបន្ទប់អនុវត្តទេ', 'No lab found') }}</p><button v-if="find" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" @click="find = ''"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតការស្វែងរក', 'Clear search') }}</button></div>
         <AiHelper v-if="mayUseAi && !find" :key="program!" :program="program!" class="mt-6" />
       </template>
 
       <template v-else-if="tab === 'runs'">
-        <RunList v-if="runs.length" :runs="runs" :named="names" class="mt-6 overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" @open="openRun" />
+        <RunList v-if="runs.length" :runs="runs" :named="names" class="mt-6 overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" @open="openRun" />
         <div v-else class="empty"><p class="text-lg leading-relaxed">{{ t('មិនទាន់មានប្រវត្តិដំណើរការទេ', 'No runs yet') }}</p><button type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="tab = 'labs'">{{ t('ជ្រើសបន្ទប់អនុវត្ត', 'Choose a lab') }}</button></div>
       </template>
 
       <template v-else>
-        <ul v-if="sent.length" class="mt-6 divide-y divide-(--d-line) overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-sent-list>
+        <ul v-if="sent.length" class="mt-6 divide-y divide-(--d-line) overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" data-sent-list>
           <li v-for="row in sent" :key="row.id">
             <component :is="row.href ? Link : 'div'" :href="row.href ?? undefined" class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4" :class="row.href && 'hover:bg-(--d-raised)/50'" :data-sent-row="row.id">
               <img :src="labImage(row.tool)" alt="" width="36" height="36" class="size-9 shrink-0" />
@@ -132,9 +132,9 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
 </template>
 
 <style scoped>
-.area { display: flex; min-width: 0; align-items: center; gap: 12px; border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-panel); padding: 12px 14px; transition: border-color .15s; }
+.area { display: flex; min-width: 0; align-items: center; gap: 12px; border: 1px solid var(--d-line); border-radius: 22px; background: var(--d-panel); padding: 12px 14px; transition: border-color .15s; }
 .area:hover { border-color: var(--d-line-strong); }
 .area.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 7%, var(--d-panel)); }
-.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
-.empty { margin-top: 24px; border: 1px solid var(--d-line); border-radius: 18px; background: var(--d-panel); padding: 56px 20px; text-align: center; }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
+.empty { margin-top: 24px; border: 1px solid var(--d-line); border-radius: 28px; background: var(--d-panel); padding: 56px 20px; text-align: center; }
 </style>

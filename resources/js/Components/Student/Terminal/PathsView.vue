@@ -34,7 +34,7 @@ const toggle = (key: string) => { opened.value = opened.value.includes(key) ? op
     </button></li>
   </ul>
 
-  <section class="mt-5 rounded-[18px] border border-(--d-line) bg-(--d-panel)" :aria-label="say(path.name)" data-path-detail>
+  <section class="mt-5 rounded-[28px] border border-(--d-line) bg-(--d-panel)" :aria-label="say(path.name)" data-path-detail>
     <div class="grid gap-x-12 gap-y-6 border-b border-(--d-line) px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
       <div class="min-w-0">
         <h2 class="text-[24px] font-light leading-[1.6]">{{ say(path.name) }}</h2>
@@ -63,7 +63,7 @@ const toggle = (key: string) => { opened.value = opened.value.includes(key) ? op
 </template>
 
 <style scoped>
-.path { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; gap: 16px; border: 1px solid var(--d-line); border-radius: 16px; background: var(--d-panel); padding: 16px 18px; cursor: pointer; }
+.path { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; gap: 16px; border: 1px solid var(--d-line); border-radius: 28px; background: var(--d-panel); padding: 16px 18px; cursor: pointer; }
 .path.is-on { border-color: var(--d-accent); }
 .phase { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 16px; padding-bottom: 16px; }
 .phase:last-child { padding-bottom: 0; }
@@ -72,6 +72,6 @@ const toggle = (key: string) => { opened.value = opened.value.includes(key) ? op
 .num.is-done { border-color: var(--d-done); color: var(--d-done); }
 .head { display: flex; width: 100%; min-width: 0; align-items: center; gap: 14px; padding: 11px 18px; cursor: pointer; }
 .head:hover { background: color-mix(in srgb, var(--d-ink) 4%, transparent); }
-.head:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; border-radius: 16px; }
+.head:focus-visible { outline: 2px solid var(--d-accent); outline-offset: -2px; border-radius: 28px; }
 @media (max-width: 639px) { .phase { grid-template-columns: minmax(0, 1fr); } .phase::before, .num { display: none !important; } }
 </style>

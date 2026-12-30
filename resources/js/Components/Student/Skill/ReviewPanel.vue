@@ -28,7 +28,7 @@ const isCode = (no: number) => ['sql', 'program'].includes(question(no)?.kind ??
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-review>
+  <section class="overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" data-review>
     <div class="flex flex-wrap items-center gap-x-8 gap-y-6 p-5 sm:p-8">
       <div class="score-ring" :class="review.passed ? 'is-pass' : 'is-fail'" role="img" :aria-label="`${review.percent}%`">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><circle v-if="review.percent" class="value" cx="60" cy="60" r="52" pathLength="100" :stroke-dasharray="`${review.percent} 100`" /></svg>
@@ -83,5 +83,5 @@ html.dark .is-fail { --mark: #ff7a8a; }
 .score-ring circle { fill: none; stroke: var(--d-line); stroke-width: 7; }
 .score-ring .value { stroke: var(--mark); stroke-linecap: round; }
 .mark { display: grid; width: 28px; height: 28px; flex-shrink: 0; place-items: center; border: 1.5px solid var(--mark); border-radius: 999px; color: var(--mark); }
-.code { margin-top: 4px; max-height: 260px; overflow: auto; border-radius: 10px; background: var(--d-raised); padding: 12px 14px; font: 13px/1.65 ui-monospace, Consolas, monospace; }
+.code { margin-top: 4px; max-height: 260px; overflow: auto; border-radius: 20px; background: var(--d-raised); padding: 12px 14px; font: 13px/1.65 ui-monospace, Consolas, monospace; }
 </style>

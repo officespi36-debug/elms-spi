@@ -90,7 +90,7 @@ const tabs = computed(() => [
       </div>
 
       <template v-if="tab === 'exercises'">
-        <Link v-if="terminal" href="/student/practice-lab/terminal" class="edge-light nav-motion mt-6 flex min-w-0 items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" data-terminal>
+        <Link v-if="terminal" href="/student/practice-lab/terminal" class="edge-light nav-motion mt-6 flex min-w-0 items-center gap-4 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-4 sm:px-6" data-terminal>
           <img :src="glyph('terminal')" alt="" width="44" height="44" class="size-11 shrink-0" />
           <span class="min-w-0 flex-1"><span class="edge-title block truncate text-[17px] font-medium leading-relaxed">{{ t('បន្ទប់អនុវត្ត Terminal', 'Terminal Lab') }}</span><span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ t('Linux, បណ្តាញ, Git, Docker, Kubernetes និង DevOps', 'Linux, networks, Git, Docker, Kubernetes and DevOps') }}</span></span>
           <span class="edge-arrow inline-flex shrink-0 items-center gap-3 text-sm tabular-nums" aria-hidden="true">{{ terminal.passed }}/{{ terminal.total }}<ArrowRight class="size-4" /></span>
@@ -117,7 +117,7 @@ const tabs = computed(() => [
         <section v-for="group in groups" :key="group.key" :aria-label="group.name || undefined" :data-group="group.key">
         <h2 v-if="group.name" class="mb-4 flex items-center gap-3 text-[20px] font-light leading-[1.6]"><img :src="group.image" alt="" width="26" height="26" class="size-[26px] shrink-0" /><span class="truncate">{{ group.name }}</span><span class="text-[14px] tabular-nums text-(color:--d-muted)">{{ count(group.key) }}</span></h2>
         <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <li v-for="row in group.rows" :key="row.slug" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" :data-exercise="row.slug">
+          <li v-for="row in group.rows" :key="row.slug" class="edge-light nav-motion relative flex min-w-0 flex-col rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-6" :data-exercise="row.slug">
             <div class="flex min-w-0 items-center gap-4">
               <img :src="exerciseGlyph(row)" alt="" width="44" height="44" class="size-11 shrink-0" />
               <div class="min-w-0">
@@ -136,7 +136,7 @@ const tabs = computed(() => [
         </ul>
         </section>
         </div>
-        <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none>
+        <div v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none>
           <p class="text-balance text-lg leading-relaxed">{{ exercises.length ? t('រកមិនឃើញលំហាត់ដែលត្រូវនឹងការជ្រើសរើសនេះទេ', 'No exercise matches these choices') : t('មិនទាន់មានលំហាត់ទេ', 'There are no exercises yet') }}</p>
           <button v-if="filtered" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" data-clear @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតការជ្រើសរើស', 'Clear filters') }}</button>
         </div>
@@ -144,7 +144,7 @@ const tabs = computed(() => [
 
       <template v-else>
         <HistoryTable v-if="history.length" :rows="history" named class="mt-6" />
-        <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-no-history>
+        <div v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-no-history>
           <p class="text-balance text-lg leading-relaxed">{{ t('អ្នកមិនទាន់បញ្ចប់លំហាត់ណាមួយទេ', 'You have not finished an exercise yet') }}</p>
           <button type="button" class="dash-solid mt-5 h-11 cursor-pointer px-6 text-sm" @click="tab = 'exercises'">{{ t('ជ្រើសលំហាត់', 'Choose an exercise') }}</button>
         </div>
@@ -154,11 +154,11 @@ const tabs = computed(() => [
 </template>
 
 <style scoped>
-.area { display: flex; min-width: 0; align-items: center; gap: 12px; border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-panel); padding: 12px 14px; cursor: pointer; transition: border-color .15s; }
+.area { display: flex; min-width: 0; align-items: center; gap: 12px; border: 1px solid var(--d-line); border-radius: 22px; background: var(--d-panel); padding: 12px 14px; cursor: pointer; transition: border-color .15s; }
 .area:hover { border-color: var(--d-line-strong); }
 .area.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 7%, var(--d-panel)); }
-.chip { height: 40px; border: 1px solid var(--d-line-strong); border-radius: 12px; padding: 0 14px; font-size: 14px; white-space: nowrap; cursor: pointer; transition: border-color .15s; }
+.chip { height: 40px; border: 1px solid var(--d-line-strong); border-radius: 999px; padding: 0 14px; font-size: 14px; white-space: nowrap; cursor: pointer; transition: border-color .15s; }
 .chip:hover { border-color: var(--d-ink); }
 .chip.is-on { border-color: transparent; background: var(--d-ink); color: var(--d-canvas); }
-.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
 </style>

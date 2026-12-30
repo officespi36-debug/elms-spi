@@ -180,7 +180,7 @@ const VIEW_MODES = [
 const PRICES = ['all', 'free', 'paid'] as const
 const CLEARED = { q: '', categories: [], levels: [], price: 'all' }
 
-const chipBase = 'nav-motion inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[10px] border px-4 text-sm transition-colors'
+const chipBase = 'nav-motion inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors'
 const chipActive = 'cursor-pointer border-(color:--d-accent) bg-(--d-raised) text-(color:--d-ink)'
 const chipIdle = 'cursor-pointer border-(color:--d-line) bg-(--d-panel) text-(color:--d-ink) hover:border-(color:--d-line-strong)'
 const filterChip = 'nav-motion inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-(color:--d-line-strong) px-3 text-[13px] text-(color:--d-ink) transition-colors hover:border-(color:--d-ink)'
@@ -825,7 +825,7 @@ onUnmounted(() => {
               type="search"
               maxlength="100"
               :placeholder="t('browse_search_placeholder')"
-              class="nav-motion h-12 w-full rounded-[10px] border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-12 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted) [&::-webkit-search-cancel-button]:hidden"
+              class="nav-motion h-12 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-12 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted) [&::-webkit-search-cancel-button]:hidden"
               @input="onSearchInput"
             />
             <button v-if="searchQuery" type="button" :aria-label="t('browse_clear_search')" class="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" @click="clearSearch">
@@ -839,7 +839,7 @@ onUnmounted(() => {
             <select
               id="browse-sort-select"
               v-model="selectedSort"
-              class="nav-motion h-12 w-full cursor-pointer appearance-none rounded-[10px] border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--d-accent) dark:[color-scheme:dark]"
+              class="nav-motion h-12 w-full cursor-pointer appearance-none rounded-full border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--d-accent) dark:[color-scheme:dark]"
               @change="fetchCatalog(1)"
             >
               <option value="popular">{{ t('browse_sort_popular') }}</option>
@@ -864,7 +864,7 @@ onUnmounted(() => {
             <span v-if="drawerFilterCount" class="grid h-5 min-w-5 place-items-center rounded-full bg-(--d-accent-fill) px-1 text-xs tabular-nums text-(color:--d-on-accent)">{{ drawerFilterCount }}</span>
           </button>
 
-          <div class="ml-auto hidden rounded-[10px] border border-(color:--d-line-strong) bg-(--d-panel) p-1 sm:flex">
+          <div class="ml-auto hidden rounded-full border border-(color:--d-line-strong) bg-(--d-panel) p-1 sm:flex">
             <button
               v-for="mode in VIEW_MODES"
               :key="mode.key"
@@ -872,7 +872,7 @@ onUnmounted(() => {
               :aria-pressed="viewMode === mode.key ? 'true' : 'false'"
               :aria-label="t(mode.label)"
               :title="t(mode.label)"
-              :class="['nav-motion grid size-[38px] cursor-pointer place-items-center rounded-[7px] transition-colors', viewMode === mode.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)']"
+              :class="['nav-motion grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors', viewMode === mode.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)']"
               @click="setViewMode(mode.key)"
             >
               <component :is="mode.icon" class="size-[18px]" aria-hidden="true" />
@@ -904,29 +904,29 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <p v-if="wishlistErrorMsg" role="alert" class="mt-5 flex items-center justify-between gap-3 rounded-[10px] border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200">
+      <p v-if="wishlistErrorMsg" role="alert" class="mt-5 flex items-center justify-between gap-3 rounded-[22px] border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200">
         {{ wishlistErrorMsg }}
         <button type="button" :aria-label="km ? 'បិទ' : 'Close'" class="grid size-8 shrink-0 cursor-pointer place-items-center" @click="wishlistErrorMsg = null"><X class="size-4" aria-hidden="true" /></button>
       </p>
-      <p v-if="successMessage" role="status" class="mt-5 rounded-[10px] border border-(--d-done)/40 bg-(--d-done)/10 px-4 py-3 text-sm text-(color:--d-done)">{{ successMessage }}</p>
+      <p v-if="successMessage" role="status" class="mt-5 rounded-[22px] border border-(--d-done)/40 bg-(--d-done)/10 px-4 py-3 text-sm text-(color:--d-done)">{{ successMessage }}</p>
 
       <!-- COURSES -->
       <section class="mt-8 sm:mt-10" :aria-label="t('browse_title')" :aria-busy="showSkeleton ? 'true' : 'false'">
-        <div v-if="fetchError" role="alert" class="rounded-[14px] border border-(color:--d-line) bg-(--d-panel) px-6 py-14 text-center">
+        <div v-if="fetchError" role="alert" class="rounded-[28px] border border-(color:--d-line) bg-(--d-panel) px-6 py-14 text-center">
           <h2 class="text-xl leading-relaxed text-(color:--d-ink)">{{ t('browse_error_title') }}</h2>
           <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('browse_error_desc') }}</p>
           <button type="button" class="dash-solid mt-6 h-11 cursor-pointer px-6 text-sm" @click="fetchCatalog(courses?.current_page || 1)">{{ t('browse_retry_btn') }}</button>
         </div>
 
         <div v-else-if="showSkeleton" :class="GRID" aria-hidden="true">
-          <div v-for="n in 6" :key="n" class="animate-pulse overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel)">
+          <div v-for="n in 6" :key="n" class="animate-pulse overflow-hidden rounded-[28px] border border-(color:--d-line) bg-(--d-panel)">
             <div class="aspect-video bg-(--d-raised)"></div>
             <div class="px-6 pb-6">
-              <div class="-mt-7 size-14 rounded-[14px] border border-(color:--d-line) bg-(--d-canvas)"></div>
+              <div class="-mt-7 size-14 rounded-full border border-(color:--d-line) bg-(--d-canvas)"></div>
               <div class="mt-6 h-5 w-4/5 rounded bg-(--d-raised)"></div>
               <div class="mt-4 h-3.5 w-full rounded bg-(--d-raised)"></div>
               <div class="mt-2 h-3.5 w-2/3 rounded bg-(--d-raised)"></div>
-              <div class="mt-8 h-10 rounded-[10px] bg-(--d-raised)"></div>
+              <div class="mt-8 h-10 rounded-full bg-(--d-raised)"></div>
             </div>
           </div>
         </div>
@@ -936,7 +936,7 @@ onUnmounted(() => {
             <li
               v-for="course in catalogItems"
               :key="course.id"
-              :class="['course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[14px] border border-(color:--d-line) bg-(--d-panel) transition-[border-color,opacity] duration-200', viewMode === 'list' && 'sm:flex-row']"
+              :class="['course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[28px] border border-(color:--d-line) bg-(--d-panel) transition-[border-color,opacity] duration-200', viewMode === 'list' && 'sm:flex-row']"
             >
               <CourseCover :title="course.title" :major="course.category" :image="course.thumbnail" :class="viewMode === 'list' && 'shrink-0 sm:aspect-auto sm:min-h-[180px] sm:w-[300px] lg:w-[340px]'" />
               <button
@@ -952,7 +952,7 @@ onUnmounted(() => {
               </button>
 
               <div :class="['flex min-w-0 flex-1 flex-col px-5 pb-5 sm:px-6', viewMode === 'list' && 'sm:pt-5']">
-                <span :class="['course-mark nav-motion relative -mt-8 grid size-14 shrink-0 place-items-center rounded-[14px] border border-(color:--d-line-strong) bg-(--d-canvas)', viewMode === 'list' && 'sm:hidden']">
+                <span :class="['course-mark nav-motion relative -mt-8 grid size-14 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)', viewMode === 'list' && 'sm:hidden']">
                   <CourseMark :title="course.title" :major="course.category" class="size-7" />
                 </span>
                 <h2 :class="['mt-4 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2', viewMode === 'list' && 'sm:mt-0']">
@@ -1016,7 +1016,7 @@ onUnmounted(() => {
           </nav>
         </template>
 
-        <div v-else class="rounded-[14px] border border-(color:--d-line) bg-(--d-panel) px-6 py-16 text-center">
+        <div v-else class="rounded-[28px] border border-(color:--d-line) bg-(--d-panel) px-6 py-16 text-center">
           <h2 class="text-xl leading-relaxed text-(color:--d-ink)">{{ totalPublished > 0 ? t('browse_empty_filtered_title') : t('browse_empty_catalog_title') }}</h2>
           <p class="mx-auto mt-1 max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ totalPublished > 0 ? t('browse_empty_filtered_desc') : t('browse_empty_catalog_desc') }}</p>
           <button v-if="totalPublished > 0" type="button" class="dash-outline mt-6 h-11 cursor-pointer px-6 text-sm" v-on="catalogIntent(() => CLEARED)" @click="clearAllFilters">{{ t('browse_clear_filters_btn') }}</button>
@@ -1078,7 +1078,7 @@ html.dark .browse-hero::before {
 .browse-ridges { mask-image: linear-gradient(to bottom, #000 55%, transparent); }
 
 /* The whole card opens the course; the heart and the button sit above that link. */
-.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
 .course-card:has(.card-link:focus-visible) { border-color: var(--d-accent); }
 @media (hover: hover) {
   .course-list:has(> .course-card:hover) > .course-card:not(:hover) { opacity: .55; }

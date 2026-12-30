@@ -425,7 +425,7 @@ onMounted(() => {
       <!-- HERO -->
       <section class="grid items-center gap-10 pb-16 pt-6 sm:pb-24 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
         <div class="order-2 min-w-0 lg:order-1">
-          <span class="hidden size-[72px] place-items-center rounded-[18px] border border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-ink) lg:grid">
+          <span class="hidden size-[72px] place-items-center rounded-[28px] border border-(color:--d-line-strong) bg-(--d-panel) text-(color:--d-ink) lg:grid">
             <CourseMark :title="course.title" :major="course.category" class="size-9" />
           </span>
           <h1 class="text-[32px] font-light leading-[1.45] text-(color:--d-ink) sm:text-5xl sm:leading-[1.4] lg:mt-8">{{ localizedCourseTitle }}</h1>
@@ -494,7 +494,7 @@ onMounted(() => {
                 type="search"
                 :aria-label="km ? 'ស្វែងរកមេរៀន' : 'Search lessons'"
                 :placeholder="km ? 'ស្វែងរកមេរៀន' : 'Search lessons'"
-                class="h-11 w-full rounded-[10px] border border-white/20 bg-white/5 px-4 text-sm text-white placeholder:text-[#a4a7ae] sm:w-72"
+                class="h-11 w-full rounded-full border border-white/20 bg-white/5 px-4 text-sm text-white placeholder:text-[#a4a7ae] sm:w-72"
               />
             </div>
             <div class="flex flex-col md:min-h-72 md:flex-row">
@@ -504,7 +504,7 @@ onMounted(() => {
                   :key="f.key"
                   type="button"
                   :aria-pressed="lessonFilter === f.key"
-                  class="nav-motion flex shrink-0 cursor-pointer items-center justify-between gap-4 rounded-[10px] px-4 py-3 text-sm leading-relaxed transition-colors"
+                  class="nav-motion flex shrink-0 cursor-pointer items-center justify-between gap-4 rounded-[22px] px-4 py-3 text-sm leading-relaxed transition-colors"
                   :class="lessonFilter === f.key ? 'bg-[#6b2416] text-white' : 'text-[#d6d7d9] hover:bg-white/8'"
                   @click="lessonFilter = f.key"
                 >{{ f.label }}<span class="tabular-nums" :class="lessonFilter === f.key ? 'text-[#ffb7a3]' : 'text-[#a4a7ae]'">{{ f.count }}</span></button>
@@ -515,7 +515,7 @@ onMounted(() => {
                   <component
                     :is="row.href ? Link : 'div'"
                     v-bind="row.href ? { href: row.href, prefetch: 'hover', cacheFor: '3m' } : {}"
-                    class="nav-motion flex items-center gap-4 rounded-[10px] px-4 py-3.5 transition-colors"
+                    class="nav-motion flex items-center gap-4 rounded-[22px] px-4 py-3.5 transition-colors"
                     :class="row.href ? 'text-white hover:bg-white/10' : 'text-[#a4a7ae]'"
                   >
                     <span class="w-5 shrink-0 text-right text-[13px] tabular-nums text-[#a4a7ae]">{{ i + 1 }}</span>
@@ -537,7 +537,7 @@ onMounted(() => {
 
       <div class="mt-6 space-y-5 sm:mt-8 sm:space-y-6">
         <!-- INSTRUCTOR -->
-        <section v-if="localizedInstructorName" class="flex flex-col gap-5 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-5 sm:flex-row sm:items-center sm:gap-16 sm:p-8">
+        <section v-if="localizedInstructorName" class="flex flex-col gap-5 rounded-[28px] border border-(color:--d-line) bg-(--d-panel) p-5 sm:flex-row sm:items-center sm:gap-16 sm:p-8">
           <h2 class="shrink-0 text-[15px] font-normal leading-relaxed text-(color:--d-muted)">{{ t('overview_instructor') }}</h2>
           <div class="flex min-w-0 items-center gap-4">
             <img v-if="course.instructor.avatar && !avatarFailed" :src="course.instructor.avatar" alt="" class="size-14 shrink-0 rounded-full object-cover" @error="avatarFailed = true" />
@@ -583,7 +583,7 @@ onMounted(() => {
               maxlength="1000"
               :aria-label="km ? 'មតិយោបល់' : 'Your comment'"
               :placeholder="km ? 'សរសេរមតិយោបល់អំពីវគ្គសិក្សានេះ...' : 'Share your experience with this course...'"
-              class="mt-4 w-full rounded-[10px] border border-(color:--d-line-strong) bg-(--d-canvas) px-4 py-3 text-[15px] leading-relaxed text-(color:--d-ink) placeholder:text-(color:--d-muted)"
+              class="mt-4 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-canvas) px-4 py-3 text-[15px] leading-relaxed text-(color:--d-ink) placeholder:text-(color:--d-muted)"
             ></textarea>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
               <span class="text-[13px] leading-relaxed" :class="reviewFeedback ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'" aria-live="polite">{{ reviewFeedback || `${reviewBody.length} / 1000` }}</span>
@@ -610,7 +610,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-else class="flex flex-col items-start gap-6 rounded-[14px] border border-(color:--d-line) bg-(--d-panel) p-8 sm:p-12">
+    <div v-else class="flex flex-col items-start gap-6 rounded-[28px] border border-(color:--d-line) bg-(--d-panel) p-8 sm:p-12">
       <h2 class="text-2xl font-light leading-[1.5] text-(color:--d-ink)">{{ t('browse_empty_filtered_title') }}</h2>
       <Link href="/student/browse" class="dash-solid h-12 px-7 text-[15px]">{{ t('overview_back_browse') }}</Link>
     </div>

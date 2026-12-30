@@ -38,7 +38,7 @@ const action = (row: TaskRow) => ({ new: row.kind === 'lesson' ? t('អាន', 
 .day.is-locked h3 { color: var(--d-muted); }
 .day.is-locked .pic { opacity: .45; }
 .day.is-here { background: color-mix(in srgb, var(--d-accent) 12%, var(--d-panel)); box-shadow: inset 3px 0 0 var(--d-accent); }
-.tick { display: grid; width: 22px; height: 22px; flex-shrink: 0; place-items: center; border: 1.5px solid var(--d-line-strong); border-radius: 7px; }
+.tick { display: grid; width: 22px; height: 22px; flex-shrink: 0; place-items: center; border: 1.5px solid var(--d-line-strong); border-radius: 999px; }
 .tick.is-done { border-color: var(--d-done); color: var(--d-done); }
 .day-link::after { content: ''; position: absolute; inset: 0; }
 .day-link:focus-visible { outline: none; }

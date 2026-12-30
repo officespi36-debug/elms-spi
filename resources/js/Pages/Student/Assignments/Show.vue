@@ -130,7 +130,7 @@ const steps = computed(() => {
     { label: t('ពិន្ទុ និងមតិយោបល់', 'Score and comment'), note: state.value === 'graded' ? when(work.value?.reviewed_at ?? null) : '', done: state.value === 'graded', here: false },
   ]
 })
-const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transparent px-3.5 text-[15px] leading-relaxed placeholder:text-(color:--d-muted)'
+const field = 'w-full rounded-full border border-(--d-line-strong) bg-transparent px-3.5 text-[15px] leading-relaxed placeholder:text-(color:--d-muted)'
 </script>
 
 <template>
@@ -146,19 +146,19 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
       <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
           <!-- The teacher's answer comes first -->
-          <section v-if="state === 'graded'" class="dash-glow flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[18px] p-5 sm:p-7" data-result>
+          <section v-if="state === 'graded'" class="dash-glow flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[28px] p-5 sm:p-7" data-result>
             <p class="shrink-0"><span class="text-6xl font-light tabular-nums" :class="(work?.score ?? 0) >= 50 ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ score(work?.score) }}</span><span class="text-lg text-(color:--d-muted)"> / 100</span></p>
             <div class="min-w-0 flex-1 basis-64">
               <h2 class="text-sm text-(color:--d-muted)">{{ t('មតិយោបល់របស់គ្រូ', 'Comment from your teacher') }}</h2>
               <p class="mt-1 whitespace-pre-line break-words text-[15px] leading-relaxed">{{ work?.feedback || t('គ្រូមិនបានសរសេរមតិយោបល់ទេ។', 'Your teacher left no comment.') }}</p>
             </div>
           </section>
-          <section v-else-if="state === 'returned'" class="rounded-[18px] border border-(--d-accent) bg-(--d-panel) p-5 sm:p-7" data-returned>
+          <section v-else-if="state === 'returned'" class="rounded-[28px] border border-(--d-accent) bg-(--d-panel) p-5 sm:p-7" data-returned>
             <h2 class="flex items-center gap-2 text-lg"><RotateCcw class="h-5 w-5 text-(color:--d-accent)" aria-hidden="true" />{{ t('គ្រូសុំឲ្យអ្នកកែ', 'Your teacher asked for changes') }}</h2>
             <p class="mt-3 whitespace-pre-line break-words text-[15px] leading-relaxed">{{ work?.feedback }}</p>
           </section>
 
-          <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7">
+          <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7">
             <h2 class="text-lg">{{ t('លក្ខខណ្ឌ និងសេចក្ដីណែនាំ', 'What to do') }}</h2>
             <p v-if="instructions" class="mt-3 whitespace-pre-line break-words text-[15px] leading-loose">{{ instructions }}</p>
             <p v-else class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ t('គ្រូមិនបានសរសេរសេចក្ដីណែនាំបន្ថែមទេ។ បើមិនច្បាស់ សូមសួរគ្រូ។', 'Your teacher added no instructions. Ask them if anything is unclear.') }}</p>
@@ -172,7 +172,7 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
           </section>
 
           <!-- Hand in -->
-          <form v-if="showForm" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" novalidate data-work-form @submit.prevent="send('submit')">
+          <form v-if="showForm" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" novalidate data-work-form @submit.prevent="send('submit')">
             <h2 class="text-lg">{{ t('កិច្ចការរបស់អ្នក', 'Your work') }}</h2>
             <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('ភ្ជាប់ឯកសារ សរសេរចម្លើយ ឬដាក់តំណ។ យ៉ាងហោចណាស់មួយ។', 'Add a file, write an answer or paste a link. At least one of them.') }}</p>
 
@@ -183,7 +183,7 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
                 <span class="min-w-0 flex-1"><span class="block truncate text-sm">{{ form.file?.name ?? kept?.name }}</span><span class="block text-[13px] text-(color:--d-muted)">{{ form.file ? size(form.file.size) : kept?.url ? kept.size : t('ឯកសារចាស់នេះបាត់ពីប្រព័ន្ធ សូមដាក់ម្ដងទៀត', 'This older file is gone. Please add it again.') }}</span></span>
                 <button v-if="form.file || kept?.url" type="button" class="dash-outline h-10 px-3 text-[13px]" :aria-expanded="viewing" data-view @click="viewing = !viewing"><component :is="viewing ? EyeOff : Eye" class="h-4 w-4" aria-hidden="true" /><span class="max-sm:sr-only">{{ viewing ? t('លាក់', 'Hide') : t('មើល', 'View') }}</span></button>
                 <button type="button" class="dash-outline h-10 px-3 text-[13px]" @click="picker?.click()">{{ t('ប្ដូរ', 'Replace') }}</button>
-                <button type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('ដកឯកសារចេញ', 'Remove the file')" @click="dropFile"><X class="h-4 w-4" aria-hidden="true" /></button>
+                <button type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-full text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('ដកឯកសារចេញ', 'Remove the file')" @click="dropFile"><X class="h-4 w-4" aria-hidden="true" /></button>
               </div>
               <button
                 v-else type="button" aria-describedby="file-hint" class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors" data-drop
@@ -209,7 +209,7 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
               <textarea id="w-link" v-model="form.link_url" name="link_url" rows="2" maxlength="2048" :placeholder="t('GitHub, YouTube, Google Drive, Canva ឬអ្វីផ្សេងទៀត', 'GitHub, YouTube, Google Drive, Canva or anything else')" aria-describedby="w-link-hint" :class="[field, 'block min-h-20 resize-y py-3 field-sizing-content']" :aria-invalid="!!form.errors.link_url"></textarea>
               <p id="w-link-hint" class="mt-2 text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('ដាក់បានច្រើន ក្នុងមួយបន្ទាត់មួយ។', 'You can add several, one on each line.') }}</p>
               <ul v-if="links.some(link => link.url)" class="mt-2 flex flex-wrap gap-2" data-links>
-                <li v-for="(link, i) in links.filter(item => item.url)" :key="i" class="max-w-full"><a :href="link.url!" target="_blank" rel="noopener noreferrer" class="flex min-h-10 items-center gap-2 rounded-[10px] border border-(--d-line) px-3 text-[13px] hover:border-(--d-line-strong)"><Link2 class="h-4 w-4 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="truncate">{{ link.text }}</span></a></li>
+                <li v-for="(link, i) in links.filter(item => item.url)" :key="i" class="max-w-full"><a :href="link.url!" target="_blank" rel="noopener noreferrer" class="flex min-h-10 items-center gap-2 rounded-full border border-(--d-line) px-3 text-[13px] hover:border-(--d-line-strong)"><Link2 class="h-4 w-4 shrink-0 text-(color:--d-accent)" aria-hidden="true" /><span class="truncate">{{ link.text }}</span></a></li>
               </ul>
               <p v-if="form.errors.link_url" role="alert" class="mt-2 text-sm text-(color:--d-accent)">{{ form.errors.link_url }}</p>
             </div>
@@ -233,7 +233,7 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
           </form>
 
           <!-- What was handed in -->
-          <section v-else-if="work && (work.answer || work.link_url || work.file || work.message)" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-sent>
+          <section v-else-if="work && (work.answer || work.link_url || work.file || work.message)" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-sent>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 class="text-lg">{{ state === 'draft' ? t('សេចក្ដីព្រាងរបស់អ្នក', 'Your draft') : t('កិច្ចការដែលអ្នកបានប្រគល់', 'What you handed in') }}</h2>
               <button v-if="assignment.can_submit" type="button" class="dash-outline h-10 px-4 text-[13px]" data-edit @click="editing = true">{{ t('កែកិច្ចការ', 'Change it') }}</button>
@@ -254,13 +254,13 @@ const field = 'w-full rounded-[10px] border border-(--d-line-strong) bg-transpar
             <p v-if="work.answer" class="mt-4 whitespace-pre-line break-words text-[15px] leading-loose">{{ work.answer }}</p>
             <p v-if="work.message" class="mt-4 break-words text-sm leading-relaxed text-(color:--d-muted)">{{ t('សារជូនគ្រូ៖', 'Message to your teacher:') }} {{ work.message }}</p>
           </section>
-          <section v-else-if="assignment.closed && state !== 'graded' && state !== 'submitted'" class="flex items-start gap-3 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-closed>
+          <section v-else-if="assignment.closed && state !== 'graded' && state !== 'submitted'" class="flex items-start gap-3 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-closed>
             <Lock class="mt-1 h-5 w-5 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
             <div><h2 class="text-lg">{{ t('កិច្ចការនេះបិទទទួលហើយ', 'This assignment is closed') }}</h2><p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('ថ្ងៃកំណត់បានហួស។ បើអ្នកមានហេតុផល សូមទាក់ទងគ្រូ។', 'The due date has passed. Contact your teacher if you had a reason.') }}</p></div>
           </section>
         </div>
 
-        <aside class="max-lg:order-first lg:sticky lg:top-24 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 lg:p-6">
+        <aside class="max-lg:order-first lg:sticky lg:top-24 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 lg:p-6">
           <p class="text-sm text-(color:--d-muted)">{{ t('ថ្ងៃផុតកំណត់', 'Due') }}</p>
           <p class="mt-1 text-xl font-normal leading-relaxed">{{ when(assignment.due_at) }}</p>
           <p v-if="assignment.due_at && ['todo', 'draft'].includes(state)" class="text-sm leading-relaxed" :class="isPressing(assignment.due_at) ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ left(assignment.due_at) }}</p>

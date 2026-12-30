@@ -36,7 +36,7 @@ const small = 'grid size-9 cursor-pointer place-items-center rounded-full text-(
   <!-- The question stays in sight while its answer is read, but never over a blackboard. -->
   <div class="group" :class="editing ? 'mb-5' : loose ? 'py-3' : 'top'" data-top>
     <form v-if="editing" class="ml-auto w-full max-w-[860px] rounded-[26px] border border-(--ai) bg-(--d-raised)/60 p-3" data-editing @submit.prevent="send">
-      <img v-if="message.image" :src="message.image" alt="" class="mb-2 h-20 rounded-[18px] border border-(--d-line) object-cover" />
+      <img v-if="message.image" :src="message.image" alt="" class="mb-2 h-20 rounded-[28px] border border-(--d-line) object-cover" />
       <textarea ref="box" v-model="words" rows="2" maxlength="1000" class="custom-scrollbar block w-full resize-none bg-transparent px-1.5 py-1 text-[15.5px] leading-[1.75] outline-none!" :aria-label="t('កែសំណួរ', 'Edit the question')" @input="grow" @keydown="onKey"></textarea>
       <div class="mt-2 flex flex-wrap items-center justify-end gap-2"><p v-if="followed" class="mr-auto text-[13px] leading-relaxed text-(color:--d-muted)">{{ t('សារខាងក្រោមសំណួរនេះ នឹងត្រូវជំនួស', 'The messages below this one will be replaced') }}</p><button type="button" class="h-10 cursor-pointer rounded-full border border-(--d-line-strong) px-5 text-sm hover:bg-(--d-raised)" @click="editing = false">{{ t('បោះបង់', 'Cancel') }}</button><button type="submit" class="h-10 cursor-pointer rounded-full bg-(--ai) px-5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50" :disabled="words.trim().length < 2 || !canEdit" data-edit-send>{{ t('ផ្ញើ', 'Send') }}</button></div>
     </form>

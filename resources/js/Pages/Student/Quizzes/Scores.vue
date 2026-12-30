@@ -162,7 +162,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
       </div>
 
       <div class="space-y-6 transition-opacity" :class="busy && 'opacity-60'" :aria-busy="busy">
-      <section class="grid rounded-[18px] border border-(--d-line) bg-(--d-panel) lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,19rem)]" :aria-label="km ? 'សង្ខេបលទ្ធផល' : 'Summary'" data-summary>
+      <section class="grid rounded-[28px] border border-(--d-line) bg-(--d-panel) lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,19rem)]" :aria-label="km ? 'សង្ខេបលទ្ធផល' : 'Summary'" data-summary>
         <div class="flex items-center gap-5 p-5 sm:p-7">
           <div class="relative h-32 w-32 shrink-0">
             <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
@@ -196,12 +196,12 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
         </div>
       </section>
 
-      <section v-if="analytics.waiting.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-waiting>
+      <section v-if="analytics.waiting.length" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5" data-waiting>
         <h2 class="text-base">{{ km ? 'រង់ចាំលទ្ធផលពីគ្រូ' : 'Waiting for the result' }}</h2>
         <ul class="mt-1 divide-y divide-(--d-line)"><li v-for="w in analytics.waiting" :key="w.id" class="flex flex-wrap items-baseline justify-between gap-x-4 py-3 text-sm leading-relaxed"><span>{{ w.title }} <span class="text-(color:--d-muted)">{{ courseName(w) }}</span></span><span class="text-[13px] text-(color:--d-muted)">{{ when(w.at) }}</span></li></ul>
       </section>
 
-      <section v-if="courses.length" class="overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-courses>
+      <section v-if="courses.length" class="overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" data-courses>
         <div class="flex flex-wrap items-baseline justify-between gap-2 p-5 pb-4">
           <h2 class="text-lg font-normal">{{ km ? 'លទ្ធផលតាមវគ្គសិក្សា' : 'Results by course' }}</h2>
           <p v-if="official" class="text-sm text-(color:--d-muted)">{{ km ? 'GPA ដែលសាលាបានកត់ត្រា' : 'GPA recorded by the school' }} <span class="text-(color:--d-ink)">{{ official.gpa }}</span></p>
@@ -240,7 +240,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
         </ul>
       </section>
 
-      <section v-if="!hasResults && !analytics.waiting.length" class="dash-glow flex flex-col items-center gap-3 rounded-[18px] px-6 py-14 text-center">
+      <section v-if="!hasResults && !analytics.waiting.length" class="dash-glow flex flex-col items-center gap-3 rounded-[28px] px-6 py-14 text-center">
         <img :src="'/images/glyphs/score.svg'" alt="" class="h-14 w-14" />
         <h2 class="text-lg">{{ chosen ? (km ? 'មិនទាន់មានលទ្ធផលសម្រាប់ជម្រើសនេះទេ' : 'No results for this choice yet') : km ? 'អ្នកមិនទាន់មានលទ្ធផលទេ' : 'You have no results yet' }}</h2>
         <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'ពិន្ទុនឹងបង្ហាញនៅទីនេះ ក្រោយពេលអ្នកធ្វើ Quiz ឬគ្រូដាក់ពិន្ទុកិច្ចការរបស់អ្នក។' : 'Scores appear here after you take a quiz or a teacher grades your work.' }}</p>
@@ -248,7 +248,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
       </section>
 
       <div v-else-if="hasResults" class="space-y-6">
-        <section v-if="analytics.improve.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-improve>
+        <section v-if="analytics.improve.length" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5" data-improve>
           <h2 class="text-lg font-normal">{{ km ? 'គួរធ្វើម្ដងទៀត' : 'Worth another try' }}</h2>
           <ul class="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
             <li v-for="q in analytics.improve" :key="q.quiz_id" class="flex items-center justify-between gap-3">
@@ -269,7 +269,7 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
             <label class="relative min-w-0 flex-1">
               <span class="sr-only">{{ km ? 'ស្វែងរកលទ្ធផល' : 'Search results' }}</span>
               <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-              <input v-model="search" type="search" :placeholder="km ? 'ស្វែងរក Quiz ឬវគ្គ' : 'Search a quiz or course'" class="h-10 w-full rounded-[10px] border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
+              <input v-model="search" type="search" :placeholder="km ? 'ស្វែងរក Quiz ឬវគ្គ' : 'Search a quiz or course'" class="h-10 w-full rounded-full border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
             </label>
           </form>
           </div>

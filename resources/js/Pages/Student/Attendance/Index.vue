@@ -53,7 +53,7 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
         <div v-if="records.length && courses.length > 1" class="w-full sm:w-80"><label for="att-course" class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</label><select id="att-course" v-model="course" :class="[field, 'h-11!']"><option :value="0">{{ t('គ្រប់វគ្គសិក្សា', 'All courses') }}</option><option v-for="item in courses" :key="item.id" :value="item.id">{{ titleOf(item) }}</option></select></div>
       </header>
 
-      <section v-if="!records.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-10 sm:px-10 sm:py-14" data-empty>
+      <section v-if="!records.length" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-10 sm:px-10 sm:py-14" data-empty>
         <div class="text-center">
           <ul class="flex justify-center gap-5" aria-hidden="true"><li v-for="item in STATUSES" :key="item"><img :src="statusGlyph[item]" alt="" width="48" height="48" class="size-10 sm:size-12" /></li></ul>
           <template v-if="courses.length">
@@ -84,14 +84,14 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
 
       <template v-else>
         <div class="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] sm:gap-5">
-          <section class="flex min-w-0 flex-col justify-center rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-rate>
+          <section class="flex min-w-0 flex-col justify-center rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" data-rate>
             <h2 class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('អត្រាវត្តមាន', 'Attendance rate') }}</h2>
             <p class="mt-1 text-[52px] font-light leading-[1.2] tabular-nums text-(color:--d-ink) sm:text-[64px]">{{ rate(numbers.rate) }}</p>
             <span class="mt-4 flex h-2.5 gap-1 overflow-hidden rounded-full" aria-hidden="true"><template v-for="item in STATUSES" :key="item"><span v-if="numbers[item]" class="min-w-1.5 rounded-full" :style="{ flexGrow: numbers[item], background: statusColour[item] }"></span></template></span>
             <p class="mt-4 text-[13px] leading-relaxed text-(color:--d-muted)">{{ t(`ស្រង់វត្តមាន ${classes} លើក។ មកយឺតរាប់ជាបានមក។ មានច្បាប់មិនរាប់ក្នុងអត្រាទេ។`, `${classes} ${classes === 1 ? 'class' : 'classes'} recorded. Late counts as attended. Excused classes are left out of the rate.`) }}</p>
           </section>
           <div class="grid min-w-0 grid-cols-2 gap-3 sm:gap-5">
-            <button v-for="item in STATUSES" :key="item" type="button" class="edge-light nav-motion relative flex min-w-0 cursor-pointer items-center gap-3.5 rounded-[18px] border bg-(--d-panel) p-4 text-left sm:gap-5 sm:p-6" :class="status === item ? 'is-on' : 'border-(--d-line)'" :style="{ '--edge': statusColour[item] }" :aria-pressed="status === item" :data-filter="item" @click="status = status === item ? '' : item">
+            <button v-for="item in STATUSES" :key="item" type="button" class="edge-light nav-motion relative flex min-w-0 cursor-pointer items-center gap-3.5 rounded-[28px] border bg-(--d-panel) p-4 text-left sm:gap-5 sm:p-6" :class="status === item ? 'is-on' : 'border-(--d-line)'" :style="{ '--edge': statusColour[item] }" :aria-pressed="status === item" :data-filter="item" @click="status = status === item ? '' : item">
               <img :src="statusGlyph[item]" alt="" width="48" height="48" class="size-9 shrink-0 sm:size-12" />
               <span class="min-w-0"><span class="block text-[28px] font-light leading-[1.25] tabular-nums text-(color:--d-ink) sm:text-[36px]">{{ numbers[item] }}</span><span class="edge-title block truncate text-[15px] leading-relaxed text-(color:--d-muted)">{{ statusName(item) }}</span></span>
             </button>
@@ -99,7 +99,7 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
         </div>
 
         <div class="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <section class="min-w-0 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-history>
+          <section class="min-w-0 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-history>
             <div class="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3">
               <h2 class="text-xl font-normal leading-relaxed text-(color:--d-ink)">{{ t('ប្រវត្តិវត្តមាន', 'Attendance history') }}</h2>
               <button v-if="status" type="button" class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-(--d-raised) pl-3.5 pr-3 text-sm text-(color:--d-ink)" @click="status = ''">{{ statusName(status) }}<X class="size-4" :aria-label="t('ដកតម្រង', 'Clear the filter')" /></button>
@@ -126,7 +126,7 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
           </section>
 
           <aside class="grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-1">
-            <section class="min-w-0 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-courses>
+            <section class="min-w-0 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-courses>
               <h2 class="px-3 py-2 text-base font-medium leading-relaxed text-(color:--d-ink)">{{ t('តាមវគ្គសិក្សា', 'By course') }}</h2>
               <button v-for="item in courses" :key="item.id" type="button" class="nav-motion block w-full cursor-pointer rounded-xl px-3 py-3 text-left transition-colors hover:bg-(--d-raised)/60" :class="course === item.id && 'bg-(--d-raised)'" :aria-pressed="course === item.id" @click="course = course === item.id ? 0 : item.id">
                 <span class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2">{{ titleOf(item) }}</span><span class="shrink-0 text-lg tabular-nums text-(color:--d-ink)">{{ rate(item.rate) }}</span></span>
@@ -134,7 +134,7 @@ watch(() => page.url, url => { const id = Number(new URLSearchParams(url.split('
                 <span class="mt-1.5 block text-[13px] leading-relaxed text-(color:--d-muted)">{{ item.classes ? t(`${item.classes} លើក · អវត្តមាន ${item.absent}`, `${item.classes} recorded · ${item.absent} absent`) : [t('មិនទាន់ស្រង់វត្តមាន', 'Not taken yet'), teacherOf(item)].filter(Boolean).join(' · ') }}</span>
               </button>
             </section>
-            <section class="min-w-0 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-asked>
+            <section class="min-w-0 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-3 sm:p-4" data-asked>
               <h2 class="flex items-center gap-2.5 px-3 py-2 text-base font-medium leading-relaxed text-(color:--d-ink)"><img :src="'/images/glyphs/correction.svg'" alt="" width="24" height="24" class="size-6" />{{ t('សំណើកែវត្តមាន', 'Correction requests') }}</h2>
               <p v-if="!asked.length" class="px-3 pb-3 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('បើវត្តមានណាមួយមិនត្រឹមត្រូវ សូមចុចលើថ្នាក់នោះ ហើយស្នើកែ។ រដ្ឋបាលនឹងពិនិត្យ។', 'If a record is not right, open that class and ask for a correction. The office reviews it.') }}</p>
               <button v-for="{ item, request } in asked.slice(0, 5)" :key="request.id" type="button" class="nav-motion block w-full cursor-pointer rounded-xl px-3 py-3 text-left transition-colors hover:bg-(--d-raised)/60" @click="openId = item.id">

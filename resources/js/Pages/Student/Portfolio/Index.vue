@@ -71,13 +71,13 @@ const nothing = computed(() => find.value ? t('រកមិនឃើញគម្
       </div>
 
       <template v-if="tab === 'other'">
-        <ul v-if="rows.length" class="mt-6 divide-y divide-(--d-line) overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-other>
+        <ul v-if="rows.length" class="mt-6 divide-y divide-(--d-line) overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)" data-other>
           <li v-for="row in rows" :key="row.key"><component :is="row.href ? Link : 'div'" :href="row.href ?? undefined" class="flex min-w-0 items-center gap-4 px-5 py-4" :class="row.href && 'hover:bg-(--d-raised)/50'"><img :src="row.image" alt="" width="36" height="36" class="size-9 shrink-0" /><span class="min-w-0 flex-1"><span class="block truncate text-[16px] leading-relaxed">{{ row.title }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ [row.info, when(row.at, false)].filter(Boolean).join(' · ') }}</span></span><span v-if="row.mark" class="shrink-0 text-[17px] tabular-nums">{{ row.mark }}</span><ArrowRight v-if="row.href" class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" /></component></li>
         </ul>
-        <p v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center text-lg leading-relaxed">{{ t('កិច្ចការ ការអនុវត្ត និងលំហាត់ដែលអ្នកធ្វើរួច នឹងបង្ហាញនៅទីនេះ', 'Assignments, lab work and exercises you finish appear here') }}</p>
+        <p v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center text-lg leading-relaxed">{{ t('កិច្ចការ ការអនុវត្ត និងលំហាត់ដែលអ្នកធ្វើរួច នឹងបង្ហាញនៅទីនេះ', 'Assignments, lab work and exercises you finish appear here') }}</p>
       </template>
       <ul v-else-if="cards.length" class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4" data-cards><ProjectCard v-for="row in cards" :key="row.id" :project="row" :show="tab === 'showcase' ? (row as Shown) : undefined" /></ul>
-      <div v-else class="mt-6 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><img :src="glyph(tab === 'showcase' ? 'showcase' : 'portfolio')" alt="" width="56" height="56" class="mx-auto size-14" /><p class="mt-4 text-lg leading-relaxed">{{ nothing }}</p><Link v-if="!find && tab === 'mine'" href="/student/portfolio/new" class="dash-outline mt-5 h-11 px-5 text-sm"><Plus class="size-4" aria-hidden="true" />{{ t('បង្កើតគម្រោងដំបូង', 'Create your first project') }}</Link></div>
+      <div v-else class="mt-6 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none><img :src="glyph(tab === 'showcase' ? 'showcase' : 'portfolio')" alt="" width="56" height="56" class="mx-auto size-14" /><p class="mt-4 text-lg leading-relaxed">{{ nothing }}</p><Link v-if="!find && tab === 'mine'" href="/student/portfolio/new" class="dash-outline mt-5 h-11 px-5 text-sm"><Plus class="size-4" aria-hidden="true" />{{ t('បង្កើតគម្រោងដំបូង', 'Create your first project') }}</Link></div>
     </div>
   </StudentLayout>
 </template>

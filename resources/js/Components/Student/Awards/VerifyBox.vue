@@ -28,7 +28,7 @@ const look = computed(() => ({
 </script>
 
 <template>
-  <section class="rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" role="status" :data-result="result.status">
+  <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" role="status" :data-result="result.status">
     <h2 class="flex items-center gap-3.5 text-xl leading-relaxed text-(color:--d-ink)"><img :src="`/images/glyphs/${look.image}.svg`" alt="" width="36" height="36" class="size-9 shrink-0" />{{ look.title }}</h2>
     <dl v-if="facts.length" class="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2"><div v-for="[name, value] in facts" :key="name" class="min-w-0"><dt class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ name }}</dt><dd class="text-[15px] leading-relaxed text-(color:--d-ink) [overflow-wrap:anywhere]">{{ value }}</dd></div></dl>
     <p v-else class="mt-2 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('សូមពិនិត្យលេខម្តងទៀត។ ឧទាហរណ៍៖ ELMS-2026-000012', 'Check the number again. Example: ELMS-2026-000012') }}</p>

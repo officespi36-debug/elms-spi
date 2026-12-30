@@ -141,7 +141,7 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
         <Link href="/student/quizzes/scores" class="dash-outline h-11 px-5 text-sm">{{ t('លទ្ធផលរបស់ខ្ញុំ', 'My results') }}</Link>
       </header>
 
-      <p v-if="notice" class="rounded-[18px] border border-(--d-line-strong) bg-(--d-panel) px-5 py-4 text-sm leading-relaxed" role="status" data-notice>{{ notice }}</p>
+      <p v-if="notice" class="rounded-[28px] border border-(--d-line-strong) bg-(--d-panel) px-5 py-4 text-sm leading-relaxed" role="status" data-notice>{{ notice }}</p>
 
       <template v-if="quizzes.length || upcoming.length">
         <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-(--d-line)">
@@ -154,11 +154,11 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
             <label class="relative min-w-48 flex-1 max-sm:w-full max-sm:flex-none">
               <span class="sr-only">{{ t('ស្វែងរក', 'Search') }}</span>
               <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-              <input v-model="search" type="search" :placeholder="t('ស្វែងរក', 'Search')" class="h-11 w-full rounded-[10px] border border-(--d-line-strong) bg-(--d-panel) pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
+              <input v-model="search" type="search" :placeholder="t('ស្វែងរក', 'Search')" class="h-11 w-full rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
             </label>
             <label class="relative flex-1 sm:flex-none">
               <span class="sr-only">{{ t('ប្រភេទ', 'Type') }}</span>
-              <select v-model="type" class="h-11 w-full appearance-none rounded-[10px] border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm">
+              <select v-model="type" class="h-11 w-full appearance-none rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm">
                 <option value="">{{ t('គ្រប់ប្រភេទ', 'All types') }}</option>
                 <option v-for="row in types" :key="row.key" :value="row.key">{{ row.label }}</option>
               </select>
@@ -166,7 +166,7 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
             </label>
             <label v-if="courses.length > 1" class="relative flex-1 sm:flex-none">
               <span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span>
-              <select v-model="course" class="h-11 w-full appearance-none truncate rounded-[10px] border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-56">
+              <select v-model="course" class="h-11 w-full appearance-none truncate rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-56">
                 <option value="">{{ t('វគ្គទាំងអស់', 'All courses') }}</option>
                 <option v-for="c in courses" :key="c.id" :value="c.course">{{ courseName(c) }}</option>
               </select>
@@ -178,7 +178,7 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
         <div id="quiz-list" role="tabpanel" :aria-labelledby="`tab-${tab}`" data-list>
           <!-- Available -->
           <ul v-if="tab === 'available' && lists.available.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <li v-for="q in lists.available" :key="q.id" :data-quiz="q.id" class="flex min-w-0 flex-col rounded-[18px] border bg-(--d-panel) p-5 sm:p-6" :class="q.state === 'resume' ? 'border-(--d-accent)' : 'border-(--d-line)'">
+            <li v-for="q in lists.available" :key="q.id" :data-quiz="q.id" class="flex min-w-0 flex-col rounded-[28px] border bg-(--d-panel) p-5 sm:p-6" :class="q.state === 'resume' ? 'border-(--d-accent)' : 'border-(--d-line)'">
               <div class="flex items-start gap-4">
                 <span class="dash-tile h-12 w-12 shrink-0 rounded-xl"><CourseMark :title="q.course || q.title" class="h-7 w-7" /></span>
                 <div class="min-w-0">
@@ -198,9 +198,9 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
           </ul>
 
           <!-- Upcoming -->
-          <ol v-else-if="tab === 'upcoming' && (lists.upcoming.length || dates.length)" class="divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel)">
+          <ol v-else-if="tab === 'upcoming' && (lists.upcoming.length || dates.length)" class="divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)">
             <li v-for="q in lists.upcoming" :key="q.id" :data-quiz="q.id">
-              <Link :href="q.href" class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 rounded-[18px] p-5 transition-colors hover:bg-(--d-raised) sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:px-7">
+              <Link :href="q.href" class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 rounded-[28px] p-5 transition-colors hover:bg-(--d-raised) sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:px-7">
                 <span class="self-start border-r border-(--d-line) pr-4"><template v-if="q.opens_at"><span class="block text-3xl font-light leading-none tabular-nums sm:text-4xl">{{ day(q.opens_at).number }}</span><span class="mt-1.5 block text-[13px] leading-snug text-(color:--d-muted)">{{ day(q.opens_at).month }}</span></template><CalendarClock v-else class="h-7 w-7 text-(color:--d-muted)" aria-hidden="true" /></span>
                 <span class="min-w-0">
                   <span class="block text-[13px] text-(color:--d-accent)">{{ typeName(q.type) }}</span>
@@ -221,7 +221,7 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
           </ol>
 
           <!-- Completed -->
-          <ul v-else-if="tab === 'completed' && lists.completed.length" class="divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel)">
+          <ul v-else-if="tab === 'completed' && lists.completed.length" class="divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)">
             <li v-for="q in lists.completed" :key="q.id" :data-quiz="q.id" class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 p-5 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:px-7">
               <span class="self-start text-3xl font-light leading-tight tabular-nums" :class="q.best_score === null ? 'text-(color:--d-muted)' : q.passed ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ q.best_score === null ? '–' : `${q.best_score}%` }}</span>
               <div class="min-w-0">
@@ -236,14 +236,14 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
             </li>
           </ul>
 
-          <div v-else class="flex flex-col items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center">
+          <div v-else class="flex flex-col items-center gap-4 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center">
             <p class="text-[15px] leading-relaxed text-(color:--d-muted)">{{ filtered ? t('គ្មានអ្វីត្រូវនឹងការស្វែងរកនេះទេ', 'Nothing matches this search') : nothing }}</p>
             <button v-if="filtered" type="button" class="dash-outline h-11 px-5 text-sm" @click="clear">{{ t('សម្អាតតម្រង', 'Clear filters') }}</button>
           </div>
         </div>
       </template>
 
-      <section v-else class="flex flex-col items-center gap-3 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center">
+      <section v-else class="flex flex-col items-center gap-3 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center">
         <img :src="'/images/glyphs/quiz.svg'" alt="" class="h-14 w-14" />
         <h2 class="text-lg">{{ t('មិនទាន់មានកម្រងសំណួរទេ', 'No quizzes yet') }}</h2>
         <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ t('ពេលគ្រូនៃវគ្គរបស់អ្នកផ្សាយកម្រងសំណួរ ឬប្រឡង វានឹងបង្ហាញនៅទីនេះ។', 'When a teacher of your courses publishes a quiz or an exam, it appears here.') }}</p>

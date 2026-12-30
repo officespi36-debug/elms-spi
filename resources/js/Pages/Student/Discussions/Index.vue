@@ -51,8 +51,8 @@ onUnmounted(() => clearInterval(timer))
           <p class="max-w-2xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{{ here.about }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <Link href="/student/messages" class="inline-flex h-11 items-center gap-2 rounded-[10px] border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/message.svg'" alt="" width="20" height="20" class="size-5" />{{ t('សារ', 'Messages') }}</Link>
-          <Link href="/student/discussions/tickets" class="inline-flex h-11 items-center gap-2 rounded-[10px] border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/help.svg'" alt="" width="20" height="20" class="size-5" />{{ t('ជំនួយ', 'Help') }}</Link>
+          <Link href="/student/messages" class="inline-flex h-11 items-center gap-2 rounded-full border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/message.svg'" alt="" width="20" height="20" class="size-5" />{{ t('សារ', 'Messages') }}</Link>
+          <Link href="/student/discussions/tickets" class="inline-flex h-11 items-center gap-2 rounded-full border border-slate-300 px-4 text-sm text-slate-800 hover:border-slate-500 dark:border-white/[0.16] dark:text-slate-100 dark:hover:border-white/40"><img :src="'/images/glyphs/help.svg'" alt="" width="20" height="20" class="size-5" />{{ t('ជំនួយ', 'Help') }}</Link>
           <button v-if="canAdd && !adding" type="button" data-add :class="[solid, look.solid]" @click="adding = true"><Plus class="size-5" aria-hidden="true" />{{ here.add }}</button>
         </div>
       </header>

@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
       <div class="grid">
         <div v-for="(s, i) in steps" :key="i" class="scene nav-motion col-start-1 row-start-1 flex min-w-0 flex-col" :class="i === at ? 'is-on' : 'invisible opacity-0'" :data-scene="i">
           <h2 class="mt-4 text-center text-[26px] font-normal leading-[1.6] text-[#ffe3cc] sm:mt-6 sm:text-[44px] sm:leading-[1.5]">{{ s.title[0] }} <span class="text-[#ff7a45]">{{ s.title[1] }}</span></h2>
-          <div class="window mt-6 flex flex-1 flex-col rounded-[20px] border-[5px] border-[#3a3533] bg-black sm:mt-9">
+          <div class="window mt-6 flex flex-1 flex-col rounded-[28px] border-[5px] border-[#3a3533] bg-black sm:mt-9">
             <p class="flex h-10 shrink-0 items-center gap-2 border-b border-white/10 px-4 text-xs text-[#a4a7ae]">
               <span v-for="n in 3" :key="n" class="size-2.5 rounded-full bg-[#33302e]" aria-hidden="true"></span>
               <span class="ml-2 truncate">E-LMS · {{ s.place }}</span>

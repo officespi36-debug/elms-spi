@@ -10,7 +10,7 @@ const props = defineProps<{ runs: Run[]; sent?: Sent; saved: { id: number; title
 const emit = defineEmits<{ run: [run: Run]; work: [id: number]; fresh: []; withdraw: [sent: Sent] }>()
 const all = ref(false)
 const shown = computed(() => (all.value ? props.runs : props.runs.slice(0, 6)))
-const card = 'overflow-hidden rounded-[18px] border border-(--d-line) bg-(--d-panel)'
+const card = 'overflow-hidden rounded-[28px] border border-(--d-line) bg-(--d-panel)'
 </script>
 
 <template>

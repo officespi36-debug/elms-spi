@@ -65,11 +65,11 @@ const move = (at: number, by: number) => {
 </template>
 
 <style scoped>
-.option { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid var(--d-line); border-radius: 12px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.option { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1px solid var(--d-line); border-radius: 20px; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .option:hover { border-color: var(--d-line-strong); }
 .option.is-on { border-color: var(--d-accent); background: color-mix(in srgb, var(--d-accent) 7%, var(--d-panel)); }
 .option:has(:focus-visible) { outline: 2px solid var(--d-accent); outline-offset: 2px; }
-.mover { display: grid; width: 40px; height: 44px; flex-shrink: 0; place-items: center; border-radius: 10px; color: var(--d-muted); cursor: pointer; }
+.mover { display: grid; width: 40px; height: 44px; flex-shrink: 0; place-items: center; border-radius: 999px; color: var(--d-muted); cursor: pointer; }
 .mover:hover:not(:disabled) { background: var(--d-raised); color: var(--d-ink); }
 .mover:disabled { opacity: .3; cursor: default; }
 </style>

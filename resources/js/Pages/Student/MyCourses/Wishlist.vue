@@ -99,7 +99,7 @@ const enrollCourse = (course: WishlistCourse) => {
 
       <div
         v-if="items.length === 0"
-        class="p-12 text-center bg-white dark:bg-student-panel rounded-[20px] border border-dashed border-[#dfe3e7] dark:border-student-line space-y-4"
+        class="p-12 text-center bg-white dark:bg-student-panel rounded-[28px] border border-dashed border-[#dfe3e7] dark:border-student-line space-y-4"
       >
         <div class="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center mx-auto">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -120,7 +120,7 @@ const enrollCourse = (course: WishlistCourse) => {
         <article
           v-for="course in items"
           :key="course.id"
-          class="bg-white dark:bg-student-panel border border-[#dfe3e7] dark:border-student-line rounded-[20px] p-5 shadow-xs space-y-4 flex flex-col justify-between"
+          class="bg-white dark:bg-student-panel border border-[#dfe3e7] dark:border-student-line rounded-[28px] p-5 shadow-xs space-y-4 flex flex-col justify-between"
         >
           <div class="space-y-2.5">
             <div class="flex items-start justify-between gap-3">

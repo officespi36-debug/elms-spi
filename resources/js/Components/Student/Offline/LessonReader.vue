@@ -85,9 +85,9 @@ const openFile = async (id: string, name: string) => {
     <button type="button" class="-ml-2 inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-[15px] text-(color:--d-muted) hover:text-(color:--d-ink)" data-back @click="emit('close')"><ArrowLeft class="size-5" aria-hidden="true" />{{ t('មេរៀនទាំងអស់', 'All lessons') }}</button>
     <header class="mt-3"><p :class="quiet">{{ say(lesson.course.title) }}<template v-if="say(lesson.module)"> · {{ say(lesson.module) }}</template></p><h1 class="text-[26px] font-light leading-[1.5] sm:text-[34px]">{{ say(lesson.title) }}</h1></header>
 
-    <video v-if="address" ref="player" :src="address" controls playsinline class="mt-6 aspect-video w-full rounded-[18px] bg-black" @loadedmetadata="onReady" @timeupdate="onTime" @pause="onPause" @ended="onPause" @error="address && (damaged = true)"></video>
+    <video v-if="address" ref="player" :src="address" controls playsinline class="mt-6 aspect-video w-full rounded-[28px] bg-black" @loadedmetadata="onReady" @timeupdate="onTime" @pause="onPause" @ended="onPause" @error="address && (damaged = true)"></video>
     <p v-if="damaged" role="alert" class="mt-3 text-[15px] leading-relaxed" :class="bad" data-damaged>{{ t('វីដេអូនេះចាក់មិនបាន។ សូមលុបមេរៀននេះ រួចទាញយកម្តងទៀត។', 'This video cannot be played. Remove the lesson and save it again.') }}</p>
-    <p v-if="!address && lesson.video" class="mt-6 flex items-center gap-4 rounded-[18px] border border-(--d-line) bg-(--d-panel) p-5" data-no-video><img :src="glyph('video')" alt="" width="36" height="36" class="size-9 shrink-0" /><span class="text-[15px] leading-relaxed">{{ lesson.video.kind === 'online' ? t('វីដេអូនេះអាចមើលបានតែពេលមានអ៊ីនធឺណិត។', 'This video can only be watched online.') : missing ? t('វីដេអូលែងមានក្នុងឧបករណ៍នេះ។ សូមទាញយកម្តងទៀត។', 'The video is no longer on this device. Save the lesson again.') : t('វីដេអូមិនបានរក្សាទុកក្នុងឧបករណ៍នេះទេ។', 'The video is not saved on this device.') }}</span></p>
+    <p v-if="!address && lesson.video" class="mt-6 flex items-center gap-4 rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5" data-no-video><img :src="glyph('video')" alt="" width="36" height="36" class="size-9 shrink-0" /><span class="text-[15px] leading-relaxed">{{ lesson.video.kind === 'online' ? t('វីដេអូនេះអាចមើលបានតែពេលមានអ៊ីនធឺណិត។', 'This video can only be watched online.') : missing ? t('វីដេអូលែងមានក្នុងឧបករណ៍នេះ។ សូមទាញយកម្តងទៀត។', 'The video is no longer on this device. Save the lesson again.') : t('វីដេអូមិនបានរក្សាទុកក្នុងឧបករណ៍នេះទេ។', 'The video is not saved on this device.') }}</span></p>
 
     <section v-if="lesson.summary || lesson.objectives.length" class="mt-7">
       <p v-if="lesson.summary" class="text-[17px] leading-[1.85]">{{ lesson.summary }}</p>
@@ -98,7 +98,7 @@ const openFile = async (id: string, name: string) => {
 
     <section v-if="lesson.files.length" class="mt-8">
       <h2 class="text-[19px] font-medium leading-relaxed">{{ t('ឯកសារ', 'Files') }}</h2>
-      <ul class="mt-2 divide-y divide-(--d-line) rounded-[18px] border border-(--d-line) bg-(--d-panel) px-4"><li v-for="file in lesson.files" :key="file.id" class="flex min-h-14 items-center gap-3.5 py-2"><img :src="glyph('document')" alt="" width="26" height="26" class="size-[26px] shrink-0" /><span class="min-w-0 flex-1 truncate text-[15px]">{{ file.title }}</span><button v-if="file.saved" type="button" class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm text-(color:--d-accent) hover:bg-(--d-raised)" @click="openFile(file.id, file.name)"><Download class="size-4" aria-hidden="true" />{{ t('បើក', 'Open') }}</button><span v-else class="text-[13px] text-(color:--d-muted)">{{ t('មានតែពេលអនឡាញ', 'Online only') }}</span></li></ul>
+      <ul class="mt-2 divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel) px-4"><li v-for="file in lesson.files" :key="file.id" class="flex min-h-14 items-center gap-3.5 py-2"><img :src="glyph('document')" alt="" width="26" height="26" class="size-[26px] shrink-0" /><span class="min-w-0 flex-1 truncate text-[15px]">{{ file.title }}</span><button v-if="file.saved" type="button" class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm text-(color:--d-accent) hover:bg-(--d-raised)" @click="openFile(file.id, file.name)"><Download class="size-4" aria-hidden="true" />{{ t('បើក', 'Open') }}</button><span v-else class="text-[13px] text-(color:--d-muted)">{{ t('មានតែពេលអនឡាញ', 'Online only') }}</span></li></ul>
     </section>
 
     <footer class="mt-9 flex flex-wrap items-center gap-3 border-t border-(--d-line) pt-6">
@@ -121,10 +121,10 @@ const openFile = async (id: string, name: string) => {
 .lesson-text :deep(ol) { list-style: decimal; padding-left: 1.5em; }
 .lesson-text :deep(li) { margin: 0.25em 0; }
 .lesson-text :deep(a) { color: var(--d-accent); text-decoration: underline; text-underline-offset: 3px; }
-.lesson-text :deep(img) { max-width: 100%; border-radius: 12px; }
+.lesson-text :deep(img) { max-width: 100%; border-radius: 22px; }
 .lesson-text :deep(blockquote) { border-left: 3px solid var(--d-line-strong); padding-left: 1em; color: var(--d-muted); }
 .lesson-text :deep(code) { font-size: 0.88em; background: var(--d-raised); border-radius: 6px; padding: 0.15em 0.4em; }
-.lesson-text :deep(pre) { background: #14161b; color: #e8eaee; border-radius: 14px; padding: 1em 1.2em; overflow-x: auto; line-height: 1.7; }
+.lesson-text :deep(pre) { background: #14161b; color: #e8eaee; border-radius: 22px; padding: 1em 1.2em; overflow-x: auto; line-height: 1.7; }
 .lesson-text :deep(pre code) { background: none; padding: 0; overflow-wrap: normal; }
 .lesson-text :deep(.table-box) { overflow-x: auto; }
 .lesson-text :deep(:is(th, td)) { border: 1px solid var(--d-line); padding: 0.45em 0.8em; text-align: left; font-size: 15px; }

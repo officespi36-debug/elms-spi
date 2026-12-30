@@ -194,7 +194,7 @@ const again = async () => {
             </div>
           </template>
 
-          <section v-else class="rounded-[18px] border border-(--d-line) bg-(--d-panel)" data-practice>
+          <section v-else class="rounded-[28px] border border-(--d-line) bg-(--d-panel)" data-practice>
             <nav class="flex flex-wrap items-center gap-2 border-b border-(--d-line) px-5 py-4 sm:px-8" :aria-label="t('សំណួរ', 'Questions')">
               <button v-for="(row, i) in items" :key="row.no" type="button" class="step" :class="[i === at && 'is-on', answered(row.no) && 'is-done']" :aria-current="i === at ? 'step' : undefined" :aria-label="t(`សំណួរទី ${row.no}${answered(row.no) ? ' បានឆ្លើយ' : ''}`, `Question ${row.no}${answered(row.no) ? ', answered' : ''}`)" :data-go="row.no" @click="go(i)">{{ row.no }}<Check v-if="answered(row.no)" class="tick" aria-hidden="true" /></button>
               <span class="ml-auto text-[13px]" :class="saved === 'failed' ? 'text-[#c22744] dark:text-[#ff8b9c]' : 'text-(color:--d-muted)'" role="status" data-saved>{{ saved === 'saved' ? t('បានរក្សាទុក', 'Saved') : saved === 'failed' ? t('មិនទាន់រក្សាទុក', 'Not saved yet') : '' }}</span>
@@ -244,7 +244,7 @@ const again = async () => {
 </template>
 
 <style scoped>
-.step { position: relative; display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--d-line-strong); border-radius: 12px; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--d-muted); cursor: pointer; }
+.step { position: relative; display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--d-line-strong); border-radius: 999px; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--d-muted); cursor: pointer; }
 .step:hover { border-color: var(--d-ink); color: var(--d-ink); }
 .step.is-done { border-color: var(--d-done); color: var(--d-ink); }
 .step.is-on { border-color: var(--d-accent); color: var(--d-ink); box-shadow: inset 0 0 0 1px var(--d-accent); }

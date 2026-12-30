@@ -107,7 +107,7 @@ const markDownloaded = (row: LibraryEntry) => { row.opened = true; row.downloade
         </div>
       </header>
 
-      <section v-if="!items.length" class="rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-12 text-center sm:px-10 sm:py-16" data-empty>
+      <section v-if="!items.length" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-12 text-center sm:px-10 sm:py-16" data-empty>
         <ul class="flex justify-center gap-5" aria-hidden="true"><li v-for="item in SHELVES" :key="item"><img :src="categoryGlyph(item)" alt="" width="48" height="48" class="size-10 sm:size-12" /></li></ul>
         <h2 class="mt-7 text-balance text-[22px] font-normal leading-relaxed text-(color:--d-ink)">{{ t('បណ្ណាល័យមិនទាន់មានឯកសារទេ', 'The library has nothing yet') }}</h2>
         <p class="mx-auto mt-1.5 max-w-xl text-balance text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('សៀវភៅបង្ហាញនៅទីនេះពេលសាលាដាក់ចូល។ ឯកសារមេរៀនបង្ហាញពេលសាស្ត្រាចារ្យដាក់ក្នុងវគ្គរបស់អ្នក។', 'Books appear here when the institute adds them, and course files when your teachers do.') }}</p>
@@ -121,7 +121,7 @@ const markDownloaded = (row: LibraryEntry) => { row.opened = true; row.downloade
         </div>
 
         <div class="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" role="group" :aria-label="t('ប្រភេទ', 'Categories')">
-          <button v-for="item in SHELVES" :key="item" type="button" class="edge-light nav-motion relative flex min-w-0 cursor-pointer items-center gap-3 rounded-[18px] border bg-(--d-panel) p-3.5 text-left sm:gap-4 sm:p-5" :class="category === item ? 'is-on' : 'border-(--d-line)'" :style="{ '--edge': categoryColour[item] }" :aria-pressed="category === item" :data-category="item" @click="category = category === item ? '' : item">
+          <button v-for="item in SHELVES" :key="item" type="button" class="edge-light nav-motion relative flex min-w-0 cursor-pointer items-center gap-3 rounded-[28px] border bg-(--d-panel) p-3.5 text-left sm:gap-4 sm:p-5" :class="category === item ? 'is-on' : 'border-(--d-line)'" :style="{ '--edge': categoryColour[item] }" :aria-pressed="category === item" :data-category="item" @click="category = category === item ? '' : item">
             <img :src="categoryGlyph(item)" alt="" width="44" height="44" class="size-9 shrink-0 sm:size-11" />
             <span class="min-w-0"><span class="block text-[24px] font-light leading-[1.25] tabular-nums text-(color:--d-ink) sm:text-[28px]">{{ inCategory(item) }}</span><span class="edge-title block truncate text-[15px] leading-relaxed text-(color:--d-muted)">{{ categoryName(item) }}</span></span>
           </button>
@@ -135,7 +135,7 @@ const markDownloaded = (row: LibraryEntry) => { row.opened = true; row.downloade
         </div>
         <p v-if="failed" role="alert" class="mt-4 text-[15px] leading-relaxed text-[#c22744] dark:text-[#ff8b9c]">{{ failed }}</p>
 
-        <div v-if="!shown.length" class="mt-5 rounded-[18px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none>
+        <div v-if="!shown.length" class="mt-5 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-5 py-14 text-center" data-none>
           <p class="text-balance text-lg leading-relaxed text-(color:--d-ink)">{{ view === 'saved' && !viewCount('saved') && !find ? t('អ្នកមិនទាន់រក្សាទុកអ្វីទេ', 'You have not saved anything yet') : view === 'downloaded' && !find ? t('អ្នកមិនទាន់ទាញយកអ្វីទេ', 'You have not downloaded anything yet') : t('រកមិនឃើញអ្វីត្រូវនឹងតម្រងនេះទេ', 'Nothing fits this search') }}</p>
           <button v-if="filtered" type="button" class="dash-outline mt-5 h-11 cursor-pointer px-5 text-sm" data-clear @click="clear"><X class="size-4" aria-hidden="true" />{{ t('បង្ហាញទាំងអស់', 'Show everything') }}</button>
         </div>

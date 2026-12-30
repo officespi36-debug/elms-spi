@@ -44,7 +44,7 @@ defineExpose({ open })
 </script>
 
 <template>
-  <dialog ref="box" class="m-auto w-[min(520px,calc(100vw-32px))] rounded-[20px] border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" aria-labelledby="hand-in" data-submit-dialog @click="$event.target === box && box?.close()">
+  <dialog ref="box" class="m-auto w-[min(520px,calc(100vw-32px))] rounded-[28px] border border-(--d-line) bg-(--d-panel) p-0 text-(color:--d-ink) backdrop:bg-black/50" aria-labelledby="hand-in" data-submit-dialog @click="$event.target === box && box?.close()">
     <form class="p-6" @submit.prevent="go">
       <div class="flex items-start justify-between gap-4"><div class="min-w-0"><h2 id="hand-in" class="text-xl font-medium leading-relaxed">{{ t('ប្រគល់ជូនគ្រូ', 'Hand in to your teacher') }}</h2><p class="truncate text-[15px] leading-relaxed text-(color:--d-muted)">{{ name }}</p></div><button type="button" class="-mr-2 -mt-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-(color:--d-muted) hover:text-(color:--d-ink)" :aria-label="t('បិទ', 'Close')" @click="box?.close()"><X class="size-5" aria-hidden="true" /></button></div>
       <template v-if="courses.length">

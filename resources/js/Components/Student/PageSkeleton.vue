@@ -18,7 +18,7 @@ defineProps<{ title?: string }>()
 </template>
 
 <style scoped>
-.bone { border-radius: 14px; background: rgb(148 163 184 / 0.18); animation: bone 1.4s ease-in-out infinite; }
+.bone { border-radius: 22px; background: rgb(148 163 184 / 0.18); animation: bone 1.4s ease-in-out infinite; }
 :global(html.dark) .bone { background: rgb(255 255 255 / 0.06); }
 @keyframes bone { 50% { opacity: 0.55; } }
 </style>
