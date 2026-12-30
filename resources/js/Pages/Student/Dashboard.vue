@@ -403,7 +403,6 @@ const notices = computed(() => (props.announcements ?? []).slice(0, 3).map((a) =
   when: a.published_at ? formatMoment(a.published_at, km.value, false) : '',
   icon: noticeIcon(`${a.title_en} ${a.title_kh}`),
 })))
-const oldTime = computed(() => props.dashboardOldAt ? new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Phnom_Penh' }).format(props.dashboardOldAt) : '')
 const notStartedYet = computed(() => continueCourseData.value?.state === 'not_started')
 
 const chartCourses = computed(() =>
@@ -588,14 +587,6 @@ const valueParts = (value: string | number) => {
         </button>
       </div>
       <div v-else class="space-y-3 sm:space-y-4">
-        <div v-if="troubled" role="status" data-old-numbers class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-amber-400/40 bg-amber-50 px-5 py-3 text-sm leading-relaxed text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
-          <p v-if="props.dashboardOldAt">{{ km ? `Database ឆ្លើយមិនទាន់។ លេខទាំងនេះពីម៉ោង ${oldTime} ហើយនឹងប្តូរដោយខ្លួនឯង។` : `The database is slow to answer. These numbers are from ${oldTime} and will update by themselves.` }}</p>
-          <p v-else>{{ km ? 'ទិន្នន័យខ្លះទាញមិនបាន។ ទំព័រកំពុងព្យាយាមម្តងទៀត។' : 'Some data could not be loaded. The page is trying again.' }}</p>
-          <button type="button" :disabled="isRefreshing" class="dash-outline h-11 px-4 text-sm sm:h-10" @click="refreshDashboard">
-            <RefreshCw class="size-4" :class="{ 'animate-spin': isRefreshing }" aria-hidden="true" />{{ km ? 'ផ្ទុកឡើងវិញ' : 'Refresh' }}
-          </button>
-        </div>
-
         <!-- NUMBERS -->
         <section :aria-busy="loading" :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           <Link
