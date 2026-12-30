@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3'
 import { CalendarClock, ChevronDown, Clock, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import PageEmpty from '@/Components/Student/PageEmpty.vue'
+import LineTabs from '@/Components/Student/LineTabs.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import { until, useElapsed } from '@/Components/Student/quizTime'
 import { useLanguage } from '@/Services/i18n'
@@ -97,12 +98,6 @@ const choose = (key: Tab) => {
   url.searchParams.delete('notice')
   window.history.replaceState(window.history.state, '', url)
 }
-const step = (event: KeyboardEvent, by: number) => {
-  const at = tabs.value.findIndex(row => row.key === tab.value)
-  choose(tabs.value[(at + by + tabs.value.length) % tabs.value.length].key)
-  const bar = (event.currentTarget as HTMLElement)
-  requestAnimationFrame(() => bar.querySelector<HTMLElement>('[aria-selected=true]')?.focus())
-}
 const nothing = computed(() => ({
   available: t('គ្មានអ្វីត្រូវធ្វើឥឡូវនេះទេ', 'Nothing to take right now'),
   upcoming: t('គ្មានការប្រឡងខាងមុខទេ', 'No exams coming up'),
@@ -145,35 +140,29 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
       <p v-if="notice" class="rounded-[28px] border border-(--d-line-strong) bg-(--d-panel) px-5 py-4 text-sm leading-relaxed" role="status" data-notice>{{ notice }}</p>
 
       <template v-if="quizzes.length || upcoming.length">
-        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-(--d-line)">
-          <div role="tablist" :aria-label="t('ស្ថានភាព', 'Status')" class="flex gap-6 sm:gap-8" @keydown.right.prevent="step($event, 1)" @keydown.left.prevent="step($event, -1)">
-            <button v-for="row in tabs" :id="`tab-${row.key}`" :key="row.key" type="button" role="tab" aria-controls="quiz-list" :aria-selected="tab === row.key" :tabindex="tab === row.key ? 0 : -1" :data-tab="row.key"
-              class="-mb-px h-12 whitespace-nowrap border-b-2 text-[15px] transition-colors" :class="tab === row.key ? 'border-(--d-accent) text-(color:--d-ink)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="choose(row.key)"
-            >{{ row.label }} <span class="ml-1 tabular-nums" :class="tab === row.key ? 'text-(color:--d-accent)' : ''">{{ row.count }}</span></button>
-          </div>
-          <div v-if="quizzes.length > 3 || filtered" class="flex w-full flex-wrap gap-2 pb-3 lg:w-auto">
-            <label class="relative min-w-48 flex-1 max-sm:w-full max-sm:flex-none">
-              <span class="sr-only">{{ t('ស្វែងរក', 'Search') }}</span>
-              <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-              <input v-model="search" type="search" :placeholder="t('ស្វែងរក', 'Search')" class="h-11 w-full rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
-            </label>
-            <label class="relative flex-1 sm:flex-none">
-              <span class="sr-only">{{ t('ប្រភេទ', 'Type') }}</span>
-              <select v-model="type" class="h-11 w-full appearance-none rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm">
-                <option value="">{{ t('គ្រប់ប្រភេទ', 'All types') }}</option>
-                <option v-for="row in types" :key="row.key" :value="row.key">{{ row.label }}</option>
-              </select>
-              <ChevronDown class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            </label>
-            <label v-if="courses.length > 1" class="relative flex-1 sm:flex-none">
-              <span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span>
-              <select v-model="course" class="h-11 w-full appearance-none truncate rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-56">
-                <option value="">{{ t('វគ្គទាំងអស់', 'All courses') }}</option>
-                <option v-for="c in courses" :key="c.id" :value="c.course">{{ courseName(c) }}</option>
-              </select>
-              <ChevronDown class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            </label>
-          </div>
+        <LineTabs :tabs="tabs" :active="tab" :label="t('ស្ថានភាព', 'Status')" panel="quiz-list" @choose="choose" />
+        <div v-if="quizzes.length > 3 || filtered" class="flex flex-wrap gap-3">
+          <label class="relative min-w-48 flex-1 max-sm:w-full max-sm:flex-none lg:max-w-md">
+            <span class="sr-only">{{ t('ស្វែងរក', 'Search') }}</span>
+            <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+            <input v-model="search" type="search" :placeholder="t('ស្វែងរក', 'Search')" class="h-11 w-full rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
+          </label>
+          <label class="relative flex-1 sm:flex-none">
+            <span class="sr-only">{{ t('ប្រភេទ', 'Type') }}</span>
+            <select v-model="type" class="h-11 w-full appearance-none rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm">
+              <option value="">{{ t('គ្រប់ប្រភេទ', 'All types') }}</option>
+              <option v-for="row in types" :key="row.key" :value="row.key">{{ row.label }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+          </label>
+          <label v-if="courses.length > 1" class="relative flex-1 sm:flex-none">
+            <span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span>
+            <select v-model="course" class="h-11 w-full appearance-none truncate rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-56">
+              <option value="">{{ t('វគ្គទាំងអស់', 'All courses') }}</option>
+              <option v-for="c in courses" :key="c.id" :value="c.course">{{ courseName(c) }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+          </label>
         </div>
 
         <div id="quiz-list" role="tabpanel" :aria-labelledby="`tab-${tab}`" data-list>
@@ -181,18 +170,18 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
           <ul v-if="tab === 'available' && lists.available.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <li v-for="q in lists.available" :key="q.id" :data-quiz="q.id" class="flex min-w-0 flex-col rounded-[28px] border bg-(--d-panel) p-5 sm:p-6" :class="q.state === 'resume' ? 'border-(--d-accent)' : 'border-(--d-line)'">
               <div class="flex items-start gap-4">
-                <span class="dash-tile h-12 w-12 shrink-0 rounded-xl"><CourseMark :title="q.course || q.title" class="h-7 w-7" /></span>
+                <span class="grid size-12 shrink-0 place-items-center rounded-full border border-(--d-line-strong)"><CourseMark :title="q.course || q.title" class="size-6" /></span>
                 <div class="min-w-0">
-                  <p class="text-[13px] text-(color:--d-accent)">{{ typeName(q.type) }}</p>
-                  <h2 class="line-clamp-2 text-[17px] leading-normal">{{ q.title }}</h2>
-                  <p class="line-clamp-1 text-[13px] leading-relaxed text-(color:--d-muted)">{{ courseName(q) }}</p>
+                  <p class="text-sm text-(color:--d-accent)">{{ typeName(q.type) }}</p>
+                  <h2 class="line-clamp-2 text-[17px] font-medium leading-normal">{{ q.title }}</h2>
+                  <p class="line-clamp-1 text-sm leading-relaxed text-(color:--d-muted)">{{ courseName(q) }}</p>
                 </div>
               </div>
-              <ul class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-(color:--d-muted)"><li v-for="fact in facts(q)" :key="fact">{{ fact }}</li></ul>
+              <ul class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-(color:--d-muted)"><li v-for="fact in facts(q)" :key="fact">{{ fact }}</li></ul>
               <p v-if="q.state === 'resume'" class="mt-3 flex items-center gap-2 text-sm" data-running><Clock class="h-4 w-4 text-(color:--d-accent)" aria-hidden="true" />{{ q.seconds_left === null ? t('កំពុងធ្វើ', 'In progress') : t('កំពុងធ្វើ នៅសល់', 'In progress, time left') }}<span v-if="q.seconds_left !== null" class="tabular-nums text-(color:--d-accent)">{{ until(left(q.seconds_left), km) }}</span></p>
               <p v-else-if="q.due_at" class="mt-3 flex items-center gap-2 text-sm"><CalendarClock class="h-4 w-4 text-(color:--d-muted)" aria-hidden="true" />{{ t('បិទនៅ', 'Closes') }} {{ formatMoment(q.due_at, km) }}</p>
               <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-6">
-                <p class="text-[13px] leading-relaxed text-(color:--d-muted)"><span v-if="q.best_score !== null" class="block">{{ t(`ពិន្ទុល្អបំផុត ${q.best_score}%`, `Best score ${q.best_score}%`) }}</span>{{ tries(q) }}</p>
+                <p class="text-sm leading-relaxed text-(color:--d-muted)"><span v-if="q.best_score !== null" class="block">{{ t(`ពិន្ទុល្អបំផុត ${q.best_score}%`, `Best score ${q.best_score}%`) }}</span>{{ tries(q) }}</p>
                 <Link :href="q.href" class="dash-solid h-11 px-6 text-sm">{{ q.state === 'resume' ? t('បន្តធ្វើ', 'Continue') : q.attempts_used ? t('ធ្វើម្ដងទៀត', 'Try again') : t('ចាប់ផ្ដើម', 'Start') }}</Link>
               </div>
             </li>
@@ -202,22 +191,22 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
           <ol v-else-if="tab === 'upcoming' && (lists.upcoming.length || dates.length)" class="divide-y divide-(--d-line) rounded-[28px] border border-(--d-line) bg-(--d-panel)">
             <li v-for="q in lists.upcoming" :key="q.id" :data-quiz="q.id">
               <Link :href="q.href" class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 rounded-[28px] p-5 transition-colors hover:bg-(--d-raised) sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:px-7">
-                <span class="self-start border-r border-(--d-line) pr-4"><template v-if="q.opens_at"><span class="block text-3xl font-light leading-none tabular-nums sm:text-4xl">{{ day(q.opens_at).number }}</span><span class="mt-1.5 block text-[13px] leading-snug text-(color:--d-muted)">{{ day(q.opens_at).month }}</span></template><CalendarClock v-else class="h-7 w-7 text-(color:--d-muted)" aria-hidden="true" /></span>
+                <span class="self-start border-r border-(--d-line) pr-4"><template v-if="q.opens_at"><span class="block text-3xl font-light leading-none tabular-nums sm:text-4xl">{{ day(q.opens_at).number }}</span><span class="mt-1.5 block text-sm leading-snug text-(color:--d-muted)">{{ day(q.opens_at).month }}</span></template><CalendarClock v-else class="h-7 w-7 text-(color:--d-muted)" aria-hidden="true" /></span>
                 <span class="min-w-0">
-                  <span class="block text-[13px] text-(color:--d-accent)">{{ typeName(q.type) }}</span>
+                  <span class="block text-sm text-(color:--d-accent)">{{ typeName(q.type) }}</span>
                   <span class="line-clamp-2 text-[17px] leading-normal">{{ q.title }}</span>
-                  <span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ [courseName(q), ...facts(q)].filter(Boolean).join(' · ') }}</span>
+                  <span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ [courseName(q), ...facts(q)].filter(Boolean).join(' · ') }}</span>
                 </span>
                 <span class="max-sm:col-start-2 sm:text-right">
-                  <template v-if="q.opens_at"><span class="block text-[13px] text-(color:--d-muted)">{{ t(`បើកម៉ោង ${day(q.opens_at).time} នៅសល់`, `Opens at ${day(q.opens_at).time}, in`) }}</span><span class="block text-xl font-light tabular-nums" data-opens-in>{{ until(left(q.opens_in), km) }}</span></template>
-                  <span v-else class="text-[13px] text-(color:--d-muted)">{{ t('គ្រូមិនទាន់ដាក់សំណួរ', 'No questions added yet') }}</span>
+                  <template v-if="q.opens_at"><span class="block text-sm text-(color:--d-muted)">{{ t(`បើកម៉ោង ${day(q.opens_at).time} នៅសល់`, `Opens at ${day(q.opens_at).time}, in`) }}</span><span class="block text-xl font-light tabular-nums" data-opens-in>{{ until(left(q.opens_in), km) }}</span></template>
+                  <span v-else class="text-sm text-(color:--d-muted)">{{ t('គ្រូមិនទាន់ដាក់សំណួរ', 'No questions added yet') }}</span>
                 </span>
               </Link>
             </li>
             <li v-for="u in dates" :key="`d${u.id}`" class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-5 p-5 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:px-7">
-              <span class="self-start border-r border-(--d-line) pr-4"><span class="block text-3xl font-light leading-none tabular-nums sm:text-4xl">{{ day(u.due_at).number }}</span><span class="mt-1.5 block text-[13px] leading-snug text-(color:--d-muted)">{{ day(u.due_at).month }}</span></span>
-              <span class="min-w-0"><span class="line-clamp-2 text-[17px] leading-normal">{{ u.title }}</span><span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ courseName(u) }}</span></span>
-              <span class="text-[13px] text-(color:--d-muted) max-sm:col-start-2">{{ t('ម៉ោង', 'At') }} {{ day(u.due_at).time }}</span>
+              <span class="self-start border-r border-(--d-line) pr-4"><span class="block text-3xl font-light leading-none tabular-nums sm:text-4xl">{{ day(u.due_at).number }}</span><span class="mt-1.5 block text-sm leading-snug text-(color:--d-muted)">{{ day(u.due_at).month }}</span></span>
+              <span class="min-w-0"><span class="line-clamp-2 text-[17px] leading-normal">{{ u.title }}</span><span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ courseName(u) }}</span></span>
+              <span class="text-sm text-(color:--d-muted) max-sm:col-start-2">{{ t('ម៉ោង', 'At') }} {{ day(u.due_at).time }}</span>
             </li>
           </ol>
 
@@ -227,8 +216,8 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
               <span class="self-start text-3xl font-light leading-tight tabular-nums" :class="q.best_score === null ? 'text-(color:--d-muted)' : q.passed ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ q.best_score === null ? '–' : `${q.best_score}%` }}</span>
               <div class="min-w-0">
                 <h2 class="line-clamp-2 text-[17px] leading-normal">{{ q.title }}</h2>
-                <p class="text-[13px] leading-relaxed text-(color:--d-muted)">{{ [typeName(q.type), courseName(q)].filter(Boolean).join(' · ') }}</p>
-                <p class="text-[13px] leading-relaxed text-(color:--d-muted)"><span class="text-(color:--d-ink)">{{ ending(q) }}</span><template v-if="q.last_at"> · {{ formatMoment(q.last_at, km) }}</template><template v-if="tries(q)"> · {{ tries(q) }}</template></p>
+                <p class="text-sm leading-relaxed text-(color:--d-muted)">{{ [typeName(q.type), courseName(q)].filter(Boolean).join(' · ') }}</p>
+                <p class="text-sm leading-relaxed text-(color:--d-muted)"><span class="text-(color:--d-ink)">{{ ending(q) }}</span><template v-if="q.last_at"> · {{ formatMoment(q.last_at, km) }}</template><template v-if="tries(q)"> · {{ tries(q) }}</template></p>
               </div>
               <div class="flex flex-wrap gap-2 max-sm:col-start-2">
                 <Link v-if="q.state === 'open'" :href="q.href" class="dash-outline h-11 px-5 text-sm">{{ t('ធ្វើម្ដងទៀត', 'Try again') }}</Link>

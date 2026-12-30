@@ -75,6 +75,21 @@ class CoursePathTest extends TestCase
         $this->assertSame(['ready', true], [$path['state'], $path['work'][0]['passed']]);
     }
 
+    public function test_results_count_only_work_the_student_can_open(): void
+    {
+        Enrollment::create(['student_id' => $this->student->id, 'course_id' => $this->course->id, 'status' => 'active', 'enrolled_at' => now()]);
+        Quiz::create(['course_id' => $this->course->id, 'title' => 'Task', 'type' => 'assignment', 'status' => 'published']);
+        $counts = function () {
+            $row = app(\App\Services\CourseResultService::class)->forStudent($this->student->fresh())[0];
+
+            return [$row['quizzes']['total'], $row['assignments']['total']];
+        };
+        $this->assertSame([1, 1], $counts(), 'The empty and the hidden quiz are not counted.');
+
+        $this->student->update(['major_id' => Major::create(['name' => 'Another major'])->id]);
+        $this->assertSame([1, 0], $counts(), 'Assignments belong to the major of the course.');
+    }
+
     public function test_a_hidden_course_shows_nothing_to_others(): void
     {
         $this->course->update(['status' => 'draft']);

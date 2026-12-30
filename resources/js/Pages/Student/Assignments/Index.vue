@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { Check, ChevronDown, ChevronRight, ClipboardList, Lock, RotateCcw, Search } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronRight, Lock, RotateCcw, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import CourseMark from '@/Components/Student/CourseMark.vue'
+import LineTabs from '@/Components/Student/LineTabs.vue'
+import PageEmpty from '@/Components/Student/PageEmpty.vue'
 import DotNumber from '@/Components/Student/DotNumber.vue'
 import { toInputParts } from '@/composables/cambodiaTime'
 import { useAssignmentWords, type AssignmentBase } from '@/Components/Student/Assignments/assignment'
@@ -26,10 +29,10 @@ const byTab = computed(() => {
   return groups
 })
 const tabs = computed(() => [
-  { key: 'todo' as Tab, label: t('ត្រូវធ្វើ', 'To do') },
-  { key: 'submitted' as Tab, label: t('បានប្រគល់', 'Submitted') },
-  { key: 'returned' as Tab, label: t('ត្រូវកែ', 'Returned') },
-  { key: 'graded' as Tab, label: t('មានពិន្ទុ', 'Graded') },
+  { key: 'todo' as Tab, label: t('ត្រូវធ្វើ', 'To do'), count: byTab.value.todo.length },
+  { key: 'submitted' as Tab, label: t('បានប្រគល់', 'Submitted'), count: byTab.value.submitted.length },
+  { key: 'returned' as Tab, label: t('ត្រូវកែ', 'Returned'), count: byTab.value.returned.length, alert: byTab.value.returned.length > 0 },
+  { key: 'graded' as Tab, label: t('មានពិន្ទុ', 'Graded'), count: byTab.value.graded.length },
 ])
 
 const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab') as Tab | null
@@ -38,12 +41,6 @@ const choose = (key: Tab) => {
   tab.value = key
   router.replace({ url: `/student/assignments?tab=${key}`, preserveState: true, preserveScroll: true })
 }
-const moveTab = (event: KeyboardEvent, step: number) => {
-  const next = tabs.value[(tabs.value.findIndex(row => row.key === tab.value) + step + tabs.value.length) % tabs.value.length]
-  choose(next.key)
-  ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-tab="${next.key}"]`)?.focus()
-}
-
 const search = ref('')
 const course = ref<number | ''>('')
 const courses = computed(() => [...new Map(props.assignments.map(row => [row.course_id, row])).values()])
@@ -51,6 +48,16 @@ const shown = computed(() => {
   const words = search.value.trim().toLowerCase()
   return byTab.value[tab.value].filter(row => (course.value === '' || row.course_id === course.value)
     && (!words || `${row.title} ${row.course} ${row.course_km}`.toLowerCase().includes(words)))
+})
+// What is still to do, by how pressing it is. The other tabs are one list.
+const groups = computed(() => {
+  if (tab.value !== 'todo') return [{ key: 'all', title: '', rows: shown.value }]
+  const late = shown.value.filter(row => !row.closed && isPast(row.due_at))
+  return [
+    { key: 'late', title: t('ហួសកំណត់ តែនៅប្រគល់បាន', 'Past due, can still be handed in'), rows: late },
+    { key: 'open', title: t('ត្រូវធ្វើបន្ទាប់', 'Coming up'), rows: shown.value.filter(row => !row.closed && !late.includes(row)) },
+    { key: 'closed', title: t('បិទទទួលហើយ', 'Closed'), rows: shown.value.filter(row => row.closed) },
+  ].filter(group => group.rows.length)
 })
 const clear = () => { search.value = ''; course.value = '' }
 
@@ -103,74 +110,62 @@ const empty = computed(() => ({
         <span class="px-5 pb-5 sm:p-6"><span class="dash-solid h-11 px-6 text-sm">{{ action(next) }}<ChevronRight class="h-4 w-4" aria-hidden="true" /></span></span>
       </Link>
 
-      <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel)">
-        <div role="tablist" :aria-label="t('ស្ថានភាពកិច្ចការ', 'Assignment status')" class="grid grid-cols-4 border-b border-(--d-line) sm:flex sm:px-3" @keydown.right.prevent="moveTab($event, 1)" @keydown.left.prevent="moveTab($event, -1)">
-          <button
-            v-for="row in tabs" :id="`tab-${row.key}`" :key="row.key" type="button" role="tab" :data-tab="row.key" :aria-selected="tab === row.key" aria-controls="assignment-panel" :tabindex="tab === row.key ? 0 : -1"
-            class="-mb-px flex min-h-14 flex-col items-center justify-center gap-0.5 border-b-2 px-1 py-2 text-[13px] transition-colors sm:flex-row sm:gap-2 sm:px-4 sm:text-sm"
-            :class="tab === row.key ? 'border-(--d-accent) text-(color:--d-ink)' : 'border-transparent text-(color:--d-muted) hover:text-(color:--d-ink)'"
-            @click="choose(row.key)"
-          ><span>{{ row.label }}</span><span class="tabular-nums" :class="row.key === 'returned' && byTab.returned.length ? 'text-(color:--d-accent)' : ''">{{ byTab[row.key].length }}</span></button>
-        </div>
+      <LineTabs :tabs="tabs" :active="tab" :label="t('ស្ថានភាពកិច្ចការ', 'Assignment status')" panel="assignment-panel" @choose="choose" />
 
-        <div v-if="assignments.length" class="flex flex-wrap gap-2 px-4 pt-4 sm:px-6" role="search">
-          <label class="relative min-w-48 flex-1">
-            <span class="sr-only">{{ t('ស្វែងរកកិច្ចការ', 'Search assignments') }}</span>
-            <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            <input v-model="search" type="search" :placeholder="t('ស្វែងរកកិច្ចការ ឬវគ្គ', 'Search an assignment or course')" class="h-11 w-full rounded-full border border-(--d-line-strong) bg-transparent pl-9 pr-3 text-sm placeholder:text-(color:--d-muted)" />
-          </label>
-          <label v-if="courses.length > 1" class="relative max-sm:w-full">
-            <span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span>
-            <select v-model="course" class="h-11 w-full appearance-none truncate rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-3 pr-9 text-sm sm:max-w-64">
-              <option value="">{{ t('វគ្គទាំងអស់', 'All courses') }}</option>
-              <option v-for="row in courses" :key="row.course_id" :value="row.course_id">{{ courseName(row) }}</option>
-            </select>
-            <ChevronDown class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-          </label>
-        </div>
+      <div v-if="byTab[tab].length > 3 || search || course !== ''" class="flex flex-wrap gap-3" role="search">
+        <label class="relative min-w-48 flex-1 lg:max-w-md">
+          <span class="sr-only">{{ t('ស្វែងរកកិច្ចការ', 'Search assignments') }}</span>
+          <Search class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+          <input v-model="search" type="search" :placeholder="t('ស្វែងរកកិច្ចការ ឬវគ្គ', 'Search an assignment or course')" class="h-11 w-full rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-11 pr-4 text-[15px] placeholder:text-(color:--d-muted)" />
+        </label>
+        <label v-if="courses.length > 1" class="relative max-sm:w-full">
+          <span class="sr-only">{{ t('វគ្គសិក្សា', 'Course') }}</span>
+          <select v-model="course" class="h-11 w-full cursor-pointer appearance-none truncate rounded-full border border-(--d-line-strong) bg-(--d-panel) pl-4 pr-10 text-[15px] sm:max-w-72">
+            <option value="">{{ t('វគ្គទាំងអស់', 'All courses') }}</option>
+            <option v-for="row in courses" :key="row.course_id" :value="row.course_id">{{ courseName(row) }}</option>
+          </select>
+          <ChevronDown class="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
+        </label>
+      </div>
 
-        <div id="assignment-panel" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="px-4 py-2 sm:px-6">
-          <ul v-if="shown.length" class="divide-y divide-(--d-line)">
-            <li v-for="row in shown" :key="row.id">
-              <Link :href="`/student/assignments/${row.id}`" :data-assignment="row.id" class="group flex items-start gap-4 py-5 sm:items-center">
-                <span class="dash-tile h-14 w-14 rounded-xl text-center">
-                  <span v-if="row.state === 'graded'" class="text-lg font-light tabular-nums" :class="(row.score ?? 0) >= 50 ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ score(row.score) }}</span>
-                  <Check v-else-if="row.state === 'submitted'" class="h-5 w-5 text-(color:--d-done)" aria-hidden="true" />
-                  <RotateCcw v-else-if="row.state === 'returned'" class="h-5 w-5 text-(color:--d-accent)" aria-hidden="true" />
-                  <Lock v-else-if="row.closed" class="h-5 w-5 text-(color:--d-muted)" aria-hidden="true" />
-                  <span v-else-if="row.due_at" class="leading-tight"><span class="block text-lg font-light tabular-nums">{{ day(row.due_at) }}</span><span class="block text-[11px] text-(color:--d-muted)">{{ month(row.due_at) }}</span></span>
-                  <ClipboardList v-else class="h-5 w-5 text-(color:--d-muted)" aria-hidden="true" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-base leading-relaxed group-hover:text-(color:--d-accent)">{{ row.title }}</span>
-                  <span class="block text-[13px] leading-relaxed text-(color:--d-muted)">{{ courseName(row) }}<template v-if="teacherName(row)"> · {{ teacherName(row) }}</template></span>
-                  <span class="block text-[13px] leading-relaxed text-(color:--d-muted)">
-                    {{ note(row) }}
-                    <span v-if="(row.state === 'todo' || row.state === 'draft') && row.due_at && !row.closed" :class="isPressing(row.due_at) && 'text-(color:--d-accent)'"> · {{ left(row.due_at) }}</span>
-                    <span v-if="row.state === 'draft'"> · {{ t('មានសេចក្ដីព្រាង', 'Draft saved') }}</span>
-                    <span v-if="row.late && row.state !== 'returned'"> · {{ t('យឺត', 'Late') }}</span>
+      <div id="assignment-panel" role="tabpanel" :aria-labelledby="`tab-${tab}`">
+        <template v-if="shown.length">
+          <section v-for="group in groups" :key="group.key" class="mb-6 last:mb-0" :data-group="group.key">
+            <h2 v-if="group.title" class="mb-2.5 text-base font-medium leading-relaxed">{{ group.title }} <span class="ml-1 font-normal tabular-nums text-(color:--d-muted)">{{ group.rows.length }}</span></h2>
+            <ul class="grid gap-3">
+              <li v-for="row in group.rows" :key="row.id">
+                <Link :href="`/student/assignments/${row.id}`" :data-assignment="row.id" class="nav-motion group flex flex-wrap items-center gap-x-4 gap-y-3.5 rounded-[22px] border border-(--d-line) bg-(--d-panel) p-4 transition-colors hover:border-(--d-line-strong) sm:flex-nowrap sm:px-5">
+                  <span class="relative grid size-12 shrink-0 self-start place-items-center rounded-full border border-(--d-line-strong) sm:self-center">
+                    <span v-if="row.state === 'graded'" class="text-lg tabular-nums" :class="(row.score ?? 0) >= 50 ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ score(row.score) }}</span>
+                    <CourseMark v-else :title="row.course || row.title" class="size-6" :class="row.closed && 'opacity-50 grayscale'" />
+                    <span v-if="row.state === 'submitted' || row.state === 'returned' || (row.closed && row.state !== 'graded')" class="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full ring-2 ring-(--d-panel)" :class="row.state === 'submitted' ? 'bg-(--d-done) text-white dark:text-black' : row.state === 'returned' ? 'bg-(--d-accent-fill) text-white' : 'bg-(--d-raised) text-(color:--d-ink)'">
+                      <component :is="row.state === 'submitted' ? Check : row.state === 'returned' ? RotateCcw : Lock" class="size-3" :stroke-width="2.8" aria-hidden="true" />
+                    </span>
                   </span>
-                  <span v-if="row.feedback" class="mt-2 block border-l-2 border-(--d-line-strong) pl-3 text-sm leading-relaxed line-clamp-2">{{ row.feedback }}</span>
-                  <span class="mt-3 h-10 px-4 text-[13px] sm:hidden!" :class="strong(row) ? 'dash-solid' : 'dash-outline'">{{ action(row) }}</span>
-                </span>
-                <span class="hidden! h-10 shrink-0 px-4 text-[13px] sm:inline-flex!" :class="strong(row) ? 'dash-solid' : 'dash-outline'">{{ action(row) }}</span>
-              </Link>
-            </li>
-          </ul>
-          <div v-else class="flex flex-col items-center gap-2 px-4 py-14 text-center">
-            <template v-if="byTab[tab].length">
-              <p class="text-sm text-(color:--d-muted)">{{ t('គ្មានកិច្ចការត្រូវនឹងការស្វែងរកនេះទេ', 'No assignment matches this search') }}</p>
-              <button type="button" class="dash-outline mt-2 h-10 px-4 text-[13px]" @click="clear">{{ t('សម្អាតតម្រង', 'Clear filters') }}</button>
-            </template>
-            <template v-else>
-              <img :src="'/images/glyphs/assignment.svg'" alt="" class="mb-2 h-14 w-14" />
-              <h2 class="text-lg">{{ empty[0] }}</h2>
-              <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ empty[1] }}</p>
-              <Link v-if="!assignments.length" href="/student/my-courses/enrolled" class="dash-outline mt-3 h-10 px-5 text-sm">{{ t('ទៅវគ្គរបស់ខ្ញុំ', 'Go to my courses') }}</Link>
-            </template>
-          </div>
-        </div>
-      </section>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-base font-medium leading-relaxed">{{ row.title }}</span>
+                    <span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ courseName(row) }}<template v-if="teacherName(row)">, {{ teacherName(row) }}</template></span>
+                    <span v-if="row.feedback" class="mt-1.5 line-clamp-2 border-l-2 border-(--d-line-strong) pl-3 text-sm leading-relaxed">{{ row.feedback }}</span>
+                  </span>
+                  <span class="min-w-0 text-sm leading-relaxed text-(color:--d-muted) max-sm:w-full max-sm:pl-16 sm:w-56 sm:shrink-0">
+                    <span v-if="(row.state === 'todo' || row.state === 'draft') && row.due_at && !row.closed" class="block text-[15px] font-medium" :class="isPressing(row.due_at) ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">{{ left(row.due_at) }}</span>
+                    <span class="block">{{ note(row) }}</span>
+                    <span v-if="row.state === 'draft'" class="block">{{ t('មានសេចក្ដីព្រាង', 'Draft saved') }}</span>
+                    <span v-if="row.late && row.state !== 'returned'" class="block">{{ t('ប្រគល់យឺត', 'Handed in late') }}</span>
+                  </span>
+                  <span class="h-11 shrink-0 px-5 text-sm max-sm:w-full sm:min-w-32" :class="strong(row) ? 'dash-solid' : 'dash-outline'">{{ action(row) }}</span>
+                </Link>
+              </li>
+            </ul>
+          </section>
+        </template>
+        <PageEmpty v-else-if="byTab[tab].length" icon="search" :title="t('រកមិនឃើញកិច្ចការ', 'No assignment found')">
+          <button type="button" class="dash-outline h-11 cursor-pointer px-6 text-sm" @click="clear">{{ t('សម្អាតតម្រង', 'Clear filters') }}</button>
+        </PageEmpty>
+        <PageEmpty v-else icon="assignments" :title="empty[0]" :text="empty[1]">
+          <Link v-if="!assignments.length" href="/student/my-courses/enrolled" class="dash-solid h-11 px-6 text-sm">{{ t('ទៅវគ្គរបស់ខ្ញុំ', 'Go to my courses') }}</Link>
+        </PageEmpty>
+      </div>
     </div>
   </StudentLayout>
 </template>

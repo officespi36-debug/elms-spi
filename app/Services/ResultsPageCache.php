@@ -47,7 +47,7 @@ class ResultsPageCache
 
             return $build();
         }
-        $key = "student_results_page_{$student->id}_".md5(json_encode($choice));
+        $key = "student_results_page_v2_{$student->id}_".md5(json_encode($choice));
         $kept = Cache::get($key);
         if (is_array($kept) && $kept['stamp'] === $stamp) {
             return $kept['page'];

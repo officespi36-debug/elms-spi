@@ -69,7 +69,7 @@ class CourseResultService
         $enrollments = ($student
             ? StudentRecords::enrollments($student)->whereIn('course_id', $courseIds)->each->setRelation('student', $student)
             : Enrollment::whereIn('course_id', $courseIds)->whereIn('status', ['active', 'completed'])
-                ->with('student:id,name,name_kh,student_code')->oldest('id')->get())
+                ->with('student:id,name,name_kh,student_code,major_id')->oldest('id')->get())
             ->filter(fn ($e) => $e->student !== null)->unique(fn ($e) => "{$e->course_id}:{$e->student_id}");
         if ($enrollments->isEmpty()) {
             return collect();
@@ -86,7 +86,7 @@ class CourseResultService
         CourseGradeRule::ready();
         $rules = CourseGradeRule::whereIn('course_id', $courseIds)->get()->keyBy('course_id');
         $work = Quiz::whereIn('course_id', $courseIds)->where('title', '!=', 'General Question Bank Vault')->orderBy('id')
-            ->get(['id', 'course_id', 'title', 'type', 'status', 'passing_score'])->keyBy('id');
+            ->withExists('questions')->get(['id', 'course_id', 'title', 'type', 'status', 'passing_score'])->keyBy('id');
         $quizIds = $work->where('type', '!=', 'assignment')->keys();
         $assignmentIds = $work->where('type', 'assignment')->keys();
         if ($student) {
@@ -120,8 +120,12 @@ class CourseResultService
 
             $tries = $attempts->get($enrollment->student_id, collect())->groupBy('quiz_id');
             $sent = $submissions->get($enrollment->student_id, collect())->keyBy('quiz_id');
-            $list = $work->where('course_id', $course->id)->map(fn (Quiz $quiz) => $this->item($quiz, $tries->get($quiz->id), $sent->get($quiz->id)))
-                // Hidden work stays only when the student has already done it.
+            // Not asked of anyone: a quiz without questions. Not asked of this student: assignments of another major.
+            $asked = fn (Quiz $quiz) => $quiz->type === 'assignment'
+                ? ! $enrollment->student->major_id || (int) $enrollment->student->major_id === (int) $course->major_id
+                : (bool) $quiz->questions_exists;
+            $list = $work->where('course_id', $course->id)->map(fn (Quiz $quiz) => $this->item($quiz, $tries->get($quiz->id), $sent->get($quiz->id), $asked($quiz)))
+                // Work that cannot be opened stays only when the student has already done it.
                 ->filter(fn ($row) => $row['open'] || $row['state'] !== 'todo')->values();
             $scored = $list->whereNotNull('score');
             $quizzes = $list->where('kind', '!=', 'assignment');
@@ -165,9 +169,9 @@ class CourseResultService
         })->values();
     }
 
-    private function item(Quiz $quiz, ?Collection $tries, ?AssignmentSubmission $sent): array
+    private function item(Quiz $quiz, ?Collection $tries, ?AssignmentSubmission $sent, bool $asked = true): array
     {
-        $row = ['id' => $quiz->id, 'title' => $quiz->title, 'kind' => $quiz->type, 'pass' => (int) round((float) ($quiz->passing_score ?? 50)), 'open' => $quiz->status === null || $quiz->status === 'published'];
+        $row = ['id' => $quiz->id, 'title' => $quiz->title, 'kind' => $quiz->type, 'pass' => (int) round((float) ($quiz->passing_score ?? 50)), 'open' => $asked && ($quiz->status === null || $quiz->status === 'published')];
         if ($quiz->type === 'assignment') {
             // Work sent back for correction has no mark, whatever it had before.
             $score = $sent?->score === null || in_array($sent->status, ['draft', 'returned'], true) ? null : (float) $sent->score;
