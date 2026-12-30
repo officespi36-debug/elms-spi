@@ -12,7 +12,6 @@ import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
 import { STATUSES, statusName, type Status, type Summary } from '@/Components/Attendance/attendance'
 import { formatMoment } from '@/composables/cambodiaTime'
-import DashIcon from '@/Components/Student/DashIcon.vue'
 import GuideShow from '@/Components/Student/GuideShow.vue'
 import type { DashIconName } from '@/Components/Student/dashIcons'
 import { i18n } from '@/Services/i18n'
@@ -345,7 +344,7 @@ type KpiCardData = {
 }
 
 // The headline numbers. Every value comes from the student's own records.
-// The light on a card's edge has the colour of its icon (public/images/glyphs).
+// The light on a card's edge has the colour of its icon (public/images/duo).
 const EDGE: Record<string, string> = { courses: '#a78bff', progress: '#46c2b6', assignment: '#ff8a3d', score: '#ffb733', attendance: '#4d9bff', play: '#ff8a3d', ai: '#a78bff', lab: '#46c2b6' }
 const edgeOf = (icon: string) => EDGE[icon.replace(/^.*\/|\.svg$/g, '')] ?? '#4d9bff'
 
@@ -374,7 +373,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
       caption: courseParts || (km ? 'មិនទាន់មានវគ្គ' : 'No courses yet'), href: '/student/my-courses/enrolled' },
     { key: 'in_progress', icon: 'progress', label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
       caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
-    { key: 'goals', icon: 'assignment', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: open,
+    { key: 'goals', icon: 'assignment', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending work', value: open,
       caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
     { key: 'quiz', icon: 'score', label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
@@ -444,14 +443,14 @@ const quickAccess = computed(() => {
   const allowed = Array.isArray(saved) ? saved : null
   const practice = props.skillPractice
   return [
-    { image: '/images/glyphs/ai.svg', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
-    { image: '/images/glyphs/lab.svg', title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
-    ...(practice?.total ? [{ image: '/images/glyphs/practice.svg', title: km.value ? 'អនុវត្តជំនាញ' : 'Skill practice', note: km.value ? `បានបញ្ចប់ ${practice.total - practice.remaining}/${practice.total}` : `${practice.total - practice.remaining}/${practice.total} completed`, href: practice.href || '/student/skill-practice' }] : []),
+    { image: '/images/duo/ai.svg', title: km.value ? 'ជំនួយការ AI' : 'AI Assistant', note: km.value ? 'សួរសំណួរអំពីមេរៀន' : 'Ask about your lessons', href: '/student/ai-tutor/chat' },
+    { image: '/images/duo/lab.svg', title: km.value ? 'បន្ទប់ពិសោធន៍' : 'Virtual Lab', note: km.value ? 'អនុវត្តតាមជំនាញ' : 'Practise by major', href: '/student/practice-lab' },
+    ...(practice?.total ? [{ image: '/images/duo/practice.svg', title: km.value ? 'អនុវត្តជំនាញ' : 'Skill practice', note: km.value ? `បានបញ្ចប់ ${practice.total - practice.remaining}/${practice.total}` : `${practice.total - practice.remaining}/${practice.total} completed`, href: practice.href || '/student/skill-practice' }] : []),
   ]
     .filter((q) => canOpen(q.href, allowed))
     .map((q) => ({ ...q, install: false }))
     // Only while the browser really offers to install the app.
-    .concat(canInstall.value ? [{ image: '/images/glyphs/install.svg', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
+    .concat(canInstall.value ? [{ image: '/images/duo/install.svg', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
 })
 
 // Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
@@ -588,7 +587,7 @@ const valueParts = (value: string | number) => {
             :style="{ '--edge': edgeOf(card.icon) }"
           >
             <span class="flex items-center gap-2 sm:gap-3">
-              <span class="dash-kpi-icon grid size-10 shrink-0 place-items-center rounded-full"><img :src="`/images/glyphs/${card.icon}.svg`" alt="" class="size-6" /></span>
+              <img :src="`/images/duo/${card.icon}.svg`" alt="" class="size-10 shrink-0 sm:size-11" />
               <span class="edge-title nav-motion min-w-0 text-sm leading-normal [overflow-wrap:anywhere] text-(color:--d-muted)">{{ card.label }}</span>
             </span>
             <span class="mt-auto flex items-baseline whitespace-nowrap pt-2 text-[32px] font-light leading-[1.15] tabular-nums text-(color:--d-ink) sm:text-[36px]">
@@ -685,7 +684,7 @@ const valueParts = (value: string | number) => {
                         <span class="block text-lg leading-none tabular-nums">{{ eventDay(item.date)?.day }}</span>
                         <span class="mt-0.5 block text-xs leading-normal">{{ eventDay(item.date)?.month }}</span>
                       </template>
-                      <DashIcon v-else name="quiz" surface="nav" class="mx-auto size-6" />
+                      <img v-else :src="'/images/duo/quiz.svg'" alt="" class="size-7" />
                     </span>
                     <span class="min-w-0 flex-1">
                       <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ km ? (item.title_km || item.title) : item.title }}</span>
@@ -715,7 +714,7 @@ const valueParts = (value: string | number) => {
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
                 <component :is="q.install ? 'button' : Link" v-bind="q.install ? { type: 'button', onClick: installApp } : { href: q.href }" class="edge-light is-row dash-row nav-motion group flex min-h-16 w-full items-center gap-3 text-left" :style="{ '--edge': edgeOf(q.image) }">
                   <span class="grid size-11 shrink-0 place-items-center">
-                    <img :src="q.image" alt="" decoding="async" class="size-8 object-contain" />
+                    <img :src="q.image" alt="" decoding="async" class="size-10 object-contain" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="edge-title nav-motion block text-[15px] leading-relaxed text-(color:--d-ink)">{{ q.title }}</span>

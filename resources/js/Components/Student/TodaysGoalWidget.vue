@@ -480,7 +480,7 @@ const handleOpenTask = (task: GoalItem) => {
               class="dash-row nav-motion group flex min-h-16 w-full items-center gap-3 text-left disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
             >
               <span class="grid size-11 shrink-0 place-items-center">
-                <img :src="`/images/glyphs/${SUGGESTION_ICONS[q.kind]}.svg`" alt="" decoding="async" class="size-8 object-contain" />
+                <img :src="`/images/duo/${SUGGESTION_ICONS[q.kind]}.svg`" alt="" decoding="async" class="size-10 object-contain" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ currentLang === 'km' ? q.km : q.en }}</span>

@@ -1293,7 +1293,6 @@ html.dark .student-dashboard { --c-orange: #ff5c38; --c-violet: #8f7bff; --c-gre
   --c-grey: #9a958a;
   /* The number cards wear a thin line in the colour of their own icon. */
   .dash-kpi.dash-kpi.dash-kpi { border-color: color-mix(in srgb, var(--edge) 55%, var(--d-line)); }
-  .dash-kpi-icon { background: color-mix(in srgb, var(--edge) 16%, transparent); }
   .dash-section {
     padding: 1.25rem;
     border-radius: 24px;
