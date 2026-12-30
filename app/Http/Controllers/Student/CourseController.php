@@ -138,7 +138,7 @@ class CourseController extends Controller
                     (SELECT MAX(updated_at) FROM users WHERE id IN (SELECT teacher_id FROM courses WHERE id IN ($mine))) AS n",
                 array_fill(0, 16, $user->id)
             );
-            $cacheKey = "student_enrolled_{$user->id}_v14_" . md5(json_encode($changes));
+            $cacheKey = "student_enrolled_{$user->id}_v15_" . md5(json_encode($changes));
             if ($request->has('refresh') || $request->has('bust')) {
                 Cache::forget($cacheKey);
             }
@@ -377,9 +377,20 @@ class CourseController extends Controller
             ->pluck('course_id')
             ->all();
 
-        return $computedCollection->map(function ($item) use ($progressService, $issuedCertificateCourseIds) {
+        // Classmates and real ratings. A rating is shown from three reviews on, like in the catalogue.
+        $courseIds = $enrollments->pluck('course_id')->unique()->all();
+        $classmates = Enrollment::whereIn('course_id', $courseIds)->whereIn('status', ['active', 'completed'])
+            ->groupBy('course_id')->selectRaw('course_id, COUNT(DISTINCT student_id) as n')->pluck('n', 'course_id');
+        $ratings = Cache::remember('schema_has_course_reviews', 3600, fn () => Schema::hasTable('course_reviews'))
+            ? DB::table('course_reviews')->whereIn('course_id', $courseIds)->groupBy('course_id')
+                ->selectRaw('course_id, COUNT(*) as n, AVG(rating) as average')->get()->keyBy('course_id')
+            : collect();
+
+        return $computedCollection->map(function ($item) use ($progressService, $issuedCertificateCourseIds, $classmates, $ratings) {
             $enr = $item['enrollment'];
             $c = $item['course'];
+            $rated = $ratings->get($c->id);
+            $rated = $rated && (int) $rated->n >= 3 ? $rated : null;
 
             $titleLower = strtolower($c->title . ' ' . ($c->major->name ?? ''));
             $themeColor = 'indigo';
@@ -574,6 +585,10 @@ class CourseController extends Controller
                 'lastAccessedTimeMs'  => $item['last_activity_ms'],
                 'enrolledDate'        => $enrolledDateStr,
                 'enrolledDateKh'      => $enrolledDateKhStr,
+                'level'               => $c->level ? strtolower(trim((string) $c->level)) : null,
+                'studentsCount'       => (int) ($classmates[$c->id] ?? 0),
+                'rating'              => $rated ? round((float) $rated->average, 1) : null,
+                'reviewsCount'        => $rated ? (int) $rated->n : 0,
                 'overviewHref'        => "/student/courses/{$c->id}/overview",
                 'learningHref'        => $learningHref,
                 'has_certificate'     => $hasCert,

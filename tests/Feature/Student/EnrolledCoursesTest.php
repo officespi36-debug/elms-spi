@@ -123,6 +123,26 @@ class EnrolledCoursesTest extends TestCase
         }
     }
 
+    public function test_cards_show_real_level_classmates_and_ratings(): void
+    {
+        [$student, $second, $third] = User::factory()->count(3)->create(['role' => 'student'])->all();
+        $course = $this->course(['level' => 'intermediate']);
+        $this->enrol($student, $course);
+        $this->enrol($second, $course);
+        Enrollment::create(['student_id' => $third->id, 'course_id' => $course->id, 'status' => 'cancelled', 'enrolled_at' => now()]);
+        $rate = fn (User $by, int $stars) => \Illuminate\Support\Facades\DB::table('course_reviews')->insert(['user_id' => $by->id, 'course_id' => $course->id, 'rating' => $stars, 'created_at' => now(), 'updated_at' => now()]);
+        $rate($student, 5);
+        $rate($second, 4);
+        $card = $this->shown($student)['enrollments'][0];
+        $this->assertSame(['intermediate', 2, null, 0], [$card['level'], $card['studentsCount'], $card['rating'], $card['reviewsCount']]);
+
+        // From three reviews on, like in the catalogue.
+        $rate($third, 4);
+        \Illuminate\Support\Facades\Cache::flush();
+        $card = $this->shown($student)['enrollments'][0];
+        $this->assertSame([4.3, 3], [$card['rating'], $card['reviewsCount']]);
+    }
+
     public function test_unauthenticated_user_cannot_access_enrolled_courses(): void
     {
         $response = $this->get('/student/my-courses/enrolled');
