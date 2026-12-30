@@ -1059,6 +1059,44 @@ class AiTutorChatService
         return $found || $needs === null ? $found : [['exercise' => $needs, 'box' => [0, 0, 1000, 1000]]];
     }
 
+    /**
+     * The letter in each numbered tile of a sheet ("?" for one that cannot be read) and whether the figure is plain:
+     * nothing but lines and letters. Null when no AI could look.
+     *
+     * @return array{letters: list<string>, plain: bool}|null
+     */
+    public function readCorners(string $sheet, string $figure, int $corners, string $hint, bool $careful): ?array
+    {
+        if (($key = $this->geminiKey()) === '') {
+            return null;
+        }
+        $ask = "Picture 1 is a sheet of {$corners} numbered tiles. Each shows one corner of a drawing with the printed italic capital letter beside it; pieces of the lines are seen too. "
+            .'Look at the shape of the letter in each tile by itself and say which one it is; write ? when there is none or it cannot be made out. '
+            .($hint === '' ? '' : "The exercise speaks of the letters {$hint}. ")
+            ."Picture 2 is the whole drawing. Reply with one line for each tile, only its number, =, the letter, and then one last line: MARKS=YES when the drawing itself holds anything besides straight lines and the letters at its corners "
+            .'(a curve or circle, an arrow, a dashed line, a number or length, a right-angle sign, tick or angle marks, a shaded part), otherwise MARKS=NO. Text around the drawing does not count.';
+        $before = [$this->maxTokens, $this->temperature, $this->formulas, $this->effort];
+        [$this->maxTokens, $this->temperature, $this->formulas, $this->effort, $this->firstModel] = [4000, 0.0, false, 'low', $careful ? 'gemini-3.5-flash' : 'gemini-3.5-flash-lite'];
+        try {
+            $said = $this->callGemini($key, 'You read figures of geometry exactly.', [], $ask, [$sheet, $figure], $careful ? 60 : 25)['body'] ?? null;
+        } finally {
+            [$this->maxTokens, $this->temperature, $this->formulas, $this->effort] = $before;
+            $this->firstModel = null;
+        }
+        if ($said === null) {
+            return null;
+        }
+        preg_match_all('/\b(\d{1,2})\s*[=:.]\s*([A-Z]\d?\b|\?)/', $said, $tiles, PREG_SET_ORDER);
+        $letters = array_fill(0, $corners, '?');
+        foreach ($tiles as [, $no, $letter]) {
+            if (isset($letters[$no - 1])) {
+                $letters[$no - 1] = $letter;
+            }
+        }
+
+        return ['letters' => $letters, 'plain' => preg_match('/MARKS\W*YES/i', $said) !== 1];
+    }
+
     /** Asked straight out, the models tell "greatest" from "least" in a photo every time; copying the page they did not. */
     private function checkLimits(array $exercises, array $pictures): array
     {

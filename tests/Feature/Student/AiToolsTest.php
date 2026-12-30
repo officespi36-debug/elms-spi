@@ -180,6 +180,41 @@ class AiToolsTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->body(), 'gemma') || str_contains($request->url(), 'gemma') && str_contains($request->body(), 'Price 4400 riel'));
     }
 
+    public function test_a_figure_is_read_once_and_only_for_its_owner(): void
+    {
+        config()->set('services.gemini.api_key', 'g');
+        $said = "1=C\n2 = ?\n3: B\n9=A\nMARKS=NO";
+        Http::fake(function () use (&$said) { return $said === null ? Http::response('busy', 503) : $this->gpt($said); });
+        $message = $this->talk->messages()->create(['role' => 'assistant', 'body' => "### ក៖ \$MA=MD\$ \$\\Delta ABC\$\n\n```figure\n136 517 370 997\n```\n\n### b \$XY\$\n\n```figure\n1 2 30 40\n```"]);
+        $url = "/student/ai/messages/{$message->id}/figure";
+        $photo = 'data:image/png;base64,'.self::PNG;
+        $ask = ['box' => '136 517 370 997', 'picture' => $photo, 'sheet' => $photo, 'corners' => 3];
+        $shape = 'A 100 200 B 800 745 C 400 120|AB BC AC';
+
+        $this->postJson($url, $ask)->assertOk()->assertExactJson(['letters' => ['C', '?', 'B'], 'plain' => true]);
+        Http::assertSent(fn ($r) => str_contains($r->body(), 'the letters A, B, C, D, M.'));
+        $this->postJson($url, ['box' => $ask['box'], 'shape' => $shape])->assertOk();
+        $this->assertStringContainsString("```figure\n136 517 370 997\n{$shape}\n```", $message->fresh()->body);
+        $this->assertStringNotContainsString('136', \App\Support\PageFigures::without($message->fresh()->body));
+        $this->assertSame($shape, \App\Support\PageFigures::of($message->fresh()->body)[0]['shape']);
+        $sent = Http::recorded()->count();
+        $this->postJson($url, $ask)->assertOk()->assertJsonPath('shape', $shape);
+        $this->assertSame($sent, Http::recorded()->count());
+
+        // A figure with more than lines, no answer from the AI, a place that is not in the answer, and anything that is no shape.
+        $other = ['box' => '1 2 30 40'] + $ask;
+        $said = "1=X\n2=Y\n3=Z\nMARKS=YES";
+        $this->postJson($url, $other + ['careful' => true])->assertOk()->assertExactJson(['letters' => ['X', 'Y', 'Z'], 'plain' => false]);
+        $said = null;
+        $this->postJson($url, $other)->assertOk()->assertJsonPath('letters', null);
+        $this->postJson($url, ['box' => '9 9 99 99'] + $ask)->assertNotFound();
+        $this->postJson($url, ['box' => '1 2 30 40', 'shape' => "A 1 2\n```\n<b>"])->assertStatus(422);
+        $this->postJson($url, ['sheet' => 'https://example.com/a.png'] + $other)->assertStatus(422);
+
+        $this->flushSession();
+        $this->actingAs($this->person('other@spilms.test'))->postJson($url, $ask)->assertNotFound();
+    }
+
     public function test_the_figures_of_a_page_stand_under_their_exercises(): void
     {
         config()->set('services.gemini.api_key', 'g');
@@ -200,6 +235,12 @@ class AiToolsTest extends TestCase
         $this->assertSame(base64_decode(self::PNG), $this->get($answer['photo'])->assertOk()->getContent());
         // The exercises with the figure are solved with the picture beside them.
         Http::assertSent(fn ($r) => str_contains($r->body(), 'Solve all 3') && str_contains($r->body(), 'image_url'));
+
+        // The larger picture is the one its figures are cut out of; the AI gets the usual one.
+        $large = 'data:image/png;base64,'.base64_encode(base64_decode(self::PNG).'large');
+        $sharp = $this->ask(['message' => 'Solve this', 'image' => $photo, 'image_page' => $large])->assertOk()->json('assistant_message');
+        $this->assertSame(base64_decode(self::PNG).'large', $this->get($sharp['photo'])->assertOk()->getContent());
+        Http::assertNotSent(fn ($r) => str_contains(str_replace('\\/', '/', $r->body()), $large));
 
         // Asked again with only the small picture: the figure and its photo stay.
         $user = AiMessage::where('role', 'user')->firstOrFail();

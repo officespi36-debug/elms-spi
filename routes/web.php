@@ -791,6 +791,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/conversations/{conversation}/messages', [Student\AiTutorController::class, 'storeMessage'])->middleware('throttle:12,1')->name('conversations.messages.store');
             Route::post('/messages/{message}/feedback', [Student\AiTutorController::class, 'storeFeedback'])->middleware('throttle:30,1')->name('messages.feedback.store');
             Route::get('/messages/{message}/picture', [Student\AiTutorController::class, 'picture'])->middleware('throttle:120,1')->name('messages.picture');
+            Route::post('/messages/{message}/figure', [Student\AiTutorController::class, 'figure'])->middleware('throttle:60,1')->name('messages.figure');
             Route::post('/messages/{message}/save', [Student\AiTutorController::class, 'save'])->middleware('throttle:60,1')->name('messages.save');
             Route::post('/conversations/{conversation}/stop', [Student\AiTutorController::class, 'stop'])->middleware('throttle:30,1')->name('conversations.stop');
             Route::post('/conversations/{conversation}/next', [Student\AiTutorController::class, 'next'])->middleware('throttle:15,1')->name('conversations.next');

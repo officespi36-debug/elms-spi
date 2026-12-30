@@ -265,6 +265,7 @@ class AiTutorController extends Controller
             'document'      => 'nullable|string|max:'.AiWorkspace::DOCUMENT_LIMIT,
             'document_name' => 'nullable|string|max:160',
             'image'         => 'nullable|string',
+            'image_page'    => 'nullable|string', // the same picture larger, to cut its figures out
             'image_thumb'   => 'nullable|string',
             'image_parts'   => 'nullable|array|max:2', // the same picture in two larger halves, to read small print
             'image_parts.*' => 'string',
@@ -478,7 +479,7 @@ class AiTutorController extends Controller
                     }
                 }
                 if ($figures) {
-                    $photo = PageFigures::bytes($image);
+                    $photo = PageFigures::bytes(AiWorkspace::isImage($data['image_page'] ?? null, 5_000_000) ? $data['image_page'] : $image);
                 } elseif ($earlier !== null && PageFigures::in($earlier)) {
                     // Only the small picture came with the question: the large one is kept with the earlier answer.
                     $photo = rescue(fn () => StoredFiles::response(AiPictureService::slot($answered->id))->getContent(), null, false);
@@ -677,6 +678,42 @@ class AiTutorController extends Controller
         abort_if((int) $message->conversation?->user_id !== (int) $request->user()->id, 404);
 
         return StoredFiles::picture(AiPictureService::slot($message->id));
+    }
+
+    /**
+     * The letters at the corners of one figure of the photographed page. The browser finds the corners and lines in the
+     * photo, asks for the letters after the answer is there and sends back the whole shape, so a figure is read only once.
+     */
+    public function figure(Request $request, AiMessage $message, AiTutorChatService $chatService)
+    {
+        abort_if((int) $message->conversation?->user_id !== (int) $request->user()->id || $message->role !== 'assistant', 404);
+        $data = $request->validate([
+            'box'     => ['required', 'string', 'regex:/^\d{1,4}(?: \d{1,4}){3}$/D'],
+            'sheet'   => 'required_without:shape|nullable|string', // the tiles with the letters
+            'picture' => 'required_without:shape|nullable|string',
+            'corners' => 'required_without:shape|nullable|integer|between:3,12',
+            'careful' => 'nullable|boolean',
+            'shape'   => 'nullable|string|max:400',
+        ]);
+        $known = PageFigures::known((string) $message->body, $data['box']);
+        abort_if($known === false, 404);
+        if ($known !== null) {
+            return response()->json(['shape' => $known]);
+        }
+        if (isset($data['shape'])) {
+            abort_unless(PageFigures::isShape($data['shape']), 422);
+            $message->timestamps = false;
+            $message->update(['body' => PageFigures::withShape($message->body, $data['box'], $data['shape'])]);
+
+            return response()->json(['shape' => $data['shape']]);
+        }
+        abort_unless(AiWorkspace::isImage($data['picture'], 1_500_000) && AiWorkspace::isImage($data['sheet'], 1_500_000), 422);
+        $tries = "ai_figure:{$message->id}:{$data['box']}";
+        Cache::add($tries, 0, 86400);
+        $read = Cache::increment($tries) > 8 ? null
+            : $chatService->readCorners($data['sheet'], $data['picture'], (int) $data['corners'], PageFigures::letters($message->body, $data['box']), (bool) ($data['careful'] ?? false));
+
+        return response()->json($read ?? ['letters' => null, 'plain' => false]);
     }
 
     public function storeFeedback(Request $request, AiMessage $message, AiTutorChatService $chatService)

@@ -33,8 +33,8 @@ export const engineOf = (message: { provider: string | null; model?: string | nu
 const plain = (html: string) => { const box = document.createElement('textarea'); box.innerHTML = html; return box.value }
 const attribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
-// A figure of the photographed page: where it stands there. It belongs to the part of its heading.
-const BOX = /<div data-box="([\d ]+)"><\/div>/g
+// A figure of the photographed page: where it stands there and, once read, its corners and lines. It belongs to the part of its heading.
+const BOX = /<div data-box="([^"]+)"><\/div>/g
 const withoutBoxes = (content: string) => ({ content: content.replace(BOX, ''), boxes: [...content.matchAll(BOX)].map(found => found[1]) })
 
 // The steps of an answer, one for each heading's part and each piece of code.
@@ -46,7 +46,7 @@ export const piecesOf = (message: Message, name: (source: Source) => string): Pi
     const source = message.sources?.find(row => row.no === Number(no))
     return source ? `<a class="cite" href="${attribute(source.href)}" title="${attribute(name(source))}">${no}</a>` : mark
   }))).join('')
-  return (message.html ?? '').replace(/<pre><code class="language-figure">\s*([\d ]+?)\s*<\/code><\/pre>/g, '<div data-box="$1"></div>').split(/(<pre><code[^>]*>[\s\S]*?<\/code><\/pre>)/g).filter(part => part.trim()).map(part => {
+  return (message.html ?? '').replace(/<pre><code class="language-figure">\s*([\d ]+?)(?:\n([A-Z\d |-]+?))?\s*<\/code><\/pre>/g, (_, box, shape) => `<div data-box="${box}${shape ? `;${shape}` : ''}"></div>`).split(/(<pre><code[^>]*>[\s\S]*?<\/code><\/pre>)/g).filter(part => part.trim()).map(part => {
     const code = /^<pre><code(?:\s+class="language-([^"]*)")?[^>]*>([\s\S]*?)<\/code><\/pre>$/.exec(part)
     return code ? { code: true, language: code[1] ?? '', content: plain(code[2]).trimEnd() } : { code: false, language: '', content: withMath(cite(part)) }
   })

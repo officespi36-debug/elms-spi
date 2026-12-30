@@ -12,7 +12,7 @@ class PageFigures
         .'For each figure give the letter of the exercise it belongs to (the first one, when several use it) and its box with all of its lines and the letters at its corners, on a scale from 0 to 1000 over the whole picture. '
         .'Reply with one line for each figure, only: LETTER ymin xmin ymax xmax. No figure: reply NONE.';
 
-    private const BLOCK = '/\n*^```figure\n([\d ]+)\n```\n*/m';
+    private const BLOCK = '/\n*^```figure\n([\d ]+)(?:\n([A-Z\d |-]+))?\n```\n*/m';
 
     /** @return list<array{exercise: int, box: list<int>}> with a little room around each figure */
     public static function read(string $reply, int $exercises): array
@@ -45,7 +45,7 @@ class PageFigures
         $under = [];
         foreach ($figures as $figure) {
             $at = array_search($headings[$figure['exercise']] ?? null, $lines, true);
-            $under[$at === false ? ($all[$figure['exercise']] ?? $all[0] ?? -1) : $at][] = "```figure\n".implode(' ', $figure['box'])."\n```\n";
+            $under[$at === false ? ($all[$figure['exercise']] ?? $all[0] ?? -1) : $at][] = "```figure\n".implode(' ', $figure['box']).(isset($figure['shape']) ? "\n".$figure['shape'] : '')."\n```\n";
         }
         $made = isset($under[-1]) ? implode("\n", $under[-1])."\n" : '';
         foreach ($lines as $i => $line) {
@@ -66,7 +66,7 @@ class PageFigures
         return trim(preg_replace(self::BLOCK, "\n\n", $answer) ?? $answer);
     }
 
-    /** @return list<array{exercise: int, box: list<int>}> the figures of an earlier answer, each with the number of its heading */
+    /** @return list<array{exercise: int, box: list<int>, shape?: string}> the figures of an earlier answer, each with the number of its heading */
     public static function of(string $answer): array
     {
         $found = [];
@@ -74,12 +74,49 @@ class PageFigures
             $heading ??= -1;
             $heading += str_starts_with($part, '#') ? 1 : 0;
             preg_match_all(self::BLOCK, $part, $blocks);
-            foreach ($blocks[1] as $box) {
-                $found[] = ['exercise' => max(0, $heading), 'box' => array_map('intval', explode(' ', trim($box)))];
+            foreach ($blocks[1] as $i => $box) {
+                $found[] = ['exercise' => max(0, $heading), 'box' => array_map('intval', explode(' ', trim($box)))] + ($blocks[2][$i] === '' ? [] : ['shape' => $blocks[2][$i]]);
             }
         }
 
         return $found;
+    }
+
+    /** The letters the exercise of this figure speaks of: they help to read a small print. */
+    public static function letters(string $answer, string $box): string
+    {
+        $of = '';
+        foreach (preg_split('/^(?=#{1,4} )/m', $answer) ?: [] as $part) {
+            $of = str_contains($part, "```figure\n{$box}\n") ? $part : $of;
+        }
+        preg_match_all('/(?<![A-Za-z\\\\])[A-Z]{1,4}(?![a-z])/', self::without($of), $words);
+        $letters = array_unique(str_split(implode('', $words[0]) ?: ' '));
+        sort($letters);
+
+        return trim(implode(', ', $letters));
+    }
+
+    /** "A 120 230 B 380 240 C 370 660|AB BC AC": corners (y, x) and lines, or "-" for a figure that is more than those. */
+    public static function isShape(string $shape): bool
+    {
+        return $shape === '-' || (strlen($shape) < 400 && preg_match('/^[A-Z]\d? \d{1,4} \d{1,4}(?: [A-Z]\d? \d{1,4} \d{1,4}){2,11}\|[A-Z]\d?[A-Z]\d?(?: [A-Z]\d?[A-Z]\d?){2,39}$/D', $shape) === 1);
+    }
+
+    /** What is known of the figure in this box: false when the answer has no such figure, null when it was not read yet. */
+    public static function known(string $answer, string $box): string|false|null
+    {
+        foreach (self::of($answer) as $figure) {
+            if (implode(' ', $figure['box']) === $box) {
+                return $figure['shape'] ?? null;
+            }
+        }
+
+        return false;
+    }
+
+    public static function withShape(string $answer, string $box, string $shape): string
+    {
+        return str_replace("```figure\n{$box}\n```", "```figure\n{$box}\n{$shape}\n```", $answer);
     }
 
     /** The bytes of a data URL. */

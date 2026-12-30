@@ -95,7 +95,7 @@ const nextUp = computed(() => {
 
 // ── A file or a picture to read ──
 const attached = ref<Attached | null>(null)
-const picture = ref<{ full: string; thumb: string; parts: string[]; name: string } | null>(null)
+const picture = ref<{ full: string; /** Larger, so that a small figure of the page is still sharp when it is cut out. */ page?: string; thumb: string; parts: string[]; name: string } | null>(null)
 const reading = ref(false)
 const picker = useTemplateRef<HTMLInputElement>('picker')
 const imagePicker = useTemplateRef<HTMLInputElement>('imagePicker')
@@ -110,7 +110,7 @@ const addPicture = async (file: File | undefined) => {
   if (!file) return
   problem.value = null
   reading.value = true
-  try { picture.value = { full: await shrinkImage(file, 1280), thumb: await shrinkImage(file, 320, 0.7), parts: await halves(file), name: file.name || t('រូបភាព', 'Picture') }; void nextTick(() => box.value?.focus()) } catch (error) { problem.value = { text: (error as Error).message } } finally { reading.value = false; if (imagePicker.value) imagePicker.value.value = '' }
+  try { picture.value = { full: await shrinkImage(file, 1280), page: await shrinkImage(file, 2400, 0.88), thumb: await shrinkImage(file, 320, 0.7), parts: await halves(file), name: file.name || t('រូបភាព', 'Picture') }; void nextTick(() => box.value?.focus()) } catch (error) { problem.value = { text: (error as Error).message } } finally { reading.value = false; if (imagePicker.value) imagePicker.value.value = '' }
 }
 const onPaste = (event: ClipboardEvent) => {
   const item = Array.from(event.clipboardData?.items ?? []).find(row => row.type.startsWith('image/'))
@@ -297,7 +297,7 @@ const ask = async (action?: typeof ACTIONS.value[number], edit?: { id: number; t
       ...(action ? { quick_action: action.key } : { message: question }),
       course_id: tutor.value ? courseId.value || null : null, lesson_id: tutor.value ? lessonId.value || null : null, lang: settings.lang, model: settings.model,
       ...(file ? { document: file.text, document_name: file.name } : {}),
-      ...(image && !action ? { image: image.full, image_thumb: image.thumb, image_parts: image.parts } : {}),
+      ...(image && !action ? { image: image.full, image_page: image.page, image_thumb: image.thumb, image_parts: image.parts } : {}),
       ...(using ? { tool: using } : {}),
     }, count => { looked.value = count }, add, reset, step => { steps.value.push(step); if (below) void down() })
     // An answer from the student's own records comes in one piece and is written out the same way.
