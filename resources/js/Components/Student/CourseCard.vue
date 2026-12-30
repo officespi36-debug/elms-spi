@@ -52,12 +52,12 @@ const lessons = computed(() => (props.progress ? t(`${props.progress.done} ន�
     <div class="absolute right-3 top-3 z-[2]"><slot name="corner" :row="false" /></div>
     <div class="flex min-w-0 flex-1 flex-col px-4 pb-4 sm:px-5">
       <span class="relative -mt-7 grid size-12 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)"><CourseMark :title="title" :major="major" class="size-6" /></span>
-      <h2 class="mt-2.5 line-clamp-2 text-base font-medium leading-[1.65] text-(color:--d-ink)"><Link :href="href" prefetch="hover" cache-for="30s" class="card-link edge-title nav-motion" @click="$emit('open')">{{ name }}</Link></h2>
+      <h2 class="mt-2.5 line-clamp-2 text-base font-semibold leading-[1.65] text-(color:--d-ink)"><Link :href="href" prefetch="hover" cache-for="30s" class="card-link edge-title nav-motion" @click="$emit('open')">{{ name }}</Link></h2>
       <p class="mt-0.5 flex items-center justify-between gap-3 text-sm leading-[1.8] text-(color:--d-muted)">
         <span class="truncate">{{ teacher }}</span>
         <span v-if="rating" role="img" class="flex shrink-0 items-center gap-1 tabular-nums text-(color:--d-ink)" :aria-label="t(`ពិន្ទុ ${rating} លើ 5 ពីសិស្ស ${reviews} នាក់`, `Rated ${rating} of 5 by ${reviews} students`)"><Star class="size-4 fill-amber-500 text-amber-500" aria-hidden="true" />{{ rating }} ({{ reviews }})</span>
       </p>
-      <ul v-if="tags?.length" class="mt-2 flex flex-wrap gap-1.5" :aria-label="t('ជំនាញ និងមុខវិជ្ជា', 'Major and subject')">
+      <ul v-if="tags?.length" class="mt-2 flex h-[26px] flex-wrap gap-1.5 overflow-hidden" :aria-label="t('ជំនាញ និងមុខវិជ្ជា', 'Major and subject')">
         <li v-for="tag in tags" :key="tag" class="max-w-full truncate rounded-full bg-(--d-raised) px-3 py-0.5 text-[13px] leading-[1.7] text-(color:--d-ink)">{{ tag }}</li>
       </ul>
       <p class="mb-3.5 mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed text-(color:--d-muted)">

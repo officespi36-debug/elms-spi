@@ -164,6 +164,25 @@ class EnrolledCoursesTest extends TestCase
         $this->assertSame([], $ids('?tab=certificates'));
     }
 
+    public function test_the_learning_menu_lists_only_courses_still_being_studied(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        [$done, $started, $empty] = [$this->course(), $this->course(['title_kh' => 'កំពុងរៀន']), $this->course()];
+        $only = $this->lesson($done);
+        [$first, $second] = [$this->lesson($started), $this->lesson($started)];
+        foreach ([$done, $started, $empty] as $course) {
+            $this->enrol($student, $course);
+        }
+        foreach ([$only, $first] as $lesson) {
+            LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'percent' => 100, 'completed_at' => now()]);
+        }
+        $this->getJson('/student/my-courses/studying')->assertUnauthorized();
+        $this->actingAs($student)->getJson('/student/my-courses/studying')->assertOk()->assertExactJson(['courses' => [[
+            'id' => $started->id, 'title' => $started->title, 'titleKh' => 'កំពុងរៀន', 'major' => 'Enrolled test major',
+            'href' => "/student/my-courses/{$started->id}/lessons/{$second->id}", 'done' => 1, 'total' => 2,
+        ]]]);
+    }
+
     public function test_saved_courses_count_lessons_linked_through_modules(): void
     {
         $student = User::factory()->create(['role' => 'student']);

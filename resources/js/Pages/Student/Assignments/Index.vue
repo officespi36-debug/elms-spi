@@ -84,9 +84,9 @@ const empty = computed(() => ({
 
 <template>
   <StudentLayout :title="t('កិច្ចការសិក្សា', 'Assignments')">
-    <div class="mx-auto max-w-6xl space-y-6 pb-10 text-(color:--d-ink)" data-assignment-list>
+    <div class="mx-auto max-w-[1440px] space-y-5 pb-10 text-(color:--d-ink)" data-assignment-list>
       <header>
-        <h1 class="text-2xl font-normal leading-normal sm:text-3xl">{{ t('កិច្ចការសិក្សា', 'Assignments') }}</h1>
+        <h1 class="text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('កិច្ចការសិក្សា', 'Assignments') }}</h1>
         <p class="mt-1 text-sm text-(color:--d-muted)">{{ open ? t(`អ្នកមាន ${open} កិច្ចការត្រូវប្រគល់`, `You have ${open} to hand in`) : t('អ្នកបានប្រគល់កិច្ចការទាំងអស់ហើយ', 'Everything is handed in') }}</p>
       </header>
 

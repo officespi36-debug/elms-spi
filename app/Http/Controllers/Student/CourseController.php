@@ -115,47 +115,7 @@ class CourseController extends Controller
             $view = in_array($savedView, ['grid', 'list'], true) ? $savedView : 'grid';
         }
 
-        // 2 & 3. One light query tells whether anything shown here changed: the student's own records, the
-        // certificates, and what the teachers changed in these courses. The kept copy is used only when nothing did.
-        $lastKey = "student_enrolled_last_{$user->id}";
-        try {
-            $mine = "SELECT course_id FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')";
-            $changes = DB::selectOne(
-                "SELECT
-                    (SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS a,
-                    (SELECT MAX(updated_at) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS b,
-                    (SELECT COUNT(*) FROM lesson_progress WHERE user_id = ?) AS c,
-                    (SELECT MAX(updated_at) FROM lesson_progress WHERE user_id = ?) AS d,
-                    (SELECT COUNT(completed_at) FROM lesson_progress WHERE user_id = ?) AS e,
-                    (SELECT SUM(percent) FROM lesson_progress WHERE user_id = ?) AS f,
-                    (SELECT COUNT(*) FROM certificates WHERE student_id = ? AND status IN ('issued', 'valid')) AS g,
-                    (SELECT COUNT(*) FROM courses WHERE status = 'published' AND id IN ($mine)) AS h,
-                    (SELECT MAX(updated_at) FROM courses WHERE id IN ($mine)) AS i,
-                    (SELECT COUNT(*) FROM modules WHERE course_id IN ($mine)) AS j,
-                    (SELECT MAX(updated_at) FROM modules WHERE course_id IN ($mine)) AS k,
-                    (SELECT COUNT(*) FROM lessons WHERE course_id IN ($mine) OR module_id IN (SELECT id FROM modules WHERE course_id IN ($mine))) AS l,
-                    (SELECT MAX(updated_at) FROM lessons WHERE course_id IN ($mine) OR module_id IN (SELECT id FROM modules WHERE course_id IN ($mine))) AS m,
-                    (SELECT MAX(updated_at) FROM users WHERE id IN (SELECT teacher_id FROM courses WHERE id IN ($mine))) AS n",
-                array_fill(0, 16, $user->id)
-            );
-            $cacheKey = "student_enrolled_{$user->id}_v15_" . md5(json_encode($changes));
-            if ($request->has('refresh') || $request->has('bust')) {
-                Cache::forget($cacheKey);
-            }
-            $cachedItems = Cache::remember($cacheKey, 300, function () use ($user, $progressService, $lastKey) {
-                $items = $this->enrolledCourseCards($user, $progressService);
-                Cache::put($lastKey, $items, 86400);
-
-                return $items;
-            });
-        } catch (\Throwable $e) {
-            // The database did not answer: the last complete list stays on the page instead of an error.
-            $cachedItems = Cache::get($lastKey);
-            if (!is_array($cachedItems)) {
-                throw $e;
-            }
-            \Illuminate\Support\Facades\Log::warning('Enrolled courses shown from the last copy: ' . $e->getMessage(), ['user_id' => $user->id]);
-        }
+        $cachedItems = $this->keptCourseCards($user, $progressService, $request->has('refresh') || $request->has('bust'));
 
         $allCoursesList = collect($cachedItems);
 
@@ -345,6 +305,68 @@ class CourseController extends Controller
                 'page'     => $currentPage,
             ],
         ]);
+    }
+
+    /** The courses still being studied, last opened first, for the learning menu. */
+    public function studying(Request $request, CourseProgressService $progressService)
+    {
+        $courses = collect($this->keptCourseCards($request->user(), $progressService))
+            ->filter(fn ($c) => in_array($c['status'], ['in_progress', 'not_started'], true) && $c['totalLessons'] > 0)
+            ->sortByDesc(fn ($c) => [(int) ($c['lastAccessedTimeMs'] ?? 0), (int) ($c['enrolledTimestampMs'] ?? 0)])
+            ->take(6)
+            ->map(fn ($c) => [
+                'id' => $c['id'], 'title' => $c['title'], 'titleKh' => $c['titleKh'], 'major' => $c['category'],
+                'href' => $c['learningHref'], 'done' => $c['completedLessons'], 'total' => $c['totalLessons'],
+            ])->values();
+
+        return response()->json(['courses' => $courses]);
+    }
+
+    private function keptCourseCards(User $user, CourseProgressService $progressService, bool $fresh = false): array
+    {
+        // One light query tells whether anything shown here changed: the student's own records, the
+        // certificates, and what the teachers changed in these courses. The kept copy is used only when nothing did.
+        $lastKey = "student_enrolled_last_{$user->id}";
+        try {
+            $mine = "SELECT course_id FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')";
+            $changes = DB::selectOne(
+                "SELECT
+                    (SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS a,
+                    (SELECT MAX(updated_at) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS b,
+                    (SELECT COUNT(*) FROM lesson_progress WHERE user_id = ?) AS c,
+                    (SELECT MAX(updated_at) FROM lesson_progress WHERE user_id = ?) AS d,
+                    (SELECT COUNT(completed_at) FROM lesson_progress WHERE user_id = ?) AS e,
+                    (SELECT SUM(percent) FROM lesson_progress WHERE user_id = ?) AS f,
+                    (SELECT COUNT(*) FROM certificates WHERE student_id = ? AND status IN ('issued', 'valid')) AS g,
+                    (SELECT COUNT(*) FROM courses WHERE status = 'published' AND id IN ($mine)) AS h,
+                    (SELECT MAX(updated_at) FROM courses WHERE id IN ($mine)) AS i,
+                    (SELECT COUNT(*) FROM modules WHERE course_id IN ($mine)) AS j,
+                    (SELECT MAX(updated_at) FROM modules WHERE course_id IN ($mine)) AS k,
+                    (SELECT COUNT(*) FROM lessons WHERE course_id IN ($mine) OR module_id IN (SELECT id FROM modules WHERE course_id IN ($mine))) AS l,
+                    (SELECT MAX(updated_at) FROM lessons WHERE course_id IN ($mine) OR module_id IN (SELECT id FROM modules WHERE course_id IN ($mine))) AS m,
+                    (SELECT MAX(updated_at) FROM users WHERE id IN (SELECT teacher_id FROM courses WHERE id IN ($mine))) AS n",
+                array_fill(0, 16, $user->id)
+            );
+            $cacheKey = "student_enrolled_{$user->id}_v15_" . md5(json_encode($changes));
+            if ($fresh) {
+                Cache::forget($cacheKey);
+            }
+            return Cache::remember($cacheKey, 300, function () use ($user, $progressService, $lastKey) {
+                $items = $this->enrolledCourseCards($user, $progressService);
+                Cache::put($lastKey, $items, 86400);
+
+                return $items;
+            });
+        } catch (\Throwable $e) {
+            // The database did not answer: the last complete list stays on the page instead of an error.
+            $cachedItems = Cache::get($lastKey);
+            if (!is_array($cachedItems)) {
+                throw $e;
+            }
+            \Illuminate\Support\Facades\Log::warning('Enrolled courses shown from the last copy: ' . $e->getMessage(), ['user_id' => $user->id]);
+        }
+
+        return $cachedItems;
     }
 
     /** Every course of the student as the My Courses page shows it. */

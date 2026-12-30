@@ -16,6 +16,7 @@ import SearchPalette, { type SearchCommand } from '@/Components/Student/Topbar/S
 import { rememberPage } from '@/Components/Student/Topbar/recentPages'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
 import NavIcon from '@/Components/Student/NavIcon.vue'
+import LearningCourses from '@/Components/Student/LearningCourses.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
 import { startEdgeLight } from '@/edgeLight'
 import { startHoverTips } from '@/hoverTips'
@@ -1070,7 +1071,10 @@ const onIconError = (e: Event) => {
         @go="pendingNavPath = $event"
         @peek="prefetchRoute"
       >
-        <template #more><div v-if="!isSidebarCollapsed" id="learning-side"></div></template>
+        <template #more>
+          <div v-if="!isSidebarCollapsed" id="learning-side"></div>
+          <LearningCourses v-if="!isSidebarCollapsed && activeLearningKey !== 'browse'" :lang="currentLang" @go="pendingNavPath = $event" />
+        </template>
       </SidebarNav>
       <SidebarNav
         v-else

@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3'
 import { Bookmark } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import CourseCard from '@/Components/Student/CourseCard.vue'
+import PageEmpty from '@/Components/Student/PageEmpty.vue'
 import MyCourseTabs from '@/Components/Student/MyCourseTabs.vue'
 import { useLanguage } from '@/Services/i18n'
 
@@ -107,11 +108,9 @@ const enrollCourse = (course: WishlistCourse) => {
           <button v-else-if="!c.isComingSoon" type="button" class="dash-solid h-10 cursor-pointer px-4 text-sm" @click="enrollCourse(c)">{{ t('browse_cta_enroll') }}</button>
         </CourseCard>
       </ul>
-      <div v-else class="mt-6 rounded-[24px] border border-dashed border-(color:--d-line-strong) px-6 py-14 text-center">
-        <p class="text-lg font-medium leading-relaxed text-(color:--d-ink)">{{ km ? 'អ្នកមិនទាន់បានរក្សាទុកវគ្គណាមួយទេ' : 'You have not saved any courses yet' }}</p>
-        <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុចរូបចំណាំលើវគ្គ ដើម្បីរក្សាទុកមើលពេលក្រោយ។' : 'Use the bookmark on a course to keep it for later.' }}</p>
-        <Link href="/student/browse" prefetch="hover" cache-for="30s" class="dash-solid mt-5 h-11 px-6 text-sm">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
-      </div>
+      <PageEmpty v-else class="mt-5" icon="saved" :title="km ? 'អ្នកមិនទាន់បានរក្សាទុកវគ្គណាមួយទេ' : 'You have not saved any courses yet'" :text="km ? 'ចុចរូបចំណាំលើវគ្គ ដើម្បីរក្សាទុកមើលពេលក្រោយ។' : 'Use the bookmark on a course to keep it for later.'">
+        <Link href="/student/browse" prefetch="hover" cache-for="30s" class="dash-solid h-11 px-6 text-sm">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
+      </PageEmpty>
     </div>
   </StudentLayout>
 </template>

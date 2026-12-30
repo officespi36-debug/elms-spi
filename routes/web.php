@@ -652,6 +652,7 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('my-courses')->name('my-courses.')->group(function () {
             Route::get('/', [Student\CourseController::class, 'enrolled'])->name('index');
             Route::get('/enrolled', [Student\CourseController::class, 'enrolled'])->name('enrolled');
+            Route::get('/studying', [Student\CourseController::class, 'studying'])->name('studying');
             Route::get('/current', [Student\CourseController::class, 'current'])->name('current');
             Route::get('/{course}/continue', [Student\CourseController::class, 'continueCourse'])->name('continue')->missing([Student\CourseController::class, 'lessonMissing']);
             Route::get('/{course}/learn', [Student\CourseController::class, 'continueCourse'])->name('learn')->missing([Student\CourseController::class, 'lessonMissing']);

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import { CalendarClock, ChevronDown, Clock, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import PageEmpty from '@/Components/Student/PageEmpty.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import { until, useElapsed } from '@/Components/Student/quizTime'
 import { useLanguage } from '@/Services/i18n'
@@ -135,9 +136,9 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
 
 <template>
   <StudentLayout :title="t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams')">
-    <div class="mx-auto max-w-7xl space-y-6 pb-10 text-(color:--d-ink)">
+    <div class="mx-auto max-w-[1440px] space-y-5 pb-10 text-(color:--d-ink)">
       <header class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="text-2xl font-normal leading-normal sm:text-3xl">{{ t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams') }}</h1>
+        <h1 class="text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams') }}</h1>
         <Link href="/student/quizzes/scores" class="dash-outline h-11 px-5 text-sm">{{ t('លទ្ធផលរបស់ខ្ញុំ', 'My results') }}</Link>
       </header>
 
@@ -243,12 +244,9 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
         </div>
       </template>
 
-      <section v-else class="flex flex-col items-center gap-3 rounded-[28px] border border-(--d-line) bg-(--d-panel) px-6 py-14 text-center">
-        <img :src="'/images/glyphs/quiz.svg'" alt="" class="h-14 w-14" />
-        <h2 class="text-lg">{{ t('មិនទាន់មានកម្រងសំណួរទេ', 'No quizzes yet') }}</h2>
-        <p class="max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ t('ពេលគ្រូនៃវគ្គរបស់អ្នកផ្សាយកម្រងសំណួរ ឬប្រឡង វានឹងបង្ហាញនៅទីនេះ។', 'When a teacher of your courses publishes a quiz or an exam, it appears here.') }}</p>
-        <Link href="/student/browse" class="dash-solid mt-1 h-11 px-5 text-sm">{{ t('ស្វែងរកវគ្គសិក្សា', 'Browse courses') }}</Link>
-      </section>
+      <PageEmpty v-else icon="quizzes" :title="t('មិនទាន់មានកម្រងសំណួរទេ', 'No quizzes yet')" :text="t('ពេលគ្រូនៃវគ្គរបស់អ្នកផ្សាយកម្រងសំណួរ ឬប្រឡង វានឹងបង្ហាញនៅទីនេះ។', 'When a teacher of your courses publishes a quiz or an exam, it appears here.')">
+        <Link href="/student/my-courses/enrolled" class="dash-solid h-11 px-6 text-sm">{{ t('ទៅវគ្គសិក្សារបស់ខ្ញុំ', 'Go to my courses') }}</Link>
+      </PageEmpty>
     </div>
   </StudentLayout>
 </template>

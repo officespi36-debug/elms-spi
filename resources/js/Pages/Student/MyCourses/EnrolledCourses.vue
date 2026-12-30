@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3'
 import { ArrowDownWideNarrow, Award, ChevronDown, ChevronLeft, ChevronRight, Compass, LayoutGrid, List, Search, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import CourseCard from '@/Components/Student/CourseCard.vue'
+import PageEmpty from '@/Components/Student/PageEmpty.vue'
 import MyCourseTabs from '@/Components/Student/MyCourseTabs.vue'
 import { useLanguage } from '@/Services/i18n'
 
@@ -149,17 +150,12 @@ const box = 'nav-motion h-11 max-sm:w-full cursor-pointer appearance-none rounde
           <Link v-if="action(c)" :href="c.learningHref" prefetch="hover" cache-for="30s" class="h-10 px-4 text-sm" :class="action(c)!.solid ? 'dash-solid' : 'dash-outline'" @click="markSeen(c)">{{ action(c)!.text }}</Link>
         </CourseCard>
       </ul>
-      <div v-else-if="!failed" class="mt-6 rounded-[24px] border border-dashed border-(color:--d-line-strong) px-6 py-14 text-center">
-        <template v-if="counts.all && filtered">
-          <p class="text-lg font-medium leading-relaxed text-(color:--d-ink)">{{ t('រកមិនឃើញវគ្គ', 'No course found') }}</p>
-          <button type="button" class="dash-outline mt-5 h-11 cursor-pointer px-6 text-sm" @click="clear">{{ t('បង្ហាញវគ្គទាំងអស់', 'Show all courses') }}</button>
-        </template>
-        <template v-else>
-          <p class="text-lg font-medium leading-relaxed text-(color:--d-ink)">{{ empty.title }}</p>
-          <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ empty.text }}</p>
-          <Link :href="counts.all ? '/student/my-courses/enrolled' : '/student/browse'" prefetch="hover" cache-for="30s" class="dash-solid mt-5 h-11 px-6 text-sm">{{ counts.all ? t('មើលវគ្គរបស់ខ្ញុំ', 'See my courses') : t('ស្វែងរកវគ្គសិក្សា', 'Browse courses') }}</Link>
-        </template>
-      </div>
+      <PageEmpty v-else-if="!failed && counts.all && filtered" class="mt-5" icon="search" :title="t('រកមិនឃើញវគ្គ', 'No course found')">
+        <button type="button" class="dash-outline h-11 cursor-pointer px-6 text-sm" @click="clear">{{ t('បង្ហាញវគ្គទាំងអស់', 'Show all courses') }}</button>
+      </PageEmpty>
+      <PageEmpty v-else-if="!failed" class="mt-5" :icon="filters.tab === 'certificates' ? 'achievements' : 'myCourses'" :title="empty.title" :text="empty.text">
+        <Link :href="counts.all ? '/student/my-courses/enrolled' : '/student/browse'" prefetch="hover" cache-for="30s" class="dash-solid h-11 px-6 text-sm">{{ counts.all ? t('មើលវគ្គរបស់ខ្ញុំ', 'See my courses') : t('ស្វែងរកវគ្គសិក្សា', 'Browse courses') }}</Link>
+      </PageEmpty>
 
       <nav v-if="pagination.last_page > 1" :aria-label="t('ទំព័រ', 'Pages')" class="mt-8 flex flex-wrap items-center justify-center gap-1">
         <button type="button" class="page-step" :disabled="pagination.current_page <= 1" :aria-label="t('ទំព័រមុន', 'Previous page')" @click="load({ page: pagination.current_page - 1 })"><ChevronLeft class="size-5" aria-hidden="true" /></button>

@@ -123,10 +123,10 @@ onMounted(() => { if (open.value) document.querySelector(`[data-result="${CSS.es
 
 <template>
   <StudentLayout :title="km ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My results'">
-    <div class="mx-auto max-w-7xl space-y-6 pb-10 text-(color:--d-ink)">
+    <div class="mx-auto max-w-[1440px] space-y-5 pb-10 text-(color:--d-ink)">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-normal leading-normal sm:text-3xl">{{ km ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My results' }}</h1>
+          <h1 class="text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'លទ្ធផលរបស់ខ្ញុំ' : 'My results' }}</h1>
           <p class="mt-1 text-sm text-(color:--d-muted)">{{ km ? 'ពិន្ទុ Quiz ការប្រឡង និងកិច្ចការដែលគ្រូបានដាក់ពិន្ទុ' : 'Your quizzes, tests and graded assignments' }}</p>
         </div>
         <div class="flex flex-wrap gap-3">
