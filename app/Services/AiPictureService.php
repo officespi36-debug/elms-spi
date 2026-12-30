@@ -28,6 +28,10 @@ class AiPictureService
         .'Text at least 17 units high, font-family="Noto Sans Khmer, Khmer UI, sans-serif", dark, never over a line, a shape edge or another text; labels short, in the language of the answer. '
         .'A graph has both axes with arrows, ticks with numbers, and a path of at least 40 computed points. A flowchart has equal boxes on a grid, text centred with text-anchor="middle". Geometry is to scale with its lengths and angles written beside it. No script, no foreignObject, no images. Close every tag.';
 
+    /** What Google's free AI is told when no painter is left today: it cannot paint, but it draws the scene in shapes. */
+    private const SKETCH = "\n\nDraw what the student asks for as one flat, friendly SVG illustration, as in a good children's textbook. Think first of the whole scene: the main subject large in the middle, two or three things that belong to it, a calm background. Reply with one short sentence, then one ```svg block, then for a science subject 3 to 5 short bullets about its main parts. "
+        .'Rules for the SVG: viewBox="0 0 800 560" without width or height; first a <title>, then a background that fills everything; 40 to 90 shapes, well-formed <path> curves with rounded ends, true proportions, parts joined with no gaps; a palette of five or six colours that go together, a lighter and a darker tone of each for light and shade, soft <linearGradient> where it helps; the farthest things first, the nearest last. No text in the picture unless the student asks for it. No script, no foreignObject, no images, no filters. Close every tag.';
+
     public function __construct(private AiTutorChatService $chat) {}
 
     /** Whether the words ask for a drawing, or for a change to the one just made. */
@@ -139,6 +143,29 @@ class AiPictureService
         }
 
         return null;
+    }
+
+    /**
+     * The scene drawn in shapes by Google's free AI, for when the painter has nothing left; null when it cannot either.
+     *
+     * @param list<array{role: string, body: string}> $history
+     */
+    public function sketch(string $request, string $scene, array $history, string $lang): ?array
+    {
+        $words = $lang === 'en' ? 'English' : 'natural Khmer';
+        $result = $this->chat->geminiDrawing('You are a master SVG illustrator for the students of an institute in Cambodia. Write all words in '.$words.'.'.self::SKETCH."\nThe scene: {$scene}", array_slice($history, -2), $request);
+        if ($result === null) {
+            return null;
+        }
+        // The page shows a drawing only from its own block.
+        if (! preg_match('/```svg\s*<svg/', $result['body'])) {
+            $result['body'] = preg_replace('/(?:```\w*\s*)?(<svg[\s\S]*<\/svg>)(?:\s*```)?/', "\n\n```svg\n$1\n```\n\n", $result['body'], 1);
+        }
+        $result['body'] = rtrim($result['body'])."\n\n".($lang === 'en'
+            ? '*A simple drawing: the AI that paints full pictures has used up its allowance for today.*'
+            : '*នេះជាគំនូរសាមញ្ញ ព្រោះ AI ដែលគូររូបភាពលម្អិតអស់ចំនួនសម្រាប់ថ្ងៃនេះហើយ។*');
+
+        return $result;
     }
 
     public static function slot(int $message): string

@@ -348,8 +348,19 @@ TEXT;
         Http::assertSent(fn ($r) => str_contains($r->url(), 'googleapis') && str_contains($r->body(), 'image_url'));
         $this->assertCount(1, Http::recorded(fn ($r) => ($r['model'] ?? '') === 'gemini-1.5-flash'));
 
-        // Pictures cannot be painted there: said plainly.
-        $google = fn (string $model) => $this->gpt('{"kind":"picture","prompt":"A cat","caption":"A cat"}');
+        // Pictures cannot be painted there: the scene is drawn in shapes, and the student is told why it is simpler.
+        $said = ['{"kind":"picture","prompt":"A cat","caption":"A cat"}', "A cat.\n\n```xml\n<svg viewBox=\"0 0 800 560\"><circle r=\"9\"/></svg>\n```"];
+        $google = function (string $model) use (&$said) {
+            return $this->gpt(array_shift($said));
+        };
+        $drawn = $this->ask(['message' => 'A cat', 'tool' => 'draw'])->assertOk()->json('assistant_message');
+        $this->assertSame('gemini', $drawn['provider']);
+        $this->assertStringContainsString("```svg\n<svg", $drawn['body']);
+        $this->assertSame('gemini-3.5-flash', AiMessage::findOrFail($drawn['id'])->model);
+        $this->assertStringContainsString('A simple drawing', $drawn['body']);
+
+        // Words without a drawing are not passed off as one.
+        $said = ['{"kind":"picture","prompt":"A cat","caption":"A cat"}', 'I cannot draw.', 'Nor can I.'];
         $this->ask(['message' => 'A cat', 'tool' => 'draw'])->assertStatus(429)->assertJsonPath('error_code', 'tool_quota');
 
         // Its day is over as well: the student hears when the AI is back, and nobody waits for it again.

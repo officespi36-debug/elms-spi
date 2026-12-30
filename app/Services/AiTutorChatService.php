@@ -675,6 +675,40 @@ class AiTutorChatService
         return null;
     }
 
+    /** Google's free models for a drawing and how long each thinks: Flash draws far better but has few calls a day, so Flash-Lite follows. */
+    private const GEMINI_DRAWS = ['gemini-3.5-flash' => ['low', 70], 'gemini-3.5-flash-lite' => ['medium', 35]];
+
+    /** An answer with an SVG drawing from Google's free AI, or null. */
+    public function geminiDrawing(string $systemPrompt, array $history, string $request): ?array
+    {
+        if (($key = $this->geminiKey()) === '') {
+            return null;
+        }
+        foreach (self::GEMINI_DRAWS as $model => [$effort, $seconds]) {
+            if (Cache::has("gemini_draw_rests_{$model}") || ($this->stopped && ($this->stopped)())) {
+                continue;
+            }
+            $began = microtime(true);
+            try {
+                $response = Http::withToken($key)->connectTimeout(4)->timeout($seconds)
+                    ->retry(2, 300, fn (\Throwable $e) => $this->isUnreachable($e), throw: false)
+                    ->post(self::GEMINI_URL, ['model' => $model, 'messages' => $this->buildChatMessages($systemPrompt.self::GEMINI_KHMER, $history, $request), 'temperature' => 0.4, 'max_tokens' => 12000, 'reasoning_effort' => $effort]);
+                $text = $response->successful() ? (string) $response->json('choices.0.message.content') : '';
+                if (preg_match('/<svg[\s\S]*<\/svg>/', $text)) {
+                    return ['body' => $this->sanitizeAssistantText($text, true), 'provider' => 'gemini', 'model' => $model, 'latency_ms' => (int) round((microtime(true) - $began) * 1000), 'tokens' => $response->json('usage.total_tokens')];
+                }
+                Log::warning("Gemini ({$model}) made no drawing: HTTP {$response->status()}");
+                if (in_array($response->status(), [404, 429], true)) {
+                    Cache::put("gemini_draw_rests_{$model}", true, str_contains($response->body(), 'PerDay') || $response->status() === 404 ? 900 : 60);
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Gemini ({$model}) could not draw: ".$e->getMessage());
+            }
+        }
+
+        return null;
+    }
+
     /** A few words for the question box or the plan of a report, from Google when Workers AI has nothing left. */
     private function geminiText(string $systemPrompt, string $userPrompt, int $maxTokens, int $seconds, bool $formulas = false): ?string
     {
