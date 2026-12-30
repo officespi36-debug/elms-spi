@@ -5,10 +5,12 @@ import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import { canInstall, installApp } from '@/offline/install'
-import CourseProgressChart from '@/Components/Student/CourseProgressChart.vue'
+import WeeklyChart from '@/Components/Student/WeeklyChart.vue'
+import WorkRing from '@/Components/Student/WorkRing.vue'
+import CourseColumns from '@/Components/Student/CourseColumns.vue'
 import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
-import { STATUSES, day, statusName, type Status, type Summary } from '@/Components/Attendance/attendance'
+import { STATUSES, statusName, type Status, type Summary } from '@/Components/Attendance/attendance'
 import { formatMoment } from '@/composables/cambodiaTime'
 import DashIcon from '@/Components/Student/DashIcon.vue'
 import GuideShow from '@/Components/Student/GuideShow.vue'
@@ -85,6 +87,8 @@ const props = defineProps<{
     averageScore: number | null
     scoredQuizzes: number
     gradedAssignments: number
+    submittedAssignments?: number
+    weeks?: Array<{ start: string; lessons: number; work: number }>
   }
   continueCourse?: {
     id?: number
@@ -337,13 +341,12 @@ type KpiCardData = {
   caption: string
   href: string
   icon: string
-  bar: Array<{ pct: number; tone: string }>
   alert?: string | null
 }
 
-// The four headline numbers. Every value comes from the student's own records.
+// The headline numbers. Every value comes from the student's own records.
 // The light on a card's edge has the colour of its icon (public/images/glyphs).
-const EDGE: Record<string, string> = { courses: '#a78bff', progress: '#46c2b6', assignment: '#ff8a3d', score: '#ffb733', play: '#ff8a3d', ai: '#a78bff', lab: '#46c2b6' }
+const EDGE: Record<string, string> = { courses: '#a78bff', progress: '#46c2b6', assignment: '#ff8a3d', score: '#ffb733', attendance: '#4d9bff', play: '#ff8a3d', ai: '#a78bff', lab: '#46c2b6' }
 const edgeOf = (icon: string) => EDGE[icon.replace(/^.*\/|\.svg$/g, '')] ?? '#4d9bff'
 
 const kpiCards = computed<KpiCardData[]>(() => {
@@ -364,21 +367,20 @@ const kpiCards = computed<KpiCardData[]>(() => {
     o?.scoredQuizzes ? `Quiz ${o.scoredQuizzes}` : '',
     o?.gradedAssignments ? (km ? `កិច្ចការ ${o.gradedAssignments}` : `${o.gradedAssignments} assignments`) : '',
   ].filter(Boolean).join(' · ')
-  // The thin bar under each number shows what the number is made of.
-  const part = (n: number, total: number, tone: string) => ({ pct: total > 0 ? (n / total) * 100 : 0, tone })
-  const parts = (...list: Array<{ pct: number; tone: string }>) => list.filter((x) => x.pct > 0)
   const open = (o?.pendingAssignments ?? 0) + (o?.overdueAssignments ?? 0)
-  const work = open + (o?.gradedAssignments ?? 0)
+  const seen = props.attendance
   return [
-    { key: 'enrolled', icon: 'courses', bar: parts(part(finished, enrolled.length, 'bg-(--d-done)'), part(inProgress, enrolled.length, 'bg-(--d-accent)')), label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
+    { key: 'enrolled', icon: 'courses', label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
       caption: courseParts || (km ? 'មិនទាន់មានវគ្គ' : 'No courses yet'), href: '/student/my-courses/enrolled' },
-    { key: 'in_progress', icon: 'progress', bar: parts(part(o?.learningProgress ?? 0, 100, 'bg-(--d-accent)')), label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
+    { key: 'in_progress', icon: 'progress', label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
       caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
-    { key: 'goals', icon: 'assignment', bar: parts(part(o?.gradedAssignments ?? 0, work, 'bg-(--d-done)'), part(o?.overdueAssignments ?? 0, work, 'bg-(--d-accent)')), label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: open,
+    { key: 'goals', icon: 'assignment', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending assignments', value: open,
       caption: o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },
-    { key: 'quiz', icon: 'score', bar: parts(part(o?.averageScore ?? 0, 100, (o?.averageScore ?? 0) >= 50 ? 'bg-(--d-done)' : 'bg-(--d-accent)')), label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
+    { key: 'quiz', icon: 'score', label: km ? 'ពិន្ទុមធ្យម' : 'Average score', value: o?.averageScore == null ? '–' : `${o.averageScore}%`,
       caption: scored || (km ? 'មិនទាន់មានពិន្ទុ' : 'Nothing scored yet'), href: '/student/quizzes/scores' },
+    { key: 'calendar', icon: 'attendance', label: km ? 'វត្តមាន' : 'Attendance', value: seen?.rate == null ? '–' : `${seen.rate}%`,
+      caption: seen ? STATUSES.filter((status) => seen[status]).map((status) => `${statusName(status)} ${seen[status]}`).join(' · ') : (km ? 'មិនទាន់ស្រង់វត្តមាន' : 'Not recorded yet'), href: '/student/attendance' },
   ]
 })
 
@@ -394,6 +396,8 @@ const notStartedYet = computed(() => continueCourseData.value?.state === 'not_st
 const chartCourses = computed(() =>
   coursesToDisplay.value.filter((c) => c.status !== 'no_content').slice(0, 8).map((c) => ({
     id: c.id,
+    title: c.title,
+    type: c.iconType,
     name: km.value ? c.title_kh || c.title : c.title,
     progress: Math.round(Number(c.progress) || 0),
     // A course the school closed as completed can have lessons added later: no "1/3" next to 100 %.
@@ -402,6 +406,34 @@ const chartCourses = computed(() =>
     href: c.overview_url || c.href,
   }))
 )
+const workParts = computed(() => {
+  const o = props.overview
+  return [
+    { key: 'graded', name: km.value ? 'មានពិន្ទុ' : 'Marked', count: o?.gradedAssignments ?? 0, colour: 'var(--c-green)' },
+    { key: 'submitted', name: km.value ? 'រង់ចាំពិន្ទុ' : 'Waiting for marks', count: o?.submittedAssignments ?? 0, colour: 'var(--c-violet)' },
+    { key: 'open', name: km.value ? 'ត្រូវធ្វើ' : 'To do', count: o?.pendingAssignments ?? 0, colour: 'var(--c-grey)' },
+    { key: 'overdue', name: km.value ? 'ហួសកំណត់' : 'Overdue', count: o?.overdueAssignments ?? 0, colour: 'var(--c-orange)' },
+  ]
+})
+const STATUS_NAMES: Record<string, [string, string]> = {
+  completed: ['រៀនចប់', 'Completed'],
+  in_progress: ['កំពុងរៀន', 'In progress'],
+  not_started: ['មិនទាន់ចាប់ផ្តើម', 'Not started'],
+  no_content: ['មិនទាន់មានមេរៀន', 'No lessons yet'],
+}
+const courseRows = computed(() => coursesToDisplay.value.slice(0, 8).map((c) => ({
+  id: c.id,
+  title: c.title,
+  type: c.iconType,
+  status: c.status,
+  name: km.value ? c.title_kh || c.title : c.title,
+  teacher: (km.value ? c.teacher_kh || c.teacher : c.teacher) || '',
+  progress: Math.round(Number(c.progress) || 0),
+  lessons: c.status === 'no_content' ? '–' : `${c.progress === 100 ? c.lessons_total ?? 0 : c.lessons_done ?? 0}/${c.lessons_total ?? 0}`,
+  state: STATUS_NAMES[c.status]?.[km.value ? 0 : 1] ?? c.statusLabel,
+  last: (km.value ? c.last_accessed_km || c.last_accessed : c.last_accessed) || '–',
+  href: c.overview_url || c.href,
+})))
 // Pages the Admin closed for students are left out, as in the sidebar.
 const quickAccess = computed(() => {
   const saved = (page.props as any)?.student_permissions
@@ -488,57 +520,46 @@ const valueParts = (value: string | number) => {
     <!-- Bottom room for the floating AI button comes from the layout's own padding (pb-24). -->
     <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-2 notranslate" translate="no">
 
-      <!-- GREETING -->
-      <header class="grid items-center gap-6 pb-6 pt-1 lg:grid-cols-2">
-        <div class="flex min-w-0 flex-col items-start">
-          <p class="flex flex-wrap items-center gap-x-3 rounded-full border border-(color:--d-line-strong) px-3.5 py-1 text-sm leading-relaxed text-(color:--d-muted)">
-            <span class="size-1.5 rounded-full bg-(--d-accent)" aria-hidden="true"></span>
-            <span class="tabular-nums">{{ studentCode }}</span>
-            <span v-if="majorName" class="border-l border-(color:--d-line-strong) pl-3">{{ majorName }}</span>
-          </p>
-          <h1 class="mt-3 max-w-full text-[26px] font-light leading-[1.45] text-(color:--d-ink) sm:text-[34px] sm:leading-[1.45]">
-            {{ greeting }}
-            <span class="hero-name block w-fit max-w-full pb-1 text-(color:--d-accent)">{{ studentName }}</span>
+      <!-- GREETING + CONTINUE LEARNING, the one next step -->
+      <header class="grid items-center gap-4 pb-4 sm:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6">
+        <div class="min-w-0">
+          <h1 class="text-[22px] font-light leading-[1.5] text-(color:--d-ink) [overflow-wrap:anywhere] sm:text-[26px]">
+            {{ greeting }} <span class="text-(color:--d-accent)">{{ studentName }}</span>
           </h1>
-        <div v-if="props.academicTerm?.en || props.academicTerm?.km" class="mt-4 flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
-          <Link
-            href="/student/calendar?show=term"
-            prefetch="hover"
-            cache-for="3m"
-            class="dash-outline h-11 sm:h-10 min-w-0 px-4 text-sm"
-            :title="km ? 'មើលប្រតិទិនឆ្នាំសិក្សា និងឆមាស' : 'View academic calendar'"
-          ><span class="truncate">{{ km ? latinDigits(props.academicTerm.km || props.academicTerm.en) : (props.academicTerm.en || props.academicTerm.km) }}</span></Link>
+          <p class="mt-1 flex flex-wrap items-center gap-x-3 text-sm leading-relaxed text-(color:--d-muted)">
+            <span class="tabular-nums">{{ studentCode }}</span>
+            <span v-if="majorName">{{ majorName }}</span>
+            <Link
+              v-if="props.academicTerm?.en || props.academicTerm?.km"
+              href="/student/calendar?show=term"
+              prefetch="hover"
+              cache-for="3m"
+              class="inline-flex min-h-11 items-center underline decoration-(--d-line-strong) underline-offset-4 hover:text-(color:--d-ink) sm:min-h-6"
+              :title="km ? 'មើលប្រតិទិនឆ្នាំសិក្សា និងឆមាស' : 'View academic calendar'"
+            >{{ km ? latinDigits(props.academicTerm.km || props.academicTerm.en) : (props.academicTerm.en || props.academicTerm.km) }}</Link>
+          </p>
         </div>
-        </div>
-        <!-- CONTINUE LEARNING: the one next step -->
-        <section v-if="continueCourseData" data-continue :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="dash-glow min-w-0 rounded-[24px] p-5">
-          <div class="flex items-start gap-4">
-            <span class="grid size-11 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) text-(color:--d-ink)">
+        <section v-if="continueCourseData" data-continue :aria-label="km ? 'បន្តការសិក្សា' : 'Continue learning'" class="dash-glow flex min-w-0 flex-col gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center sm:gap-4">
+          <div class="flex min-w-0 flex-1 items-center gap-3.5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong)">
               <CourseMark :title="continueCourseData.title || ''" :type="continueIcon" class="size-6" />
             </span>
             <div class="min-w-0 flex-1">
-              <h2 class="line-clamp-2 text-base font-normal leading-relaxed text-(color:--d-ink) sm:text-lg sm:leading-relaxed">{{ continueTitle }}</h2>
-              <p class="mt-0.5 text-sm leading-relaxed text-(color:--d-muted)">
+              <h2 class="line-clamp-2 text-[15px] font-normal leading-relaxed text-(color:--d-ink) sm:line-clamp-1" :title="continueTitle">{{ continueTitle }}</h2>
+              <p class="line-clamp-2 text-sm leading-relaxed text-(color:--d-muted) sm:line-clamp-1">
                 {{ continueCourseData.progress === 100 ? (km ? 'មេរៀនចុងក្រោយ' : 'Last lesson') : notStartedYet ? (km ? 'មេរៀនដំបូង' : 'First lesson') : (km ? 'មេរៀនបន្ទាប់' : 'Next lesson') }}:
-                <span class="text-(color:--d-ink)">{{ km ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}</span>
+                {{ km ? (continueCourseData.lastLesson_kh || continueCourseData.lastLesson) : continueCourseData.lastLesson }}
               </p>
             </div>
           </div>
-          <div class="mt-3 flex items-center justify-between gap-4 text-sm leading-relaxed text-(color:--d-muted)">
-            <span>{{ km ? `រៀនបាន ${continueCourseData.lessons_done || 0} នៃ ${continueCourseData.lessons_total || 0} មេរៀន` : `${continueCourseData.lessons_done || 0} of ${continueCourseData.lessons_total || 0} lessons done` }}</span>
-            <span class="tabular-nums text-(color:--d-ink)">{{ continueCourseData.progress }}%</span>
-          </div>
-          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
-            <div class="h-full rounded-full" :class="continueCourseData.progress === 100 ? 'bg-(--d-done)' : 'bg-(--d-accent)'" :style="{ width: continueCourseData.progress + '%' }"></div>
-          </div>
-          <Link :href="continueCourseData.href" class="dash-solid mt-4 h-11 w-full px-6 text-sm sm:w-auto">
+          <Link :href="continueCourseData.href" class="dash-solid h-11 shrink-0 px-5 text-sm">
             <Play class="size-4 fill-current" aria-hidden="true" />
             {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : notStartedYet ? (km ? 'ចាប់ផ្តើមរៀន' : 'Start learning') : (km ? 'រៀនបន្ត' : 'Continue learning') }}
           </Link>
         </section>
-        <section v-else-if="totalCoursesCount" class="flex flex-col items-start gap-6 rounded-[28px] border border-(color:--d-line) bg-(--d-panel) p-5 sm:p-7">
-          <h2 class="max-w-md text-2xl font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
-          <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
+        <section v-else-if="totalCoursesCount" class="dash-glow flex flex-col items-start gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 class="text-[15px] font-normal leading-relaxed text-(color:--d-ink)">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
+          <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-11 shrink-0 px-5 text-sm">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
         </section>
       </header>
 
@@ -549,48 +570,137 @@ const valueParts = (value: string | number) => {
           <span aria-live="polite">{{ isRefreshing ? (km ? 'កំពុងផ្ទុក...' : 'Syncing...') : (km ? 'ផ្ទុកឡើងវិញ' : 'Refresh') }}</span>
         </button>
       </div>
-      <div v-else class="space-y-4 sm:space-y-5">
+      <div v-else class="space-y-3 sm:space-y-4">
 
         <!-- NUMBERS -->
-        <section :aria-busy="loading" :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <section :aria-busy="loading" :aria-label="km ? 'ស្ថិតិសិក្សា' : 'Learning statistics'" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           <Link
             v-for="card in kpiCards"
             :key="card.key"
             :href="card.href"
             :prefetch="canPrefetch(card.href)"
             cache-for="3m"
-            class="edge-light dash-glow nav-motion flex min-w-0 flex-col rounded-[24px] p-4 sm:p-5"
+            class="edge-light dash-glow dash-kpi nav-motion flex min-w-0 flex-col rounded-[24px] p-4 last:col-span-2 lg:last:col-span-1"
             :style="{ '--edge': edgeOf(card.icon) }"
           >
-            <span class="flex items-start justify-between gap-2">
-              <span class="edge-title nav-motion min-w-0 text-sm leading-relaxed text-(color:--d-muted)">{{ card.label }}</span>
-              <img :src="`/images/glyphs/${card.icon}.svg`" alt="" class="size-7 shrink-0 sm:size-8" />
+            <span class="flex items-center gap-2 sm:gap-3">
+              <span class="dash-kpi-icon grid size-10 shrink-0 place-items-center rounded-full"><img :src="`/images/glyphs/${card.icon}.svg`" alt="" class="size-6" /></span>
+              <span class="edge-title nav-motion min-w-0 text-sm leading-normal [overflow-wrap:anywhere] text-(color:--d-muted)">{{ card.label }}</span>
             </span>
-            <span class="mt-auto flex items-baseline whitespace-nowrap pt-1 text-[32px] font-light leading-[1.15] tabular-nums text-(color:--d-ink) sm:text-[40px]">
+            <span class="mt-auto flex items-baseline whitespace-nowrap pt-2 text-[32px] font-light leading-[1.15] tabular-nums text-(color:--d-ink) sm:text-[36px]">
               <span v-if="loading" class="text-(color:--d-muted)">–</span>
               <template v-else>
-                <span v-for="(part, i) in valueParts(card.value)" :key="i">{{ part.n }}<span v-if="part.u" class="ml-1 text-lg text-(color:--d-accent)">{{ part.u }}</span></span>
+                <span v-for="(part, i) in valueParts(card.value)" :key="i">{{ part.n }}<span v-if="part.u" class="ml-1 text-lg text-(color:--d-muted)">{{ part.u }}</span></span>
               </template>
             </span>
-            <span class="mt-3 flex h-1.5 gap-1 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true">
-              <span v-for="(seg, i) in card.bar" :key="i" class="h-full rounded-full" :class="seg.tone" :style="{ width: seg.pct + '%' }"></span>
-            </span>
-            <span class="mt-2 text-sm leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</span>
+            <span class="mt-1 text-sm leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</span>
           </Link>
         </section>
 
         <!-- HOW E-LMS WORKS: only until the student has a first course -->
         <GuideShow v-if="!loading && !totalCoursesCount" :km="km" :course="guideCourse" :allowed="mayOpen" />
 
-        <!-- PROGRESS PER COURSE + QUICK ACCESS -->
-        <div class="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Learning progress'" :href="totalCoursesCount ? '/student/my-courses/enrolled' : undefined" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
-            <CourseProgressChart v-if="chartCourses.length" :courses="chartCourses" :lang="currentLang === 'km' ? 'km' : 'en'" />
-            <div v-else class="flex flex-1 flex-col items-start justify-center gap-6 py-6">
-              <p class="max-w-md text-xl font-light leading-[1.7] text-(color:--d-ink) sm:text-2xl sm:leading-[1.7]">{{ km ? 'ចុះឈ្មោះវគ្គមួយ ដើម្បីមើលវឌ្ឍនភាពនៅទីនេះ។' : 'Enrol in a course to see your progress here.' }}</p>
-              <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-12 px-7 text-[15px]">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
-            </div>
-          </DashSection>
+        <template v-if="totalCoursesCount">
+          <!-- THREE CHARTS -->
+          <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <DashSection class="md:col-span-2 xl:col-span-1" :title="km ? 'សកម្មភាព 8 សប្តាហ៍' : 'Activity in 8 weeks'">
+              <WeeklyChart :weeks="props.overview?.weeks ?? []" :km="km" />
+            </DashSection>
+            <DashSection :title="km ? 'កិច្ចការទាំងអស់' : 'All assignments'">
+              <WorkRing :parts="workParts" :centre="km ? 'កិច្ចការ' : 'assignments'" :empty="km ? 'មិនទាន់មានកិច្ចការទេ' : 'No assignments yet'" />
+            </DashSection>
+            <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Progress per course'">
+              <CourseColumns v-if="chartCourses.length" :courses="chartCourses" :km="km" />
+              <p v-else class="flex flex-1 items-center justify-center py-10 text-center text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'វគ្គរបស់អ្នកមិនទាន់មានមេរៀនទេ' : 'Your courses have no lessons yet' }}</p>
+            </DashSection>
+          </div>
+
+          <!-- COURSES IN DETAIL + DEADLINES -->
+          <div class="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <DashSection :title="km ? 'វគ្គសិក្សាលម្អិត' : 'Courses in detail'" href="/student/my-courses/enrolled" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
+              <table class="w-full table-fixed text-left text-sm leading-relaxed" data-course-table>
+                <thead class="text-(color:--d-muted)">
+                  <tr class="border-b border-(color:--d-line)">
+                    <th scope="col" class="pb-2 pr-3 font-normal">{{ km ? 'វគ្គ' : 'Course' }}</th>
+                    <th scope="col" class="hidden w-18 pb-2 pr-3 font-normal sm:table-cell">{{ km ? 'មេរៀន' : 'Lessons' }}</th>
+                    <th scope="col" class="w-24 pb-2 font-normal sm:w-36 sm:pr-4">{{ km ? 'វឌ្ឍនភាព' : 'Progress' }}</th>
+                    <th scope="col" class="hidden w-32 pb-2 pr-3 font-normal sm:table-cell">{{ km ? 'ស្ថានភាព' : 'Status' }}</th>
+                    <th scope="col" class="hidden w-26 pb-2 font-normal lg:table-cell xl:hidden min-[87.5rem]:table-cell">{{ km ? 'រៀនចុងក្រោយ' : 'Last studied' }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="c in courseRows" :key="c.id" class="group relative border-b border-(color:--d-line) last:border-0 hover:bg-[color-mix(in_srgb,var(--d-raised)_50%,transparent)]">
+                    <th scope="row" class="py-2 pr-3 font-normal">
+                      <span class="flex items-center gap-3">
+                        <CourseMark :title="c.title" :type="c.type" class="size-7 shrink-0" />
+                        <span class="min-w-0">
+                          <Link :href="c.href" class="line-clamp-2 text-[15px] text-(color:--d-ink) after:absolute after:inset-0 after:content-[''] group-hover:text-(color:--d-accent) " :title="c.name">{{ c.name }}</Link>
+                          <span class="block truncate text-(color:--d-muted)">{{ c.teacher }}</span>
+                        </span>
+                      </span>
+                    </th>
+                    <td class="hidden pr-3 tabular-nums text-(color:--d-ink) sm:table-cell">{{ c.lessons }}</td>
+                    <td class="sm:pr-4">
+                      <span class="flex items-center gap-2.5">
+                        <span class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-(--d-raised)" aria-hidden="true"><span class="block h-full rounded-full" :style="{ width: c.progress + '%', background: c.progress === 100 ? 'var(--c-green)' : 'var(--c-orange)' }"></span></span>
+                        <span class="w-10 text-right tabular-nums text-(color:--d-ink)">{{ c.progress }}%</span>
+                      </span>
+                    </td>
+                    <td class="hidden pr-3 text-(color:--d-muted) sm:table-cell">
+                      <span class="flex items-center gap-2"><span class="size-2 shrink-0 rounded-full" :style="{ background: c.status === 'completed' ? 'var(--c-green)' : c.status === 'in_progress' ? 'var(--c-orange)' : 'var(--c-grey)' }" aria-hidden="true"></span>{{ c.state }}</span>
+                    </td>
+                    <td class="hidden text-(color:--d-muted) lg:table-cell xl:hidden min-[87.5rem]:table-cell">{{ c.last }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </DashSection>
+            <DashSection :title="overdueTasks.length ? (km ? 'កាលកំណត់' : 'Deadlines') : (km ? 'កាលកំណត់ខាងមុខ' : 'Coming up')" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
+              <ul v-if="upcomingEvents.length || overdueTasks.length" class="space-y-2.5">
+                <li v-for="task in overdueTasks" :key="`late-${task.id}`" data-overdue>
+                  <Link :href="task.href" class="dash-row nav-motion group flex items-center gap-4">
+                    <span class="dash-date text-(color:--d-accent)">
+                      <span class="block text-lg leading-none tabular-nums">{{ eventDay(task.date)?.day }}</span>
+                      <span class="mt-0.5 block text-xs leading-normal">{{ eventDay(task.date)?.month }}</span>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ task.title }}</span>
+                      <span class="mt-0.5 block text-sm leading-relaxed text-(color:--d-accent)">{{ km ? 'ហួសកំណត់ នៅអាចប្រគល់បាន' : 'Overdue, you can still hand it in' }}</span>
+                      <span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ km ? task.course_km : task.course }}</span>
+                    </span>
+                  </Link>
+                </li>
+                <li v-for="item in upcomingEvents.slice(0, Math.max(2, 4 - overdueTasks.length))" :key="item.id">
+                  <Link :href="item.href" class="dash-row nav-motion group flex items-center gap-4">
+                    <span class="dash-date" :class="item.status === 'urgent' || item.status === 'due_soon' ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">
+                      <template v-if="eventDay(item.date)">
+                        <span class="block text-lg leading-none tabular-nums">{{ eventDay(item.date)?.day }}</span>
+                        <span class="mt-0.5 block text-xs leading-normal">{{ eventDay(item.date)?.month }}</span>
+                      </template>
+                      <DashIcon v-else name="quiz" surface="nav" class="mx-auto size-6" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ km ? (item.title_km || item.title) : item.title }}</span>
+                      <span class="mt-0.5 block text-sm leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).when }}</span>
+                      <span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).course }}</span>
+                    </span>
+                  </Link>
+                </li>
+              </ul>
+              <Link v-if="overdueCount > overdueTasks.length" href="/student/assignments" class="dash-outline mt-3 h-11 w-full px-4 text-sm sm:h-10" data-all-overdue>{{ km ? `មើលកិច្ចការហួសកំណត់ទាំង ${overdueCount}` : `See all ${overdueCount} overdue assignments` }}</Link>
+              <p v-if="!upcomingEvents.length && !overdueTasks.length" class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.' }}</p>
+            </DashSection>
+          </div>
+        </template>
+
+        <!-- TODAY'S GOALS + QUICK ACCESS -->
+        <div class="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-2">
+          <TodaysGoalWidget
+            :initial-goals="props.todayGoals"
+            :suggestions="goalSuggestions"
+            :user-id="user?.id"
+            :current-lang="currentLang"
+            :is-loading="loading"
+          />
           <DashSection :title="km ? 'ចូលប្រើរហ័ស' : 'Quick access'">
             <ul class="flex flex-1 flex-col gap-2.5">
               <li v-for="q in quickAccess" :key="q.href" class="flex flex-1">
@@ -609,83 +719,21 @@ const valueParts = (value: string | number) => {
           </DashSection>
         </div>
 
-        <!-- TODAY'S GOALS + DEADLINES -->
-        <div class="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2" :class="{ 'items-start': upcomingEvents.length + overdueTasks.length < 3 }">
-          <TodaysGoalWidget
-            :initial-goals="props.todayGoals"
-            :suggestions="goalSuggestions"
-            :user-id="user?.id"
-            :current-lang="currentLang"
-            :is-loading="loading"
-          />
-          <DashSection :title="overdueTasks.length ? (km ? 'កាលកំណត់' : 'Deadlines') : (km ? 'កាលកំណត់ខាងមុខ' : 'Coming up')" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
-            <ul v-if="upcomingEvents.length || overdueTasks.length" class="space-y-2.5">
-              <li v-for="task in overdueTasks" :key="`late-${task.id}`" data-overdue>
-                <Link :href="task.href" class="dash-row nav-motion group flex items-center gap-4">
-                  <span class="dash-date text-(color:--d-accent)">
-                    <span class="block text-lg leading-none tabular-nums">{{ eventDay(task.date)?.day }}</span>
-                    <span class="mt-0.5 block text-xs leading-normal">{{ eventDay(task.date)?.month }}</span>
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ task.title }}</span>
-                    <span class="mt-0.5 block text-sm leading-relaxed text-(color:--d-accent)">{{ km ? 'ហួសកំណត់ នៅអាចប្រគល់បាន' : 'Overdue, you can still hand it in' }}</span>
-                    <span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ km ? task.course_km : task.course }}</span>
-                  </span>
-                </Link>
-              </li>
-              <li v-for="item in upcomingEvents.slice(0, Math.max(2, 4 - overdueTasks.length))" :key="item.id">
-                <Link :href="item.href" class="dash-row nav-motion group flex items-center gap-4">
-                  <span class="dash-date" :class="item.status === 'urgent' || item.status === 'due_soon' ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">
-                    <template v-if="eventDay(item.date)">
-                      <span class="block text-lg leading-none tabular-nums">{{ eventDay(item.date)?.day }}</span>
-                      <span class="mt-0.5 block text-xs leading-normal">{{ eventDay(item.date)?.month }}</span>
-                    </template>
-                    <DashIcon v-else name="quiz" surface="nav" class="mx-auto size-6" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ km ? (item.title_km || item.title) : item.title }}</span>
-                    <span class="mt-0.5 block text-sm leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).when }}</span>
-                    <span class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ eventMeta(item).course }}</span>
-                  </span>
-                </Link>
-              </li>
-            </ul>
-            <Link v-if="overdueCount > overdueTasks.length" href="/student/assignments" class="dash-outline mt-3 h-11 w-full px-4 text-sm sm:h-10" data-all-overdue>{{ km ? `មើលកិច្ចការហួសកំណត់ទាំង ${overdueCount}` : `See all ${overdueCount} overdue assignments` }}</Link>
-            <p v-if="!upcomingEvents.length && !overdueTasks.length" class="flex flex-1 items-center py-10 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'មិនទាន់មានកាលកំណត់ ឬថ្នាក់រៀនខាងមុខទេ។' : 'No upcoming deadlines or classes.' }}</p>
-          </DashSection>
-        </div>
-
-        <!-- NOTICES + ATTENDANCE: shown once the school has written some -->
-        <div v-if="notices.length || props.attendance" class="grid grid-cols-1 items-start gap-4 sm:gap-5" :class="{ 'xl:grid-cols-2': notices.length && props.attendance }">
-          <DashSection v-if="notices.length" :title="km ? 'សេចក្តីប្រកាស' : 'Notices'" href="/student/notifications?tab=announcements" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
-            <ul class="space-y-2.5">
-              <li v-for="a in notices" :key="a.id">
-                <Link :href="a.href || '/student/notifications?tab=announcements'" class="dash-row nav-motion group block">
-                  <span class="flex items-start justify-between gap-4">
-                    <span class="nav-motion min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ a.title }}</span>
-                    <span v-if="!a.is_read" class="shrink-0 rounded-full border border-(--d-accent) px-2.5 py-0.5 text-xs leading-relaxed text-(color:--d-accent)">{{ km ? 'ថ្មី' : 'New' }}</span>
-                  </span>
-                  <span class="mt-1 block text-sm leading-relaxed text-(color:--d-muted) line-clamp-2">{{ a.body }}</span>
-                  <span class="mt-1 block text-sm leading-relaxed text-(color:--d-muted)">{{ a.when }}</span>
-                </Link>
-              </li>
-            </ul>
-          </DashSection>
-          <DashSection v-if="props.attendance" :title="km ? 'វត្តមាន' : 'Attendance'" href="/student/attendance" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
-            <p class="text-[32px] font-light leading-[1.15] tabular-nums text-(color:--d-ink) sm:text-[40px]">
-              <template v-if="props.attendance.rate !== null">{{ props.attendance.rate }}<span class="ml-1 text-lg text-(color:--d-accent)">%</span></template>
-              <template v-else>–</template>
-            </p>
-            <p class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? `ស្រង់វត្តមាន ${props.attendance.classes} លើក` : `${props.attendance.classes} classes recorded` }}</p>
-            <dl class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div v-for="s in STATUSES" :key="s" class="dash-row">
-                <dt class="text-sm leading-relaxed text-(color:--d-muted)">{{ statusName(s) }}</dt>
-                <dd class="mt-1 text-2xl font-light tabular-nums text-(color:--d-ink)">{{ props.attendance[s] }}</dd>
-              </div>
-            </dl>
-            <p class="mt-5 text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុងក្រោយ' : 'Latest' }} {{ day(props.attendance.last.date) }}, {{ km ? props.attendance.last.course_km : props.attendance.last.course }}: <span class="text-(color:--d-ink)">{{ statusName(props.attendance.last.status) }}</span></p>
-          </DashSection>
-        </div>
+        <!-- NOTICES: shown once the school has written some -->
+        <DashSection v-if="notices.length" :title="km ? 'សេចក្តីប្រកាស' : 'Notices'" href="/student/notifications?tab=announcements" :href-label="km ? 'មើលទាំងអស់' : 'View all'">
+          <ul class="space-y-2.5">
+            <li v-for="a in notices" :key="a.id">
+              <Link :href="a.href || '/student/notifications?tab=announcements'" class="dash-row nav-motion group block">
+                <span class="flex items-start justify-between gap-4">
+                  <span class="nav-motion min-w-0 text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ a.title }}</span>
+                  <span v-if="!a.is_read" class="shrink-0 rounded-full border border-(--d-accent) px-2.5 py-0.5 text-xs leading-relaxed text-(color:--d-accent)">{{ km ? 'ថ្មី' : 'New' }}</span>
+                </span>
+                <span class="mt-1 block text-sm leading-relaxed text-(color:--d-muted) line-clamp-2">{{ a.body }}</span>
+                <span class="mt-1 block text-sm leading-relaxed text-(color:--d-muted)">{{ a.when }}</span>
+              </Link>
+            </li>
+          </ul>
+        </DashSection>
       </div>
     </div>
   </StudentLayout>
@@ -699,5 +747,4 @@ const valueParts = (value: string | number) => {
     animation-iteration-count: 1 !important;
   }
 }
-.hero-name { background: linear-gradient(to right, var(--d-accent), transparent) left bottom / 100% 2px no-repeat; overflow-wrap: anywhere; }
 </style>

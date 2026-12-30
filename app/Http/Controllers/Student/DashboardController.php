@@ -35,7 +35,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v24';
+    private const DASHBOARD_CACHE_VERSION = 'v25';
     private const DASHBOARD_FRESH_SECONDS = 60;
     private const DASHBOARD_KEEP_SECONDS = 6 * 3600;
 
@@ -1219,7 +1219,30 @@ class DashboardController extends Controller
     }
 
     /**
-     * The four headline numbers (STU-001), only from the student's own records.
+     * The last 8 weeks (Monday to Sunday, Cambodia time): lessons finished, and quizzes and
+     * assignments handed in.
+     *
+     * @param Collection $handedIn moments of the quizzes and assignments
+     */
+    protected function buildWeeks(User $user, Collection $handedIn): array
+    {
+        $zone = DashboardAnalyticsService::TIMEZONE;
+        $first = Carbon::now($zone)->startOfWeek(Carbon::MONDAY)->subWeeks(7);
+        $lessons = LessonProgress::where('user_id', $user->id)->where('completed_at', '>=', $first->copy()->utc())->pluck('completed_at');
+        $perWeek = fn (Collection $moments) => $moments->filter()
+            ->countBy(fn ($at) => Carbon::parse($at)->timezone($zone)->startOfWeek(Carbon::MONDAY)->format('Y-m-d'));
+        $lessonWeeks = $perWeek($lessons);
+        $workWeeks = $perWeek($handedIn);
+
+        return collect(range(0, 7))->map(function ($i) use ($first, $lessonWeeks, $workWeeks) {
+            $start = $first->copy()->addWeeks($i)->format('Y-m-d');
+
+            return ['start' => $start, 'lessons' => (int) $lessonWeeks->get($start, 0), 'work' => (int) $workWeeks->get($start, 0)];
+        })->all();
+    }
+
+    /**
+     * The headline numbers (STU-001), only from the student's own records.
      * averageScore is null while nothing has been scored.
      */
     protected function buildOverview(User $user, Collection $enrollments, Collection $computedProgress): array
@@ -1234,6 +1257,8 @@ class DashboardController extends Controller
             'averageScore' => null,
             'scoredQuizzes' => 0,
             'gradedAssignments' => 0,
+            'submittedAssignments' => 0,
+            'weeks' => [],
         ];
 
         try {
@@ -1249,7 +1274,7 @@ class DashboardController extends Controller
 
             $submissions = $assignmentIds
                 ? AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $assignmentIds)
-                    ->get(['id', 'quiz_id', 'status', 'score'])->keyBy('quiz_id')
+                    ->get(['id', 'quiz_id', 'status', 'score', 'submitted_at'])->keyBy('quiz_id')
                 : collect();
             $deadlines = $assignmentIds
                 ? Deadline::where('linked_type', 'quiz')->whereIn('linked_id', $assignmentIds)->orderBy('due_at')->get(['linked_id', 'due_at', 'auto_lock'])->keyBy('linked_id')
@@ -1284,13 +1309,17 @@ class DashboardController extends Controller
                 ->map(fn ($task) => collect($task)->except('ts')->all())->values()->all();
 
             // Every quiz counts once, with its best result; every graded assignment counts once.
-            $quizScores = QuizAttempt::where('user_id', $user->id)->whereNotNull('submitted_at')->whereNotNull('score')
-                ->groupBy('quiz_id')->selectRaw('quiz_id, MAX(score) as best')->pluck('best');
-            $assignmentScores = $submissions->whereNotNull('score')->whereNotIn('status', ['draft', 'returned'])->pluck('score');
+            $attempts = QuizAttempt::where('user_id', $user->id)->whereNotNull('submitted_at')->get(['id', 'quiz_id', 'score', 'submitted_at']);
+            $quizScores = $attempts->whereNotNull('score')->groupBy('quiz_id')->map(fn ($tries) => $tries->max('score'))->values();
+            $handedIn = $submissions->whereNotIn('status', ['draft', 'returned']);
+            $assignmentScores = $handedIn->whereNotNull('score')->pluck('score');
             $scores = $quizScores->concat($assignmentScores)->map(fn ($score) => (float) $score);
             $overview['scoredQuizzes'] = $quizScores->count();
             $overview['gradedAssignments'] = $assignmentScores->count();
+            // Handed in, the teacher has not marked it yet.
+            $overview['submittedAssignments'] = $handedIn->whereNull('score')->count();
             $overview['averageScore'] = $scores->isEmpty() ? null : (int) round($scores->avg());
+            $overview['weeks'] = $this->buildWeeks($user, $attempts->pluck('submitted_at')->concat($handedIn->pluck('submitted_at')));
         } catch (\Throwable $e) {
             Log::warning('Dashboard overview numbers failed: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
