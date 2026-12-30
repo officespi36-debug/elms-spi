@@ -29,8 +29,8 @@ const row = 'flex min-h-12 w-full items-center gap-3.5 rounded-xl px-3 py-2 text
       </div>
     </header>
     <div class="p-2">
-      <Link href="/student/profile?tab=id-card" data-account="card" :class="[row, 'text-slate-800 dark:text-slate-100']" @click="emit('close')"><img :src="'/images/glyphs/id-card.svg'" alt="" width="24" height="24" class="size-6 shrink-0" />{{ km ? 'កាតនិស្សិត' : 'Student ID card' }}</Link>
-      <button type="button" data-account="logout" :class="[row, 'cursor-pointer text-slate-800 dark:text-slate-100']" @click="emit('logout')"><img :src="'/images/glyphs/sign-out.svg'" alt="" width="24" height="24" class="size-6 shrink-0" />{{ km ? 'ចាកចេញ' : 'Log out' }}</button>
+      <Link href="/student/profile?tab=id-card" data-account="card" :class="[row, 'text-slate-800 dark:text-slate-100']" @click="emit('close')"><img :src="'/images/duo/id-card.svg'" alt="" width="32" height="32" class="size-8 shrink-0" />{{ km ? 'កាតនិស្សិត' : 'Student ID card' }}</Link>
+      <button type="button" data-account="logout" :class="[row, 'cursor-pointer text-slate-800 dark:text-slate-100']" @click="emit('logout')"><img :src="'/images/duo/sign-out.svg'" alt="" width="32" height="32" class="size-8 shrink-0" />{{ km ? 'ចាកចេញ' : 'Log out' }}</button>
     </div>
   </section>
 </template>

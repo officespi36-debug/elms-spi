@@ -15,6 +15,7 @@ import AccountMenu from '@/Components/Student/Topbar/AccountMenu.vue'
 import SearchPalette, { type SearchCommand } from '@/Components/Student/Topbar/SearchPalette.vue'
 import { rememberPage } from '@/Components/Student/Topbar/recentPages'
 import TutorialGuideModal from '@/Components/Student/TutorialGuideModal.vue'
+import NavIcon from '@/Components/Student/NavIcon.vue'
 import SidebarNav from '@/Components/Student/SidebarNav.vue'
 import { startEdgeLight } from '@/edgeLight'
 import { startHoverTips } from '@/hoverTips'
@@ -22,7 +23,7 @@ import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
-import { Menu, PanelLeftClose, PanelLeftOpen, Sun, Moon, Wifi, WifiOff, RefreshCw, Search, ChevronDown, Bell, X } from 'lucide-vue-next'
+import { Menu, RefreshCw, ChevronDown, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
 
@@ -1120,7 +1121,7 @@ const onIconError = (e: Event) => {
               @click="sidebarOpen = false; openTutorial()"
               class="drawer-action flex items-center justify-center gap-2 h-11 rounded-full bg-white/[0.07] text-[13px] font-medium text-[#d3dcf1] hover:bg-white/[0.12] hover:text-white nav-motion transition-colors cursor-pointer"
             >
-              <img :src="'/images/glyphs/play.svg'" alt="" class="size-[18px] shrink-0" />
+              <NavIcon name="guide" class="size-[22px] shrink-0" />
               <span class="truncate">{{ currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS' }}</span>
             </button>
           </div>
@@ -1149,8 +1150,8 @@ const onIconError = (e: Event) => {
             :aria-label="topbarMenuLabel"
           >
             <Menu class="w-[18px] h-[18px] text-white lg:hidden" :stroke-width="2.1" />
-            <PanelLeftOpen v-if="isSidebarCollapsed" class="hidden lg:block w-[18px] h-[18px] text-white" :stroke-width="2.1" />
-            <PanelLeftClose v-else class="hidden lg:block w-[18px] h-[18px] text-white" :stroke-width="2.1" />
+            <NavIcon v-if="isSidebarCollapsed" name="panelOpen" class="hidden size-[22px] lg:block" />
+            <NavIcon v-else name="panelClose" class="hidden size-[22px] lg:block" />
           </button>
 
           <div class="flex items-center gap-0.5">
@@ -1159,13 +1160,13 @@ const onIconError = (e: Event) => {
               type="button"
               data-topbar="theme"
               @click="handleThemeToggle($event)"
-              :class="[topbarToolBtn, 'flex dark:bg-amber-300/10 dark:hover:bg-amber-300/20']"
+              :class="[topbarToolBtn, 'flex']"
               :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
               :data-tip-note="currentLang === 'km' ? 'ជ្រើសផ្ទៃងងឹត ឬភ្លឺ តាមដែលភ្នែកអ្នកស្រួលមើល។' : 'Pick the background that is easier on your eyes.'"
               :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
             >
-              <Sun v-if="isDark" class="size-[18px] text-amber-200" :stroke-width="2.1" />
-              <Moon v-else class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.1" />
+              <NavIcon v-if="isDark" name="sun" class="size-[22px]" />
+              <NavIcon v-else name="moon" class="size-[22px]" />
             </button>
 
             <!-- Connection status: panel with online state and server response time -->
@@ -1181,8 +1182,8 @@ const onIconError = (e: Event) => {
                 :data-tip-note="currentLang === 'km' ? 'មើលល្បឿនអ៊ីនធឺណិត និង Database។' : 'See your internet speed and the database.'"
                 :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
               >
-                <Wifi v-if="connectionState.good" class="w-[17px] h-[17px] text-emerald-300" :stroke-width="2.2" />
-                <WifiOff v-else class="w-[17px] h-[17px] text-rose-300" :stroke-width="2.2" />
+                <NavIcon v-if="connectionState.good" name="wifi" class="size-[22px]" />
+                <NavIcon v-else name="wifiOff" class="size-[22px]" />
                 <span :class="[connectionState.good ? 'bg-emerald-400' : 'bg-rose-500', 'absolute top-1 right-1 w-2 h-2 rounded-full ring-2 ring-[color:var(--student-nav)]']"></span>
               </button>
               <transition
@@ -1201,7 +1202,7 @@ const onIconError = (e: Event) => {
                 >
                   <div class="flex items-center gap-3.5">
                     <span class="grid size-11 shrink-0 place-items-center rounded-xl" :class="connectionState.good ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'">
-                      <component :is="connectionState.good ? Wifi : WifiOff" class="size-5" />
+                      <NavIcon :name="connectionState.good ? 'wifi' : 'wifiOff'" class="size-7" />
                     </span>
                     <div class="min-w-0" aria-live="polite">
                       <p class="text-[15px] font-medium leading-relaxed text-slate-900 dark:text-white">{{ connectionState.title }}</p>
@@ -1244,7 +1245,7 @@ const onIconError = (e: Event) => {
               :data-tip-note="currentLang === 'km' ? '៦ ជំហាន និងអ្វីដែលអ្នកបានធ្វើ។' : 'Six steps and what you have done.'"
               :aria-label="currentLang === 'km' ? 'ការណែនាំប្រើប្រាស់' : 'How to use E-LMS'"
             >
-              <img :src="'/images/glyphs/play.svg'" alt="" class="size-[18px]" />
+              <NavIcon name="guide" class="size-[22px]" />
             </button>
           </div>
         </div>
@@ -1260,7 +1261,7 @@ const onIconError = (e: Event) => {
             :data-tip-note="currentLang === 'km' ? 'រកវគ្គ មេរៀន និងឯកសារ ពីទំព័រណាក៏បាន។' : 'Find courses, lessons and files from any page.'"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក (Ctrl K)' : 'Search (Ctrl K)'"
           >
-            <Search class="size-[17px] shrink-0 text-slate-300" :stroke-width="2" aria-hidden="true" />
+            <NavIcon name="search" class="size-5 shrink-0" />
             <span class="truncate text-sm text-slate-300">{{ currentLang === 'km' ? 'ស្វែងរក' : 'Search' }} <span class="ml-1 font-inter">(Ctrl+K)</span></span>
           </button>
         </div>
@@ -1275,7 +1276,7 @@ const onIconError = (e: Event) => {
             :title="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
             :aria-label="currentLang === 'km' ? 'ស្វែងរក' : 'Search'"
           >
-            <Search class="w-[17px] h-[17px] text-slate-300" :stroke-width="2.2" />
+            <NavIcon name="search" class="size-[22px]" />
           </button>
 
           <!-- Language -->
@@ -1304,7 +1305,7 @@ const onIconError = (e: Event) => {
               :data-tip-note="currentLang === 'km' ? 'កិច្ចការ ពិន្ទុ និងសារថ្មីៗរបស់អ្នក។' : 'Your new work, scores and messages.'"
               :aria-label="(currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications') + (unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount})` : '')"
             >
-              <Bell class="w-[18px] h-[18px] text-slate-300" :stroke-width="2.1" />
+              <NavIcon name="notifications" class="size-6" />
               <span
                 v-if="unreadNotificationsCount > 0"
                 class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[11px] font-bold leading-none tabular-nums ring-2 ring-[color:var(--student-nav)] pointer-events-none select-none"

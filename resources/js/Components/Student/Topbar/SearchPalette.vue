@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { ChevronRight, Languages, LogOut, Moon, Search, Sun, X } from 'lucide-vue-next'
+import { ChevronRight, X } from 'lucide-vue-next'
 import NavIcon from '@/Components/Student/NavIcon.vue'
 import { canOpen, studentNavFor } from '@/Components/Student/studentNav'
 import { addRecent, forgetRecent, readRecent, type RecentPage, type RecentType } from './recentPages'
@@ -18,7 +18,7 @@ interface Row { key: string; title: string; note: string; href?: string; image?:
 
 const km = computed(() => props.lang === 'km')
 const t = (kh: string, en: string) => (km.value ? kh : en)
-const GLYPHS: Record<RecentType, string> = { course: 'courses', lesson: 'lesson', quiz: 'quiz', assignment: 'assignment', file: 'results' }
+const GLYPHS: Record<RecentType, string> = { course: 'courses', lesson: 'lesson', quiz: 'quiz', assignment: 'assignment', file: 'document' }
 const kinds = computed<Array<{ id: Kind | 'all'; name: string }>>(() => [
   { id: 'all', name: t('ទាំងអស់', 'All') },
   { id: 'course', name: t('វគ្គសិក្សា', 'Courses') },
@@ -88,10 +88,10 @@ const pages = computed<Row[]>(() => {
 })
 const commands = computed<Row[]>(() => {
   const all: Row[] = [
-    { key: 'c-theme', command: 'theme', icon: props.dark ? Sun : Moon, title: props.dark ? t('ប្តូរទៅផ្ទៃភ្លឺ', 'Switch to light mode') : t('ប្តូរទៅផ្ទៃងងឹត', 'Switch to dark mode'), note: '' },
-    { key: 'c-language', command: 'language', icon: Languages, title: t('ប្តូរទៅភាសាអង់គ្លេស', 'Switch to Khmer'), note: t('Switch to English', 'ប្តូរទៅភាសាខ្មែរ') },
-    { key: 'c-tutorial', command: 'tutorial', image: '/images/glyphs/play.svg', title: t('មើលការណែនាំប្រើប្រាស់', 'Show how to use E-LMS'), note: '' },
-    { key: 'c-logout', command: 'logout', icon: LogOut, title: t('ចាកចេញពីគណនី', 'Log out'), note: '' },
+    { key: 'c-theme', command: 'theme', nav: props.dark ? 'sun' : 'moon', title: props.dark ? t('ប្តូរទៅផ្ទៃភ្លឺ', 'Switch to light mode') : t('ប្តូរទៅផ្ទៃងងឹត', 'Switch to dark mode'), note: '' },
+    { key: 'c-language', command: 'language', nav: 'language', title: t('ប្តូរទៅភាសាអង់គ្លេស', 'Switch to Khmer'), note: t('Switch to English', 'ប្តូរទៅភាសាខ្មែរ') },
+    { key: 'c-tutorial', command: 'tutorial', image: '/images/duo/play.svg', title: t('មើលការណែនាំប្រើប្រាស់', 'Show how to use E-LMS'), note: '' },
+    { key: 'c-logout', command: 'logout', nav: 'logout', title: t('ចាកចេញពីគណនី', 'Log out'), note: '' },
   ]
   const text = words.value.slice(1).trim().toLowerCase()
   return text ? all.filter(row => `${row.title} ${row.note}`.toLowerCase().includes(text)) : all
@@ -105,14 +105,14 @@ const sections = computed(() => {
       key: 'hits', name: t('លទ្ធផល', 'Results'),
       rows: hits.value.filter(hit => wanted(hit.type)).map(hit => ({
         key: hit.key, title: t(hit.title_km, hit.title_en), note: [kindName(hit.type), t(hit.note_km, hit.note_en)].filter(Boolean).join(' · '),
-        href: hit.href, image: `/images/glyphs/${GLYPHS[hit.type]}.svg`, keep: { type: hit.type, note: hit.type === 'course' ? '' : t(hit.note_km, hit.note_en) },
+        href: hit.href, image: `/images/duo/${GLYPHS[hit.type]}.svg`, keep: { type: hit.type, note: hit.type === 'course' ? '' : t(hit.note_km, hit.note_en) },
       })),
     })
   } else {
     groups.push({
       key: 'recent', name: t('ទើបបើក', 'Recently opened'),
       rows: recent.value.filter(p => wanted(p.type) && canOpen(p.href, props.allowed)).slice(0, 5).map(p => ({
-        key: `r-${p.href}`, title: p.title, note: [kindName(p.type), p.note].filter(Boolean).join(' · '), href: p.href, image: `/images/glyphs/${GLYPHS[p.type]}.svg`, recent: p,
+        key: `r-${p.href}`, title: p.title, note: [kindName(p.type), p.note].filter(Boolean).join(' · '), href: p.href, image: `/images/duo/${GLYPHS[p.type]}.svg`, recent: p,
       })),
     })
   }
@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
       @click.stop
     >
       <div class="flex h-14 shrink-0 items-center gap-3 px-4 sm:px-5">
-        <Search class="size-5 shrink-0 text-slate-500 dark:text-slate-300" :stroke-width="1.8" aria-hidden="true" />
+        <NavIcon name="search" class="size-6 shrink-0" />
         <input
           ref="input"
           v-model="query"
@@ -232,8 +232,8 @@ onBeforeUnmount(() => {
                 @click="row.command ? choose(row) : opened(row)"
               >
                 <span class="grid size-9 shrink-0 place-items-center">
-                  <NavIcon v-if="row.nav" :name="row.nav" class="size-6" />
-                  <img v-else-if="row.image" :src="row.image" alt="" class="size-7" />
+                  <NavIcon v-if="row.nav" :name="row.nav" class="size-8" />
+                  <img v-else-if="row.image" :src="row.image" alt="" class="size-8" />
                   <component :is="row.icon" v-else class="size-5 text-slate-600 dark:text-slate-300" :stroke-width="1.8" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">

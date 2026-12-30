@@ -49,9 +49,9 @@ const groups = computed(() => {
 })
 
 const IMAGES: Record<NotificationItem['type'], string> = {
-  quiz: '/images/glyphs/quiz.svg', assignment: '/images/glyphs/assignment.svg', lesson: '/images/glyphs/lesson.svg', feedback: '/images/glyphs/score.svg', ai: '/images/ai-robot-avatar.png',
-  announcement: '/images/glyphs/announcement.svg', discussion: '/images/glyphs/discussion.svg', payment: '/images/glyphs/payment.svg', calendar: '/images/glyphs/calendar.svg', attendance: '/images/glyphs/attendance.svg',
-  message: '/images/glyphs/message.svg', certificate: '/images/glyphs/certificate.svg', badge: '/images/glyphs/badge.svg', info: '/images/glyphs/bell.svg',
+  quiz: '/images/duo/quiz.svg', assignment: '/images/duo/assignment.svg', lesson: '/images/duo/lesson.svg', feedback: '/images/duo/score.svg', ai: '/images/ai-robot-avatar.png',
+  announcement: '/images/duo/announcement.svg', discussion: '/images/duo/discussion.svg', payment: '/images/duo/payment.svg', calendar: '/images/duo/calendar.svg', attendance: '/images/duo/attendance.svg',
+  message: '/images/duo/message.svg', certificate: '/images/duo/certificate.svg', badge: '/images/duo/badge.svg', info: '/images/duo/bell.svg',
 }
 const isUrgent = (n: NotificationItem) => !!n.key?.startsWith('deadline:')
 </script>

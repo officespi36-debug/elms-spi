@@ -6,7 +6,7 @@ const CACHE = 'elms-offline-shell'
 const PAGE = '/student/offline'
 const MARK = 'spilms_offline_shell'
 const START = ['resources/js/app.ts', 'resources/css/app.css', 'resources/js/Pages/Student/Offline/Index.vue']
-const IMAGES = ['/images/logo.png', '/pwa-192.png', ...['download', 'saved', 'install', 'history', 'lesson', 'video', 'document', 'courses', 'offline', 'phone', 'id-card', 'sign-out'].map(name => `/images/glyphs/${name}.svg`)]
+const IMAGES = ['/images/logo.png', '/pwa-192.png', ...['download', 'saved', 'install', 'history', 'lesson', 'video', 'document', 'courses', 'offline', 'phone', 'id-card', 'sign-out'].map(name => `/images/glyphs/${name}.svg`), ...['courses', 'lesson', 'document', 'id-card', 'sign-out', 'bell'].map(name => `/images/duo/${name}.svg`)]
 
 interface Piece { file: string; css?: string[]; assets?: string[]; imports?: string[] }
 

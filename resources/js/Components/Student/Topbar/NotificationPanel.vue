@@ -47,7 +47,7 @@ const tabs = computed<Array<[Tab, string]>>(() => (km.value
     <div class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
       <NotificationList v-if="lists[tab].length" :items="lists[tab]" :lang="lang" @open="emit('open', $event)" />
       <div v-else class="flex h-full min-h-56 flex-col items-center justify-center px-6 text-center">
-        <img :src="'/images/glyphs/ai.svg'" alt="" class="size-9" />
+        <img :src="'/images/duo/ai.svg'" alt="" class="size-9" />
         <p class="mt-3 text-[15px] leading-relaxed text-slate-700 dark:text-slate-200">{{ tab === 'unread' && items.length ? (km ? 'អ្នកបានអានអស់ហើយ' : 'You’re all caught up') : (km ? 'មិនទាន់មានការជូនដំណឹងនៅទីនេះទេ' : 'Nothing here yet') }}</p>
       </div>
     </div>
