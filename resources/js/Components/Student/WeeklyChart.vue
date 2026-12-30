@@ -11,8 +11,8 @@ const dateOf = (start: string) => {
   return props.km ? `${d} ${KM_MONTHS[m - 1]}` : new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 const series = computed(() => [
-  { key: 'lessons' as const, name: props.km ? 'មេរៀនរៀនចប់' : 'Lessons finished', colour: 'var(--c-orange)' },
-  { key: 'work' as const, name: props.km ? 'កិច្ចការ និង Quiz បានធ្វើ' : 'Tasks and quizzes done', colour: 'var(--c-green)' },
+  { key: 'lessons' as const, name: props.km ? 'មេរៀនដែលរៀនចប់' : 'Lessons finished', colour: 'var(--c-orange)' },
+  { key: 'work' as const, name: props.km ? 'កិច្ចការ និងកម្រងសំណួរ' : 'Tasks and quizzes done', colour: 'var(--c-green)' },
 ])
 const empty = computed(() => props.weeks.every((w) => !w.lessons && !w.work))
 // Whole numbers only: the top of the axis is always even, so the middle line is whole too.

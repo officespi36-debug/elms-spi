@@ -27,9 +27,9 @@ export const STUDENT_NAV: NavItem[] = [
   {
     key: 'myLearning', name: 'My Learning', khName: 'ការសិក្សារបស់ខ្ញុំ', icon: 'graduation-cap',
     children: [
-      { key: 'myCourses', name: 'My Learning & Courses', khName: 'ការសិក្សា និងវគ្គសិក្សា', href: '/student/my-courses/enrolled', icon: 'books', permission: 'View Courses' },
+      { key: 'myCourses', name: 'My Learning & Courses', khName: 'វគ្គសិក្សារបស់ខ្ញុំ', href: '/student/my-courses/enrolled', icon: 'books', permission: 'View Courses' },
       { key: 'assignments', name: 'Assignments', khName: 'កិច្ចការសិក្សា', href: '/student/assignments', icon: 'note-pencil' },
-      { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងប្រឡង', href: '/student/quizzes/practice', icon: 'question', permission: 'Take Quiz' },
+      { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងការប្រឡង', href: '/student/quizzes/practice', icon: 'question', permission: 'Take Quiz' },
       { key: 'results', name: 'My Results', khName: 'លទ្ធផលរបស់ខ្ញុំ', href: '/student/quizzes/scores', icon: 'trophy' },
     ],
   },
@@ -55,16 +55,16 @@ export const STUDENT_NAV: NavItem[] = [
       { key: 'labSocialWork', name: 'Social Work (SW)', khName: 'ការងារសង្គម (SW)', href: '/student/practice-lab/social-work', icon: 'hand-heart', permission: 'Use Practice Lab', nested: true },
       { key: 'labEnglish', name: 'English (ENG)', khName: 'ភាសាអង់គ្លេស (ENG)', href: '/student/practice-lab/english', icon: 'translate', permission: 'Use Practice Lab', nested: true },
       { key: 'labTourism', name: 'Tourism (TUM)', khName: 'ទេសចរណ៍ (TUM)', href: '/student/practice-lab/tourism', icon: 'airplane-tilt', permission: 'Use Practice Lab', nested: true },
-      { key: 'labIt', name: 'IT / Digital Skills', khName: 'IT / ជំនាញឌីជីថល', href: '/student/practice-lab/it', icon: 'code', permission: 'Use Practice Lab', nested: true },
+      { key: 'labIt', name: 'IT / Digital Skills', khName: 'ជំនាញឌីជីថល (IT)', href: '/student/practice-lab/it', icon: 'code', permission: 'Use Practice Lab', nested: true },
       { key: 'portfolio', name: 'Project Portfolio', khName: 'សំណុំស្នាដៃគម្រោង', href: '/student/portfolio', icon: 'briefcase' },
     ],
   },
   {
-    key: 'smartAi', name: 'Smart AI', khName: 'AI ឆ្លាតវៃ', icon: 'brain',
+    key: 'smartAi', name: 'Smart AI', khName: 'ការរៀនជាមួយ AI', icon: 'brain',
     children: [
       { key: 'aiAssistant', name: 'AI Assistant', khName: 'ជំនួយការ AI', href: '/student/ai-tutor/chat', icon: 'chat-circle-dots', permission: 'Use AI Assistant' },
       { key: 'aiRecommendations', name: 'AI Recommendations', khName: 'ការណែនាំពី AI', href: '/student/ai-path/recommended', icon: 'lightbulb' },
-      { key: 'analytics', name: 'Learning Analytics', khName: 'វិភាគការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up', permission: 'View Own Analytics' },
+      { key: 'analytics', name: 'Learning Analytics', khName: 'ការវិភាគការសិក្សា', href: '/student/progress/learning-time', icon: 'chart-line-up', permission: 'View Own Analytics' },
     ],
   },
   // The Achievements section has one page, so it opens straight away.
@@ -82,7 +82,7 @@ export const STUDENT_NAV: NavItem[] = [
       { key: 'profile', name: 'My Profile', khName: 'ព័ត៌មានផ្ទាល់ខ្លួន', href: '/student/profile', icon: 'identification-card' },
       { key: 'settings', name: 'Settings', khName: 'ការកំណត់', href: '/student/settings', icon: 'gear-six' },
       { key: 'help', name: 'Help & Support', khName: 'ជំនួយ និងការគាំទ្រ', href: '/student/discussions/tickets', icon: 'lifebuoy' },
-      { key: 'offline', name: 'Offline Learning / PWA', khName: 'រៀនក្រៅបណ្តាញ / PWA', href: '/student/offline', icon: 'cloud-arrow-down' },
+      { key: 'offline', name: 'Offline Learning / PWA', khName: 'រៀនក្រៅបណ្តាញ', href: '/student/offline', icon: 'cloud-arrow-down' },
     ],
   },
 ]

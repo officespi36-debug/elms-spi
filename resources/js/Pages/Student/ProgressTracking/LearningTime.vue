@@ -113,9 +113,9 @@ const none = 'grid min-h-[255px] place-items-center px-6 text-center text-[15px]
 </script>
 
 <template>
-  <StudentLayout :title="t('វិភាគការសិក្សា', 'Learning Analytics')">
+  <StudentLayout :title="t('ការវិភាគការសិក្សា', 'Learning Analytics')">
     <div class="mx-auto w-full max-w-[1440px] min-w-0 pb-24 text-(color:--d-ink) notranslate" translate="no" data-analytics>
-      <header class="flex min-w-0 items-center gap-4 pb-6 pt-2"><img :src="glyph('progress')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" /><div class="min-w-0"><h1 class="text-[28px] font-light leading-[1.5] sm:text-[42px] sm:leading-[1.45]">{{ t('វិភាគការសិក្សា', 'Learning Analytics') }}</h1><p class="text-[15px] leading-relaxed text-(color:--d-muted)" data-span>{{ span.from.slice(0, 4) === span.to.slice(0, 4) ? dayLabel(span.from) : longDay(span.from) }} – {{ longDay(span.to) }}</p></div></header>
+      <header class="flex min-w-0 items-center gap-4 pb-6 pt-2"><img :src="glyph('progress')" alt="" width="60" height="60" class="size-11 shrink-0 sm:size-[60px]" /><div class="min-w-0"><h1 class="text-[28px] font-light leading-[1.5] sm:text-[42px] sm:leading-[1.45]">{{ t('ការវិភាគការសិក្សា', 'Learning Analytics') }}</h1><p class="text-[15px] leading-relaxed text-(color:--d-muted)" data-span>{{ span.from.slice(0, 4) === span.to.slice(0, 4) ? dayLabel(span.from) : longDay(span.from) }} – {{ longDay(span.to) }}</p></div></header>
 
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex max-w-full overflow-x-auto [scrollbar-width:none] rounded-xl border border-(--d-line) bg-(--d-panel) p-0.5 text-sm" role="group" :aria-label="t('រយៈពេល', 'Period')"><button v-for="key in RANGES" :key="key" type="button" class="h-10 cursor-pointer whitespace-nowrap rounded-full px-2.5 sm:px-3.5 transition-colors" :class="range === key ? 'bg-(--d-raised)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" :aria-pressed="range === key" :data-range="key" @click="range = key">{{ names[key] }}</button></div>

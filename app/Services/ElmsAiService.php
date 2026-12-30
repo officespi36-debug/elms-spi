@@ -15,10 +15,10 @@ class ElmsAiService
 
     /** Pages of the student site, so that the model can say where something is. */
     private const PAGES = [
-        'My courses and lessons' => ['ការសិក្សា និងវគ្គសិក្សា', '/student/my-courses/enrolled'],
+        'My courses and lessons' => ['វគ្គសិក្សារបស់ខ្ញុំ', '/student/my-courses/enrolled'],
         'Find and join a course' => ['រកវគ្គសិក្សា', '/student/browse'],
         'Assignments: read, hand in, see feedback' => ['កិច្ចការសិក្សា', '/student/assignments'],
-        'Quizzes and exams' => ['កម្រងសំណួរ និងប្រឡង', '/student/quizzes/practice'],
+        'Quizzes and exams' => ['កម្រងសំណួរ និងការប្រឡង', '/student/quizzes/practice'],
         'My results' => ['លទ្ធផលរបស់ខ្ញុំ', '/student/quizzes/scores'],
         'Calendar, timetable, deadlines' => ['ប្រតិទិន និងកាលវិភាគ', '/student/calendar'],
         'Attendance and correction requests' => ['វត្តមានសិក្សា', '/student/attendance'],
@@ -27,7 +27,7 @@ class ElmsAiService
         'Virtual practice hub (labs)' => ['មជ្ឈមណ្ឌលអនុវត្ត', '/student/practice-lab'],
         'Project portfolio' => ['សំណុំស្នាដៃគម្រោង', '/student/portfolio'],
         'AI recommendations and study plan' => ['ការណែនាំពី AI', '/student/ai-path/recommended'],
-        'Learning analytics and personal goals' => ['វិភាគការសិក្សា', '/student/progress/learning-time'],
+        'Learning analytics and personal goals' => ['ការវិភាគការសិក្សា', '/student/progress/learning-time'],
         'Certificates' => ['សមិទ្ធផល និងវិញ្ញាបនបត្រ', '/student/certificates/my-certificates'],
         'Questions to teachers and discussions' => ['សារ និងការពិភាក្សា', '/student/discussions'],
         'Help and support' => ['ជំនួយ និងការគាំទ្រ', '/student/discussions/tickets'],

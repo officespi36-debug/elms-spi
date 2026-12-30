@@ -14,7 +14,7 @@ const page = usePage()
 const query = computed(() => new URLSearchParams(page.url.split('?')[1] ?? ''))
 const tab = computed(() => (['assignments', 'results'].includes(query.value.get('tab') ?? '') ? query.value.get('tab') : 'quizzes'))
 const t = (km: string, en: string) => (i18n.locale.value === 'km' ? km : en)
-const title = computed(() => (tab.value === 'assignments' ? t('កិច្ចការ និងដាក់ពិន្ទុ', 'Assignments & Grading') : tab.value === 'results' ? t('លទ្ធផលកម្រងសំណួរ', 'Quiz results') : t('កម្រងសំណួរ និងប្រឡង', 'Quizzes & Exams')))
+const title = computed(() => (tab.value === 'assignments' ? t('កិច្ចការ និងដាក់ពិន្ទុ', 'Assignments & Grading') : tab.value === 'results' ? t('លទ្ធផលកម្រងសំណួរ', 'Quiz results') : t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams')))
 </script>
 
 <template>

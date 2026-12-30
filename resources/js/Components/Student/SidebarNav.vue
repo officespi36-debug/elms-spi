@@ -426,12 +426,12 @@ onBeforeUnmount(() => {
 
 /* Pointed at, a name gets a line that runs in from the left and fades out, like a lamp passing under it. */
 .nav-row > .truncate {
-  padding-block: 6px;
-  margin-block: -6px;
+  padding-block: 8px;
+  margin-block: -8px;
 }
 .nav-name {
   --line: var(--d-accent, #ff6b45);
-  padding-bottom: 5px;
+  padding-bottom: 7px; /* clear of the Khmer letters written below the line */
   background: linear-gradient(90deg, var(--line), color-mix(in srgb, var(--line) 55%, #ffd2ad) 45%, transparent) 0 100% / 0 2px no-repeat;
   transition: background-size 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }

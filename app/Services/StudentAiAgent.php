@@ -303,7 +303,7 @@ class StudentAiAgent
         }
         $parts[] = '### ' . $this->t('របៀបធ្វើ Quiz', 'How to take a quiz');
         $parts[] = $this->t(
-            "- ម៉ឺនុយ **ការសិក្សារបស់ខ្ញុំ** → **កម្រងសំណួរ និងប្រឡង**\n- ជ្រើស Quiz ហើយចុច **ចាប់ផ្តើម**\n- ឆ្លើយគ្រប់សំណួរ រួចចុច **ដាក់ស្នើ** ដើម្បីមើលពិន្ទុភ្លាមៗ",
+            "- ម៉ឺនុយ **ការសិក្សារបស់ខ្ញុំ** → **កម្រងសំណួរ និងការប្រឡង**\n- ជ្រើស Quiz ហើយចុច **ចាប់ផ្តើម**\n- ឆ្លើយគ្រប់សំណួរ រួចចុច **ដាក់ស្នើ** ដើម្បីមើលពិន្ទុភ្លាមៗ",
             "- Open **My Learning** → **Quizzes & Exams** in the menu\n- Pick a quiz and press **Start**\n- Answer every question, then **Submit** to see your score right away"
         );
 

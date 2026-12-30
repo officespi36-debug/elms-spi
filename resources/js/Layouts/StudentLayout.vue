@@ -278,8 +278,8 @@ const connectionSpeed = computed(() => {
 const connectionState = computed(() => {
   const km = currentLang.value === 'km'
   if (!isOnline.value) return { good: false, title: km ? 'គ្មានអ៊ីនធឺណិត' : 'Offline', text: km ? 'សូមពិនិត្យ Wi-Fi ឬទិន្នន័យទូរស័ព្ទ' : 'Check your Wi-Fi or mobile data' }
-  if (connection.value.ok === false) return { good: false, title: km ? 'Server មិនឆ្លើយតប' : 'Server not answering', text: km ? 'អ៊ីនធឺណិតមាន តែភ្ជាប់ប្រព័ន្ធមិនបាន' : 'You have internet, but the system cannot be reached' }
-  if (connection.value.db === false) return { good: false, title: km ? 'Database មិនឆ្លើយតប' : 'Database not answering', text: km ? 'សូមសាកម្តងទៀតក្នុងពេលបន្តិច' : 'Please try again shortly' }
+  if (connection.value.ok === false) return { good: false, title: km ? 'ម៉ាស៊ីនមេមិនឆ្លើយតប' : 'Server not answering', text: km ? 'មានអ៊ីនធឺណិត ប៉ុន្តែភ្ជាប់ទៅប្រព័ន្ធមិនបាន' : 'You have internet, but the system cannot be reached' }
+  if (connection.value.db === false) return { good: false, title: km ? 'មូលដ្ឋានទិន្នន័យមិនឆ្លើយតប' : 'Database not answering', text: km ? 'សូមសាកម្តងទៀតបន្តិចក្រោយ' : 'Please try again shortly' }
   return { good: true, title: km ? 'ភ្ជាប់បានល្អ' : 'Connected', text: siteHost }
 })
 const connectionCheckedAt = computed(() => {
@@ -607,14 +607,14 @@ const breadcrumbTranslations: Record<string, { km: string; en: string }> = {
   'AI Learning': { km: 'ការរៀនជាមួយ AI', en: 'AI Learning' },
   'AI Study Assistant': { km: 'ជំនួយការសិក្សា AI', en: 'AI Study Assistant' },
   'Personalized Learning Path': { km: 'គន្លងសិក្សាផ្ទាល់ខ្លួន', en: 'Personalized Learning Path' },
-  'Recommended Roadmap': { km: 'ផែនទីបង្ហាញផ្លូវណែនាំ', en: 'Recommended Roadmap' },
-  'Weak Topics Review': { km: 'ពិនិត្យឡើងវិញចំណុចខ្សោយ', en: 'Weak Topics Review' },
-  'Progress & Analytics': { km: 'វឌ្ឍនភាព & ការវិភាគ', en: 'Progress & Analytics' },
+  'Recommended Roadmap': { km: 'ផែនការសិក្សាដែលណែនាំ', en: 'Recommended Roadmap' },
+  'Weak Topics Review': { km: 'រំលឹកចំណុចខ្សោយ', en: 'Weak Topics Review' },
+  'Progress & Analytics': { km: 'វឌ្ឍនភាព និងការវិភាគ', en: 'Progress & Analytics' },
   'Learning Activity': { km: 'សកម្មភាពនៃការរៀន', en: 'Learning Activity' },
-  'Skills Progress': { km: 'ការរីកចម្រើនជំនាញ', en: 'Skills Progress' },
+  'Skills Progress': { km: 'វឌ្ឍនភាពជំនាញ', en: 'Skills Progress' },
   'Quiz Performance': { km: 'លទ្ធផលកម្រងសំណួរ', en: 'Quiz Performance' },
   'Learning Overview': { km: 'ទិដ្ឋភាពទូទៅនៃការរៀន', en: 'Learning Overview' },
-  'Quiz & Assessment': { km: 'កម្រងសំណួរ & ការវាយតម្លៃ', en: 'Quiz & Assessment' },
+  'Quiz & Assessment': { km: 'កម្រងសំណួរ និងការវាយតម្លៃ', en: 'Quiz & Assessment' },
   'My Quiz Attempts': { km: 'ប្រវត្តិនៃការឆ្លើយសំណួរ', en: 'My Quiz Attempts' },
   'Quiz Results': { km: 'លទ្ធផលកម្រងសំណួរ', en: 'Quiz Results' },
   'My Assessments': { km: 'ការវាយតម្លៃរបស់ខ្ញុំ', en: 'My Assessments' },
@@ -624,18 +624,18 @@ const breadcrumbTranslations: Record<string, { km: string; en: string }> = {
   'Notifications': { km: 'ការជូនដំណឹង', en: 'Notifications' },
   'Announcements': { km: 'សេចក្តីប្រកាសព័ត៌មាន', en: 'Announcements' },
   'All Notifications': { km: 'ការជូនដំណឹងទាំងអស់', en: 'All Notifications' },
-  'Calendar & Schedule': { km: 'កាលវិភាគ & ប្រតិទិន', en: 'Calendar & Schedule' },
-  'Live Class Schedule': { km: 'កាលវិភាគថ្នាក់ផ្ទាល់ (Live)', en: 'Live Class Schedule' },
-  'Upcoming Quizzes': { km: 'កាលបរិច្ឆេទប្រឡង Quiz', en: 'Upcoming Quizzes' },
-  'Assignments Due': { km: 'ថ្ងៃកំណត់កិច្ចការផ្ទះ', en: 'Assignments Due' },
-  'Academic Events': { km: 'ព្រឹត្តិការណ៍សិក្សាធិការ', en: 'Academic Events' },
-  'Discussion & Support': { km: 'ពិភាក្សា & ជំនួយ', en: 'Discussion & Support' },
+  'Calendar & Schedule': { km: 'កាលវិភាគ និងប្រតិទិន', en: 'Calendar & Schedule' },
+  'Live Class Schedule': { km: 'កាលវិភាគថ្នាក់ផ្ទាល់', en: 'Live Class Schedule' },
+  'Upcoming Quizzes': { km: 'កម្រងសំណួរខាងមុខ', en: 'Upcoming Quizzes' },
+  'Assignments Due': { km: 'ថ្ងៃផុតកំណត់កិច្ចការ', en: 'Assignments Due' },
+  'Academic Events': { km: 'ព្រឹត្តិការណ៍សិក្សា', en: 'Academic Events' },
+  'Discussion & Support': { km: 'ការពិភាក្សា និងជំនួយ', en: 'Discussion & Support' },
   'Ask a Question': { km: 'សួរសំណួរ', en: 'Ask a Question' },
   'My Questions': { km: 'សំណួររបស់ខ្ញុំ', en: 'My Questions' },
-  'Course Discussions': { km: 'ពិភាក្សាតាមវគ្គសិក្សា', en: 'Course Discussions' },
-  'Course FAQ': { km: 'សំណួរចម្លើយវគ្គសិក្សា', en: 'Course FAQ' },
-  'Support Tickets': { km: 'សំបុត្រជំនួយ', en: 'Support Tickets' },
-  'Profile & Settings': { km: 'គណនី & ការកំណត់', en: 'Profile & Settings' },
+  'Course Discussions': { km: 'ការពិភាក្សាតាមវគ្គសិក្សា', en: 'Course Discussions' },
+  'Course FAQ': { km: 'សំណួរ និងចម្លើយអំពីវគ្គសិក្សា', en: 'Course FAQ' },
+  'Support Tickets': { km: 'សំណើជំនួយ', en: 'Support Tickets' },
+  'Profile & Settings': { km: 'គណនី និងការកំណត់', en: 'Profile & Settings' },
 }
 
 const getBreadcrumbLabel = (label: string): string => {
@@ -650,16 +650,6 @@ const pageTitle = computed(() => {
   const crumbs = dynamicBreadcrumbs.value
   return crumbs.length > 0 ? getBreadcrumbLabel(crumbs[crumbs.length - 1].label) : (currentLang.value === 'km' ? 'ផ្ទាំងសិស្ស' : 'Student Panel')
 })
-
-// Quick Actions Dropdown items for Student
-const quickActions = [
-  { name: 'រៀនមេរៀនបន្ត (Continue Learning)', href: '/student/my-courses/current', iconUrl: '/images/actions/add-course.svg' },
-  { name: 'ស្វែងរក Course ថ្មី (Browse Catalog)', href: '/student/browse', iconUrl: '/images/nav/sub/overview.svg' },
-  { name: 'ធ្វើ Quiz / Practice Drill', href: '/student/quizzes/practice', iconUrl: '/images/nav/quiz.svg' },
-  { name: 'សួរសំណួរ AI Assistant 24/7', href: '/student/ai-tutor/chat', iconUrl: '/images/nav/ai.svg' },
-  { name: 'អនុវត្ត Practice Lab (5 Majors)', href: '/student/practice-lab', iconUrl: '/images/nav/sub/import-export.svg' },
-  { name: 'វិញ្ញាបនបត្រ (Certificates)', href: '/student/certificates/my-certificates', iconUrl: '/images/nav/certificate.svg' },
-]
 
 const notifications = ref<NotificationItem[]>([])
 let notificationsAt = Date.now()
@@ -1161,9 +1151,9 @@ const onIconError = (e: Event) => {
               data-topbar="theme"
               @click="handleThemeToggle($event)"
               :class="[topbarToolBtn, 'flex']"
-              :title="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
+              :title="isDark ? (currentLang === 'km' ? 'ប្តូរទៅផ្ទៃភ្លឺ' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្តូរទៅផ្ទៃងងឹត' : 'Switch to Dark Mode')"
               :data-tip-note="currentLang === 'km' ? 'ជ្រើសផ្ទៃងងឹត ឬភ្លឺ តាមដែលភ្នែកអ្នកស្រួលមើល។' : 'Pick the background that is easier on your eyes.'"
-              :aria-label="isDark ? (currentLang === 'km' ? 'ប្ដូរទៅ Light Mode' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្ដូរទៅ Dark Mode' : 'Switch to Dark Mode')"
+              :aria-label="isDark ? (currentLang === 'km' ? 'ប្តូរទៅផ្ទៃភ្លឺ' : 'Switch to Light Mode') : (currentLang === 'km' ? 'ប្តូរទៅផ្ទៃងងឹត' : 'Switch to Dark Mode')"
             >
               <NavIcon v-if="isDark" name="sun" class="size-[22px]" />
               <NavIcon v-else name="moon" class="size-[22px]" />
@@ -1179,7 +1169,7 @@ const onIconError = (e: Event) => {
                 :aria-expanded="isStatusOpen"
                 aria-haspopup="dialog"
                 :title="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
-                :data-tip-note="currentLang === 'km' ? 'មើលល្បឿនអ៊ីនធឺណិត និង Database។' : 'See your internet speed and the database.'"
+                :data-tip-note="currentLang === 'km' ? 'មើលល្បឿនអ៊ីនធឺណិត និងមូលដ្ឋានទិន្នន័យ។' : 'See your internet speed and the database.'"
                 :aria-label="currentLang === 'km' ? 'ស្ថានភាពការតភ្ជាប់' : 'Connection status'"
               >
                 <NavIcon v-if="connectionState.good" name="wifi" class="size-[22px]" />
@@ -1219,7 +1209,7 @@ const onIconError = (e: Event) => {
                       </dd>
                     </div>
                     <div class="flex min-h-11 items-center justify-between gap-3">
-                      <dt class="text-slate-600 dark:text-slate-300">Database</dt>
+                      <dt class="text-slate-600 dark:text-slate-300">{{ currentLang === 'km' ? 'មូលដ្ឋានទិន្នន័យ' : 'Database' }}</dt>
                       <dd class="font-medium" data-topbar="connection-db" :class="connection.db === false ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'">{{ connection.db === null ? (connection.checking ? (currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...') : '—') : connection.db ? (currentLang === 'km' ? 'ដំណើរការ' : 'Working') : (currentLang === 'km' ? 'មិនដំណើរការ' : 'Not working') }}</dd>
                     </div>
                     <div class="flex min-h-11 items-center justify-between gap-3">

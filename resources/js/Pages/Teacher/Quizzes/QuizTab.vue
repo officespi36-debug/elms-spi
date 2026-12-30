@@ -158,7 +158,7 @@ const facts = (row: TeacherQuiz) => [
     <section v-else class="space-y-4" data-quizzes>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ t('កម្រងសំណួរ និងប្រឡង', 'Quizzes & Exams') }}</h2>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams') }}</h2>
           <p :class="['mt-1', soft]">{{ t(`សរុប ${quizzes.length} · រង់ចាំពិនិត្យ ${quizzes.reduce((n, row) => n + row.waiting, 0)}`, `${quizzes.length} in all · ${quizzes.reduce((n, row) => n + row.waiting, 0)} to mark`) }}</p>
         </div>
         <button v-if="courses.length" type="button" :class="primary" data-new-quiz @click="openForm()"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('បង្កើតថ្មី', 'New quiz') }}</button>

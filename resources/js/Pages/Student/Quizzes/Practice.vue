@@ -134,10 +134,10 @@ const ending = (q: QuizCard) => (q.waiting ? t('រង់ចាំលទ្ធ�
 </script>
 
 <template>
-  <StudentLayout :title="t('កម្រងសំណួរ និងប្រឡង', 'Quizzes & Exams')">
+  <StudentLayout :title="t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams')">
     <div class="mx-auto max-w-7xl space-y-6 pb-10 text-(color:--d-ink)">
       <header class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="text-2xl font-normal leading-normal sm:text-3xl">{{ t('កម្រងសំណួរ និងប្រឡង', 'Quizzes & Exams') }}</h1>
+        <h1 class="text-2xl font-normal leading-normal sm:text-3xl">{{ t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams') }}</h1>
         <Link href="/student/quizzes/scores" class="dash-outline h-11 px-5 text-sm">{{ t('លទ្ធផលរបស់ខ្ញុំ', 'My results') }}</Link>
       </header>
 

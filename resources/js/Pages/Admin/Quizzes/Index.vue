@@ -15,7 +15,7 @@ const page = usePage()
 const query = computed(() => new URLSearchParams(page.url.split('?')[1] ?? ''))
 const t = (km: string, en: string) => (i18n.locale.value === 'km' ? km : en)
 const tabs = computed(() => [
-  { key: 'quizzes', label: t('កម្រងសំណួរ និងប្រឡង', 'Quizzes & Exams') },
+  { key: 'quizzes', label: t('កម្រងសំណួរ និងការប្រឡង', 'Quizzes & Exams') },
   { key: 'assignments', label: t('កិច្ចការ និងដាក់ពិន្ទុ', 'Assignments & Grading') },
   { key: 'results', label: t('លទ្ធផល', 'Results') },
 ])

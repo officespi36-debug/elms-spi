@@ -371,7 +371,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
     [count('no_content'), 'មិនទាន់មានមេរៀន', 'without lessons'],
   ].filter(([n]) => n).map(([n, kmName, enName]) => (km ? `${kmName} ${n}` : `${n} ${enName}`)).join(' · ')
   const scored = [
-    o?.scoredQuizzes ? `Quiz ${o.scoredQuizzes}` : '',
+    o?.scoredQuizzes ? `${km ? 'កម្រងសំណួរ' : 'Quizzes'} ${o.scoredQuizzes}` : '',
     o?.gradedAssignments ? (km ? `កិច្ចការ ${o.gradedAssignments}` : `${o.gradedAssignments} assignments`) : '',
   ].filter(Boolean).join(' · ')
   const noWork = props.failedParts?.includes('work')
@@ -463,7 +463,7 @@ const quickAccess = computed(() => {
     .filter((q) => canOpen(q.href, allowed))
     .map((q) => ({ ...q, install: false }))
     // Only while the browser really offers to install the app.
-    .concat(canInstall.value ? [{ image: '/images/duo/install.svg', title: km.value ? 'ដំឡើង App' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
+    .concat(canInstall.value ? [{ image: '/images/duo/install.svg', title: km.value ? 'ដំឡើងកម្មវិធី' : 'Install the app', note: km.value ? 'បើក E-LMS ពីអេក្រង់ដើម' : 'Open E-LMS from your home screen', href: '#install', install: true }] : [])
 })
 
 // Goals offered while the list is empty: the student's own next lesson and nearest deadlines.
@@ -483,7 +483,7 @@ const goalSuggestions = computed(() => {
     out.push({ kind: 'task', en: `Do: ${e.title}`, km: `ធ្វើ ${e.title_km || e.title}`, note: eventMeta(e).when, href: e.href })
   }
   out.push(totalCoursesCount.value
-    ? { kind: 'practice', en: 'Practice 1 course quiz', km: 'អនុវត្ត Quiz 1 វគ្គ', href: '/student/quizzes/practice' }
+    ? { kind: 'practice', en: 'Practice 1 course quiz', km: 'ធ្វើកម្រងសំណួរអនុវត្ត 1', href: '/student/quizzes/practice' }
     : { kind: 'lesson', en: 'Enrol in a course', km: 'ចុះឈ្មោះវគ្គមួយ', href: '/student/browse' })
   return out
 })
@@ -624,7 +624,7 @@ const valueParts = (value: string | number) => {
             </DashSection>
             <DashSection :title="km ? 'កិច្ចការទាំងអស់' : 'All assignments'">
               <p v-if="workLeft + workDone && !props.failedParts?.includes('work')" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">
-                <template v-if="workLeft">{{ km ? `នៅសល់ ${workLeft} ត្រូវប្រគល់` : `${workLeft} left to hand in` }}<span v-if="overdueCount" class="text-(color:--d-accent)">{{ km ? ` ហួសកំណត់ ${overdueCount}` : `, ${overdueCount} overdue` }}</span></template>
+                <template v-if="workLeft">{{ km ? `នៅសល់ ${workLeft} កិច្ចការត្រូវប្រគល់` : `${workLeft} left to hand in` }}<span v-if="overdueCount" class="text-(color:--d-accent)">{{ km ? ` ហួសកំណត់ ${overdueCount}` : `, ${overdueCount} overdue` }}</span></template>
                 <template v-else>{{ km ? 'ប្រគល់អស់ហើយ ល្អណាស់' : 'All handed in, well done' }}</template>
               </p>
               <WorkRing :parts="props.failedParts?.includes('work') ? [] : workParts" :done="props.failedParts?.includes('work') ? null : workDone" :centre="km ? 'ប្រគល់រួច' : 'handed in'" :empty="props.failedParts?.includes('work') ? (km ? 'ទាញទិន្នន័យមិនបាន' : 'Could not be loaded') : (km ? 'មិនទាន់មានកិច្ចការទេ' : 'No assignments yet')" />

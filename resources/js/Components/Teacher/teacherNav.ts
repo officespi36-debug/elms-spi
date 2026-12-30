@@ -9,7 +9,7 @@ export const TEACHER_NAV: NavItem[] = [
     key: 'assessment', name: 'Assessments & Results', khName: 'ការវាយតម្លៃ និងលទ្ធផល', icon: 'clipboard-text',
     children: [
       { key: 'assignments', name: 'Assignments & Grading', khName: 'កិច្ចការ និងដាក់ពិន្ទុ', href: '/teacher/assessment?tab=assignments', icon: 'note-pencil', permission: 'Create Quiz' },
-      { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងប្រឡង', href: '/teacher/assessment?tab=quizzes', icon: 'question', permission: 'Create Quiz' },
+      { key: 'quizzes', name: 'Quizzes & Exams', khName: 'កម្រងសំណួរ និងការប្រឡង', href: '/teacher/assessment?tab=quizzes', icon: 'question', permission: 'Create Quiz' },
       { key: 'results', name: 'Results & Academic Reports', khName: 'លទ្ធផល និងរបាយការណ៍សិក្សា', href: '/teacher/reports', icon: 'chart-line-up', permission: 'View Own Analytics' },
     ],
   },
