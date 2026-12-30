@@ -11,12 +11,12 @@ defineProps<{
 
 <template>
   <!-- A phone has no room for the names beside the bars, so there each name sits above its own bar. -->
-  <ul class="flex flex-1 flex-col justify-around gap-5 sm:gap-3" data-course-bars>
+  <ul class="flex flex-1 flex-col justify-around gap-3 sm:gap-1.5" data-course-bars>
     <li v-for="c in courses" :key="c.id" class="min-w-0">
       <Link
         :href="c.href"
         :title="`${c.name}: ${c.done}/${c.total} ${lang === 'km' ? 'មេរៀន' : 'lessons'}`"
-        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-2xl text-[14px] leading-relaxed text-(color:--d-ink) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--d-accent) sm:min-h-9 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_3rem]"
+        class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-2xl text-[14px] leading-relaxed text-(color:--d-ink) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--d-accent) sm:min-h-10 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_3rem]"
       >
         <span class="min-w-0 line-clamp-2 sm:line-clamp-1">{{ c.name }}</span>
         <span class="text-right tabular-nums sm:order-last">{{ c.progress }}%</span>

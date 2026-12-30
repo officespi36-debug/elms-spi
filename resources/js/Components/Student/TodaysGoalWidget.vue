@@ -354,7 +354,7 @@ const handleOpenTask = (task: GoalItem) => {
       <button
         @click="openAddInput"
         type="button"
-        class="nav-motion dash-outline h-9 px-4 text-[13px] cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+        class="nav-motion dash-outline h-11 sm:h-10 px-4 text-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
         :aria-expanded="isAddingGoal"
       >
         <Plus class="w-4 h-4" aria-hidden="true" />
@@ -377,7 +377,7 @@ const handleOpenTask = (task: GoalItem) => {
             :style="{ width: `${progressPercent}%` }"
           ></div>
         </div>
-        <p class="mt-2 text-[13px] leading-relaxed" :class="progressPercent === 100 ? 'font-medium text-(color:--d-done)' : 'text-slate-600 dark:text-slate-300'">
+        <p class="mt-2 text-sm leading-relaxed" :class="progressPercent === 100 ? 'font-medium text-(color:--d-done)' : 'text-slate-600 dark:text-slate-300'">
           <template v-if="progressPercent === 100">{{ currentLang === 'km' ? 'សម្រេចគោលដៅទាំងអស់ហើយ' : 'All goals done' }}</template>
           <template v-else>{{ currentLang === 'km' ? `រួចរាល់ ${completedCount} ក្នុង ${totalCount} គោលដៅ` : `${completedCount} of ${totalCount} goals done` }}</template>
         </p>
@@ -399,25 +399,25 @@ const handleOpenTask = (task: GoalItem) => {
           <button
             @click="cancelAddGoal"
             type="button"
-            class="nav-motion h-9 px-3 rounded-full text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion h-11 sm:h-9 px-3 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
           >{{ currentLang === 'km' ? 'បោះបង់' : 'Cancel' }}</button>
           <button
             type="submit"
             :disabled="!newGoalTitle.trim() || isSaving"
-            class="nav-motion h-9 px-4 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-(color:--d-on-accent) text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion h-11 sm:h-9 px-4 rounded-full bg-(--d-accent-fill) hover:bg-(--d-accent-hover) text-(color:--d-on-accent) text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--d-accent)"
           >{{ isSaving ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុក' : 'Save') }}</button>
         </div>
       </form>
 
-      <p v-if="goalError" role="alert" class="mt-3 text-[13px] font-medium text-rose-700 dark:text-rose-400">{{ goalError }}</p>
+      <p v-if="goalError" role="alert" class="mt-3 text-sm font-medium text-rose-700 dark:text-rose-400">{{ goalError }}</p>
 
-      <div v-if="undoGoal" role="status" class="mt-3 flex items-center justify-between gap-3 rounded-full bg-slate-100 dark:bg-white/[0.07] pl-5 pr-1.5 py-1.5 text-[13px] text-slate-700 dark:text-slate-200">
+      <div v-if="undoGoal" role="status" class="mt-3 flex items-center justify-between gap-3 rounded-full bg-slate-100 dark:bg-white/[0.07] pl-5 pr-1.5 py-1.5 text-sm text-slate-700 dark:text-slate-200">
         <span class="min-w-0">{{ currentLang === 'km' ? 'បានលុបគោលដៅ' : 'Goal deleted' }}</span>
         <button
           ref="undoButtonRef"
           @click="undoDelete"
           type="button"
-          class="nav-motion h-9 px-3 shrink-0 rounded-full font-semibold text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+          class="nav-motion h-11 sm:h-9 px-3 shrink-0 rounded-full font-semibold text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
         >{{ currentLang === 'km' ? 'មិនលុបវិញ' : 'Undo' }}</button>
       </div>
 
@@ -452,7 +452,7 @@ const handleOpenTask = (task: GoalItem) => {
           <button
             @click="deleteGoal(item)"
             type="button"
-            class="nav-motion w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-full inline-flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-slate-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-[color,background-color,opacity] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
             :aria-label="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
             :title="currentLang === 'km' ? 'លុបគោលដៅ' : 'Delete goal'"
           >
@@ -461,7 +461,7 @@ const handleOpenTask = (task: GoalItem) => {
           <button
             @click="handleOpenTask(item)"
             type="button"
-            class="nav-motion h-8 px-3 shrink-0 rounded-full text-[13px] font-medium text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+            class="nav-motion h-11 sm:h-9 px-3 shrink-0 rounded-full text-sm font-medium text-(color:--d-accent) hover:bg-(--d-raised) transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
           >{{ currentLang === 'km' ? 'បើក' : 'Open' }}</button>
         </li>
       </TransitionGroup>
@@ -484,7 +484,7 @@ const handleOpenTask = (task: GoalItem) => {
               </span>
               <span class="min-w-0 flex-1">
                 <span class="nav-motion block text-[15px] leading-relaxed text-(color:--d-ink) line-clamp-2 transition-colors group-hover:text-(color:--d-accent)">{{ currentLang === 'km' ? q.km : q.en }}</span>
-                <span v-if="q.note" class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
+                <span v-if="q.note" class="block truncate text-sm leading-relaxed text-(color:--d-muted)">{{ q.note }}</span>
               </span>
               <span class="grid size-8 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) text-(color:--d-accent)"><Plus class="size-4" aria-hidden="true" /></span>
             </button>

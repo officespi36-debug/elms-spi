@@ -1017,6 +1017,7 @@ const onIconError = (e: Event) => {
     <div class="h-full w-1/2 bg-gradient-to-r from-[#7045F5] via-indigo-500 to-sky-400 animate-[navShimmer_0.9s_ease-in-out_infinite]"></div>
   </div>
   <div :class="{ 'dashboard-shell': isEmberPage }" class="round-ui min-h-screen [--student-nav:#132247] dark:[--student-nav:#171f2d] bg-[#f3f5f9] dark:bg-student-canvas text-[#1f1f1f] dark:text-[#eef2f9] selection:bg-[#0b57d0]/20 transition-colors duration-200 notranslate" translate="no">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-full focus:bg-[#17181b] focus:px-5 focus:py-3 focus:text-sm focus:font-medium focus:text-white focus:ring-2 focus:ring-white">{{ currentLang === 'km' ? 'រំលងទៅមាតិកា' : 'Skip to content' }}</a>
     <!-- Desktop sidebar: navy in both themes; the menu itself is SidebarNav. -->
     <aside
       class="student-rail"
@@ -1035,7 +1036,7 @@ const onIconError = (e: Event) => {
         >
           <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
         </button>
-        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
+        <Link v-else href="/student/dashboard" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5 focus-visible:ring-2 focus-visible:ring-(color:--d-accent,#fff)">
           <img :src="logoUrl" alt="E-LMS" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
             <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
@@ -1086,7 +1087,7 @@ const onIconError = (e: Event) => {
       ]"
     >
       <div class="h-16 px-4 flex items-center justify-between gap-3 border-b border-white/[0.06] shrink-0">
-        <Link href="/student/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5">
+        <Link href="/student/dashboard" @click="sidebarOpen = false" class="sidebar-nav-item flex items-center gap-3 min-w-0 rounded-full px-1.5 py-1.5 focus-visible:ring-2 focus-visible:ring-(color:--d-accent,#fff)">
           <img :src="logoUrl" alt="E-LMS" loading="lazy" decoding="async" class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div class="min-w-0">
             <p class="text-[15px] font-semibold text-white leading-snug truncate">{{ currentLang === 'km' ? 'E-LMS និស្សិត' : 'E-LMS Student' }}</p>
@@ -1301,12 +1302,12 @@ const onIconError = (e: Event) => {
               :aria-expanded="isNotificationOpen"
               :title="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
               :data-tip-note="currentLang === 'km' ? 'កិច្ចការ ពិន្ទុ និងសារថ្មីៗរបស់អ្នក។' : 'Your new work, scores and messages.'"
-              :aria-label="currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications'"
+              :aria-label="(currentLang === 'km' ? 'ការជូនដំណឹង' : 'Notifications') + (unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount})` : '')"
             >
               <Bell class="w-[18px] h-[18px] text-slate-300" :stroke-width="2.1" />
               <span
                 v-if="unreadNotificationsCount > 0"
-                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[color:var(--student-nav)] pointer-events-none select-none"
+                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[11px] font-bold leading-none tabular-nums ring-2 ring-[color:var(--student-nav)] pointer-events-none select-none"
               >{{ unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount }}</span>
             </button>
 
@@ -1337,7 +1338,7 @@ const onIconError = (e: Event) => {
               type="button"
               data-topbar="profile"
               :aria-expanded="isProfileOpen"
-              :aria-label="currentLang === 'km' ? 'គណនីរបស់ខ្ញុំ' : 'My account'"
+              :aria-label="`${studentDisplayName} ${studentId} ${currentLang === 'km' ? 'គណនីរបស់ខ្ញុំ' : 'My account'}`"
               :class="[isProfileOpen ? 'bg-white/[0.14] border-white/[0.18]' : 'bg-white/[0.06] hover:bg-white/[0.1] border-white/10', 'flex items-center gap-2 h-10 p-1 sm:pr-2.5 rounded-full border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40']"
             >
               <img
@@ -1349,7 +1350,7 @@ const onIconError = (e: Event) => {
               />
               <span
                 v-else
-                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shrink-0 select-none bg-violet-600 dark:bg-violet-500"
+                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-xs shrink-0 select-none bg-violet-600" aria-hidden="true"
               >{{ headerUserInitial }}</span>
               <span class="hidden min-[1400px]:block min-w-0 text-left leading-tight">
                 <span class="block text-xs font-bold text-white truncate max-w-[150px]">{{ studentDisplayName }}</span>
@@ -1398,7 +1399,7 @@ const onIconError = (e: Event) => {
     <SearchPalette v-if="isSearchOpen" :lang="currentLang" :dark="isDark" :user-id="user.id" :allowed="studentPermissions" @close="isSearchOpen = false" @run="runCommand" />
 
     <!-- MAIN CONTENT WRAPPER -->
-    <main :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24']">
+    <main id="main-content" tabindex="-1" :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', 'transition-all duration-250 ease-in-out min-h-[calc(100vh-64px)] pb-24 outline-none scroll-mt-16']">
       <div v-show="!isLeaving" class="w-full px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 py-4 sm:py-5 lg:py-6 max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
         <slot />
       </div>

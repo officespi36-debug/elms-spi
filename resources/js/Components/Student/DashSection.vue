@@ -15,7 +15,7 @@ withDefaults(
       <h2 class="min-w-0 text-lg font-normal leading-normal text-(color:--d-ink) sm:text-xl">{{ title }}</h2>
       <div class="flex shrink-0 items-center gap-2">
         <slot name="actions" />
-        <Link v-if="href" :href="href" prefetch cache-for="30s" class="dash-outline h-9 px-4 text-[13px]">{{ hrefLabel || title }}</Link>
+        <Link v-if="href" :href="href" prefetch cache-for="30s" class="dash-outline h-11 px-4 text-sm sm:h-10">{{ hrefLabel || title }}</Link>
       </div>
     </header>
     <div class="flex flex-1 flex-col"><slot /></div>
