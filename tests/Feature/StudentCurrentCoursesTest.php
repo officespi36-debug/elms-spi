@@ -185,7 +185,7 @@ class StudentCurrentCoursesTest extends TestCase
             'percent'      => 100,
             'completed_at' => now(),
         ]);
-        \Illuminate\Support\Facades\Cache::forget("course_{$course->id}_user_{$this->student->id}_curriculum_v6");
+        \Illuminate\Support\Facades\Cache::forget("course_{$course->id}_user_{$this->student->id}_curriculum_v11");
 
         $this->actingAs($this->student)
             ->get("/student/my-courses/{$course->id}/continue")
@@ -222,6 +222,6 @@ class StudentCurrentCoursesTest extends TestCase
 
         $this->actingAs($this->student)
             ->get("/student/my-courses/{$emptyCourse->id}/continue")
-            ->assertRedirect("/student/courses/{$emptyCourse->id}/overview?notice=enrol-first");
+            ->assertRedirect("/student/courses/{$emptyCourse->id}/overview");
     }
 }

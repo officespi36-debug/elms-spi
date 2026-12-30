@@ -213,7 +213,7 @@ class BrowseController extends Controller
         if ($user) {
             $fingerprint = $this->studentFingerprint((int) $user->id, $hasWishlistsTable);
             $userState = Cache::remember(
-                'browse_student_state_v1_' . $user->id . '_' . md5($fingerprint . '|' . $stateStamp),
+                'browse_student_state_v2_' . $user->id . '_' . md5($fingerprint . '|' . $stateStamp),
                 300,
                 fn () => $this->buildStudentState((int) $user->id, $hasWishlistsTable)
             );
@@ -334,7 +334,7 @@ class BrowseController extends Controller
             })->count();
             $enrollment = $enrollments->get($course->id);
             $status = $enrollment?->status;
-            $enrollmentStatus = $status === 'completed'
+            $enrollmentStatus = in_array($status, ['active', 'completed'], true) && $lessonsCount > 0 && $completedCount >= $lessonsCount
                 ? 'completed'
                 : (in_array($status, ['active', 'completed'], true) ? 'enrolled' : 'not_enrolled');
             $progressPercent = $lessonsCount > 0
@@ -484,7 +484,7 @@ class BrowseController extends Controller
             ], 422);
         }
 
-        Cache::forget("browse_student_state_v1_{$user->id}");
+        Cache::forget("browse_student_state_v2_{$user->id}");
         app(\App\Services\DashboardAnalyticsService::class)->invalidateUserCache($user->id);
 
         return response()->json([
@@ -681,19 +681,18 @@ class BrowseController extends Controller
             ->mapWithKeys(fn ($status, $cid) => [(int) $cid => (string) $status])
             ->all();
 
-        $activeCourseIds = array_keys(array_filter($statusByCourse, fn ($s) => $s === 'active'));
         $enrolledOrCompletedCourseIds = array_keys(array_filter($statusByCourse, fn ($s) => in_array($s, ['active', 'completed'], true)));
 
         $completedLessonIdsByCourse = [];
         $doneByCourse = [];
-        if (!empty($activeCourseIds)) {
+        if (!empty($enrolledOrCompletedCourseIds)) {
             $completedRows = LessonProgress::query()
                 ->join('lessons', 'lesson_progress.lesson_id', '=', 'lessons.id')
                 ->leftJoin('modules', 'lessons.module_id', '=', 'modules.id')
                 ->where('lesson_progress.user_id', $userId)
-                ->where(function ($cq) use ($activeCourseIds) {
-                    $cq->whereIn('lessons.course_id', $activeCourseIds)
-                        ->orWhereIn('modules.course_id', $activeCourseIds);
+                ->where(function ($cq) use ($enrolledOrCompletedCourseIds) {
+                    $cq->whereIn('lessons.course_id', $enrolledOrCompletedCourseIds)
+                        ->orWhereIn('modules.course_id', $enrolledOrCompletedCourseIds);
                 })
                 ->whereNotNull('lesson_progress.completed_at')
                 ->selectRaw('COALESCE(lessons.course_id, modules.course_id) as resolved_course_id, lessons.id as lesson_id')
@@ -731,7 +730,7 @@ class BrowseController extends Controller
                 if (!isset($firstLessonByCourse[$cid])) {
                     $firstLessonByCourse[$cid] = $lid;
                 }
-                if (($statusByCourse[$cid] ?? null) === 'active' && !isset($nextLessonIdByCourse[$cid])) {
+                if (!isset($nextLessonIdByCourse[$cid])) {
                     if (empty($completedLessonIdsByCourse[$cid][$lid])) {
                         $nextLessonIdByCourse[$cid] = $lid;
                     }
@@ -779,9 +778,7 @@ class BrowseController extends Controller
         $isPendingPayment = false;
 
         if (!$isComingSoon && $status !== null) {
-            if ($status === 'completed') {
-                $isCompleted = true;
-            } elseif ($status === 'active') {
+            if (in_array($status, ['active', 'completed'], true)) {
                 if ($lessonsDoneCount >= $lessonsCount) {
                     $isCompleted = true;
                 } else {

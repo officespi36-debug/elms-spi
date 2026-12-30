@@ -52,13 +52,11 @@ class ContinueLearningService
                     $allLessons = collect($curriculum['lessons'] ?? []);
                     $totalLessons = $allLessons->count();
                     $completedLessons = $allLessons->where('is_completed', true)->count();
-                    if ($completedLessons === 0 && $totalLessons > 0) {
-                        $completedLessons = $totalLessons;
-                    }
                     $lastLesson = $allLessons->last();
                     $lastLessonModel = $lastLesson ? Lesson::find($lastLesson['id']) : null;
 
-                    return [
+                    // Lessons left to do: the student goes on like in any open course.
+                    if ($completedLessons >= $totalLessons) return [
                         'course'                  => $targetCourse,
                         'lesson'                  => $lastLessonModel,
                         'lesson_item'             => $lastLesson,
@@ -70,8 +68,9 @@ class ContinueLearningService
                         'next_lesson_url'         => "/student/courses/{$targetCourse->id}/overview",
                         'curriculum'              => $curriculum,
                     ];
+                } else {
+                    return null;
                 }
-                return null;
             }
         } else {
             // Find active or completed enrollments (prioritize active courses first)

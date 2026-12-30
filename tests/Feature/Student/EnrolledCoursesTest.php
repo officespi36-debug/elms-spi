@@ -10,10 +10,119 @@ use App\Models\Major;
 use App\Models\Module;
 use App\Models\User;
 use App\Services\CourseProgressService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class EnrolledCoursesTest extends TestCase
 {
+    use RefreshDatabase;
+
+    private int $made = 0;
+
+    private function course(array $with = []): Course
+    {
+        $n = ++$this->made;
+
+        return Course::create($with + [
+            'title' => "Course $n", 'code' => "ENR$n", 'status' => 'published',
+            'major_id' => Major::firstOrCreate(['name' => 'Enrolled test major'])->id,
+            'teacher_id' => $with['teacher_id'] ?? User::factory()->create(['role' => 'teacher'])->id,
+        ]);
+    }
+
+    private function lesson(Course $course, array $with = []): Lesson
+    {
+        $module = Module::firstOrCreate(['course_id' => $course->id, 'title' => 'First module']);
+
+        return Lesson::create($with + ['course_id' => $course->id, 'module_id' => $module->id, 'title' => 'Lesson ' . ++$this->made, 'order' => $this->made]);
+    }
+
+    private function enrol(User $student, Course $course): Enrollment
+    {
+        return Enrollment::create(['student_id' => $student->id, 'course_id' => $course->id, 'status' => 'active', 'enrolled_at' => now()]);
+    }
+
+    private function shown(User $student, string $query = ''): array
+    {
+        return $this->actingAs($student)->get('/student/my-courses/enrolled' . $query)->assertOk()->viewData('page')['props'];
+    }
+
+    public function test_changes_by_the_teacher_and_the_student_show_on_the_next_visit(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $course = $this->course();
+        $first = $this->lesson($course);
+        $this->enrol($student, $course);
+        $this->assertSame([0, 1, 'not_started'], [($c = $this->shown($student)['enrollments'][0])['completedLessons'], $c['totalLessons'], $c['status']]);
+
+        // All within the same second as the page before.
+        $second = $this->lesson($course);
+        LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $first->id, 'percent' => 100, 'completed_at' => now()]);
+        $page = $this->shown($student);
+        $this->assertSame([1, 2, 50], [($c = $page['enrollments'][0])['completedLessons'], $c['totalLessons'], $c['progress']]);
+        $this->assertSame("/student/my-courses/{$course->id}/lessons/{$second->id}", $page['resume']['learningHref']);
+        $this->assertSame(1, $c['totalChapters']);
+
+        $course->update(['status' => 'draft']);
+        $this->assertSame(0, $this->shown($student)['counts']['all']);
+    }
+
+    public function test_a_course_is_finished_only_when_its_lessons_are(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $course = $this->course();
+        [$first, $second] = [$this->lesson($course), $this->lesson($course)];
+        $this->enrol($student, $course)->update(['status' => 'completed']);
+        LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $first->id, 'percent' => 100, 'completed_at' => now()]);
+        $card = $this->shown($student)['enrollments'][0];
+        $this->assertSame(['in_progress', 50], [$card['status'], $card['progress']]);
+        $this->get("/student/my-courses/{$course->id}/continue")->assertRedirect("/student/my-courses/{$course->id}/lessons/{$second->id}");
+        LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $second->id, 'percent' => 100, 'completed_at' => now()]);
+        $this->assertSame('completed', $this->shown($student)['enrollments'][0]['status']);
+    }
+
+    public function test_a_teacher_is_never_shown_under_another_name(): void
+    {
+        $service = app(CourseProgressService::class);
+        $teacher = User::factory()->create(['role' => 'teacher', 'name' => 'Ms. New Teacher', 'name_kh' => null]);
+        $this->assertSame('Ms. New Teacher', $service->cleanTeacherNameKh($teacher));
+        $this->assertSame('មិនទាន់មានគ្រូ', $service->cleanTeacherNameKh(null));
+    }
+
+    public function test_search_finds_any_lesson_and_filters_keep_the_counts(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        [$a, $b] = [$this->course(['title' => 'Zebra', 'title_kh' => 'កសិកម្ម']), $this->course(['title' => 'Apple', 'title_kh' => 'អង់គ្លេស'])];
+        $this->lesson($a);
+        $this->lesson($a, ['title' => 'Soil water', 'kh_title' => 'ទឹកក្នុងដី']);
+        $this->lesson($b);
+        $this->enrol($student, $a);
+        $this->enrol($student, $b);
+        foreach (['Soil water', 'ទឹកក្នុងដី'] as $q) {
+            $page = $this->shown($student, '?q=' . urlencode($q));
+            $this->assertSame([$a->id], array_column($page['enrollments'], 'id'));
+            $this->assertArrayNotHasKey('searchText', $page['enrollments'][0]);
+            $this->assertSame(2, $page['counts']['all']);
+        }
+        $this->assertSame([$b->id, $a->id], array_column($this->shown($student, '?sort=title')['enrollments'], 'id'));
+        $this->assertSame([$a->id, $b->id], array_column($this->shown($student, '?sort=title&lang=km')['enrollments'], 'id'));
+    }
+
+    public function test_the_last_list_stays_when_the_database_does_not_answer(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $course = $this->course();
+        $this->lesson($course);
+        $this->enrol($student, $course);
+        $whole = $this->shown($student)['enrollments'];
+        foreach (['certificates', 'lesson_progress'] as $table) {
+            Schema::rename($table, $table . '_away');
+            $this->assertSame($whole, $this->shown($student)['enrollments'], $table);
+            Schema::rename($table . '_away', $table);
+        }
+    }
+
     public function test_unauthenticated_user_cannot_access_enrolled_courses(): void
     {
         $response = $this->get('/student/my-courses/enrolled');
@@ -24,7 +133,7 @@ class EnrolledCoursesTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'student']);
         $teacher = User::factory()->create(['role' => 'teacher', 'name' => 'Dr. Mengly Chea']);
-        $course = Course::factory()->create(['teacher_id' => $teacher->id, 'status' => 'published']);
+        $course = $this->course(['teacher_id' => $teacher->id, 'status' => 'published']);
 
         Enrollment::create([
             'student_id'  => $student->id,
@@ -50,8 +159,8 @@ class EnrolledCoursesTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'student']);
         $teacher = User::factory()->create(['role' => 'teacher', 'name' => 'Dr. Sokha Meas']);
-        $course = Course::factory()->create(['teacher_id' => $teacher->id, 'status' => 'published']);
-        $lesson = Lesson::factory()->create(['course_id' => $course->id]);
+        $course = $this->course(['teacher_id' => $teacher->id, 'status' => 'published']);
+        $lesson = $this->lesson($course);
 
         $enrollment = Enrollment::create([
             'student_id'  => $student->id,
@@ -74,9 +183,9 @@ class EnrolledCoursesTest extends TestCase
     {
         $student = User::factory()->create(['role' => 'student']);
         $teacher = User::factory()->create(['role' => 'teacher', 'name' => 'Dr. Sokha Meas']);
-        $course = Course::factory()->create(['teacher_id' => $teacher->id, 'status' => 'published']);
-        $lesson1 = Lesson::factory()->create(['course_id' => $course->id]);
-        $lesson2 = Lesson::factory()->create(['course_id' => $course->id]);
+        $course = $this->course(['teacher_id' => $teacher->id, 'status' => 'published']);
+        $lesson1 = $this->lesson($course);
+        $lesson2 = $this->lesson($course);
 
         LessonProgress::create([
             'user_id'         => $student->id,
@@ -114,7 +223,7 @@ class EnrolledCoursesTest extends TestCase
             'name'  => 'Pitaja6820',
             'email' => 'pitaja6820@ehwit.com',
         ]);
-        $course = Course::factory()->create(['teacher_id' => 21]);
+        $course = $this->course(['teacher_id' => $teacher->id]);
 
         $progressService = app(CourseProgressService::class);
         $cleanName = $progressService->cleanTeacherName($teacher, $course);
@@ -125,7 +234,7 @@ class EnrolledCoursesTest extends TestCase
     public function test_course_with_zero_lessons_has_no_content_state_and_zero_percent(): void
     {
         $student = User::factory()->create(['role' => 'student']);
-        $course = Course::factory()->create(['status' => 'published']);
+        $course = $this->course(['status' => 'published']);
 
         $enrollment = Enrollment::create([
             'student_id'  => $student->id,
@@ -139,15 +248,15 @@ class EnrolledCoursesTest extends TestCase
         $result = $progressService->calculate($student, $course);
 
         $this->assertEquals(0, $result['percent']);
-        $this->assertEquals('no_content', $result['state']);
-        $this->assertEquals('Content Coming Soon', $result['state_label']);
+        $this->assertEquals('coming_soon', $result['state']);
+        $this->assertEquals('Coming Soon', $result['state_label']);
     }
 
     public function test_course_with_completed_enrollment_status_but_zero_done_is_not_completed(): void
     {
         $student = User::factory()->create(['role' => 'student']);
-        $course = Course::factory()->create(['status' => 'published']);
-        Lesson::factory()->create(['course_id' => $course->id]);
+        $course = $this->course(['status' => 'published']);
+        $this->lesson($course);
 
         $enrollment = Enrollment::create([
             'student_id'  => $student->id,

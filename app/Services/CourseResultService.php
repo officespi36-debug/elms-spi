@@ -116,7 +116,7 @@ class CourseResultService
             $seen = $progress->get($enrollment->student_id, collect())->whereIn('lesson_id', $lessons[$course->id]);
             $total = $lessons[$course->id]->count();
             $done = $seen->whereNotNull('completed_at')->count();
-            $finished = $enrollment->status === 'completed' || ($total > 0 && $done >= $total);
+            $finished = $total > 0 && $done >= $total;
 
             $tries = $attempts->get($enrollment->student_id, collect())->groupBy('quiz_id');
             $sent = $submissions->get($enrollment->student_id, collect())->keyBy('quiz_id');

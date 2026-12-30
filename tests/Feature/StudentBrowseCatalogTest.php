@@ -239,6 +239,9 @@ class StudentBrowseCatalogTest extends TestCase
             'status' => 'completed',
             'source' => 'self',
         ]);
+        foreach (\App\Models\Lesson::whereHas('module', fn ($q) => $q->where('course_id', $completedCourse->id))->orWhere('course_id', $completedCourse->id)->pluck('id') as $lesson) {
+            \App\Models\LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $lesson, 'percent' => 100, 'completed_at' => now()]);
+        }
 
         // 2 reviews -> hidden rating (null); 3 reviews -> visible rating
         $u1 = User::factory()->create(['role' => 'student']);

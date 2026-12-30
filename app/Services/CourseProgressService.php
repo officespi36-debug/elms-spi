@@ -18,7 +18,7 @@ class CourseProgressService
     public function cleanTeacherName(?User $teacher, ?Course $course = null): string
     {
         if (!$teacher) {
-            return 'Dr. Mengly Chea';
+            return 'No teacher yet';
         }
 
         $rawName = trim($teacher->name ?? '');
@@ -50,7 +50,7 @@ class CourseProgressService
     public function cleanTeacherNameKh(?User $teacher, ?Course $course = null): string
     {
         if (!$teacher) {
-            return 'បណ្ឌិត ម៉េងលី ជា';
+            return 'មិនទាន់មានគ្រូ';
         }
 
         $nameKh = trim($teacher->name_kh ?? '');
@@ -95,7 +95,8 @@ class CourseProgressService
             return $knownMap[$lowerRaw];
         }
 
-        return 'បណ្ឌិត ម៉េងលី ជា';
+        // No Khmer name saved: the teacher's own name, never somebody else's.
+        return $this->cleanTeacherName($teacher, $course);
     }
 
     /**
@@ -211,7 +212,8 @@ class CourseProgressService
         }
 
         // Single server-side progress formula: completed lessons / published lessons * 100.
-        if (($enrollment && $enrollment->status === 'completed') || ($totalLessons > 0 && $doneCount >= $totalLessons)) {
+        // The word "completed" on the enrollment is not enough: the teacher may have added a lesson since.
+        if ($totalLessons > 0 && $doneCount >= $totalLessons) {
             $state = 'completed';
             $percent = 100;
             $stateLabel = 'Completed';

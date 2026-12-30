@@ -828,7 +828,7 @@ class LearningActivityService
             }
 
             // Status: Not Started / In Progress / Completed
-            if (($totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount) || ($enr->status === 'completed' && $totalLessonsCount > 0)) {
+            if ($totalLessonsCount > 0 && $completedLessonsCount >= $totalLessonsCount) {
                 $courseStatus = 'completed';
                 $progressPct = 100;
             } elseif ($completedLessonsCount > 0 || $hasAnyStarted || $courseAllTimeSeconds > 0) {

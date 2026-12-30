@@ -35,7 +35,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    private const DASHBOARD_CACHE_VERSION = 'v26';
+    private const DASHBOARD_CACHE_VERSION = 'v27';
     private const DASHBOARD_FRESH_SECONDS = 60;
     private const DASHBOARD_KEEP_SECONDS = 6 * 3600;
 

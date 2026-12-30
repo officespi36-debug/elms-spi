@@ -43,16 +43,22 @@ const query = ref(props.filters.q)
 const failed = ref(false)
 const loading = ref(false)
 watch(() => props.filters.q, q => { if (q !== query.value.trim()) query.value = q })
+// What the student asked for last. A second choice made before the answer arrives keeps the first one.
+let wanted: Filters = { ...props.filters }
+watch(() => props.filters, f => { wanted = { ...f } })
+let timer: ReturnType<typeof setTimeout> | undefined
+let visit = 0
 const load = (change: Partial<Filters>) => {
-  const f = { ...props.filters, q: query.value.trim(), page: 1, ...change }
+  clearTimeout(timer)
+  const f = wanted = { ...wanted, q: query.value.trim(), page: 1, ...change }
+  const mine = ++visit
   failed.value = false
-  router.get('/student/my-courses/enrolled', { status: f.status, category: f.category, sort: f.sort, view: f.view, page: f.page, ...(f.q ? { q: f.q } : {}) }, {
+  router.get('/student/my-courses/enrolled', { status: f.status, category: f.category, sort: f.sort, view: f.view, page: f.page, ...(f.sort === 'title' ? { lang: currentLang.value } : {}), ...(f.q ? { q: f.q } : {}) }, {
     only: ['enrollments', 'counts', 'pagination', 'filters'], preserveState: true, preserveScroll: true, replace: true,
-    onStart: () => { loading.value = true }, onFinish: () => { loading.value = false },
+    onStart: () => { loading.value = true }, onFinish: () => { if (mine === visit) loading.value = false },
     onHttpException: () => { failed.value = true; return false }, onNetworkError: () => { failed.value = true; return false },
   })
 }
-let timer: ReturnType<typeof setTimeout> | undefined
 const onSearch = () => { clearTimeout(timer); timer = setTimeout(() => load({}), 300) }
 onUnmounted(() => clearTimeout(timer))
 const clear = () => { query.value = ''; load({ status: 'all', category: 'all', q: '' }) }
@@ -97,7 +103,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border 
         <h1 class="text-[32px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[44px] sm:leading-[1.4]">{{ t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses') }}</h1>
         <dl v-if="counts.all" class="flex flex-wrap gap-x-8 gap-y-2 pb-2 text-sm leading-relaxed text-(color:--d-muted)" data-summary>
           <div><dt class="inline">{{ t('វឌ្ឍនភាពសរុប', 'Overall') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.overallProgress }}%</dd></div>
-          <div><dt class="inline">{{ t('មេរៀនរៀនចប់', 'Lessons done') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.totalLessonsDone }}/{{ summary.totalLessonsAll }}</dd></div>
+          <div><dt class="inline">{{ t('មេរៀនដែលរៀនចប់', 'Lessons done') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.totalLessonsDone }}/{{ summary.totalLessonsAll }}</dd></div>
           <div><dt class="inline">{{ t('វិញ្ញាបនបត្រ', 'Certificates') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.certificatesCount }}</dd></div>
         </dl>
       </header>
@@ -114,7 +120,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border 
             <p class="mt-2.5 text-sm tabular-nums leading-relaxed text-(color:--d-muted)">{{ lessonsText(resume) }} · {{ resume.progress }}%</p>
             <div class="mt-7 flex flex-wrap gap-3">
               <Link :href="resume.learningHref" prefetch="hover" cache-for="30s" class="dash-solid h-12 px-7 text-[15px]" @click="markSeen(resume)"><Play class="size-4 fill-current" aria-hidden="true" />{{ resume.status === 'in_progress' ? t('រៀនបន្ត', 'Continue') : t('ចាប់ផ្តើមរៀន', 'Start') }}</Link>
-              <Link :href="resume.overviewHref" prefetch="hover" cache-for="30s" class="dash-outline h-12 px-6 text-[15px]" @click="markSeen(resume)">{{ t('មើល Module និងមេរៀន', 'Modules and lessons') }}</Link>
+              <Link :href="resume.overviewHref" prefetch="hover" cache-for="30s" class="dash-outline h-12 px-6 text-[15px]" @click="markSeen(resume)">{{ t('មើលម៉ូឌុល និងមេរៀន', 'Modules and lessons') }}</Link>
             </div>
           </div>
           <Link :href="resume.learningHref" tabindex="-1" aria-hidden="true" class="group relative order-1 block lg:order-2" @click="markSeen(resume)">
@@ -149,7 +155,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border 
           <button v-if="filtered" type="button" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 px-2 text-sm text-(color:--d-accent) underline-offset-4 hover:underline" @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតតម្រង', 'Clear') }}</button>
         </div>
 
-        <p v-if="failed" role="alert" class="mt-6 flex flex-wrap items-center gap-4 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ t('ផ្ទុកវគ្គមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត។', 'Could not load your courses. Check your connection.') }}<button type="button" class="dash-outline h-10 cursor-pointer px-4 text-sm" @click="load({})">{{ t('សាកម្តងទៀត', 'Try again') }}</button></p>
+        <p v-if="failed" role="alert" class="mt-6 flex flex-wrap items-center gap-4 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ t('ផ្ទុកវគ្គមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត។', 'Could not load your courses. Check your connection.') }}<button type="button" class="dash-outline h-10 cursor-pointer px-4 text-sm" @click="load({ page: wanted.page })">{{ t('សាកម្តងទៀត', 'Try again') }}</button></p>
 
         <ul v-if="enrollments.length" class="mt-7 transition-opacity" :class="[filters.view === 'grid' ? 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-4', loading && 'opacity-60']" :aria-busy="loading">
           <li v-for="c in enrollments" :key="c.id" data-course class="course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[28px] border border-(color:--d-line) bg-(--d-panel)" :class="filters.view === 'list' && 'sm:flex-row'">
@@ -159,7 +165,7 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border 
               <span class="relative -mt-8 grid size-14 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)" :class="filters.view === 'list' && 'sm:hidden'"><CourseMark :title="c.title" :major="c.category" class="size-7" /></span>
               <h3 class="mt-4 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2" :class="filters.view === 'list' && 'sm:mt-0'"><Link :href="c.overviewHref" prefetch="hover" cache-for="30s" class="card-link edge-title nav-motion" @click="markSeen(c)">{{ titleOf(c) }}</Link></h3>
               <p class="mt-1 text-sm leading-[1.75] text-(color:--d-muted) line-clamp-2">{{ where(c) }}</p>
-              <p class="mb-5 mt-3 text-[13px] leading-[1.8] text-(color:--d-muted)">{{ pick(c.teacher.name_kh, c.teacher.name) }}<template v-if="c.totalChapters"> · {{ c.totalChapters }} Module</template></p>
+              <p class="mb-5 mt-3 text-[13px] leading-[1.8] text-(color:--d-muted)">{{ pick(c.teacher.name_kh, c.teacher.name) }}<template v-if="c.totalChapters"> · {{ t(`${c.totalChapters} ម៉ូឌុល`, `${c.totalChapters} ${c.totalChapters === 1 ? 'module' : 'modules'}`) }}</template></p>
               <LessonBar class="mt-auto" :done="c.completedLessons" :total="c.totalLessons" :percent="c.progress" :label="lessonsText(c)" />
               <div class="flex min-h-10 items-center justify-between gap-3 pt-4">
                 <span class="text-sm tabular-nums leading-relaxed" :class="c.status === 'completed' ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'">{{ lessonsText(c) }}</span>

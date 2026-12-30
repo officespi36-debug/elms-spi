@@ -115,260 +115,47 @@ class CourseController extends Controller
             $view = in_array($savedView, ['grid', 'list'], true) ? $savedView : 'grid';
         }
 
-        // 2 & 3. Dynamic state stamp in a single lightweight query so new enrollments or progress never show stale cache
-        $meta = DB::selectOne(
-            "SELECT
-                (SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS enr_cnt,
-                (SELECT MAX(updated_at) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS enr_upd,
-                (SELECT COUNT(*) FROM lesson_progress WHERE user_id = ?) AS lp_cnt,
-                (SELECT MAX(updated_at) FROM lesson_progress WHERE user_id = ?) AS lp_upd",
-            [$user->id, $user->id, $user->id, $user->id]
-        );
-        $stateStamp = ($meta->enr_cnt ?? 0) . ':' . ($meta->enr_upd ?? '') . ':' . ($meta->lp_cnt ?? 0) . ':' . ($meta->lp_upd ?? '');
-        $cacheKey = "student_enrolled_{$user->id}_v12_" . md5($stateStamp);
-        if ($request->has('refresh') || $request->has('bust')) {
-            Cache::forget($cacheKey);
+        // 2 & 3. One light query tells whether anything shown here changed: the student's own records, the
+        // certificates, and what the teachers changed in these courses. The kept copy is used only when nothing did.
+        $lastKey = "student_enrolled_last_{$user->id}";
+        try {
+            $mine = "SELECT course_id FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')";
+            $changes = DB::selectOne(
+                "SELECT
+                    (SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS a,
+                    (SELECT MAX(updated_at) FROM enrollments WHERE student_id = ? AND status IN ('active', 'completed')) AS b,
+                    (SELECT COUNT(*) FROM lesson_progress WHERE user_id = ?) AS c,
+                    (SELECT MAX(updated_at) FROM lesson_progress WHERE user_id = ?) AS d,
+                    (SELECT COUNT(completed_at) FROM lesson_progress WHERE user_id = ?) AS e,
+                    (SELECT SUM(percent) FROM lesson_progress WHERE user_id = ?) AS f,
+                    (SELECT COUNT(*) FROM certificates WHERE student_id = ? AND status IN ('issued', 'valid')) AS g,
+                    (SELECT COUNT(*) FROM courses WHERE status = 'published' AND id IN ($mine)) AS h,
+                    (SELECT MAX(updated_at) FROM courses WHERE id IN ($mine)) AS i,
+                    (SELECT COUNT(*) FROM modules WHERE course_id IN ($mine)) AS j,
+                    (SELECT MAX(updated_at) FROM modules WHERE course_id IN ($mine)) AS k,
+                    (SELECT COUNT(*) FROM lessons WHERE course_id IN ($mine) OR module_id IN (SELECT id FROM modules WHERE course_id IN ($mine))) AS l,
+                    (SELECT MAX(updated_at) FROM lessons WHERE course_id IN ($mine) OR module_id IN (SELECT id FROM modules WHERE course_id IN ($mine))) AS m,
+                    (SELECT MAX(updated_at) FROM users WHERE id IN (SELECT teacher_id FROM courses WHERE id IN ($mine))) AS n",
+                array_fill(0, 16, $user->id)
+            );
+            $cacheKey = "student_enrolled_{$user->id}_v14_" . md5(json_encode($changes));
+            if ($request->has('refresh') || $request->has('bust')) {
+                Cache::forget($cacheKey);
+            }
+            $cachedItems = Cache::remember($cacheKey, 300, function () use ($user, $progressService, $lastKey) {
+                $items = $this->enrolledCourseCards($user, $progressService);
+                Cache::put($lastKey, $items, 86400);
+
+                return $items;
+            });
+        } catch (\Throwable $e) {
+            // The database did not answer: the last complete list stays on the page instead of an error.
+            $cachedItems = Cache::get($lastKey);
+            if (!is_array($cachedItems)) {
+                throw $e;
+            }
+            \Illuminate\Support\Facades\Log::warning('Enrolled courses shown from the last copy: ' . $e->getMessage(), ['user_id' => $user->id]);
         }
-
-        $cachedItems = Cache::remember($cacheKey, 300, function () use ($user, $progressService) {
-            $withRelations = [
-                'course.teacher:id,name,name_kh,email,avatar,role',
-                'course.major:id,name,name_kh',
-                'course.subject:id,name,name_kh,code',
-                'course.modules:id,course_id,title,kh_title,order',
-                'course.modules.chapters:id,module_id,chapter_number,title,kh_title,order',
-                'course.modules.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
-                'course.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
-            ];
-            $hasEnrolledByCol = Cache::remember('schema_enrollments_has_enrolled_by', 3600, fn () => Schema::hasColumn('enrollments', 'enrolled_by'));
-            if ($hasEnrolledByCol) {
-                $withRelations[] = 'enrolledBy:id,name,name_kh,role,avatar';
-            }
-
-            $enrollments = Enrollment::where('student_id', $user->id)
-                ->whereIn('status', ['active', 'completed'])
-                ->whereHas('course', fn ($q) => $q->where('status', 'published'))
-                ->with($withRelations)
-                ->latest('updated_at')
-                ->get();
-
-            $computedCollection = $progressService->calculateForEnrollments($user, $enrollments);
-
-            $issuedCertificateCourseIds = [];
-            try {
-                $issuedCertificateCourseIds = Certificate::where('student_id', $user->id)
-                    ->whereIn('status', ['issued', 'valid'])
-                    ->pluck('course_id')
-                    ->all();
-            } catch (\Throwable $e) {
-                $issuedCertificateCourseIds = [];
-            }
-
-            return $computedCollection->map(function ($item) use ($progressService, $issuedCertificateCourseIds) {
-                $enr = $item['enrollment'];
-                $c = $item['course'];
-
-                $titleLower = strtolower($c->title . ' ' . ($c->major->name ?? ''));
-                $themeColor = 'indigo';
-                $gradient = 'from-indigo-600 to-blue-600';
-                $illus = 'web';
-
-                if (str_contains($titleLower, 'python') || str_contains($titleLower, 'ai') || str_contains($titleLower, 'machine')) {
-                    $themeColor = 'blue';
-                    $gradient = 'from-blue-600 to-cyan-600';
-                    $illus = 'python';
-                } elseif (str_contains($titleLower, 'database') || str_contains($titleLower, 'sql')) {
-                    $themeColor = 'purple';
-                    $gradient = 'from-purple-600 to-indigo-600';
-                    $illus = 'database';
-                } elseif (str_contains($titleLower, 'design') || str_contains($titleLower, 'ui')) {
-                    $themeColor = 'emerald';
-                    $gradient = 'from-emerald-600 to-teal-600';
-                    $illus = 'uiux';
-                }
-
-                $teacherName = $progressService->cleanTeacherName($c->teacher, $c);
-                $hasCert = in_array($c->id, $issuedCertificateCourseIds, true);
-
-                $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
-                if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
-                    $cleanPath = ltrim($thumb, '/');
-                    if (Storage::disk('public')->exists($cleanPath)) {
-                        $thumb = asset('storage/' . $cleanPath);
-                    } else {
-                        $thumb = null;
-                    }
-                }
-
-                $enrolledDateStr = '';
-                $enrolledDateKhStr = '';
-                $khMonths = [
-                    1 => 'មករា', 2 => 'កុម្ភៈ', 3 => 'មីនា', 4 => 'មេសា',
-                    5 => 'ឧសភា', 6 => 'មិថុនា', 7 => 'កក្កដា', 8 => 'សីហា',
-                    9 => 'កញ្ញា', 10 => 'តុលា', 11 => 'វិច្ឆិកា', 12 => 'ធ្នូ',
-                ];
-                try {
-                    $enrolledDateSource = $enr->enrolled_at ?: $enr->created_at;
-                    if ($enrolledDateSource) {
-                        $parsedEnrolledDate = Carbon::parse($enrolledDateSource);
-                        $enrolledDateStr = $parsedEnrolledDate->format('j M Y');
-                        $monthKh = $khMonths[(int) $parsedEnrolledDate->format('n')] ?? $parsedEnrolledDate->format('M');
-                        $enrolledDateKhStr = $parsedEnrolledDate->format('j') . ' ' . $monthKh . ' ' . $parsedEnrolledDate->format('Y');
-                    }
-                } catch (\Throwable $e) {
-                    $enrolledDateStr = '';
-                    $enrolledDateKhStr = '';
-                }
-
-                $enrolledRelEn = 'Recently';
-                $enrolledRelKm = 'ថ្មីៗនេះ';
-                try {
-                    $enrDt = $enr->enrolled_at ?: $enr->created_at;
-                    if ($enrDt) {
-                        $parsedEnr = Carbon::parse($enrDt)->timezone(DashboardAnalyticsService::TIMEZONE);
-                        $enrolledRelEn = $parsedEnr->copy()->locale('en')->diffForHumans();
-                        $enrolledRelKm = $parsedEnr->copy()->locale('km')->diffForHumans();
-                    }
-                } catch (\Throwable $e) {
-                    // keep defaults
-                }
-
-                $enrolledTimestampMs = 0;
-                try {
-                    if ($enr->enrolled_at) {
-                        $enrolledTimestampMs = Carbon::parse($enr->enrolled_at)->getTimestampMs();
-                    } elseif ($enr->created_at) {
-                        $enrolledTimestampMs = Carbon::parse($enr->created_at)->getTimestampMs();
-                    } else {
-                        $enrolledTimestampMs = ((int) $enr->id) * 1000;
-                    }
-                } catch (\Throwable $e) {
-                    $enrolledTimestampMs = ((int) $enr->id) * 1000;
-                }
-
-                $hasEnrolledBy = $enr->relationLoaded('enrolledBy') && $enr->enrolledBy;
-                $currentLesson = $item['current_lesson'] ?? null;
-                $learningHref = !empty($currentLesson?->id)
-                    ? "/student/my-courses/{$c->id}/lessons/{$currentLesson->id}"
-                    : "/student/my-courses/{$c->id}/continue";
-
-                $lessonsDone = (int) ($item['lessons_done'] ?? 0);
-                $lessonsTotal = (int) ($item['lessons_total'] ?? 0);
-                // Keep progress % 100% consistent with CourseProgressService & Student Dashboard
-                $completionPercent = (int) ($item['percent'] ?? 0);
-                if ($item['state'] === 'completed' && $lessonsTotal > 0) {
-                    $completionPercent = 100;
-                } elseif ($lessonsTotal === 0) {
-                    $completionPercent = 0;
-                }
-
-                $lastActivityEn = null;
-                $lastActivityKm = null;
-                if (!empty($item['last_activity_ms']) && (int) $item['last_activity_ms'] > 0) {
-                    try {
-                        $dtAct = Carbon::createFromTimestampMs((int) $item['last_activity_ms'])->timezone(DashboardAnalyticsService::TIMEZONE);
-                        $lastActivityEn = $dtAct->copy()->locale('en')->diffForHumans();
-                        $lastActivityKm = $dtAct->copy()->locale('km')->diffForHumans();
-                    } catch (\Throwable $e) {
-                        $lastActivityEn = !empty($item['last_activity_at']) ? (string) $item['last_activity_at'] : null;
-                        $lastActivityKm = $lastActivityEn;
-                    }
-                } elseif (!empty($item['last_activity_at'])) {
-                    $lastActivityEn = (string) $item['last_activity_at'];
-                    $lastActivityKm = $lastActivityEn;
-                }
-
-                $khLessonTitles = [
-                    'Unit 1: Introduction & Principles' => 'មេរៀនទី១៖ ការណែនាំ និងគោលការណ៍គ្រឹះ',
-                    'Unit 2: Core Methodologies' => 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល',
-                    'Unit 3: Practical Laboratory Case' => 'មេរៀនទី៣៖ ករណីសិក្សាអនុវត្តជាក់ស្តែង',
-                    'Lesson 1' => 'មេរៀនទី១',
-                ];
-                $khModuleTitles = [
-                    'Module 1: Fundamental Concepts' => 'ម៉ូឌុល ១៖ គោលគំនិតមូលដ្ឋាន',
-                    'Module 1' => 'ម៉ូឌុល ១',
-                ];
-                $khCourseTitleByCode = [
-                    'CRS-IT-WD101' => 'ការអភិវឌ្ឍគេហទំព័រជាមួយវូ និងឡារ៉ាវែល',
-                    'CRS-IT-CP101' => 'មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធីភាសាស៊ី',
-                ];
-                $khSubjectByEn = [
-                    'c programming' => 'ការសរសេរកម្មវិធីភាសាស៊ី',
-                ];
-
-                $currentLessonTitle = (string) ($item['current_lesson_title'] ?? '');
-                $currentLessonTitleKh = $currentLesson?->kh_title ?: '';
-                if ($currentLessonTitleKh === '' || $currentLessonTitleKh === $currentLessonTitle) {
-                    $currentLessonTitleKh = $khLessonTitles[$currentLessonTitle] ?? $currentLessonTitle;
-                }
-                $currentChapterTitle = (string) ($item['current_module_title'] ?? '');
-                $currentChapterTitleKh = $khModuleTitles[$currentChapterTitle] ?? $currentChapterTitle;
-
-                $courseTitleKh = $khCourseTitleByCode[$c->code ?? ''] ?? ($c->title_kh ?: $c->title);
-                $subjectName = $c->subject?->name ?: null;
-                $subjectNameKh = $subjectName
-                    ? ($khSubjectByEn[mb_strtolower($subjectName, 'UTF-8')] ?? ($c->subject?->name_kh ?: $subjectName))
-                    : null;
-
-                return [
-                    'id'                   => $c->id,
-                    'enrollment_id'        => $enr->id,
-                    'enrolledTimestampMs'  => $enrolledTimestampMs,
-                    'is_new'               => array_key_exists('seen_at', $enr->getAttributes()) ? ($enr->seen_at === null) : false,
-                    'enrolled_by'          => $hasEnrolledBy ? [
-                        'name'    => $enr->enrolledBy->name,
-                        'name_kh' => $enr->enrolledBy->name_kh ?? null,
-                        'role'    => $enr->enrolledBy->role,
-                        'avatar'  => $enr->enrolledBy->avatar,
-                    ] : null,
-                    'enrolled_relative'    => $enrolledRelEn,
-                    'enrolled_relative_km' => $enrolledRelKm,
-                    'source'              => $enr->source ?: 'system',
-                    'slug'                => $c->code ?: ('course-' . $c->id),
-                    'title'               => $c->title,
-                    'titleKh'             => $courseTitleKh,
-                    'thumbnail'           => $thumb ?: null,
-                    'category'            => $c->major?->name ?: 'Academic Studies',
-                    'categoryKh'          => $c->major?->name_kh ?: ($c->major?->name ?: 'ការសិក្សាទូទៅ'),
-                    'subject'             => $subjectName,
-                    'subjectKh'           => $subjectNameKh,
-                    'status'              => $item['state'],
-                    'statusLabel'         => $item['state_label'],
-                    'progress'            => $completionPercent,
-                    'progress_percentage' => $completionPercent,
-                    'teacher'             => [
-                        'name'    => $teacherName,
-                        'name_kh' => $progressService->cleanTeacherNameKh($c->teacher, $c),
-                        'avatar'  => $c->teacher?->avatar_url ?: null,
-                        'role'    => 'SPI Instructor',
-                    ],
-                    'currentChapter'      => $currentChapterTitle,
-                    'currentChapterKh'    => $currentChapterTitleKh,
-                    'currentModuleIndex'  => $item['current_module_index'],
-                    'completedChapters'   => $item['completed_modules'],
-                    'totalChapters'       => $item['total_chapters'] ?? $item['total_modules'],
-                    'currentLesson'       => $currentLessonTitle,
-                    'currentLessonKh'     => $currentLessonTitleKh,
-                    'completedLessons'    => $lessonsDone,
-                    'totalLessons'        => $lessonsTotal,
-                    'remainingTime'       => $completionPercent >= 100 ? 'Completed' : 'Study in progress',
-                    'remainingTimeKh'     => $completionPercent >= 100 ? 'បានបញ្ចប់' : 'កំពុងសិក្សា',
-                    'last_accessed_at'    => $lastActivityEn,
-                    'last_accessed_km'    => $lastActivityKm,
-                    'lastAccessed'        => $lastActivityEn,
-                    'lastAccessedTimeMs'  => $item['last_activity_ms'],
-                    'enrolledDate'        => $enrolledDateStr,
-                    'enrolledDateKh'      => $enrolledDateKhStr,
-                    'overviewHref'        => "/student/courses/{$c->id}/overview",
-                    'learningHref'        => $learningHref,
-                    'has_certificate'     => $hasCert,
-                    'certificateHref'     => $hasCert ? '/student/certificates/my-certificates' : null,
-                    'themeColor'          => $themeColor,
-                    'accentGradient'      => $gradient,
-                    'illustrationType'    => $illus,
-                ];
-            })->values()->all();
-        });
 
         $allCoursesList = collect($cachedItems);
 
@@ -489,8 +276,9 @@ class CourseController extends Controller
                     || str_contains(mb_strtolower((string) ($item['categoryKh'] ?? ''), 'UTF-8'), $qLower)
                     || str_contains(mb_strtolower((string) ($item['subject'] ?? ''), 'UTF-8'), $qLower)
                     || str_contains(mb_strtolower((string) ($item['subjectKh'] ?? ''), 'UTF-8'), $qLower)
-                    || str_contains(mb_strtolower((string) ($item['currentLesson'] ?? ''), 'UTF-8'), $qLower)
-                    || str_contains(mb_strtolower((string) ($item['currentChapter'] ?? ''), 'UTF-8'), $qLower);
+                    || str_contains(mb_strtolower((string) ($item['currentLessonKh'] ?? ''), 'UTF-8'), $qLower)
+                    || str_contains(mb_strtolower((string) ($item['currentChapterKh'] ?? ''), 'UTF-8'), $qLower)
+                    || str_contains(mb_strtolower((string) ($item['searchText'] ?? ''), 'UTF-8'), $qLower);
             });
         }
 
@@ -509,7 +297,8 @@ class CourseController extends Controller
         } elseif ($sort === 'progress') {
             $filtered = $filtered->sortByDesc('progress');
         } elseif ($sort === 'title') {
-            $filtered = $filtered->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE);
+            // By the name the student sees.
+            $filtered = $filtered->sortBy($request->query('lang') === 'km' ? 'titleKh' : 'title', SORT_NATURAL | SORT_FLAG_CASE);
         } elseif ($sort === 'oldest') {
             $filtered = $filtered->sortBy('enrolledTimestampMs');
         } else { // 'newest'
@@ -521,7 +310,8 @@ class CourseController extends Controller
         $totalFiltered = $filteredValues->count();
         $lastPage = max(1, (int) ceil($totalFiltered / $perPage));
         $currentPage = min($page, $lastPage);
-        $paginatedItems = $filteredValues->forPage($currentPage, $perPage)->values()->all();
+        $shown = fn (?array $course) => $course === null ? null : array_diff_key($course, ['searchText' => 1]);
+        $paginatedItems = $filteredValues->forPage($currentPage, $perPage)->map($shown)->values()->all();
 
         // The course to go on with: the one studied last, or else one not started yet. Filters do not change it.
         $resume = $allCoursesList->where('status', 'in_progress')->sortByDesc('lastAccessedTimeMs')->first()
@@ -529,7 +319,7 @@ class CourseController extends Controller
         $mine = $allCoursesList->pluck('category')->map(fn ($c) => mb_strtolower((string) $c, 'UTF-8'))->unique();
 
         return Inertia::render('Student/MyCourses/EnrolledCourses', [
-            'resume'          => $resume,
+            'resume'          => $shown($resume),
             // Only majors the student has a course of; the others would show an empty page.
             'enrolledCategories' => array_values(array_filter($categoryOptions, fn ($o) => $mine->contains(mb_strtolower($o['value'], 'UTF-8')))),
             'enrollments'     => $paginatedItems,
@@ -554,6 +344,245 @@ class CourseController extends Controller
                 'page'     => $currentPage,
             ],
         ]);
+    }
+
+    /** Every course of the student as the My Courses page shows it. */
+    private function enrolledCourseCards(User $user, CourseProgressService $progressService): array
+    {
+        $withRelations = [
+            'course.teacher:id,name,name_kh,email,avatar,role',
+            'course.major:id,name,name_kh',
+            'course.subject:id,name,name_kh,code',
+            'course.modules:id,course_id,title,kh_title,order',
+            'course.modules.chapters:id,module_id,chapter_number,title,kh_title,order',
+            'course.modules.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
+            'course.lessons:id,module_id,chapter_id,course_id,title,kh_title,order,duration_seconds',
+        ];
+        $hasEnrolledByCol = Cache::remember('schema_enrollments_has_enrolled_by', 3600, fn () => Schema::hasColumn('enrollments', 'enrolled_by'));
+        if ($hasEnrolledByCol) {
+            $withRelations[] = 'enrolledBy:id,name,name_kh,role,avatar';
+        }
+
+        $enrollments = Enrollment::where('student_id', $user->id)
+            ->whereIn('status', ['active', 'completed'])
+            ->whereHas('course', fn ($q) => $q->where('status', 'published'))
+            ->with($withRelations)
+            ->latest('updated_at')
+            ->get();
+
+        $computedCollection = $progressService->calculateForEnrollments($user, $enrollments);
+
+        $issuedCertificateCourseIds = Certificate::where('student_id', $user->id)
+            ->whereIn('status', ['issued', 'valid'])
+            ->pluck('course_id')
+            ->all();
+
+        return $computedCollection->map(function ($item) use ($progressService, $issuedCertificateCourseIds) {
+            $enr = $item['enrollment'];
+            $c = $item['course'];
+
+            $titleLower = strtolower($c->title . ' ' . ($c->major->name ?? ''));
+            $themeColor = 'indigo';
+            $gradient = 'from-indigo-600 to-blue-600';
+            $illus = 'web';
+
+            if (str_contains($titleLower, 'python') || str_contains($titleLower, 'ai') || str_contains($titleLower, 'machine')) {
+                $themeColor = 'blue';
+                $gradient = 'from-blue-600 to-cyan-600';
+                $illus = 'python';
+            } elseif (str_contains($titleLower, 'database') || str_contains($titleLower, 'sql')) {
+                $themeColor = 'purple';
+                $gradient = 'from-purple-600 to-indigo-600';
+                $illus = 'database';
+            } elseif (str_contains($titleLower, 'design') || str_contains($titleLower, 'ui')) {
+                $themeColor = 'emerald';
+                $gradient = 'from-emerald-600 to-teal-600';
+                $illus = 'uiux';
+            }
+
+            $teacherName = $progressService->cleanTeacherName($c->teacher, $c);
+            $hasCert = in_array($c->id, $issuedCertificateCourseIds, true);
+
+            $thumb = $c->thumbnail ? trim((string) $c->thumbnail) : null;
+            if ($thumb && !str_starts_with($thumb, 'http://') && !str_starts_with($thumb, 'https://') && !str_starts_with($thumb, '/')) {
+                $cleanPath = ltrim($thumb, '/');
+                if (Storage::disk('public')->exists($cleanPath)) {
+                    $thumb = asset('storage/' . $cleanPath);
+                } else {
+                    $thumb = null;
+                }
+            }
+
+            $enrolledDateStr = '';
+            $enrolledDateKhStr = '';
+            $khMonths = [
+                1 => 'មករា', 2 => 'កុម្ភៈ', 3 => 'មីនា', 4 => 'មេសា',
+                5 => 'ឧសភា', 6 => 'មិថុនា', 7 => 'កក្កដា', 8 => 'សីហា',
+                9 => 'កញ្ញា', 10 => 'តុលា', 11 => 'វិច្ឆិកា', 12 => 'ធ្នូ',
+            ];
+            try {
+                $enrolledDateSource = $enr->enrolled_at ?: $enr->created_at;
+                if ($enrolledDateSource) {
+                    $parsedEnrolledDate = Carbon::parse($enrolledDateSource);
+                    $enrolledDateStr = $parsedEnrolledDate->format('j M Y');
+                    $monthKh = $khMonths[(int) $parsedEnrolledDate->format('n')] ?? $parsedEnrolledDate->format('M');
+                    $enrolledDateKhStr = $parsedEnrolledDate->format('j') . ' ' . $monthKh . ' ' . $parsedEnrolledDate->format('Y');
+                }
+            } catch (\Throwable $e) {
+                $enrolledDateStr = '';
+                $enrolledDateKhStr = '';
+            }
+
+            $enrolledRelEn = 'Recently';
+            $enrolledRelKm = 'ថ្មីៗនេះ';
+            try {
+                $enrDt = $enr->enrolled_at ?: $enr->created_at;
+                if ($enrDt) {
+                    $parsedEnr = Carbon::parse($enrDt)->timezone(DashboardAnalyticsService::TIMEZONE);
+                    $enrolledRelEn = $parsedEnr->copy()->locale('en')->diffForHumans();
+                    $enrolledRelKm = $parsedEnr->copy()->locale('km')->diffForHumans();
+                }
+            } catch (\Throwable $e) {
+                // keep defaults
+            }
+
+            $enrolledTimestampMs = 0;
+            try {
+                if ($enr->enrolled_at) {
+                    $enrolledTimestampMs = Carbon::parse($enr->enrolled_at)->getTimestampMs();
+                } elseif ($enr->created_at) {
+                    $enrolledTimestampMs = Carbon::parse($enr->created_at)->getTimestampMs();
+                } else {
+                    $enrolledTimestampMs = ((int) $enr->id) * 1000;
+                }
+            } catch (\Throwable $e) {
+                $enrolledTimestampMs = ((int) $enr->id) * 1000;
+            }
+
+            $hasEnrolledBy = $enr->relationLoaded('enrolledBy') && $enr->enrolledBy;
+            $currentLesson = $item['current_lesson'] ?? null;
+            $learningHref = !empty($currentLesson?->id)
+                ? "/student/my-courses/{$c->id}/lessons/{$currentLesson->id}"
+                : "/student/my-courses/{$c->id}/continue";
+
+            $lessonsDone = (int) ($item['lessons_done'] ?? 0);
+            $lessonsTotal = (int) ($item['lessons_total'] ?? 0);
+            // Keep progress % 100% consistent with CourseProgressService & Student Dashboard
+            $completionPercent = (int) ($item['percent'] ?? 0);
+            if ($item['state'] === 'completed' && $lessonsTotal > 0) {
+                $completionPercent = 100;
+            } elseif ($lessonsTotal === 0) {
+                $completionPercent = 0;
+            }
+
+            $lastActivityEn = null;
+            $lastActivityKm = null;
+            if (!empty($item['last_activity_ms']) && (int) $item['last_activity_ms'] > 0) {
+                try {
+                    $dtAct = Carbon::createFromTimestampMs((int) $item['last_activity_ms'])->timezone(DashboardAnalyticsService::TIMEZONE);
+                    $lastActivityEn = $dtAct->copy()->locale('en')->diffForHumans();
+                    $lastActivityKm = $dtAct->copy()->locale('km')->diffForHumans();
+                } catch (\Throwable $e) {
+                    $lastActivityEn = !empty($item['last_activity_at']) ? (string) $item['last_activity_at'] : null;
+                    $lastActivityKm = $lastActivityEn;
+                }
+            } elseif (!empty($item['last_activity_at'])) {
+                $lastActivityEn = (string) $item['last_activity_at'];
+                $lastActivityKm = $lastActivityEn;
+            }
+
+            $khLessonTitles = [
+                'Unit 1: Introduction & Principles' => 'មេរៀនទី១៖ ការណែនាំ និងគោលការណ៍គ្រឹះ',
+                'Unit 2: Core Methodologies' => 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល',
+                'Unit 3: Practical Laboratory Case' => 'មេរៀនទី៣៖ ករណីសិក្សាអនុវត្តជាក់ស្តែង',
+                'Lesson 1' => 'មេរៀនទី១',
+            ];
+            $khModuleTitles = [
+                'Module 1: Fundamental Concepts' => 'ម៉ូឌុល ១៖ គោលគំនិតមូលដ្ឋាន',
+                'Module 1' => 'ម៉ូឌុល ១',
+            ];
+            $khCourseTitleByCode = [
+                'CRS-IT-WD101' => 'ការអភិវឌ្ឍគេហទំព័រជាមួយវូ និងឡារ៉ាវែល',
+                'CRS-IT-CP101' => 'មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធីភាសាស៊ី',
+            ];
+            $khSubjectByEn = [
+                'c programming' => 'ការសរសេរកម្មវិធីភាសាស៊ី',
+            ];
+
+            $currentLessonTitle = (string) ($item['current_lesson_title'] ?? '');
+            $currentLessonTitleKh = $currentLesson?->kh_title ?: '';
+            if ($currentLessonTitleKh === '' || $currentLessonTitleKh === $currentLessonTitle) {
+                $currentLessonTitleKh = $khLessonTitles[$currentLessonTitle] ?? $currentLessonTitle;
+            }
+            $currentChapterTitle = (string) ($item['current_module_title'] ?? '');
+            $currentChapterTitleKh = $khModuleTitles[$currentChapterTitle] ?? $currentChapterTitle;
+
+            $courseTitleKh = $c->title_kh ?: ($khCourseTitleByCode[$c->code ?? ''] ?? $c->title);
+            $subjectName = $c->subject?->name ?: null;
+            $subjectNameKh = $subjectName
+                ? ($khSubjectByEn[mb_strtolower($subjectName, 'UTF-8')] ?? ($c->subject?->name_kh ?: $subjectName))
+                : null;
+
+            return [
+                'id'                   => $c->id,
+                'enrollment_id'        => $enr->id,
+                'enrolledTimestampMs'  => $enrolledTimestampMs,
+                'is_new'               => array_key_exists('seen_at', $enr->getAttributes()) ? ($enr->seen_at === null) : false,
+                'enrolled_by'          => $hasEnrolledBy ? [
+                    'name'    => $enr->enrolledBy->name,
+                    'name_kh' => $enr->enrolledBy->name_kh ?? null,
+                    'role'    => $enr->enrolledBy->role,
+                    'avatar'  => $enr->enrolledBy->avatar,
+                ] : null,
+                'enrolled_relative'    => $enrolledRelEn,
+                'enrolled_relative_km' => $enrolledRelKm,
+                'source'              => $enr->source ?: 'system',
+                'slug'                => $c->code ?: ('course-' . $c->id),
+                'title'               => $c->title,
+                'titleKh'             => $courseTitleKh,
+                'thumbnail'           => $thumb ?: null,
+                'category'            => $c->major?->name ?: 'Academic Studies',
+                'categoryKh'          => $c->major?->name_kh ?: ($c->major?->name ?: 'ការសិក្សាទូទៅ'),
+                'subject'             => $subjectName,
+                'subjectKh'           => $subjectNameKh,
+                'status'              => $item['state'],
+                'statusLabel'         => $item['state_label'],
+                'progress'            => $completionPercent,
+                'progress_percentage' => $completionPercent,
+                'teacher'             => [
+                    'name'    => $teacherName,
+                    'name_kh' => $progressService->cleanTeacherNameKh($c->teacher, $c),
+                    'avatar'  => $c->teacher?->avatar_url ?: null,
+                    'role'    => 'SPI Instructor',
+                ],
+                'currentChapter'      => $currentChapterTitle,
+                'currentChapterKh'    => $currentChapterTitleKh,
+                'currentModuleIndex'  => $item['current_module_index'],
+                'completedChapters'   => $item['completed_modules'],
+                'totalChapters'       => $c->modules->count(),
+                'searchText'          => $progressService->lessonsForCourse($c)->flatMap(fn ($l) => [$l->title, $l->kh_title])
+                    ->concat($c->modules->flatMap(fn ($m) => [$m->title, $m->kh_title]))->filter()->unique()->implode(' | '),
+                'currentLesson'       => $currentLessonTitle,
+                'currentLessonKh'     => $currentLessonTitleKh,
+                'completedLessons'    => $lessonsDone,
+                'totalLessons'        => $lessonsTotal,
+                'remainingTime'       => $completionPercent >= 100 ? 'Completed' : 'Study in progress',
+                'remainingTimeKh'     => $completionPercent >= 100 ? 'បានបញ្ចប់' : 'កំពុងសិក្សា',
+                'last_accessed_at'    => $lastActivityEn,
+                'last_accessed_km'    => $lastActivityKm,
+                'lastAccessed'        => $lastActivityEn,
+                'lastAccessedTimeMs'  => $item['last_activity_ms'],
+                'enrolledDate'        => $enrolledDateStr,
+                'enrolledDateKh'      => $enrolledDateKhStr,
+                'overviewHref'        => "/student/courses/{$c->id}/overview",
+                'learningHref'        => $learningHref,
+                'has_certificate'     => $hasCert,
+                'certificateHref'     => $hasCert ? '/student/certificates/my-certificates' : null,
+                'themeColor'          => $themeColor,
+                'accentGradient'      => $gradient,
+                'illustrationType'    => $illus,
+            ];
+        })->values()->all();
     }
 
     /**
@@ -1130,13 +1159,6 @@ class CourseController extends Controller
                 ->first();
         }
 
-        if ($enrollment->status === 'completed') {
-            if ($firstLesson) {
-                return redirect()->to("/student/my-courses/{$course->id}/lessons/{$firstLesson->id}");
-            }
-            return redirect()->to("/student/courses/{$course->id}/overview");
-        }
-
         $resolved = $continueService->resolve($user, $course);
 
         if (!$resolved) {
@@ -1146,7 +1168,7 @@ class CourseController extends Controller
         }
 
         if (!empty($resolved['all_completed'])) {
-            $reviewLesson = $resolved['lesson'] ?? $firstLesson;
+            $reviewLesson = $firstLesson ?? $resolved['lesson'] ?? null;
             return $reviewLesson
                 ? redirect()->to("/student/my-courses/{$course->id}/lessons/{$reviewLesson->id}")
                 : redirect()->to("/student/courses/{$course->id}/overview");
@@ -2004,16 +2026,15 @@ class CourseController extends Controller
 
         $computedCollection = $progressService->calculateForEnrollments($user, $enrollments);
 
-        // Filter to courses explicitly marked completed or with state completed (single server formula)
-        $completedItems = $computedCollection->filter(function ($item) {
-            $enr = $item['enrollment'];
-            return $enr->status === 'completed' || ($item['state'] ?? '') === 'completed';
-        })->values();
+        // Every lesson done, or a certificate received before the teacher added another lesson.
+        $certified = Certificate::where('student_id', $user->id)->whereIn('status', ['issued', 'valid'])->pluck('course_id')->all();
+        $completedItems = $computedCollection->filter(fn ($item) => ($item['state'] ?? '') === 'completed'
+            || in_array($item['course']->id, $certified, true))->values();
 
         // Sync active enrollments that reached 100% progress to status = 'completed'
         foreach ($completedItems as $item) {
             $enr = $item['enrollment'];
-            if ($enr && $enr->status !== 'completed') {
+            if ($enr && $enr->status !== 'completed' && $item['state'] === 'completed') {
                 try {
                     $enr->update(['status' => 'completed']);
                 } catch (\Throwable $e) {
@@ -2919,7 +2940,7 @@ class CourseController extends Controller
             $isEnrolled = $enrollment && in_array($enrollment->status, ['active', 'completed'], true);
             $overviewStatus = $totalLessons === 0
                 ? 'coming_soon'
-                : (($enrollment && $enrollment->status === 'completed') || ($progress['state'] ?? '') === 'completed'
+                : (($progress['state'] ?? '') === 'completed'
                     ? 'completed'
                     : (($isEnrolled && ($progress['lessons_done'] ?? 0) > 0) ? 'in_progress' : ($isEnrolled ? 'not_started' : 'not_enrolled')));
 
