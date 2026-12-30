@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
+import { Bookmark } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
+import CourseCard from '@/Components/Student/CourseCard.vue'
+import MyCourseTabs from '@/Components/Student/MyCourseTabs.vue'
 import { useLanguage } from '@/Services/i18n'
 
 interface WishlistCourse {
   id: number
   title: string
+  titleKh?: string | null
+  subject?: string | null
+  subjectKh?: string | null
+  level?: string | null
   thumbnail?: string | null
   category?: string | null
   categoryKh?: string | null
   teacher?: string | null
+  teacherKh?: string | null
   mode: string
   price: number
   priceDisplay: string
   isFree: boolean
   lessonsCount: number
-  duration?: string | null
   enrollmentsCount: number
   isEnrolled: boolean
   isComingSoon: boolean
@@ -33,7 +40,11 @@ const { t, currentLang } = useLanguage()
 const items = ref<WishlistCourse[]>([...(props.wishlistedCourses || [])])
 const removingId = ref<number | null>(null)
 
-const count = computed(() => items.value.length)
+const failed = ref(false)
+const enrollFailed = ref(false)
+const km = computed(() => currentLang.value === 'km')
+const pick = (kh?: string | null, en?: string | null) => (km.value ? kh || en : en || kh) || ''
+const tagsOf = (c: WishlistCourse) => [...new Set([pick(c.categoryKh, c.category), pick(c.subjectKh, c.subject)].filter(Boolean))]
 
 const getCsrfToken = (): string => {
   if (typeof document === 'undefined') return ''
@@ -45,10 +56,12 @@ const removeItem = async (id: number) => {
   const snapshot = [...items.value]
   items.value = items.value.filter((c) => c.id !== id)
   removingId.value = id
+  failed.value = false
 
   try {
     const res = await fetch(`/student/courses/${id}/wishlist`, {
       method: 'DELETE',
+      credentials: 'same-origin',
       headers: {
         'X-CSRF-TOKEN': getCsrfToken(),
         'Accept': 'application/json',
@@ -57,6 +70,7 @@ const removeItem = async (id: number) => {
     if (!res.ok) throw new Error('Failed')
   } catch (e) {
     items.value = snapshot
+    failed.value = true
   } finally {
     removingId.value = null
   }
@@ -68,134 +82,35 @@ const enrollCourse = (course: WishlistCourse) => {
     router.visit(`/student/payments/${course.id}/upload`)
     return
   }
-  router.post(`/student/courses/${course.id}/enroll`, {}, { preserveScroll: true })
+  enrollFailed.value = false
+  router.post(`/student/courses/${course.id}/enroll`, {}, { preserveScroll: true, onNetworkError: () => { enrollFailed.value = true; return false } })
 }
 </script>
 
 <template>
-  <StudentLayout
-    :title="t('wishlist_title')"
-    :breadcrumbs="[
-      { label: t('nav_dashboard'), href: '/student/dashboard' },
-      { label: t('nav_my_courses'), href: '/student/my-courses/enrolled' },
-      { label: t('wishlist_title') }
-    ]"
-  >
-    <div class="space-y-6 pb-24 font-['Inter','Kantumruy_Pro',sans-serif]">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-student-line pb-4">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-            {{ t('wishlist_title') }}
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-            {{ t('wishlist_subtitle') }}
-          </p>
-        </div>
+  <StudentLayout :title="km ? 'វគ្គដែលបានរក្សាទុក' : 'Saved courses'">
+    <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-8">
+      <h1 class="text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses' }}</h1>
+      <MyCourseTabs active="saved" />
+      <p v-if="failed" role="alert" class="mt-5 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ t('browse_wishlist_error') }}</p>
+      <p v-if="enrollFailed" role="alert" class="mt-5 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ km ? 'ចុះឈ្មោះមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្តងទៀត។' : 'Could not enroll. Check your internet, then try again.' }}</p>
 
-        <span class="px-3.5 py-1.5 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200 border border-purple-200 dark:border-purple-700/50 text-xs font-bold self-start tabular-nums">
-          {{ count }} {{ t('wishlist_count_label') }}
-        </span>
-      </div>
-
-      <div
-        v-if="items.length === 0"
-        class="p-12 text-center bg-white dark:bg-student-panel rounded-[28px] border border-dashed border-[#dfe3e7] dark:border-student-line space-y-4"
-      >
-        <div class="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center mx-auto">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-          </svg>
-        </div>
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ t('wishlist_empty_title') }}</h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">{{ t('wishlist_empty_desc') }}</p>
-        <Link
-          href="/student/browse"
-          class="inline-block px-5 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+      <ul v-if="items.length" class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <CourseCard
+          v-for="c in items" :key="c.id" :title="c.title" :name="pick(c.titleKh, c.title)" :image="c.thumbnail" :major="c.category" :tags="tagsOf(c)" :teacher="pick(c.teacherKh, c.teacher)"
+          :level="c.level" :students="c.enrollmentsCount" :href="c.overviewHref" :note="c.isComingSoon ? t('browse_cta_coming_soon') : c.isEnrolled ? (km ? 'បានចុះឈ្មោះ' : 'Enrolled') : c.isFree ? t('browse_price_free') : c.priceDisplay"
         >
-          {{ t('wishlist_browse_btn') }}
-        </Link>
-      </div>
-
-      <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        <article
-          v-for="course in items"
-          :key="course.id"
-          class="bg-white dark:bg-student-panel border border-[#dfe3e7] dark:border-student-line rounded-[28px] p-5 shadow-xs space-y-4 flex flex-col justify-between"
-        >
-          <div class="space-y-2.5">
-            <div class="flex items-start justify-between gap-3">
-              <span
-                v-if="course.category || course.categoryKh"
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200"
-              >
-                {{ currentLang === 'km' ? (course.categoryKh || course.category) : course.category }}
-              </span>
-              <span
-                :class="course.isFree ? 'text-emerald-600 dark:text-emerald-400' : 'text-purple-600 dark:text-purple-400'"
-                class="text-xs font-black tabular-nums"
-              >
-                {{ course.isFree ? t('browse_price_free') : course.priceDisplay }}
-              </span>
-            </div>
-
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-2">
-              <Link :href="course.overviewHref" class="hover:text-purple-600 dark:hover:text-purple-400">
-                {{ course.title }}
-              </Link>
-            </h3>
-
-            <div class="text-xs text-slate-500 dark:text-slate-400 space-y-1 tabular-nums">
-              <p v-if="course.teacher">{{ course.teacher }}</p>
-              <p>
-                {{ course.lessonsCount }} {{ course.lessonsCount === 1 ? t('browse_lessons_singular') : t('browse_lessons_plural') }}
-                <template v-if="course.duration"> · {{ course.duration }}</template>
-              </p>
-              <p v-if="course.addedDate">{{ t('wishlist_added_label') }} {{ course.addedDate }}</p>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-student-line">
-            <Link
-              v-if="course.isEnrolled && !course.isComingSoon"
-              :href="course.continueHref"
-              class="flex-1 text-center px-3.5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs"
-            >
-              {{ t('browse_cta_continue') }}
-            </Link>
-            <button
-              v-else-if="course.isComingSoon"
-              type="button"
-              disabled
-              class="flex-1 px-3.5 py-2 rounded-full bg-slate-100 dark:bg-student-raised text-slate-500 font-bold text-xs cursor-not-allowed"
-            >
-              {{ t('browse_cta_coming_soon') }}
-            </button>
-            <button
-              v-else
-              @click="enrollCourse(course)"
-              type="button"
-              class="flex-1 px-3.5 py-2 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer"
-            >
-              {{ t('browse_cta_enroll') }}
-            </button>
-
-            <Link
-              :href="course.overviewHref"
-              class="px-3.5 py-2 rounded-full bg-slate-100 dark:bg-student-raised text-slate-700 dark:text-slate-200 font-semibold text-xs"
-            >
-              {{ t('browse_cta_view_details') }}
-            </Link>
-
-            <button
-              @click="removeItem(course.id)"
-              type="button"
-              :disabled="removingId === course.id"
-              class="px-3 py-2 rounded-full bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 font-bold text-xs cursor-pointer"
-            >
-              {{ t('wishlist_remove_btn') }}
-            </button>
-          </div>
-        </article>
+          <template #corner>
+            <button type="button" class="nav-motion grid size-11 cursor-pointer place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/85" :disabled="removingId === c.id" :aria-label="`${t('browse_wishlist_remove')}: ${pick(c.titleKh, c.title)}`" :title="t('browse_wishlist_remove')" @click="removeItem(c.id)"><Bookmark class="size-[18px] fill-[#ff5c38] text-[#ff5c38]" aria-hidden="true" /></button>
+          </template>
+          <Link v-if="c.isEnrolled && !c.isComingSoon" :href="c.continueHref" prefetch="hover" cache-for="30s" class="dash-outline h-10 px-4 text-sm">{{ t('browse_cta_continue') }}</Link>
+          <button v-else-if="!c.isComingSoon" type="button" class="dash-solid h-10 cursor-pointer px-4 text-sm" @click="enrollCourse(c)">{{ t('browse_cta_enroll') }}</button>
+        </CourseCard>
+      </ul>
+      <div v-else class="mt-6 rounded-[24px] border border-dashed border-(color:--d-line-strong) px-6 py-14 text-center">
+        <p class="text-lg font-medium leading-relaxed text-(color:--d-ink)">{{ km ? 'អ្នកមិនទាន់បានរក្សាទុកវគ្គណាមួយទេ' : 'You have not saved any courses yet' }}</p>
+        <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ km ? 'ចុចរូបចំណាំលើវគ្គ ដើម្បីរក្សាទុកមើលពេលក្រោយ។' : 'Use the bookmark on a course to keep it for later.' }}</p>
+        <Link href="/student/browse" prefetch="hover" cache-for="30s" class="dash-solid mt-5 h-11 px-6 text-sm">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
       </div>
     </div>
   </StudentLayout>

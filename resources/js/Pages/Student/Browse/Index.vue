@@ -3,10 +3,8 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
-import { ArrowDownWideNarrow, ChevronDown, Heart, LayoutGrid, List, LoaderCircle, Search, SlidersHorizontal, Star, X } from 'lucide-vue-next'
-import CourseCover from '@/Components/Student/CourseCover.vue'
-import CourseMark from '@/Components/Student/CourseMark.vue'
-import RidgeScene from '@/Components/Student/RidgeScene.vue'
+import { ArrowDownWideNarrow, Bookmark, ChevronDown, LayoutGrid, List, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-vue-next'
+import CourseCard from '@/Components/Student/CourseCard.vue'
 import { coursePicture } from '@/Components/Student/courseIcons'
 
 interface CatalogInstructor {
@@ -172,7 +170,7 @@ watch(() => props.courses?.data, () => {
 })
 
 // Colours come from the --d-* tokens of .dashboard-shell (app.css).
-const GRID = 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
+const GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
 const VIEW_MODES = [
   { key: 'grid', label: 'browse_grid_view', icon: LayoutGrid },
   { key: 'list', label: 'browse_list_view', icon: List },
@@ -188,7 +186,8 @@ const filterRow = 'flex min-h-11 cursor-pointer select-none items-center gap-3 r
 const filterInput = 'size-[18px] shrink-0 cursor-pointer accent-(--d-accent-fill) dark:[color-scheme:dark]'
 const filterCount = 'ml-auto text-[13px] tabular-nums text-(color:--d-muted)'
 const filterLegend = 'mb-1 px-2 text-[13px] leading-relaxed text-(color:--d-muted)'
-const ctaBase = 'relative z-[2] h-11 shrink-0 px-4 text-sm'
+const ctaBase = 'h-10 shrink-0 px-4 text-sm'
+const sideRow = 'nav-motion flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-full px-3 text-left text-[15px] leading-relaxed transition-colors'
 
 // The one action a card offers; the card itself opens the course details.
 const cardCta = (course: CatalogCourse): { label: string; href?: string; solid?: boolean } => {
@@ -207,33 +206,25 @@ const cardCta = (course: CatalogCourse): { label: string; href?: string; solid?:
   }
 }
 
-// Bottom left of a card: the student's own state in the course, or else its price.
-const statusLine = (course: CatalogCourse): { text: string; tone: string } => {
-  const ink = 'text-(color:--d-ink)'
-  const muted = 'text-(color:--d-muted)'
+// Bottom left of a card: what stands in the way, or the price. Courses being studied show their lessons instead.
+const noteOf = (course: CatalogCourse): string | null => {
   switch (course.cardState) {
     case 'completed':
-      return { text: t('browse_badge_completed'), tone: 'text-(color:--d-done)' }
-    case 'enrolled':
-      return { text: `${courseProgress(course).done}/${courseProgress(course).total} · ${courseProgress(course).pct}%`, tone: ink }
-    case 'pending_payment':
-      return { text: t('browse_badge_pending_payment'), tone: ink }
-    case 'coming_soon':
-      return { text: t('browse_badge_coming_soon'), tone: muted }
-    case 'closed':
-      return { text: km.value ? 'បិទការចុះឈ្មោះ' : 'Enrolment closed', tone: muted }
-    default:
-      return course.isFree
-        ? { text: t('browse_price_free'), tone: 'text-(color:--d-accent)' }
-        : { text: course.priceDisplay, tone: ink }
+    case 'enrolled': return null
+    case 'pending_payment': return t('browse_badge_pending_payment')
+    case 'coming_soon': return t('browse_badge_coming_soon')
+    case 'closed': return km.value ? 'បិទការចុះឈ្មោះ' : 'Enrolment closed'
+    default: return course.isFree ? t('browse_price_free') : course.priceDisplay
   }
 }
-
-const courseFacts = (course: CatalogCourse) => [
-  course.lessonsCount ? formatLessonsCount(course.lessonsCount) : '',
-  localizedDuration(course.duration),
-  localizedLevelLabel(course.level),
-].filter(Boolean).join(' · ')
+const heading = computed(() => {
+  const only = selectedCategories.value.length === 1 && categoriesList.value.find((c) => c.id === selectedCategories.value[0])
+  return only ? localizedCategoryName(only) : (km.value ? 'វគ្គសិក្សាទាំងអស់' : 'All courses')
+})
+const listHeading = computed(() => ({
+  popular: km.value ? 'វគ្គពេញនិយម' : 'Popular courses', newest: km.value ? 'វគ្គថ្មីៗ' : 'Newest courses',
+  title: km.value ? 'វគ្គតាមឈ្មោះ' : 'Courses by name', duration: km.value ? 'វគ្គតាមរយៈពេល' : 'Courses by length',
+}[selectedSort.value]))
 
 // Real lesson progress for courses the student is taking.
 const courseProgress = (course: CatalogCourse) => {
@@ -241,19 +232,11 @@ const courseProgress = (course: CatalogCourse) => {
   const done = course.cardState === 'completed'
     ? total
     : Math.min(total, Math.max(0, Number(course.lessonsDoneCount) || 0))
-  const pct = total > 0 ? Math.round((done / total) * 100) : (course.cardState === 'completed' ? 100 : 0)
-  return { done, total, pct }
+  return { done, total, percent: total > 0 ? Math.round((done / total) * 100) : 0 }
 }
 
 const showsProgress = (course: CatalogCourse) =>
   course.cardState === 'enrolled' || course.cardState === 'completed'
-
-const progressLabel = (course: CatalogCourse) => {
-  const { done, total } = courseProgress(course)
-  return currentLang.value === 'km'
-    ? `បានរៀន ${done}/${total} មេរៀន`
-    : `${done} of ${total} lessons done`
-}
 
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const filterDrawerRef = ref<HTMLDialogElement | null>(null)
@@ -323,28 +306,12 @@ const localizedCourseTitle = (course: CatalogCourse): string => {
   return course.title
 }
 
-const localizedCourseDescription = (course: CatalogCourse): string => {
-  if (currentLang.value === 'km') {
-    return course.descriptionKh || course.description || ''
-  }
-  return course.description || ''
-}
-
 const localizedInstructorName = (instructor?: CatalogInstructor | null): string => {
   if (!instructor) return ''
   if (currentLang.value === 'km') {
     return instructor.name_kh || instructor.name || ''
   }
   return instructor.name || ''
-}
-
-const localizedDuration = (duration?: string | null): string => {
-  if (!duration) return ''
-  if (currentLang.value !== 'km') return duration
-  return duration
-    .replace(/(\d+)\s*h/g, '$1 ម៉ោង')
-    .replace(/(\d+)\s*m/g, '$1 នាទី')
-    .trim()
 }
 
 const localizedLevelLabel = (lvlKey?: string | null): string => {
@@ -354,12 +321,6 @@ const localizedLevelLabel = (lvlKey?: string | null): string => {
   if (key === 'intermediate') return t('browse_level_intermediate')
   if (key === 'advanced') return t('browse_level_advanced')
   return lvlKey
-}
-
-const formatLessonsCount = (count: number): string => {
-  return count === 1
-    ? `1 ${t('browse_lessons_singular')}`
-    : `${count} ${t('browse_lessons_plural')}`
 }
 
 // Navigation / Server filtering (resets page to 1 by default)
@@ -797,25 +758,38 @@ onUnmounted(() => {
       { label: t('browse_title') }
     ]"
   >
-    <div class="browse-page pb-16 font-['Inter','Kantumruy_Pro',sans-serif]">
-      <!-- HERO -->
-      <header class="browse-hero relative -mx-3 -mt-4 overflow-hidden px-4 pt-12 sm:-mx-5 sm:-mt-5 sm:pt-16 lg:-mx-6 lg:-mt-6 xl:-mx-7 2xl:-mx-8">
-        <div class="relative z-[1] mx-auto max-w-3xl text-center">
-          <h1 class="text-[32px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[52px] sm:leading-[1.4]">
-            <template v-if="km">ជ្រើសវគ្គសិក្សា<br />រៀនឲ្យចេះពិត។</template>
-            <template v-else>Pick a course.<br />Learn it for real.</template>
-          </h1>
-          <p class="mx-auto mt-4 max-w-xl text-[15px] leading-[1.8] text-(color:--d-muted)">
-            {{ km ? `មាន ${totalPublished} វគ្គពីគ្រូនៃវិទ្យាស្ថាន។ ចុចលើវគ្គណាមួយ ដើម្បីមើលមេរៀនមុនចុះឈ្មោះ។` : `${totalPublished} courses from the institute's own teachers. Open any of them to see the lessons before you enrol.` }}
-          </p>
-        </div>
-        <RidgeScene class="browse-ridges relative -mx-4 -mt-2 block h-[150px] w-[calc(100%+2rem)] sm:-mt-9 sm:h-[250px]" />
-      </header>
+    <div class="mx-auto grid max-w-[1600px] items-start gap-x-8 pb-10 xl:grid-cols-[216px_minmax(0,1fr)]">
+      <!-- MAJORS AND LEVELS, beside the courses on a wide screen -->
+      <aside class="sticky top-20 hidden xl:block" :aria-label="t('browse_filter_courses')">
+        <nav :aria-label="t('browse_categories')" class="space-y-0.5">
+          <button type="button" :aria-pressed="selectedCategories.length === 0" :class="[sideRow, selectedCategories.length === 0 ? 'bg-(--d-raised) font-medium text-(color:--d-accent)' : 'text-(color:--d-ink) hover:bg-(--d-raised)']" v-on="catalogIntent(() => ({ categories: [] }))" @click="toggleTopCategory('all')">
+            <img :src="'/images/glyphs/courses.svg'" alt="" class="size-5" />{{ km ? 'វគ្គទាំងអស់' : 'All courses' }}<span :class="filterCount">{{ allMajorsCount }}</span>
+          </button>
+          <button v-for="cat in chipCategories" :key="cat.id" type="button" :aria-pressed="selectedCategories.includes(cat.id)" :class="[sideRow, selectedCategories.includes(cat.id) ? 'bg-(--d-raised) font-medium text-(color:--d-accent)' : 'text-(color:--d-ink) hover:bg-(--d-raised)']" v-on="catalogIntent(() => ({ categories: [cat.id] }))" @click="toggleTopCategory(cat.id)">
+            <img :src="coursePicture(null, cat.name)" alt="" class="size-5 shrink-0" /><span class="min-w-0">{{ localizedCategoryName(cat) }}</span><span :class="filterCount">{{ cat.count }}</span>
+          </button>
+        </nav>
+        <fieldset class="mt-6">
+          <legend class="mb-1 px-3 text-sm font-medium leading-relaxed text-(color:--d-muted)">{{ t('browse_level') }}</legend>
+          <label v-for="lvl in levelsList" :key="lvl.key" :class="[sideRow, 'text-(color:--d-ink) hover:bg-(--d-raised)']" v-on="catalogIntent(() => ({ levels: toggledIds(selectedLevels, lvl.key) }))">
+            <input v-model="selectedLevels" type="checkbox" :value="lvl.key" :class="filterInput" @change="onSidebarFilterChange" />{{ localizedLevelLabel(lvl.key) }}<span :class="filterCount">{{ lvl.count }}</span>
+          </label>
+        </fieldset>
+        <fieldset v-if="priceCounts.paid || selectedPrice !== 'all'" class="mt-6">
+          <legend class="mb-1 px-3 text-sm font-medium leading-relaxed text-(color:--d-muted)">{{ t('browse_price') }}</legend>
+          <label v-for="p in PRICES" :key="p" :class="[sideRow, 'text-(color:--d-ink) hover:bg-(--d-raised)']" v-on="catalogIntent(() => ({ price: p }))">
+            <input v-model="selectedPrice" type="radio" name="price_side" :value="p" :class="filterInput" @change="onSidebarFilterChange" />{{ t(`browse_price_${p}`) }}<span :class="filterCount">{{ priceCounts[p] }}</span>
+          </label>
+        </fieldset>
+      </aside>
+
+      <div class="min-w-0">
+      <h1 class="mb-3 text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ heading }}</h1>
 
       <!-- SEARCH, SORT, MAJORS -->
       <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
-          <div class="relative w-full min-w-0 sm:w-auto sm:max-w-md sm:flex-1">
+          <div class="relative w-full min-w-0 sm:w-auto sm:flex-1">
             <label for="browse-catalog-search" class="sr-only">{{ t('browse_search_placeholder') }}</label>
             <Search class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
             <input
@@ -825,7 +799,7 @@ onUnmounted(() => {
               type="search"
               maxlength="100"
               :placeholder="t('browse_search_placeholder')"
-              class="nav-motion h-12 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-12 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted) [&::-webkit-search-cancel-button]:hidden"
+              class="nav-motion h-11 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-12 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted) [&::-webkit-search-cancel-button]:hidden"
               @input="onSearchInput"
             />
             <button v-if="searchQuery" type="button" :aria-label="t('browse_clear_search')" class="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-(color:--d-muted) hover:bg-(--d-raised) hover:text-(color:--d-ink)" @click="clearSearch">
@@ -839,7 +813,7 @@ onUnmounted(() => {
             <select
               id="browse-sort-select"
               v-model="selectedSort"
-              class="nav-motion h-12 w-full cursor-pointer appearance-none rounded-full border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--d-accent) dark:[color-scheme:dark]"
+              class="nav-motion h-11 w-full cursor-pointer appearance-none rounded-full border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--d-accent) dark:[color-scheme:dark]"
               @change="fetchCatalog(1)"
             >
               <option value="popular">{{ t('browse_sort_popular') }}</option>
@@ -856,7 +830,7 @@ onUnmounted(() => {
             aria-haspopup="dialog"
             aria-controls="browse-filter-drawer"
             :aria-expanded="isDrawerOpen ? 'true' : 'false'"
-            class="dash-outline h-12 cursor-pointer bg-(--d-panel) px-4 text-[15px]"
+            class="dash-outline h-11 cursor-pointer bg-(--d-panel) px-4 text-[15px] xl:hidden!"
             @click="openFilterDrawer"
           >
             <SlidersHorizontal class="size-4 text-(color:--d-muted)" aria-hidden="true" />
@@ -872,7 +846,7 @@ onUnmounted(() => {
               :aria-pressed="viewMode === mode.key ? 'true' : 'false'"
               :aria-label="t(mode.label)"
               :title="t(mode.label)"
-              :class="['nav-motion grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors', viewMode === mode.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)']"
+              :class="['nav-motion grid size-9 cursor-pointer place-items-center rounded-full transition-colors', viewMode === mode.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)']"
               @click="setViewMode(mode.key)"
             >
               <component :is="mode.icon" class="size-[18px]" aria-hidden="true" />
@@ -880,7 +854,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <nav :aria-label="t('browse_categories')" class="-mx-3 flex gap-2.5 overflow-x-auto px-3 py-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0">
+        <nav :aria-label="t('browse_categories')" class="-mx-3 flex gap-2.5 overflow-x-auto px-3 py-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0 xl:hidden">
           <button type="button" :aria-pressed="selectedCategories.length === 0 ? 'true' : 'false'" :class="[chipBase, selectedCategories.length === 0 ? chipActive : chipIdle]" v-on="catalogIntent(() => ({ categories: [] }))" @click="toggleTopCategory('all')">
             <img :src="'/images/glyphs/courses.svg'" alt="" class="size-5" />
             {{ t('browse_price_all') }}
@@ -911,7 +885,7 @@ onUnmounted(() => {
       <p v-if="successMessage" role="status" class="mt-5 rounded-[22px] border border-(--d-done)/40 bg-(--d-done)/10 px-4 py-3 text-sm text-(color:--d-done)">{{ successMessage }}</p>
 
       <!-- COURSES -->
-      <section class="mt-8 sm:mt-10" :aria-label="t('browse_title')" :aria-busy="showSkeleton ? 'true' : 'false'">
+      <section class="mt-5" :aria-label="t('browse_title')" :aria-busy="showSkeleton ? 'true' : 'false'">
         <div v-if="fetchError" role="alert" class="rounded-[28px] border border-(color:--d-line) bg-(--d-panel) px-6 py-14 text-center">
           <h2 class="text-xl leading-relaxed text-(color:--d-ink)">{{ t('browse_error_title') }}</h2>
           <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('browse_error_desc') }}</p>
@@ -932,72 +906,53 @@ onUnmounted(() => {
         </div>
 
         <template v-else-if="catalogItems.length">
-          <ul class="course-list" :class="viewMode === 'grid' ? GRID : 'grid gap-4'">
-            <li
+          <h2 class="mb-3 flex items-baseline gap-2 text-lg font-semibold leading-[1.6] text-(color:--d-ink)">{{ listHeading }}<span class="text-sm font-normal tabular-nums text-(color:--d-muted)">{{ courses.total }}</span></h2>
+          <ul :class="viewMode === 'grid' && GRID">
+            <CourseCard
               v-for="course in catalogItems"
               :key="course.id"
-              :class="['course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[28px] border border-(color:--d-line) bg-(--d-panel) transition-[border-color,opacity] duration-200', viewMode === 'list' && 'sm:flex-row']"
+              :row="viewMode === 'list'"
+              :title="course.title"
+              :name="localizedCourseTitle(course)"
+              :image="course.thumbnail"
+              :major="course.category"
+              :tags="[km ? course.categoryKh || course.category : course.category].filter(Boolean) as string[]"
+              :teacher="localizedInstructorName(course.instructor)"
+              :level="course.level"
+              :students="course.enrollmentsCount"
+              :rating="course.reviewsCount >= 3 ? course.rating : null"
+              :reviews="course.reviewsCount"
+              :href="course.overviewHref"
+              :note="noteOf(course)"
+              :progress="showsProgress(course) ? courseProgress(course) : null"
             >
-              <CourseCover :title="course.title" :major="course.category" :image="course.thumbnail" :class="viewMode === 'list' && 'shrink-0 sm:aspect-auto sm:min-h-[180px] sm:w-[300px] lg:w-[340px]'" />
-              <button
-                type="button"
-                :disabled="wishlistPending[course.id]"
-                :aria-pressed="course.isWishlisted ? 'true' : 'false'"
-                :aria-label="`${course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')}: ${localizedCourseTitle(course)}`"
-                :title="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
-                :class="['nav-motion absolute top-3 z-[2] grid size-10 cursor-pointer place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/85', viewMode === 'list' ? 'right-3 sm:left-[248px] sm:right-auto lg:left-[288px]' : 'right-3']"
-                @click.stop="toggleWishlist(course)"
-              >
-                <Heart :class="['size-[18px]', course.isWishlisted && 'fill-[#ff5c38] text-[#ff5c38]']" aria-hidden="true" />
-              </button>
-
-              <div :class="['flex min-w-0 flex-1 flex-col px-5 pb-5 sm:px-6', viewMode === 'list' && 'sm:pt-5']">
-                <span :class="['course-mark nav-motion relative -mt-8 grid size-14 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)', viewMode === 'list' && 'sm:hidden']">
-                  <CourseMark :title="course.title" :major="course.category" class="size-7" />
-                </span>
-                <h2 :class="['mt-4 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2', viewMode === 'list' && 'sm:mt-0']">
-                  <Link :href="course.overviewHref" prefetch cache-for="30s" class="card-link edge-title nav-motion">{{ localizedCourseTitle(course) }}</Link>
-                </h2>
-                <p v-if="localizedCourseDescription(course)" class="mt-1 text-sm leading-[1.75] text-(color:--d-muted) line-clamp-2">{{ localizedCourseDescription(course) }}</p>
-
-                <p class="mb-5 mt-4 text-[13px] leading-[1.8] text-(color:--d-muted)">
-                  <span v-if="localizedInstructorName(course.instructor)" class="block truncate text-(color:--d-ink)">{{ localizedInstructorName(course.instructor) }}</span>
-                  <span class="tabular-nums">{{ courseFacts(course) }}</span>
-                  <span v-if="course.reviewsCount >= 3 && course.rating" class="ml-2 inline-flex items-center gap-1 whitespace-nowrap tabular-nums"><Star class="size-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />{{ course.rating.toFixed(1) }} ({{ course.reviewsCount }})</span>
-                </p>
-
-                <!-- The dividing line fills up with the lessons done. -->
-                <div
-                  v-if="showsProgress(course)"
-                  class="mt-auto h-0.5 bg-(--d-line)"
-                  role="progressbar"
-                  :aria-valuenow="courseProgress(course).pct"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  :aria-label="progressLabel(course)"
+              <template #corner="{ row }">
+                <button
+                  type="button"
+                  :disabled="wishlistPending[course.id]"
+                  :aria-pressed="course.isWishlisted ? 'true' : 'false'"
+                  :aria-label="`${course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')}: ${localizedCourseTitle(course)}`"
+                  :title="course.isWishlisted ? t('browse_wishlist_remove') : t('browse_wishlist_add')"
+                  :class="['nav-motion grid size-11 cursor-pointer place-items-center rounded-full transition-colors', row ? 'text-(color:--d-ink) hover:bg-(--d-raised)' : 'bg-black/60 text-white hover:bg-black/85']"
+                  @click.stop="toggleWishlist(course)"
                 >
-                  <div :class="['h-full', course.cardState === 'completed' ? 'bg-(--d-done)' : 'bg-(--d-accent)']" :style="{ width: courseProgress(course).pct + '%' }"></div>
-                </div>
-                <div v-else class="mt-auto h-px bg-(--d-line)"></div>
-
-                <div class="flex items-center justify-between gap-3 pt-4">
-                  <span :class="['min-w-0 text-sm font-medium leading-relaxed tabular-nums', statusLine(course).tone]">{{ statusLine(course).text }}</span>
-                  <Link
-                    v-if="cardCta(course).href"
-                    :href="cardCta(course).href!"
-                    prefetch
-                    cache-for="30s"
-                    :class="[cardCta(course).solid ? 'dash-solid' : 'dash-outline', ctaBase]"
-                    @click="navigatingKey = course.id"
-                  >
-                    <LoaderCircle v-if="navigatingKey === course.id" class="size-4 animate-spin" aria-hidden="true" />{{ cardCta(course).label }}
-                  </Link>
-                  <button v-else-if="course.cardState === 'not_enrolled'" type="button" :disabled="enrollingCourseId === course.id" :class="['dash-solid cursor-pointer', ctaBase]" @click="handleEnroll(course)">
-                    <LoaderCircle v-if="enrollingCourseId === course.id" class="size-4 animate-spin" aria-hidden="true" />{{ cardCta(course).label }}
-                  </button>
-                </div>
-              </div>
-            </li>
+                  <Bookmark :class="['size-[18px]', course.isWishlisted && 'fill-[#ff5c38] text-[#ff5c38]']" aria-hidden="true" />
+                </button>
+              </template>
+              <Link
+                v-if="cardCta(course).href"
+                :href="cardCta(course).href!"
+                prefetch
+                cache-for="30s"
+                :class="[cardCta(course).solid ? 'dash-solid' : 'dash-outline', ctaBase]"
+                @click="navigatingKey = course.id"
+              >
+                <LoaderCircle v-if="navigatingKey === course.id" class="size-4 animate-spin" aria-hidden="true" />{{ cardCta(course).label }}
+              </Link>
+              <button v-else-if="course.cardState === 'not_enrolled'" type="button" :disabled="enrollingCourseId === course.id" :class="['dash-solid cursor-pointer', ctaBase]" @click="handleEnroll(course)">
+                <LoaderCircle v-if="enrollingCourseId === course.id" class="size-4 animate-spin" aria-hidden="true" />{{ cardCta(course).label }}
+              </button>
+            </CourseCard>
           </ul>
 
           <nav v-if="courses.last_page > 1" :aria-label="km ? 'ទំព័រ' : 'Pagination'" class="mt-10 flex flex-wrap items-center justify-center gap-2">
@@ -1022,6 +977,7 @@ onUnmounted(() => {
           <button v-if="totalPublished > 0" type="button" class="dash-outline mt-6 h-11 cursor-pointer px-6 text-sm" v-on="catalogIntent(() => CLEARED)" @click="clearAllFilters">{{ t('browse_clear_filters_btn') }}</button>
         </div>
       </section>
+      </div>
     </div>
 
     <!-- FILTERS -->
@@ -1064,28 +1020,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.browse-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(20rem 24rem at 90% 30%, #f0733f40, transparent 72%);
-}
-html.dark .browse-hero::before {
-  background:
-    radial-gradient(15rem 19rem at 90% 32%, #d8431fb0, transparent 74%),
-    radial-gradient(34rem 20rem at 72% 34%, #6b1f1273, transparent 75%);
-}
-.browse-ridges { mask-image: linear-gradient(to bottom, #000 55%, transparent); }
-
-/* The whole card opens the course; the heart and the button sit above that link. */
-.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
-.course-card:has(.card-link:focus-visible) { border-color: var(--d-accent); }
-@media (hover: hover) {
-  .course-list:has(> .course-card:hover) > .course-card:not(:hover) { opacity: .55; }
-  .course-card:hover :deep(.cover-photo img) { filter: none; }
-  .course-card:hover :deep(.cover-photo::after) { opacity: 0; }
-}
-
 .browse-drawer {
   inset: 0;
   width: 100%;

@@ -61,7 +61,7 @@ class EnrolledCoursesTest extends TestCase
         LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $first->id, 'percent' => 100, 'completed_at' => now()]);
         $page = $this->shown($student);
         $this->assertSame([1, 2, 50], [($c = $page['enrollments'][0])['completedLessons'], $c['totalLessons'], $c['progress']]);
-        $this->assertSame("/student/my-courses/{$course->id}/lessons/{$second->id}", $page['resume']['learningHref']);
+        $this->assertSame("/student/my-courses/{$course->id}/lessons/{$second->id}", $c['learningHref']);
         $this->assertSame(1, $c['totalChapters']);
 
         $course->update(['status' => 'draft']);
@@ -141,6 +141,38 @@ class EnrolledCoursesTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         $card = $this->shown($student)['enrollments'][0];
         $this->assertSame([4.3, 3], [$card['rating'], $card['reviewsCount']]);
+    }
+
+    public function test_tabs_and_several_statuses_show_the_right_courses(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        [$done, $started, $fresh] = [$this->course(), $this->course(), $this->course()];
+        foreach ([$done, $started, $fresh] as $course) {
+            $first = $this->lesson($course);
+            $this->lesson($course);
+            $this->enrol($student, $course);
+            if ($course !== $fresh) {
+                foreach ($course === $done ? $course->lessons : [$first] as $lesson) {
+                    LessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'percent' => 100, 'completed_at' => now()]);
+                }
+            }
+        }
+        $ids = fn (string $query) => collect($this->shown($student, $query)['enrollments'])->pluck('id')->sort()->values()->all();
+        $this->assertSame([$done->id, $started->id], $ids('?tab=history'));
+        $this->assertSame([$done->id, $fresh->id], $ids('?status=completed,not_started'));
+        $this->assertSame([$done->id, $started->id, $fresh->id], $ids('?status=nonsense&tab=nonsense'));
+        $this->assertSame([], $ids('?tab=certificates'));
+    }
+
+    public function test_saved_courses_count_lessons_linked_through_modules(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $course = $this->course(['title_kh' => 'វគ្គសាកល្បង']);
+        $this->lesson($course, ['course_id' => $this->course()->id]);
+        $this->actingAs($student)->postJson("/student/courses/{$course->id}/wishlist")->assertSuccessful();
+        $saved = collect($this->get('/student/my-courses/wishlist')->assertOk()->viewData('page')['props'])->first(fn ($v) => is_array($v) && isset($v[0]['overviewHref']));
+        $this->assertSame([$course->id, 'វគ្គសាកល្បង'], [$saved[0]['id'], $saved[0]['titleKh']]);
+        $this->assertSame(1, $saved[0]['lessonsCount'] ?? null);
     }
 
     public function test_unauthenticated_user_cannot_access_enrolled_courses(): void

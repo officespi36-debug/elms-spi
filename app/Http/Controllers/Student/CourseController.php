@@ -83,10 +83,10 @@ class CourseController extends Controller
         $user = $request->user();
 
         // 1. Validation of query parameters
-        $status = (string) $request->query('status', 'all');
-        if (!in_array($status, ['all', 'in_progress', 'not_started', 'completed', 'coming_soon'], true)) {
-            $status = 'all';
-        }
+        // One state or several: "in_progress,completed".
+        $statuses = array_values(array_intersect(['not_started', 'in_progress', 'completed', 'coming_soon'], explode(',', (string) $request->query('status', 'all'))));
+        $status = $statuses ? implode(',', $statuses) : 'all';
+        $tab = in_array($request->query('tab'), ['history', 'certificates'], true) ? $request->query('tab') : 'all';
         $category = (string) $request->query('category', 'all');
         $subject = (string) $request->query('subject', 'all');
         $sort = (string) $request->query('sort', 'recent');
@@ -247,9 +247,13 @@ class CourseController extends Controller
         $subjectOptions = array_values($subjectOptionsMap);
 
         // 6. Filter by status, category, subject, and multilingual search query
-        $filtered = $allCoursesList;
-        if ($status !== 'all') {
-            $filtered = $filtered->where('status', $status);
+        $filtered = match ($tab) {
+            'history'      => $allCoursesList->filter(fn ($item) => (int) ($item['lastAccessedTimeMs'] ?? 0) > 0),
+            'certificates' => $allCoursesList->where('has_certificate', true),
+            default        => $allCoursesList,
+        };
+        if ($statuses) {
+            $filtered = $filtered->whereIn('status', $statuses);
         }
         if ($category !== 'all') {
             $catLower = mb_strtolower($category, 'UTF-8');
@@ -310,16 +314,12 @@ class CourseController extends Controller
         $totalFiltered = $filteredValues->count();
         $lastPage = max(1, (int) ceil($totalFiltered / $perPage));
         $currentPage = min($page, $lastPage);
-        $shown = fn (?array $course) => $course === null ? null : array_diff_key($course, ['searchText' => 1]);
+        $shown = fn (array $course) => array_diff_key($course, ['searchText' => 1]);
         $paginatedItems = $filteredValues->forPage($currentPage, $perPage)->map($shown)->values()->all();
 
-        // The course to go on with: the one studied last, or else one not started yet. Filters do not change it.
-        $resume = $allCoursesList->where('status', 'in_progress')->sortByDesc('lastAccessedTimeMs')->first()
-            ?? $allCoursesList->where('status', 'not_started')->sortByDesc('enrolledTimestampMs')->first();
         $mine = $allCoursesList->pluck('category')->map(fn ($c) => mb_strtolower((string) $c, 'UTF-8'))->unique();
 
         return Inertia::render('Student/MyCourses/EnrolledCourses', [
-            'resume'          => $shown($resume),
             // Only majors the student has a course of; the others would show an empty page.
             'enrolledCategories' => array_values(array_filter($categoryOptions, fn ($o) => $mine->contains(mb_strtolower($o['value'], 'UTF-8')))),
             'enrollments'     => $paginatedItems,
@@ -335,6 +335,7 @@ class CourseController extends Controller
                 'total'        => $totalFiltered,
             ],
             'filters'         => [
+                'tab'      => $tab,
                 'status'   => $status,
                 'category' => $category,
                 'subject'  => $subject,
@@ -3073,9 +3074,7 @@ class CourseController extends Controller
             $wishlists = \App\Models\CourseWishlist::where('user_id', $user->id)
                 ->with([
                     'course' => fn ($q) => $q->where('status', 'published')
-                        ->with(['teacher:id,name,name_kh,email,avatar', 'major:id,name,name_kh'])
-                        ->withCount('lessons')
-                        ->withSum('lessons as duration_seconds_sum', 'duration_seconds')
+                        ->with(['teacher:id,name,name_kh,email,avatar', 'major:id,name,name_kh', 'subject:id,name,name_kh', 'lessons:id,course_id,module_id', 'modules:id,course_id', 'modules.lessons:id,course_id,module_id'])
                         ->withCount(['enrollments' => fn ($eq) => $eq->whereIn('status', ['active', 'completed'])]),
                 ])
                 ->latest('created_at')
@@ -3093,26 +3092,26 @@ class CourseController extends Controller
                 }
                 $priceVal = (float) ($c->price ?? 0);
                 $isFree = $priceVal <= 0;
-                $lessonsCount = (int) ($c->lessons_count ?? 0);
-                $durSec = (int) ($c->duration_seconds_sum ?? 0);
-                $minsTotal = (int) round($durSec / 60);
-                $hrs = intdiv($minsTotal, 60);
-                $mns = $minsTotal % 60;
-                $durLabel = $durSec > 0 ? ($hrs > 0 ? "{$hrs}h " . str_pad((string) $mns, 2, '0', STR_PAD_LEFT) . 'm' : "{$mns}m") : null;
+                // Lessons can belong to the course directly or through a module.
+                $lessonsCount = $progressService->lessonsForCourse($c)->count();
 
                 $items[] = [
                     'id'               => $c->id,
                     'title'            => $c->title,
+                    'titleKh'          => $c->title_kh ?: $c->title,
+                    'subject'          => $c->subject?->name,
+                    'subjectKh'        => $c->subject?->name_kh ?: $c->subject?->name,
+                    'level'            => $c->level,
                     'thumbnail'        => $c->thumbnail ?: null,
                     'category'         => $c->major?->name ?: null,
                     'categoryKh'       => $c->major?->name_kh ?: ($c->major?->name ?: null),
                     'teacher'          => $c->teacher ? $progressService->cleanTeacherName($c->teacher, $c) : null,
+                    'teacherKh'        => $c->teacher ? $progressService->cleanTeacherNameKh($c->teacher, $c) : null,
                     'mode'             => $c->learning_mode === 'instructor_led' ? 'Instructor-Led' : 'Self-Paced',
                     'price'            => $priceVal,
                     'priceDisplay'     => $isFree ? 'Free' : ('$' . number_format($priceVal, 2)),
                     'isFree'           => $isFree,
                     'lessonsCount'     => $lessonsCount,
-                    'duration'         => $durLabel,
                     'enrollmentsCount' => (int) ($c->enrollments_count ?? 0),
                     'isEnrolled'       => in_array($c->id, $enrolledIds, true),
                     'isComingSoon'     => $lessonsCount === 0,
