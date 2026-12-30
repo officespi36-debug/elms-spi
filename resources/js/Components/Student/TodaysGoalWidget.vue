@@ -477,7 +477,7 @@ const handleOpenTask = (task: GoalItem) => {
               @click="quickAddGoal(q.en, q.km, q.href)"
               :disabled="isSaving"
               type="button"
-              class="dash-row nav-motion group flex min-h-[4.5rem] w-full items-center gap-4 text-left disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
+              class="dash-row nav-motion group flex min-h-16 w-full items-center gap-3 text-left disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-(color:--d-accent)"
             >
               <span class="grid size-11 shrink-0 place-items-center">
                 <img :src="`/images/glyphs/${SUGGESTION_ICONS[q.kind]}.svg`" alt="" decoding="async" class="size-8 object-contain" />

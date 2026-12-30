@@ -1284,11 +1284,17 @@ html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
   }
 }
 
-/* Dashboard: soft rows and round dates inside the cards. */
+/* Dashboard: compact cards, soft rows and round dates. */
 .student-dashboard {
+  .dash-section {
+    padding: 1.25rem;
+    border-radius: 24px;
+    > header { margin-bottom: .875rem; }
+    > header h2 { font-size: 1.0625rem; }
+  }
   .dash-row {
-    padding: .75rem 1rem;
-    border-radius: 22px;
+    padding: .5rem 1rem;
+    border-radius: 20px;
     background: color-mix(in srgb, var(--d-raised) 50%, transparent);
     transition: background-color .2s;
   }
@@ -1299,8 +1305,8 @@ html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 3.75rem;
-    height: 3.75rem;
+    width: 3.25rem;
+    height: 3.25rem;
     border: 1px solid var(--d-line-strong);
     border-radius: 9999px;
   }
