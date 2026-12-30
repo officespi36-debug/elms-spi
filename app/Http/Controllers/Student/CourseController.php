@@ -96,7 +96,7 @@ class CourseController extends Controller
         // Counted in letters: cutting a Khmer word in the middle of a letter breaks the page.
         $q = mb_substr(trim((string) $request->query('q', '')), 0, 100);
         $page = max(1, (int) $request->query('page', 1));
-        $perPage = 9;
+        $perPage = 12;
 
         $savedView = is_array($user->preferences) ? ($user->preferences['courses_view'] ?? 'grid') : 'grid';
         $urlView = $request->query('view');

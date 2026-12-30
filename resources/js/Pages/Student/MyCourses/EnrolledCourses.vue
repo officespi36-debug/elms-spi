@@ -36,7 +36,6 @@ const t = (kh: string, en: string) => (km.value ? kh : en)
 const pick = (kh?: string | null, en?: string | null) => (km.value ? kh || en : en || kh) || ''
 const titleOf = (c: Course) => pick(c.titleKh, c.title)
 const lessonsText = (c: Course) => t(`${c.completedLessons} នៃ ${c.totalLessons} មេរៀន`, `${c.completedLessons} of ${c.totalLessons} lessons`)
-const lastSeen = (c: Course) => pick(c.last_accessed_km, c.last_accessed_at)
 
 // ---- filters (the server does the work, the address keeps them) ----
 const query = ref(props.filters.q)
@@ -73,6 +72,16 @@ const setView = (view: 'grid' | 'list') => {
   load({ view, page: props.pagination.current_page })
 }
 
+// ---- numbers, in the colours of their icons ----
+const numbers = computed(() => [
+  { icon: 'courses', edge: '#9b6bff', label: t('វគ្គទាំងអស់', 'All courses'), value: props.counts.all, unit: '', href: undefined,
+    note: [[props.counts.in_progress, t('កំពុងរៀន', 'in progress')], [props.counts.completed, t('រៀនចប់', 'finished')], [props.counts.not_started, t('មិនទាន់ចាប់ផ្តើម', 'not started')]].filter(([n]) => n).slice(0, 2).map(([n, name]) => (km.value ? `${name} ${n}` : `${n} ${name}`)).join(' · ') || t('គ្រូកំពុងរៀបចំមេរៀន', 'Lessons are being prepared') },
+  { icon: 'progress', edge: '#2fb5a5', label: t('វឌ្ឍនភាពសិក្សា', 'Learning progress'), value: props.summary.overallProgress, unit: '%', href: '/student/progress/learning-time', note: t('មធ្យមនៃវគ្គទាំងអស់', 'Average of all courses') },
+  { icon: 'lesson', edge: '#3d8bff', label: t('មេរៀនដែលរៀនចប់', 'Lessons finished'), value: props.summary.totalLessonsDone, unit: `/${props.summary.totalLessonsAll}`, href: undefined,
+    note: props.summary.totalLessonsDone < props.summary.totalLessonsAll ? t(`នៅសល់ ${props.summary.totalLessonsAll - props.summary.totalLessonsDone} មេរៀន`, `${props.summary.totalLessonsAll - props.summary.totalLessonsDone} to go`) : t('រៀនគ្រប់មេរៀនហើយ', 'All lessons finished') },
+  { icon: 'certificate', edge: '#f2a93b', label: t('វិញ្ញាបនបត្រ', 'Certificates'), value: props.summary.certificatesCount, unit: '', href: '/student/certificates/my-certificates', note: props.summary.certificatesCount ? t('ចុចដើម្បីមើល', 'Select to view') : t('រៀនចប់វគ្គ ដើម្បីទទួល', 'Finish a course to earn one') },
+])
+
 // ---- cards ----
 const action = (c: Course) => {
   if (c.status === 'completed') return { text: t('ពិនិត្យឡើងវិញ', 'Review'), solid: false }
@@ -93,48 +102,54 @@ const markSeen = (c: Course) => {
 const chip = 'nav-motion inline-flex h-11 shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors'
 const chipOn = 'border-(color:--d-accent) bg-(--d-raised) text-(color:--d-ink)'
 const chipOff = 'border-(color:--d-line) bg-(--d-panel) text-(color:--d-ink) hover:border-(color:--d-line-strong)'
-const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) dark:[color-scheme:dark]'
+const box = 'nav-motion h-11 cursor-pointer appearance-none rounded-full border border-(color:--d-line-strong) bg-(--d-panel)! pl-11 pr-10 text-[15px] text-(color:--d-ink) transition-colors hover:border-(color:--d-muted) dark:[color-scheme:dark]'
 </script>
 
 <template>
   <StudentLayout :title="t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses')">
-    <div class="pb-16">
-      <header class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-2">
-        <h1 class="text-[32px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[44px] sm:leading-[1.4]">{{ t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses') }}</h1>
-        <dl v-if="counts.all" class="flex flex-wrap gap-x-8 gap-y-2 pb-2 text-sm leading-relaxed text-(color:--d-muted)" data-summary>
-          <div><dt class="inline">{{ t('វឌ្ឍនភាពសរុប', 'Overall') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.overallProgress }}%</dd></div>
-          <div><dt class="inline">{{ t('មេរៀនដែលរៀនចប់', 'Lessons done') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.totalLessonsDone }}/{{ summary.totalLessonsAll }}</dd></div>
-          <div><dt class="inline">{{ t('វិញ្ញាបនបត្រ', 'Certificates') }}</dt> <dd class="inline text-base font-medium tabular-nums text-(color:--d-ink)">{{ summary.certificatesCount }}</dd></div>
-        </dl>
-      </header>
-
-      <!-- Where the student stopped -->
-      <section v-if="resume" class="resume relative mt-6 overflow-hidden rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel)" aria-labelledby="resume-title" data-resume>
-        <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-          <div class="order-2 flex min-w-0 flex-col justify-center px-5 pb-7 pt-6 sm:px-9 lg:order-1 lg:py-10">
-            <p class="text-sm leading-relaxed text-(color:--d-muted)">{{ resume.status === 'in_progress' ? t('រៀនបន្តពីកន្លែងដែលអ្នកឈប់', 'Pick up where you stopped') : t('ចាប់ផ្តើមវគ្គនេះ', 'Start this course') }}<template v-if="lastSeen(resume)"> · {{ lastSeen(resume) }}</template></p>
-            <h2 id="resume-title" class="mt-2 text-[26px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[34px] sm:leading-[1.45]">{{ titleOf(resume) }}</h2>
-            <p class="mt-4 text-[15px] leading-[1.8] text-(color:--d-ink)">{{ pick(resume.currentLessonKh, resume.currentLesson) }}</p>
-            <p v-if="resume.currentChapter" class="text-sm leading-relaxed text-(color:--d-muted)">{{ pick(resume.currentChapterKh, resume.currentChapter) }}</p>
-            <LessonBar class="mt-6 max-w-md" :done="resume.completedLessons" :total="resume.totalLessons" :percent="resume.progress" :label="lessonsText(resume)" />
-            <p class="mt-2.5 text-sm tabular-nums leading-relaxed text-(color:--d-muted)">{{ lessonsText(resume) }} · {{ resume.progress }}%</p>
-            <div class="mt-7 flex flex-wrap gap-3">
-              <Link :href="resume.learningHref" prefetch="hover" cache-for="30s" class="dash-solid h-12 px-7 text-[15px]" @click="markSeen(resume)"><Play class="size-4 fill-current" aria-hidden="true" />{{ resume.status === 'in_progress' ? t('រៀនបន្ត', 'Continue') : t('ចាប់ផ្តើមរៀន', 'Start') }}</Link>
-              <Link :href="resume.overviewHref" prefetch="hover" cache-for="30s" class="dash-outline h-12 px-6 text-[15px]" @click="markSeen(resume)">{{ t('មើលម៉ូឌុល និងមេរៀន', 'Modules and lessons') }}</Link>
+    <div class="student-dashboard mx-auto w-full min-w-0 max-w-[1440px] pb-8">
+      <!-- The page and where the student stopped, side by side like on the Dashboard -->
+      <header class="grid items-center gap-4 pb-4 sm:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-6">
+        <div class="min-w-0">
+          <h1 class="text-[24px] font-light leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('វគ្គសិក្សារបស់ខ្ញុំ', 'My courses') }}</h1>
+          <Link href="/student/browse" prefetch="hover" cache-for="30s" class="inline-flex min-h-11 items-center gap-2 text-sm leading-relaxed text-(color:--d-muted) underline decoration-(--d-line-strong) underline-offset-4 hover:text-(color:--d-ink) sm:min-h-8"><Compass class="size-4" aria-hidden="true" />{{ t('ស្វែងរកវគ្គថ្មី', 'Find more courses') }}</Link>
+        </div>
+        <section v-if="resume" class="dash-glow flex min-w-0 flex-col gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center sm:gap-5" aria-labelledby="resume-title" data-resume>
+          <div class="flex min-w-0 flex-1 items-center gap-3.5">
+            <span class="grid size-12 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong)"><CourseMark :title="resume.title" :major="resume.category" class="size-7" /></span>
+            <div class="min-w-0 flex-1">
+              <h2 id="resume-title" class="line-clamp-2 text-[15px] font-normal leading-relaxed text-(color:--d-ink) xl:line-clamp-1"><Link :href="resume.overviewHref" prefetch="hover" cache-for="30s" class="hover:text-(color:--d-accent)" @click="markSeen(resume)">{{ titleOf(resume) }}</Link></h2>
+              <p class="line-clamp-2 text-sm leading-relaxed text-(color:--d-muted) sm:line-clamp-1">{{ resume.status === 'in_progress' ? t('មេរៀនបន្ទាប់', 'Next lesson') : t('មេរៀនដំបូង', 'First lesson') }}: {{ pick(resume.currentLessonKh, resume.currentLesson) }}</p>
+              <div class="mt-2 flex items-center gap-3">
+                <LessonBar class="max-w-56 flex-1" :done="resume.completedLessons" :total="resume.totalLessons" :percent="resume.progress" :label="lessonsText(resume)" />
+                <span class="shrink-0 text-[13px] tabular-nums leading-normal text-(color:--d-muted)">{{ lessonsText(resume) }}</span>
+              </div>
             </div>
           </div>
-          <Link :href="resume.learningHref" tabindex="-1" aria-hidden="true" class="group relative order-1 block lg:order-2" @click="markSeen(resume)">
-            <CourseCover :title="resume.title" :major="resume.category" :image="resume.thumbnail" class="lg:aspect-auto! lg:h-full lg:min-h-[340px]" />
-            <span class="nav-motion absolute bottom-5 right-5 grid size-14 place-items-center sm:bottom-7 sm:right-7 sm:size-[72px] rounded-full bg-black/75 text-white ring-1 ring-white/40 transition-colors group-hover:bg-(--d-accent-fill)"><Play class="ml-0.5 size-6 fill-current sm:ml-1 sm:size-7" /></span>
-          </Link>
-        </div>
+          <Link :href="resume.learningHref" prefetch="hover" cache-for="30s" class="dash-solid h-11 shrink-0 pl-2.5 pr-5 text-sm" @click="markSeen(resume)"><span class="dash-play" aria-hidden="true"><Play class="size-3 translate-x-px fill-current" /></span>{{ resume.status === 'in_progress' ? t('រៀនបន្ត', 'Continue') : t('ចាប់ផ្តើមរៀន', 'Start') }}</Link>
+        </section>
+      </header>
+
+      <section v-if="counts.all" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" :aria-label="t('ស្ថិតិវគ្គសិក្សា', 'Course numbers')" data-summary>
+        <component :is="card.href ? Link : 'div'" v-for="card in numbers" :key="card.icon" :href="card.href" class="dash-glow dash-kpi nav-motion flex min-w-0 flex-col rounded-[24px] p-4" :class="card.href && 'edge-light'" :style="{ '--edge': card.edge }">
+          <span class="flex items-center gap-2 sm:gap-3 lg:max-xl:gap-2">
+            <img :src="`/images/duo/${card.icon}.svg`" alt="" class="size-10 shrink-0 sm:size-11 lg:max-xl:size-9" />
+            <span class="min-w-0 text-sm leading-normal [overflow-wrap:anywhere] text-(color:--d-muted)" :class="card.href && 'edge-title nav-motion'">{{ card.label }}</span>
+          </span>
+          <span class="mt-auto whitespace-nowrap pt-2 text-[30px] font-light leading-[1.15] tabular-nums text-(color:--d-ink) sm:text-[34px]">{{ card.value }}<span v-if="card.unit" class="ml-1 text-lg text-(color:--d-muted)">{{ card.unit }}</span></span>
+          <span class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ card.note }}</span>
+        </component>
       </section>
 
       <template v-if="counts.all">
-        <div class="mt-10 flex flex-wrap items-center gap-3">
-          <div class="relative w-full sm:w-auto sm:max-w-md sm:flex-1">
+        <div class="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+          <div class="no-scrollbar -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 py-1 sm:mx-0 sm:w-[calc(100%-7rem)] sm:flex-wrap sm:max-xl:-order-2 sm:px-0 xl:w-auto">
+            <button v-for="[key, name] in tabs" :key="key" type="button" :data-status="key" :aria-pressed="filters.status === key" :class="[chip, filters.status === key ? chipOn : chipOff]" @click="load({ status: key })">{{ name }}<span class="text-xs tabular-nums text-(color:--d-muted)">{{ counts[key] }}</span></button>
+            <button v-if="filtered" type="button" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 px-2 text-sm text-(color:--d-accent) underline-offset-4 hover:underline" @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតតម្រង', 'Clear') }}</button>
+          </div>
+          <div class="relative w-full sm:w-auto sm:min-w-52 sm:flex-1">
             <Search class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
-            <input v-model="query" type="search" maxlength="100" :aria-label="t('ស្វែងរកវគ្គរបស់ខ្ញុំ', 'Search my courses')" :placeholder="t('ស្វែងរកវគ្គ មេរៀន ឬគ្រូ', 'Course, lesson or teacher')" class="nav-motion h-12 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-4 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted)" @input="onSearch" />
+            <input v-model="query" type="search" maxlength="100" :aria-label="t('ស្វែងរកវគ្គរបស់ខ្ញុំ', 'Search my courses')" :placeholder="t('ស្វែងរកវគ្គ មេរៀន ឬគ្រូ', 'Course, lesson or teacher')" class="nav-motion h-11 w-full rounded-full border border-(color:--d-line-strong) bg-(--d-panel) pl-12 pr-4 text-[15px] text-(color:--d-ink) transition-colors placeholder:text-(color:--d-muted) hover:border-(color:--d-muted)" @input="onSearch" />
           </div>
           <div class="relative flex-1 sm:flex-none">
             <ArrowDownWideNarrow class="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
@@ -146,30 +161,26 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border 
           <select v-if="enrolledCategories.length > 1" :value="filters.category" :aria-label="t('ជំនាញ', 'Major')" :class="[box, 'max-w-full pl-4! dark:[color-scheme:dark]']" class="own-arrow flex-1 pr-10! sm:flex-none" @change="load({ category: ($event.target as HTMLSelectElement).value })">
             <option value="all">{{ t('គ្រប់ជំនាញ', 'All majors') }}</option><option v-for="c in enrolledCategories" :key="c.value" :value="c.value">{{ pick(c.label_km, c.label_en) }}</option>
           </select>
-          <div class="ml-auto hidden rounded-full border border-(color:--d-line-strong) bg-(--d-panel) p-1 sm:flex">
-            <button v-for="v in VIEWS" :key="v.key" type="button" :aria-pressed="filters.view === v.key" :aria-label="t(v.kh, v.en)" :title="t(v.kh, v.en)" class="nav-motion grid size-[38px] cursor-pointer place-items-center rounded-full transition-colors" :class="filters.view === v.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="setView(v.key)"><component :is="v.icon" class="size-[18px]" aria-hidden="true" /></button>
+          <div class="ml-auto hidden sm:max-xl:-order-1 rounded-full border border-(color:--d-line-strong) bg-(--d-panel) p-1 sm:flex">
+            <button v-for="v in VIEWS" :key="v.key" type="button" :aria-pressed="filters.view === v.key" :aria-label="t(v.kh, v.en)" :title="t(v.kh, v.en)" class="nav-motion grid size-9 cursor-pointer place-items-center rounded-full transition-colors" :class="filters.view === v.key ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="setView(v.key)"><component :is="v.icon" class="size-[18px]" aria-hidden="true" /></button>
           </div>
-        </div>
-        <div class="no-scrollbar -mx-3 mt-4 flex gap-2.5 overflow-x-auto px-3 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <button v-for="[key, name] in tabs" :key="key" type="button" :data-status="key" :aria-pressed="filters.status === key" :class="[chip, filters.status === key ? chipOn : chipOff]" @click="load({ status: key })">{{ name }}<span class="text-xs tabular-nums text-(color:--d-muted)">{{ counts[key] }}</span></button>
-          <button v-if="filtered" type="button" class="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 px-2 text-sm text-(color:--d-accent) underline-offset-4 hover:underline" @click="clear"><X class="size-4" aria-hidden="true" />{{ t('សម្អាតតម្រង', 'Clear') }}</button>
         </div>
 
         <p v-if="failed" role="alert" class="mt-6 flex flex-wrap items-center gap-4 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-5 py-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ t('ផ្ទុកវគ្គមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត។', 'Could not load your courses. Check your connection.') }}<button type="button" class="dash-outline h-10 cursor-pointer px-4 text-sm" @click="load({ page: wanted.page })">{{ t('សាកម្តងទៀត', 'Try again') }}</button></p>
 
-        <ul v-if="enrollments.length" class="mt-7 transition-opacity" :class="[filters.view === 'grid' ? 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-4', loading && 'opacity-60']" :aria-busy="loading">
-          <li v-for="c in enrollments" :key="c.id" data-course class="course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[28px] border border-(color:--d-line) bg-(--d-panel)" :class="filters.view === 'list' && 'sm:flex-row'">
-            <CourseCover :title="c.title" :major="c.category" :image="c.thumbnail" :class="filters.view === 'list' && 'shrink-0 sm:aspect-auto sm:min-h-[190px] sm:w-[300px] lg:w-[340px]'" />
+        <ul v-if="enrollments.length" class="mt-4 transition-opacity" :class="[filters.view === 'grid' ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'grid gap-3 sm:gap-4', loading && 'opacity-60']" :aria-busy="loading">
+          <li v-for="c in enrollments" :key="c.id" data-course class="course-card edge-light nav-motion group relative flex flex-col overflow-hidden rounded-[24px] border border-(color:--d-line) bg-(--d-panel)" :class="filters.view === 'list' && 'sm:flex-row'">
+            <CourseCover :title="c.title" :major="c.category" :image="c.thumbnail" :class="filters.view === 'list' && 'shrink-0 sm:aspect-auto sm:min-h-[150px] sm:w-[250px]'" />
             <span v-if="c.is_new" class="absolute right-3 top-3 z-[2] rounded-full bg-black/75 px-3 py-1 text-[13px] leading-relaxed text-white">{{ t('ថ្មី', 'New') }}</span>
-            <div class="flex min-w-0 flex-1 flex-col px-5 pb-5 sm:px-6" :class="filters.view === 'list' && 'sm:pt-5'">
-              <span class="relative -mt-8 grid size-14 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)" :class="filters.view === 'list' && 'sm:hidden'"><CourseMark :title="c.title" :major="c.category" class="size-7" /></span>
-              <h3 class="mt-4 text-lg font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2" :class="filters.view === 'list' && 'sm:mt-0'"><Link :href="c.overviewHref" prefetch="hover" cache-for="30s" class="card-link edge-title nav-motion" @click="markSeen(c)">{{ titleOf(c) }}</Link></h3>
+            <div class="flex min-w-0 flex-1 flex-col px-4 pb-4 sm:px-5" :class="filters.view === 'list' && 'sm:pt-4'">
+              <span class="relative -mt-6 grid size-12 shrink-0 place-items-center rounded-full border border-(color:--d-line-strong) bg-(--d-canvas)" :class="filters.view === 'list' && 'sm:hidden'"><CourseMark :title="c.title" :major="c.category" class="size-6" /></span>
+              <h3 class="mt-3 text-base font-medium leading-[1.65] text-(color:--d-ink) line-clamp-2" :class="filters.view === 'list' && 'sm:mt-0'"><Link :href="c.overviewHref" prefetch="hover" cache-for="30s" class="card-link edge-title nav-motion" @click="markSeen(c)">{{ titleOf(c) }}</Link></h3>
               <p class="mt-1 text-sm leading-[1.75] text-(color:--d-muted) line-clamp-2">{{ where(c) }}</p>
-              <p class="mb-5 mt-3 text-[13px] leading-[1.8] text-(color:--d-muted)">{{ pick(c.teacher.name_kh, c.teacher.name) }}<template v-if="c.totalChapters"> · {{ t(`${c.totalChapters} ម៉ូឌុល`, `${c.totalChapters} ${c.totalChapters === 1 ? 'module' : 'modules'}`) }}</template></p>
+              <p class="mb-4 mt-1.5 text-[13px] leading-[1.8] text-(color:--d-muted)">{{ pick(c.teacher.name_kh, c.teacher.name) }}<template v-if="c.totalChapters"> · {{ t(`${c.totalChapters} ម៉ូឌុល`, `${c.totalChapters} ${c.totalChapters === 1 ? 'module' : 'modules'}`) }}</template></p>
               <LessonBar class="mt-auto" :done="c.completedLessons" :total="c.totalLessons" :percent="c.progress" :label="lessonsText(c)" />
-              <div class="flex min-h-10 items-center justify-between gap-3 pt-4">
+              <div class="flex min-h-10 items-center flex-wrap justify-between gap-x-2 gap-y-3 pt-3.5">
                 <span class="text-sm tabular-nums leading-relaxed" :class="c.status === 'completed' ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'">{{ lessonsText(c) }}</span>
-                <span class="relative z-[2] flex gap-2">
+                <span class="relative z-[2] ml-auto flex gap-2">
                   <Link v-if="c.has_certificate && c.certificateHref" :href="c.certificateHref" class="dash-outline size-10" :aria-label="t('មើលវិញ្ញាបនបត្រ', 'Certificate')" :title="t('មើលវិញ្ញាបនបត្រ', 'Certificate')"><Award class="size-[18px]" aria-hidden="true" /></Link>
                   <Link v-if="action(c)" :href="c.learningHref" prefetch="hover" cache-for="30s" class="h-10 px-4 text-sm" :class="action(c)!.solid ? 'dash-solid' : 'dash-outline'" @click="markSeen(c)">{{ action(c)!.text }}</Link>
                 </span>
@@ -190,18 +201,18 @@ const box = 'nav-motion h-12 cursor-pointer appearance-none rounded-full border 
       <div v-else class="mt-8 rounded-[22px] border border-(color:--d-line-strong) bg-(--d-panel) px-6 py-16 text-center">
         <p class="text-2xl font-light leading-relaxed text-(color:--d-ink)">{{ t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no courses yet') }}</p>
         <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ t('ជ្រើសវគ្គមួយ រួចចាប់ផ្តើមរៀនបានភ្លាម។', 'Pick one and start right away.') }}</p>
+        <Link href="/student/browse" prefetch="hover" cache-for="30s" class="dash-solid mt-5 h-11 px-6 text-sm">{{ t('ស្វែងរកវគ្គសិក្សា', 'Browse courses') }}</Link>
       </div>
-      <div class="mt-10 text-center"><Link href="/student/browse" prefetch="hover" cache-for="30s" class="dash-outline h-12 px-6 text-[15px]"><Compass class="size-[18px]" aria-hidden="true" />{{ t('ស្វែងរកវគ្គថ្មី', 'Find more courses') }}</Link></div>
     </div>
   </StudentLayout>
 </template>
 
 <style scoped>
 /* The whole card opens the course; its buttons sit above that link. */
-.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 28px; }
+.card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 24px; }
 .course-card:has(.card-link:focus-visible) { border-color: var(--d-accent); }
 @media (hover: hover) {
-  :is(.course-card, .resume):hover :deep(.cover-photo img) { filter: none; }
-  :is(.course-card, .resume):hover :deep(.cover-photo::after) { opacity: 0; }
+  .course-card:hover :deep(.cover-photo img) { filter: none; }
+  .course-card:hover :deep(.cover-photo::after) { opacity: 0; }
 }
 </style>
