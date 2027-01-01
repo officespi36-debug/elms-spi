@@ -1859,8 +1859,7 @@ onUnmounted(() => {
               :data-way="way.key"
             >
               <MethodIcon :name="way.key" class="size-6 shrink-0 text-zinc-900 dark:text-white" />
-              <span class="min-w-0 flex-1 pt-0.5 text-center">{{ way.name }}</span>
-              <svg class="sign-in-arrow size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              <span class="min-w-0 flex-1 pr-9 pt-0.5 text-center">{{ way.name }}</span>
               <span v-if="mostUsedMethod === way.key" class="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[#d9480f] px-2.5 py-1 text-[11px] font-semibold leading-none text-white pointer-events-none">{{ t('login_badge_best_choice', 'ជម្រើសល្អបំផុត') }}</span>
             </button>
           </div>
@@ -2810,14 +2809,10 @@ html.dark .human-check { border-color: #3a3d46; background: #232323; }
 .sign-in-way:active { background: #ede9fe; }
 .sign-in-way:disabled { opacity: .5; cursor: default; }
 .sign-in-way:focus-visible { outline: 3px solid #7045f5; outline-offset: 2px; }
-.sign-in-arrow { color: #a1a1aa; }
-.sign-in-way:hover .sign-in-arrow { color: #7045f5; }
 html.dark .sign-in-way { border-color: #3a3d46; background: #1b1c21; color: #fff; }
 html.dark .sign-in-way:hover { border-color: #a78bfa; background: #26262f; }
 html.dark .sign-in-way:active { background: #2f2e3b; }
 html.dark .sign-in-way:focus-visible { outline-color: #c4b5fd; }
-html.dark .sign-in-arrow { color: #7c808c; }
-html.dark .sign-in-way:hover .sign-in-arrow { color: #c4b5fd; }
 </style>
 
 <!-- Unscoped styles so html.dark / .dark selectors work seamlessly in both modes -->
