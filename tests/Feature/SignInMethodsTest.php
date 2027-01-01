@@ -68,6 +68,7 @@ class SignInMethodsTest extends TestCase
 
             return match (true) {
                 str_contains($request->url(), 'api.resend.com') => Http::response(['id' => 'x'], $this->emailStatus),
+                str_contains($request->url(), 'getChat') => Http::response(['ok' => true, 'result' => ['first_name' => 'Sok', 'last_name' => 'Dara']]),
                 $this->telegramPhoto && str_contains($request->url(), 'getUserProfilePhotos') => Http::response(['ok' => true, 'result' => ['photos' => [[['file_id' => 'f', 'width' => 320]]]]]),
                 $this->telegramPhoto && str_contains($request->url(), 'getFile') => Http::response(['ok' => true, 'result' => ['file_path' => 'photos/f.png']]),
                 $this->telegramPhoto && str_contains($request->url(), '/file/bot') => Http::response($this->telegramPhoto),
@@ -258,6 +259,17 @@ class SignInMethodsTest extends TestCase
         $user = User::where('telegram_chat_id', (string) self::CHAT)->first();
         $this->assertStringStartsWith('/user/'.$user->id.'/avatar', (string) $user->avatar);
         $this->assertSame($png, $this->get($user->avatar)->assertOk()->getContent());
+    }
+
+    public function test_a_number_given_as_a_name_becomes_the_telegram_name(): void
+    {
+        $user = $this->person(['name' => 'Telegram User 4981', 'name_kh' => 'Telegram User 4981', 'telegram_chat_id' => (string) self::CHAT]);
+        $this->actingAs($user)->get('/welcome')->assertOk()->assertInertia(fn ($page) => $page->where('person.name', 'Sok Dara')->where('person.name_kh', 'Sok Dara'));
+        $this->assertSame('Sok Dara', $user->refresh()->name);
+
+        $named = $this->person(['name' => 'Own Name', 'name_kh' => 'ឈ្មោះខ្លួន', 'telegram_chat_id' => '77']);
+        app(\App\Services\TelegramProfile::class)->bring($named);
+        $this->assertSame('Own Name', $named->refresh()->name);
     }
 
     public function test_sign_up_then_password(): void

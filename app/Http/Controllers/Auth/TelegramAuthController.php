@@ -1502,7 +1502,7 @@ class TelegramAuthController extends Controller
             ]);
         }
 
-        $this->takeTelegramPhoto($user, $chatId, $botToken);
+        app(\App\Services\TelegramProfile::class)->bring($user);
 
         $qrSession['status'] = 'approved';
         $qrSession['user_id'] = $user->id;
@@ -1524,31 +1524,6 @@ class TelegramAuthController extends Controller
         ]);
 
         return true;
-    }
-
-    /** Without a picture of their own, the person gets the one from their Telegram profile (when it is public). */
-    private function takeTelegramPhoto(User $user, int|string $chatId, string $botToken): void
-    {
-        if ($user->avatar || !\App\Services\AvatarStore::available()) {
-            return;
-        }
-        try {
-            $ask = fn (string $method, array $with) => Http::withoutVerifying()->connectTimeout(2)->timeout(4)
-                ->get("https://api.telegram.org/bot{$botToken}/{$method}", $with)->json('result');
-            $sizes = $ask('getUserProfilePhotos', ['user_id' => $chatId, 'limit' => 1])['photos'][0] ?? [];
-            $size = collect($sizes)->first(fn ($one) => $one['width'] >= 256) ?? end($sizes);
-            $path = $size ? ($ask('getFile', ['file_id' => $size['file_id']])['file_path'] ?? null) : null;
-            if (!$path) {
-                return;
-            }
-            // The address holds the bot's key, so the picture is kept here and never linked.
-            $bytes = Http::withoutVerifying()->connectTimeout(2)->timeout(5)->get("https://api.telegram.org/file/bot{$botToken}/{$path}");
-            if ($bytes->successful() && ($url = \App\Services\AvatarStore::saveBytes($user, $bytes->body()))) {
-                $user->update(['avatar' => $url]);
-            }
-        } catch (\Throwable $e) {
-            Log::info('Telegram profile photo not taken: ' . get_class($e));
-        }
     }
 
     /**

@@ -237,7 +237,7 @@ export const terraform = async (c: Cmd): Promise<number> => {
       case '': case 'help': case '-help':
         out('terraform init | validate | plan | apply | destroy\nterraform output | state list | show\n\nThis simulator has the resource local_file:\n\nresource "local_file" "hello" {\n  filename = "hello.txt"\n  content  = "Hello ELMS"\n}')
         return 0
-      case 'version': case '-version': out('Terraform (SPILMS simulator)'); return 0
+      case 'version': case '-version': out('Terraform (E-LMS simulator)'); return 0
       case 'init':
         if (!sources().length) { out('Terraform initialized in an empty directory!'); return 0 }
         sources().forEach(p => parse(host.files[p].c ?? '', baseOf(p)))

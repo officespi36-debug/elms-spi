@@ -209,7 +209,7 @@ const COMMANDS: Record<string, Run> = {
     const map: Record<string, string> = { F: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`, T: `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`, Y: String(now.getFullYear()), m: two(now.getMonth() + 1), d: two(now.getDate()), H: two(now.getHours()), M: two(now.getMinutes()), S: two(now.getSeconds()) }
     c.out(`${c.args[0]?.startsWith('+') ? c.args[0].slice(1).replace(/%([A-Za-z])/g, (all, k) => map[k] ?? all) : now.toString().replace(/ \(.*/, '')}\n`)
   },
-  uname: c => c.out(c.args[0] === '-a' ? `Linux ${c.host.hostname} (SPILMS simulator)\n` : 'Linux\n'),
+  uname: c => c.out(c.args[0] === '-a' ? `Linux ${c.host.hostname} (E-LMS simulator)\n` : 'Linux\n'),
   env: c => Object.entries({ USER: c.user, HOME: c.host.users[c.user].home, PWD: c.s.place.cwd, ...c.s.place.vars }).forEach(([k, v]) => c.out(`${k}=${v}\n`)),
   export: c => c.args.forEach(a => { const [k, v] = a.split(/=(.*)/s); if (v !== undefined) c.s.place.vars[k] = v }),
   hostname: c => {

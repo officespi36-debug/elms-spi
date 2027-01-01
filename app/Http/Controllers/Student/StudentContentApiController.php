@@ -225,7 +225,7 @@ class StudentContentApiController extends Controller
 
         $lesson = !empty($resolved['lesson_id']) ? Lesson::find($resolved['lesson_id']) : null;
         $title = (string) ($resolved['title'] ?: ($course?->title ?: 'Course Study Material'));
-        $courseTitle = $course?->title ?: 'SPILMS Course';
+        $courseTitle = $course?->title ?: 'E-LMS Course';
         $courseCode = $course?->code ?: '';
         $teacherName = $course?->teacher?->name ?: 'Instructor';
         $description = trim((string) ($lesson?->summary ?: $course?->description ?: 'Official course syllabus, outline, and study guide from E-LMS.'));
@@ -283,7 +283,7 @@ class StudentContentApiController extends Controller
             . '<div class="section"><h2>Overview</h2><p>' . nl2br($esc($description)) . '</p></div>'
             . '<div class="section"><h2>Course Syllabus &amp; Lessons</h2><ul>' . $lessonsHtml . '</ul></div>'
             . $lessonNotesHtml
-            . '<div class="footer">Generated from SPILMS official course database · https://spilms.tech</div>'
+            . '<div class="footer">Generated from E-LMS official course database · https://spilms.tech</div>'
             . '</body></html>';
 
         try {
@@ -296,7 +296,7 @@ class StudentContentApiController extends Controller
                 'Cache-Control'       => 'private, max-age=300',
             ]);
         } catch (\Throwable $e) {
-            $fallbackText = "SPILMS Study Material\nTitle: {$title}\nCourse: {$courseTitle}\nInstructor: {$teacherName}\n\n{$description}\n";
+            $fallbackText = "E-LMS Study Material\nTitle: {$title}\nCourse: {$courseTitle}\nInstructor: {$teacherName}\n\n{$description}\n";
             return response($fallbackText, 200, [
                 'Content-Type'        => 'text/plain; charset=UTF-8',
                 'Content-Disposition' => ($inline ? 'inline' : 'attachment') . '; filename="' . ($safeFileName ?: 'study_material') . '.txt"',

@@ -81,7 +81,7 @@ export const docker = async (c: Cmd): Promise<number> => {
       case '': case 'help': case '--help':
         out('docker pull IMAGE | images | rmi IMAGE | build -t NAME .\ndocker run -d --name web -p 8080:80 nginx\ndocker ps -a | stop | start | rm -f NAME | logs NAME\ndocker exec NAME ls / | inspect NAME\ndocker network create NAME | volume create NAME\ndocker compose up -d | down | ps')
         return 0
-      case '--version': case 'version': out('Docker (SPILMS simulator)'); return 0
+      case '--version': case 'version': out('Docker (E-LMS simulator)'); return 0
       case 'pull': if (!args[0]) throw new BoxError('"docker pull" requires exactly 1 argument.'); await pull(args[0]); return 0
       case 'images': table([['REPOSITORY', 'TAG', 'IMAGE ID'], ...Object.entries(d.images).map(([n, i]) => [n.slice(0, n.lastIndexOf(':')), n.slice(n.lastIndexOf(':') + 1), i.id])]); return 0
       case 'tag': { const from = d.images[full(args[0] ?? '')]; if (!from || !args[1]) throw new BoxError(`Error response from daemon: No such image: ${args[0] ?? ''}`); d.images[full(args[1])] = from; return 0 }

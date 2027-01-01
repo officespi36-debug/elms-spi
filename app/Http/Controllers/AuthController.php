@@ -915,6 +915,8 @@ class AuthController extends Controller
                 }
             } catch (\Throwable $tgSyncEx) {}
 
+            app(\App\Services\TelegramProfile::class)->bring($user);
+
             // Log user into Laravel session
             try {
                 if ($request->hasSession()) {

@@ -17,11 +17,11 @@ use Illuminate\Support\Facades\Cache;
 final class Programs
 {
     public const ALL = [
-        'IT' => ['km' => 'ព័ត៌មានវិទ្យា', 'en' => 'Information Technology', 'image' => 'code'],
-        'SW' => ['km' => 'សង្គមកិច្ច', 'en' => 'Social Work', 'image' => 'social'],
-        'TUM' => ['km' => 'ទេសចរណ៍', 'en' => 'Tourism', 'image' => 'tourism'],
-        'AG' => ['km' => 'កសិកម្ម', 'en' => 'Agriculture', 'image' => 'agriculture'],
-        'ENG' => ['km' => 'អក្សរសាស្ត្រអង់គ្លេស', 'en' => 'English Literature', 'image' => 'english'],
+        'IT' => ['km' => 'ព័ត៌មានវិទ្យា', 'en' => 'Information Technology', 'image' => 'code', 'about' => ['km' => 'កូដ បណ្តាញ និងម៉ាស៊ីនមេ', 'en' => 'Code, networks and servers']],
+        'SW' => ['km' => 'សង្គមកិច្ច', 'en' => 'Social Work', 'image' => 'social', 'about' => ['km' => 'ការងារករណី និងការសម្ភាសន៍', 'en' => 'Case work and interviews']],
+        'TUM' => ['km' => 'ទេសចរណ៍', 'en' => 'Tourism', 'image' => 'tourism', 'about' => ['km' => 'សណ្ឋាគារ ដំណើរកម្សាន្ត និងមគ្គុទ្ទេសក៍', 'en' => 'Hotels, tours and guiding']],
+        'AG' => ['km' => 'កសិកម្ម', 'en' => 'Agriculture', 'image' => 'agriculture', 'about' => ['km' => 'ដំណាំ ដី ទឹក និងអាកាសធាតុ', 'en' => 'Crops, soil, water and weather']],
+        'ENG' => ['km' => 'អក្សរសាស្ត្រអង់គ្លេស', 'en' => 'English Literature', 'image' => 'english', 'about' => ['km' => 'ស្តាប់ និយាយ អាន និងសរសេរ', 'en' => 'Listen, speak, read and write']],
     ];
 
     /** @return array{key: string, km: string, en: string, slug: string} */

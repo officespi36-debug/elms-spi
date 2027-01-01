@@ -172,7 +172,7 @@ class OnboardingService
             $user->role === 'student' && $user->major_id !== null => array_filter([Programs::of($user)]),
             default => Programs::choices(),
         };
-        $steps['program']['options'] = array_map(fn (string $key) => ['key' => $key, 'about' => null, 'shown' => true] + Programs::ALL[$key], array_values($programs));
+        $steps['program']['options'] = array_map(fn (string $key) => ['key' => $key, 'shown' => true] + Programs::ALL[$key], array_values($programs));
         foreach ($steps as &$step) {
             $step['options'] = array_values(array_filter($step['options'], fn (array $option) => $option['shown']));
         }

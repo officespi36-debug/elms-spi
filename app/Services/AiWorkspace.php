@@ -12,7 +12,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
  */
 class AiWorkspace
 {
-    /** What the model is told in each workspace, after SPILMS AI's own rules. */
+    /** What the model is told in each workspace, after E-LMS AI's own rules. */
     public const MODES = [
         'general' => 'General chat. Answer any question on any subject: general knowledge, history, science, everyday life, study skills. Use lesson passages only when they fit the question.',
         'tutor' => 'Tutor. Teach the student step by step from their own lessons, check understanding with a short question at the end, and give hints rather than finished answers to graded work.',

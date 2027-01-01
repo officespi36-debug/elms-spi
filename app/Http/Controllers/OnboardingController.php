@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\OnboardingService;
+use App\Services\TelegramProfile;
 use App\Support\AdminAccess;
+use App\Support\SignedIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,7 +22,14 @@ class OnboardingController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return Inertia::render('Welcome/Questions', $this->onboarding->page($request->user()));
+        $user = $request->user();
+        if (TelegramProfile::isPlaceholder($user->name)) {
+            app(TelegramProfile::class)->bring($user);
+        }
+
+        return Inertia::render('Welcome/Questions', $this->onboarding->page($user) + [
+            'person' => TelegramProfile::isPlaceholder($user->name) ? null : SignedIn::person($user),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

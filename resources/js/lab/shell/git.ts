@@ -217,7 +217,7 @@ export const git = async (c: Cmd, pushed: (world: World, url: string, branch: st
 
   const run = async (): Promise<number> => {
     if (!verb || verb === 'help' || verb === '--help') { out('git init | clone URL | status | add FILE | commit -m "TEXT" | log --oneline\ngit diff | restore FILE | reset | revert COMMIT | stash | tag NAME\ngit branch | switch -c NAME | merge NAME\ngit remote add origin URL | push -u origin main | pull | fetch'); return 0 }
-    if (verb === '--version' || verb === 'version') { out('git version 2 (SPILMS simulator)'); return 0 }
+    if (verb === '--version' || verb === 'version') { out('git version 2 (E-LMS simulator)'); return 0 }
     if (verb === 'config') {
       flag('--global', '--local')
       if (flag('--list', '-l')) { c.out(['user.name', 'user.email', 'init.defaultBranch'].filter(setting).map(k => `${k}=${setting(k)}\n`).join('')); return 0 }

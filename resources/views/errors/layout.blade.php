@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ $kh }} · SPILMS</title>
+    <title>{{ $kh }} · E-LMS</title>
     <link rel="icon" href="/favicon.png?v=2">
     <style>
         :root { color-scheme: light dark; --page: #f8fafc; --ink: #0f172a; --soft: #475569; --line: #cbd5e1; --go: #c9340f; }
@@ -25,7 +25,7 @@
 </head>
 <body>
     <main>
-        <img src="/images/elms-logo.svg" alt="SPILMS">
+        <img src="/images/elms-logo.svg" alt="E-LMS">
         <h1>{{ $kh }}</h1>
         <p>{{ $khHint }}</p>
         <p lang="en">{{ $en }}</p>

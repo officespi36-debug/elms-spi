@@ -174,7 +174,7 @@ class StudentCalendarService
     public static function file(array $items, bool $km): string
     {
         $utc = fn (string $local) => Carbon::parse($local, LocalTime::TIMEZONE)->utc()->format('Ymd\THis\Z');
-        $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SPILMS//Calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:SPILMS', 'X-WR-TIMEZONE:'.LocalTime::TIMEZONE];
+        $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//E-LMS//Calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:E-LMS', 'X-WR-TIMEZONE:'.LocalTime::TIMEZONE];
         $words = ['due' => $km ? 'ផុតកំណត់' : 'Due', 'opens' => $km ? 'បើក' : 'Opens', 'exam' => $km ? 'ប្រឡង' : 'Exam'];
 
         foreach ($items as $item) {

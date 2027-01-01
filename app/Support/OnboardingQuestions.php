@@ -44,7 +44,7 @@ final class OnboardingQuestions
                 'project' => ['គម្រោង', 'Projects', 'briefcase'],
                 'assessment' => ['ការវាយតម្លៃ', 'Assessment', 'exam'],
             ]],
-            'help' => ['តើអ្នកចង់ឲ្យ SPI-LMS ជួយអ្វី?', 'What should SPI-LMS help with?', 'ជ្រើសបានច្រើន', 'You can choose several', [
+            'help' => ['តើអ្នកចង់ឲ្យ E-LMS ជួយអ្វី?', 'What should E-LMS help with?', 'ជ្រើសបានច្រើន', 'You can choose several', [
                 'plan' => ['រៀបចំផែនការបង្រៀន', 'Lesson plans', 'schedule'],
                 'content' => ['មាតិកាមេរៀន', 'Course content', 'lesson'],
                 'quiz' => ['កម្រងសំណួរ', 'Quizzes', 'quiz'],

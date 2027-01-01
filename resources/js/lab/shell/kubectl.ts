@@ -215,7 +215,7 @@ export const kubectl = async (c: Cmd): Promise<number> => {
       case '': case 'help': case '--help':
         out('kubectl get pods|deployments|services|all   [-n NAMESPACE] [-o wide|yaml]\nkubectl describe pod NAME | logs NAME | exec NAME -- ls /\nkubectl run NAME --image=nginx\nkubectl create deployment NAME --image=nginx --replicas=2\nkubectl expose deployment NAME --port=80 --type=NodePort\nkubectl scale deployment NAME --replicas=3\nkubectl set image deployment/NAME CONTAINER=nginx:1.27\nkubectl rollout status|history|undo deployment/NAME\nkubectl create configmap|secret generic|namespace NAME\nkubectl apply -f FILE.yaml | delete pod NAME')
         return 0
-      case 'version': out('Client Version: v1.31.0 (SPILMS simulator)\nServer Version: v1.31.0'); return 0
+      case 'version': out('Client Version: v1.31.0 (E-LMS simulator)\nServer Version: v1.31.0'); return 0
       case 'cluster-info': out(`Kubernetes control plane is running at https://${host.hostname}:6443`); return 0
       case 'config': {
         if (args[0] === 'set-context' && args.includes('--current') && ns !== kube.ns) { need('Namespace', ns); kube.ns = ns; out('Context "spilms" modified.'); return 0 }

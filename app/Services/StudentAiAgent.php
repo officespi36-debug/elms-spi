@@ -122,8 +122,8 @@ class StudentAiAgent
         $name = $this->studentName();
         return [
             'reply' => $this->t(
-                "សួស្តី **{$name}**! ខ្ញុំជា AI Agent របស់ SPILMS។ ខ្ញុំអាចពិនិត្យវគ្គសិក្សា ថ្ងៃផុតកំណត់ ពិន្ទុ និងវឌ្ឍនភាពរបស់អ្នក ហើយជួយរៀបចំផែនការសិក្សាបាន។ តើចង់ឲ្យខ្ញុំជួយអ្វីមុនគេ?",
-                "Hello **{$name}**! I'm the SPILMS AI Agent. I can check your courses, deadlines, scores and progress, and help you plan your study. What would you like to start with?"
+                "សួស្តី **{$name}**! ខ្ញុំជា AI Agent របស់ E-LMS។ ខ្ញុំអាចពិនិត្យវគ្គសិក្សា ថ្ងៃផុតកំណត់ ពិន្ទុ និងវឌ្ឍនភាពរបស់អ្នក ហើយជួយរៀបចំផែនការសិក្សាបាន។ តើចង់ឲ្យខ្ញុំជួយអ្វីមុនគេ?",
+                "Hello **{$name}**! I'm the E-LMS AI Agent. I can check your courses, deadlines, scores and progress, and help you plan your study. What would you like to start with?"
             ),
             'suggestions' => $this->suggest(['overview', 'deadlines', 'plan']),
         ];
