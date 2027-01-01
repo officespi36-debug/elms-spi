@@ -5,7 +5,7 @@ import { usePage, router } from '@inertiajs/vue3'
 import Toast from 'primevue/toast'
 import ToastEventBus from 'primevue/toasteventbus'
 import { Volume2, VolumeX } from 'lucide-vue-next'
-import { arrival, play, setSound, soundOn } from '@/sound'
+import { arrival, play, setSound, silenced, soundOn } from '@/sound'
 import { useAppToast } from '@/composables/useAppToast'
 import { useLoading } from '@/composables/useLoading'
 import { i18n } from '@/Services/i18n'
@@ -228,7 +228,7 @@ const greet = () => {
   const km = currentLang.value === 'km'
   silent = true
   appToast.raw.add({
-    severity: 'success', life: 5000,
+    severity: 'success', life: 7000,
     // The name already stands on the dashboard.
     summary: km ? 'ចូលបានជោគជ័យ' : 'You are signed in',
     detail: km ? 'សូមស្វាគមន៍មកកាន់ E-LMS' : 'Welcome to E-LMS',
@@ -317,6 +317,7 @@ const getToastTitle = (severity?: string) => {
           <p class="text-[13px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed mt-1 select-text break-words">
             {{ message.detail }}
           </p>
+          <p v-if="silenced && message.severity === 'success'" class="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300" data-silenced>{{ currentLang === 'km' ? 'ចុចកន្លែងណាក៏បាន ដើម្បីស្តាប់សំឡេង' : 'Click anywhere to hear it' }}</p>
         </div>
 
         <button

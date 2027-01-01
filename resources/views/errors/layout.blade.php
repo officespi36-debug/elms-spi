@@ -49,6 +49,9 @@
         nav a:first-child:hover { background: var(--hover); border-color: var(--hover); }
         nav svg { width: 20px; height: 20px; flex: none; }
         a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+        .listen { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 14px; padding: 0 16px; border: 0; border-radius: 99px; background: none; color: var(--soft); font: inherit; font-size: 14px; cursor: pointer; }
+        .listen:hover { background: var(--raised); color: var(--ink); }
+        .listen svg { width: 20px; height: 20px; }
         .auto { min-height: 29px; margin-top: 18px; font-size: 14px; }
         small { margin-top: 14px; font-size: 13px; color: var(--soft); }
         @media (max-width: 480px) { header { padding: 16px; } nav a { width: 100%; } }
@@ -57,6 +60,10 @@
         .walk { animation: walk 6s ease-in-out infinite; }
         .hop { animation: hop 6s ease-in-out infinite; }
         .eyes { transform-box: fill-box; transform-origin: center; animation: look 6s ease-in-out infinite; }
+        .talk { display: none; transform-box: fill-box; transform-origin: center; animation: talk .26s ease-in-out infinite alternate; }
+        .talking .talk { display: inline; }
+        .talking .mouth { display: none; }
+        @keyframes talk { from { transform: scale(.75, .25); } }
         .still .walk, .still .hop { animation: none; }
         .mended .walk, .mended .hop, .mended .eyes { animation: none; }
         .gap-mended { opacity: 0; }
@@ -105,7 +112,8 @@
                 <rect x="11" y="18" width="74" height="54" rx="21" fill="url(#shell)"/><path d="M31 22.500h27" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>
                 <rect x="19" y="27" width="58" height="36" rx="15" fill="url(#visor)"/>
                 <g class="eyes" fill="url(#eye)"><rect x="31.500" y="36" width="8.500" height="13" rx="4.250"/><rect x="56" y="36" width="8.500" height="13" rx="4.250"/></g>
-                <path d="M43.500 55.500q4.500-3 9 0" stroke="#5FEBDC" stroke-width="3" stroke-linecap="round"/>
+                <ellipse class="talk" cx="48" cy="54.500" rx="5.500" ry="4" fill="#5FEBDC"/>
+                <path class="mouth" d="M43.500 55.500q4.500-3 9 0" stroke="#5FEBDC" stroke-width="3" stroke-linecap="round"/>
             </g></g></g>
         </svg>
 
@@ -120,6 +128,7 @@
         @if ($auto)
             <p class="auto" id="auto" role="status" hidden></p>
         @endif
+        <button type="button" class="listen" id="listen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.500 9H3.500v6h3L11 19Z"/><path d="M15 9a4.200 4.200 0 0 1 0 6M17.800 6.200a8.200 8.200 0 0 1 0 11.600"/></svg><span lang="km">ស្តាប់សំឡេង</span><span lang="en">Listen</span></button>
         <small><span lang="km">លេខកូដ</span><span lang="en">Code</span> {{ $code }}</small>
     </main>
     <script>
@@ -145,6 +154,20 @@
                 });
             });
             turn();
+
+            // The robot says what happened. Browsers allow that only after a touch: until then it waits for the first one.
+            var voice = new Audio(), listen = document.getElementById('listen'), scene = document.getElementById('scene');
+            var talk = function () { voice.src = '/sounds/' + root.lang + '/e{{ $code }}.mp3'; return voice.play() };
+            voice.addEventListener('playing', function () { scene.classList.add('talking'); quiet() });
+            ['pause', 'ended', 'error'].forEach(function (name) { voice.addEventListener(name, function () { scene.classList.remove('talking') }) });
+            var touches = ['pointerdown', 'pointerup', 'click', 'keydown'];
+            var first = function (event) { if (!(event.target.closest && event.target.closest('a, button'))) talk().catch(function () {}) };
+            var quiet = function () { touches.forEach(function (name) { removeEventListener(name, first, true) }) };
+            listen.hidden = false;
+            listen.addEventListener('click', function () { talk().catch(function () {}) });
+            var muted = false;
+            try { muted = localStorage.getItem('elms_sound') === 'off' } catch (e) {}
+            if (!muted) { touches.forEach(function (name) { addEventListener(name, first, true) }); talk().catch(function () {}) }
 
             // Most of these last a minute, while a new version starts. Few tries, further and further apart and not
             // all at the same second, so that they do not hold the server down.

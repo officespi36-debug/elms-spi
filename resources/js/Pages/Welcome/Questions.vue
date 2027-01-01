@@ -7,7 +7,7 @@ import WelcomeShell from '@/Components/Welcome/WelcomeShell.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import { ownWords } from '@/lab/api'
 import { i18n } from '@/Services/i18n'
-import { arrival } from '@/sound'
+import { arrival, play, talking } from '@/sound'
 
 interface Text { km: string; en: string }
 interface Option extends Text { key: string; image: string; about: Text | null }
@@ -56,7 +56,7 @@ const next = () => {
 // The robot goes along from question to question, hops at every choice and thinks while the answers are sent.
 const hops = ref(0)
 const stop = (index: number) => `${steps.length > 1 ? (index / (steps.length - 1)) * 100 : 50}%`
-onMounted(arrival)
+onMounted(() => { arrival(); play(null, 'hello', 60_000) })
 const leaving = ref(false)
 const later = () => {
   leaving.value = true
@@ -79,7 +79,7 @@ const title = computed(() => ({
             <span class="absolute inset-x-0 bottom-[7px] h-1 rounded-full bg-(--d-raised)"></span>
             <span class="walk nav-motion absolute bottom-[7px] left-0 h-1 rounded-full bg-(--d-accent)" :style="{ width: stop(at) }"></span>
             <span v-for="(row, index) in steps" :key="row.key" class="absolute bottom-0 size-[18px] -translate-x-1/2 rounded-full border-2" :class="index <= at ? 'border-(--d-accent) bg-(--d-accent)' : 'border-(--d-line-strong) bg-(--d-canvas)'" :style="{ left: stop(index) }"></span>
-            <div class="walk nav-motion absolute bottom-[20px] -translate-x-1/2" :style="{ left: stop(at) }" data-robot-place><div :key="at" class="leap nav-motion"><AiRobot :key="hops" :mood="form.processing ? 'thinking' : 'hello'" class="h-[64px] w-auto text-(color:--d-ink)" /></div></div>
+            <div class="walk nav-motion absolute bottom-[20px] -translate-x-1/2" :style="{ left: stop(at) }" data-robot-place><div :key="at" class="leap nav-motion"><AiRobot :key="hops" :talking="talking" :mood="form.processing ? 'thinking' : 'hello'" class="h-[64px] w-auto text-(color:--d-ink)" /></div></div>
           </div>
           <p class="tabular-nums leading-[18px]" aria-live="polite" data-step>{{ at + 1 }}/{{ steps.length }}</p>
         </div>

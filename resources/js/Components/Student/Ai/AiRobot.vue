@@ -4,7 +4,7 @@
 // Every moving part carries .nav-motion, so it also moves on computers where Windows animations are off.
 import { useId } from 'vue'
 
-withDefaults(defineProps<{ mood?: 'hello' | 'thinking' | 'still'; head?: boolean }>(), { mood: 'still' })
+withDefaults(defineProps<{ mood?: 'hello' | 'thinking' | 'still'; head?: boolean; talking?: boolean }>(), { mood: 'still' })
 const id = useId()
 </script>
 
@@ -35,7 +35,8 @@ const id = useId()
       <rect x="19" y="27" width="58" height="36" rx="15" :fill="`url(#${id}-visor)`" />
       <path d="M27 38c1-4 4-6.500 8-6.500" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".28" />
       <g class="nav-motion eyes" :fill="`url(#${id}-eye)`"><rect x="31.500" y="36" width="8.500" height="13" rx="4.250" /><rect x="56" y="36" width="8.500" height="13" rx="4.250" /><circle cx="37.300" cy="39.400" r="1.500" fill="#fff" /><circle cx="61.800" cy="39.400" r="1.500" fill="#fff" /></g>
-      <path d="M42.500 52.500q5.500 5.500 11 0" stroke="#5FEBDC" stroke-width="3" stroke-linecap="round" />
+      <ellipse v-if="talking" class="nav-motion talk" cx="48" cy="54.500" rx="5.500" ry="4" fill="#5FEBDC" data-talking />
+      <path v-else d="M42.500 52.500q5.500 5.500 11 0" stroke="#5FEBDC" stroke-width="3" stroke-linecap="round" />
       <g fill="#FF8FB3" opacity=".7"><ellipse cx="28" cy="53" rx="3.400" ry="2" /><ellipse cx="68" cy="53" rx="3.400" ry="2" /></g>
     </g>
   </svg>
@@ -60,6 +61,8 @@ const id = useId()
 .thinking .eyes { animation: look 2.7s ease-in-out infinite; }
 .head.thinking .body { animation-name: nod; }
 
+.talk { transform-box: fill-box; transform-origin: center; animation: talk .26s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scale(.75, .25); } }
 @keyframes hop {
   0% { transform: none; }
   14% { transform: scale(1.07, .9); }

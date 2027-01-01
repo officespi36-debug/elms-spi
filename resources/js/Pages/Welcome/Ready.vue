@@ -30,6 +30,7 @@ onUnmounted(() => clearTimeout(timer))
 onMounted(() => {
   if (!props.ask) return
   const began = Date.now()
+  play(null, 'working')
   prepare('plan')
   router.post('/welcome/plan', {}, {
     replace: true, showProgress: false,

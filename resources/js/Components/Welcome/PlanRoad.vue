@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import { planImage, type PlanCard } from '@/Components/Common/planCard'
 import { i18n } from '@/Services/i18n'
+import { talking } from '@/sound'
 
 // The first steps as stops on one road that ends at the student's own goal. While the AI works the road and its
 // empty stops are already there, and the AI's robot leaps from stop to stop; then it waits at the first one.
@@ -92,7 +93,7 @@ const at = (i: number) => {
       </li>
     </ol>
 
-    <div class="robot-place nav-motion" :style="robot" aria-hidden="true" data-robot-place><div :key="`${spot}-${working}`" class="robot-leap nav-motion"><AiRobot :key="waves" :mood="working ? 'thinking' : 'hello'" class="h-[58px] w-auto text-(color:--d-ink) lg:h-[72px]" /></div></div>
+    <div class="robot-place nav-motion" :style="robot" aria-hidden="true" data-robot-place><div :key="`${spot}-${working}`" class="robot-leap nav-motion"><AiRobot :key="waves" :talking="talking" :mood="working ? 'thinking' : 'hello'" class="h-[58px] w-auto text-(color:--d-ink) lg:h-[72px]" /></div></div>
   </div>
 </template>
 

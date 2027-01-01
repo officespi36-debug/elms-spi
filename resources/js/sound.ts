@@ -23,7 +23,7 @@ export const setSound = (on: boolean) => {
 }
 
 // ---- The voice
-export type Words = 'welcome' | 'account' | 'done' | 'wrong' | 'plan' | 'lesson' | 'course'
+export type Words = 'welcome' | 'account' | 'done' | 'wrong' | 'plan' | 'lesson' | 'course' | 'hello' | 'working'
 const clips = new Map<string, Promise<AudioBuffer>>()
 const clip = (words: Words) => {
   const path = `/sounds/${i18n.locale.value === 'km' ? 'km' : 'en'}/${words}.mp3`
@@ -40,9 +40,13 @@ export const prepare = (words: Words) => { if (soundOn.value && typeof OfflineAu
 const QUIET = 0.02
 const LATE = 3000
 const AGAIN = 20_000
+const LOUD = 0.8
 const said = new Map<Words, number>()
-let speaking: AudioBufferSourceNode | null = null
-const hush = () => { try { speaking?.stop() } catch { /* already over */ } speaking = null }
+/** True while the voice is heard, so that the robot moves its mouth. */
+export const talking = ref(false)
+let voices: AudioBufferSourceNode[] = []
+let voiceEnd = 0
+const hush = () => { voices.forEach(voice => { try { voice.stop() } catch { /* already over */ } }); voices = []; voiceEnd = 0; talking.value = false }
 const speak = async (words: Words) => {
   // Saving several things in a row is not read out every time.
   const at = Date.now()
@@ -52,14 +56,19 @@ const speak = async (words: Words) => {
   if (!buffer || !soundOn.value || Date.now() - at > LATE) return
   const wave = buffer.getChannelData(0)
   const begin = Math.max(0, wave.findIndex(value => Math.abs(value) > QUIET) / buffer.sampleRate - 0.05)
-  hush()
+  const peak = wave.reduce((most, value) => Math.max(most, Math.abs(value)), 0.1)
   const voice = context!.createBufferSource()
   const volume = context!.createGain()
-  volume.gain.value = 1.3
+  volume.gain.value = LOUD / peak
   voice.buffer = buffer
   voice.connect(volume).connect(context!.destination)
-  voice.start(Math.max(context!.currentTime, chimeEnd), begin)
-  speaking = voice
+  // One sentence after the other, never two at once.
+  const from = Math.max(context!.currentTime, chimeEnd, voiceEnd)
+  voiceEnd = from + buffer.duration - begin + 0.15
+  voice.start(from, begin)
+  voices.push(voice)
+  setTimeout(() => { if (voices.includes(voice)) talking.value = true }, (from - context!.currentTime) * 1000)
+  voice.onended = () => { voices = voices.filter(other => other !== voice); if (!voices.length) talking.value = false }
 }
 
 let context: AudioContext | null = null
@@ -82,31 +91,43 @@ const ring = (sound: Sound) => {
   }
 }
 
+// ---- Browsers keep a page silent until the person has touched it. What was to be heard waits for the first touch.
+const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']
+const waiting = new Map<string, { until: number; sing: () => void }>()
+/** True while something waits to be heard, so that the message can say how. */
+export const silenced = ref(false)
+const touched = () => {
+  context ??= new AudioContext()
+  // A finger counts only when it is lifted, a mouse when it is pressed: whichever works first.
+  context.resume().then(() => {
+    if (context!.state !== 'running') return
+    TOUCHES.forEach(name => removeEventListener(name, touched, true))
+    const now = [...waiting.values()].filter(row => row.until > Date.now())
+    waiting.clear()
+    silenced.value = false
+    if (soundOn.value) now.forEach(row => row.sing())
+  }).catch(() => {})
+}
+if (typeof window !== 'undefined' && typeof AudioContext !== 'undefined') TOUCHES.forEach(name => addEventListener(name, touched, { capture: true, passive: true }))
+
 // Several messages at one moment make one sound.
 let last = 0
-const WAIT = 5000
-let waiting: (() => void) | null = null
-const forget = () => {
-  if (waiting) { removeEventListener('pointerdown', waiting, true); removeEventListener('keydown', waiting, true) }
-  waiting = null
-}
-/** @returns whether it was heard; browsers keep a page silent until the person has touched it. */
-export async function play(sound: Sound | null, words?: Words): Promise<boolean> {
-  if (!soundOn.value || typeof AudioContext === 'undefined' || Date.now() - last < 600) return false
-  const at = last = Date.now()
+/** @param patience how long the words still make sense, in ms. @returns whether it was heard now */
+export async function play(sound: Sound | null, words?: Words, patience = 5000): Promise<boolean> {
+  if (!soundOn.value || typeof AudioContext === 'undefined' || (sound && Date.now() - last < 600)) return false
+  const at = Date.now()
+  if (sound) last = at
   const sing = () => { if (sound) ring(sound); if (words) speak(words) }
   try {
     context ??= new AudioContext()
     if (context.state !== 'running') await Promise.race([context.resume(), new Promise(done => setTimeout(done, 400))])
     if (context.state === 'running') { sing(); return true }
-    // Coming back from Google: rung at the first touch, but only while the message is still there.
-    forget()
-    waiting = () => {
-      forget()
-      if (Date.now() - at < WAIT && soundOn.value) context!.resume().then(sing).catch(() => {})
+    waiting.set(words ?? sound ?? '', { until: at + patience, sing })
+    if (words) {
+      prepare(words)
+      silenced.value = true
+      setTimeout(() => { if (![...waiting.values()].some(row => row.until > Date.now())) silenced.value = false }, patience + 50)
     }
-    addEventListener('pointerdown', waiting, true)
-    addEventListener('keydown', waiting, true)
   } catch { /* no sound on this device */ }
   return false
 }
@@ -114,6 +135,7 @@ export async function play(sound: Sound | null, words?: Words): Promise<boolean>
 // ---- Signing in: the chime on the screen that says so, the words as well when the next page opens without a reload
 // (a reload would cut them off; then the next page says them).
 const ARRIVED = 'elms_arrived'
+const GREETING = 60_000
 interface Arrival { words: 'welcome' | 'account'; rung: boolean; said: boolean; at: number }
 let now: Arrival | null = null
 export async function welcome(words: Arrival['words'], stays: boolean) {
@@ -122,7 +144,7 @@ export async function welcome(words: Arrival['words'], stays: boolean) {
   const mine = now
   if (mine.said || (mine.rung && !stays)) return
   keep()
-  const heard = await play(mine.rung ? null : 'welcome', stays ? mine.words : undefined)
+  const heard = await play(mine.rung ? null : 'welcome', stays ? mine.words : undefined, GREETING)
   mine.rung ||= heard
   mine.said ||= heard && stays
   keep()
@@ -133,7 +155,7 @@ export function arrival(): boolean {
     const found: Arrival | null = JSON.parse(sessionStorage.getItem(ARRIVED) ?? 'null')
     sessionStorage.removeItem(ARRIVED)
     if (!found || Date.now() - found.at > 20_000) return false
-    if (!found.said) play(found.rung ? null : 'welcome', found.words)
+    if (!found.said) play(found.rung ? null : 'welcome', found.words, GREETING)
     return true
   } catch { return false }
 }
