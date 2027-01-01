@@ -7,7 +7,7 @@ const id = useId()
 </script>
 
 <template>
-  <svg viewBox="0 0 120 120" width="120" height="120" class="size-[120px] shrink-0" aria-hidden="true" :data-ai-mark="state">
+  <svg viewBox="0 0 120 120" class="shrink-0" aria-hidden="true" :data-ai-mark="state">
     <defs>
       <linearGradient :id="id" x1="28" y1="20" x2="92" y2="100" gradientUnits="userSpaceOnUse"><stop stop-color="#c58cff" /><stop offset="1" stop-color="#6a5cf5" /></linearGradient>
     </defs>

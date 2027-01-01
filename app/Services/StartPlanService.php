@@ -90,6 +90,12 @@ class StartPlanService
         }, []);
     }
 
+    /** How many steps a plan for these answers has, for the empty places while the AI works. */
+    public function size(User $student): int
+    {
+        return self::STEPS[$this->about($student)['hours'] ?? ''] ?? 5;
+    }
+
     /** Asks the AI once. @return bool whether there is a plan now */
     public function make(User $student): bool
     {
