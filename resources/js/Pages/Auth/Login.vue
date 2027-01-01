@@ -404,6 +404,9 @@ const pageTitle = computed(() => {
   if ((authMode.value === 'otp' && otpStep.value === 2) || (authMode.value === 'phone_otp' && phoneOtpStep.value === 2)) {
     return currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់លេខកូដ OTP' : 'Verify OTP Code'
   }
+  if (authMode.value === 'phone_otp' && !telegramByCode.value) {
+    return currentLang.value === 'km' ? 'ចូលតាម Telegram' : 'Sign in with Telegram'
+  }
   return t('login_title_manus', 'ស្វាគមន៍មកកាន់ E-LMS')
 })
 
@@ -422,7 +425,7 @@ const pageSubtitle = computed(() => {
   }
   if (authMode.value === 'phone_otp') {
     if (!telegramByCode.value) {
-      return currentLang.value === 'km' ? 'បើក Telegram ចុច Start រួចចុច «បាទ/ចាស ចូល»' : 'Open Telegram, press Start, then confirm the sign-in'
+      return currentLang.value === 'km' ? 'មិនបាច់ប្រើពាក្យសម្ងាត់ទេ' : 'No password needed'
     }
     if (phoneOtpStep.value === 2) {
       if (codeWaitsInBot.value) {
@@ -1617,7 +1620,7 @@ onUnmounted(() => {
     <main class="w-full flex-grow flex flex-col items-center justify-center px-4 py-3 relative z-10">
 
       <!-- Normal Form View (When not in full loading overlay) -->
-      <div v-if="!isAuthenticating" class="w-full max-w-[410px] flex flex-col items-center">
+      <div v-if="!isAuthenticating" :class="['w-full flex flex-col items-center', authMode === 'phone_otp' && !telegramByCode ? 'max-w-[590px]' : 'max-w-[410px]']">
 
         <!-- Center E-LMS Logo -->
         <div class="mb-3">
@@ -2146,16 +2149,16 @@ onUnmounted(() => {
         <!-- PHONE OTP MODE VIEW (PlasGate SMS Flow)                                   -->
         <!-- ========================================================================= -->
         <div v-else-if="authMode === 'phone_otp'" class="w-full space-y-3 animate-fade-in">
-          <div class="flex items-center justify-between auth-card rounded-full px-[18px] py-2">
+          <div v-if="telegramByCode" class="flex items-center justify-between auth-card rounded-full px-[18px] py-2">
             <button
               type="button"
-              @click="telegramByCode ? (telegramByCode = false, phoneOtpStep = 1) : (authMode = 'password', step = 'identifier'); oauthNotice = null"
+              @click="telegramByCode = false; phoneOtpStep = 1; oauthNotice = null"
               class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-2.5 cursor-pointer transition-colors"
             >
               <MethodIcon name="back" class="size-5 shrink-0" />
               <span>{{ currentLang === 'km' ? 'ត្រឡប់ក្រោយ' : 'Back' }}</span>
             </button>
-            <div v-if="telegramByCode" class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5">
               <span
                 :class="[
                   'w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all',
@@ -2181,7 +2184,7 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <TelegramSignIn v-if="!telegramByCode" :lang="currentLang" @success="onTelegramSignedIn" @code="telegramByCode = true" />
+          <TelegramSignIn v-if="!telegramByCode" :lang="currentLang" @success="onTelegramSignedIn" @code="telegramByCode = true" @back="authMode = 'password'; step = 'identifier'; oauthNotice = null" />
 
           <div v-else-if="phoneOtpStep === 1" class="space-y-3.5">
             <div class="space-y-1.5">
@@ -2190,7 +2193,7 @@ onUnmounted(() => {
               </label>
 
               <div class="relative w-full group">
-                <MethodIcon name="call" class="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 pointer-events-none" />
+                <MethodIcon name="call" class="auth-field-mark" />
                 <input
                   v-model="otpPhone"
                   type="tel"
@@ -2198,7 +2201,7 @@ onUnmounted(() => {
                   autocomplete="tel"
                   required
                   :placeholder="'012 345 678'"
-                  class="w-full h-[46px] pl-10 pr-10 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
+                  class="auth-field pr-11!"
                   @keydown.enter.prevent="sendPhoneOtp()"
                 />
                 <button
@@ -2218,12 +2221,7 @@ onUnmounted(() => {
               type="button"
               @click="sendPhoneOtp()"
               :disabled="isPhoneOtpSending || !otpPhone"
-              :class="[
-                'w-full h-[46px] rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
-                otpPhone && !isPhoneOtpSending
-                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white cursor-pointer'
-                  : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
-              ]"
+              class="auth-go"
             >
               <MethodIcon v-if="isPhoneOtpSending" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ isPhoneOtpSending ? (currentLang === 'km' ? 'កំពុងផ្ញើលេខកូដ...' : 'Sending code...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ' : 'Send the code') }}</span>
