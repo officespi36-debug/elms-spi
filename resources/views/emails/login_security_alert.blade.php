@@ -71,7 +71,7 @@
               <table border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
                 <tr>
                   <td align="center" valign="middle" style="padding-right: 10px;">
-                    <img src="https://raw.githubusercontent.com/Kosalsensok/AI-Based-E-Learning-Platform-for-Saint-Paul-Institute-/main/public/images/logo_transparent.png" alt="SPI Logo" width="38" height="38" style="display: block; width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
+                    <img src="https://spilms.tech/images/logo.png" alt="SPI Logo" width="38" height="38" style="display: block; width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
                   </td>
                   <td align="center" valign="middle">
                     <span style="font-size: 22px; font-weight: 800; color: #1c1e21; letter-spacing: -0.4px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">

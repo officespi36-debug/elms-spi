@@ -9,7 +9,6 @@ import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import MethodIcon from '../../Components/Auth/MethodIcon.vue'
 
 const logoUrl = '/images/elms-logo.svg'
-const markUrl = '/images/elms-mark.svg'
 
 const props = defineProps<{
   status?: string
@@ -1705,7 +1704,7 @@ onUnmounted(() => {
     <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">
       <!-- Logo Mark -->
       <div class="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 group" @click="router.visit('/')">
-        <img :src="markUrl" alt="" width="36" height="36" class="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+        <img :src="logoUrl" alt="" width="44" height="44" class="size-11 shrink-0 transition-transform duration-200 group-hover:scale-105" />
         <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">E-LMS</span>
       </div>
 
