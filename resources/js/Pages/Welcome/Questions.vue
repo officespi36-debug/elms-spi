@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { Check, LoaderCircle } from 'lucide-vue-next'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
+import WelcomeShell from '@/Components/Welcome/WelcomeShell.vue'
 import { ownWords } from '@/lab/api'
 import { i18n } from '@/Services/i18n'
 
@@ -60,18 +61,11 @@ const title = computed(() => ({
   teacher: t('រៀបចំការបង្រៀនរបស់អ្នក', 'Set up your teaching'),
   admin: t('រៀបចំស្ថាប័ន', 'Set up the school'),
 })[props.role])
-const setLanguage = (lang: 'km' | 'en') => { i18n.setLanguage(lang); i18n.chosen = true }
 </script>
 
 <template>
   <Head :title="title" />
-  <div class="dashboard-shell round-ui flex min-h-screen flex-col bg-(--d-canvas) text-(color:--d-ink) notranslate" style="background-image: none" translate="no" data-welcome>
-    <header class="mx-auto flex w-full max-w-[1100px] items-center justify-between gap-4 px-4 py-5 sm:px-6">
-      <img :src="'/images/elms-logo.svg'" alt="E-LMS" width="52" height="52" class="size-[52px] shrink-0" />
-      <div role="group" :aria-label="t('ភាសា', 'Language')" class="flex shrink-0 gap-1 rounded-full border border-(--d-line) bg-(--d-panel) p-1"><button v-for="row in [{ key: 'km' as const, name: 'ខ្មែរ' }, { key: 'en' as const, name: 'English' }]" :key="row.key" type="button" :aria-pressed="km === (row.key === 'km')" :data-lang="row.key" class="flex h-10 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-4 text-sm" :class="km === (row.key === 'km') ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="setLanguage(row.key)"><img :src="`/images/flags/${row.key}.svg`" alt="" class="size-5 rounded-full object-cover" />{{ row.name }}</button></div>
-    </header>
-
-    <main class="mx-auto flex w-full max-w-[1100px] flex-1 flex-col items-center justify-center px-4 pb-14 pt-2 sm:px-6">
+  <WelcomeShell>
       <p v-if="person" class="flex max-w-full items-center gap-3 text-[16px]" data-person><PersonAvatar :name="name" :src="person.photo" class="size-11" /><span class="min-w-0 [overflow-wrap:anywhere]">{{ t('សួស្តី', 'Hello') }} {{ name }}<span v-if="person.username" class="block text-[13px] text-(color:--d-muted)" data-username>@{{ person.username }}</span></span></p>
       <div class="mt-5 flex items-center gap-3 text-sm text-(color:--d-muted)">
         <div class="flex gap-1.5" aria-hidden="true"><span v-for="(row, index) in steps" :key="row.key" class="h-1.5 w-10 rounded-full" :class="index <= at ? 'bg-(--d-accent)' : 'bg-(--d-raised)'"></span></div>
@@ -108,8 +102,7 @@ const setLanguage = (lang: 'km' | 'en') => { i18n.setLanguage(lang); i18n.chosen
         <Link v-if="answered" :href="`/${role}/dashboard`" class="mt-3 inline-flex h-11 items-center px-4 text-[15px] text-(color:--d-muted) hover:text-(color:--d-ink)" data-cancel>{{ t('បោះបង់', 'Cancel') }}</Link>
         <button v-else type="button" class="mt-3 h-11 cursor-pointer px-4 text-[15px] text-(color:--d-muted) hover:text-(color:--d-ink)" :disabled="leaving" data-later @click="later">{{ t('ពេលក្រោយ', 'Later') }}</button>
       </form>
-    </main>
-  </div>
+  </WelcomeShell>
 </template>
 
 <style scoped>

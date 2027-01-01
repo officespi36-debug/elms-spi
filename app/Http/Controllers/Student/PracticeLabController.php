@@ -7,6 +7,7 @@ use App\Models\LabProject;
 use App\Models\LabRun;
 use App\Services\PracticeWorkService;
 use App\Services\SensorService;
+use App\Services\StartPlanService;
 use App\Support\LabExercises;
 use App\Support\LabTools;
 use App\Support\Programs;
@@ -107,6 +108,7 @@ class PracticeLabController extends Controller
         return Inertia::render('Student/PracticeLab/Index', [
             'program' => $own ?? $program,
             'own' => $own !== null,
+            'planned' => (object) ($own ? app(StartPlanService::class)->reasons($student, 'lab') : []),
             // Names of labs of an earlier program, for the history.
             'others' => $own ? array_values(array_map(fn (array $tool) => ['code' => $tool['code'], 'km' => $tool['km'], 'en' => $tool['en']],
                 array_filter(LabTools::all(), fn (array $tool) => $tool['program'] !== $own))) : [],

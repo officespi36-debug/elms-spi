@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * "For you" on the three dashboards: what to open next, from the answers to the first questions and real
- * records. Fixed rules on our own server; nothing is sent to an AI service.
+ * records. A student's own AI plan (StartPlanService) comes first; the rest are fixed rules on our own server.
  */
 class PersonalPlanService
 {
@@ -29,7 +29,7 @@ class PersonalPlanService
     ];
     private const LEVELS = ['beginner' => 0, 'middle' => 1, 'advanced' => 2];
 
-    public function __construct(private OnboardingService $onboarding) {}
+    public function __construct(private OnboardingService $onboarding, private StartPlanService $start) {}
 
     public static function forget(User $user): void
     {
@@ -68,7 +68,13 @@ class PersonalPlanService
             'course' => fn () => FeatureAccess::grants('student', ['View Courses']) ? $this->course($student, $program) : null,
         ];
 
-        return array_values(array_filter(array_map(fn (string $kind) => $cards[$kind](), self::ORDER[$answers['goal']] ?? self::ORDER['basics'])));
+        $planned = array_slice(rescue(fn () => $this->start->cards($student), []), 0, 3);
+        if (count($planned) === 3) {
+            return $planned;
+        }
+        $rules = array_filter(array_map(fn (string $kind) => $cards[$kind](), self::ORDER[$answers['goal']] ?? self::ORDER['basics']));
+
+        return array_slice([...$planned, ...array_filter($rules, fn (array $card) => ! in_array($card['href'], array_column($planned, 'href'), true))], 0, 3);
     }
 
     /** The first lab of the student's level that was not tried yet, then the harder ones, then the easier ones. */

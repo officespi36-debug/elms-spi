@@ -13,6 +13,7 @@ const props = defineProps<{
   exercises: CatalogueRow[]
   history: Try[]
   terminal: { passed: number; total: number } | null
+  planned?: Record<string, { km: string; en: string }>
   summary: { passed: number; total: number; xp: number; streak: number; average: number | null }
 }>()
 
@@ -43,7 +44,11 @@ const found = computed(() => {
   return props.exercises.filter(row => (!level.value || row.level === level.value) && (!state.value || stateOf(row) === state.value)
     && words.every(word => [row.title.km, row.title.en, row.about.km, row.about.en].join(' ').toLowerCase().includes(word)))
 })
-const shown = computed(() => found.value.filter(row => !program.value || row.program === program.value))
+// The exercises of the student's AI plan come first, in its order, until they were done.
+const reason = (row: CatalogueRow) => (row.tries || row.open ? undefined : props.planned?.[row.slug])
+const order = Object.keys(props.planned ?? {})
+const place = (row: CatalogueRow) => (reason(row) ? order.indexOf(row.slug) : order.length)
+const shown = computed(() => found.value.filter(row => !program.value || row.program === program.value).sort((a, b) => place(a) - place(b)))
 // With every program on the page, each one has its own part.
 const groups = computed(() => (program.value ? [{ key: program.value, name: '', image: '', rows: shown.value }] : areas.value.filter(row => row.key).map(row => ({ ...row, rows: shown.value.filter(item => item.program === row.key) })).filter(row => row.rows.length)))
 const filtered = computed(() => !!(level.value || state.value || find.value.trim()))
@@ -96,7 +101,7 @@ const tabs = computed(() => [
           <span class="edge-arrow inline-flex shrink-0 items-center gap-3 text-sm tabular-nums" aria-hidden="true">{{ terminal.passed }}/{{ terminal.total }}<ArrowRight class="size-4" /></span>
         </Link>
 
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" role="group" :aria-label="t('ជំនាញ', 'Program')">
+        <div v-if="programs.length > 1" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" role="group" :aria-label="t('ជំនាញ', 'Program')">
           <button v-for="area in areas" :key="area.key" type="button" class="area" :class="program === area.key && 'is-on'" :aria-pressed="program === area.key" :data-program="area.key || 'all'" @click="program = area.key">
             <img :src="area.image" alt="" width="32" height="32" class="size-8 shrink-0" />
             <span class="min-w-0 text-left"><span class="block truncate text-[15px] leading-relaxed" :title="area.name">{{ area.name }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ count(area.key) }}<span class="sr-only">{{ t('ជាប់', 'passed') }}</span></span></span>
@@ -129,6 +134,7 @@ const tabs = computed(() => [
             <p class="mt-5 flex items-center justify-between gap-3 border-t border-(--d-line) pt-4 text-sm">
               <span v-if="row.open" class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-(--d-accent)" aria-hidden="true" />{{ t('កំពុងធ្វើ', 'In progress') }}</span>
               <span v-else-if="row.tries" class="inline-flex min-w-0 items-center gap-1.5" :class="row.passed ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'"><Check v-if="row.passed" class="size-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ t(`ល្អបំផុត ${row.best}% · ធ្វើ ${row.tries} លើក`, `Best ${row.best}% · ${row.tries} ${row.tries === 1 ? 'try' : 'tries'}`) }}</span></span>
+              <span v-else-if="reason(row)" class="flex min-w-0 items-center gap-2" data-planned><img :src="glyph('ai')" alt="" width="18" height="18" class="size-[18px] shrink-0" /><span class="truncate" :title="say(reason(row)!)"><span class="sr-only">{{ t('E-LMS AI ណែនាំ៖', 'Suggested by E-LMS AI:') }} </span>{{ say(reason(row)!) }}</span></span>
               <span v-else class="text-(color:--d-muted)">{{ t('មិនទាន់ធ្វើ', 'Not started') }}</span>
               <span class="edge-arrow inline-flex shrink-0 items-center gap-2" aria-hidden="true">{{ row.open ? t('បន្ត', 'Continue') : row.tries ? t('ធ្វើម្តងទៀត', 'Try again') : t('ចាប់ផ្ដើម', 'Start') }}<ArrowRight class="size-4" /></span>
             </p>

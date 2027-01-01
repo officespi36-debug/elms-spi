@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\SkillExercise;
 use App\Services\SkillPracticeService;
+use App\Services\StartPlanService;
 use App\Services\TerminalLabService;
 use App\Support\FeatureAccess;
+use App\Support\Programs;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -16,10 +18,12 @@ class SkillPracticeController extends Controller
     {
     }
 
-    public function index(Request $request, TerminalLabService $terminal)
+    public function index(Request $request, TerminalLabService $terminal, StartPlanService $start)
     {
         return Inertia::render('Student/SkillPractice/Index', $this->practice->catalogue($request->user()) + [
-            'terminal' => FeatureAccess::grants('student', ['Use Practice Lab']) ? $terminal->card($request->user()) : null,
+            'planned' => (object) ($request->user()->role === 'student' ? $start->reasons($request->user(), 'skill') : []),
+            // The terminal belongs to the IT labs, like in the practice hub.
+            'terminal' => in_array(Programs::of($request->user()), [null, 'IT'], true) && FeatureAccess::grants('student', ['Use Practice Lab']) ? $terminal->card($request->user()) : null,
         ]);
     }
 

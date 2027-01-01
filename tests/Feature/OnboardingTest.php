@@ -10,6 +10,7 @@ use App\Models\Major;
 use App\Models\Setting;
 use App\Models\TeacherProgram;
 use App\Models\User;
+use App\Services\AiTutorChatService;
 use App\Support\InstitutionSetup;
 use App\Support\LabTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +44,7 @@ class OnboardingTest extends TestCase
         $student = $this->person('student');
         $this->actingAs($student)->get('/student/dashboard')->assertRedirect('/welcome');
         $this->get('/welcome')->assertOk()->assertInertia(fn ($page) => $page->component('Welcome/Questions')->has('steps', 4)->has('steps.0.options', 5)->where('answered', false));
-        $this->post('/welcome', self::STUDENT)->assertRedirect('/student/dashboard');
+        $this->post('/welcome', self::STUDENT)->assertRedirect('/welcome/ready');
 
         $this->assertSame($this->majors['AG']->id, $student->refresh()->major_id);
         $this->assertSame(240, (int) LearningGoal::where('user_id', $student->id)->where('kind', 'minutes')->value('target'));
@@ -52,6 +53,52 @@ class OnboardingTest extends TestCase
             ->where('student_program.key', 'AG')->has('student_program.labs', 6));
         $this->get('/student/practice-lab')->assertInertia(fn ($page) => $page->where('program', 'AG')->where('own', true)->has('labs', 8));
         $this->get('/student/settings')->assertInertia(fn ($page) => $page->where('learning.0.answer.en', 'Agriculture')->where('learning.3.answer.en', '4 hours'));
+    }
+
+    public function test_the_ai_orders_the_first_steps_from_what_is_open_in_the_program(): void
+    {
+        $student = $this->person('student');
+        $asked = [];
+        $said = json_encode(['steps' => [
+            ['key' => 'lab:AG-L04', 'why' => 'next'], ['key' => 'lab:LAB-01', 'why' => 'job'], ['key' => 'lab:AG-L04', 'why' => 'job'],
+            ['key' => 'lab:AG-L05', 'why' => 'job'], ['key' => 'lab:AG-L01 | Soil', 'why' => 'easy'], ['key' => 'lab:AG-L02', 'why' => 'harder'],
+        ]]);
+        $this->mock(AiTutorChatService::class, function ($mock) use (&$asked, $said) {
+            $mock->shouldReceive('quickText')->andReturnUsing(function (...$with) use (&$asked, $said) {
+                $asked[] = $with[1];
+
+                return "```json\n{$said}\n```";
+            });
+        });
+        $this->actingAs($student)->post('/welcome', self::STUDENT);
+        $this->get('/welcome/ready')->assertOk()->assertInertia(fn ($page) => $page->component('Welcome/Ready')->where('ask', true)->has('answers', 4)->missing('steps.0.ai'));
+        $this->post('/welcome/plan')->assertRedirect('/welcome/ready');
+        // Another program, a repeated key and a hard lab are left out; "next" cannot be said of the first step.
+        $this->get('/welcome/ready')->assertInertia(fn ($page) => $page->where('ask', false)->has('steps', 3)
+            ->where('steps.0.code', 'AG-L04')->where('steps.0.why.en', 'Used in real jobs')->where('steps.1.why.en', 'Easy to start with')->where('steps.2.code', 'AG-L02'));
+        $this->get('/student/dashboard')->assertInertia(fn ($page) => $page->where('plan.0.code', 'AG-L04')->where('plan.0.ai', true));
+        $this->get('/student/practice-lab')->assertInertia(fn ($page) => $page->has('planned', 3)->where('planned.AG-L01.en', 'Easy to start with'));
+        $this->get('/student/skill-practice')->assertInertia(fn ($page) => $page->where('terminal', null));
+        $this->assertStringNotContainsString('AG-L05', $asked[0]);
+        $this->assertStringNotContainsString($student->name, $asked[0]);
+
+        // Asked once per set of answers; a step that was done leaves the plan; other answers need another plan.
+        $this->post('/welcome/plan');
+        $this->assertCount(1, $asked);
+        LabRun::create(['user_id' => $student->id, 'tool' => 'AG-L04', 'ok' => true, 'summary' => [], 'input' => '{}', 'ms' => 1]);
+        $this->get('/welcome/ready')->assertInertia(fn ($page) => $page->where('steps.0.code', 'AG-L01'));
+        $this->post('/welcome', ['goal' => 'grades'] + self::STUDENT);
+        $this->get('/welcome/ready')->assertInertia(fn ($page) => $page->where('ask', true));
+    }
+
+    public function test_without_an_answer_of_the_ai_the_fixed_rules_stay(): void
+    {
+        $this->mock(AiTutorChatService::class, fn ($mock) => $mock->shouldReceive('quickText')->twice()->andReturn('sorry'));
+        $this->actingAs($this->person('student'))->post('/welcome', self::STUDENT);
+        $this->post('/welcome/plan')->assertRedirect('/welcome/ready');
+        $this->post('/welcome/plan');
+        $this->get('/welcome/ready')->assertInertia(fn ($page) => $page->where('ask', false)->where('steps.0.code', 'AG-L01')->missing('steps.0.ai'));
+        $this->actingAs($this->person('teacher'))->post('/welcome/plan')->assertForbidden();
     }
 
     public function test_wrong_answers_are_refused_and_later_asks_again_at_the_next_sign_in(): void
@@ -170,7 +217,8 @@ class OnboardingTest extends TestCase
     {
         Major::query()->update(['is_active' => false]);
         $student = $this->person('student');
-        $this->actingAs($student)->post('/welcome', ['program' => null] + self::STUDENT)->assertRedirect('/student/dashboard');
+        $this->actingAs($student)->post('/welcome', ['program' => null] + self::STUDENT)->assertRedirect('/welcome/ready');
+        $this->get('/welcome/ready')->assertRedirect('/dashboard');
         $this->get('/student/dashboard')->assertOk();
     }
 }

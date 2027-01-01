@@ -10,7 +10,7 @@ import { canOpen } from '@/Components/Student/studentNav'
 import { glyph, labImage, points, programOf, PROGRAMS, say, t, when, type Run, type Sent, type Text } from '@/Components/Student/Lab/work'
 
 interface Lab extends Text { code: string; program: string; href: string; exercises: Text[]; runs: number }
-const props = defineProps<{ program: string | null; own?: boolean; others?: (Text & { code: string })[]; labs: Lab[]; runs: Run[]; sent: Sent[] }>()
+const props = defineProps<{ program: string | null; own?: boolean; others?: (Text & { code: string })[]; planned?: Record<string, Text>; labs: Lab[]; runs: Run[]; sent: Sent[] }>()
 const here = computed(() => programOf(props.program))
 
 const TABS = ['labs', 'runs', 'sent'] as const
@@ -24,7 +24,11 @@ watch([tab, find], () => {
   window.history.replaceState(window.history.state, '', url)
 })
 
-const mine = computed(() => props.labs.filter(lab => !props.program || lab.program === props.program))
+// The labs of the student's AI plan come first, in its order, until they were tried.
+const reason = (lab: Lab) => (lab.runs ? undefined : props.planned?.[lab.code])
+const order = Object.keys(props.planned ?? {})
+const place = (lab: Lab) => (reason(lab) ? order.indexOf(lab.code) : order.length)
+const mine = computed(() => props.labs.filter(lab => !props.program || lab.program === props.program).sort((a, b) => place(a) - place(b)))
 const codes = computed(() => new Set(mine.value.map(lab => lab.code)))
 const runs = computed(() => props.runs.filter(run => props.own || !props.program || codes.value.has(run.tool)))
 const sent = computed(() => props.sent.filter(row => props.own || !props.program || codes.value.has(row.tool)))
@@ -98,6 +102,7 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
                 <div class="flex min-w-0 items-center gap-3.5"><img :src="labImage(lab.code)" alt="" width="40" height="40" class="size-10 shrink-0" /><div class="min-w-0"><h3 class="edge-title truncate text-[16px] font-medium leading-relaxed" :title="t(lab.km, lab.en)"><Link :href="lab.href" class="card-link">{{ t(lab.km, lab.en) }}</Link></h3><p class="truncate text-sm leading-relaxed text-(color:--d-muted)" :title="lab.exercises.map(say).join(' · ')">{{ lab.exercises.map(say).join(' · ') }}</p></div></div>
                 <p class="mt-4 flex items-center justify-between gap-3 border-t border-(--d-line) pt-3.5 text-sm">
                   <StatusMark v-if="latest.get(lab.code)" :status="latest.get(lab.code)!.status" :score="latest.get(lab.code)!.score" />
+                  <span v-else-if="reason(lab)" class="flex min-w-0 items-center gap-2" data-planned><img :src="glyph('ai')" alt="" width="18" height="18" class="size-[18px] shrink-0" /><span class="truncate" :title="say(reason(lab)!)"><span class="sr-only">{{ t('E-LMS AI ណែនាំ៖', 'Suggested by E-LMS AI:') }} </span>{{ say(reason(lab)!) }}</span></span>
                   <span v-else class="truncate text-(color:--d-muted)">{{ lab.runs ? t(`ដំណើរការ ${lab.runs} ដង`, `${lab.runs} ${lab.runs === 1 ? 'run' : 'runs'}`) : t('មិនទាន់ធ្វើ', 'Not started') }}</span>
                   <ArrowRight class="edge-arrow size-4 shrink-0" aria-hidden="true" />
                 </p>

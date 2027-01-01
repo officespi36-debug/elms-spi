@@ -165,6 +165,8 @@ Route::middleware(['auth'])->group(function () {
     // The first questions of each role, and changing the answers later
     Route::get('/welcome', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('welcome');
     Route::post('/welcome', [\App\Http\Controllers\OnboardingController::class, 'store'])->middleware('throttle:20,1')->name('welcome.store');
+    Route::get('/welcome/ready', [\App\Http\Controllers\OnboardingController::class, 'ready'])->name('welcome.ready');
+    Route::post('/welcome/plan', [\App\Http\Controllers\OnboardingController::class, 'arrange'])->middleware('throttle:6,1')->name('welcome.plan');
     Route::post('/welcome/later', [\App\Http\Controllers\OnboardingController::class, 'later'])->middleware('throttle:20,1')->name('welcome.later');
 
     // Certificate Download

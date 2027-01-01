@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\OnboardingService;
+use App\Services\PersonalPlanService;
+use App\Services\StartPlanService;
 use App\Services\TelegramProfile;
 use App\Support\AdminAccess;
 use App\Support\SignedIn;
@@ -37,7 +39,35 @@ class OnboardingController extends Controller
         abort_unless($this->may($request), 403);
         $this->onboarding->save($request->user(), $request->only(['program', 'goal', 'level', 'hours', 'help', 'feature']));
 
-        return redirect()->route($request->user()->role.'.dashboard');
+        $student = $request->user()->role === 'student';
+
+        return redirect()->route($student ? 'welcome.ready' : $request->user()->role.'.dashboard');
+    }
+
+    /** What was arranged from the answers; the page asks the AI itself, so that it is on the screen at once. */
+    public function ready(Request $request, StartPlanService $start, PersonalPlanService $plan): Response|RedirectResponse
+    {
+        $student = $request->user();
+        $steps = $student->role === 'student' ? (rescue(fn () => $start->cards($student), []) ?: $plan->of($student)) : [];
+        if (! $steps) {
+            return redirect()->route('dashboard');
+        }
+
+        return Inertia::render('Welcome/Ready', [
+            'steps' => $steps,
+            'ask' => rescue(fn () => $start->wanted($student), false),
+            'answers' => array_values(array_map(fn (array $row) => $row['key'] === 'hours'
+                ? ['km' => $row['answer']['km'].'ក្នុងមួយសប្តាហ៍', 'en' => $row['answer']['en'].' a week'] : $row['answer'],
+                array_filter($this->onboarding->summary($student), fn (array $row) => $row['answer'] !== null))),
+        ]);
+    }
+
+    public function arrange(Request $request, StartPlanService $start): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'student' && $request->user()->is_active, 403);
+        rescue(fn () => $start->make($request->user()));
+
+        return redirect()->route('welcome.ready');
     }
 
     public function later(Request $request): RedirectResponse
