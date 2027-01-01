@@ -23,12 +23,12 @@ class OnboardingController extends Controller
         }
 
         $user = $request->user();
-        if (TelegramProfile::isPlaceholder($user->name)) {
+        if (TelegramProfile::isPlaceholder($user->name) || ! $user->avatar) {
             app(TelegramProfile::class)->bring($user);
         }
 
         return Inertia::render('Welcome/Questions', $this->onboarding->page($user) + [
-            'person' => TelegramProfile::isPlaceholder($user->name) ? null : SignedIn::person($user),
+            'person' => TelegramProfile::isPlaceholder($user->name) && ! $user->avatar ? null : SignedIn::person($user),
         ]);
     }
 

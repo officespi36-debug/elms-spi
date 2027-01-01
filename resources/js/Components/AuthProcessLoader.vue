@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MethodIcon from '@/Components/Auth/MethodIcon.vue'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
 
@@ -23,7 +23,17 @@ const mark = computed(() => {
   return props.provider === 'telegram' ? 'phone' as const : props.provider
 })
 // Google sends a picture of 96 pixels unless a larger one is asked for.
-const photo = computed(() => props.person?.photo?.replace(/=s\d+(-c)?$/, '=s256-c') ?? null)
+const address = computed(() => props.person?.photo?.replace(/=s\d+(-c)?$/, '=s256-c') ?? null)
+// Until the picture has arrived the first letters or the mark stay, never an empty circle.
+const photo = ref<string | null>(null)
+watch(address, (url) => {
+  photo.value = null
+  if (!url || typeof Image === 'undefined') return
+  const picture = new Image()
+  picture.referrerPolicy = 'no-referrer'
+  picture.onload = () => { if (address.value === url) photo.value = url }
+  picture.src = url
+}, { immediate: true })
 const who = computed(() => (props.isSuccess && props.person ? t(props.person.name_kh, props.person.name) : ''))
 const words = computed(() => {
   const wait = t('សូមរង់ចាំបន្តិច', 'One moment, please')

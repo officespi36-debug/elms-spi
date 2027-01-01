@@ -30,6 +30,8 @@ class SignInMethodsTest extends TestCase
 
     private ?string $telegramPhoto = null;
 
+    private bool $telegramPhotoListed = true;
+
     /** @var array<string, array<string, mixed>> */
     private array $oauth = [];
 
@@ -70,8 +72,8 @@ class SignInMethodsTest extends TestCase
 
             return match (true) {
                 str_contains($request->url(), 'api.resend.com') => Http::response(['id' => 'x'], $this->emailStatus),
-                str_contains($request->url(), 'getChat') => Http::response(['ok' => true, 'result' => ['first_name' => 'Sok', 'last_name' => 'Dara'] + $this->telegramChat]),
-                $this->telegramPhoto && str_contains($request->url(), 'getUserProfilePhotos') => Http::response(['ok' => true, 'result' => ['photos' => [[['file_id' => 'f', 'width' => 320]]]]]),
+                str_contains($request->url(), 'getChat') => Http::response(['ok' => true, 'result' => $this->telegramChat + ['first_name' => 'Sok', 'last_name' => 'Dara']]),
+                $this->telegramPhoto && str_contains($request->url(), 'getUserProfilePhotos') => Http::response(['ok' => true, 'result' => ['photos' => $this->telegramPhotoListed ? [[['file_id' => 'f', 'width' => 320]]] : []]]),
                 $this->telegramPhoto && str_contains($request->url(), 'getFile') => Http::response(['ok' => true, 'result' => ['file_path' => 'photos/f.png']]),
                 $this->telegramPhoto && str_contains($request->url(), '/file/bot') => Http::response($this->telegramPhoto),
                 str_contains($request->url(), 'api.telegram.org') => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),
@@ -261,6 +263,17 @@ class SignInMethodsTest extends TestCase
         $user = User::where('telegram_chat_id', (string) self::CHAT)->first();
         $this->assertStringStartsWith('/user/'.$user->id.'/avatar', (string) $user->avatar);
         $this->assertSame($png, $this->get($user->avatar)->assertOk()->getContent());
+    }
+
+    public function test_the_picture_in_the_chat_is_used_and_shown_without_a_name(): void
+    {
+        $this->telegramPhoto = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $this->telegramPhotoListed = false;
+        $this->telegramChat = ['first_name' => '🌸', 'last_name' => '', 'photo' => ['big_file_id' => 'b']];
+        $user = $this->person(['name' => 'Telegram User 1', 'name_kh' => 'Telegram User 1', 'telegram_chat_id' => '601']);
+        $this->actingAs($user)->get('/welcome')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('person.name', '')->where('person.photo', $user->refresh()->avatar_url));
+        $this->assertStringStartsWith('/user/'.$user->id.'/avatar', (string) $user->avatar);
     }
 
     public function test_a_number_given_as_a_name_becomes_the_telegram_name(): void

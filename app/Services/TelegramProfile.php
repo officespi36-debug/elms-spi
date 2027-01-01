@@ -43,8 +43,8 @@ final class TelegramProfile
         try {
             $ask = fn (string $method, array $with) => Http::withoutVerifying()->connectTimeout(2)->timeout(4)
                 ->get("https://api.telegram.org/bot{$token}/{$method}", $with)->json('result');
+            $person = (array) $ask('getChat', ['chat_id' => $chat]);
             if ($unnamed || ! $user->telegram_username) {
-                $person = (array) $ask('getChat', ['chat_id' => $chat]);
                 $name = $unnamed ? self::nameOf($person) : null;
                 $user->update(array_filter([
                     'telegram_username' => $user->telegram_username ?: ($person['username'] ?? null),
@@ -57,7 +57,9 @@ final class TelegramProfile
             }
             $sizes = $ask('getUserProfilePhotos', ['user_id' => $chat, 'limit' => 1])['photos'][0] ?? [];
             $size = collect($sizes)->first(fn ($one) => $one['width'] >= 256) ?? end($sizes);
-            $path = $size ? ($ask('getFile', ['file_id' => $size['file_id']])['file_path'] ?? null) : null;
+            // The list is empty for some people whose picture is still in their chat.
+            $file = $size['file_id'] ?? $person['photo']['big_file_id'] ?? null;
+            $path = $file ? ($ask('getFile', ['file_id' => $file])['file_path'] ?? null) : null;
             if (! $path) {
                 return;
             }
@@ -67,6 +69,8 @@ final class TelegramProfile
                 $user->update(['avatar' => $url]);
             }
         } catch (\Throwable $e) {
+            // Telegram did not answer: the next page may ask again in a minute, not in an hour.
+            Cache::put("telegram_profile_{$user->id}", 1, 60);
             Log::info('Telegram profile not taken: '.get_class($e));
         }
     }
