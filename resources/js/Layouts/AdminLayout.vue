@@ -17,7 +17,7 @@ import { Search, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme } = useTheme()
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 
 // plain: the page carries its own heading
 const props = defineProps<{ title?: string; plain?: boolean }>()

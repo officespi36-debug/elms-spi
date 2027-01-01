@@ -29,7 +29,7 @@ import { ArrowLeft, Menu, Minimize2, RefreshCw, ChevronDown, X } from 'lucide-vu
 
 const { isDark, toggleTheme, setTheme } = useTheme()
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 const actionBtnIcon = '/images/actions/action-button.svg'
 const onlineIconUrl = '/images/nav/online.svg'
 const offlineIconUrl = '/images/nav/offline.svg'

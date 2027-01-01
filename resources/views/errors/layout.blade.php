@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $kh }} · SPILMS</title>
-    <link rel="icon" href="/favicon.png">
+    <link rel="icon" href="/favicon.png?v=2">
     <style>
         :root { color-scheme: light dark; --page: #f8fafc; --ink: #0f172a; --soft: #475569; --line: #cbd5e1; --go: #c9340f; }
         @media (prefers-color-scheme: dark) { :root { --page: #0f1013; --ink: #f8fafc; --soft: #b6bcc8; --line: #3a3f4a; --go: #d63a12; } }
@@ -25,7 +25,7 @@
 </head>
 <body>
     <main>
-        <img src="/favicon-96x96.png" alt="SPILMS">
+        <img src="/images/elms-logo.svg" alt="SPILMS">
         <h1>{{ $kh }}</h1>
         <p>{{ $khHint }}</p>
         <p lang="en">{{ $en }}</p>

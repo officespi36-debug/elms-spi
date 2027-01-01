@@ -17,7 +17,7 @@ import { resizeAvatarFile } from '@/composables/resizeAvatar'
 
 const { isDark, toggleTheme } = useTheme()
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 const actionBtnIcon = '/images/actions/action-button.svg'
 const onlineIconUrl = '/images/nav/online.svg'
 const offlineIconUrl = '/images/nav/offline.svg'

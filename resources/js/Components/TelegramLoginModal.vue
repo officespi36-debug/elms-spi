@@ -16,7 +16,7 @@ const emit = defineEmits<{
 type ScreenMode = 'options' | 'phone' | 'otp' | 'qr'
 type SelectedOption = 'phone' | 'qr'
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 
 const screen = ref<ScreenMode>('options')
 const selectedOption = ref<SelectedOption>('phone')

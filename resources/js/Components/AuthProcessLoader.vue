@@ -19,7 +19,7 @@ const props = withDefaults(
     errorMessage: '',
     title: '',
     subtitle: '',
-    logoUrl: '/images/logo.png',
+    logoUrl: '/images/elms-logo.svg',
     lang: 'km',
     mode: 'login',
     provider: 'general',

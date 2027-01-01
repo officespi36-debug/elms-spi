@@ -6,7 +6,7 @@ import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 
 interface Major {
   id: number

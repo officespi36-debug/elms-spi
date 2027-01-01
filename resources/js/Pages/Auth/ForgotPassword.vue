@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const page = usePage()
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 
 const step = ref<1 | 2>(1)
 const isOtpVerified = ref(false)

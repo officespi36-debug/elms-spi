@@ -115,8 +115,8 @@
                     <div class="absolute inset-0 bg-blue-500/10 rounded-3xl blur-md pointer-events-none"></div>
                     <!-- E-LMS School Official Logo -->
                     <img
-                        src="/images/logo.png"
-                        alt="E-LMS"
+                        src="/images/elms-logo.svg"
+                        alt="E-LMS" width="64" height="64"
                         class="w-16 h-16 object-contain rounded-2xl relative z-10 drop-shadow-md"
                     />
                 </div>

@@ -4,7 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../Services/i18n'
 import AuthAnimatedBackground from '../Components/AuthAnimatedBackground.vue'
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
 const isDark = ref(true)
 const isLangOpen = ref(false)
 

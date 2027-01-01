@@ -22,7 +22,7 @@
     <div class="edge"></div>
     <div class="line"></div>
 
-    <div class="row" style="top: 19mm;"><img src="{{ public_path('images/certificate-logo.jpg') }}" style="height: 24mm;" alt=""></div>
+    <div class="row" style="top: 19mm;"><img src="{{ public_path('images/certificate-elms.jpg') }}" style="height: 24mm;" alt=""></div>
     <div class="row" style="top: 46mm; font-size: 14pt; letter-spacing: 1.5pt;">SAINT PAUL INSTITUTE</div>
     <div class="row" style="top: 57mm; font-size: 38pt;">Certificate of Completion</div>
     <div class="row small" style="top: 80mm;">This is to certify that</div>

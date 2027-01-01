@@ -29,7 +29,7 @@ const size = computed(() => {
     </span>
     <span class="cover-text absolute left-[6%] top-[9%] flex w-[66%] flex-col">
       <span class="flex items-center gap-[1.6cqw] text-[3.6cqw] font-medium leading-normal text-white/80">
-        <img :src="'/images/logo.png'" alt="" class="size-[5.4cqw] rounded-full" />
+        <img :src="'/images/elms-logo.svg'" alt="" class="size-[5.4cqw] rounded-full" />
         <span class="truncate">{{ major || 'E-LMS' }}</span>
       </span>
       <span class="mt-[2.4cqw] font-bold leading-[1.12] tracking-[-0.02em] line-clamp-4" :style="{ fontSize: size }">

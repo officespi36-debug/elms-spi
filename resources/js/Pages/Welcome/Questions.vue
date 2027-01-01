@@ -64,7 +64,7 @@ const setLanguage = (lang: 'km' | 'en') => { i18n.setLanguage(lang); i18n.chosen
   <Head :title="title" />
   <div class="dashboard-shell round-ui flex min-h-screen flex-col bg-(--d-canvas) text-(color:--d-ink) notranslate" translate="no" data-welcome>
     <header class="mx-auto flex w-full max-w-[1040px] items-center justify-between gap-4 px-4 py-4 sm:px-6">
-      <span class="flex min-w-0 items-center gap-3"><img :src="'/images/logo.png'" alt="" width="40" height="40" class="size-10 shrink-0 rounded-full object-contain" /><span class="truncate text-[15px] font-medium">SPI-LMS</span></span>
+      <span class="flex min-w-0 items-center gap-3"><img :src="'/images/elms-logo.svg'" alt="" width="40" height="40" class="size-10 shrink-0 rounded-full object-contain" /><span class="truncate text-[15px] font-medium">SPI-LMS</span></span>
       <div role="group" :aria-label="t('ភាសា', 'Language')" class="flex shrink-0 gap-1"><button v-for="row in [{ key: 'km' as const, name: 'ខ្មែរ' }, { key: 'en' as const, name: 'English' }]" :key="row.key" type="button" :aria-pressed="km === (row.key === 'km')" :data-lang="row.key" class="h-11 cursor-pointer rounded-full px-4 text-sm" :class="km === (row.key === 'km') ? 'bg-(--d-raised) text-(color:--d-ink)' : 'text-(color:--d-muted) hover:text-(color:--d-ink)'" @click="setLanguage(row.key)">{{ row.name }}</button></div>
     </header>
 

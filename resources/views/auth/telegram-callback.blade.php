@@ -159,10 +159,10 @@
         <div class="absolute -inset-2 bg-sky-400/40 rounded-full blur-md animate-pulse"></div>
         <div class="relative w-20 h-20 rounded-full p-1 bg-white shadow-xl">
           <img 
-            src="/images/logo.png" 
-            alt="E-LMS Logo" 
+            src="/images/elms-logo.svg" 
+            alt="E-LMS Logo" width="72" height="72" 
             class="w-full h-full object-cover rounded-full"
-            onerror="this.src='/logo.png'"
+            onerror="this.onerror=null;this.src='/images/logo.png'"
           />
         </div>
       </div>

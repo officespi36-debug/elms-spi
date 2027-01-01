@@ -37,7 +37,7 @@ const came = (c: CourseResult) => c.attendance.present + c.attendance.late
 
     <article class="mx-auto max-w-[210mm] bg-white px-5 py-8 leading-relaxed sm:px-12 sm:py-12 print:max-w-none print:p-0">
       <header class="flex items-center gap-4 border-b-2 border-slate-900 pb-5">
-        <img :src="'/images/logo.png'" alt="" class="h-16 w-16 object-contain" />
+        <img :src="'/images/elms-logo.svg'" alt="" class="h-16 w-16 object-contain" />
         <div class="min-w-0"><p class="text-lg font-semibold">{{ t('វិទ្យាស្ថាន សន្តប៉ូល', 'Saint Paul Institute') }}</p><h1 class="text-xl font-bold leading-relaxed sm:text-2xl">{{ t('របាយការណ៍លទ្ធផលសិក្សា', 'Study result report') }}</h1></div>
       </header>
 
