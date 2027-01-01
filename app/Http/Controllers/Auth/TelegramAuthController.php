@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\TelegramSecurityPipeline;
 use App\Services\SignInCodeService;
+use App\Services\TelegramAccounts;
 use App\Services\TelegramProfile;
 use App\Services\TelegramService;
 use App\Support\LocalTime;
@@ -373,6 +374,7 @@ class TelegramAuthController extends Controller
                 ->orWhere('email', "{$telegramUsername}@telegram.spi-elms.edu.kh")
                 ->first();
         }
+        $user ??= TelegramAccounts::own($telegramId);
 
         if ($user) {
             // Unlink any other user who was previously attached to this telegram_id
@@ -618,6 +620,11 @@ class TelegramAuthController extends Controller
                 return response()->json(['ok' => true]);
             }
 
+            // The bot's own name, texts and menu follow the code without anybody having to run a command.
+            if ($this->webhookVerified && app()->isProduction() && Cache::add('tg_bot_texts_v1', true, now()->addDays(30))) {
+                $this->afterResponse(fn () => $telegramService->syncBotCommandsAndMenu());
+            }
+
             // 1. Handle Inline Button Callback Queries
             if (!empty($update['callback_query'])) {
                 return $this->handleCallbackQuery($update['callback_query'], $botToken);
@@ -778,6 +785,8 @@ class TelegramAuthController extends Controller
             } elseif (str_starts_with($cbData, 'approve_qr_')) {
                 $qrToken = substr($cbData, 11);
                 $this->approveQrSession($qrToken, $chatId, $callbackQuery['from'] ?? [], $botToken);
+            } elseif (str_starts_with($cbData, 'approve_own_')) {
+                $this->approveQrSession(substr($cbData, 12), $chatId, $callbackQuery['from'] ?? [], $botToken, true);
             }
         }
 
@@ -793,7 +802,7 @@ class TelegramAuthController extends Controller
         $chatId = $message['chat']['id'];
         $rawText = trim($message['text'] ?? '');
         $text = strtolower($rawText);
-        $senderName = $message['from']['first_name'] ?? 'Student';
+        $senderName = TelegramProfile::nameOf($message['from'] ?? []) ?: 'Student';
         $telegramUsername = $message['from']['username'] ?? null;
         $chatType = $message['chat']['type'] ?? 'private';
         $isGroup = in_array($chatType, ['group', 'supergroup', 'channel']);
@@ -850,17 +859,17 @@ class TelegramAuthController extends Controller
             $contactPhone = trim($message['contact']['phone_number']);
             $cleanDigits = preg_replace('/[^0-9]/', '', $contactPhone);
             $linkedUser = SignInCodeService::accountByPhone('+' . $cleanDigits);
+            if (!$linkedUser || TelegramAccounts::isDeclined($linkedUser, $chatId)) {
+                $linkedUser = TelegramAccounts::linked($chatId);
+            }
 
             return $this->handleStartOrLinkCommand($chatId, $contactPhone, false, $senderName, $telegramUsername, $linkedUser, $telegramService, $botToken, true);
         }
 
-        $linkedUser = User::where('telegram_id', (string) $chatId)
-            ->orWhere('telegram_chat_id', (string) $chatId)
-            ->when(!empty($telegramUsername), function ($q) use ($telegramUsername) {
-                $q->orWhere(fn ($own) => $own->unlinkedTelegramName($telegramUsername));
-            })
-            ->with(['major.department.faculty'])
-            ->first();
+        // The linked account first: one that only has the same username must not take its place.
+        $linkedUser = TelegramAccounts::linked($chatId)
+            ?? (empty($telegramUsername) ? null : User::where(fn ($own) => $own->unlinkedTelegramName($telegramUsername))->first());
+        $linkedUser?->load('major.department.faculty');
 
         if (str_starts_with($text, '/courses') || str_contains($text, 'វគ្គសិក្សា') || $text === 'courses') {
             return $this->handleCoursesCommand($chatId, $linkedUser, $botToken);
@@ -879,12 +888,7 @@ class TelegramAuthController extends Controller
         }
 
         if (str_starts_with($text, '/unlink') || str_starts_with($text, '/logout')) {
-            User::where('telegram_id', (string) $chatId)
-                ->orWhere('telegram_chat_id', (string) $chatId)
-                ->update([
-                    'telegram_id' => null,
-                    'telegram_chat_id' => null,
-                ]);
+            TelegramAccounts::release($chatId);
 
             $unlinkText = TelegramService::card(
                 '🔓 បានផ្តាច់គណនីរួចរាល់',
@@ -1166,7 +1170,7 @@ class TelegramAuthController extends Controller
         }
 
         if ($qrTokenToApprove) {
-            return $this->askToConfirmSignIn($qrTokenToApprove, $chatId, $botToken);
+            return $this->askToConfirmSignIn($qrTokenToApprove, $chatId, $botToken, $linkedUser, $senderName);
         }
 
         // 🚀 Comprehensive Phone & OTP Parameter Detection
@@ -1228,9 +1232,14 @@ class TelegramAuthController extends Controller
         }
 
         // 2. Resolve user in database matching phone number
+        // Only a phone shared just now moves the link; a remembered one never takes a chat away from its
+        // account, and an account the person has turned down stays away.
         $matchedUser = null;
-        if (!empty($otpDigits)) {
+        if (!empty($otpDigits) && $phoneVerified) {
             $matchedUser = SignInCodeService::accountByPhone($otpDigits);
+            if ($matchedUser && TelegramAccounts::isDeclined($matchedUser, $chatId)) {
+                $matchedUser = null;
+            }
         }
 
         if (!$matchedUser && $linkedUser) {
@@ -1434,7 +1443,7 @@ class TelegramAuthController extends Controller
     /**
      * Approve Telegram QR Code Login Session
      */
-    private function approveQrSession(string $qrToken, int|string $chatId, array $from, string $botToken): bool
+    private function approveQrSession(string $qrToken, int|string $chatId, array $from, string $botToken, bool $asOwn = false): bool
     {
         // Only Telegram itself (webhook with our secret) may approve a QR login for a chat.
         if (!$this->webhookVerified) {
@@ -1449,46 +1458,33 @@ class TelegramAuthController extends Controller
         $senderName = TelegramProfile::nameOf($from);
         $telegramUsername = $from['username'] ?? null;
 
-        $user = User::where('telegram_id', (string) $chatId)
-            ->orWhere('telegram_chat_id', (string) $chatId)
-            ->first();
+        $user = TelegramAccounts::linked($chatId);
 
-        if (!$user && !empty($telegramUsername)) {
+        if (!$user && !$asOwn && !empty($telegramUsername)) {
             $user = User::where(fn ($own) => $own->unlinkedTelegramName($telegramUsername))->first();
         }
 
-        if ($user && ($why = SignInCodeService::refusal($user))) {
-            $this->sendBotReply($botToken, $chatId, TelegramService::card('🚫 មិនអាចចូលបានទេ', [], TelegramService::e($why)));
-
-            return false;
+        // "That is not me": the chat leaves the other account and opens its own.
+        $refused = $user ? SignInCodeService::refusal($user) : null;
+        if (!$refused && $user && $asOwn && !TelegramAccounts::isOwn($user, $chatId)) {
+            TelegramAccounts::decline($user, $chatId);
+            $user = null;
         }
-
         if (!$user) {
-            do {
-                $studentCode = 'STU' . date('y') . random_int(1000, 9999);
-            } while (User::where('student_code', $studentCode)->exists());
-
-            $user = User::create([
-                'name' => $senderName ?: 'Telegram User',
-                'name_kh' => $senderName ?: 'Telegram User',
-                'student_code' => $studentCode,
-                'study_type' => 'on_campus',
-                'email_verified_at' => now(),
-                'is_active' => true,
-                'email' => 'tg_' . $chatId . '@spilms.tech',
-                'password' => Hash::make(Str::random(32)),
-                'role' => 'student',
-                'telegram_id' => (string) $chatId,
-                'telegram_chat_id' => (string) $chatId,
-                'telegram_username' => $telegramUsername,
-                'status' => 'active',
-            ]);
-        } else {
+            $user = TelegramAccounts::openOwn($chatId, $senderName, $telegramUsername);
+            $refused = SignInCodeService::refusal($user);
+        } elseif (!$refused) {
             $user->update([
                 'telegram_id' => (string) $chatId,
                 'telegram_chat_id' => (string) $chatId,
                 'telegram_username' => $telegramUsername ?: $user->telegram_username,
             ]);
+        }
+
+        if ($refused) {
+            $this->sendBotReply($botToken, $chatId, TelegramService::card('🚫 មិនអាចចូលបានទេ', [], TelegramService::e($refused)));
+
+            return false;
         }
 
         app(TelegramProfile::class)->bring($user);
@@ -1519,7 +1515,7 @@ class TelegramAuthController extends Controller
      * Start in the bot only asks. The person sees which computer wants to sign in and presses the button;
      * otherwise a link sent by somebody else would sign that person's browser in with one tap.
      */
-    private function askToConfirmSignIn(string $token, int|string $chatId, string $botToken): \Illuminate\Http\JsonResponse
+    private function askToConfirmSignIn(string $token, int|string $chatId, string $botToken, ?User $account, string $senderName): \Illuminate\Http\JsonResponse
     {
         $session = $this->getQrSession($token);
         $e = fn ($value) => TelegramService::e($value);
@@ -1529,13 +1525,26 @@ class TelegramAuthController extends Controller
         } elseif (!$session || ($session['status'] ?? '') !== 'pending') {
             $this->sendBotReply($botToken, $chatId, TelegramService::card('⌛ តំណនេះផុតកំណត់ហើយ', [], 'សូមត្រឡប់ទៅ spilms.tech រួចចុច «បន្តតាមរយៈ Telegram» ម្តងទៀត។'));
         } else {
-            $text = TelegramService::card('🔐 តើអ្នកកំពុងចូល E-LMS មែនទេ?', [
+            // Which account opens is said before it opens. When it is not the one made for this chat (it was
+            // found by phone or username), the person can take their own instead.
+            $lines = [
                 TelegramService::line('💻', 'ឧបករណ៍', $e(($session['device'] ?? '') . ' · ' . ($session['browser'] ?? ''))),
                 TelegramService::line('🌐', 'IP', '<code>' . $e($session['ip'] ?? '') . '</code>'),
-            ], null, '⚠️ <i>បើអ្នកមិនបានបើកទំព័រចូលដោយខ្លួនឯងទេ សូមកុំចុច។</i>');
-            $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
-                TelegramService::button('✅ បាទ/ចាស ចូល', ['callback_data' => 'approve_qr_' . $token], 'success'),
-            ]]]);
+            ];
+            $buttons = [[TelegramService::button('✅ បាទ/ចាស ចូល', ['callback_data' => 'approve_qr_' . $token], 'success')]];
+            if ($account) {
+                $name = Str::limit($account->name_kh ?: ($account->name ?: 'E-LMS'), 30);
+                $lines[] = TelegramService::line('👤', 'គណនី', $e($name));
+                if (!TelegramAccounts::isOwn($account, $chatId)) {
+                    $lines[] = TelegramService::line('📧', 'Email', $e(Str::mask((string) $account->email, '*', 2, max(1, strpos((string) $account->email, '@') - 2))));
+                    $buttons = [
+                        [TelegramService::button('✅ ចូលជា ' . $name, ['callback_data' => 'approve_qr_' . $token], 'success')],
+                        [TelegramService::button('👤 មិនមែនខ្ញុំទេ ចូលជា ' . Str::limit($senderName, 30), ['callback_data' => 'approve_own_' . $token], 'primary')],
+                    ];
+                }
+            }
+            $text = TelegramService::card('🔐 តើអ្នកកំពុងចូល E-LMS មែនទេ?', $lines, null, '⚠️ <i>បើអ្នកមិនបានបើកទំព័រចូលដោយខ្លួនឯងទេ សូមកុំចុច។</i>');
+            $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => $buttons]);
         }
 
         return response()->json(['ok' => true]);
@@ -1738,6 +1747,7 @@ class TelegramAuthController extends Controller
                 ->orWhere('email', "{$telegramUsername}@telegram.spi-elms.edu.kh")
                 ->first();
         }
+        $user ??= TelegramAccounts::own($telegramId);
 
         if ($user) {
             $updateData = [

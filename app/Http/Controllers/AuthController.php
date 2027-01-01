@@ -903,7 +903,8 @@ class AuthController extends Controller
                     $linkedChatId = Setting::get('phone_tg_' . $cleanPhone)
                         ?: Setting::get('phone_tg_' . $localPhone)
                         ?: Setting::get('phone_tg_' . $intlPhone);
-                    if ($linkedChatId) {
+                    // One chat opens one account: a phone number does not take it away from another.
+                    if ($linkedChatId && !\App\Services\TelegramAccounts::linked($linkedChatId) && !\App\Services\TelegramAccounts::isDeclined($user, $linkedChatId)) {
                         $user->telegram_id = (string) $linkedChatId;
                         $user->telegram_chat_id = (string) $linkedChatId;
                         $user->save();

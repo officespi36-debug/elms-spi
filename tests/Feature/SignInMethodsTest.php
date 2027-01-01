@@ -181,6 +181,73 @@ class SignInMethodsTest extends TestCase
         $this->assertAuthenticatedAs(User::where('telegram_chat_id', (string) self::CHAT)->first());
     }
 
+    public function test_a_chat_linked_to_somebody_else_can_open_its_own_account_and_stays_there(): void
+    {
+        $other = $this->person(['name' => 'mengy', 'name_kh' => 'khun', 'email' => 'khunmeng@example.com', 'phone' => '0964000111',
+            'telegram_id' => (string) self::CHAT, 'telegram_chat_id' => (string) self::CHAT, 'telegram_username' => 'sok_test']);
+        \App\Models\Setting::set('tg_phone_'.self::CHAT, '0964000111');
+        \App\Models\Setting::set('phone_tg_0964000111', (string) self::CHAT);
+        $ask = function () {
+            $start = $this->postJson('/auth/telegram/qr-init')->assertOk();
+            $name = config('session.cookie');
+            $this->withCredentials()->withCookie($name, $start->getCookie($name)->getValue());
+            $this->bot(['text' => '/start login_'.$start->json('token')])->assertOk();
+
+            return $start->json('token');
+        };
+
+        // The bot says whose account would open, and offers the person's own.
+        $token = $ask();
+        foreach (['khun', 'kh******@example.com', 'approve_qr_'.$token, 'approve_own_'.$token] as $part) {
+            $this->assertStringContainsString($part, $this->botAnswer());
+        }
+        $this->bot(['data' => 'approve_own_'.$token])->assertOk();
+        $this->getJson('/auth/telegram/qr-status?token='.$token)->assertJson(['status' => 'approved', 'person' => ['name' => 'Sok']]);
+        $own = User::where('telegram_chat_id', (string) self::CHAT)->sole();
+        $this->assertNotSame($other->id, $own->id);
+        $this->assertAuthenticatedAs($own);
+        $this->assertNull($other->refresh()->telegram_id);
+
+        // Neither /start, nor the phone of the other account, nor its phone code brings the old link back.
+        $this->bot(['text' => '/start'])->assertOk();
+        $this->bot(['contact' => ['phone_number' => '855964000111', 'user_id' => self::CHAT]])->assertOk();
+        $this->bot(['text' => '/start'])->assertOk();
+        $this->assertSame($own->id, User::where('telegram_chat_id', (string) self::CHAT)->sole()->id);
+        \Illuminate\Support\Facades\Cache::put('otp_phone_0964000111', '123456', 300);
+        $this->post('/logout');
+        $this->postJson('/auth/phone-otp/verify', ['phone' => '0964000111', 'otp' => '123456'])->assertOk();
+        $this->assertAuthenticatedAs($other);
+        $this->assertSame($own->id, User::where('telegram_chat_id', (string) self::CHAT)->sole()->id);
+
+        // The next time there is nothing to choose. (The bot takes five messages in five seconds.)
+        $this->travel(6)->seconds();
+        $this->post('/logout');
+        $token = $ask();
+        $this->assertStringNotContainsString('approve_own_', $this->botAnswer());
+        $this->bot(['data' => 'approve_qr_'.$token])->assertOk();
+        $this->getJson('/auth/telegram/qr-status?token='.$token)->assertJson(['status' => 'approved']);
+        $this->assertAuthenticatedAs($own->refresh());
+    }
+
+    public function test_after_unlink_the_old_phone_does_not_link_again_and_the_own_account_is_found(): void
+    {
+        $own = $this->person(['email' => 'tg_'.self::CHAT.'@spilms.tech']);
+        $other = $this->person(['phone' => '0964000111', 'telegram_id' => (string) self::CHAT, 'telegram_chat_id' => (string) self::CHAT, 'telegram_username' => 'sok_test']);
+        \App\Models\Setting::set('tg_phone_'.self::CHAT, '0964000111');
+        $this->bot(['text' => '/unlink'])->assertOk();
+        $this->bot(['text' => '/start'])->assertOk();
+        $this->assertNull($other->refresh()->telegram_chat_id);
+
+        // The account made earlier opens again instead of failing on its address.
+        $token = $this->postJson('/auth/telegram/qr-init')->json('token');
+        $this->bot(['data' => 'approve_qr_'.$token])->assertOk();
+        $this->assertSame((string) self::CHAT, (string) $own->refresh()->telegram_chat_id);
+
+        // Sharing the phone on purpose still links the account that has it.
+        $this->bot(['contact' => ['phone_number' => '855964000111', 'user_id' => self::CHAT]])->assertOk();
+        $this->assertSame((string) self::CHAT, (string) $other->refresh()->telegram_chat_id);
+    }
+
     public function test_a_message_that_is_not_from_telegram_signs_nobody_in(): void
     {
         $token = $this->postJson('/auth/telegram/qr-init')->json('token');

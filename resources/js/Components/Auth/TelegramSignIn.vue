@@ -143,7 +143,7 @@ onUnmounted(() => {
           <ol class="space-y-3.5 text-[14px] font-medium leading-[1.6] text-zinc-800 dark:text-zinc-100">
             <li class="flex items-center gap-3"><MethodIcon name="scan" class="hidden size-8 shrink-0 sm:block" /><MethodIcon name="phone" class="size-8 shrink-0 sm:hidden" /><span class="hidden sm:inline">{{ km('ស្កេន QR ដោយទូរសព្ទ ឬចុចប៊ូតុងខាងក្រោម', 'Scan with your phone, or press the button') }}</span><span class="sm:hidden">{{ km('ចុចប៊ូតុងខាងក្រោម', 'Press the button below') }}</span></li>
             <li class="flex items-center gap-3"><MethodIcon name="start" class="size-8 shrink-0" /><span>{{ km('ចុច Start ក្នុង Telegram', 'Press Start in Telegram') }}</span></li>
-            <li class="flex items-center gap-3"><MethodIcon name="done" class="size-8 shrink-0" /><span>{{ km('ចុច «បាទ/ចាស ចូល»', 'Confirm the sign-in') }}</span></li>
+            <li class="flex items-center gap-3"><MethodIcon name="done" class="size-8 shrink-0" /><span>{{ km('បញ្ជាក់គណនីរបស់អ្នក', 'Confirm your account') }}</span></li>
           </ol>
           <a
             :href="link || undefined"
