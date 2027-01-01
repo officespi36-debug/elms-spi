@@ -3,6 +3,9 @@ import MethodIcon from './Auth/MethodIcon.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import Toast from 'primevue/toast'
+import ToastEventBus from 'primevue/toasteventbus'
+import { Volume2, VolumeX } from 'lucide-vue-next'
+import { arrival, play, setSound, soundOn } from '@/sound'
 import { useAppToast } from '@/composables/useAppToast'
 import { useLoading } from '@/composables/useLoading'
 import { i18n } from '@/Services/i18n'
@@ -207,8 +210,33 @@ const showFlash = (flash: any) => {
 }
 
 watch(() => page.props.flash, showFlash, { deep: true })
+// Every message is heard as well, whichever page sends it. A greeting already heard at the sign-in is silent here.
+let silent = false
+const ringFor = (message: any) => {
+  if (silent) return
+  const kind = message?.severity
+  play(message?.greeting ? 'welcome' : kind === 'success' ? 'done' : kind === 'error' ? 'wrong' : 'news')
+}
+ToastEventBus.on('add', ringFor)
+onUnmounted(() => ToastEventBus.off('add', ringFor))
+
+const greet = () => {
+  if (props.ownErrors || !page.props.auth?.user) return
+  const who = arrival()
+  if (!who) return
+  const km = currentLang.value === 'km'
+  silent = who.heard
+  appToast.raw.add({
+    severity: 'success', life: 5000, greeting: true,
+    // The name already stands on the dashboard.
+    summary: km ? 'ចូលបានជោគជ័យ' : 'You are signed in',
+    detail: km ? 'សូមស្វាគមន៍មកកាន់ E-LMS' : 'Welcome to E-LMS',
+  } as any)
+  silent = false
+}
+
 // The message of a freshly opened page waits until <Toast> below can receive it.
-onMounted(() => { showFlash(page.props.flash); showNotice() })
+onMounted(() => { greet(); showFlash(page.props.flash); showNotice() })
 
 // Why the student was sent here instead of the page they asked for (Student\CourseController::turnBack).
 const NOTICES: Record<string, [string, string]> = {
@@ -271,7 +299,7 @@ const getToastTitle = (severity?: string) => {
   <Toast position="top-right" class="!z-[9999]">
     <template #container="{ message, closeCallback }">
       <div
-        class="elms-toast-card relative flex w-full select-none items-start gap-3 rounded-2xl border border-[#d4d7de] bg-white p-4 pr-12 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-[#3a3d46] dark:bg-[#1b1c21]"
+        class="elms-toast-card relative flex w-full select-none items-start gap-3 rounded-2xl border border-[#d4d7de] bg-white p-4 pr-20 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-[#3a3d46] dark:bg-[#1b1c21]"
       >
         <MethodIcon :name="message.severity === 'success' ? 'done' : message.severity === 'error' ? 'fail' : message.severity === 'warn' ? 'warn' : 'info'" class="size-7 shrink-0" />
 
@@ -289,6 +317,18 @@ const getToastTitle = (severity?: string) => {
             {{ message.detail }}
           </p>
         </div>
+
+        <button
+          type="button"
+          class="absolute right-11 top-3.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          :aria-label="currentLang === 'km' ? 'សំឡេងសារ' : 'Message sounds'"
+          :aria-pressed="soundOn"
+          :title="soundOn ? (currentLang === 'km' ? 'បិទសំឡេង' : 'Turn sounds off') : (currentLang === 'km' ? 'បើកសំឡេង' : 'Turn sounds on')"
+          data-sound
+          @click="setSound(!soundOn)"
+        >
+          <component :is="soundOn ? Volume2 : VolumeX" class="h-4 w-4" aria-hidden="true" />
+        </button>
 
         <!-- Sleek close button -->
         <button

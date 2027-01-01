@@ -5,6 +5,7 @@ import { ArrowRight, X } from 'lucide-vue-next'
 import { glyph, t, when } from '@/Components/Student/Lab/work'
 import { useDialog } from '@/composables/useDialog'
 import { request } from '@/lab/api'
+import { play } from '@/sound'
 import DoneMark from './DoneMark.vue'
 import PathSteps from './PathSteps.vue'
 import PathWork from './PathWork.vue'
@@ -27,6 +28,7 @@ const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 useDialog(computed(() => props.open), panel, () => emit('close'))
 
+watch(() => props.open, open => { if (open) play(props.finished ? 'welcome' : 'done') })
 const path = ref<CoursePath | null>(null)
 const failed = ref(false)
 const load = async () => {

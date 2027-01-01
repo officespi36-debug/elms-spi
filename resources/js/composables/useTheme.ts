@@ -1,3 +1,4 @@
+import { soundOn } from '@/sound'
 import { ref } from 'vue'
 
 export const isDark = ref(false)
@@ -35,7 +36,7 @@ export function playThemeSound(nextIsDark: boolean) {
 }
 
 export function playNotificationSound() {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || !soundOn.value) return
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
     if (!AudioCtx) return

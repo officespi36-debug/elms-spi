@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useForm, Link } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
 import GlobalToast from '../../Components/GlobalToast.vue'
+import { play } from '../../sound'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthTopBar from '../../Components/Auth/AuthTopBar.vue'
 import MethodIcon from '../../Components/Auth/MethodIcon.vue'
@@ -36,6 +37,9 @@ const isDark = ref(true)
 
 const showSuccessModal = ref(false)
 const showErrorModal = ref(false)
+// The two message windows are heard as well.
+watch(showErrorModal, open => { if (open) play('wrong') })
+watch(showSuccessModal, open => { if (open) play('done') })
 const successTitle = ref('')
 const successMessage = ref('')
 const errorTitle = ref('')

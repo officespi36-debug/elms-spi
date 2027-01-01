@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MethodIcon from '@/Components/Auth/MethodIcon.vue'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
+import { welcome } from '@/sound'
 
 // The screen between the sign-in page and where it leads: one picture, one title, one line.
 // Nothing is said or drawn twice; the E-LMS logo is already at the top of the page.
@@ -50,6 +51,8 @@ const words = computed(() => {
     default: return [t('កំពុងពិនិត្យគណនី', 'Checking your account'), wait]
   }
 })
+
+watch(() => props.isSuccess, (done) => { if (done && typeof window !== 'undefined') welcome() }, { immediate: true })
 
 // When nothing happens for a long time there is a way out.
 const slow = ref(false)

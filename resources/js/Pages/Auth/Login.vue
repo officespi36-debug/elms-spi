@@ -5,6 +5,7 @@ import { i18n, type LanguageCode } from '../../Services/i18n'
 import AuthTopBar from '../../Components/Auth/AuthTopBar.vue'
 import TelegramSignIn from '../../Components/Auth/TelegramSignIn.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
+import { play } from '../../sound'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import MethodIcon from '../../Components/Auth/MethodIcon.vue'
@@ -210,6 +211,9 @@ const isDark = ref(true)
 const isLangOpen = ref(false)
 const showSuccessModal = ref(false)
 const showErrorModal = ref(false)
+// The two message windows are heard as well.
+watch(showErrorModal, open => { if (open) play('wrong') })
+watch(showSuccessModal, open => { if (open) play('news') })
 const isAuthenticating = ref(false)
 const authSuccess = ref(false)
 const signedInPerson = ref<{ name: string; name_kh: string; photo: string | null; username?: string | null } | null>(null)
