@@ -286,6 +286,19 @@ const isValidIdentifier = computed(() => {
   return input.length >= 3
 })
 
+// The four ways to sign in, drawn as one list.
+const signInWays = computed(() => [
+  { key: 'google' as const, name: t('login_btn_continue_google', 'បន្តតាមរយៈគណនី ហ្គូហ្គល'), go: () => redirectToGoogleOAuth() },
+  { key: 'github' as const, name: t('login_btn_continue_github', 'បន្តតាមរយៈគណនី ហ្គីតហាប់'), go: () => redirectToGitHubOAuth() },
+  { key: 'email' as const, name: t('login_btn_continue_email_otp', 'បន្តតាមរយៈគណនី អ៊ីមែល'), go: () => {
+    recordLoginMethod('email'); authMode.value = 'otp'; otpStep.value = 1; otpEmail.value = form.email || ''; otpCode.value = ''
+    nextTick(() => { otpEmailInputRef.value?.focus(); isEmailInputFocused.value = true })
+  } },
+  { key: 'phone' as const, name: currentLang.value === 'km' ? 'បន្តតាមរយៈ Telegram' : 'Continue with Telegram', go: () => {
+    recordLoginMethod('phone'); authMode.value = 'phone_otp'; phoneOtpStep.value = 1; otpPhone.value = ''; otpCode.value = ''
+  } },
+])
+
 const isTurnstileVerified = computed(() => {
   return !!(turnstileToken.value || form.turnstile_token)
 })
@@ -1749,8 +1762,8 @@ onUnmounted(() => {
           <img
             :src="logoUrl"
             alt="E-LMS Logo"
-            width="88" height="88"
-            class="size-[88px]"
+            width="80" height="80"
+            class="size-20"
           />
         </div>
 
@@ -1758,7 +1771,7 @@ onUnmounted(() => {
         <h1 class="text-2xl sm:text-[26px] font-black tracking-tight bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 dark:from-white dark:via-zinc-100 dark:to-sky-100 bg-clip-text text-transparent text-center drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)] dark:drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition-colors">
           {{ pageTitle }}
         </h1>
-        <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-white/95 drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] text-center mt-1.5 mb-6 transition-colors">
+        <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-white/95 drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] text-center mt-1.5 mb-4 transition-colors">
           {{ pageSubtitle }}
         </p>
 
@@ -1803,7 +1816,7 @@ onUnmounted(() => {
                       <path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.272H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"/>
                     </svg>
                     <span>{{ currentLang === 'km' ? 'បើកមើលក្នុង Gmail' : 'Open Gmail Inbox' }}</span>
-                    <i class="pi pi-external-link text-[9px]"></i>
+                    <i class="pi pi-external-link text-[11px]!"></i>
                   </a>
                 </div>
 
@@ -1817,7 +1830,7 @@ onUnmounted(() => {
                   >
                     <i class="pi pi-telegram text-xs text-sky-500"></i>
                     <span>{{ currentLang === 'km' ? 'បើកមើលក្នុង @VerificationCodes' : 'Open @VerificationCodes' }}</span>
-                    <i class="pi pi-external-link text-[9px]"></i>
+                    <i class="pi pi-external-link text-[11px]!"></i>
                   </a>
                 </div>
               </div>
@@ -1836,101 +1849,26 @@ onUnmounted(() => {
           <!-- Social Buttons Stack (Google, Telegram, Email) -->
           <div class="w-full space-y-2.5 pt-2.5">
 
-            <!-- 1. Google Button -->
             <button
+              v-for="way in signInWays"
+              :key="way.key"
               type="button"
               :disabled="isAuthenticating"
-              @click="redirectToGoogleOAuth"
-              class="border-beam-btn w-full h-11 px-4 rounded-xl text-zinc-900 dark:text-white text-xs sm:text-sm font-medium relative flex items-center justify-center transition-all duration-150 active:scale-[0.99] cursor-pointer disabled:opacity-50 select-none shadow-xs"
-              :class="{ 'z-[5]': mostUsedMethod === 'google' }"
+              @click="way.go"
+              class="sign-in-way"
+              :data-way="way.key"
             >
-              <div class="border-beam-track">
-                <div class="border-beam-spinner" style="animation-delay: 0s;"></div>
-                <div class="border-beam-inner"></div>
-              </div>
-              <MethodIcon name="google" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2" />
-              <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_google', 'បន្តតាមរយៈគណនី ហ្គូហ្គល') }}</span>
-              <span
-                v-if="mostUsedMethod === 'google'"
-                class="absolute top-0 -translate-y-1/2 right-4 z-20 text-[11px] sm:text-[11.5px] font-bold px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#e84e27] via-[#ea580c] to-[#f7931e] text-white shadow-[0_2px_8px_rgba(234,88,12,0.4)] animate-fade-in tracking-wide select-none leading-none flex items-center justify-center pointer-events-none"
-              >
-                {{ t('login_badge_best_choice', 'ជម្រើសល្អបំផុត') }}
-              </span>
+              <MethodIcon :name="way.key" class="size-6 shrink-0 text-zinc-900 dark:text-white" />
+              <span class="min-w-0 flex-1 pt-0.5 text-center">{{ way.name }}</span>
+              <svg class="sign-in-arrow size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              <span v-if="mostUsedMethod === way.key" class="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[#d9480f] px-2.5 py-1 text-[11px] font-semibold leading-none text-white pointer-events-none">{{ t('login_badge_best_choice', 'ជម្រើសល្អបំផុត') }}</span>
             </button>
-
-            <!-- 2. GitHub Button -->
-            <button
-              type="button"
-              :disabled="isAuthenticating"
-              @click="redirectToGitHubOAuth"
-              class="border-beam-btn w-full h-11 px-4 rounded-xl text-zinc-900 dark:text-white text-xs sm:text-sm font-medium relative flex items-center justify-center transition-all duration-150 active:scale-[0.99] cursor-pointer disabled:opacity-50 select-none shadow-xs"
-              :class="{ 'z-[5]': mostUsedMethod === 'github' }"
-            >
-              <div class="border-beam-track">
-                <div class="border-beam-spinner" style="animation-delay: -1.4s;"></div>
-                <div class="border-beam-inner"></div>
-              </div>
-              <MethodIcon name="github" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2 text-zinc-900 dark:text-white" />
-              <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_github', 'បន្តតាមរយៈគណនី ហ្គីតហាប់') }}</span>
-              <span
-                v-if="mostUsedMethod === 'github'"
-                class="absolute top-0 -translate-y-1/2 right-4 z-20 text-[11px] sm:text-[11.5px] font-bold px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#e84e27] via-[#ea580c] to-[#f7931e] text-white shadow-[0_2px_8px_rgba(234,88,12,0.4)] animate-fade-in tracking-wide select-none leading-none flex items-center justify-center pointer-events-none"
-              >
-                {{ t('login_badge_best_choice', 'ជម្រើសល្អបំផុត') }}
-              </span>
-            </button>
-
-            <!-- 3. Email Button -->
-            <button
-              type="button"
-              :disabled="isAuthenticating"
-              @click="recordLoginMethod('email'); authMode = 'otp'; otpStep = 1; otpEmail = form.email || ''; otpCode = ''; nextTick(() => { otpEmailInputRef?.focus(); isEmailInputFocused = true })"
-              class="border-beam-btn w-full h-11 px-4 rounded-xl text-zinc-900 dark:text-white text-xs sm:text-sm font-medium relative flex items-center justify-center transition-all duration-150 active:scale-[0.99] cursor-pointer disabled:opacity-50 select-none shadow-xs"
-              :class="{ 'z-[5]': mostUsedMethod === 'email' }"
-            >
-              <div class="border-beam-track">
-                <div class="border-beam-spinner" style="animation-delay: -2.8s;"></div>
-                <div class="border-beam-inner"></div>
-              </div>
-              <MethodIcon name="email" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2" />
-              <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_email_otp', 'បន្តតាមរយៈគណនី អ៊ីមែល') }}</span>
-              <span
-                v-if="mostUsedMethod === 'email'"
-                class="absolute top-0 -translate-y-1/2 right-4 z-20 text-[11px] sm:text-[11.5px] font-bold px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#e84e27] via-[#ea580c] to-[#f7931e] text-white shadow-[0_2px_8px_rgba(234,88,12,0.4)] animate-fade-in tracking-wide select-none leading-none flex items-center justify-center pointer-events-none"
-              >
-                {{ t('login_badge_best_choice', 'ជម្រើសល្អបំផុត') }}
-              </span>
-            </button>
-
-            <!-- 4. Telegram OTP Button -->
-            <button
-              type="button"
-              :disabled="isAuthenticating"
-              @click="recordLoginMethod('phone'); authMode = 'phone_otp'; phoneOtpStep = 1; otpPhone = ''; otpCode = ''"
-              class="border-beam-btn w-full h-11 px-4 rounded-xl text-zinc-900 dark:text-white text-xs sm:text-sm font-medium relative flex items-center justify-center transition-all duration-150 active:scale-[0.99] cursor-pointer disabled:opacity-50 select-none shadow-xs"
-              :class="{ 'z-[5]': mostUsedMethod === 'phone' }"
-            >
-              <div class="border-beam-track">
-                <div class="border-beam-spinner" style="animation-delay: -4.2s;"></div>
-                <div class="border-beam-inner"></div>
-              </div>
-              <MethodIcon name="phone" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2" />
-              <span class="text-center font-medium relative z-10">{{ currentLang === 'km' ? 'បន្តតាមរយៈ Telegram' : 'Continue with Telegram' }}</span>
-              <span
-                v-if="mostUsedMethod === 'phone'"
-                class="absolute top-0 -translate-y-1/2 right-4 z-20 text-[11px] sm:text-[11.5px] font-bold px-3 py-0.5 sm:py-1 rounded-full bg-gradient-to-r from-[#e84e27] via-[#ea580c] to-[#f7931e] text-white shadow-[0_2px_8px_rgba(234,88,12,0.4)] animate-fade-in tracking-wide select-none leading-none flex items-center justify-center pointer-events-none"
-              >
-                {{ t('login_badge_best_choice', 'ជម្រើសល្អបំផុត') }}
-              </span>
-            </button>
-
-
           </div>
 
           <!-- Subtle "Or" Divider -->
-          <div class="w-full flex items-center my-4">
+          <div class="w-full flex items-center my-3.5">
             <div class="flex-grow border-t border-white/70 dark:border-white/20 shadow-2xs"></div>
-            <span class="mx-3 px-3 py-0.5 rounded-full bg-white/85 dark:bg-zinc-900/80 backdrop-blur-md border border-zinc-200/80 dark:border-white/15 text-[11px] text-zinc-700 dark:text-zinc-200 font-semibold tracking-wide shadow-xs">{{ t('login_or', 'ឬ') }}</span>
+            <span class="mx-3 px-3 py-0.5 rounded-full bg-white dark:bg-[#1b1c21] border border-zinc-200 dark:border-[#3a3d46] text-[12px] text-zinc-700 dark:text-zinc-200 font-semibold tracking-wide shadow-xs">{{ t('login_or', 'ឬ') }}</span>
             <div class="flex-grow border-t border-white/70 dark:border-white/20 shadow-2xs"></div>
           </div>
 
@@ -1949,7 +1887,7 @@ onUnmounted(() => {
                 required
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
-                class="w-full h-11 pl-10 pr-4 rounded-full bg-[#f0f2f5] dark:bg-[#2a2c2f] border border-zinc-200/80 dark:border-zinc-700/80 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                class="w-full h-[46px] pl-10 pr-4 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
                 @input="syncTurnstileResponse"
                 @keydown.enter.prevent="handleCheckIdentifier"
               />
@@ -1960,7 +1898,7 @@ onUnmounted(() => {
               <!-- Local Environment: Render sleek Verified Cloudflare box with zero errors -->
               <div
                 v-if="isLocalHost"
-                class="w-full h-[62px] px-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-between shadow-2xs select-none"
+                class="w-full h-[65px] px-4 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-between shadow-2xs select-none"
               >
                 <div class="flex items-center gap-2.5">
                   <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -1977,7 +1915,10 @@ onUnmounted(() => {
               </div>
 
               <!-- Production Environment: Live Cloudflare Turnstile Challenge -->
-              <div v-else ref="turnstileWidget" class="w-full block min-h-[65px] turnstile-wrapper"></div>
+              <div v-else class="human-check">
+                <p class="absolute inset-0 flex items-center gap-2.5 px-4 text-[13px] text-zinc-600 dark:text-zinc-300"><i class="pi pi-shield text-base" aria-hidden="true"></i>{{ currentLang === 'km' ? 'កំពុងពិនិត្យសុវត្ថិភាព…' : 'Checking your browser…' }}</p>
+                <div ref="turnstileWidget" class="turnstile-wrapper relative"></div>
+              </div>
             </div>
 
             <!-- Dynamic Continue Button (Disabled with not-allowed cursor if not ready) -->
@@ -1985,10 +1926,10 @@ onUnmounted(() => {
               type="submit"
               :disabled="!canContinue || isCheckingUser"
               :class="[
-                'w-full h-11 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center transition-all duration-150 select-none shadow-sm',
+                'w-full h-[46px] rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 canContinue && !isCheckingUser
-                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer shadow-md shadow-[#7045F5]/30 active:scale-[0.99]'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-300 dark:border-zinc-700 cursor-not-allowed'
+                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer'
+                  : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
               ]"
             >
               <i v-if="isCheckingUser" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2005,7 +1946,7 @@ onUnmounted(() => {
           <form @submit.prevent="submit" class="w-full space-y-3">
 
             <!-- Email & Role Display Pill with Edit Button -->
-            <div class="flex items-center justify-between px-4 py-2.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-2xs">
+            <div class="flex items-center justify-between px-4 h-[46px] rounded-full border border-[#d4d7de] dark:border-[#3a3d46] bg-white dark:bg-[#1b1c21]">
               <div class="flex items-center gap-2 min-w-0">
                 <MethodIcon name="person" class="size-5 shrink-0" />
                 <span class="text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-200 truncate">{{ form.email }}</span>
@@ -2045,14 +1986,14 @@ onUnmounted(() => {
                 autofocus
                 autocomplete="current-password"
                 :placeholder="t('login_input_password_placeholder', 'ពាក្យសម្ងាត់')"
-                class="w-full h-11 pl-10 pr-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                class="w-full h-[46px] pl-10 pr-11 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
               />
               <button
                 type="button"
                 @click="showPassword = !showPassword"
                 class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 p-1 cursor-pointer"
               >
-                <i :class="['pi text-xs', showPassword ? 'pi-eye-slash text-zinc-700 dark:text-zinc-300' : 'pi-eye']"></i>
+                <i :class="['pi text-base', showPassword ? 'pi-eye-slash text-zinc-700 dark:text-zinc-300' : 'pi-eye']"></i>
               </button>
             </div>
 
@@ -2064,7 +2005,7 @@ onUnmounted(() => {
 
             <!-- Forgot Password Link -->
             <div class="flex justify-end">
-              <Link href="/forgot-password" class="text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors">
+              <Link href="/forgot-password" class="text-[13px] font-medium text-zinc-800 hover:underline dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                 {{ t('login_forgot_password', 'ភ្លេចពាក្យសម្ងាត់?') }}
               </Link>
             </div>
@@ -2073,7 +2014,7 @@ onUnmounted(() => {
             <button
               type="submit"
               :disabled="isSubmitting || form.processing || !form.password"
-              class="w-full h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
+              class="w-full h-[46px] rounded-full border border-[#7045F5] bg-[#7045F5] hover:bg-[#5e3ad6] text-white font-semibold text-sm flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:border-[#3a3d46] dark:disabled:bg-[#2a2b33] dark:disabled:text-zinc-400 disabled:cursor-not-allowed"
             >
               <i v-if="isSubmitting || form.processing" class="pi pi-spin pi-spinner text-sm mr-2"></i>
               <span>{{ currentLang === 'km' ? 'ចូលប្រព័ន្ធ' : 'Sign in' }}</span>
@@ -2092,9 +2033,9 @@ onUnmounted(() => {
             <button
               type="button"
               @click="authMode = 'password'; step = 'identifier'"
-              class="group text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
+              class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-blue-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 text-zinc-500 group-hover:text-blue-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m15 18-6-6 6-6"/>
               </svg>
               <span>{{ currentLang === 'km' ? 'ត្រឡប់ក្រោយ' : 'Back' }}</span>
@@ -2105,7 +2046,7 @@ onUnmounted(() => {
                 :class="[
                   'w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-200',
                   otpStep === 1
-                    ? 'bg-blue-600 text-white shadow-xs shadow-blue-500/30 ring-2 ring-blue-500/20'
+                    ? 'bg-[#7045F5] text-white'
                     : 'bg-emerald-500 text-white'
                 ]"
               >
@@ -2122,7 +2063,7 @@ onUnmounted(() => {
                 :class="[
                   'w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-200',
                   otpStep === 2
-                    ? 'bg-blue-600 text-white shadow-xs shadow-blue-500/30 ring-2 ring-blue-500/20'
+                    ? 'bg-[#7045F5] text-white'
                     : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-200 dark:border-zinc-700'
                 ]"
               >
@@ -2151,7 +2092,7 @@ onUnmounted(() => {
                   autocapitalize="none"
                   spellcheck="false"
                   placeholder="name@gmail.com"
-                  class="w-full h-11 pl-10 pr-10 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                  class="w-full h-[46px] pl-10 pr-10 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
                   @focus="isEmailInputFocused = true"
                   @blur="onEmailBlur"
                   @keydown="onEmailKeydown"
@@ -2221,10 +2162,10 @@ onUnmounted(() => {
               @click="sendEmailOtp"
               :disabled="isOtpSending || !otpEmail || !otpEmail.includes('@')"
               :class="[
-                'w-full h-11 rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
+                'w-full h-[46px] rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 otpEmail && otpEmail.includes('@') && !isOtpSending
-                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer shadow-md shadow-[#7045F5]/30 active:scale-[0.99]'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-300 dark:border-zinc-700 cursor-not-allowed'
+                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer'
+                  : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
               ]"
             >
               <i v-if="isOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2380,9 +2321,9 @@ onUnmounted(() => {
               @click="verifyEmailOtp"
               :disabled="isOtpVerifying || otpCode.length < 6"
               :class="[
-                'w-full h-11 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none',
+                'w-full h-[46px] rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none',
                 otpCode.length === 6 && !isOtpVerifying
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 shadow-md shadow-blue-500/20 cursor-pointer active:scale-[0.99]'
+                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white  cursor-pointer active:scale-[0.99]'
                   : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
               ]"
             >
@@ -2400,9 +2341,9 @@ onUnmounted(() => {
             <button
               type="button"
               @click="authMode = 'password'; step = 'identifier'"
-              class="group text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
+              class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 text-zinc-500 group-hover:text-sky-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-sky-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m15 18-6-6 6-6"/>
               </svg>
               <span>{{ currentLang === 'km' ? 'ត្រឡប់ក្រោយ' : 'Back' }}</span>
@@ -2446,8 +2387,8 @@ onUnmounted(() => {
                   v-model="otpPhone"
                   type="text"
                   required
-                  :placeholder="currentLang === 'km' ? 'បញ្ចូល Telegram Chat ID ឬលេខទូរស័ព្ទ (ឧ. 123456789)' : 'Enter Chat ID or Phone (e.g. 123456789)'"
-                  class="w-full h-11 pl-10 pr-10 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 text-xs sm:text-sm outline-none transition-all duration-150"
+                  :placeholder="currentLang === 'km' ? 'Chat ID ឬលេខទូរស័ព្ទ' : 'Chat ID or phone number'"
+                  class="w-full h-[46px] pl-10 pr-10 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
                   @keydown.enter.prevent="sendPhoneOtp()"
                 />
                 <button
@@ -2462,7 +2403,7 @@ onUnmounted(() => {
               </div>
 
               <!-- Quick Helper Links -->
-              <div class="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 pt-0.5 px-1">
+              <div class="flex items-center justify-between text-[12px] text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] pt-0.5 px-1">
                 <span class="inline-flex items-center gap-1.5">
                   <i class="pi pi-info-circle text-sky-500 text-xs" aria-hidden="true"></i>
                   <span>{{ currentLang === 'km' ? 'ស្វែងរក Chat ID របស់អ្នក៖' : 'Find your Chat ID:' }}</span>
@@ -2475,7 +2416,7 @@ onUnmounted(() => {
                     class="text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 font-semibold"
                   >
                     <span>@userinfobot</span>
-                    <i class="pi pi-external-link text-[9px]"></i>
+                    <i class="pi pi-external-link text-[11px]!"></i>
                   </a>
                 </div>
               </div>
@@ -2486,17 +2427,15 @@ onUnmounted(() => {
               href="https://t.me/elms_verification_bot"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center justify-between h-11 px-3 rounded-full bg-sky-50/90 dark:bg-sky-950/40 hover:bg-sky-100/90 dark:hover:bg-sky-900/50 border border-sky-200/90 dark:border-sky-800/70 backdrop-blur-md text-xs transition-all duration-150 cursor-pointer group shadow-2xs"
+              class="flex items-center justify-between h-[46px] px-3 rounded-full bg-white dark:bg-[#1b1c21] hover:bg-sky-50 dark:hover:bg-[#26262f] border border-sky-500 dark:border-sky-700 text-[13px] transition-all duration-150 cursor-pointer group shadow-2xs"
             >
               <div class="flex items-center gap-2.5 text-sky-700 dark:text-sky-300 font-semibold min-w-0">
-                <div class="w-6 h-6 rounded-full bg-sky-500 group-hover:bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs transition-colors">
-                  <i class="pi pi-telegram text-xs"></i>
-                </div>
-                <span class="truncate">{{ currentLang === 'km' ? 'បើក Bot ក្នុង Telegram (@elms_verification_bot)' : 'Open Telegram Bot' }}</span>
+                <MethodIcon name="phone" class="size-6 shrink-0" />
+                <span class="truncate">{{ currentLang === 'km' ? 'បើក Bot ក្នុង Telegram' : 'Open Telegram Bot' }}</span>
               </div>
-              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500 text-white shrink-0 shadow-2xs flex items-center gap-1 group-hover:bg-sky-600 transition-colors">
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-700 text-white shrink-0 flex items-center gap-1 transition-colors">
                 <span>{{ currentLang === 'km' ? 'ចុច Start' : 'Start Bot' }}</span>
-                <i class="pi pi-external-link text-[8px]"></i>
+                <i class="pi pi-external-link text-[11px]!"></i>
               </span>
             </a>
 
@@ -2505,10 +2444,10 @@ onUnmounted(() => {
               @click="sendPhoneOtp()"
               :disabled="isPhoneOtpSending || !otpPhone"
               :class="[
-                'w-full h-11 rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
+                'w-full h-[46px] rounded-full font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 select-none shadow-sm',
                 otpPhone && !isPhoneOtpSending
                   ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/25 active:scale-[0.99] border border-sky-500/30 cursor-pointer'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-300 dark:border-zinc-700 cursor-not-allowed'
+                  : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
               ]"
             >
               <i v-if="isPhoneOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2516,7 +2455,7 @@ onUnmounted(() => {
               <span>{{ isPhoneOtpSending ? (currentLang === 'km' ? 'កំពុងផ្ញើលេខកូដ...' : 'Sending code...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ OTP តាម Telegram' : 'Send OTP via Telegram') }}</span>
             </button>
 
-            <p v-if="!otpPhone" class="text-[11px] text-zinc-500 dark:text-zinc-400 text-center flex items-center justify-center gap-1.5 pt-0.5">
+            <p v-if="!otpPhone" class="text-[12px] text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] text-center flex items-center justify-center gap-1.5 pt-0.5">
               <i class="pi pi-info-circle text-sky-500 text-xs"></i>
               <span>{{ currentLang === 'km' ? 'សូមបញ្ចូល Chat ID ឬចុចបើក Bot ខាងលើដើម្បីចាប់ផ្ដើម' : 'Enter Chat ID or tap Open Bot above' }}</span>
             </p>
@@ -2705,7 +2644,7 @@ onUnmounted(() => {
               @click="verifyPhoneOtp"
               :disabled="isPhoneOtpVerifying || otpCode.length < 6"
               :class="[
-                'w-full h-11 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none',
+                'w-full h-[46px] rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none',
                 otpCode.length === 6 && !isPhoneOtpVerifying
                   ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/20 cursor-pointer active:scale-[0.99]'
                   : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
@@ -2831,147 +2770,58 @@ onUnmounted(() => {
   animation: fadeIn 0.3s ease-out forwards;
 }
 
-.turnstile-wrapper,
-.turnstile-wrapper > div,
-.turnstile-wrapper iframe {
-  width: 100% !important;
-  min-width: 100% !important;
-  max-width: 100% !important;
-  display: block !important;
-  margin: 0 auto !important;
+/* Cloudflare draws a square white line around its box. The box is moved one pixel out on each side, so our own round edge replaces it. */
+.human-check {
+  position: relative;
+  overflow: hidden;
+  min-height: 65px;
+  border: 1px solid #d4d7de;
+  border-radius: 16px;
+  background: #fff;
 }
+html.dark .human-check { border-color: #3a3d46; background: #232323; }
+/* No line of text under the frame, which would make the box taller. */
+.turnstile-wrapper { line-height: 0; }
+.turnstile-wrapper > :deep(div) {
+  display: block !important;
+  width: calc(100% + 2px) !important;
+  margin: -1px !important;
+}
+
+.sign-in-way {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid #d4d7de;
+  border-radius: 9999px;
+  background: #fff;
+  color: #18181b;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.sign-in-way:hover { border-color: #7045f5; background: #f7f5ff; }
+.sign-in-way:active { background: #ede9fe; }
+.sign-in-way:disabled { opacity: .5; cursor: default; }
+.sign-in-way:focus-visible { outline: 3px solid #7045f5; outline-offset: 2px; }
+.sign-in-arrow { color: #a1a1aa; }
+.sign-in-way:hover .sign-in-arrow { color: #7045f5; }
+html.dark .sign-in-way { border-color: #3a3d46; background: #1b1c21; color: #fff; }
+html.dark .sign-in-way:hover { border-color: #a78bfa; background: #26262f; }
+html.dark .sign-in-way:active { background: #2f2e3b; }
+html.dark .sign-in-way:focus-visible { outline-color: #c4b5fd; }
+html.dark .sign-in-arrow { color: #7c808c; }
+html.dark .sign-in-way:hover .sign-in-arrow { color: #c4b5fd; }
 </style>
 
 <!-- Unscoped styles so html.dark / .dark selectors work seamlessly in both modes -->
 <style>
-/* ═════════════════════════════════════════════════════════════════════ */
-/* Continuous Running Border Beam Animation on Buttons                   */
-/* ═════════════════════════════════════════════════════════════════════ */
-@keyframes border-beam-spin {
-  0% {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  100% {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-@-webkit-keyframes border-beam-spin {
-  0% {
-    -webkit-transform: translate(-50%, -50%) rotate(0deg);
-  }
-  100% {
-    -webkit-transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-.border-beam-btn {
-  position: relative;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-}
-
-.border-beam-track {
-  position: absolute;
-  inset: 0;
-  border-radius: 0.75rem; /* 12px */
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.border-beam-track::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 0.75rem;
-  border: 1px solid #e2e8f0;
-  z-index: 2;
-  pointer-events: none;
-  transition: border-color 0.15s ease;
-}
-
-html.dark .border-beam-track::before,
-.dark .border-beam-track::before {
-  border-color: #27272a;
-}
-
-.border-beam-spinner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 460px;
-  height: 460px;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  -webkit-transform: translate(-50%, -50%);
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 300deg,
-    rgba(37, 99, 235, 0.03) 315deg,
-    rgba(37, 99, 235, 0.1) 330deg,
-    #2563eb 345deg,
-    #38bdf8 355deg,
-    #ffffff 358deg,
-    transparent 360deg
-  ) !important;
-  animation: border-beam-spin 8s linear infinite !important;
-  -webkit-animation: border-beam-spin 8s linear infinite !important;
-  will-change: transform;
-  z-index: 3;
-  opacity: 0.6;
-}
-
-html.dark .border-beam-spinner,
-.dark .border-beam-spinner {
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 300deg,
-    rgba(249, 115, 22, 0.03) 315deg,
-    rgba(249, 115, 22, 0.1) 330deg,
-    #f97316 345deg,
-    #fed7aa 355deg,
-    #ffffff 358deg,
-    transparent 360deg
-  ) !important;
-  opacity: 0.6;
-}
-
-.border-beam-inner {
-  position: absolute;
-  inset: 1px;
-  border-radius: calc(0.75rem - 1px);
-  background: #ffffff;
-  z-index: 4;
-  transition: background-color 0.15s ease;
-}
-
-html.dark .border-beam-inner,
-.dark .border-beam-inner {
-  background: #18181b;
-}
-
-.border-beam-btn:hover .border-beam-inner {
-  background: #f8fafc;
-}
-
-html.dark .border-beam-btn:hover .border-beam-inner,
-.dark .border-beam-btn:hover .border-beam-inner {
-  background: #232327;
-}
-
-.border-beam-btn:hover .border-beam-track::before {
-  border-color: #cbd5e1;
-}
-
-html.dark .border-beam-btn:hover .border-beam-track::before,
-.dark .border-beam-btn:hover .border-beam-track::before {
-  border-color: #3f3f46;
-}
-
 /* Circular Border Beam for E-LMS Logo */
 .border-beam-logo {
   --beam-bg: #ffffff;
