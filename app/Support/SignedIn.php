@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\TelegramProfile;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -14,10 +15,19 @@ class SignedIn
         return Inertia::render('Auth/SignedIn', ['person' => self::person($user), 'to' => self::home($user), 'isNew' => $new]);
     }
 
-    /** @return array{name: string, name_kh: string, photo: string|null} */
+    /** @return array{name: string, name_kh: string, photo: string|null, username: string|null} */
     public static function person(User $user): array
     {
-        return ['name' => (string) ($user->name ?: $user->name_kh), 'name_kh' => (string) ($user->name_kh ?: $user->name), 'photo' => $user->avatar_url];
+        $name = fn (?string $first, ?string $second) => TelegramProfile::isPlaceholder($first ?: $second) ? '' : (string) ($first ?: $second);
+        $username = ltrim((string) $user->telegram_username, '@');
+
+        return [
+            'name' => $name($user->name, $user->name_kh),
+            'name_kh' => $name($user->name_kh, $user->name),
+            'photo' => $user->avatar_url,
+            // Shown only when the person has one in Telegram, and not twice when it is also the name.
+            'username' => $username !== '' && $username !== $user->name ? $username : null,
+        ];
     }
 
     public static function home(User $user): string

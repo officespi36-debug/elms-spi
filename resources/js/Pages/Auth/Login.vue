@@ -212,7 +212,7 @@ const showSuccessModal = ref(false)
 const showErrorModal = ref(false)
 const isAuthenticating = ref(false)
 const authSuccess = ref(false)
-const signedInPerson = ref<{ name: string; name_kh: string; photo: string | null } | null>(null)
+const signedInPerson = ref<{ name: string; name_kh: string; photo: string | null; username?: string | null } | null>(null)
 const authProvider = ref<'google' | 'telegram' | 'github' | 'email' | 'phone' | 'general' | 'new'>('general')
 const statusMessage = ref<string | null>(null)
 

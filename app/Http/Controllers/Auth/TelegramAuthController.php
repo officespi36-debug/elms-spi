@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\TelegramSecurityPipeline;
 use App\Services\SignInCodeService;
+use App\Services\TelegramProfile;
 use App\Services\TelegramService;
 use App\Support\LocalTime;
 use Carbon\Carbon;
@@ -369,14 +370,14 @@ class TelegramAuthController extends Controller
         $telegramUsername = $data['username'] ?? null;
         $firstName = $data['first_name'] ?? 'Telegram';
         $lastName = $data['last_name'] ?? '';
-        $fullName = trim($firstName . ' ' . $lastName);
+        $fullName = TelegramProfile::nameOf(['first_name' => $firstName, 'last_name' => $lastName, 'username' => $telegramUsername]) ?: 'Telegram User';
         $photoUrl = $data['photo_url'] ?? null;
 
         $user = User::where('telegram_id', $telegramId)->first();
 
         // If not found by telegram_id, try matching by telegram_username or email if exists
         if (!$user && $telegramUsername) {
-            $user = User::where('telegram_username', $telegramUsername)
+            $user = User::where(fn ($own) => $own->unlinkedTelegramName($telegramUsername))
                 ->orWhere('email', "{$telegramUsername}@telegram.spi-elms.edu.kh")
                 ->first();
         }
@@ -868,7 +869,7 @@ class TelegramAuthController extends Controller
         $linkedUser = User::where('telegram_id', (string) $chatId)
             ->orWhere('telegram_chat_id', (string) $chatId)
             ->when(!empty($telegramUsername), function ($q) use ($telegramUsername) {
-                $q->orWhere('telegram_username', $telegramUsername);
+                $q->orWhere(fn ($own) => $own->unlinkedTelegramName($telegramUsername));
             })
             ->with(['major.department.faculty'])
             ->first();
@@ -1325,7 +1326,7 @@ class TelegramAuthController extends Controller
         // No account is looked up from a /start parameter (id, student code, e-mail, phone): that
         // was only a claim and let anyone link someone else's account to their Telegram.
         if ($linkedUser && !$phoneVerified && !in_array((string) $chatId, [(string) $linkedUser->telegram_id, (string) $linkedUser->telegram_chat_id], true)
-            && !($telegramUsername && $linkedUser->telegram_username === $telegramUsername)) {
+            && !($telegramUsername && !$linkedUser->telegram_id && !$linkedUser->telegram_chat_id && $linkedUser->telegram_username === $telegramUsername)) {
             $linkedUser = null;
         }
 
@@ -1333,7 +1334,7 @@ class TelegramAuthController extends Controller
             $linkedUser = User::where('telegram_id', (string) $chatId)
                 ->orWhere('telegram_chat_id', (string) $chatId)
                 ->when(!empty($telegramUsername), function ($q) use ($telegramUsername) {
-                    $q->orWhere('telegram_username', $telegramUsername);
+                    $q->orWhere(fn ($own) => $own->unlinkedTelegramName($telegramUsername));
                 })
                 ->with(['major.department.faculty'])
                 ->first();
@@ -1457,7 +1458,7 @@ class TelegramAuthController extends Controller
             return false;
         }
 
-        $senderName = $from['first_name'] ?? 'Student';
+        $senderName = TelegramProfile::nameOf($from);
         $telegramUsername = $from['username'] ?? null;
 
         $user = User::where('telegram_id', (string) $chatId)
@@ -1465,7 +1466,7 @@ class TelegramAuthController extends Controller
             ->first();
 
         if (!$user && !empty($telegramUsername)) {
-            $user = User::where('telegram_username', $telegramUsername)->first();
+            $user = User::where(fn ($own) => $own->unlinkedTelegramName($telegramUsername))->first();
         }
 
         if ($user && ($why = SignInCodeService::refusal($user))) {
@@ -1502,7 +1503,7 @@ class TelegramAuthController extends Controller
             ]);
         }
 
-        app(\App\Services\TelegramProfile::class)->bring($user);
+        app(TelegramProfile::class)->bring($user);
 
         $qrSession['status'] = 'approved';
         $qrSession['user_id'] = $user->id;
@@ -1740,12 +1741,12 @@ class TelegramAuthController extends Controller
         $telegramUsername = $tgUser['username'] ?? null;
         $firstName = $tgUser['first_name'] ?? 'Telegram';
         $lastName = $tgUser['last_name'] ?? '';
-        $fullName = trim($firstName . ' ' . $lastName) ?: 'Telegram User';
+        $fullName = TelegramProfile::nameOf(['first_name' => $firstName, 'last_name' => $lastName, 'username' => $telegramUsername]) ?: 'Telegram User';
         $photoUrl = $tgUser['photo_url'] ?? null;
 
         $user = User::where('telegram_id', $telegramId)->first();
         if (!$user && $telegramUsername) {
-            $user = User::where('telegram_username', $telegramUsername)
+            $user = User::where(fn ($own) => $own->unlinkedTelegramName($telegramUsername))
                 ->orWhere('email', "{$telegramUsername}@telegram.spi-elms.edu.kh")
                 ->first();
         }

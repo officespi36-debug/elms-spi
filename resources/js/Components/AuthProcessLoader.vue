@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{
   /** "general" is a password, "new" a person without an account who is sent to the sign-up form. */
   provider?: 'google' | 'telegram' | 'github' | 'email' | 'phone' | 'general' | 'new'
   /** Who signed in: shown with their own picture, or their first letters when they have none. */
-  person?: { name: string; name_kh: string; photo: string | null } | null
+  person?: { name: string; name_kh: string; photo: string | null; username?: string | null } | null
   /** Where "try again" leads; without it the page is loaded again. */
   to?: string
 }>(), { isSuccess: false, lang: 'km', mode: 'login', provider: 'general' })
@@ -53,7 +53,7 @@ const again = () => (props.to ? window.location.assign(props.to) : window.locati
   <section class="mx-auto flex w-full max-w-[390px] select-none flex-col items-center text-center" role="status" aria-live="polite" data-auth-wait>
     <div class="auth-mark" :class="isSuccess && 'is-done'" aria-hidden="true">
       <span v-if="!isSuccess" class="auth-ring nav-motion"></span>
-      <PersonAvatar v-if="isSuccess && person" :name="t(person.name_kh, person.name)" :src="photo" class="auth-photo" />
+      <PersonAvatar v-if="isSuccess && person && (who || photo)" :name="t(person.name_kh, person.name)" :src="photo" class="auth-photo" />
       <MethodIcon v-else-if="mark" :name="mark" class="size-14 text-zinc-900 dark:text-white" />
       <MethodIcon v-else name="person" class="size-16" />
       <svg v-if="isSuccess" viewBox="0 0 24 24" class="auth-check"><circle cx="12" cy="12" r="12" fill="#15803d" /><path d="m7 12.400 3.400 3.400 6.700-7" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -61,6 +61,7 @@ const again = () => (props.to ? window.location.assign(props.to) : window.locati
 
     <h1 class="auth-title mt-7 text-[24px] font-bold leading-[1.5]">{{ words[0] }}</h1>
     <p class="auth-title mt-1 text-[15px] font-medium leading-[1.7]">{{ words[1] }}</p>
+    <p v-if="isSuccess && person?.username" class="auth-title text-[14px] leading-[1.7] opacity-80" data-username translate="no">@{{ person.username }}</p>
 
     <button v-if="slow && (mode === 'login' || to)" type="button" class="auth-again mt-6" data-slow @click="again">{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button>
   </section>

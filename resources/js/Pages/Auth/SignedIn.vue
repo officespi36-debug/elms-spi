@@ -6,7 +6,7 @@ import { i18n } from '../../Services/i18n'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 
-const props = defineProps<{ person: { name: string; name_kh: string; photo: string | null }; to: string; isNew?: boolean }>()
+const props = defineProps<{ person: { name: string; name_kh: string; photo: string | null; username?: string | null }; to: string; isNew?: boolean }>()
 const lang = computed(() => i18n.locale.value as 'km' | 'en')
 
 let timer: ReturnType<typeof setTimeout> | undefined

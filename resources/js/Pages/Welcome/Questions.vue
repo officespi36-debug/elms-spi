@@ -10,7 +10,7 @@ interface Text { km: string; en: string }
 interface Option extends Text { key: string; image: string; about: Text | null }
 interface Step extends Text { key: string; help: Text; many: boolean; optional: boolean; options: Option[] }
 type Answers = Record<string, string | string[] | null>
-const props = defineProps<{ role: 'student' | 'teacher' | 'admin'; steps: Step[]; answers: Answers; answered: boolean; major: { name: string; name_kh: string | null } | null; person: { name: string; name_kh: string; photo: string | null } | null }>()
+const props = defineProps<{ role: 'student' | 'teacher' | 'admin'; steps: Step[]; answers: Answers; answered: boolean; major: { name: string; name_kh: string | null } | null; person: { name: string; name_kh: string; photo: string | null; username?: string | null } | null }>()
 
 const km = computed(() => i18n.locale.value === 'km')
 const t = (kh: string, en: string) => (km.value ? kh : en)
@@ -72,7 +72,7 @@ const setLanguage = (lang: 'km' | 'en') => { i18n.setLanguage(lang); i18n.chosen
     </header>
 
     <main class="mx-auto flex w-full max-w-[1100px] flex-1 flex-col items-center justify-center px-4 pb-14 pt-2 sm:px-6">
-      <p v-if="person" class="flex max-w-full items-center gap-3 text-[16px]" data-person><PersonAvatar :name="name" :src="person.photo" class="size-11" /><span class="min-w-0 [overflow-wrap:anywhere]">{{ t('សួស្តី', 'Hello') }} {{ name }}</span></p>
+      <p v-if="person" class="flex max-w-full items-center gap-3 text-[16px]" data-person><PersonAvatar :name="name" :src="person.photo" class="size-11" /><span class="min-w-0 [overflow-wrap:anywhere]">{{ t('សួស្តី', 'Hello') }} {{ name }}<span v-if="person.username" class="block text-[13px] text-(color:--d-muted)" data-username>@{{ person.username }}</span></span></p>
       <div class="mt-5 flex items-center gap-3 text-sm text-(color:--d-muted)">
         <div class="flex gap-1.5" aria-hidden="true"><span v-for="(row, index) in steps" :key="row.key" class="h-1.5 w-10 rounded-full" :class="index <= at ? 'bg-(--d-accent)' : 'bg-(--d-raised)'"></span></div>
         <p class="tabular-nums" aria-live="polite" data-step>{{ at + 1 }}/{{ steps.length }}</p>

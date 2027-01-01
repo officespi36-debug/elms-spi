@@ -182,4 +182,13 @@ class User extends Authenticatable implements AuthenticatableContract, JWTSubjec
     {
         return $this->hasMany(LessonProgress::class, 'user_id');
     }
+
+    /**
+     * An account nobody signed in to with Telegram yet, found by its @username. Telegram gives a username
+     * to another person once it is free, so it never opens an account that already has a Telegram number.
+     */
+    public function scopeUnlinkedTelegramName($query, string $username)
+    {
+        return $query->where('telegram_username', $username)->whereNull('telegram_id')->whereNull('telegram_chat_id');
+    }
 }

@@ -6,7 +6,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { create } from 'qrcode'
 
 const props = defineProps<{ lang: string }>()
-const emit = defineEmits<{ success: [redirect: string, person: { name: string; name_kh: string; photo: string | null } | null]; code: []; back: [] }>()
+const emit = defineEmits<{ success: [redirect: string, person: { name: string; name_kh: string; photo: string | null; username?: string | null } | null]; code: []; back: [] }>()
 
 const km = (a: string, b: string) => (props.lang === 'km' ? a : b)
 const link = ref('')

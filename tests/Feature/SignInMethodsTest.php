@@ -26,6 +26,8 @@ class SignInMethodsTest extends TestCase
 
     private int $emailStatus = 200;
 
+    private array $telegramChat = [];
+
     private ?string $telegramPhoto = null;
 
     /** @var array<string, array<string, mixed>> */
@@ -68,7 +70,7 @@ class SignInMethodsTest extends TestCase
 
             return match (true) {
                 str_contains($request->url(), 'api.resend.com') => Http::response(['id' => 'x'], $this->emailStatus),
-                str_contains($request->url(), 'getChat') => Http::response(['ok' => true, 'result' => ['first_name' => 'Sok', 'last_name' => 'Dara']]),
+                str_contains($request->url(), 'getChat') => Http::response(['ok' => true, 'result' => ['first_name' => 'Sok', 'last_name' => 'Dara'] + $this->telegramChat]),
                 $this->telegramPhoto && str_contains($request->url(), 'getUserProfilePhotos') => Http::response(['ok' => true, 'result' => ['photos' => [[['file_id' => 'f', 'width' => 320]]]]]),
                 $this->telegramPhoto && str_contains($request->url(), 'getFile') => Http::response(['ok' => true, 'result' => ['file_path' => 'photos/f.png']]),
                 $this->telegramPhoto && str_contains($request->url(), '/file/bot') => Http::response($this->telegramPhoto),
@@ -270,6 +272,33 @@ class SignInMethodsTest extends TestCase
         $named = $this->person(['name' => 'Own Name', 'name_kh' => 'ឈ្មោះខ្លួន', 'telegram_chat_id' => '77']);
         app(\App\Services\TelegramProfile::class)->bring($named);
         $this->assertSame('Own Name', $named->refresh()->name);
+    }
+
+    public function test_the_username_is_taken_when_there_is_one_and_not_missed_when_there_is_none(): void
+    {
+        $with = fn (int $chat) => $this->person(['name' => 'Telegram User 1', 'name_kh' => 'Telegram User 1', 'telegram_chat_id' => (string) $chat]);
+        $profile = app(\App\Services\TelegramProfile::class);
+
+        $profile->bring($none = $with(501));
+        $this->assertSame(['name' => 'Sok Dara', 'name_kh' => 'Sok Dara', 'photo' => $none->avatar_url, 'username' => null], \App\Support\SignedIn::person($none->refresh()));
+
+        $this->telegramChat = ['username' => 'sok_dara'];
+        $profile->bring($some = $with(502));
+        $this->assertSame('sok_dara', \App\Support\SignedIn::person($some->refresh())['username']);
+
+        $this->assertSame('sok_dara', $profile::nameOf(['first_name' => '.', 'username' => 'sok_dara']));
+        $this->assertSame('សុខ', $profile::nameOf(['first_name' => 'សុខ']));
+        $this->assertNull($profile::nameOf(['first_name' => '🌸']));
+    }
+
+    public function test_a_username_that_changed_hands_does_not_open_the_old_account(): void
+    {
+        $owner = $this->person(['telegram_username' => 'sok_test', 'telegram_id' => '777', 'telegram_chat_id' => '777']);
+        $token = $this->postJson('/auth/telegram/qr-init')->json('token');
+        $this->bot(['data' => 'approve_qr_'.$token])->assertOk();
+        $this->getJson('/auth/telegram/qr-status?token='.$token)->assertJson(['status' => 'approved']);
+        $this->assertNotSame($owner->id, auth()->id());
+        $this->assertSame('777', $owner->refresh()->telegram_id);
     }
 
     public function test_sign_up_then_password(): void

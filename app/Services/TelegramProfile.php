@@ -18,26 +18,39 @@ final class TelegramProfile
         return preg_match('/^(Telegram User|User)( \d+)?$/', trim((string) $name)) === 1;
     }
 
+    /** The name a person wrote in Telegram; the @username when that holds no letters. Not everyone has a username. */
+    public static function nameOf(array $person): ?string
+    {
+        $name = mb_substr(trim(($person['first_name'] ?? '').' '.($person['last_name'] ?? '')), 0, 120);
+        // Some accounts are named with a dot, an emoji or an invisible letter only.
+        $visible = preg_match('/[\p{L}\p{N}]/u', preg_replace('/[\x{115F}\x{1160}\x{3164}\x{FFA0}]/u', '', $name)) === 1;
+
+        return $visible ? $name : (trim((string) ($person['username'] ?? '')) ?: null);
+    }
+
     public function bring(User $user): void
     {
         $chat = $user->telegram_chat_id ?: $user->telegram_id;
         $token = $this->telegram->getBotToken();
         $unnamed = self::isPlaceholder($user->name);
         $faceless = ! $user->avatar && AvatarStore::available();
-        // Telegram is asked at most once an hour for the same person.
-        if (! $chat || ! $token || (! $unnamed && ! $faceless) || ! Cache::add("telegram_profile_{$user->id}", 1, 3600)) {
+        $known = ! $unnamed && ! $faceless;
+        // Telegram is asked at most once an hour, and once a week when only the optional username is missing.
+        if (! $chat || ! $token || ($known && $user->telegram_username) || ! Cache::add("telegram_profile_{$user->id}", 1, $known ? 604800 : 3600)) {
             return;
         }
 
         try {
             $ask = fn (string $method, array $with) => Http::withoutVerifying()->connectTimeout(2)->timeout(4)
                 ->get("https://api.telegram.org/bot{$token}/{$method}", $with)->json('result');
-            if ($unnamed) {
-                $person = $ask('getChat', ['chat_id' => $chat]);
-                $name = mb_substr(trim(($person['first_name'] ?? '').' '.($person['last_name'] ?? '')), 0, 120);
-                if ($name !== '') {
-                    $user->update(['name' => $name] + (! $user->name_kh || self::isPlaceholder($user->name_kh) ? ['name_kh' => $name] : []));
-                }
+            if ($unnamed || ! $user->telegram_username) {
+                $person = (array) $ask('getChat', ['chat_id' => $chat]);
+                $name = $unnamed ? self::nameOf($person) : null;
+                $user->update(array_filter([
+                    'telegram_username' => $user->telegram_username ?: ($person['username'] ?? null),
+                    'name' => $name,
+                    'name_kh' => ! $user->name_kh || self::isPlaceholder($user->name_kh) ? $name : null,
+                ]));
             }
             if (! $faceless) {
                 return;
