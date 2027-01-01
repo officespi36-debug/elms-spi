@@ -16,8 +16,11 @@ const props = withDefaults(defineProps<{
   person?: { name: string; name_kh: string; photo: string | null; username?: string | null } | null
   /** Where "try again" leads; without it the page is loaded again. */
   to?: string
+  /** Google or GitHub is open in a window of its own, and this page waits for it. */
+  windowed?: boolean
 }>(), { isSuccess: false, lang: 'km', mode: 'login', provider: 'general' })
 
+const emit = defineEmits<{ cancel: [] }>()
 const t = (km: string, en: string) => (props.lang === 'km' ? km : en)
 const mark = computed(() => {
   if (props.mode === 'register' || props.provider === 'general' || props.provider === 'new') return null
@@ -40,7 +43,7 @@ const words = computed(() => {
   const wait = t('សូមរង់ចាំបន្តិច', 'One moment, please')
   if (props.isSuccess) return [props.mode === 'register' ? t('បង្កើតគណនីបានជោគជ័យ', 'Your account is ready') : t('ចូលបានជោគជ័យ', 'You are signed in'), who.value || t('កំពុងបើកផ្ទាំងគ្រប់គ្រង', 'Opening your dashboard')]
   if (props.mode === 'register') return [t('កំពុងបង្កើតគណនី', 'Creating your account'), wait]
-  const choose = t('សូមជ្រើសរើសគណនីរបស់អ្នកនៅទំព័របន្ទាប់', 'Choose your account on the next page')
+  const choose = props.windowed ? t('សូមជ្រើសរើសគណនីរបស់អ្នកនៅបង្អួចដែលបានបើក', 'Choose your account in the window that opened') : t('សូមជ្រើសរើសគណនីរបស់អ្នកនៅទំព័របន្ទាប់', 'Choose your account on the next page')
   switch (props.provider) {
     case 'google': return [t('កំពុងបើក Google', 'Opening Google'), choose]
     case 'github': return [t('កំពុងបើក GitHub', 'Opening GitHub'), choose]
@@ -56,7 +59,7 @@ const words = computed(() => {
 watch(() => props.isSuccess, (done) => {
   if (typeof window === 'undefined') return
   const words = props.mode === 'register' ? 'account' : 'welcome'
-  if (done) welcome(words, !!props.to)
+  if (done) welcome(words)
   else prepare(words)
 }, { immediate: true })
 
@@ -82,7 +85,8 @@ const again = () => (props.to ? window.location.assign(props.to) : window.locati
     <p class="auth-title mt-1 text-[15px] font-medium leading-[1.7]">{{ words[1] }}</p>
     <p v-if="isSuccess && person?.username" class="auth-title text-[14px] leading-[1.7] opacity-80" data-username translate="no">@{{ person.username }}</p>
 
-    <button v-if="slow && (mode === 'login' || to)" type="button" class="auth-again mt-6" data-slow @click="again">{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button>
+    <button v-if="windowed && !isSuccess" type="button" class="auth-again mt-6" data-cancel @click="emit('cancel')">{{ t('បោះបង់', 'Cancel') }}</button>
+    <button v-else-if="slow && (mode === 'login' || to)" type="button" class="auth-again mt-6" data-slow @click="again">{{ t('ព្យាយាមម្តងទៀត', 'Try again') }}</button>
   </section>
 </template>
 

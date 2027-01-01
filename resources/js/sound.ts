@@ -132,21 +132,20 @@ export async function play(sound: Sound | null, words?: Words, patience = 5000):
   return false
 }
 
-// ---- Signing in: the chime on the screen that says so, the words as well when the next page opens without a reload
-// (a reload would cut them off; then the next page says them).
+// ---- Signing in: heard on the screen that says so. Where the browser kept that silent, the next page tries again.
 const ARRIVED = 'elms_arrived'
 const GREETING = 60_000
 interface Arrival { words: 'welcome' | 'account'; rung: boolean; said: boolean; at: number }
 let now: Arrival | null = null
-export async function welcome(words: Arrival['words'], stays: boolean) {
+export async function welcome(words: Arrival['words']) {
   const keep = () => { try { sessionStorage.setItem(ARRIVED, JSON.stringify(now)) } catch { /* no greeting then */ } }
   if (!now || Date.now() - now.at > 5000) now = { words, rung: false, said: false, at: Date.now() }
   const mine = now
-  if (mine.said || (mine.rung && !stays)) return
+  if (mine.said) return
   keep()
-  const heard = await play(mine.rung ? null : 'welcome', stays ? mine.words : undefined, GREETING)
+  const heard = await play(mine.rung ? null : 'welcome', mine.words, GREETING)
   mine.rung ||= heard
-  mine.said ||= heard && stays
+  mine.said ||= heard
   keep()
 }
 /** Whether somebody has just signed in, told once. What was not heard yet is heard now. */

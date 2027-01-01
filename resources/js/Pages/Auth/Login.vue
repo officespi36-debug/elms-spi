@@ -6,6 +6,7 @@ import AuthTopBar from '../../Components/Auth/AuthTopBar.vue'
 import TelegramSignIn from '../../Components/Auth/TelegramSignIn.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import { play } from '../../sound'
+import { isSignInWindow, openSignIn, report } from '../../signInWindow'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import MethodIcon from '../../Components/Auth/MethodIcon.vue'
@@ -384,8 +385,48 @@ const onTelegramSignedIn = (redirect: string, person: typeof signedInPerson.valu
   authProvider.value = 'telegram'
   isAuthenticating.value = true
   authSuccess.value = true
-  setTimeout(() => window.location.assign(redirect), 900)
+  goIn(redirect)
 }
+// Without loading the page again, so that the greeting is not cut off.
+const goIn = (to: string) => setTimeout(() => {
+  const url = new URL(to, window.location.href)
+  if (url.origin === window.location.origin) router.visit(url.pathname + url.search, { replace: true })
+  else window.location.assign(to)
+}, 900)
+
+// Google and GitHub: in a small window where that is possible, otherwise the page goes there itself.
+const windowed = ref(false)
+let stopWaiting: (() => void) | null = null
+const stopSignInWindow = () => {
+  stopWaiting?.()
+  stopWaiting = null
+  windowed.value = isAuthenticating.value = isGoogleLoading.value = isGitHubLoading.value = false
+}
+// The form is drawn anew, and with it the place of the security check.
+const formAgain = () => {
+  if (step.value !== 'identifier' || authMode.value !== 'password') return
+  removeTurnstile()
+  nextTick(() => initTurnstile())
+}
+const leaveFor = (url: string) => {
+  stopWaiting?.()
+  stopWaiting = openSignIn(url, (result) => {
+    stopSignInWindow()
+    if (!result.ok) {
+      formAgain()
+      oauthNotice.value = { type: 'error', message: result.message || (currentLang.value === 'km' ? 'ការចូលត្រូវបានបោះបង់' : 'The sign-in was cancelled') }
+      play('wrong', 'wrong')
+      return
+    }
+    signedInPerson.value = result.person
+    isAuthenticating.value = true
+    authSuccess.value = true
+    goIn(result.to)
+  })
+  windowed.value = !!stopWaiting
+  if (!stopWaiting) setTimeout(() => { window.location.href = url }, 250)
+}
+onUnmounted(() => stopWaiting?.())
 
 const phoneOtpStep = ref<1 | 2>(1)
 const otpCode = ref('')
@@ -785,9 +826,7 @@ const verifyEmailOtp = async () => {
     } catch (e) {
       if (response.ok || response.status === 200 || response.redirected) {
         authSuccess.value = true
-        setTimeout(() => {
-          window.location.assign('/dashboard')
-        }, 900)
+        goIn('/dashboard')
         return
       }
       data = {
@@ -801,9 +840,7 @@ const verifyEmailOtp = async () => {
       if (data.token) {
         try { localStorage.setItem('auth_token', data.token) } catch (e) {}
       }
-      setTimeout(() => {
-        window.location.assign(data.redirect || '/student/dashboard')
-      }, 900)
+      goIn(data.redirect || '/student/dashboard')
     } else {
       isAuthenticating.value = false
       authSuccess.value = false
@@ -913,9 +950,7 @@ const verifyPhoneOtp = async () => {
     } catch (e) {
       if (response.ok || response.status === 200 || response.redirected) {
         authSuccess.value = true
-        setTimeout(() => {
-          window.location.assign('/dashboard')
-        }, 900)
+        goIn('/dashboard')
         return
       }
       data = {
@@ -929,9 +964,7 @@ const verifyPhoneOtp = async () => {
       if (data.token) {
         try { localStorage.setItem('auth_token', data.token) } catch (e) {}
       }
-      setTimeout(() => {
-        window.location.assign(data.redirect || '/student/dashboard')
-      }, 900)
+      goIn(data.redirect || '/student/dashboard')
     } else {
       isAuthenticating.value = false
       authSuccess.value = false
@@ -1408,9 +1441,7 @@ const handleTelegramAuthSuccess = async (tgUser: any) => {
     if (data.success) {
       signedInPerson.value = data.person ?? null
       authSuccess.value = true
-      setTimeout(() => {
-        window.location.href = data.redirect || '/student/dashboard'
-      }, 900)
+      goIn(data.redirect || '/student/dashboard')
     } else {
       isAuthenticating.value = false
       authSuccess.value = false
@@ -1452,9 +1483,7 @@ const redirectToGoogleOAuth = () => {
   isAuthenticating.value = true
 
   const emailParam = form.email ? `?email=${encodeURIComponent(form.email.trim())}` : ''
-  setTimeout(() => {
-    window.location.href = `/auth/google/redirect${emailParam}`
-  }, 250)
+  leaveFor(`/auth/google/redirect${emailParam}`)
 }
 
 const redirectToGitHubOAuth = () => {
@@ -1463,9 +1492,7 @@ const redirectToGitHubOAuth = () => {
   isGitHubLoading.value = true
   isAuthenticating.value = true
 
-  setTimeout(() => {
-    window.location.href = '/auth/github/redirect'
-  }, 250)
+  leaveFor('/auth/github/redirect')
 }
 
 const handleKeyCheck = (e: KeyboardEvent) => {
@@ -1513,6 +1540,8 @@ onMounted(() => {
           message: oauthErr,
         }
       }
+      // The small window came back without an account: the page behind it says why.
+      if (isSignInWindow()) void report({ ok: false, message: typeof oauthErr === 'string' ? oauthErr : '' })
     } catch (e) {}
 
     window.addEventListener('message', handleTelegramPostMessage)
@@ -2420,7 +2449,9 @@ onUnmounted(() => {
         :lang="currentLang"
         :provider="authProvider"
         :person="signedInPerson"
+        :windowed="windowed"
         mode="login"
+        @cancel="stopSignInWindow(); formAgain()"
       />
 
     </main>
