@@ -1,1 +1,1 @@
-@include('errors.layout', ['code' => 500, 'kh' => 'ប្រព័ន្ធមានបញ្ហា', 'khHint' => 'សូមព្យាយាមម្ដងទៀតបន្តិចទៀតនេះ។', 'en' => 'Something went wrong on our side. Please try again shortly.', 'retry' => true])
+@include('errors.layout', ['code' => 500, 'icon' => 'gear', 'retry' => true, 'auto' => true, 'kh' => 'ប្រព័ន្ធមានបញ្ហាបន្តិច', 'khHint' => 'នេះមិនមែនជាកំហុសរបស់អ្នកទេ។', 'en' => 'Something went wrong on our side', 'enHint' => 'You did nothing wrong.'])

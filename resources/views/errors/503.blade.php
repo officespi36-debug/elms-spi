@@ -1,1 +1,1 @@
-@include('errors.layout', ['code' => 503, 'kh' => 'ប្រព័ន្ធកំពុងធ្វើបច្ចុប្បន្នភាព', 'khHint' => 'សូមត្រឡប់មកវិញបន្តិចទៀត។', 'en' => 'The site is being updated. Please come back shortly.', 'retry' => true])
+@include('errors.layout', ['code' => 503, 'icon' => 'gear', 'retry' => true, 'auto' => true, 'ring' => '#22a455', 'kh' => 'ប្រព័ន្ធកំពុងធ្វើបច្ចុប្បន្នភាព', 'khHint' => 'ប្រើពេលតែបន្តិចប៉ុណ្ណោះ។', 'en' => 'E-LMS is being updated', 'enHint' => 'This takes only a moment.'])

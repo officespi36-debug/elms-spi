@@ -1,1 +1,1 @@
-@include('errors.layout', ['code' => 419, 'kh' => 'ទំព័រនេះទុកយូរពេក', 'khHint' => 'សូមព្យាយាមម្ដងទៀត។', 'en' => 'This page was open too long. Please try again.', 'retry' => true])
+@include('errors.layout', ['code' => 419, 'icon' => 'schedule', 'retry' => true, 'kh' => 'ទំព័រនេះបើកទុកយូរពេក', 'khHint' => 'ដើម្បីសុវត្ថិភាព សូមបើកទំព័រនេះម្តងទៀត។', 'en' => 'This page was open too long', 'enHint' => 'To keep you safe, please open it again.'])

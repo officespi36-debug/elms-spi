@@ -1,1 +1,1 @@
-@include('errors.layout', ['code' => 404, 'kh' => 'រកមិនឃើញទំព័រនេះទេ', 'khHint' => 'តំណអាចខុស ឬទំព័រត្រូវបានលុប។', 'en' => 'This page was not found. The link may be wrong or the page was removed.', 'retry' => false])
+@include('errors.layout', ['code' => 404, 'icon' => 'search', 'kh' => 'រកមិនឃើញទំព័រនេះទេ', 'khHint' => 'តំណអាចខុស ឬទំព័រត្រូវបានលុប។', 'en' => 'This page was not found', 'enHint' => 'The link may be wrong, or the page was removed.'])

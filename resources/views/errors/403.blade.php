@@ -1,1 +1,1 @@
-@include('errors.layout', ['code' => 403, 'kh' => 'អ្នកមិនអាចបើកទំព័រនេះបានទេ', 'khHint' => 'គណនីរបស់អ្នកមិនមានសិទ្ធិចូលទំព័រនេះទេ។', 'en' => 'Your account cannot open this page.', 'retry' => false])
+@include('errors.layout', ['code' => 403, 'icon' => 'lock', 'kh' => 'អ្នកមិនអាចបើកទំព័រនេះបានទេ', 'khHint' => 'គណនីរបស់អ្នកមិនមានសិទ្ធិចូលទំព័រនេះទេ។', 'en' => 'You cannot open this page', 'enHint' => 'Your account does not have access to it.'])
