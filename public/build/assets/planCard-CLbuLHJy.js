@@ -1,0 +1,1 @@
+import{a as i}from"./work-DwpOsjGT.js";import{d as o}from"./skill-BkMWK-FL.js";var s={skill:"practice",course:"courses"},t=e=>e.code?i(e.code):e.kind==="skill"&&o(e.href.split("/").pop()??"")||`/images/duo/${s[e.kind]??e.kind}.svg`;export{t};

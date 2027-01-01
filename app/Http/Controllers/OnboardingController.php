@@ -58,7 +58,7 @@ class OnboardingController extends Controller
             'size' => $start->size($student),
             'ask' => rescue(fn () => $start->wanted($student), false),
             'answers' => array_values(array_map(fn (array $row) => $row['key'] === 'hours'
-                ? ['km' => $row['answer']['km'].'ក្នុងមួយសប្តាហ៍', 'en' => $row['answer']['en'].' a week'] + $row['answer'] : $row['answer'],
+                ? ['km' => $row['answer']['km'].'ក្នុងមួយសប្តាហ៍', 'en' => $row['answer']['en'].' a week'] + $row['answer'] + ['key' => 'hours'] : $row['answer'] + ['key' => $row['key']],
                 array_filter($this->onboarding->summary($student), fn (array $row) => $row['answer'] !== null))),
         ]);
     }
