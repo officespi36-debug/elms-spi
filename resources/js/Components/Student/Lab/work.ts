@@ -27,6 +27,9 @@ export const PROGRAMS = [
   { key: 'TUM', slug: 'tourism', km: 'ទេសចរណ៍', en: 'Tourism', image: glyph('tourism') },
   { key: 'IT', slug: 'it', km: 'ព័ត៌មានវិទ្យា', en: 'IT', image: glyph('code') },
 ] as const
+// The line around a program's card, in the colour of its icon.
+const EDGES: Record<string, string> = { IT: '#a78bff', SW: '#f06fb4', TUM: '#46c2b6', AG: '#6fcf5f', ENG: '#a78bff' }
+export const edgeOfProgram = (key: string) => EDGES[key] ?? '#4d9bff'
 export const programOf = (key: string | null) => PROGRAMS.find(row => row.key === key)
 
 const tech = (name: string) => `/images/tech/${name}.svg`

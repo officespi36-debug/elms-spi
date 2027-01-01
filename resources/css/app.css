@@ -986,7 +986,7 @@ html.dark .border-beam-btn:hover .border-beam-track::before,
 }
 
 /* Student dashboard: flat neutral canvas, hairline cards, one warm accent. */
-.dashboard-shell {
+.dashboard-shell, .ember-page {
   --d-canvas: #f8f7f4;
   --d-panel: #fff;
   --d-raised: #efede8;
@@ -1100,7 +1100,7 @@ html:not(.dark) .dashboard-shell {
   }
 }
 
-html.dark .dashboard-shell {
+html.dark :is(.dashboard-shell, .ember-page) {
   --student-nav: #101114;
   --color-student-canvas: #0f1013;
   --color-student-inset: #0e0f11;
@@ -1208,13 +1208,13 @@ html.dark .dashboard-shell.dashboard-shell {
 }
 
 /* Panels that carry numbers: at night an ember light falls on them from the top corner. */
-.dashboard-shell .dash-glow {
+:is(.dashboard-shell, .calendar-shell, .ember-page) .dash-glow {
   position: relative;
   isolation: isolate;
   border: 1px solid var(--d-line);
   background: var(--d-panel);
 }
-html.dark .dashboard-shell .dash-glow {
+html.dark :is(.dashboard-shell, .ember-page) .dash-glow {
   border-color: #353a45;
   background:
     radial-gradient(26rem 15rem at 100% 0, #ff5c3829, transparent 70%),
@@ -1262,6 +1262,25 @@ html.dark .edge-light { --edge-text: var(--edge); }
   background: var(--d-raised);
 }
 html.dark .dashboard-shell .dash-tile { border-color: #3a3f4a; }
+
+/* Teacher and admin pages in the look of the student Dashboard: the same cards and colours. The frame
+   around the page turns near-black with it, so the cards do not lie on navy. */
+html:not(.dark) .min-h-screen:has(.ember-page) { background: #f8f7f4; }
+html.dark .min-h-screen:has(.ember-page) {
+  background: #0f1013;
+  > header { background: #101114; border-color: #2a2e37; }
+}
+/* The tabs and round buttons of that frame, in the same colours. */
+.min-h-screen:has(.ember-page) > main { --color-blue-500: #dd4a22; --color-blue-600: #c8431a; --color-blue-700: #a83510; }
+html.dark .min-h-screen:has(.ember-page) > :is(main, header) {
+  --color-slate-700: #33363c;
+  --color-slate-800: #23262b;
+  --color-slate-900: #181b21;
+  --color-slate-950: #0f1013;
+}
+.ember-page :is(a, button, input, summary):focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
+/* A card with a thin line in the colour of its own icon (--edge). */
+.dash-edge.dash-edge.dash-edge.dash-edge { border-color: color-mix(in srgb, var(--edge) 55%, var(--d-line)); }
 
 /* Student pages are round all over: 28px cards, softer inner boxes, pill buttons and fields.
    The --radius-* names feed Tailwind's rounded-md, rounded-xl and so on. */

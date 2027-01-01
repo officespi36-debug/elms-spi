@@ -614,8 +614,8 @@ const valueParts = (value: string | number) => {
           </Link>
         </section>
 
-        <!-- NEXT STEPS from the first questions -->
-        <PersonalPlan :cards="plan" />
+        <!-- NEXT STEPS from the first questions: below the charts once there are courses -->
+        <PersonalPlan v-if="!totalCoursesCount" :cards="plan" />
 
         <!-- HOW E-LMS WORKS: only until the student has a first course -->
         <GuideShow v-if="!loading && !totalCoursesCount" :km="km" :course="guideCourse" :allowed="mayOpen" />
@@ -640,6 +640,8 @@ const valueParts = (value: string | number) => {
               <p v-else class="flex flex-1 items-center justify-center py-10 text-center text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'វគ្គរបស់អ្នកមិនទាន់មានមេរៀនទេ' : 'Your courses have no lessons yet' }}</p>
             </DashSection>
           </div>
+
+          <PersonalPlan :cards="plan" />
 
           <!-- COURSES IN DETAIL + DEADLINES -->
           <div class="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

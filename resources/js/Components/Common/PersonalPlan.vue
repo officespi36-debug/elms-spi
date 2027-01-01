@@ -15,15 +15,15 @@ const edit = computed(() => (page.props.auth?.user?.role === 'student' ? t('ក�
 </script>
 
 <template>
-  <section v-if="cards?.length" :aria-label="t('ណែនាំសម្រាប់អ្នក', 'Suggested for you')" class="rounded-[24px] border border-(--d-line) bg-(--d-panel) p-4 text-(color:--d-ink)" data-plan>
+  <section v-if="cards?.length" :aria-label="t('ណែនាំសម្រាប់អ្នក', 'Suggested for you')" class="dash-glow rounded-[24px] p-5 text-(color:--d-ink)" data-plan>
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-[15px] font-medium leading-relaxed">{{ t('ណែនាំសម្រាប់អ្នក', 'Suggested for you') }}</h2>
+      <h2 class="text-[17px] font-normal leading-relaxed">{{ t('ណែនាំសម្រាប់អ្នក', 'Suggested for you') }}</h2>
       <Link href="/welcome" class="inline-flex min-h-11 items-center text-sm text-(color:--d-muted) underline decoration-(--d-line-strong) underline-offset-4 hover:text-(color:--d-ink) sm:min-h-6" data-plan-edit>{{ edit }}</Link>
     </div>
-    <ul class="mt-2 grid gap-2 md:grid-cols-3">
+    <ul class="mt-3 grid gap-3 md:grid-flow-col md:auto-cols-fr">
       <li v-for="card in cards" :key="card.href" class="min-w-0">
-        <Link :href="card.href" class="flex min-h-14 min-w-0 items-center gap-3 rounded-2xl bg-(--d-raised)/50 px-3 py-2 hover:bg-(--d-raised)" :data-plan-card="card.kind">
-          <img :src="`/images/duo/${IMAGES[card.kind] ?? card.kind}.svg`" alt="" width="32" height="32" class="size-8 shrink-0" />
+        <Link :href="card.href" class="flex min-h-16 min-w-0 items-center gap-3 rounded-[20px] bg-(--d-raised)/50 px-4 py-2 hover:bg-(--d-raised)" :data-plan-card="card.kind">
+          <img :src="`/images/duo/${IMAGES[card.kind] ?? card.kind}.svg`" alt="" width="36" height="36" class="size-9 shrink-0" />
           <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-relaxed" :title="t(card.km, card.en)">{{ t(card.km, card.en) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)" :title="t(card.why.km, card.why.en)">{{ t(card.why.km, card.why.en) }}</span></span>
           <ArrowRight class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
         </Link>
