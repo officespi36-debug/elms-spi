@@ -42,8 +42,6 @@ const errorMessage = ref('')
 
 const isRegistering = ref(false)
 const registerSuccess = ref(false)
-const registerLoadingTitle = ref('')
-const registerLoadingSubtitle = ref('')
 
 const languages = [
   { code: 'km' as LanguageCode, name: 'ភាសាខ្មែរ', label: 'ខ្មែរ', short: 'KH', flagUrl: '/images/flags/km.svg' },
@@ -366,14 +364,10 @@ const submit = () => {
   showSuccessModal.value = false
   isRegistering.value = true
   registerSuccess.value = false
-  registerLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងបង្កើតគណនី...' : 'Creating your account...'
-  registerLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងដំណើរការរៀបចំព័ត៌មាន...' : 'Please wait a moment while setting up your profile...'
 
   form.post('/register', {
     onSuccess: () => {
       registerSuccess.value = true
-      registerLoadingTitle.value = currentLang.value === 'km' ? 'ចុះឈ្មោះជោគជ័យ!' : 'Registration Successful!'
-      registerLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Please wait a moment, redirecting to your dashboard...'
     },
     onError: (errors) => {
       isRegistering.value = false
@@ -840,9 +834,6 @@ const submit = () => {
       <AuthProcessLoader
         v-else
         :is-success="registerSuccess"
-        :title="registerLoadingTitle"
-        :subtitle="registerLoadingSubtitle"
-        :logo-url="logoUrl"
         :lang="currentLang"
         mode="register"
       />
