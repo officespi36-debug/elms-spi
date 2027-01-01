@@ -63,7 +63,7 @@ const toggleSelectAll = (e: Event) => {
 const bulkRestore = () => {
   if (selectedUserIds.value.length === 0) return
   if (confirm(`Restore ${selectedUserIds.value.length} selected accounts?`)) {
-    router.post('/admin/users/bulk', {
+    router.post('/admin/user-management/bulk-action', {
       ids: selectedUserIds.value,
       action: 'activate'
     }, {

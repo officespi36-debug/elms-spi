@@ -257,13 +257,12 @@ const bulkExport = () => {
 const bulkToggleStatus = (targetStatus: 'active' | 'suspended') => {
   const actionText = targetStatus === 'active' ? 'activate' : 'suspend'
   if (confirm(`Are you sure you want to ${actionText} ${selectedStudentIds.value.length} selected student accounts?`)) {
-    router.post('/admin/users/bulk-action', {
+    router.post('/admin/user-management/bulk-action', {
       ids: selectedStudentIds.value,
       action: targetStatus === 'active' ? 'activate' : 'suspend'
     }, {
       preserveScroll: true,
       onSuccess: () => {
-        triggerToast('ជោគជ័យ', `បានផ្លាស់ប្តូរស្ថានភាព ${selectedStudentIds.value.length} គណនី`)
         selectedStudentIds.value = []
       }
     })

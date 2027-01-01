@@ -272,6 +272,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('user-management/suspended', [Admin\UserController::class, 'suspendedUsers'])->name('user-management.suspended');
         Route::get('user-management/requests', [Admin\AccountRequestController::class, 'index'])->name('user-management.requests');
         Route::post('user-management/requests/{asked}', [Admin\AccountRequestController::class, 'decide'])->name('user-management.requests.decide');
+        Route::post('user-management/bulk-action', [Admin\UserController::class, 'bulkAction'])->name('user-management.bulk-action');
         Route::get('user-management/import-export', [Admin\UserController::class, 'importExport'])->name('user-management.import-export');
 
         Route::post('user-management/suspend/{user}', [Admin\UserController::class, 'suspend'])->name('user-management.suspend');
@@ -351,18 +352,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('enrollment/bulk', [Admin\EnrollmentController::class, 'bulkEnrollment'])->name('enrollment.bulk');
         Route::get('enrollment/history', [Admin\EnrollmentController::class, 'enrollmentHistory'])->name('enrollment.history');
 
-        Route::post('enrollment/majors/store', [Admin\EnrollmentController::class, 'storeMajorEnrollment'])->name('enrollment.majors.store');
-        Route::put('enrollment/majors/transfer/{id}', [Admin\EnrollmentController::class, 'transferMajor'])->name('enrollment.majors.transfer');
-        Route::delete('enrollment/majors/withdraw/{id}', [Admin\EnrollmentController::class, 'withdrawMajor'])->name('enrollment.majors.withdraw');
 
         Route::post('enrollment/courses/store', [Admin\EnrollmentController::class, 'storeCourseEnrollment'])->name('enrollment.courses.store');
         Route::put('enrollment/courses/update-status/{id}', [Admin\EnrollmentController::class, 'updateStatus'])->name('enrollment.courses.update-status');
-        Route::put('enrollment/courses/toggle-access/{id}', [Admin\EnrollmentController::class, 'toggleAccess'])->name('enrollment.courses.toggle-access');
-        Route::put('enrollment/courses/verify-payment/{id}', [Admin\EnrollmentController::class, 'verifyPayment'])->name('enrollment.courses.verify-payment');
         Route::delete('enrollment/courses/remove/{id}', [Admin\EnrollmentController::class, 'removeCourseEnrollment'])->name('enrollment.courses.remove');
 
-        Route::post('enrollment/single/store', [Admin\EnrollmentController::class, 'storeSingleEnrollment'])->name('enrollment.single.store');
-        Route::post('enrollment/history/reverse/{id}', [Admin\EnrollmentController::class, 'reverseHistoryAction'])->name('enrollment.history.reverse');
 
         Route::get('courses', [Admin\CourseModuleController::class, 'allCourses'])->name('courses.index');
         Route::get('subjects', [Admin\CourseModuleController::class, 'subjects'])->name('subjects.index');

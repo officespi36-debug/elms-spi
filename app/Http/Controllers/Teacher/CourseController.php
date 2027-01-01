@@ -93,6 +93,12 @@ class CourseController extends Controller
         return $this->index($request);
     }
 
+    /** A course is edited in its workspace. */
+    public function edit(Course $course)
+    {
+        return redirect()->route('teacher.courses.workspace', $course);
+    }
+
     public function create(Request $request)
     {
         $majors = Major::with('department.faculty')->get();

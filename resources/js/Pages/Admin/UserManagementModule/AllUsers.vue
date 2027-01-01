@@ -176,7 +176,7 @@ const executeBulkAction = (actionType: 'activate' | 'suspend' | 'delete') => {
   }
 
   if (confirm(`Execute bulk ${actionType.toUpperCase()} on ${selectedUserIds.value.length} selected users?`)) {
-    router.post('/admin/users/bulk', {
+    router.post('/admin/user-management/bulk-action', {
       ids: selectedUserIds.value,
       action: actionType
     }, {

@@ -21,7 +21,7 @@ class LabToolsTest extends TestCase
     public function test_there_are_fifty_tools_and_each_address_opens(): void
     {
         $this->assertCount(50, LabTools::all());
-        $this->actingAs($this->person('student'))->get('/student/practice-lab')->assertInertia(fn ($page) => $page->has('tools', 50));
+        $this->actingAs($this->person('student'))->get('/student/practice-lab')->assertInertia(fn ($page) => $page->has('labs', 50));
         foreach (LabTools::all() as $tool) {
             $this->get($tool['href'])->assertOk();
         }
@@ -39,8 +39,8 @@ class LabToolsTest extends TestCase
 
         $this->get('/student/practice-lab/tools/AG-L03')->assertInertia(fn ($page) => $page->has('projects', 1));
         $this->get('/student/practice-lab/tools/AG-L02')->assertInertia(fn ($page) => $page->has('projects', 0));
-        $this->get('/student/practice-lab/it')->assertInertia(fn ($page) => $page->has('projects', 0));
-        $this->get('/student/portfolio')->assertInertia(fn ($page) => $page->where('labProjects.0.tool', 'AG-L03'));
+        $this->get('/student/practice-lab/it?tool=python')->assertInertia(fn ($page) => $page->has('projects', 0));
+        $this->get('/student/portfolio')->assertInertia(fn ($page) => $page->where('other.labs.0.tool.en', LabTools::find('AG-L03')['en']));
     }
 
     public function test_an_administrator_closes_and_opens_tools(): void
@@ -51,8 +51,8 @@ class LabToolsTest extends TestCase
         $this->assertSame(1, AuthLog::where('device', 'Virtual Labs')->count());
 
         $this->actingAs($student)->get('/student/practice-lab/tools/AG-L03')->assertNotFound();
-        $this->get('/student/practice-lab')->assertInertia(fn ($page) => $page->has('tools', 48));
-        $this->get('/student/practice-lab/it')->assertInertia(fn ($page) => $page->where('languages', ['python', 'c', 'php', 'javascript', 'mermaid']));
+        $this->get('/student/practice-lab')->assertInertia(fn ($page) => $page->has('labs', 48));
+        $this->get('/student/practice-lab/it?tool=python')->assertInertia(fn ($page) => $page->where('languages', ['python', 'c', 'php', 'javascript', 'mermaid']));
 
         $this->actingAs($admin)->post('/admin/labs', ['codes' => ['AG-L03'], 'open' => true]);
         $this->actingAs($student)->get('/student/practice-lab/tools/AG-L03')->assertOk();

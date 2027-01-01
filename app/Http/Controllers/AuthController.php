@@ -437,6 +437,8 @@ class AuthController extends Controller
                 'person' => \App\Support\SignedIn::person($user),
                 'redirect' => $redirectUrl,
             ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return $this->refuse('សូមបញ្ចូលអ៊ីមែល និងលេខកូដ ៦ ខ្ទង់ឲ្យបានត្រឹមត្រូវ');
         } catch (\Throwable $fatalEx) {
             Log::error('Fatal error in verifyEmailOtp: ' . $fatalEx->getMessage());
             return response()->json([

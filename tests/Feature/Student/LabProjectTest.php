@@ -34,8 +34,8 @@ class LabProjectTest extends TestCase
 
         $this->putJson(self::URL."/{$id}", $this->work(['content' => 'print(2)']))->assertOk();
         $this->getJson(self::URL."/{$id}")->assertOk()->assertJsonPath('project.content', 'print(2)');
-        $this->get('/student/practice-lab/it')->assertInertia(fn ($page) => $page->has('projects', 1)->missing('projects.0.content'));
-        $this->get('/student/portfolio')->assertInertia(fn ($page) => $page->has('labProjects', 1));
+        $this->get('/student/practice-lab/it?tool=python')->assertInertia(fn ($page) => $page->has('projects', 1)->missing('projects.0.content'));
+        $this->get('/student/portfolio')->assertInertia(fn ($page) => $page->has('other.labs', 1));
 
         $this->deleteJson(self::URL."/{$id}")->assertOk();
         $this->assertSame(0, LabProject::count());
@@ -44,7 +44,7 @@ class LabProjectTest extends TestCase
     public function test_work_stays_out_of_the_portfolio_unless_the_student_adds_it(): void
     {
         $this->actingAs($this->student())->postJson(self::URL, $this->work(['in_portfolio' => false]))->assertCreated();
-        $this->get('/student/portfolio')->assertInertia(fn ($page) => $page->has('labProjects', 0));
+        $this->get('/student/portfolio')->assertInertia(fn ($page) => $page->has('other.labs', 0));
     }
 
     public function test_another_students_work_cannot_be_reached(): void

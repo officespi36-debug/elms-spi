@@ -354,36 +354,36 @@ class UserController extends Controller
             'action' => 'required|in:activate,suspend,delete',
         ]);
 
-        if ($data['action'] === 'suspend' || $data['action'] === 'delete') {
-            $adminIdsInBulk = User::whereIn('id', $data['ids'])->where('role', 'admin')->pluck('id');
-            if ($adminIdsInBulk->isNotEmpty()) {
-                $remainingActiveAdmins = User::where('role', 'admin')
-                    ->where(function ($q) {
-                        $q->where('status', 'active')->orWhere('is_active', true);
-                    })
-                    ->whereNotIn('id', $adminIdsInBulk)
-                    ->count();
-                if ($remainingActiveAdmins < 1) {
-                    return back()->with('error', 'ប្រតិបត្តិការត្រូវបានបដិសេធ! មិនអាចផ្អាក ឬលុប Admin ទាំងអស់បានទេ។ ត្រូវមាន Admin យ៉ាងហោចណាស់ម្នាក់សកម្ម។ (Cannot disable all administrators!)');
-                }
-            }
+        $own = (int) $request->user()->id;
+        // Nobody locks themselves out, so at least one administrator always stays.
+        $ids = collect($data['ids'])->map(fn ($id) => (int) $id)->when($data['action'] !== 'activate', fn ($ids) => $ids->reject(fn ($id) => $id === $own));
+        if ($ids->isEmpty()) {
+            return back()->with('error', 'អ្នកមិនអាចផ្អាក ឬលុបគណនីរបស់ខ្លួនឯងបានទេ (You cannot suspend or delete your own account)');
         }
 
-        if ($data['action'] === 'activate') {
-            User::whereIn('id', $data['ids'])->update(['status' => 'active', 'is_active' => true]);
-        } elseif ($data['action'] === 'suspend') {
-            User::whereIn('id', $data['ids'])->update(['status' => 'suspended', 'is_active' => false]);
-        } elseif ($data['action'] === 'delete') {
-            User::whereIn('id', $data['ids'])->delete();
-        }
+        $users = User::whereIn('id', $ids);
+        $count = match ($data['action']) {
+            'activate' => $users->update(['status' => 'active', 'is_active' => true]),
+            'suspend' => $users->update(['status' => 'suspended', 'is_active' => false]),
+            'delete' => $users->delete(),
+        };
 
-        return back()->with('success', 'Bulk operation completed successfully.');
+        return back()->with('success', match ($data['action']) {
+            'activate' => "បានបើកគណនី {$count} (Accounts activated: {$count})",
+            'suspend' => "បានផ្អាកគណនី {$count} (Accounts suspended: {$count})",
+            'delete' => "បានលុបគណនី {$count} (Accounts deleted: {$count})",
+        });
     }
 
-    public function destroy(User $user)
+    public function destroy(Request $request, User $user)
     {
+        if ($user->is($request->user())) {
+            return back()->with('error', 'អ្នកមិនអាចលុបគណនីរបស់ខ្លួនឯងបានទេ (You cannot delete your own account)');
+        }
+
         $user->delete();
-        return back()->with('success', 'User deleted successfully.');
+
+        return back()->with('success', 'បានលុបគណនីរួចរាល់ (Account deleted)');
     }
 
     public function updateAvatar(Request $request)

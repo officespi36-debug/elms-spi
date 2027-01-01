@@ -265,7 +265,6 @@ const bulkSuspend = () => {
     }, {
       preserveScroll: true,
       onSuccess: () => {
-        triggerToast('ផ្អាកជោគជ័យ', `បានផ្អាកដំណើរការ (${selectedTeacherIds.value.length}) គណនីជោគជ័យ`)
         selectedTeacherIds.value = []
       }
     })
@@ -282,7 +281,6 @@ const bulkActivate = () => {
     }, {
       preserveScroll: true,
       onSuccess: () => {
-        triggerToast('បើកដំណើរការជោគជ័យ', `បានបើកដំណើរការ (${selectedTeacherIds.value.length}) គណនីជោគជ័យ`)
         selectedTeacherIds.value = []
       }
     })

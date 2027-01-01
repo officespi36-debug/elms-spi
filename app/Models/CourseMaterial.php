@@ -14,6 +14,7 @@ class CourseMaterial extends Model
         '/storage/slides/lecture_02.pdf',
         '/storage/notes/cheatsheet.docx',
         '/storage/notes/templates.zip',
+        '/files/syllabus.pdf',
     ];
 
     protected static function booted(): void

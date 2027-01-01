@@ -71,7 +71,7 @@ class QuizzesPageTest extends TestCase
         $uuid = $this->start();
         $this->postJson("/student/quiz/{$this->quiz->id}/submit", ['sitting' => $uuid, 'answers' => [$this->choice->id => 'A', $essay->id => 'Because']])->assertOk()->assertJson(['waiting' => true, 'score' => null]);
         $attempt = QuizAttempt::sole();
-        $this->patchJson("/teacher/quiz-attempts/{$attempt->id}", ['points' => [$essay->id => 3]])->assertForbidden();
+        $this->patchJson("/teacher/quiz-attempts/{$attempt->id}", ['points' => [$essay->id => 3]])->assertRedirect(route("student.dashboard"));
         $this->actingAs($this->teacher)->patchJson("/teacher/quiz-attempts/{$attempt->id}", ['points' => [$essay->id => 4]])->assertUnprocessable();
         $this->patchJson("/teacher/quiz-attempts/{$attempt->id}", ['points' => [$essay->id => 1], 'feedback' => 'More'])->assertOk();
         $this->assertSame('50.00', $attempt->fresh()->score);
@@ -103,7 +103,7 @@ class QuizzesPageTest extends TestCase
         $uuid = $this->start();
         $this->postJson("/student/quiz/{$this->quiz->id}/submit", ['sitting' => $uuid, 'answers' => [$this->choice->id => 'A']])->assertOk()->assertJson(['waiting' => true, 'score' => null, 'right' => null]);
         $this->assertNull(QuizAttempt::sole()->score);
-        $this->post("/teacher/quizzes/{$this->quiz->id}/publish-results")->assertForbidden();
+        $this->post("/teacher/quizzes/{$this->quiz->id}/publish-results")->assertRedirect(route("student.dashboard"));
         $this->actingAs($this->teacher)->getJson('/teacher/quiz-attempts')->assertOk()->assertJson(['waiting' => 0, 'rows' => [['score' => 100, 'held' => true, 'passed' => true]]]);
         $this->post("/teacher/quizzes/{$this->quiz->id}/publish-results")->assertRedirect();
         $this->assertSame('100.00', QuizAttempt::sole()->score);
@@ -113,7 +113,7 @@ class QuizzesPageTest extends TestCase
     public function test_the_admin_page_shows_only_real_quizzes(): void
     {
         $admin = User::factory()->createOne(['role' => 'admin']);
-        $this->actingAs($this->teacher)->get('/admin/quizzes')->assertForbidden();
+        $this->actingAs($this->teacher)->get('/admin/quizzes')->assertRedirect(route('teacher.dashboard'));
         $this->actingAs($admin)->get('/admin/quizzes')->assertOk()->assertInertia(fn ($page) => $page->component('Admin/Quizzes/Index')
             ->has('quizzes', 1)->where('quizzes.0.title', 'Basics')->where('quizzes.0.teacher', $this->teacher->name));
         $this->patch("/admin/quizzes/manage/quizzes/{$this->quiz->id}/status", ['status' => 'draft'])->assertRedirect();
