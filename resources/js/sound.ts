@@ -1,7 +1,8 @@
 import { ref } from 'vue'
+import { i18n } from '@/Services/i18n'
 
-// The short sounds that come with a message: signed in, done, wrong, and news. They are made in the browser,
-// so there is no file to fetch. Each person can turn them off on any message.
+// A message is heard: a short chime made in the browser, and for most of them a voice that says it in the chosen
+// language (public/sounds, recorded once with KiriTTS). Each person can turn both off on any message.
 export type Sound = 'welcome' | 'done' | 'wrong' | 'news'
 
 // [Hz, start in seconds, length in seconds]
@@ -18,11 +19,55 @@ export const setSound = (on: boolean) => {
   soundOn.value = on
   try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* kept for this page only */ }
   if (on) play('done')
+  else hush()
+}
+
+// ---- The voice
+export type Words = 'welcome' | 'account' | 'done' | 'wrong' | 'plan' | 'lesson' | 'course'
+const clips = new Map<string, Promise<AudioBuffer>>()
+const clip = (words: Words) => {
+  const path = `/sounds/${i18n.locale.value === 'km' ? 'km' : 'en'}/${words}.mp3`
+  if (!clips.has(path)) {
+    const loading = fetch(path).then(answer => { if (!answer.ok) throw new Error(path); return answer.arrayBuffer() }).then(data => new OfflineAudioContext(1, 1, 48000).decodeAudioData(data))
+    loading.catch(() => clips.delete(path))
+    clips.set(path, loading)
+  }
+  return clips.get(path)!
+}
+/** Fetches the words while the person still waits, so that they come without a pause. */
+export const prepare = (words: Words) => { if (soundOn.value && typeof OfflineAudioContext !== 'undefined') clip(words).catch(() => {}) }
+
+const QUIET = 0.02
+const LATE = 3000
+const AGAIN = 20_000
+const said = new Map<Words, number>()
+let speaking: AudioBufferSourceNode | null = null
+const hush = () => { try { speaking?.stop() } catch { /* already over */ } speaking = null }
+const speak = async (words: Words) => {
+  // Saving several things in a row is not read out every time.
+  const at = Date.now()
+  if (at - (said.get(words) ?? 0) < AGAIN) return
+  said.set(words, at)
+  const buffer = await clip(words).catch(() => null)
+  if (!buffer || !soundOn.value || Date.now() - at > LATE) return
+  const wave = buffer.getChannelData(0)
+  const begin = Math.max(0, wave.findIndex(value => Math.abs(value) > QUIET) / buffer.sampleRate - 0.05)
+  hush()
+  const voice = context!.createBufferSource()
+  const volume = context!.createGain()
+  volume.gain.value = 1.3
+  voice.buffer = buffer
+  voice.connect(volume).connect(context!.destination)
+  voice.start(Math.max(context!.currentTime, chimeEnd), begin)
+  speaking = voice
 }
 
 let context: AudioContext | null = null
+let chimeEnd = 0
 const ring = (sound: Sound) => {
   const from = context!.currentTime + 0.02
+  const [, start, length] = NOTES[sound].at(-1)!
+  chimeEnd = from + start + length * 0.45
   for (const [pitch, start, length] of NOTES[sound]) {
     const tone = context!.createOscillator()
     const volume = context!.createGain()
@@ -40,41 +85,55 @@ const ring = (sound: Sound) => {
 // Several messages at one moment make one sound.
 let last = 0
 const WAIT = 5000
+let waiting: (() => void) | null = null
+const forget = () => {
+  if (waiting) { removeEventListener('pointerdown', waiting, true); removeEventListener('keydown', waiting, true) }
+  waiting = null
+}
 /** @returns whether it was heard; browsers keep a page silent until the person has touched it. */
-export async function play(sound: Sound): Promise<boolean> {
+export async function play(sound: Sound | null, words?: Words): Promise<boolean> {
   if (!soundOn.value || typeof AudioContext === 'undefined' || Date.now() - last < 600) return false
   const at = last = Date.now()
+  const sing = () => { if (sound) ring(sound); if (words) speak(words) }
   try {
     context ??= new AudioContext()
     if (context.state !== 'running') await Promise.race([context.resume(), new Promise(done => setTimeout(done, 400))])
-    if (context.state === 'running') { ring(sound); return true }
+    if (context.state === 'running') { sing(); return true }
     // Coming back from Google: rung at the first touch, but only while the message is still there.
-    const touch = () => {
-      removeEventListener('pointerdown', touch, true)
-      removeEventListener('keydown', touch, true)
-      if (Date.now() - at < WAIT && soundOn.value) context!.resume().then(() => ring(sound)).catch(() => {})
+    forget()
+    waiting = () => {
+      forget()
+      if (Date.now() - at < WAIT && soundOn.value) context!.resume().then(sing).catch(() => {})
     }
-    addEventListener('pointerdown', touch, true)
-    addEventListener('keydown', touch, true)
+    addEventListener('pointerdown', waiting, true)
+    addEventListener('keydown', waiting, true)
   } catch { /* no sound on this device */ }
   return false
 }
 
-// ---- Signing in: heard on the screen that says so, and told once more on the first page after it.
+// ---- Signing in: the chime on the screen that says so, the words as well when the next page opens without a reload
+// (a reload would cut them off; then the next page says them).
 const ARRIVED = 'elms_arrived'
-let welcomed = 0
-export async function welcome() {
-  if (Date.now() - welcomed < 5000) return
-  welcomed = Date.now()
-  const keep = (heard: boolean) => { try { sessionStorage.setItem(ARRIVED, JSON.stringify({ heard, at: Date.now() })) } catch { /* no greeting then */ } }
-  keep(false)
-  if (await play('welcome')) keep(true)
+interface Arrival { words: 'welcome' | 'account'; rung: boolean; said: boolean; at: number }
+let now: Arrival | null = null
+export async function welcome(words: Arrival['words'], stays: boolean) {
+  const keep = () => { try { sessionStorage.setItem(ARRIVED, JSON.stringify(now)) } catch { /* no greeting then */ } }
+  if (!now || Date.now() - now.at > 5000) now = { words, rung: false, said: false, at: Date.now() }
+  const mine = now
+  if (mine.said || (mine.rung && !stays)) return
+  keep()
+  const heard = await play(mine.rung ? null : 'welcome', stays ? mine.words : undefined)
+  mine.rung ||= heard
+  mine.said ||= heard && stays
+  keep()
 }
-/** Whether somebody has just signed in, told once. */
-export function arrival(): { heard: boolean } | null {
+/** Whether somebody has just signed in, told once. What was not heard yet is heard now. */
+export function arrival(): boolean {
   try {
-    const found = JSON.parse(sessionStorage.getItem(ARRIVED) ?? 'null')
+    const found: Arrival | null = JSON.parse(sessionStorage.getItem(ARRIVED) ?? 'null')
     sessionStorage.removeItem(ARRIVED)
-    return found && Date.now() - found.at < 20_000 ? found : null
-  } catch { return null }
+    if (!found || Date.now() - found.at > 20_000) return false
+    if (!found.said) play(found.rung ? null : 'welcome', found.words)
+    return true
+  } catch { return false }
 }

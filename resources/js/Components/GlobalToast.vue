@@ -210,28 +210,29 @@ const showFlash = (flash: any) => {
 }
 
 watch(() => page.props.flash, showFlash, { deep: true })
-// Every message is heard as well, whichever page sends it. A greeting already heard at the sign-in is silent here.
+// Every message is heard as well, whichever page sends it. The greeting after signing in has its own sound.
 let silent = false
 const ringFor = (message: any) => {
   if (silent) return
   const kind = message?.severity
-  play(message?.greeting ? 'welcome' : kind === 'success' ? 'done' : kind === 'error' ? 'wrong' : 'news')
+  if (kind === 'success') play('done', 'done')
+  else if (kind === 'error') play('wrong', 'wrong')
+  else play('news')
 }
 ToastEventBus.on('add', ringFor)
 onUnmounted(() => ToastEventBus.off('add', ringFor))
 
 const greet = () => {
   if (props.ownErrors || !page.props.auth?.user) return
-  const who = arrival()
-  if (!who) return
+  if (!arrival()) return
   const km = currentLang.value === 'km'
-  silent = who.heard
+  silent = true
   appToast.raw.add({
-    severity: 'success', life: 5000, greeting: true,
+    severity: 'success', life: 5000,
     // The name already stands on the dashboard.
     summary: km ? 'ចូលបានជោគជ័យ' : 'You are signed in',
     detail: km ? 'សូមស្វាគមន៍មកកាន់ E-LMS' : 'Welcome to E-LMS',
-  } as any)
+  })
   silent = false
 }
 

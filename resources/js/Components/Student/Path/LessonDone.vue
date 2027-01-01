@@ -28,7 +28,7 @@ const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 useDialog(computed(() => props.open), panel, () => emit('close'))
 
-watch(() => props.open, open => { if (open) play(props.finished ? 'welcome' : 'done') })
+watch(() => props.open, open => { if (open) play(props.finished ? 'welcome' : 'done', props.finished ? 'course' : 'lesson') })
 const path = ref<CoursePath | null>(null)
 const failed = ref(false)
 const load = async () => {

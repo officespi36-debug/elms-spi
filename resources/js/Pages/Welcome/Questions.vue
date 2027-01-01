@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { Check, LoaderCircle } from 'lucide-vue-next'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
@@ -7,6 +7,7 @@ import WelcomeShell from '@/Components/Welcome/WelcomeShell.vue'
 import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import { ownWords } from '@/lab/api'
 import { i18n } from '@/Services/i18n'
+import { arrival } from '@/sound'
 
 interface Text { km: string; en: string }
 interface Option extends Text { key: string; image: string; about: Text | null }
@@ -55,6 +56,7 @@ const next = () => {
 // The robot goes along from question to question, hops at every choice and thinks while the answers are sent.
 const hops = ref(0)
 const stop = (index: number) => `${steps.length > 1 ? (index / (steps.length - 1)) * 100 : 50}%`
+onMounted(arrival)
 const leaving = ref(false)
 const later = () => {
   leaving.value = true

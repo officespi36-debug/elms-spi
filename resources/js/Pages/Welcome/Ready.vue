@@ -6,7 +6,7 @@ import AiMark from '@/Components/Welcome/AiMark.vue'
 import PlanRoad from '@/Components/Welcome/PlanRoad.vue'
 import WelcomeShell from '@/Components/Welcome/WelcomeShell.vue'
 import { i18n } from '@/Services/i18n'
-import { play } from '@/sound'
+import { play, prepare } from '@/sound'
 
 // After the first questions: the AI arranges the first steps, and the student sees what was arranged.
 const props = defineProps<{ steps: PlanCard[]; ask: boolean; size: number; answers: { key: string; km: string; en: string; image: string }[] }>()
@@ -30,11 +30,12 @@ onUnmounted(() => clearTimeout(timer))
 onMounted(() => {
   if (!props.ask) return
   const began = Date.now()
+  prepare('plan')
   router.post('/welcome/plan', {}, {
     replace: true, showProgress: false,
     // Pages fetched ahead still hold the old order.
     onSuccess: () => router.flushAll(),
-    onFinish: () => { timer = setTimeout(() => { working.value = false; play(planned.value ? 'done' : 'news') }, Math.max(0, SEEN - (Date.now() - began))) },
+    onFinish: () => { timer = setTimeout(() => { working.value = false; planned.value ? play('done', 'plan') : play('news') }, Math.max(0, SEEN - (Date.now() - began))) },
   })
 })
 </script>

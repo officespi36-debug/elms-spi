@@ -212,7 +212,7 @@ const isLangOpen = ref(false)
 const showSuccessModal = ref(false)
 const showErrorModal = ref(false)
 // The two message windows are heard as well.
-watch(showErrorModal, open => { if (open) play('wrong') })
+watch(showErrorModal, open => { if (open) play('wrong', 'wrong') })
 watch(showSuccessModal, open => { if (open) play('news') })
 const isAuthenticating = ref(false)
 const authSuccess = ref(false)
