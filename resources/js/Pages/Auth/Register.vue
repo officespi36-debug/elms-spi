@@ -270,15 +270,6 @@ const isStep2Valid = computed(() => {
   return form.major_id !== null
 })
 
-const goToStep = (targetStep: 1 | 2) => {
-  if (targetStep === 1) {
-    step.value = 1
-  } else if (targetStep === 2 && isStep1Valid.value) {
-    step.value = 2
-    if (maxStepReached.value < 2) maxStepReached.value = 2
-  }
-}
-
 const nextStep = () => {
   if (!form.name || !form.name.trim()) {
     showErrorModal.value = true
@@ -385,7 +376,7 @@ const submit = () => {
     <AuthTopBar :lang="currentLang" :dark="isDark" @language="selectLanguage(currentLang === 'km' ? 'en' : 'km')" @theme="toggleTheme" />
 
     <!-- Centered Clean Form Stage (Manus Minimalist Style) -->
-    <main class="w-full max-w-[460px] mx-auto px-4 py-4 z-10 my-auto flex flex-col items-center">
+    <main class="w-full max-w-[500px] mx-auto px-4 py-4 z-10 my-auto flex flex-col items-center">
       
       <!-- Normal Form View (When not registering) -->
       <div v-if="!isRegistering" class="w-full flex flex-col items-center">
@@ -396,29 +387,14 @@ const submit = () => {
           {{ t('register_title', 'បង្កើតគណនីថ្មី') }}
         </h1>
         <p class="mt-1.5 text-center text-xs font-semibold text-slate-800 drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] sm:text-sm dark:text-white/95 dark:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-          {{ t('register_subtitle', 'ចាប់ផ្តើមបង្កើត និងរៀនសូត្រជាមួយ E-LMS') }}
+          {{ step === 1 ? (currentLang === 'km' ? 'ជំហានទី ១ ក្នុងចំណោម ២៖ ព័ត៌មានគណនី' : 'Step 1 of 2: your account') : (currentLang === 'km' ? 'ជំហានទី ២ ក្នុងចំណោម ២៖ ព័ត៌មានសិក្សា' : 'Step 2 of 2: your studies') }}
         </p>
+        <div class="mt-3 flex gap-2" aria-hidden="true">
+          <span v-for="n in 2" :key="n" :class="['h-1.5 w-12 rounded-full', step >= n ? 'bg-[#7045F5] dark:bg-[#a78bfa]' : 'bg-white ring-1 ring-[#d4d7de] dark:bg-[#2a2b33] dark:ring-[#3a3d46]']"></span>
+        </div>
       </div>
 
       <div class="w-full space-y-3.5">
-
-        <!-- Stepper Progress Header (Clean Minimalist) -->
-        <div class="flex items-center justify-between auth-card rounded-full px-3.5 py-2.5 text-xs select-none shadow-2xs">
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-[#7045F5] text-white font-bold text-[10px] flex items-center justify-center shadow-xs">
-              {{ step }}
-            </span>
-            <span class="text-slate-800 dark:text-white font-semibold text-xs">
-              {{ step === 1 ? (currentLang === 'km' ? 'ជំហានទី ១: ព័ត៌មានគណនី' : 'Step 1 of 2: Account Info') : (currentLang === 'km' ? 'ជំហានទី ២: ព័ត៌មានសិក្សា' : 'Step 2 of 2: Academic Details') }}
-            </span>
-          </div>
-
-          <!-- Progress Indicator Pills -->
-          <div class="flex items-center gap-1.5">
-            <button type="button" @click="goToStep(1)" :class="['w-6 h-1.5 rounded-full transition-all duration-200 cursor-pointer', step >= 1 ? 'bg-[#7045F5] dark:bg-[#a78bfa]' : 'bg-slate-300 dark:bg-zinc-800']"></button>
-            <button type="button" @click="goToStep(2)" :disabled="!isStep1Valid" :class="['w-6 h-1.5 rounded-full transition-all duration-200 disabled:opacity-40 cursor-pointer', step >= 2 ? 'bg-[#7045F5] dark:bg-[#a78bfa]' : 'bg-slate-300 dark:bg-zinc-800']"></button>
-          </div>
-        </div>
 
         <!-- Role Selection Tabs (Only Student & Teacher - only shown in Step 1) -->
         <div v-if="step === 1" class="auth-card grid grid-cols-2 rounded-full p-1 text-xs">
@@ -483,7 +459,7 @@ const submit = () => {
             </div>
 
             <!-- Contact Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr] gap-2.5">
               <div class="relative">
                 <div class="relative"><MethodIcon name="email" class="auth-field-mark" /><input
                   v-model="form.email"
@@ -581,27 +557,22 @@ const submit = () => {
               /></div>
             </div>
 
-            <!-- Password Hint -->
-            <div class="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs text-slate-700 dark:bg-zinc-950/80 dark:text-zinc-200">
-              <MethodIcon name="info" class="size-4 shrink-0" />
+            <!-- The password rule and the consent, together in one place -->
+            <div class="auth-card space-y-2.5 rounded-[23px] px-[18px] py-3 text-xs text-slate-800 dark:text-zinc-200">
+            <p class="flex items-center gap-2.5">
+              <MethodIcon name="info" class="size-5 shrink-0" />
               <span>{{ t('register_password_hint', 'Must be at least 8 characters with numbers & letters') }}</span>
-            </div>
-
-            <!-- Terms Checkbox -->
-            <label class="flex items-start gap-2 rounded-2xl bg-white/90 px-3 py-2 text-xs text-slate-800 dark:bg-zinc-950/80 dark:text-zinc-200 cursor-pointer select-none">
-              <input
-                v-model="form.terms"
-                type="checkbox"
-                required
-                class="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-zinc-700 text-blue-600 focus:ring-2 focus:ring-blue-500/20 accent-[#7045F5] cursor-pointer shrink-0"
-              />
+            </p>
+            <label class="flex cursor-pointer select-none items-center gap-2.5">
+              <input v-model="form.terms" type="checkbox" required class="auth-tick" />
               <span>
                 {{ currentLang === 'km' ? 'ខ្ញុំយល់ព្រមតាម' : 'I agree to the' }}
                 <Link href="/terms" class="text-[#5e3ad6] dark:text-[#c4b5fd] font-medium underline underline-offset-2">{{ currentLang === 'km' ? 'លក្ខខណ្ឌប្រើប្រាស់' : 'Terms of Service' }}</Link>
-                &
+                {{ currentLang === 'km' ? 'និង' : 'and' }}
                 <Link href="/privacy" class="text-[#5e3ad6] dark:text-[#c4b5fd] font-medium underline underline-offset-2">{{ currentLang === 'km' ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy' }}</Link>
               </span>
             </label>
+            </div>
 
             <!-- Step 1 Button -->
             <button
@@ -621,7 +592,7 @@ const submit = () => {
             <template v-if="form.role === 'teacher'">
               <!-- Department / Faculty Selection -->
               <div class="space-y-1">
-                <div class="relative"><img :src="'/images/duo/academic.svg'" alt="" class="auth-field-mark" /><select
+                <div class="relative"><img :src="'/images/duo/graduation.svg'" alt="" class="auth-field-mark" /><select
                   v-model="form.major_id"
                   required
                   class="auth-field"
@@ -634,18 +605,14 @@ const submit = () => {
               </div>
 
               <!-- Auto-filled Academic Info Pill -->
-              <div v-if="form.major_id" class="auth-card rounded-2xl p-3.5 space-y-1.5 text-xs transition-all shadow-2xs">
-                <div class="font-bold text-slate-900 dark:text-zinc-100 text-xs flex items-center gap-1.5 pb-1 border-b border-slate-200 dark:border-zinc-800">
-                  <img :src="'/images/duo/graduation.svg'" alt="" class="size-5 shrink-0" />
-                  <span>{{ currentLang === 'km' ? 'ព័ត៌មានសិក្សា (ស្វ័យប្រវត្តិ)' : 'Academic Information (Auto-filled)' }}</span>
-                </div>
-                <div class="space-y-0.5 pt-0.5 text-xs text-slate-600 dark:text-zinc-400">
+              <div v-if="form.major_id" class="auth-card rounded-[23px] px-[18px] py-3.5 text-[13px]">
+                <div class="space-y-1.5 text-slate-600 dark:text-zinc-400">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-semibold text-slate-700 dark:text-zinc-300">• {{ currentLang === 'km' ? 'មហាវិទ្យាល័យ:' : 'Faculty:' }}</span>
+                    <span class="font-semibold text-slate-700 dark:text-zinc-300">{{ currentLang === 'km' ? 'មហាវិទ្យាល័យ:' : 'Faculty:' }}</span>
                     <span class="font-medium text-slate-900 dark:text-white">{{ facultyName }}</span>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <span class="font-semibold text-slate-700 dark:text-zinc-300">• {{ currentLang === 'km' ? 'ដេប៉ាតឺម៉ង់:' : 'Department:' }}</span>
+                    <span class="font-semibold text-slate-700 dark:text-zinc-300">{{ currentLang === 'km' ? 'ដេប៉ាតឺម៉ង់:' : 'Department:' }}</span>
                     <span class="font-medium text-slate-900 dark:text-white">{{ departmentName }}</span>
                   </div>
                 </div>
@@ -656,7 +623,7 @@ const submit = () => {
             <template v-else>
               <!-- Major Dropdown -->
               <div class="space-y-1">
-                <div class="relative"><img :src="'/images/duo/academic.svg'" alt="" class="auth-field-mark" /><select
+                <div class="relative"><img :src="'/images/duo/graduation.svg'" alt="" class="auth-field-mark" /><select
                   v-model="form.major_id"
                   required
                   class="auth-field"
@@ -669,18 +636,14 @@ const submit = () => {
               </div>
 
               <!-- Auto-filled Academic Info Pill -->
-              <div class="auth-card rounded-2xl p-3.5 space-y-1.5 text-xs transition-all shadow-2xs">
-                <div class="font-bold text-slate-900 dark:text-zinc-100 text-xs flex items-center gap-1.5 pb-1 border-b border-slate-200 dark:border-zinc-800">
-                  <img :src="'/images/duo/graduation.svg'" alt="" class="size-5 shrink-0" />
-                  <span>{{ currentLang === 'km' ? 'ព័ត៌មានសិក្សា (ស្វ័យប្រវត្តិ)' : 'Academic Information (Auto-filled)' }}</span>
-                </div>
-                <div class="space-y-0.5 pt-0.5 text-xs text-slate-600 dark:text-zinc-400">
+              <div class="auth-card rounded-[23px] px-[18px] py-3.5 text-[13px]">
+                <div class="space-y-1.5 text-slate-600 dark:text-zinc-400">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-semibold text-slate-700 dark:text-zinc-300">• {{ currentLang === 'km' ? 'មហាវិទ្យាល័យ:' : 'Faculty:' }}</span>
+                    <span class="font-semibold text-slate-700 dark:text-zinc-300">{{ currentLang === 'km' ? 'មហាវិទ្យាល័យ:' : 'Faculty:' }}</span>
                     <span class="font-medium text-slate-900 dark:text-white">{{ facultyName }}</span>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <span class="font-semibold text-slate-700 dark:text-zinc-300">• {{ currentLang === 'km' ? 'ដេប៉ាតឺម៉ង់:' : 'Department:' }}</span>
+                    <span class="font-semibold text-slate-700 dark:text-zinc-300">{{ currentLang === 'km' ? 'ដេប៉ាតឺម៉ង់:' : 'Department:' }}</span>
                     <span class="font-medium text-slate-900 dark:text-white">{{ departmentName }}</span>
                   </div>
                 </div>
@@ -713,7 +676,7 @@ const submit = () => {
         </form>
 
         <!-- Navigation Footer: Link back to Sign in -->
-        <div class="mt-3 flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 text-xs dark:bg-zinc-950/80">
+        <div class="mt-3 flex items-center justify-between auth-card rounded-full px-[18px] py-2.5 text-xs">
           <span class="text-slate-700 dark:text-zinc-300">
             {{ t('register_already_have_account', 'មានគណនីរួចហើយ?') }}
           </span>

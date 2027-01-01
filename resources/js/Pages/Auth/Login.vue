@@ -1618,7 +1618,7 @@ onUnmounted(() => {
     <main class="w-full flex-grow flex flex-col items-center justify-center px-4 py-3 relative z-10">
 
       <!-- Normal Form View (When not in full loading overlay) -->
-      <div v-if="!isAuthenticating" class="w-full max-w-[390px] flex flex-col items-center">
+      <div v-if="!isAuthenticating" class="w-full max-w-[410px] flex flex-col items-center">
 
         <!-- Center E-LMS Logo -->
         <div class="mb-3">
@@ -1711,7 +1711,7 @@ onUnmounted(() => {
 
             <!-- Email / ID Input -->
             <div class="w-full relative flex items-center">
-              <MethodIcon name="person" class="absolute left-3.5 size-5 pointer-events-none" />
+              <MethodIcon name="person" class="auth-field-mark" />
               <input
                 v-model="form.email"
                 type="text"
@@ -1721,7 +1721,7 @@ onUnmounted(() => {
                 required
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
-                class="w-full h-[46px] pl-10 pr-4 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
+                class="auth-field"
                 @input="syncTurnstileResponse"
                 @keydown.enter.prevent="handleCheckIdentifier"
               />
@@ -1735,9 +1735,7 @@ onUnmounted(() => {
                 class="w-full h-[65px] px-4 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 flex items-center justify-between shadow-2xs select-none"
               >
                 <div class="flex items-center gap-2.5">
-                  <div class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                    <i class="pi pi-check text-[11px] font-bold"></i>
-                  </div>
+                  <MethodIcon name="done" class="size-5 shrink-0" />
                   <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ currentLang === 'km' ? 'ការផ្ទៀងផ្ទាត់ជោគជ័យ' : 'Success! Verification complete' }}</span>
                 </div>
                 <div class="flex items-center gap-1.5 opacity-60">
@@ -1759,12 +1757,7 @@ onUnmounted(() => {
             <button
               type="submit"
               :disabled="!canContinue || isCheckingUser"
-              :class="[
-                'w-full h-[46px] rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center transition-all duration-150 select-none shadow-sm',
-                canContinue && !isCheckingUser
-                  ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white dark:bg-[#7045F5] dark:hover:bg-[#8b5cf6] dark:text-white cursor-pointer'
-                  : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
-              ]"
+              class="auth-go"
             >
               <i v-if="isCheckingUser" class="pi pi-spin pi-spinner text-sm mr-2"></i>
               <span>{{ isCheckingUser ? (currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...') : t('login_btn_continue_manus', 'បន្តទៅមុខ') }}</span>

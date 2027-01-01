@@ -389,6 +389,6 @@ class PasswordResetLinkController extends Controller
             ]);
         }
 
-        return redirect('/login')->with('status', $successMsg);
+        return redirect('/login')->with('success', $successMsg);
     }
 }
