@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Shown after signing in with any method. The dashboard is fetched meanwhile, so this costs no extra wait.
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+// Shown after signing in with any method, only until the dashboard has arrived.
+import { computed, onMounted, ref } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import { i18n } from '../../Services/i18n'
 import { isSignInWindow, report } from '../../signInWindow'
@@ -13,7 +13,6 @@ const lang = computed(() => i18n.locale.value as 'km' | 'en')
 // In the small window of Google or GitHub the page behind it says all this; this one only closes.
 const small = ref(isSignInWindow())
 const told = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
 onMounted(async () => {
   document.documentElement.classList.toggle('dark', localStorage.getItem('theme') === 'dark')
   if (small.value) {
@@ -21,10 +20,8 @@ onMounted(async () => {
     if (told.value) return
     small.value = false
   }
-  router.prefetch(props.to, { method: 'get' }, { cacheFor: '20s' })
-  timer = setTimeout(() => router.visit(props.to, { replace: true }), 1000)
+  router.visit(props.to, { replace: true })
 })
-onUnmounted(() => clearTimeout(timer))
 </script>
 
 <template>

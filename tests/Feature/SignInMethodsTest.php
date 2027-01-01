@@ -177,7 +177,7 @@ class SignInMethodsTest extends TestCase
         $this->getJson('/auth/telegram/qr-status?token='.$token)->assertJson(['status' => 'pending']);
 
         $this->bot(['data' => 'approve_qr_'.$token])->assertOk();
-        $this->getJson('/auth/telegram/qr-status?token='.$token)->assertJson(['status' => 'approved', 'redirect' => '/student/dashboard']);
+        $this->getJson('/auth/telegram/qr-status?token='.$token)->assertJson(['status' => 'approved', 'redirect' => '/welcome']);
         $this->assertAuthenticatedAs(User::where('telegram_chat_id', (string) self::CHAT)->first());
     }
 
@@ -226,7 +226,10 @@ class SignInMethodsTest extends TestCase
         ];
         parse_str(parse_url($this->get('/auth/github/redirect')->headers->get('Location'), PHP_URL_QUERY), $query);
         $this->get('/auth/github/callback?'.http_build_query(['code' => 'c', 'state' => $query['state']]))
-            ->assertOk()->assertInertia(fn ($page) => $page->component('Auth/SignedIn')->where('to', '/student/dashboard')->where('person.photo', 'https://avatars.example/dev.png'));
+            ->assertOk()->assertInertia(fn ($page) => $page->component('Auth/SignedIn')->where('to', '/welcome')->where('person.photo', 'https://avatars.example/dev.png'));
+        // Once the first questions are answered or put off, the dashboard opens directly.
+        $this->post('/welcome/later');
+        $this->assertSame('/student/dashboard', \App\Support\SignedIn::home(auth()->user()));
         $this->assertSame('dev@example.com', auth()->user()?->email);
 
         $this->post('/logout');

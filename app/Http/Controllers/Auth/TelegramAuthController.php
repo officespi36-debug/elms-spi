@@ -249,11 +249,7 @@ class TelegramAuthController extends Controller
                     Setting::where('key', 'tg_qr_' . $token)->delete();
                 } catch (\Throwable $e) {}
 
-                $redirectUrl = match ($user->role) {
-                    'admin' => '/admin/dashboard',
-                    'teacher' => '/teacher/dashboard',
-                    default => '/student/dashboard',
-                };
+                $redirectUrl = \App\Support\SignedIn::home($user);
 
                 return response()->json([
                     'status' => 'approved',
@@ -279,11 +275,7 @@ class TelegramAuthController extends Controller
     {
         if (Auth::check()) {
             $user = Auth::user();
-            $redirectUrl = match ($user->role) {
-                'admin' => '/admin/dashboard',
-                'teacher' => '/teacher/dashboard',
-                default => '/student/dashboard',
-            };
+            $redirectUrl = \App\Support\SignedIn::home($user);
             if ($request->wantsJson() || $request->ajax() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
                 return response()->json([
                     'success' => true,
@@ -479,11 +471,7 @@ class TelegramAuthController extends Controller
         }
         Auth::login($user, true);
 
-        $redirectUrl = match ($user->role) {
-            'admin' => '/admin/dashboard',
-            'teacher' => '/teacher/dashboard',
-            default => '/student/dashboard',
-        };
+        $redirectUrl = \App\Support\SignedIn::home($user);
 
         if ($request->wantsJson() || $request->ajax() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
             return response()->json([

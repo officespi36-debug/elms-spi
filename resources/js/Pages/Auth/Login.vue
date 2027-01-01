@@ -5,7 +5,7 @@ import { i18n, type LanguageCode } from '../../Services/i18n'
 import AuthTopBar from '../../Components/Auth/AuthTopBar.vue'
 import TelegramSignIn from '../../Components/Auth/TelegramSignIn.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
-import { play } from '../../sound'
+import { play, prepare } from '../../sound'
 import { isSignInWindow, openSignIn, report } from '../../signInWindow'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
@@ -380,6 +380,13 @@ const emailCodeInTelegram = ref(false)
 const telegramByCode = ref(false)
 // No message reached the person yet: they have to open the bot to get the code.
 const codeWaitsInBot = ref(false)
+// The pages that come next are fetched while the person still chooses an account or types a code.
+const makeReady = () => {
+  prepare('welcome')
+  import('../Student/Dashboard.vue').catch(() => {})
+  import('../Welcome/Questions.vue').catch(() => {})
+}
+watch([otpStep, () => authMode.value], ([number, mode]) => { if (number === 2 || mode !== 'password') makeReady() })
 const onTelegramSignedIn = (redirect: string, person: typeof signedInPerson.value) => {
   signedInPerson.value = person
   authProvider.value = 'telegram'
@@ -387,12 +394,12 @@ const onTelegramSignedIn = (redirect: string, person: typeof signedInPerson.valu
   authSuccess.value = true
   goIn(redirect)
 }
-// Without loading the page again, so that the greeting is not cut off.
-const goIn = (to: string) => setTimeout(() => {
+// At once, and without loading the page again: the greeting goes on over the next page.
+const goIn = (to: string) => {
   const url = new URL(to, window.location.href)
   if (url.origin === window.location.origin) router.visit(url.pathname + url.search, { replace: true })
   else window.location.assign(to)
-}, 900)
+}
 
 // Google and GitHub: in a small window where that is possible, otherwise the page goes there itself.
 const windowed = ref(false)
@@ -424,7 +431,8 @@ const leaveFor = (url: string) => {
     goIn(result.to)
   })
   windowed.value = !!stopWaiting
-  if (!stopWaiting) setTimeout(() => { window.location.href = url }, 250)
+  if (stopWaiting) makeReady()
+  else window.location.href = url
 }
 onUnmounted(() => stopWaiting?.())
 

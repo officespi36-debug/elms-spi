@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\OnboardingService;
 use App\Services\TelegramProfile;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,8 +31,14 @@ class SignedIn
         ];
     }
 
+    /** Where this person goes on: straight to the first questions when they are due, without a detour over the dashboard. */
     public static function home(User $user): string
     {
+        $request = request();
+        if ($request->user()?->is($user) && $request->hasSession() && rescue(fn () => app(OnboardingService::class)->due($request, $user->role), false)) {
+            return route('welcome', absolute: false);
+        }
+
         return match ($user->role) {
             'admin' => '/admin/dashboard',
             'teacher' => '/teacher/dashboard',

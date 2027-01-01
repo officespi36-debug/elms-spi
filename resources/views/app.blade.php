@@ -8,6 +8,25 @@
     <meta name="googlebot" content="notranslate">
     <meta name="theme-color" content="#f8fafc">
 
+    @if (($page['component'] ?? null) === 'Auth/SignedIn')
+        {{-- The small window of Google or GitHub tells the page behind before anything else is loaded (signInWindow.ts). --}}
+        <script>
+            (function () {
+                try {
+                    var id = sessionStorage.getItem('elms_signin_window');
+                    if (!id) return;
+                    var channel = new BroadcastChannel('elms-signin');
+                    channel.onmessage = function (event) {
+                        if (!event.data || event.data.id !== id || !event.data.seen) return;
+                        sessionStorage.removeItem('elms_signin_window');
+                        window.close();
+                    };
+                    channel.postMessage({ id: id, result: Object.assign({ ok: true }, {{ Js::from(\Illuminate\Support\Arr::only($page['props'], ['person', 'to', 'isNew'])) }}) });
+                } catch (e) {}
+            })();
+        </script>
+    @endif
+
     <!-- Anti-FOUC & Instant Theme Injection (Runs Synchronously Before First Paint) -->
     <script>
         (function () {

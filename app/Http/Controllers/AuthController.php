@@ -422,11 +422,7 @@ class AuthController extends Controller
                 }
             });
 
-            $redirectUrl = match ($user->role) {
-                'admin' => '/admin/dashboard',
-                'teacher' => '/teacher/dashboard',
-                default => '/student/dashboard',
-            };
+            $redirectUrl = \App\Support\SignedIn::home($user);
 
             return response()->json([
                 'success' => true,
@@ -1001,11 +997,7 @@ class AuthController extends Controller
                 }
             });
 
-            $redirectUrl = match ($user->role) {
-                'admin' => '/admin/dashboard',
-                'teacher' => '/teacher/dashboard',
-                default => '/student/dashboard',
-            };
+            $redirectUrl = \App\Support\SignedIn::home($user);
 
             return response()->json([
                 'success' => true,

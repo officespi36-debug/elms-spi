@@ -202,7 +202,7 @@ class GoogleController extends Controller
 
                 // Check if google_id is already assigned to a different user before setting
                 $safeGoogleId = $user->google_id;
-                if (!empty($googleId)) {
+                if (!empty($googleId) && $safeGoogleId !== $googleId) {
                     $conflict = User::where('google_id', $googleId)->where('id', '!=', $user->id)->exists();
                     if (!$conflict) {
                         $safeGoogleId = $googleId;
