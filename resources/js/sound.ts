@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { i18n } from '@/Services/i18n'
 
 // A message is heard: a short chime made in the browser, and for most of them a voice that says it in the chosen
-// language (public/sounds, recorded once with KiriTTS). Each person can turn both off on any message.
+// language (public/sounds, recorded once with KiriTTS: Dara and James; raise ?v= when they change). Each person can turn both off on any message.
 export type Sound = 'welcome' | 'done' | 'wrong' | 'news'
 
 // [Hz, start in seconds, length in seconds]
@@ -26,7 +26,7 @@ export const setSound = (on: boolean) => {
 export type Words = 'welcome' | 'account' | 'done' | 'wrong' | 'plan' | 'lesson' | 'course' | 'hello' | 'working'
 const clips = new Map<string, Promise<AudioBuffer>>()
 const clip = (words: Words) => {
-  const path = `/sounds/${i18n.locale.value === 'km' ? 'km' : 'en'}/${words}.mp3`
+  const path = `/sounds/${i18n.locale.value === 'km' ? 'km' : 'en'}/${words}.mp3?v=2`
   if (!clips.has(path)) {
     const loading = fetch(path).then(answer => { if (!answer.ok) throw new Error(path); return answer.arrayBuffer() }).then(data => new OfflineAudioContext(1, 1, 48000).decodeAudioData(data))
     loading.catch(() => clips.delete(path))

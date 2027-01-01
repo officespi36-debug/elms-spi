@@ -157,7 +157,7 @@
 
             // The robot says what happened. Browsers allow that only after a touch: until then it waits for the first one.
             var voice = new Audio(), listen = document.getElementById('listen'), scene = document.getElementById('scene');
-            var talk = function () { voice.src = '/sounds/' + root.lang + '/e{{ $code }}.mp3'; return voice.play() };
+            var talk = function () { voice.src = '/sounds/' + root.lang + '/e{{ $code }}.mp3?v=2'; return voice.play() };
             voice.addEventListener('playing', function () { scene.classList.add('talking'); quiet() });
             ['pause', 'ended', 'error'].forEach(function (name) { voice.addEventListener(name, function () { scene.classList.remove('talking') }) });
             var touches = ['pointerdown', 'pointerup', 'click', 'keydown'];
