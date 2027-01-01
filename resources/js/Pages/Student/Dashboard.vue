@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
+import PersonalPlan, { type PlanCard } from '@/Components/Common/PersonalPlan.vue'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
@@ -23,6 +24,7 @@ import {
 } from 'lucide-vue-next'
 
 const props = defineProps<{
+  plan?: PlanCard[]
   // true when the server showed its stored copy and is rebuilding it in the background
   dashboardStale?: boolean
   dashboardUnavailable?: boolean
@@ -611,6 +613,9 @@ const valueParts = (value: string | number) => {
             <span class="mt-1 text-sm leading-relaxed" :class="card.alert ? 'text-(color:--d-accent)' : 'text-(color:--d-muted)'">{{ card.caption }}</span>
           </Link>
         </section>
+
+        <!-- NEXT STEPS from the first questions -->
+        <PersonalPlan :cards="plan" />
 
         <!-- HOW E-LMS WORKS: only until the student has a first course -->
         <GuideShow v-if="!loading && !totalCoursesCount" :km="km" :course="guideCourse" :allowed="mayOpen" />

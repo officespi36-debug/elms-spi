@@ -162,6 +162,11 @@ Route::middleware(['auth'])->group(function () {
         };
     })->name('dashboard');
 
+    // The first questions of each role, and changing the answers later
+    Route::get('/welcome', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('welcome');
+    Route::post('/welcome', [\App\Http\Controllers\OnboardingController::class, 'store'])->middleware('throttle:20,1')->name('welcome.store');
+    Route::post('/welcome/later', [\App\Http\Controllers\OnboardingController::class, 'later'])->middleware('throttle:20,1')->name('welcome.later');
+
     // Certificate Download
     Route::get('/certificate/download/{certificate}', [CertificateController::class, 'download'])->name('certificate.download');
 
@@ -235,7 +240,7 @@ Route::middleware(['auth'])->group(function () {
 
     // ─── ADMIN (FR: A5 Admin column) ───
     Route::middleware(['role:admin', 'admin.guard'])->prefix('admin')->name('admin.')->group(function () use ($assessment) {
-        Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->middleware('first.questions:admin')->name('dashboard');
 
         // Admin Dashboard API Endpoints
         Route::get('/api/summary', [Admin\DashboardController::class, 'apiSummary']);
@@ -311,6 +316,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('faculties', [Admin\AcademicStructureController::class, 'faculties'])->name('faculties.index');
         Route::get('departments', [Admin\AcademicStructureController::class, 'departments'])->name('departments.index');
         // Course & Subject Management Module (Modular routes)
+        Route::get('programs', [Admin\ProgramController::class, 'index'])->name('programs');
+        Route::post('programs', [Admin\ProgramController::class, 'setup'])->name('programs.setup');
+        Route::put('programs/teachers/{teacher}', [Admin\ProgramController::class, 'teacher'])->name('programs.teacher');
+        Route::put('programs/questions/{role}/{key}', [Admin\ProgramController::class, 'question'])->name('programs.question');
         Route::get('course-module/all', [Admin\CourseModuleController::class, 'allCourses'])->name('course-module.all');
         Route::get('course-module/approval', [Admin\CourseModuleController::class, 'courseApproval'])->name('course-module.approval');
         Route::get('course-module/subjects', [Admin\CourseModuleController::class, 'subjects'])->name('course-module.subjects');
@@ -474,7 +483,7 @@ Route::middleware(['auth'])->group(function () {
 
     // ─── TEACHER (FR: A5 Teacher column) ───
     Route::middleware(['role:teacher', 'own.course'])->prefix('teacher')->name('teacher.')->group(function () use ($assessment) {
-        Route::get('/dashboard', [Teacher\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [Teacher\DashboardController::class, 'index'])->middleware('first.questions:teacher')->name('dashboard');
 
         // Course Management
         Route::get('courses/drafts', [Teacher\CourseController::class, 'drafts'])->name('courses.drafts');
@@ -589,6 +598,7 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('/{device}/start', [Teacher\SensorController::class, 'start'])->name('start');
             });
         });
+        Route::get('practice-labs', [Teacher\PracticeLabsController::class, 'index'])->name('practice-labs');
         Route::prefix('practice-work')->name('practice-work.')->whereNumber(['submission', 'project'])->group(function () {
             Route::get('/', [Teacher\PracticeWorkController::class, 'index'])->name('index');
             Route::get('/labs/{submission}', [Teacher\PracticeWorkController::class, 'lab'])->name('labs.show');
@@ -640,7 +650,7 @@ Route::middleware(['auth'])->group(function () {
 
     // ─── STUDENT (FR: A5 Student column) ───
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
-        Route::get('/dashboard', [Student\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [Student\DashboardController::class, 'index'])->middleware('first.questions:student')->name('dashboard');
         Route::get('/browse', [Student\BrowseController::class, 'index'])->name('browse');
         Route::get('/browse/{course}', [Student\BrowseController::class, 'show'])->name('browse.show');
         Route::get('/courses', [Student\CourseController::class, 'index'])->name('courses');
@@ -820,7 +830,7 @@ Route::middleware(['auth'])->group(function () {
 
         // 7. Practice Lab (dynamic 5 Majors)
         Route::get('/practice-lab', [Student\PracticeLabController::class, 'index'])->name('practice-lab');
-        Route::prefix('practice-lab')->name('practice-lab.')->group(function () {
+        Route::prefix('practice-lab')->name('practice-lab.')->middleware('own.program')->group(function () {
             Route::get('/sensors', [Student\SensorController::class, 'index'])->name('sensors');
             Route::get('/sensors/now', [Student\SensorController::class, 'now'])->name('sensors.now');
             Route::get('/sensors/{device}/readings', [Student\SensorController::class, 'readings'])->whereNumber('device')->name('sensors.readings');

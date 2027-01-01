@@ -22,7 +22,7 @@ import { startEdgeLight } from '@/edgeLight'
 import { startHoverTips } from '@/hoverTips'
 import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
-import { canOpen, learningKeyOf, learningNavFor, studentNavFor, navKeyOf } from '@/Components/Student/studentNav'
+import { canOpen, learningKeyOf, learningNavFor, studentKeyOf, studentNavFor } from '@/Components/Student/studentNav'
 import { learningFull, learningSide, setLearningFull } from '@/Components/Student/learningFull'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
 import { ArrowLeft, Menu, Minimize2, RefreshCw, ChevronDown, X } from 'lucide-vue-next'
@@ -795,7 +795,7 @@ const mayOpen = (href: string) => canOpen(href, studentPermissions.value)
 const sidebarItems = computed(() => {
   const count = unreadNotificationsCount.value
   const badge = count > 0 ? (count > 99 ? '99+' : String(count)) : undefined
-  return studentNavFor(studentPermissions.value).map(item => item.children?.some(page => page.key === 'notifications')
+  return studentNavFor(studentPermissions.value, page.props.student_program ?? null).map(item => item.children?.some(page => page.key === 'notifications')
     ? { ...item, badge, children: item.children.map(page => page.key === 'notifications' ? { ...page, badge } : page) }
     : item)
 })
@@ -836,7 +836,7 @@ let removeNavStartListener: (() => void) | null = null
 let removeNavErrorListener: (() => void) | null = null
 let removeNavFinishListener: (() => void) | null = null
 
-const activeNavKey = computed(() => navKeyOf(pendingNavPath.value || page.url))
+const activeNavKey = computed(() => studentKeyOf(pendingNavPath.value || page.url, page.props.student_program ?? null))
 
 // My Learning over the whole window (computers; a phone already gives the page its full width).
 const isLearning = computed(() => learningKeyOf(page.url) !== null)

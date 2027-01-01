@@ -83,6 +83,7 @@ class FeatureAccess
         'teacher/quiz-attempts' => ['Create Quiz'],
         'teacher/assignments' => ['Create Quiz'],
         'teacher/submissions' => ['Create Quiz'],
+        'teacher/practice-labs' => ['Create Quiz'],
         'teacher/practice-work' => ['Create Quiz'],
         'teacher/sensors' => ['Create Quiz'],
         'teacher/question-bank' => ['Create Quiz'],
@@ -156,6 +157,7 @@ class FeatureAccess
         'admin/faculties' => ['Manage Academic Structure'],
         'admin/departments' => ['Manage Academic Structure'],
         'admin/subjects' => ['Manage Academic Structure'],
+        'admin/programs' => ['Manage Academic Structure'],
         'admin/course-module' => ['View Courses'],
         'admin/courses' => ['View Courses'],
         'admin/course-module/subjects' => ['Manage Academic Structure'],
@@ -204,7 +206,7 @@ class FeatureAccess
     /** Work on the whole institution, closed to an administrator of one faculty: always, or only changes. */
     private const WHOLE_INSTITUTION = [
         'admin/settings', 'admin/auth', 'admin/auth-logs', 'admin/ai-rules', 'admin/ai-usage', 'admin/labs', 'admin/notifications',
-        'admin/content', 'admin/content-delivery', 'admin/discussions/reports',
+        'admin/content', 'admin/content-delivery', 'admin/discussions/reports', 'admin/programs',
         'admin/dashboard/broadcast-announcement',
     ];
     private const WHOLE_INSTITUTION_CHANGES = [
@@ -217,6 +219,10 @@ class FeatureAccess
         $role = (string) $request->user()?->role;
         if ($role === 'admin') {
             return self::adminMay($request->user(), (string) $request->route()?->uri(), $request->isMethodSafe());
+        }
+
+        if (self::switchedOff($role, (string) $request->route()?->uri())) {
+            return false;
         }
 
         // The route's own address, so spelling tricks in the typed one do not matter.
@@ -249,6 +255,42 @@ class FeatureAccess
         return self::match(array_fill_keys($closed, self::FULL), $uri) === [];
     }
 
+    /** Addresses of the features an administrator switches on and off for the whole school. */
+    private const SWITCHES = [
+        'student' => [
+            'labs' => ['student/practice-lab'],
+            'ai_learning' => ['student/ai-tutor', 'student/ai', 'student/practice-lab/ai', 'api/ai'],
+        ],
+        'teacher' => [
+            'ai_teaching' => ['teacher/ai', 'teacher/courses/{course}/ai', 'teacher/contents/{content}/generate-ai-summary', 'api/ai'],
+        ],
+    ];
+
+    private static function switchedOff(string $role, string $uri): bool
+    {
+        foreach (array_intersect_key(self::SWITCHES[$role] ?? [], array_flip(InstitutionSetup::off())) as $starts) {
+            if (self::match(array_fill_keys($starts, self::FULL), $uri) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** What a role may do, without the features the school switched off. Null: everything. @return list<string>|null */
+    public static function granted(string $role): ?array
+    {
+        $granted = Setting::rolePermissions($role); // null: the Admin never saved any, so all is open
+        $off = $role === 'student'
+            ? array_values(array_intersect_key(['labs' => 'Use Practice Lab', 'ai_learning' => 'Use AI Assistant'], array_flip(InstitutionSetup::off())))
+            : [];
+        if (! $off) {
+            return $granted;
+        }
+
+        return array_values(array_diff($granted ?? array_unique(array_merge(...array_values(self::STUDENT))), $off));
+    }
+
     /** @param list<string> $needed */
     public static function grants(string $role, array $needed): bool
     {
@@ -256,7 +298,7 @@ class FeatureAccess
             return true;
         }
 
-        $granted = Setting::rolePermissions($role); // null: the Admin never saved any, so all is open
+        $granted = self::granted($role);
 
         return $granted === null || array_diff($needed, $granted) === [];
     }

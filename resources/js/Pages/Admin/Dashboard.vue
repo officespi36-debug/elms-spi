@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PlatformOverview from '@/Components/Admin/PlatformOverview.vue'
+import PersonalPlan, { type PlanCard } from '@/Components/Common/PersonalPlan.vue'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { ref, computed, defineAsyncComponent, onMounted } from 'vue'
 import { router, Link, usePage } from '@inertiajs/vue3'
@@ -25,6 +26,7 @@ interface TopCourseItem extends Named {
 type AlertType = 'at_risk' | 'courses_review' | 'teachers_review' | 'announcements'
 
 const props = defineProps<{
+  plan?: PlanCard[]
   platform?: { database: string; cdn: boolean; ga4: boolean; gtm: boolean; turnstile: boolean | null }
   stats: {
     total_students: number
@@ -339,6 +341,7 @@ const announcementsAlert = computed(() => props.adminAlerts?.find(a => a.type ==
 <template>
   <AdminLayout :title="t('ផ្ទាំងគ្រប់គ្រង Admin', 'Admin Dashboard')">
     <div class="space-y-4 text-slate-800 dark:text-slate-100 font-sans pb-12">
+      <div v-if="plan?.length" class="calendar-shell bg-transparent!"><PersonalPlan :cards="plan" /></div>
 
       <!-- ── ROW 1: 6 TOP KPI CARDS (Real Live Data Linked to Subsystems) ── -->
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">

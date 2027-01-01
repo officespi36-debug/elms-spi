@@ -47,6 +47,7 @@ export const ADMIN_PAGES: AdminPage[] = [
   { menu: 'users', name: 'Import & Export Users', khName: 'នាំចូល និងនាំចេញអ្នកប្រើប្រាស់', href: '/admin/user-management/import-export', permission: 'Manage Users', searchOnly: true },
 
   { menu: 'academics', name: 'Courses', khName: 'វគ្គសិក្សា', href: '/admin/course-module/all', permission: 'View Courses' },
+  { menu: 'academics', name: 'Programs & Labs', khName: 'ជំនាញ និងបន្ទប់អនុវត្ត', href: '/admin/programs', permission: 'Manage Academic Structure', institution: true },
   { menu: 'academics', name: 'Course Approval', khName: 'អនុម័តវគ្គសិក្សា', href: '/admin/course-module/approval', permission: 'Approve Courses', badge: 'courses' },
   { menu: 'academics', name: 'Enrollment', khName: 'ការចុះឈ្មោះ', href: '/admin/enrollment/courses', permission: 'Manage Enrollment' },
   { menu: 'academics', name: 'Faculties', khName: 'មហាវិទ្យាល័យ', href: '/admin/academic-structure/faculties', permission: 'Manage Academic Structure' },

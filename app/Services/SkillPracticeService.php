@@ -120,7 +120,10 @@ class SkillPracticeService
         $mine = $attempts->groupBy('exercise_id');
         $finished = $attempts->where('status', 'completed');
 
-        $rows = $exercises->map(function (SkillExercise $exercise) use ($mine, $counts) {
+        // A student with a program practises that program; the history keeps everything.
+        $own = SkillCatalogue::programOf($student->major);
+        $own = $exercises->contains('program', $own) ? $own : null;
+        $rows = $exercises->when($own, fn ($all) => $all->where('program', $own)->values())->map(function (SkillExercise $exercise) use ($mine, $counts) {
             $tries = $mine->get($exercise->id, collect());
             $done = $tries->where('status', 'completed');
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Deferred, router, useForm } from '@inertiajs/vue3'
+import { Deferred, Link, router, useForm } from '@inertiajs/vue3'
 import { Check, Eye, EyeOff, LoaderCircle, LogOut } from 'lucide-vue-next'
 import PanelDialog from '@/Components/Student/Awards/PanelDialog.vue'
 import { bad, field, label, plain, primary, text as quiet } from '@/Components/Student/Lab/Tools/ui'
-import { glyph, isKm, t, when } from '@/Components/Student/Lab/work'
+import { glyph, isKm, say, t, when } from '@/Components/Student/Lab/work'
 import { useTheme } from '@/composables/useTheme'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { ownWords, request } from '@/lab/api'
@@ -14,7 +14,7 @@ interface Machine { system: string; browser: string; phone: boolean }
 interface Device { key: string; here: boolean; device: Machine; place: string; at: string }
 interface Login { id: number; ok: boolean; device: Machine; place: string; at: string }
 type Notice = 'lessons' | 'work' | 'marks' | 'talk' | 'ai' | 'badges'
-const props = defineProps<{ notices: Record<Notice, boolean>; social: boolean; email: string; devices?: Device[]; logins?: Login[] }>()
+const props = defineProps<{ learning?: { key: 'program' | 'goal' | 'level' | 'hours'; answer: { km: string; en: string } | null }[]; notices: Record<Notice, boolean>; social: boolean; email: string; devices?: Device[]; logins?: Login[] }>()
 const quietly = { preserveScroll: true, preserveState: true, headers: { 'X-Silent-Load': 'true' } }
 
 // ---- Saved at once, one after another. When saving fails the switch goes back.
@@ -78,6 +78,7 @@ const signOut = () => {
   router.delete('/student/settings/devices', { ...quietly, only: ['devices', 'flash', 'errors'], data: leaving.value === 'all' ? {} : { device: (leaving.value as Device).key }, onSuccess: () => { leaving.value = null }, onFinish: () => { working.value = false } })
 }
 const machine = (row: Machine) => [row.browser, row.system].filter(Boolean).join(' · ') || t('ឧបករណ៍មិនស្គាល់', 'Unknown device')
+const learningNames = computed(() => ({ program: t('ជំនាញ', 'Program'), goal: t('គោលដៅ', 'Goal'), level: t('កម្រិត', 'Level'), hours: t('ម៉ោងក្នុងមួយសប្តាហ៍', 'Hours each week') }))
 const card = 'rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7'
 const pick = (on: boolean) => ['nav-motion relative flex min-h-16 cursor-pointer items-center gap-3.5 rounded-[22px] border px-4 text-left text-[15px] transition-colors', on ? 'border-(--d-accent) bg-(--d-raised)/60' : 'border-(--d-line) hover:border-(--d-line-strong)']
 </script>
@@ -99,6 +100,12 @@ const pick = (on: boolean) => ['nav-motion relative flex min-h-16 cursor-pointer
             <h2 class="flex items-center gap-3.5 text-[19px] font-medium leading-relaxed"><img :src="glyph('theme')" alt="" width="34" height="34" class="size-[34px]" />{{ t('ពណ៌ផ្ទៃ', 'Theme') }}<Check v-if="saved === 'theme'" class="size-5 text-(color:--d-done)" :aria-label="t('បានរក្សាទុក', 'Saved')" /></h2>
             <div role="radiogroup" :aria-label="t('ពណ៌ផ្ទៃ', 'Theme')" class="mt-4 grid grid-cols-2 gap-3"><button v-for="row in [{ key: 'light' as const, name: t('ភ្លឺ', 'Light'), page: '#f8f7f4', line: '#d6d2c8' }, { key: 'dark' as const, name: t('ងងឹត', 'Dark'), page: '#0f1013', line: '#3a3d45' }]" :key="row.key" type="button" role="radio" :aria-checked="isDark === (row.key === 'dark')" :data-theme="row.key" :class="pick(isDark === (row.key === 'dark'))" @click="chooseTheme(row.key)"><span class="hidden h-8 w-11 shrink-0 flex-col min-[400px]:flex justify-center gap-1 rounded-md border px-1.5" :style="{ background: row.page, borderColor: row.line }" aria-hidden="true"><span class="h-1 w-6 rounded-full" :style="{ background: row.line }"></span><span class="h-1 w-4 rounded-full" :style="{ background: row.line }"></span></span><span class="flex-1">{{ row.name }}</span><Check v-if="isDark === (row.key === 'dark')" class="size-5 shrink-0 text-(color:--d-accent)" aria-hidden="true" /></button></div>
             <p v-if="problem?.part === 'theme'" role="alert" class="mt-3 text-sm" :class="bad">{{ problem.text }}</p>
+          </section>
+
+          <section v-if="learning" :class="card" data-learning>
+            <h2 class="flex items-center gap-3.5 text-[19px] font-medium leading-relaxed"><img :src="glyph('target')" alt="" width="34" height="34" class="size-[34px]" />{{ t('គោលដៅសិក្សា', 'Learning goals') }}</h2>
+            <dl class="mt-2 divide-y divide-(--d-line)"><div v-for="row in learning" :key="row.key" class="flex min-h-13 items-center justify-between gap-4 py-2.5 text-[15px] leading-relaxed" :data-learning-row="row.key"><dt class="text-(color:--d-muted)">{{ learningNames[row.key] }}</dt><dd class="text-right">{{ row.answer ? say(row.answer) : t('មិនទាន់ជ្រើស', 'Not chosen yet') }}</dd></div></dl>
+            <div class="mt-4 flex flex-wrap gap-3"><Link href="/welcome" :class="primary" data-edit-goals>{{ t('កែគោលដៅ', 'Change goals') }}</Link><Link v-if="learning[0]?.answer" href="/student/profile?tab=official" :class="plain" data-ask-major>{{ t('ស្នើប្តូរជំនាញ', 'Ask to change program') }}</Link></div>
           </section>
 
           <section :class="card" data-notices>

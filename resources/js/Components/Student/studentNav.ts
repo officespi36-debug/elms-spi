@@ -1,3 +1,4 @@
+import { labImage } from '@/Components/Student/Lab/work'
 import type { NavGlyphName } from '@/Components/Student/navGlyphs'
 
 export interface NavPage {
@@ -9,6 +10,8 @@ export interface NavPage {
   badge?: string
   // Permission of the Student role (Admin > Roles & Permissions) this row needs. None: always shown.
   permission?: string
+  // Shown instead of the drawing of the key.
+  image?: string
   // One step further in: belongs to the page above it.
   nested?: boolean
 }
@@ -87,13 +90,40 @@ export const STUDENT_NAV: NavItem[] = [
   },
 ]
 
+// The program on the student's record, with its labs (student_program in HandleInertiaRequests.php).
+export interface StudentProgram { key: string; km: string; en: string; slug: string; labs: { code: string; km: string; en: string; href: string }[] }
+
+// One menu for every program: with a program, its own labs stand where the five programs are otherwise.
+const withProgram = (program: StudentProgram | null): NavItem[] => (!program ? STUDENT_NAV : STUDENT_NAV.map(item => (item.key !== 'virtualLab' ? item : {
+  ...item,
+  children: item.children!.flatMap(row => (row.nested ? [] : row.key !== 'practiceHub' ? [row] : [
+    { ...row, name: `${program.en} Labs`, khName: `អនុវត្ត${program.km}` },
+    ...program.labs.map(lab => ({ key: `lab:${lab.code}`, name: lab.en, khName: lab.km, href: lab.href, icon: 'flask' as const, image: labImage(lab.code), permission: 'Use Practice Lab', nested: true })),
+  ])),
+})))
+
+// The row of the student's own menu an address belongs to.
+export const studentKeyOf = (url: string, program: StudentProgram | null): string | null => {
+  const key = navKeyOf(url)
+  if (!program || !url.startsWith('/student/practice-lab')) return key
+  const [path, query = ''] = url.split('#')[0].split('?')
+  const tool = new URLSearchParams(query).get('tool')
+  const lab = program.labs.find(row => {
+    const [own, wanted = ''] = row.href.split('?')
+    const asked = new URLSearchParams(wanted).get('tool')
+    return (path === own || path.startsWith(`${own}/`)) && (!asked || asked === tool)
+  })
+  return lab ? `lab:${lab.code}` : 'practiceHub'
+}
+
 // The server refuses closed addresses too (app/Support/FeatureAccess.php); keep the two in step.
 // The menu for the permissions the Admin saved for students; null means none were saved, so all is shown.
 // A section left without pages goes too.
-export const studentNavFor = (permissions: string[] | null): NavItem[] => {
-  if (!permissions) return STUDENT_NAV
+export const studentNavFor = (permissions: string[] | null, program: StudentProgram | null = null): NavItem[] => {
+  const menu = withProgram(program)
+  if (!permissions) return menu
   const allowed = (row: { permission?: string }) => !row.permission || permissions.includes(row.permission)
-  return STUDENT_NAV
+  return menu
     .filter(allowed)
     .map(item => (item.children ? { ...item, children: item.children.filter(allowed) } : item))
     .filter(item => !item.children || item.children.length > 0)

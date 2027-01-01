@@ -248,7 +248,8 @@ onBeforeUnmount(() => {
                         @pointerenter="emit('peek', page.href)"
                         @click="emit('go', page.href)"
                       >
-                        <NavIcon v-if="colourful" :name="page.key" class="nav-motion nav-icon" />
+                        <img v-if="page.image" :src="page.image" alt="" class="nav-motion nav-icon" />
+<NavIcon v-else-if="colourful" :name="page.key" class="nav-motion nav-icon" />
                         <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
                         <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(page) }}</span></span>
                         <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>
@@ -274,7 +275,8 @@ onBeforeUnmount(() => {
                     @pointerenter="emit('peek', page.href)"
                     @click="emit('go', page.href)"
                   >
-                    <NavIcon v-if="colourful" :name="page.key" class="nav-motion nav-icon" />
+                    <img v-if="page.image" :src="page.image" alt="" class="nav-motion nav-icon" />
+<NavIcon v-else-if="colourful" :name="page.key" class="nav-motion nav-icon" />
                     <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(page.icon, activeKey === page.key)" />
                     <span class="min-w-0 flex-1 truncate"><span class="nav-motion nav-name">{{ text(page) }}</span></span>
                     <span v-if="page.badge" class="nav-count">{{ page.badge }}</span>

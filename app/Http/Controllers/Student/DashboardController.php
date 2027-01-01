@@ -120,6 +120,7 @@ class DashboardController extends Controller
                 'avatar_url'    => $user->avatar_url,
             ]);
             $payload['skillPractice'] = $this->skillPracticeDashboardData($user);
+            $payload['plan'] = app(\App\Services\PersonalPlanService::class)->of($user);
             $payload['dashboardStale'] = $stale;
             // Lets the page notice that it was opened from a stored copy and ask for new numbers.
             $payload['dashboardSentAt'] = now()->getTimestampMs();

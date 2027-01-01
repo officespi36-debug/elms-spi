@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { Link, router, usePage } from '@inertiajs/vue3'
 import { ChevronRight, X } from 'lucide-vue-next'
 import NavIcon from '@/Components/Student/NavIcon.vue'
 import { canOpen, studentNavFor } from '@/Components/Student/studentNav'
@@ -79,9 +79,9 @@ const ago = (time: number) => {
 }
 const has = (...texts: string[]) => texts.some(text => text.toLowerCase().includes(words.value.toLowerCase()))
 const pages = computed<Row[]>(() => {
-  const menu = studentNavFor(props.allowed).flatMap(item => (item.children ?? [item]).map(page => ({ page, parent: item.children ? item : null })))
+  const menu = studentNavFor(props.allowed, usePage<any>().props.student_program ?? null).flatMap(item => (item.children ?? [item]).map(page => ({ page, parent: item.children ? item : null })))
     .filter(({ page, parent }) => !words.value || has(page.name, page.khName, parent?.name ?? '', parent?.khName ?? ''))
-    .map(({ page, parent }) => ({ key: page.key, title: t(page.khName, page.name), note: parent ? t(parent.khName, parent.name) : '', href: page.href!, nav: page.key }))
+    .map(({ page, parent }) => ({ key: page.key, title: t(page.khName, page.name), note: parent ? t(parent.khName, parent.name) : '', href: page.href!, ...(page.image ? { image: page.image } : { nav: page.key }) }) as Row)
   const browse = { key: 'browse', title: t('ជ្រើសរើសវគ្គសិក្សាថ្មី', 'Browse courses'), note: t('ការសិក្សារបស់ខ្ញុំ', 'My Learning'), href: '/student/browse', nav: 'myCourses' }
   if (canOpen(browse.href, props.allowed) && (!words.value || has('Browse courses', 'ជ្រើសរើសវគ្គសិក្សាថ្មី'))) menu.splice(1, 0, browse)
   return menu

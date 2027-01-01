@@ -32,8 +32,9 @@ class Major extends Model
 
     protected static function booted(): void
     {
-        static::saved(function () {
+        static::saved(function (Major $major) {
             Cache::forget('browse_catalog_state_v1');
+            \App\Support\Programs::forget($major->id);
         });
 
         static::deleted(function () {

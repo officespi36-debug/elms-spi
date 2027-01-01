@@ -10,7 +10,7 @@ import { canOpen } from '@/Components/Student/studentNav'
 import { glyph, labImage, points, programOf, PROGRAMS, say, t, when, type Run, type Sent, type Text } from '@/Components/Student/Lab/work'
 
 interface Lab extends Text { code: string; program: string; href: string; exercises: Text[]; runs: number }
-const props = defineProps<{ program: string | null; labs: Lab[]; runs: Run[]; sent: Sent[] }>()
+const props = defineProps<{ program: string | null; own?: boolean; others?: (Text & { code: string })[]; labs: Lab[]; runs: Run[]; sent: Sent[] }>()
 const here = computed(() => programOf(props.program))
 
 const TABS = ['labs', 'runs', 'sent'] as const
@@ -26,9 +26,9 @@ watch([tab, find], () => {
 
 const mine = computed(() => props.labs.filter(lab => !props.program || lab.program === props.program))
 const codes = computed(() => new Set(mine.value.map(lab => lab.code)))
-const runs = computed(() => props.runs.filter(run => !props.program || codes.value.has(run.tool)))
-const sent = computed(() => props.sent.filter(row => !props.program || codes.value.has(row.tool)))
-const names = computed(() => Object.fromEntries(props.labs.map(lab => [lab.code, t(lab.km, lab.en)])))
+const runs = computed(() => props.runs.filter(run => props.own || !props.program || codes.value.has(run.tool)))
+const sent = computed(() => props.sent.filter(row => props.own || !props.program || codes.value.has(row.tool)))
+const names = computed(() => Object.fromEntries([...(props.others ?? []), ...props.labs].map(lab => [lab.code, t(lab.km, lab.en)])))
 const latest = computed(() => {
   const map = new Map<string, Sent>()
   props.sent.forEach(row => { if (!map.has(row.tool)) map.set(row.tool, row) })
@@ -74,7 +74,7 @@ const mayUseAi = computed(() => props.program && props.program !== 'IT' && canOp
         <dl class="grid w-full grid-cols-4 gap-x-4 sm:flex sm:w-auto sm:gap-x-10" data-facts><div v-for="fact in facts" :key="fact.name" class="min-w-0"><dd class="whitespace-nowrap text-[22px] font-light leading-snug tabular-nums sm:text-[28px]">{{ fact.value }}</dd><dt class="text-[12px] leading-snug text-(color:--d-muted) sm:whitespace-nowrap sm:text-[13px]">{{ fact.name }}</dt></div></dl>
       </header>
 
-      <nav class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" :aria-label="t('ជំនាញ', 'Program')">
+      <nav v-if="!own" class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" :aria-label="t('ជំនាញ', 'Program')">
         <Link v-for="row in PROGRAMS" :key="row.key" :href="`/student/practice-lab/${row.slug}`" prefetch cache-for="30s" class="area" :class="program === row.key && 'is-on'" :aria-current="program === row.key ? 'page' : undefined" :data-program="row.key"><img :src="row.image" alt="" width="32" height="32" class="size-8 shrink-0" /><span class="min-w-0"><span class="block truncate text-[15px] leading-relaxed">{{ say(row) }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ countOf(row.key) }}</span></span></Link>
         <Link href="/student/practice-lab" prefetch cache-for="30s" class="area" :class="!program && 'is-on'" :aria-current="!program ? 'page' : undefined" data-program="all"><img :src="glyph('lab')" alt="" width="32" height="32" class="size-8 shrink-0" /><span class="min-w-0"><span class="block truncate text-[15px] leading-relaxed">{{ t('ទាំងអស់', 'All') }}</span><span class="block text-[13px] leading-snug tabular-nums text-(color:--d-muted)">{{ countOf(null) }}</span></span></Link>
       </nav>

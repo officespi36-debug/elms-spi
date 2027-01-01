@@ -77,9 +77,16 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'student_permissions' => fn () => $user && ($user->role === 'student' || empty($user->role))
-                ? \App\Models\Setting::rolePermissions('student')
+                ? \App\Support\FeatureAccess::granted('student')
                 : null,
             'teacher_permissions' => fn () => $user?->role === 'teacher' ? \App\Models\Setting::rolePermissions('teacher') : null,
+            'ai_teaching' => fn () => $user?->role !== 'teacher' || rescue(fn () => \App\Support\InstitutionSetup::has('ai_teaching'), true),
+            // The student's program and its labs for the menu; null shows every program.
+            'student_program' => fn () => $user?->major_id && $user->role === 'student' ? rescue(function () use ($user) {
+                $program = \App\Support\Programs::of($user);
+
+                return $program ? \App\Support\Programs::card($program) + ['labs' => \App\Support\LabTools::menu($program)] : null;
+            }) : null,
             'admin_access' => fn () => $user?->role === 'admin'
                 ? array_diff_key(\App\Support\AdminAccess::of($user), ['faculty_id' => 0]) + ['faculty' => \App\Support\AdminAccess::facultyName($user)]
                 : null,

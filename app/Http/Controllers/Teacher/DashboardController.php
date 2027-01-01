@@ -222,6 +222,7 @@ class DashboardController extends Controller
         }
 
         return Inertia::render('Teacher/Dashboard', [
+            'plan' => app(\App\Services\PersonalPlanService::class)->of($teacher),
             'teacherInfo' => [
                 'name' => $teacherName,
                 'title' => $teacher->qualification ?? 'Senior Academic Instructor',

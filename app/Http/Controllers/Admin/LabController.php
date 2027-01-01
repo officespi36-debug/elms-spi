@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuthLog;
 use App\Models\LabProject;
 use App\Models\Setting;
+use App\Support\InstitutionSetup;
 use App\Support\LabTools;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class LabController extends Controller
             : collect();
 
         return Inertia::render('Admin/Labs/Index', [
+            'programs' => InstitutionSetup::has('labs') ? InstitutionSetup::get()['programs'] : [],
             'tools' => array_map(fn (array $tool) => $tool + [
                 'works' => (int) ($saved[$tool['code']]->works ?? 0),
                 'students' => (int) ($saved[$tool['code']]->students ?? 0),
@@ -40,7 +42,7 @@ class LabController extends Controller
             'open' => ['required', 'boolean'],
         ]);
 
-        $closed = array_column(array_filter(LabTools::all(), fn (array $tool) => ! $tool['open']), 'code');
+        $closed = array_column(array_filter(LabTools::all(), fn (array $tool) => $tool['closed']), 'code');
         Setting::set(LabTools::CLOSED, array_values($data['open'] ? array_diff($closed, $data['codes']) : array_unique([...$closed, ...$data['codes']])));
 
         AuthLog::create([

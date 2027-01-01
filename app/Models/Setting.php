@@ -39,6 +39,12 @@ class Setting extends Model
         })['list'];
     }
 
+    /** For what is asked on every page. A change through set() is seen at once. */
+    public static function cached(string $key): mixed
+    {
+        return Cache::remember("settings.value.{$key}", 600, fn () => ['is' => static::get($key)])['is'];
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
         $setting = static::where('key', $key)->first();
@@ -64,5 +70,6 @@ class Setting extends Model
             ['key' => $key],
             ['value' => $val]
         );
+        Cache::forget("settings.value.{$key}");
     }
 }

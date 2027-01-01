@@ -21,6 +21,7 @@ class SettingsController extends Controller
         $user = $request->user();
 
         return Inertia::render('Student/Settings/Index', [
+            'learning' => app(\App\Services\OnboardingService::class)->summary($user),
             'notices' => AccountService::notices($user),
             // Somebody who always signs in with Google or Telegram may never have chosen a password.
             'social' => (bool) ($user->google_id || $user->clerk_id || $user->telegram_id),

@@ -22,8 +22,8 @@ export const glyph = (name: string) => `/images/glyphs/${name}.svg`
 
 export const PROGRAMS = [
   { key: 'AG', slug: 'agronomy', km: 'កសិកម្ម', en: 'Agriculture', image: glyph('agriculture') },
-  { key: 'SW', slug: 'social-work', km: 'ការងារសង្គម', en: 'Social Work', image: glyph('social') },
-  { key: 'ENG', slug: 'english', km: 'ភាសាអង់គ្លេស', en: 'English', image: glyph('english') },
+  { key: 'SW', slug: 'social-work', km: 'សង្គមកិច្ច', en: 'Social Work', image: glyph('social') },
+  { key: 'ENG', slug: 'english', km: 'អក្សរសាស្ត្រអង់គ្លេស', en: 'English Literature', image: glyph('english') },
   { key: 'TUM', slug: 'tourism', km: 'ទេសចរណ៍', en: 'Tourism', image: glyph('tourism') },
   { key: 'IT', slug: 'it', km: 'ព័ត៌មានវិទ្យា', en: 'IT', image: glyph('code') },
 ] as const

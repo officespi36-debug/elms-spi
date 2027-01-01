@@ -280,7 +280,7 @@ const sidebarItems = computed(() => {
     quizzes: badgeOf(pendingQuizzes.value),
     communication: badgeOf(openQuestions.value + unreadMessages.value),
   }
-  return teacherNavFor(permissions.value).map(item => {
+  return teacherNavFor(permissions.value, page.props.ai_teaching !== false).map(item => {
     if (!item.children) return item
     const children = item.children.map(child => ({ ...child, badge: badges[child.key] }))
     return { ...item, badge: children.find(child => child.badge)?.badge, children }
@@ -297,7 +297,7 @@ watch(() => page.url, () => { tabUrl.value = null; pendingPath.value = null })
 const removeFinishListener = router.on('finish', () => { pendingPath.value = null })
 
 // Pages that share the current menu row, linked at the top of the page.
-const teacherPages = computed(() => teacherPagesFor(permissions.value))
+const teacherPages = computed(() => teacherPagesFor(permissions.value, page.props.ai_teaching !== false))
 const siblingPages = computed(() => {
   const list = teacherPages.value.filter(entry => entry.menu === activeNavKey.value && !entry.searchOnly)
   return list.length > 1 ? list : []

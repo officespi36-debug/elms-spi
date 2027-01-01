@@ -25,6 +25,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         return Inertia::render('Admin/Dashboard', $this->getDashboardData($request) + [
+            'plan' => app(\App\Services\PersonalPlanService::class)->of($request->user()),
             'platform' => \App\Support\PlatformInfo::for($request),
         ]);
     }

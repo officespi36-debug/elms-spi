@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Link, Head } from '@inertiajs/vue3'
+import PersonalPlan, { type PlanCard } from '@/Components/Common/PersonalPlan.vue'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 import { useTheme } from '@/composables/useTheme'
 import { i18n } from '@/Services/i18n'
@@ -67,6 +68,7 @@ interface ChartSeries {
 }
 
 const props = defineProps<{
+  plan?: PlanCard[]
   teacherInfo: {
     name: string
     title: string
@@ -251,6 +253,8 @@ const formatActivityTime = (timeStr: string) => {
           </div>
         </div>
       </div>
+
+      <div v-if="plan?.length" class="calendar-shell bg-transparent!"><PersonalPlan :cards="plan" /></div>
 
       <!-- 4 Overview Stat Cards Grid (Explicit labels, High Legibility, Flaticon-style 3D Icons) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">

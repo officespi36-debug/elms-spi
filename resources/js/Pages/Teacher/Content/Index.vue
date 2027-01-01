@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import { FileText, FlaskConical, Layers, Sparkles } from 'lucide-vue-next'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 import CourseBuilder from '@/Components/Teacher/Builder/CourseBuilder.vue'
@@ -16,7 +16,7 @@ const look = looks.staff
 const tabs = computed(() => [
   { key: 'modules' as Tab, icon: Layers, name: t('Module និងមេរៀន', 'Modules and lessons') },
   { key: 'notes' as Tab, icon: FileText, name: t('ឯកសារ', 'Files') },
-  { key: 'ai-content' as Tab, icon: Sparkles, name: t('មាតិកាដោយ AI', 'AI content') },
+  ...(usePage<any>().props.ai_teaching === false ? [] : [{ key: 'ai-content' as Tab, icon: Sparkles, name: t('មាតិកាដោយ AI', 'AI content') }]),
   { key: 'coding-lab' as Tab, icon: FlaskConical, name: t('បន្ទប់អនុវត្ត', 'Practice lab') },
 ])
 // Older addresses: ?tab=videos, pdfs, slides, practice-lab…

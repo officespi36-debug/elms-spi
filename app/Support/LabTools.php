@@ -70,10 +70,41 @@ class LabTools
         'LAB-18' => ['IT', 'គោលគំនិត IoT / OS', 'IoT / OS Concepts'],
     ];
 
-    /** @return list<array{code: string, program: string, km: string, en: string, href: string, open: bool}> */
+    /** Labs to start with, and labs that need practice; the others are in between. Chosen by us, for suggestions only. */
+    private const EASY = ['AG-L01', 'AG-L04', 'AG-L08', 'SW-L03', 'SW-L04', 'SW-L06', 'ENG-L01', 'ENG-L03', 'ENG-L04', 'TUM-L01', 'TUM-L03', 'TUM-L08', 'LAB-01', 'LAB-02', 'LAB-03', 'LAB-04'];
+    private const HARD = ['AG-L05', 'AG-L07', 'SW-L02', 'SW-L08', 'ENG-L06', 'ENG-L08', 'TUM-L04', 'TUM-L06', 'LAB-07', 'LAB-09', 'LAB-12', 'LAB-13', 'LAB-14', 'LAB-15', 'LAB-17'];
+
+    /** The labs in the student's menu, with the shorter names used there. The other programs show their first six. */
+    private const MENU = ['IT' => [
+        'LAB-01' => ['សរសេរកម្មវិធី', 'Programming Lab'],
+        'LAB-05' => ['មូលដ្ឋានទិន្នន័យ និង SQL', 'Database & SQL Lab'],
+        'LAB-02' => ['បង្កើតគេហទំព័រ', 'Web Development Lab'],
+        'LAB-11' => ['បណ្តាញកុំព្យូទ័រ', 'Computer Networking Lab'],
+        'LAB-03' => ['Linux Terminal', 'Linux Terminal Lab', '/student/practice-lab/terminal'],
+        'LAB-13' => ['Python និងទិន្នន័យ', 'Python & Data Lab'],
+        'LAB-14' => ['ពិសោធន៍ AI', 'AI Lab'],
+    ]];
+
+    /** @return list<array{code: string, km: string, en: string, href: string}> */
+    public static function menu(string $program): array
+    {
+        $open = array_column(array_filter(self::open(), fn (array $tool) => $tool['program'] === $program), null, 'code');
+        $names = self::MENU[$program] ?? array_fill_keys(array_slice(array_keys($open), 0, 6), []);
+
+        return array_values(array_map(fn (string $code) => [
+            'code' => $code,
+            'km' => $names[$code][0] ?? $open[$code]['km'],
+            'en' => $names[$code][1] ?? $open[$code]['en'],
+            'href' => $names[$code][2] ?? $open[$code]['href'],
+        ], array_intersect(array_keys($names), array_keys($open))));
+    }
+
+    /** @return list<array{code: string, program: string, km: string, en: string, href: string, level: int, closed: bool, open: bool}> */
     public static function all(): array
     {
         $closed = self::closed();
+        $setup = InstitutionSetup::get();
+        $programs = in_array('labs', $setup['features'], true) ? $setup['programs'] : [];
 
         return array_map(fn (string $code) => [
             'code' => $code,
@@ -81,7 +112,10 @@ class LabTools
             'km' => self::TOOLS[$code][1],
             'en' => self::TOOLS[$code][2],
             'href' => self::TOOLS[$code][3] ?? '/student/practice-lab/tools/'.$code,
-            'open' => ! in_array($code, $closed, true),
+            'level' => in_array($code, self::EASY, true) ? 0 : (in_array($code, self::HARD, true) ? 2 : 1),
+            // Closed by itself; a lab is also shut while the school does not use its program.
+            'closed' => in_array($code, $closed, true),
+            'open' => ! in_array($code, $closed, true) && in_array(self::TOOLS[$code][0], $programs, true),
         ], array_keys(self::TOOLS));
     }
 
@@ -118,7 +152,7 @@ class LabTools
     /** @return list<string> */
     private static function closed(): array
     {
-        $saved = Setting::get(self::CLOSED, []);
+        $saved = Setting::cached(self::CLOSED);
 
         return is_array($saved) ? $saved : [];
     }

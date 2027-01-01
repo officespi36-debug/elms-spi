@@ -32,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureRole::class,
             'feature.access' => \App\Http\Middleware\EnsureFeatureAccess::class,
             'admin.guard' => \App\Http\Middleware\GuardAdmin::class,
+            'first.questions' => \App\Http\Middleware\AskFirstQuestions::class,
+            'own.program' => \App\Http\Middleware\EnsureOwnProgramLab::class,
             'own.course' => \App\Http\Middleware\EnsureOwnCourse::class,
         ]);
         $middleware->preventRequestForgery(except: [

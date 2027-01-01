@@ -71,19 +71,23 @@ export const TEACHER_PAGES: TeacherPage[] = [
   { menu: 'communication', name: 'Resources', khName: 'ធនធានសិក្សា', href: '/teacher/content?tab=notes', permission: 'Upload Content' },
 
   { menu: 'aiTeaching', name: 'AI Content', khName: 'មាតិកាជំនួយដោយ AI', href: '/teacher/content?tab=ai-content', permission: 'Upload Content' },
-  { menu: 'aiTeaching', name: 'Practice Lab', khName: 'បន្ទប់អនុវត្ត', href: '/teacher/content?tab=coding-lab', permission: 'Upload Content' },
+  { menu: 'aiTeaching', name: 'Labs by Program', khName: 'បន្ទប់អនុវត្តតាមជំនាញ', href: '/teacher/practice-labs', permission: 'Create Quiz' },
+  { menu: 'aiTeaching', name: 'Course Labs', khName: 'បន្ទប់អនុវត្តក្នុងវគ្គ', href: '/teacher/content?tab=coding-lab', permission: 'Upload Content' },
 
   { menu: 'account', name: 'Profile & Settings', khName: 'គណនី និងការកំណត់', href: '/teacher/profile' },
   { menu: 'account', name: 'Earnings & ABA', khName: 'ប្រាក់ចំណូល និង ABA', href: '/teacher/earnings' },
 ]
 
+const AI_PAGE = '/teacher/content?tab=ai-content'
 const may = (row: { permission?: string }, permissions: string[] | null) =>
   !permissions || !row.permission || permissions.includes(row.permission)
 
 // null: the Admin never saved permissions for teachers, so all is shown.
-export const teacherPagesFor = (permissions: string[] | null) => TEACHER_PAGES.filter(page => may(page, permissions))
+// Without AI for teachers (Admin > Programs & Labs) the AI page is left out and the menu leads to the labs.
+export const teacherPagesFor = (permissions: string[] | null, ai = true) => TEACHER_PAGES.filter(page => may(page, permissions) && (ai || page.href !== AI_PAGE))
 
-export const teacherNavFor = (permissions: string[] | null): NavItem[] => TEACHER_NAV
+export const teacherNavFor = (permissions: string[] | null, ai = true): NavItem[] => TEACHER_NAV
+  .map(item => (ai || item.href !== AI_PAGE ? item : { ...item, name: 'Practice Labs', khName: 'បន្ទប់អនុវត្ត', href: '/teacher/practice-labs', permission: 'Create Quiz' }))
   .filter(item => may(item, permissions))
   .map(item => (item.children ? { ...item, children: item.children.filter(page => may(page, permissions)) } : item))
   .filter(item => !item.children || item.children.length > 0)
@@ -110,6 +114,7 @@ export const teacherKeyOf = (url: string): string | null => {
     case 'content': case 'content-delivery': return ofContentTab(tab || second)
     case 'assessment': return ofAssessmentTab(tab)
     case 'quizzes': return second ? 'quizzes' : ofAssessmentTab(tab)
+    case 'practice-labs': return 'aiTeaching'
     case 'practice-work': case 'sensors': return 'assignments'
     case 'questions': case 'question-bank': return 'quizzes'
     case 'reports': case 'students': case 'progress': case 'certificates': return 'results'

@@ -9,6 +9,7 @@ use App\Services\PracticeWorkService;
 use App\Services\SensorService;
 use App\Support\LabExercises;
 use App\Support\LabTools;
+use App\Support\Programs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -96,11 +97,20 @@ class PracticeLabController extends Controller
     {
         PracticeWorkService::ready();
         $student = $request->user();
+        $own = $student->role === 'student' ? Programs::of($student) : null;
+        // The address of another program (an old link) leads to the student's own one.
+        if ($own && $program && $program !== $own) {
+            return redirect()->route('student.practice-lab');
+        }
         $runs = LabRun::where('user_id', $student->id)->groupBy('tool')->selectRaw('tool, COUNT(*) as times, MAX(created_at) as last_at')->get()->keyBy('tool');
 
         return Inertia::render('Student/PracticeLab/Index', [
-            'program' => $program,
-            'labs' => array_map(fn (array $tool) => [
+            'program' => $own ?? $program,
+            'own' => $own !== null,
+            // Names of labs of an earlier program, for the history.
+            'others' => $own ? array_values(array_map(fn (array $tool) => ['code' => $tool['code'], 'km' => $tool['km'], 'en' => $tool['en']],
+                array_filter(LabTools::all(), fn (array $tool) => $tool['program'] !== $own))) : [],
+            'labs' => array_values(array_map(fn (array $tool) => [
                 'code' => $tool['code'],
                 'program' => $tool['program'],
                 'km' => $tool['km'],
@@ -108,7 +118,7 @@ class PracticeLabController extends Controller
                 'href' => $tool['href'],
                 'exercises' => array_column(LabExercises::of($tool['code']), 'title'),
                 'runs' => (int) ($runs[$tool['code']]->times ?? 0),
-            ], LabTools::open()),
+            ], array_filter(LabTools::open(), fn (array $tool) => ! $own || $tool['program'] === $own))),
             'runs' => PracticeWorkService::runs($student, [], 40),
             'sent' => PracticeWorkService::sent($student),
         ]);
