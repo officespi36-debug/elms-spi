@@ -11,11 +11,11 @@ return [
     [
         'slug' => 'git-first-commit', 'title' => ['Repository និង commit ដំបូង', 'Your first repository and commit'], 'minutes' => 10, 'xp' => 50,
         'intro' => ['Git ចងចាំគ្រប់កំណែនៃការងាររបស់អ្នក។ ថត `site` មានទំព័រមួយរួចហើយ តែមិនទាន់មាន Git ទេ។', 'Git remembers every version of your work. The folder `site` already has a page, but no Git yet.'],
-        'world' => ['hosts' => ['laptop' => ['files' => ["{$home}/site/index.html" => "<h1>SPI</h1>\n"]]]],
+        'world' => ['hosts' => ['laptop' => ['files' => ["{$home}/site/index.html" => "<h1>ELMS</h1>\n"]]]],
         'goals' => [
             [['ថត `/home/student/site` ជា Git repository', 'The folder `/home/student/site` is a Git repository'], ['git', 'laptop', "{$home}/site", []]],
             [['Git ស្គាល់ឈ្មោះ និងអ៊ីមែលរបស់អ្នក', 'Git knows your name and your email'], ['file', 'laptop', "{$home}/.gitconfig", ['has' => '/name = \S.*email = \S|email = \S.*name = \S/s']]],
-            [['`index.html` នៅក្នុង commit មួយដែលមានសារ `Add home page`', '`index.html` is in a commit with the message `Add home page`'], ['git', 'laptop', "{$home}/site", ['commits' => 1, 'message' => '/^add home page$/i', 'has' => ['index.html' => '/SPI/']]]],
+            [['`index.html` នៅក្នុង commit មួយដែលមានសារ `Add home page`', '`index.html` is in a commit with the message `Add home page`'], ['git', 'laptop', "{$home}/site", ['commits' => 1, 'message' => '/^add home page$/i', 'has' => ['index.html' => '/ELMS/']]]],
         ],
         'hints' => [['`cd site` រួច `git init`។ កំណត់ឈ្មោះដោយ `git config --global user.name "ឈ្មោះ"` និង `user.email`។', 'Go in with `cd site`, then `git init`. Set your name with `git config --global user.name "NAME"`, and `user.email` too.'], ['ការរក្សាទុកមានពីរជំហាន៖ `git add index.html` រួច `git commit -m "សារ"`។', 'Saving takes two steps: `git add index.html`, then `git commit -m "MESSAGE"`.']],
         'solution' => ['cd site', 'git init', 'git config --global user.name "Sok Dara"', 'git config --global user.email dara@spi.lab', 'git add index.html', 'git commit -m "Add home page"', 'git log'],
@@ -39,10 +39,10 @@ return [
     [
         'slug' => 'git-branch', 'title' => ['ធ្វើការលើ branch', 'Work on a branch'], 'minutes' => 15, 'xp' => 75,
         'intro' => ['អ្នកចង់បន្ថែមទំព័រទំនាក់ទំនង ដោយមិនប៉ះពាល់ `main` ទាល់តែវាចប់។', 'You want to add a contact page without touching `main` until it is ready.'],
-        'world' => $pc(["{$home}/site/index.html" => "<h1>SPI</h1>\n"], ['cd site', 'git init', 'git add .', 'git commit -m "Add home page"']),
+        'world' => $pc(["{$home}/site/index.html" => "<h1>ELMS</h1>\n"], ['cd site', 'git init', 'git add .', 'git commit -m "Add home page"']),
         'goals' => [
             [['ធ្លាប់មាន branch `contact` ដែលបង្កើតដោយអ្នក', 'You made a branch named `contact`'], ['ran', 'laptop', '/^git (switch -c|checkout -b|branch) contact\b/']],
-            [['`contact.html` មានអត្ថបទ `Contact us` ហើយនៅក្នុង `main`', '`contact.html` holds the text `Contact us` and is in `main`'], ['git', 'laptop', "{$home}/site", ['on' => 'main', 'commits' => 2, 'has' => ['contact.html' => '/Contact us/', 'index.html' => '/SPI/']]]],
+            [['`contact.html` មានអត្ថបទ `Contact us` ហើយនៅក្នុង `main`', '`contact.html` holds the text `Contact us` and is in `main`'], ['git', 'laptop', "{$home}/site", ['on' => 'main', 'commits' => 2, 'has' => ['contact.html' => '/Contact us/', 'index.html' => '/ELMS/']]]],
             [['branch `contact` ត្រូវបានលុបក្រោយ merge', 'The branch `contact` is deleted after the merge'], ['all', ['ran', 'laptop', '/^git merge contact\b/'], ['git', 'laptop', "{$home}/site", ['no_branch' => ['contact']]]]],
         ],
         'hints' => [['`git switch -c contact` បង្កើត branch ហើយប្តូរទៅវាភ្លាម។', '`git switch -c contact` makes a branch and moves to it.'], ['ត្រឡប់ទៅ `main` មុន រួច `git merge contact` និង `git branch -d contact`។', 'Go back to `main` first, then `git merge contact` and `git branch -d contact`.']],
@@ -50,14 +50,14 @@ return [
     ],
     [
         'slug' => 'git-conflict', 'title' => ['ដោះស្រាយ conflict', 'Solve a merge conflict'], 'minutes' => 20, 'xp' => 100,
-        'intro' => ['មនុស្សពីរនាក់បានកែបន្ទាត់ដដែលក្នុង `site/title.txt`៖ `main` សរសេរ `Saint Paul Institute` ហើយ branch `khmer` សរសេរ `SPI Cambodia`។', 'Two people changed the same line of `site/title.txt`: `main` says `Saint Paul Institute`, the branch `khmer` says `SPI Cambodia`.'],
-        'world' => $pc(["{$home}/site/title.txt" => "SPI\n"], ['cd site', 'git init', 'git add .', 'git commit -m "Add title"', 'git switch -c khmer', 'echo "SPI Cambodia" > title.txt', 'git commit -am "Name the country"', 'git switch main', 'echo "Saint Paul Institute" > title.txt', 'git commit -am "Write the full name"']),
+        'intro' => ['មនុស្សពីរនាក់បានកែបន្ទាត់ដដែលក្នុង `site/title.txt`៖ `main` សរសេរ `E-LMS Website` ហើយ branch `khmer` សរសេរ `Learn in Cambodia`។', 'Two people changed the same line of `site/title.txt`: `main` says `E-LMS Website`, the branch `khmer` says `Learn in Cambodia`.'],
+        'world' => $pc(["{$home}/site/title.txt" => "ELMS\n"], ['cd site', 'git init', 'git add .', 'git commit -m "Add title"', 'git switch -c khmer', 'echo "Learn in Cambodia" > title.txt', 'git commit -am "Name the country"', 'git switch main', 'echo "E-LMS Website" > title.txt', 'git commit -am "Write the full name"']),
         'goals' => [
             [['`khmer` ត្រូវបាន merge ចូល `main`', '`khmer` is merged into `main`'], ['git', 'laptop', "{$home}/site", ['on' => 'main', 'merged' => true, 'settled' => true, 'message' => '/^Name the country$/']]],
-            [['`title.txt` ក្នុង commit ចុងក្រោយមានតែបន្ទាត់ `Saint Paul Institute, Cambodia`', '`title.txt` in the last commit holds only the line `Saint Paul Institute, Cambodia`'], ['git', 'laptop', "{$home}/site", ['has' => ['title.txt' => '/^Saint Paul Institute, Cambodia\s*$/']]]],
+            [['`title.txt` ក្នុង commit ចុងក្រោយមានតែបន្ទាត់ `E-LMS Website, Cambodia`', '`title.txt` in the last commit holds only the line `E-LMS Website, Cambodia`'], ['git', 'laptop', "{$home}/site", ['has' => ['title.txt' => '/^E-LMS Website, Cambodia\s*$/']]]],
         ],
         'hints' => [['`git merge khmer` នឹងឈប់ ហើយសរសេរសញ្ញា `<<<<<<<` ចូលឯកសារ។ បើកវាដោយ `nano title.txt`។', '`git merge khmer` stops and writes the marks `<<<<<<<` into the file. Open it with `nano title.txt`.'], ['លុបសញ្ញាទាំងបី ទុកតែបន្ទាត់ត្រឹមត្រូវ រួច `git add title.txt` និង `git commit -m "Merge khmer"`។', 'Remove the three marks, keep the right line, then `git add title.txt` and `git commit -m "Merge khmer"`.']],
-        'solution' => ['cd site', '!git merge khmer', 'cat title.txt', 'echo "Saint Paul Institute, Cambodia" > title.txt', 'git add title.txt', 'git commit -m "Merge khmer"', 'git log --oneline --graph'],
+        'solution' => ['cd site', '!git merge khmer', 'cat title.txt', 'echo "E-LMS Website, Cambodia" > title.txt', 'git add title.txt', 'git commit -m "Merge khmer"', 'git log --oneline --graph'],
     ],
     [
         'slug' => 'git-ignore', 'title' => ['កុំឲ្យពាក្យសម្ងាត់ចូល Git', 'Keep passwords out of Git'], 'minutes' => 15, 'xp' => 75,
@@ -87,14 +87,14 @@ return [
         'slug' => 'git-remote', 'title' => ['ធ្វើការជាមួយក្រុមតាម remote', 'Work with a team through a remote'], 'minutes' => 25, 'xp' => 125,
         'intro' => ["Repository របស់ក្រុមស្ថិតនៅ `{$url}`។ អ្នកមាន clone ក្នុង `school-site` ហើយ តែសុភាបាន push ការងារថ្មីក្រោយពីនោះ។", "The team keeps its repository at `{$url}`. You already have a clone in `school-site`, but Sophea has pushed new work since then."],
         'world' => $pc([], [
-            "git clone {$url} /tmp/sophea", 'cd /tmp/sophea', 'echo "<h1>SPI</h1>" > index.html', 'git add .', 'git commit -m "Add home page"', 'git push -u origin main',
+            "git clone {$url} /tmp/sophea", 'cd /tmp/sophea', 'echo "<h1>ELMS</h1>" > index.html', 'git add .', 'git commit -m "Add home page"', 'git push -u origin main',
             'cd', "git clone {$url}", 'cd /tmp/sophea', 'echo "<h1>News</h1>" > news.html', 'git add .', 'git commit -m "Add news page"', 'git push', 'cd', 'rm -rf /tmp/sophea',
         ], ['remotes' => [$url]]),
         'goals' => [
-            [['`about.html` របស់អ្នក ដែលមាន `About SPI` នៅលើ remote', 'Your `about.html`, with the text `About SPI`, is on the remote'], ['remote', $url, 'main', ['has' => ['about.html' => '/About SPI/']]]],
+            [['`about.html` របស់អ្នក ដែលមាន `About ELMS` នៅលើ remote', 'Your `about.html`, with the text `About ELMS`, is on the remote'], ['remote', $url, 'main', ['has' => ['about.html' => '/About ELMS/']]]],
             [['ការងាររបស់សុភា (`news.html`) នៅលើ remote ដដែល', 'The work of Sophea (`news.html`) is still on the remote'], ['remote', $url, 'main', ['commits' => 3, 'message' => '/^Add news page$/', 'has' => ['news.html' => '/News/']]]],
         ],
         'hints' => [['commit ការងាររបស់អ្នក រួច `git push`។ បើត្រូវបានបដិសេធ នោះ remote មានអ្វីដែលអ្នកមិនទាន់មាន។', 'Commit your work, then `git push`. When it is rejected, the remote has something that you do not have yet.'], ['`git pull` យកការងារអ្នកដទៃមកបញ្ចូលជាមួយរបស់អ្នក រួច `git push` ម្តងទៀត។ កុំប្រើ `--force`។', '`git pull` joins the work of others with yours; then `git push` again. Do not use `--force`.']],
-        'solution' => ['cd school-site', 'echo "<h1>About SPI</h1>" > about.html', 'git add about.html', 'git commit -m "Add about page"', '!git push', 'git pull', 'git push', 'git log --oneline --graph'],
+        'solution' => ['cd school-site', 'echo "<h1>About ELMS</h1>" > about.html', 'git add about.html', 'git commit -m "Add about page"', '!git push', 'git pull', 'git push', 'git log --oneline --graph'],
     ],
 ];

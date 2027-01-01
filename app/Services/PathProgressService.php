@@ -804,7 +804,7 @@ class PathProgressService
                     ])->values()->all(),
                 ];
 
-                $sysPrompt = "You are the SPI E-LMS Roadmap Advisor. Choose ONE incomplete course ID strictly from `courses` in the input JSON that should be studied next (prioritize lowest-progress `in_progress`, else next `not_started` or `not_enrolled`). NEVER invent a course ID outside `courses`. Respond ONLY with JSON: {\"course_id\": int, \"reason_km\": \"1-2 concise Khmer sentences\", \"reason_en\": \"1-2 concise English sentences\"}.";
+                $sysPrompt = "You are the E-LMS Roadmap Advisor. Choose ONE incomplete course ID strictly from `courses` in the input JSON that should be studied next (prioritize lowest-progress `in_progress`, else next `not_started` or `not_enrolled`). NEVER invent a course ID outside `courses`. Respond ONLY with JSON: {\"course_id\": int, \"reason_km\": \"1-2 concise Khmer sentences\", \"reason_en\": \"1-2 concise English sentences\"}.";
                 $usrPrompt = 'Student roadmap snapshot (non-PII): ' . json_encode($safePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
                 $aiResp = $this->chatService->generateStructuredOrCustomText($sysPrompt, $usrPrompt);

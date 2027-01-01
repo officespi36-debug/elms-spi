@@ -251,9 +251,9 @@ class ContentController extends Controller
         $providerUrl = $validated['provider_url'];
         if (empty($providerUrl)) {
             $providerUrl = match ($validated['lab_type']) {
-                'network_simulator' => 'https://lab.saintpaul.edu.kh/network-sim/session-' . Str::random(8),
-                'code_sandbox' => 'https://sandbox.elms.saintpaul.edu.kh/ide/' . ($config['language'] ?? 'c'),
-                'virtual_machine' => 'https://vmlab.saintpaul.edu.kh/terminal/' . Str::random(8),
+                'network_simulator' => 'https://lab.spilms.tech/network-sim/session-' . Str::random(8),
+                'code_sandbox' => 'https://sandbox.elms.spilms.tech/ide/' . ($config['language'] ?? 'c'),
+                'virtual_machine' => 'https://vmlab.spilms.tech/terminal/' . Str::random(8),
             };
         }
 

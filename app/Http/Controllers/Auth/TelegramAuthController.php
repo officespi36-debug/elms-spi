@@ -651,7 +651,7 @@ class TelegramAuthController extends Controller
             ],
             'ជួបបញ្ហា Login ឬត្រូវការជំនួយ? សូមទាក់ទងមកយើងខ្ញុំ៖',
             '✨ <i>ក្រុមការងាររបស់យើងរីករាយជួយអ្នកជានិច្ច!</i>',
-            '🏛 វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)'
+            '🏛 E-LMS'
         );
 
         $keyboard = [
@@ -763,7 +763,7 @@ class TelegramAuthController extends Controller
                                     "2. 🛡️ <b>ទាក់ទងអ្នកគ្រប់គ្រង៖</b> ផ្ញើ Email ទៅកាន់ <code>info@spilms.tech</code>\n" .
                                     "3. 📱 <b>កាត់ផ្តាច់ Session៖</b> ចុច /unlink ដើម្បីផ្តាច់គណនីពី Telegram នេះជាបណ្តោះអាសន្ន" .
                                     "</blockquote>\n\n" .
-                                    "<i>ក្រុមការងារសុវត្ថិភាព SPI E-LMS រង់ចាំជួយការពារគណនីរបស់អ្នកជានិច្ច! ✨</i>";
+                                    "<i>ក្រុមការងារសុវត្ថិភាព E-LMS រង់ចាំជួយការពារគណនីរបស់អ្នកជានិច្ច! ✨</i>";
 
                 $guidanceKeyboard = [
                     'inline_keyboard' => [
@@ -804,9 +804,9 @@ class TelegramAuthController extends Controller
         if ($isGroup) {
             $cleanCmd = preg_replace('/@\w+/i', '', $text);
             if (in_array($cleanCmd, ['/status', '/ping', '/test', '/audit', '/help', '/start', '/info'])) {
-                $groupReply = "🛡️ <b>[SPI LMS SECURITY BOT — ONLINE]</b>\n" .
+                $groupReply = "🛡️ <b>[E-LMS SECURITY BOT — ONLINE]</b>\n" .
                               "━━━━━━━━━━━━━━━━━━━━━\n" .
-                              "🏛️ <b>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</b>\n" .
+                              "🏛️ <b>E-LMS</b>\n" .
                               "✅ <b>ស្ថានភាពប្រព័ន្ធ៖</b> សកម្ម ១០០% (Active & Protected)\n" .
                               "👥 <b>Group ID៖</b> <code>{$chatId}</code>\n" .
                               "⏰ <b>កាលបរិច្ឆេទ៖</b> " . now()->format('d-M-Y h:i:s A') . "\n\n" .
@@ -896,7 +896,7 @@ class TelegramAuthController extends Controller
 
             $unlinkText = TelegramService::card(
                 '🔓 បានផ្តាច់គណនីរួចរាល់',
-                ['✅ Telegram នេះលែងភ្ជាប់ជាមួយគណនី SPI E-LMS ហើយ'],
+                ['✅ Telegram នេះលែងភ្ជាប់ជាមួយគណនី E-LMS ហើយ'],
                 null,
                 '👉 ដើម្បីភ្ជាប់ម្តងទៀត សូមចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម'
             );
@@ -1001,7 +1001,7 @@ class TelegramAuthController extends Controller
         $text = TelegramService::card(
             '🔗 មិនទាន់ភ្ជាប់គណនី',
             [TelegramService::line('🆔', 'Chat ID', '<code>' . TelegramService::e($chatId) . '</code>') . ' · <i>ចុចដើម្បី Copy</i>'],
-            'Telegram នេះមិនទាន់ភ្ជាប់ជាមួយគណនី <b>SPI E-LMS</b> នៅឡើយទេ',
+            'Telegram នេះមិនទាន់ភ្ជាប់ជាមួយគណនី <b>E-LMS</b> នៅឡើយទេ',
             "👉 ចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ដើម្បីភ្ជាប់គណនីភ្លាមៗ\n💡 ឬបញ្ចូល Chat ID ខាងលើ នៅទំព័រ Login លើ spilms.tech ដើម្បីទទួលលេខកូដ OTP"
         );
         $this->sendBotReply($botToken, $chatId, $text, $this->mainKeyboard());
@@ -1038,7 +1038,7 @@ class TelegramAuthController extends Controller
             $text = TelegramService::card('📚 វគ្គសិក្សារបស់ខ្ញុំ', $lines, null, '💡 <i>ចុចប៊ូតុងខាងក្រោម ដើម្បីបន្តការសិក្សា</i>');
             $buttons = [TelegramService::button('🎓 ចូលរៀនឥឡូវ', ['web_app' => ['url' => TelegramService::SITE . '/student/my-courses']], 'success'), $dashboard];
         } else {
-            $text = TelegramService::card('📚 វគ្គសិក្សារបស់ខ្ញុំ', ['ℹ️ អ្នកមិនទាន់បានចុះឈ្មោះចូលរៀនមុខវិជ្ជាណាមួយនៅឡើយទេ'], null, '👉 ស្វែងរកវគ្គសិក្សាថ្មីនៅលើ <b>SPI E-LMS</b>');
+            $text = TelegramService::card('📚 វគ្គសិក្សារបស់ខ្ញុំ', ['ℹ️ អ្នកមិនទាន់បានចុះឈ្មោះចូលរៀនមុខវិជ្ជាណាមួយនៅឡើយទេ'], null, '👉 ស្វែងរកវគ្គសិក្សាថ្មីនៅលើ <b>E-LMS</b>');
             $buttons = [TelegramService::button('🔎 ស្វែងរកវគ្គសិក្សា', ['web_app' => ['url' => TelegramService::SITE . '/student/browse']], 'success'), $dashboard];
         }
         $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [$buttons]]);
@@ -1096,7 +1096,7 @@ class TelegramAuthController extends Controller
 
         $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
             TelegramService::button('📖 អានទាំងអស់', ['web_app' => ['url' => TelegramService::SITE . '/student/notifications?tab=announcements']], 'primary'),
-            TelegramService::button('🚀 បើក SPI E-LMS', ['url' => TelegramService::SITE], 'success'),
+            TelegramService::button('🚀 បើក E-LMS', ['url' => TelegramService::SITE], 'success'),
         ]]]);
 
         return response()->json(['ok' => true]);
@@ -1136,7 +1136,7 @@ class TelegramAuthController extends Controller
         $lines[] = TelegramService::line('⚡', 'ស្ថានភាព', $linkedUser->status === 'active' || empty($linkedUser->status) ? '🟢 សកម្ម (Active)' : '🟡 ' . $e(ucfirst($linkedUser->status)));
         $lines[] = TelegramService::line('💬', 'Chat ID', '<code>' . $e($chatId) . '</code>');
 
-        $text = TelegramService::card('🪪 កាតគណនីឌីជីថល', $lines, null, null, '🏛 វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)');
+        $text = TelegramService::card('🪪 កាតគណនីឌីជីថល', $lines, null, null, '🏛 E-LMS');
 
         $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
             TelegramService::button('👤 បើក Profile', ['web_app' => ['url' => TelegramService::SITE . $this->profilePath($linkedUser->role)]], 'primary'),
@@ -1410,12 +1410,12 @@ class TelegramAuthController extends Controller
             $welcomeText = TelegramService::card(
                 '✅ ភ្ជាប់គណនីរួចរាល់!',
                 $lines,
-                'សួស្តី <b>' . TelegramService::e($linkedUser->name_kh ?: $linkedUser->name) . "</b> 👋\nTelegram របស់អ្នកបានភ្ជាប់ជាមួយ <b>SPI E-LMS</b> ហើយ",
+                'សួស្តី <b>' . TelegramService::e($linkedUser->name_kh ?: $linkedUser->name) . "</b> 👋\nTelegram របស់អ្នកបានភ្ជាប់ជាមួយ <b>E-LMS</b> ហើយ",
                 '💡 ចុច <b>«🔑 ទទួលលេខកូដ OTP»</b> ខាងក្រោម ដើម្បីទទួលលេខកូដ ៦ ខ្ទង់'
             );
         } else {
             $welcomeText = TelegramService::card(
-                '👋 សូមស្វាគមន៍មកកាន់ SPI E-LMS!',
+                '👋 សូមស្វាគមន៍មកកាន់ E-LMS!',
                 [TelegramService::line('🆔', 'Chat ID', '<code>' . TelegramService::e($chatId) . '</code>') . ' · <i>ចុចដើម្បី Copy</i>'],
                 'សួស្តី <b>' . TelegramService::e($senderName) . '</b> 👋',
                 '💡 ដើម្បីភ្ជាប់គណនី ឬទទួលលេខកូដ OTP សូមចុច <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម'

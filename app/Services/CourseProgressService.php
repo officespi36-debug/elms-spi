@@ -38,7 +38,7 @@ class CourseProgressService
             if (($course && (int)$course->teacher_id === 21) || (int)$teacher->id === 21 || str_contains($email, 'pitaja')) {
                 return 'Dr. Mengly Chea';
             }
-            return !empty($teacher->name_kh) ? trim($teacher->name_kh) : 'SPI Instructor';
+            return !empty($teacher->name_kh) ? trim($teacher->name_kh) : 'Instructor';
         }
 
         return $rawName;

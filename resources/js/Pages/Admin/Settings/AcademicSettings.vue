@@ -157,7 +157,7 @@ function saveAllSettings() {
       allow_cross_elective: allowCrossFacultyElective.value,
     }
   })
-  emit('notify', '✅ Academic Settings saved! System structure synchronized with SPI 5 Majors.')
+  emit('notify', '✅ Academic Settings saved! System structure synchronized with the 5 majors.')
 }
 </script>
 
@@ -173,7 +173,7 @@ function saveAllSettings() {
           <div>
             <h2 class="text-base font-bold text-white">Academic Settings (ការកំណត់ការសិក្សា)</h2>
             <p class="text-[11px] text-slate-400">
-              កំណត់រចនាសម្ព័ន្ធ Academic Year → Semester → Major → Subject → Course សម្រាប់ SPI ELMS
+              កំណត់រចនាសម្ព័ន្ធ Academic Year → Semester → Major → Subject → Course សម្រាប់ E-LMS
             </p>
           </div>
         </div>
@@ -315,7 +315,7 @@ function saveAllSettings() {
           <span>🔗</span>
           <span>3. Academic Structure Connection (ការតភ្ជាប់រចនាសម្ព័ន្ធ)</span>
         </h3>
-        <span class="text-[10px] text-slate-400">Synchronized with 5 SPI Majors</span>
+        <span class="text-[10px] text-slate-400">Synchronized with 5 Majors</span>
       </div>
 
       <!-- Process Diagram Flow -->

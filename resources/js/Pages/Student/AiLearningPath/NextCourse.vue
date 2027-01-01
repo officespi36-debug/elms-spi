@@ -239,7 +239,7 @@ const visibleSkills = computed(() => {
 const labels = computed(() => isKm.value
   ? {
       pageTitle: 'ផែនទីបង្ហាញផ្លូវណែនាំ',
-      pageSubtitle: 'ផែនទីសិក្សាតាមដំណាក់កាលពីវគ្គសិក្សាពិតក្នុងប្រព័ន្ធ SPI',
+      pageSubtitle: 'ផែនទីសិក្សាតាមដំណាក់កាលពីវគ្គសិក្សាពិតក្នុងប្រព័ន្ធ E-LMS',
       dashboard: 'ផ្ទាំងគ្រប់គ្រង',
       aiLearning: 'ការរៀនជាមួយ AI',
       yourGoalLabel: 'គោលដៅសិក្សារបស់អ្នក',
@@ -315,7 +315,7 @@ const labels = computed(() => isKm.value
     }
   : {
       pageTitle: 'Recommended Roadmap',
-      pageSubtitle: 'Structured stage-by-stage roadmap built from real published SPI courses.',
+      pageSubtitle: 'Structured stage-by-stage roadmap built from real published courses.',
       dashboard: 'Dashboard',
       aiLearning: 'AI Learning',
       yourGoalLabel: 'Your Learning Goal',

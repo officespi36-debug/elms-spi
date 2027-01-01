@@ -18,11 +18,11 @@ use App\Support\LocalTime;
 class TelegramPollingCommand extends Command
 {
     protected $signature = 'bot:listen';
-    protected $description = 'Start SPI E-LMS Telegram Bot Long Polling Engine with 5-Layer Security';
+    protected $description = 'Start E-LMS Telegram Bot Long Polling Engine with 5-Layer Security';
 
     public function handle()
     {
-        $this->info('🚀 SPI E-LMS Telegram Bot Engine is running...');
+        $this->info('🚀 E-LMS Telegram Bot Engine is running...');
         $botToken = config('services.telegram.bot_token');
 
         if (empty($botToken)) {
@@ -103,7 +103,7 @@ class TelegramPollingCommand extends Command
         $myChatMember = $update['my_chat_member'] ?? null;
         if ($myChatMember && isset($myChatMember['chat']['id'])) {
             $groupChatId = $myChatMember['chat']['id'];
-            $groupTitle = $myChatMember['chat']['title'] ?? 'SPI LMS Security Alerts';
+            $groupTitle = $myChatMember['chat']['title'] ?? 'E-LMS Security Alerts';
             $status = $myChatMember['new_chat_member']['status'] ?? '';
 
             if (in_array($status, ['administrator', 'member'])) {
@@ -112,10 +112,10 @@ class TelegramPollingCommand extends Command
                 $this->safeLog('info', "🎉 Bot promoted/added to Group: '{$groupTitle}' (Chat ID: {$groupChatId})");
 
                 $botUsername = config('services.telegram.bot_username', 'elms_verification_bot');
-                $welcomeGroupText = "🛡️ <b>SPI LMS — Security Alerts Channel Activated!</b>\n" .
+                $welcomeGroupText = "🛡️ <b>E-LMS — Security Alerts Channel Activated!</b>\n" .
                                    "━━━━━━━━━━━━━━━━━━━━━\n" .
                                    "✅ <b>គ្រុបនេះត្រូវបានភ្ជាប់ជាផ្លូវការសម្រាប់ទទួល Security Alerts & Real-time Login Notifications!</b>\n\n" .
-                                   "• 🏛️ <b>វិទ្យាស្ថាន៖</b> សន្តប៉ូល (Saint Paul Institute)\n" .
+                                   "• 🏛️ <b>ប្រព័ន្ធ៖</b> E-LMS\n" .
                                    "• 👥 <b>គ្រុប៖</b> {$groupTitle}\n" .
                                    "• 🆔 <b>Group Chat ID:</b> <code>{$groupChatId}</code>\n" .
                                    "• 🤖 <b>Bot៖</b> @{$botUsername} (Admin 🟢)\n" .
@@ -127,8 +127,8 @@ class TelegramPollingCommand extends Command
             return;
         }
 
-        $supportText = "💬 <b>ផ្នែកជំនួយបច្ចេកទេស SPI AI-ELMS</b>\n" .
-                       "🏛️ <b>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</b>\n" .
+        $supportText = "💬 <b>ផ្នែកជំនួយបច្ចេកទេស E-LMS</b>\n" .
+                       "🏛️ <b>E-LMS</b>\n" .
                        "━━━━━━━━━━━━━━━━━━━━━\n\n" .
                        "ប្រសិនបើអ្នកជួបប្រទះបញ្ហាក្នុងការ Login ឬត្រូវការជំនួយបច្ចេកទេស សូមទាក់ទងមកកាន់យើងខ្ញុំ៖\n\n" .
                        "📧 <b>Email ផ្លូវការ៖</b> <code>info@spilms.tech</code>\n" .
@@ -247,15 +247,15 @@ class TelegramPollingCommand extends Command
             Cache::forever('telegram_admin_chat_id', (string) $chatId);
             Cache::forever('telegram_chat_id', (string) $chatId);
 
-            $groupTitle = $message['chat']['title'] ?? 'SPI LMS Security Alerts';
+            $groupTitle = $message['chat']['title'] ?? 'E-LMS Security Alerts';
             $this->safeLog('info', "🔔 Registered active security alerts group: '{$groupTitle}' (Chat ID: {$chatId})");
 
             if (str_starts_with($cleanCmd, '/start') || str_starts_with($cleanCmd, '/alerts') || str_starts_with($cleanCmd, '/status') || str_starts_with($cleanCmd, '/setgroup') || str_starts_with($cleanCmd, '/test') || !empty($rawText)) {
                 $botUsername = config('services.telegram.bot_username', 'elms_verification_bot');
-                $welcomeGroupText = "🛡️ <b>SPI LMS — Security Alerts Channel Activated!</b>\n" .
+                $welcomeGroupText = "🛡️ <b>E-LMS — Security Alerts Channel Activated!</b>\n" .
                                    "━━━━━━━━━━━━━━━━━━━━━\n" .
                                    "✅ <b>គ្រុបនេះត្រូវបានភ្ជាប់ជាផ្លូវការសម្រាប់ទទួល Security Alerts & Real-time Login Notifications!</b>\n\n" .
-                                   "• 🏛️ <b>វិទ្យាស្ថាន៖</b> សន្តប៉ូល (Saint Paul Institute)\n" .
+                                   "• 🏛️ <b>ប្រព័ន្ធ៖</b> E-LMS\n" .
                                    "• 👥 <b>គ្រុប៖</b> {$groupTitle}\n" .
                                    "• 🆔 <b>Group Chat ID:</b> <code>{$chatId}</code>\n" .
                                    "• 🤖 <b>Bot៖</b> @{$botUsername} (Online 🟢)\n" .
@@ -420,7 +420,7 @@ class TelegramPollingCommand extends Command
                               "⏳ <i>លេខកូដនេះមានសុពលភាពរយៈពេល ៥ នាទី។ សូមយកទៅបំពេញលើគេហទំព័រដើម្បីកំណត់ពាក្យសម្ងាត់ថ្មី។</i>\n" .
                               "━━━━━━━━━━━━━━━━━━━━━\n";
 
-                $welcomeText = "✅ <b>គណនី SPI AI-ELMS របស់អ្នកត្រូវបានស្គាល់ និងភ្ជាប់ដោយជោគជ័យ!</b>\n" .
+                $welcomeText = "✅ <b>គណនី E-LMS របស់អ្នកត្រូវបានស្គាល់ និងភ្ជាប់ដោយជោគជ័យ!</b>\n" .
                                "━━━━━━━━━━━━━━━━━━━━━\n\n" .
                                "👤 <b>ឈ្មោះ៖</b> {$linkedUser->name}\n" .
                                "🆔 <b>Student Code/Email៖</b> " . ($linkedUser->student_code ?? $linkedUser->email) . "\n" .
@@ -430,8 +430,8 @@ class TelegramPollingCommand extends Command
                                "ឥឡូវនេះ អ្នកអាចទទួលលេខកូដ OTP (សម្រាប់ Forgot Password) និងដំណឹងផ្សេងៗបានយ៉ាងរហ័សតាម Telegram នេះ។ ✨\n\n" .
                                "សូមជ្រើសរើសមុខងារខាងក្រោម៖";
             } else {
-                $welcomeText = "👋 <b>សូមស្វាគមន៍ {$senderName} មកកាន់ប្រព័ន្ធ SPI AI-ELMS!</b>\n\n" .
-                               "🏛️ <b>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</b>\n" .
+                $welcomeText = "👋 <b>សូមស្វាគមន៍ {$senderName} មកកាន់ប្រព័ន្ធ E-LMS!</b>\n\n" .
+                               "🏛️ <b>E-LMS</b>\n" .
                                "គណនី Bot នេះត្រូវបានប្រើប្រាស់សម្រាប់ការផ្ទៀងផ្ទាត់ និងទទួលលេខកូដ OTP ចូលប្រើប្រាស់ប្រព័ន្ធដោយសុវត្ថិភាព។\n\n" .
                                "💡 <b>ដើម្បីភ្ជាប់គណនី ឬទទួលលេខកូដ OTP៖</b>\n" .
                                "👉 សូមចុចប៊ូតុង <b>«📱 ចែករំលែកលេខទូរស័ព្ទ»</b> ខាងក្រោម ឬ វាយ<b>លេខទូរស័ព្ទ</b> (ឧទាហរណ៍៖ <code>0964618507</code>) ឬ <b>Email</b> របស់អ្នកផ្ញើមកទីនេះ ប្រព័ន្ធនឹងស្គាល់ភ្លាម!\n\n" .
@@ -466,7 +466,7 @@ class TelegramPollingCommand extends Command
                         ['text' => '🌐 បើកទំព័រ Reset Password', 'url' => 'https://spilms.tech/forgot-password']
                     ],
                     [
-                        ['text' => '🚀 ចូលប្រើប្រាស់ SPI LMS (Login)', 'url' => 'https://spilms.tech/login']
+                        ['text' => '🚀 ចូលប្រើប្រាស់ E-LMS (Login)', 'url' => 'https://spilms.tech/login']
                     ],
                     [
                         ['text' => '📊 ចូលទៅ Dashboard', 'url' => 'https://spilms.tech/student/dashboard'],
@@ -495,11 +495,11 @@ class TelegramPollingCommand extends Command
                     'telegram_id' => null
                 ]);
                 $unlinkText = "🔓 <b>ផ្តាច់គណនីជោគជ័យ!</b>\n\n" .
-                              "គណនី Telegram របស់អ្នកត្រូវបានផ្តាច់ចេញពីគណនី SPI AI-ELMS (<b>{$linkedUser->name}</b>) រួចរាល់ហើយ។\n\n" .
+                              "គណនី Telegram របស់អ្នកត្រូវបានផ្តាច់ចេញពីគណនី E-LMS (<b>{$linkedUser->name}</b>) រួចរាល់ហើយ។\n\n" .
                               "ប្រសិនបើអ្នកចង់ភ្ជាប់ឡើងវិញ សូមវាយពាក្យបញ្ជា /start ឡើងវិញ។";
             } else {
                 $unlinkText = "ℹ️ <b>គណនីមិនទាន់បានភ្ជាប់៖</b>\n\n" .
-                              "គណនី Telegram របស់អ្នកពុំទាន់ត្រូវបានភ្ជាប់ទៅកាន់គណនី SPI AI-ELMS ណាមួយនៅឡើយទេ។\n\n" .
+                              "គណនី Telegram របស់អ្នកពុំទាន់ត្រូវបានភ្ជាប់ទៅកាន់គណនី E-LMS ណាមួយនៅឡើយទេ។\n\n" .
                               "👉 សូមវាយពាក្យបញ្ជា /start ដើម្បីចាប់ផ្តើមភ្ជាប់គណនី។";
             }
             TelegramSecurityPipeline::sendMessage($chatId, $unlinkText, 'HTML');
@@ -521,7 +521,7 @@ class TelegramPollingCommand extends Command
 
             TelegramSecurityPipeline::sendMessage($chatId, $dashboardText, 'HTML', $inlineKeyboard);
         } elseif (str_starts_with($cleanCmd, '/login')) {
-            $loginText = "🔐 <b>ចូលប្រើប្រាស់ប្រព័ន្ធ SPI E-LMS</b>\n\n" .
+            $loginText = "🔐 <b>ចូលប្រើប្រាស់ប្រព័ន្ធ E-LMS</b>\n\n" .
                          "សូមចុចប៊ូតុងខាងក្រោមដើម្បី Login ចូលប្រព័ន្ធ៖";
 
             $inlineKeyboard = [
@@ -600,7 +600,7 @@ class TelegramPollingCommand extends Command
             TelegramSecurityPipeline::sendMessage($chatId, $responseText, 'HTML', $inlineKeyboard);
         } catch (\Throwable $e) {
             Log::error("handleCoursesCommand error: " . $e->getMessage());
-            TelegramSecurityPipeline::sendMessage($chatId, "📚 <b>វគ្គសិក្សា (SPI E-LMS)</b>\n\nសូមចូលទៅកាន់ Dashboard របស់អ្នកដើម្បីពិនិត្យមើលវគ្គសិក្សា៖", 'HTML', [
+            TelegramSecurityPipeline::sendMessage($chatId, "📚 <b>វគ្គសិក្សា (E-LMS)</b>\n\nសូមចូលទៅកាន់ Dashboard របស់អ្នកដើម្បីពិនិត្យមើលវគ្គសិក្សា៖", 'HTML', [
                 'inline_keyboard' => [
                     [['text' => '🌐 បើក E-LMS Dashboard', 'url' => 'https://spilms.tech/student/dashboard']]
                 ]
@@ -647,7 +647,7 @@ class TelegramPollingCommand extends Command
     {
         $announcements = Announcement::latest()->take(3)->get();
         if ($announcements->isNotEmpty()) {
-            $responseText = "📢 <b>សេចក្តីជូនដំណឹងចុងក្រោយ — SPI E-LMS</b>\n" .
+            $responseText = "📢 <b>សេចក្តីជូនដំណឹងចុងក្រោយ — E-LMS</b>\n" .
                            "━━━━━━━━━━━━━━━━━━━━━\n\n";
             foreach ($announcements as $idx => $a) {
                 $num = $idx + 1;
@@ -689,7 +689,7 @@ class TelegramPollingCommand extends Command
                 $roleName = $linkedUser->role === 'teacher' ? '👨‍🏫 សាស្ត្រាចារ្យ (Teacher)' : ($linkedUser->role === 'admin' ? '🛡️ Administrator' : '🎓 និស្សិត (Student)');
                 $statusEmoji = $linkedUser->status === 'active' ? '🟢 សកម្ម (Active)' : '🟡 ' . ucfirst($linkedUser->status ?? 'Active');
 
-                $responseText = "🏛️ <b>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</b>\n" .
+                $responseText = "🏛️ <b>E-LMS</b>\n" .
                                 "🪪 <b>កាតព័ត៌មានគណនីឌីជីថល (Digital Academic ID)</b>\n" .
                                 "━━━━━━━━━━━━━━━━━━━━━\n\n" .
                                 "👤 <b>ឈ្មោះ (EN)៖</b> {$linkedUser->name}\n";
@@ -720,7 +720,7 @@ class TelegramPollingCommand extends Command
             TelegramSecurityPipeline::sendMessage($chatId, $responseText, 'HTML', $inlineKeyboard);
         } catch (\Throwable $e) {
             Log::error("handleProfileCommand error: " . $e->getMessage());
-            TelegramSecurityPipeline::sendMessage($chatId, "👤 <b>ព័ត៌មានគណនី (SPI E-LMS Profile)</b>\n\nសូមចូលទៅកាន់ Profile របស់អ្នកនៅលើប្រព័ន្ធ៖", 'HTML', [
+            TelegramSecurityPipeline::sendMessage($chatId, "👤 <b>ព័ត៌មានគណនី (E-LMS Profile)</b>\n\nសូមចូលទៅកាន់ Profile របស់អ្នកនៅលើប្រព័ន្ធ៖", 'HTML', [
                 'inline_keyboard' => [
                     [['text' => '👤 បើកទំព័រ Profile', 'url' => 'https://spilms.tech/profile']]
                 ]

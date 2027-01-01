@@ -289,7 +289,7 @@ class TelegramService
     }
 
     /** Blue "open the site" button. */
-    public static function openSiteButton(string $text = '🚀 បើក SPI E-LMS', string $path = ''): array
+    public static function openSiteButton(string $text = '🚀 បើក E-LMS', string $path = ''): array
     {
         return self::button($text, ['url' => self::SITE . $path], 'primary');
     }
@@ -315,7 +315,7 @@ class TelegramService
                 self::line('🔑', 'លេខកូដ', '<code>' . self::e($otp) . '</code>'),
                 self::line('⏳', 'សុពលភាព', "{$validMinutes} នាទី") . ' · <i>ចុចលើលេខដើម្បី Copy</i>',
             ],
-            'សួស្តី <b>' . self::e($name) . "</b> 👋\nនេះជាលេខកូដសម្រាប់ចូលប្រើ <b>SPI E-LMS</b>",
+            'សួស្តី <b>' . self::e($name) . "</b> 👋\nនេះជាលេខកូដសម្រាប់ចូលប្រើ <b>E-LMS</b>",
             '⚠️ <i>សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃ</i>'
         );
 
@@ -338,7 +338,7 @@ class TelegramService
                 self::line('🌐', 'IP', '<code>' . self::e($ip) . '</code>'),
                 self::line('🔑', 'វិធីសាស្ត្រ', self::e($method)),
             ],
-            'សួស្តី <b>' . self::e($name) . "</b> 👋\nគណនីរបស់អ្នកទើបតែបាន Login ចូលប្រើ <b>SPI E-LMS</b>",
+            'សួស្តី <b>' . self::e($name) . "</b> 👋\nគណនីរបស់អ្នកទើបតែបាន Login ចូលប្រើ <b>E-LMS</b>",
             '⚠️ <i>ប្រសិនបើមិនមែនជាអ្នកទេ សូមចុច «មិនមែនខ្ញុំ» ភ្លាម។</i>'
         );
 
@@ -502,8 +502,8 @@ class TelegramService
                 self::line('🔑', 'លេខកូដ', '<code>' . self::e($otpCode) . '</code>'),
                 self::line('⏳', 'សុពលភាព', '5 នាទី') . ' · <i>ចុចលើលេខដើម្បី Copy</i>',
             ],
-            'សួស្តី <b>' . self::e($user->name_kh ?: $user->name) . "</b> 👋\nនេះជាលេខកូដសម្រាប់ប្តូរពាក្យសម្ងាត់ <b>SPI E-LMS</b>",
-            "⚠️ <i>សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃជាដាច់ខាត</i>\n🏛 <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>"
+            'សួស្តី <b>' . self::e($user->name_kh ?: $user->name) . "</b> 👋\nនេះជាលេខកូដសម្រាប់ប្តូរពាក្យសម្ងាត់ <b>E-LMS</b>",
+            "⚠️ <i>សូមកុំចែករំលែកលេខកូដនេះទៅកាន់អ្នកដទៃជាដាច់ខាត</i>\n🏛 <i>E-LMS</i>"
         );
 
         $keyboard = [
@@ -733,11 +733,11 @@ class TelegramService
         try {
             // 1. Restore official Bot Name
             Http::withoutVerifying()->timeout(5)->post("https://api.telegram.org/bot{$this->botToken}/setMyName", [
-                'name' => 'SPI E-LMS Bot',
+                'name' => 'E-LMS Bot',
             ]);
 
             // 2. Restore official Bot Description ("What can this bot do?"; plain text, max 512 characters)
-            $botDescription = "🎓 SPI E-LMS · វិទ្យាស្ថាន សន្តប៉ូល\n" .
+            $botDescription = "🎓 E-LMS\n" .
                 "បូតផ្លូវការសម្រាប់ Login និងការជូនដំណឹង\n\n" .
                 "🔐 លេខកូដ OTP និង Login តាម QR\n" .
                 "🛡 ជូនដំណឹងសុវត្ថិភាពភ្លាមៗ\n" .
@@ -751,7 +751,7 @@ class TelegramService
 
             // 3. Restore official Bot Short Description
             Http::withoutVerifying()->timeout(5)->post("https://api.telegram.org/bot{$this->botToken}/setMyShortDescription", [
-                'short_description' => '🎓 បូតផ្លូវការរបស់ SPI E-LMS · លេខកូដ OTP, Login តាម QR និងការជូនដំណឹងពីសាលា · spilms.tech',
+                'short_description' => '🎓 បូតផ្លូវការរបស់ E-LMS · លេខកូដ OTP, Login តាម QR និងការជូនដំណឹងពីសាលា · spilms.tech',
             ]);
 
             // 4. Set slash command list
@@ -773,7 +773,7 @@ class TelegramService
             Http::withoutVerifying()->timeout(5)->post("https://api.telegram.org/bot{$this->botToken}/setChatMenuButton", [
                 'menu_button' => [
                     'type' => 'web_app',
-                    'text' => '🎓 SPI LMS',
+                    'text' => '🎓 E-LMS',
                     'web_app' => ['url' => 'https://spilms.tech']
                 ]
             ]);
@@ -990,14 +990,14 @@ class TelegramService
                 $urgent ? '🔴 សេចក្តីជូនដំណឹងបន្ទាន់!' : '📢 សេចក្តីជូនដំណឹងថ្មី!',
                 ['📝 ' . self::e(trim($snippet))],
                 null,
-                '🗓 <i>' . now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A') . "</i>\n🏛 <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>",
+                '🗓 <i>' . now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A') . "</i>\n🏛 <i>E-LMS</i>",
                 '📌 ' . self::e($title)
             );
 
             $keyboard = [
                 'inline_keyboard' => [[
                     self::openSiteButton('📖 អានលម្អិត', '/student/notifications?tab=announcements'),
-                    self::button('🚀 បើក SPI E-LMS', ['url' => self::SITE], 'success'),
+                    self::button('🚀 បើក E-LMS', ['url' => self::SITE], 'success'),
                 ]],
             ];
 
@@ -1024,7 +1024,7 @@ class TelegramService
                     '⚡ <i>សូមបញ្ចប់ និងដាក់ស្នើឲ្យបានទាន់ពេលវេលា!</i>',
                 ],
                 null,
-                '🏛 <i>វិទ្យាស្ថាន សន្តប៉ូល (Saint Paul Institute)</i>',
+                '🏛 <i>E-LMS</i>',
                 '📝 ' . self::e($deadline->title)
             );
 

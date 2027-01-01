@@ -843,8 +843,8 @@ const confirmPayment = () => {
 
         <div class="space-y-2.5 text-xs">
           <div class="flex justify-between">
-            <span class="text-slate-500">Institution:</span>
-            <span class="font-bold">Saint Paul Institute (SPI)</span>
+            <span class="text-slate-500">Platform:</span>
+            <span class="font-bold">E-LMS</span>
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Student Name:</span>

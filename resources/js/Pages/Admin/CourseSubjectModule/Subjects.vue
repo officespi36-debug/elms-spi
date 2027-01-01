@@ -366,7 +366,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
               <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-500"></span>
             </span>
             <div class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <span>SPI Academic Structure Flow</span>
+              <span>Academic Structure Flow</span>
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold lowercase">
                 architecture
               </span>
@@ -410,7 +410,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
         <!-- Card 2: 5 SPI Majors -->
         <div class="p-3.5 bg-slate-900/80 border border-cyan-500/20 rounded-2xl backdrop-blur-xl relative overflow-hidden group">
           <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-            <span>SPI Majors</span>
+            <span>Majors</span>
             <span class="text-cyan-400 font-mono text-xs">🎓</span>
           </div>
           <div class="text-2xl font-black text-cyan-300 mt-1">
@@ -543,7 +543,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
               <th class="py-3 px-4 w-12 text-slate-400">#</th>
               <th class="py-3 px-4">Subject Name & Khmer Title</th>
               <th class="py-3 px-4">Code</th>
-              <th class="py-3 px-4">SPI Major & Dept</th>
+              <th class="py-3 px-4">Major & Dept</th>
               <th class="py-3 px-4 text-center">Credits</th>
               <th class="py-3 px-4">Difficulty & Prereq</th>
               <th class="py-3 px-4 text-center">Curriculum Flow</th>
@@ -785,7 +785,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
                   {{ editingSubject ? 'EDIT SUBJECT (កែប្រែមុខវិជ្ជា)' : 'ADD NEW SUBJECT (បង្កើតមុខវិជ្ជាថ្មី)' }}
                 </h3>
                 <p class="text-[11px] text-slate-400 font-khmer">
-                  កំណត់មុខវិជ្ជា និងភ្ជាប់ទៅកាន់ ៥ ជំនាញរបស់ SPI
+                  កំណត់មុខវិជ្ជា និងភ្ជាប់ទៅកាន់ ៥ ជំនាញ
                 </p>
               </div>
             </div>
@@ -796,7 +796,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
             <!-- 1. SPI Major Select -->
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">
-                SPI Major (ជ្រើសរើសជំនាញ) <span class="text-rose-400">*</span>
+                Major (ជ្រើសរើសជំនាញ) <span class="text-rose-400">*</span>
               </label>
               <select
                 v-model="form.major_id"
@@ -977,7 +977,7 @@ const getDifficultyBadgeStyle = (level: string = 'Beginner') => {
               <div class="relative">
                 <div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-cyan-500 ring-4 ring-slate-900 flex items-center justify-center text-[9px] text-white">1</div>
                 <div class="p-3 bg-slate-950/70 border border-cyan-500/30 rounded-xl space-y-1">
-                  <div class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">Level 1: SPI Major (ជំនាញ)</div>
+                  <div class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">Level 1: Major (ជំនាញ)</div>
                   <div class="text-xs font-bold text-white">{{ selectedSubjectForCurriculum.major }}</div>
                   <div class="text-[11px] text-slate-400">Department of {{ selectedSubjectForCurriculum.department }}</div>
                 </div>

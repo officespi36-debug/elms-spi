@@ -12,8 +12,7 @@ const pt = (value: number) => mm(value * 0.3528)
   <div class="sheet" role="img" :aria-label="`Certificate ${sheet.number}, ${sheet.student.en}, ${sheet.course.en}`" lang="en">
     <div class="paper">
       <span class="edge"></span><span class="line"></span>
-      <img :src="'/images/certificate-elms.jpg'" alt="" :style="{ top: mm(19), left: mm(136.5), width: mm(24), height: mm(24) }" />
-      <p :style="{ top: mm(46), fontSize: pt(14), letterSpacing: pt(1.5) }">SAINT PAUL INSTITUTE</p>
+      <img :src="'/images/certificate-elms.jpg'" alt="" :style="{ top: mm(20), left: mm(133.5), width: mm(30), height: mm(30) }" />
       <p :style="{ top: mm(57), fontSize: pt(38) }">Certificate of Completion</p>
       <p class="small" :style="{ top: mm(80) }">This is to certify that</p>
       <p :style="{ top: mm(88), fontSize: pt((sheet.student.en ?? '').length > 34 ? 24 : 32), fontStyle: 'italic' }">{{ sheet.student.en }}</p>

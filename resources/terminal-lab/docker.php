@@ -43,10 +43,10 @@ return [
     [
         'slug' => 'docker-volume', 'title' => ['ឲ្យ container ប្រើឯកសាររបស់អ្នក', 'Give a container your files'], 'minutes' => 15, 'xp' => 75,
         'intro' => ['ទំព័រសាលាស្ថិតក្នុង `/home/student/site`។ `nginx` អានទំព័រពី `/usr/share/nginx/html` ក្នុង container។', 'The page of the school is in `/home/student/site`. `nginx` reads its pages from `/usr/share/nginx/html` in the container.'],
-        'world' => $pc(["{$home}/site/index.html" => "<h1>Welcome to SPI</h1>\n"]),
+        'world' => $pc(["{$home}/site/index.html" => "<h1>Welcome to ELMS</h1>\n"]),
         'goals' => [
             [['container `site` ប្រើថត `/home/student/site`', 'The container `site` uses the folder `/home/student/site`'], ['container', 'server1', 'site', ['mounts' => ['/usr/share/nginx/html' => "{$home}/site"]]]],
-            [['port 8080 បង្ហាញទំព័រដែលមាន `Open day 10 January` ដោយមិនបង្កើត container ថ្មី', 'Port 8080 shows the page, now with `Open day 10 January`'], ['web', 'server1', 8080, '/SPI.*Open day 10 January/s']],
+            [['port 8080 បង្ហាញទំព័រដែលមាន `Open day 10 January` ដោយមិនបង្កើត container ថ្មី', 'Port 8080 shows the page, now with `Open day 10 January`'], ['web', 'server1', 8080, '/ELMS.*Open day 10 January/s']],
         ],
         'hints' => [['`-v ថតរបស់ម៉ាស៊ីន:ថតក្នុង container` ភ្ជាប់ថតមួយ។', '`-v FOLDER-OF-THE-MACHINE:FOLDER-IN-THE-CONTAINER` connects a folder.'], ['ក្រោយភ្ជាប់រួច គ្រាន់តែកែឯកសារលើម៉ាស៊ីន៖ `echo "<p>Open day 10 January</p>" >> site/index.html`។', 'After that, just change the file on the machine: `echo "<p>Open day 10 January</p>" >> site/index.html`.']],
         'solution' => ['docker run -d --name site -p 8080:80 -v /home/student/site:/usr/share/nginx/html nginx', 'curl http://localhost:8080', 'echo "<p>Open day 10 January</p>" >> site/index.html', 'curl http://localhost:8080'],
@@ -54,11 +54,11 @@ return [
     [
         'slug' => 'docker-build', 'title' => ['បង្កើត image ផ្ទាល់ខ្លួន', 'Build your own image'], 'minutes' => 20, 'xp' => 100,
         'intro' => ['ថត `app` មានទំព័រមួយ។ សរសេរ `Dockerfile` ដើម្បីដាក់វាចូល image ដែលអ្នកណាក៏បើកបាន។', 'The folder `app` holds a page. Write a `Dockerfile` that puts it into an image that anybody can run.'],
-        'world' => $pc(["{$home}/app/index.html" => "<h1>SPI app</h1>\n"]),
+        'world' => $pc(["{$home}/app/index.html" => "<h1>ELMS app</h1>\n"]),
         'goals' => [
             [['`app/Dockerfile` ចាប់ផ្តើមពី `nginx` ហើយចម្លង `index.html`', '`app/Dockerfile` starts from `nginx` and copies `index.html`'], ['file', 'server1', "{$home}/app/Dockerfile", ['has' => '/^FROM\s+nginx.*^(COPY|ADD)\s/ims']]],
             [['មាន image `spi-app:1.0`', 'There is an image `spi-app:1.0`'], ['image', 'server1', 'spi-app:1.0']],
-            [['container `app` ពី image នោះឆ្លើយនៅ port 9000', 'A container `app` from that image answers on port 9000'], ['all', ['container', 'server1', 'app', ['image' => '/^spi-app:1\.0$/']], ['web', 'server1', 9000, '/SPI app/']]],
+            [['container `app` ពី image នោះឆ្លើយនៅ port 9000', 'A container `app` from that image answers on port 9000'], ['all', ['container', 'server1', 'app', ['image' => '/^spi-app:1\.0$/']], ['web', 'server1', 9000, '/ELMS app/']]],
         ],
         'hints' => [['ពីរបន្ទាត់គ្រប់គ្រាន់៖ `FROM nginx:alpine` និង `COPY index.html /usr/share/nginx/html/`។ សរសេរដោយ `nano Dockerfile`។', 'Two lines are enough: `FROM nginx:alpine` and `COPY index.html /usr/share/nginx/html/`. Write them with `nano Dockerfile`.'], ['`docker build -t spi-app:1.0 .` ត្រូវការសញ្ញាចុចនៅចុង៖ វាជាថតបច្ចុប្បន្ន។', '`docker build -t spi-app:1.0 .` needs the dot at the end: it is the present folder.']],
         'solution' => ['cd app', "cat > Dockerfile <<EOF\nFROM nginx:alpine\nCOPY index.html /usr/share/nginx/html/\nEOF", 'docker build -t spi-app:1.0 .', 'docker run -d --name app -p 9000:80 spi-app:1.0', 'curl http://localhost:9000'],
@@ -77,10 +77,10 @@ return [
     [
         'slug' => 'docker-compose', 'title' => ['បើកអ្វីៗទាំងអស់ដោយ Compose', 'Start everything with Compose'], 'minutes' => 25, 'xp' => 125,
         'intro' => ['ជំនួសឲ្យបញ្ជា `docker run` វែងៗ ឯកសារ `compose.yaml` មួយពិពណ៌នាប្រព័ន្ធទាំងមូល។ ធ្វើវាក្នុងថត `shop`។', 'Instead of long `docker run` commands, one file `compose.yaml` describes the whole system. Work in the folder `shop`.'],
-        'world' => $pc(["{$home}/shop/html/index.html" => "<h1>SPI shop</h1>\n"]),
+        'world' => $pc(["{$home}/shop/html/index.html" => "<h1>ELMS shop</h1>\n"]),
         'goals' => [
             [['`shop/compose.yaml` ពិពណ៌នា service `web` និង `db`', '`shop/compose.yaml` describes the services `web` and `db`'], ['file', 'server1', "{$home}/shop/compose.yaml", ['has' => '/^services:.*^\s+(web|db):.*^\s+(web|db):/ms']]],
-            [['`web` ប្រើ `nginx` ហើយបង្ហាញថត `html` នៅ port 8080', '`web` uses `nginx` and shows the folder `html` on port 8080'], ['all', ['container', 'server1', 'web', ['service' => true, 'image' => '/^nginx:/']], ['web', 'server1', 8080, '/SPI shop/']]],
+            [['`web` ប្រើ `nginx` ហើយបង្ហាញថត `html` នៅ port 8080', '`web` uses `nginx` and shows the folder `html` on port 8080'], ['all', ['container', 'server1', 'web', ['service' => true, 'image' => '/^nginx:/']], ['web', 'server1', 8080, '/ELMS shop/']]],
             [['`db` ប្រើ `mysql:8` ហើយដំណើរការ', '`db` uses `mysql:8` and is running'], ['container', 'server1', 'db', ['service' => true, 'image' => '/^mysql:8/']]],
         ],
         'hints' => [["ក្រោម `services:` សរសេរ `web:` និង `db:` ដោយចូលបន្ទាត់ 2 ចន្លោះ។ `web` ត្រូវការ `image`, `ports` និង `volumes`។", 'Under `services:` write `web:` and `db:`, each indented by 2 spaces. `web` needs `image`, `ports` and `volumes`.'], ['`volumes: ["./html:/usr/share/nginx/html"]` ហើយ `db` ត្រូវការ `environment` ជាមួយ `MYSQL_ROOT_PASSWORD`។ បើកដោយ `docker compose up -d`។', '`volumes: ["./html:/usr/share/nginx/html"]`, and `db` needs `environment` with `MYSQL_ROOT_PASSWORD`. Start it with `docker compose up -d`.']],

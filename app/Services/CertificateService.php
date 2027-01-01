@@ -166,7 +166,7 @@ class CertificateService
                     ? ($cert->show_reason_publicly && $cert->revocation_reason ? $cert->revocation_reason : 'Revoked by institution policy')
                     : null,
                 'status_label'       => $isRevoked ? 'Revoked' : 'Valid Certificate',
-                'institution'        => 'Saint Paul Institute (វិទ្យាស្ថាន សន្តប៉ូល)',
+                'institution'        => 'E-LMS',
             ];
         }
 
@@ -209,7 +209,7 @@ class CertificateService
                 'revoked_at'         => null,
                 'revocation_reason'  => null,
                 'status_label'       => 'Active Enrolled Student',
-                'institution'        => 'Saint Paul Institute (វិទ្យាស្ថាន សន្តប៉ូល)',
+                'institution'        => 'E-LMS',
             ];
         }
 

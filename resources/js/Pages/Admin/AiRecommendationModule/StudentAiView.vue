@@ -146,7 +146,7 @@ function handleReviewTopic(topicTitle: string) {
           <span>STUDENT VIEW PREVIEW — អ្វីដែល STUDENT ឃើញពី AI</span>
         </h3>
         <p class="text-slate-400 text-xs mt-0.5">
-          Demonstrates how the AI Engine transforms Student Learning Data → AI Analysis → Weak Topics → "អ្វីដែល Student គួររៀនបន្ទាប់" across the 5 SPI majors.
+          Demonstrates how the AI Engine transforms Student Learning Data → AI Analysis → Weak Topics → "អ្វីដែល Student គួររៀនបន្ទាប់" across the 5 majors.
         </p>
       </div>
 

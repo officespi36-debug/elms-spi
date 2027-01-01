@@ -39,7 +39,7 @@ class EmergencyAlertService
         // 2. Automated Voice Call Alert
         $callEnabled = config('services.emergency.call_enabled') ?? Setting::get('emergency_call_enabled', false);
         if ($callEnabled && in_array($severity, ['CRITICAL', 'HIGH']) && !empty($phone)) {
-            $callVoiceMsg = "Emergency security alert from Saint Paul Institute E-LMS! A {$severity} threat, {$threatType}, was intercepted from IP {$ip} in {$location}. Automated defense has isolated the session. Please check your admin dashboard immediately.";
+            $callVoiceMsg = "Emergency security alert from E-LMS! A {$severity} threat, {$threatType}, was intercepted from IP {$ip} in {$location}. Automated defense has isolated the session. Please check your admin dashboard immediately.";
             $results['voice_call'] = static::triggerVoiceCall($phone, $callVoiceMsg);
             $results['details'][] = "📞 Voice Call: Dispatched outbound emergency call to {$phone}.";
         }
@@ -47,7 +47,7 @@ class EmergencyAlertService
         // 3. Emergency SMS Alert (Via PlasGate Gateway)
         $smsEnabled = config('services.emergency.sms_enabled') ?? Setting::get('emergency_sms_enabled', true);
         if ($smsEnabled && in_array($severity, ['CRITICAL', 'HIGH']) && !empty($phone)) {
-            $smsContent = "🚨 [SPI E-LMS ALARM] ការវាយប្រហារកម្រិត {$severity} ត្រូវបានស្ទាក់ចាប់! ប្រភេទ៖ {$threatType}, IP: {$ip} ({$location})។ ប្រព័ន្ធបានកាត់ផ្តាច់ Session និង Blacklist IP រួចរាល់។";
+            $smsContent = "🚨 [E-LMS ALARM] ការវាយប្រហារកម្រិត {$severity} ត្រូវបានស្ទាក់ចាប់! ប្រភេទ៖ {$threatType}, IP: {$ip} ({$location})។ ប្រព័ន្ធបានកាត់ផ្តាច់ Session និង Blacklist IP រួចរាល់។";
             $results['sms'] = static::sendEmergencySms($phone, $smsContent);
             $results['details'][] = "📱 SMS Alert: Sent urgent SMS notification to {$phone}.";
         }

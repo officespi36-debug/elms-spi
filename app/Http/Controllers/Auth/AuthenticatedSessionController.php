@@ -335,19 +335,19 @@ class AuthenticatedSessionController extends Controller
 
         $resendApiKey = config('services.resend.key') ?? env('RESEND_API_KEY');
         $fromAddress = config('mail.from.address') ?? env('MAIL_FROM_ADDRESS', 'info@spilms.tech');
-        $fromName = config('mail.from.name') ?? env('MAIL_FROM_NAME', 'Saint Paul Institute (E-LMS)');
+        $fromName = config('mail.from.name') ?? env('MAIL_FROM_NAME', 'E-LMS');
         $fromHeader = "{$fromName} <{$fromAddress}>";
-        $subject = 'Security Alert: New Login to SPI E-LMS';
+        $subject = 'Security Alert: New Login to E-LMS';
 
         try {
             $mailable = new LoginSecurityAlertMail($user, $loginDetails);
             $htmlContent = $mailable->render();
         } catch (\Throwable $e) {
             Log::warning('LoginSecurityAlertMail render failed: ' . $e->getMessage());
-            $htmlContent = "<h2>SPI E-LMS Security Alert</h2><p>A new login to your account was detected.</p>";
+            $htmlContent = "<h2>E-LMS Security Alert</h2><p>A new login to your account was detected.</p>";
         }
 
-        $plainText = "SPI E-LMS - Security Alert: A new login to your account ({$email}) was detected.\nIP: {$loginDetails['ip']}\nDevice: {$loginDetails['device']} ({$loginDetails['browser']})\nTime: {$loginDetails['time']}\nIf this wasn't you, please secure your account immediately: https://spilms.tech/forgot-password?email=" . urlencode($email);
+        $plainText = "E-LMS - Security Alert: A new login to your account ({$email}) was detected.\nIP: {$loginDetails['ip']}\nDevice: {$loginDetails['device']} ({$loginDetails['browser']})\nTime: {$loginDetails['time']}\nIf this wasn't you, please secure your account immediately: https://spilms.tech/forgot-password?email=" . urlencode($email);
 
         $sent = false;
 

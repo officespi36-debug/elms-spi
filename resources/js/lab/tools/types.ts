@@ -68,7 +68,7 @@ export const startOf = (tool: Tool): any => {
     case 'code': return { cells: tool.cells.map(cell => cell.code), output: '' }
     case 'cards': return { recall: {} }
     case 'speak': return { rated: tool.prompts.map(() => 0), notes: '' }
-    case 'web': return { html: '<h1>Saint Paul Institute</h1>\n<p id="count">0</p>\n<button onclick="add()">Add</button>', css: 'body { font-family: sans-serif; padding: 24px }\nbutton { padding: 10px 20px }', js: "let n = 0\nfunction add() {\n  n += 1\n  document.getElementById('count').textContent = n\n}", width: 'full' }
+    case 'web': return { html: '<h1>My page</h1>\n<p id="count">0</p>\n<button onclick="add()">Add</button>', css: 'body { font-family: sans-serif; padding: 24px }\nbutton { padding: 10px 20px }', js: "let n = 0\nfunction add() {\n  n += 1\n  document.getElementById('count').textContent = n\n}", width: 'full' }
     case 'algorithm': return { method: 'bubble', numbers: '42, 17, 8, 99, 23, 56, 4, 71', target: 23 }
   }
 }

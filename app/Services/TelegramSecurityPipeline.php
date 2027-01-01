@@ -266,7 +266,7 @@ class TelegramSecurityPipeline
         $safeIp = str_replace(['_', '*', '`', '['], ['\_', '\*', '\`', '\['], $clientIp);
         $safeGeo = str_replace(['_', '*', '`', '['], ['\_', '\*', '\`', '\['], "{$city}, {$country} ({$isp})");
 
-        $alert = "🚨 *SPI E-LMS: SECURITY INCIDENT REPORT* 🚨\n"
+        $alert = "🚨 *E-LMS: SECURITY INCIDENT REPORT* 🚨\n"
             . "━━━━━━━━━━━━━━━━━━━━━\n"
             . "👤 *ATTACKER DIGITAL FOOTPRINT*\n"
             . " • *Name:* {$name}\n"

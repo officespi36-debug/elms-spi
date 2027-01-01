@@ -18,11 +18,11 @@ class SettingController extends Controller
     public static function getDefaultSettings(): array
     {
         return [
-            // General Settings (Saint Paul Institute / SPI E-Learning)
-            'site_name' => 'SPI E-Learning System',
-            'site_short_name' => 'SPI ELMS',
-            'institution_name' => 'Saint Paul Institute',
-            'institution_code' => 'SPI',
+            // General Settings (E-LMS / SPI E-Learning)
+            'site_name' => 'E-LMS',
+            'site_short_name' => 'E-LMS',
+            'institution_name' => 'E-LMS',
+            'institution_code' => 'E-LMS',
             'contact_email' => 'info@spi.edu.kh',
             'contact_phone' => '+855 23 888 999',
             'address' => 'National Road 2, Angk Ta Saom, Tram Kak, Takeo Province, Cambodia',
@@ -43,8 +43,8 @@ class SettingController extends Controller
             'require_email_verification' => '1',
             'allow_registration' => '1',
             'maintenance_mode' => '0',
-            'maintenance_message_kh' => 'ប្រព័ន្ធ SPI E-Learning កំពុងធ្វើការកែលម្អ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
-            'maintenance_message_en' => 'SPI E-Learning System is under scheduled maintenance. Please check back later.',
+            'maintenance_message_kh' => 'ប្រព័ន្ធ E-LMS កំពុងធ្វើការកែលម្អ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+            'maintenance_message_en' => 'E-LMS is under scheduled maintenance. Please check back later.',
             'maintenance_end_time' => '2026-10-15T22:00',
 
             // Language & Localization
@@ -222,7 +222,7 @@ class SettingController extends Controller
             $settings['cdn_quality_profiles'] = json_decode($settings['cdn_quality_profiles'], true) ?: ['1080p', '720p', '480p', '360p'];
         }
 
-        // Build canonical System Logs covering all 7 modules specified by SPI ELMS
+        // Build canonical System Logs covering all 7 modules specified by E-LMS
         $canonicalLogs = [
             [
                 'id' => 1,
@@ -252,12 +252,12 @@ class SettingController extends Controller
                 'role' => 'Admin',
                 'module' => 'System Settings',
                 'action' => 'Settings Updated',
-                'description' => 'Updated general settings: Institution name "Saint Paul Institute", Timezone "Asia/Phnom_Penh", Date format "DD/MM/YYYY".',
+                'description' => 'Updated general settings: Institution name "E-LMS", Timezone "Asia/Phnom_Penh", Date format "DD/MM/YYYY".',
                 'ip_address' => '192.168.1.45',
                 'status' => 'Success',
                 'details' => [
-                    'institution_name' => 'Saint Paul Institute',
-                    'institution_code' => 'SPI',
+                    'institution_name' => 'E-LMS',
+                    'institution_code' => 'E-LMS',
                     'timezone' => 'Asia/Phnom_Penh',
                     'date_format' => 'DD/MM/YYYY',
                 ],
@@ -327,7 +327,7 @@ class SettingController extends Controller
                 'role' => 'Admin',
                 'module' => 'Academic Structure',
                 'action' => 'Update Academic Year',
-                'description' => 'Enforced active academic year to "2026–2027" and verified 5 SPI major curriculum pipelines.',
+                'description' => 'Enforced active academic year to "2026–2027" and verified 5 major curriculum pipelines.',
                 'ip_address' => '192.168.1.45',
                 'status' => 'Success',
                 'details' => [

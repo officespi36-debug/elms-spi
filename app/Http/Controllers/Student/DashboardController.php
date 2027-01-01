@@ -985,10 +985,10 @@ class DashboardController extends Controller
         return [
             'time_greeting'    => $timeGreeting,
             'time_greeting_en' => $timeGreetingEn,
-            'title'            => "សូមស្វាគមន៍មកកាន់ SPI E-Learning",
-            'title_en'         => "Welcome to SPI E-Learning",
-            'personalized'     => "{$timeGreeting} • សូមស្វាគមន៍មកកាន់ SPI E-Learning",
-            'personalized_en'  => "{$timeGreetingEn} • Welcome to SPI E-Learning",
+            'title'            => "សូមស្វាគមន៍មកកាន់ E-LMS",
+            'title_en'         => "Welcome to E-LMS",
+            'personalized'     => "{$timeGreeting} • សូមស្វាគមន៍មកកាន់ E-LMS",
+            'personalized_en'  => "{$timeGreetingEn} • Welcome to E-LMS",
         ];
     }
 

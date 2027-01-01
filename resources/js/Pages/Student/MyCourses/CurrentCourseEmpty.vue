@@ -348,7 +348,7 @@ const retryLoading = () => {
 </script>
 
 <template>
-  <Head :title="isKm ? 'វគ្គសិក្សារបស់ខ្ញុំ - SPI LMS' : 'My Courses - SPI LMS'" />
+  <Head :title="isKm ? 'វគ្គសិក្សារបស់ខ្ញុំ - E-LMS' : 'My Courses - E-LMS'" />
 
   <StudentLayout
     :title="isKm ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My Courses'"

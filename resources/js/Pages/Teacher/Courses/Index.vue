@@ -435,7 +435,7 @@ const openCreateWizard = () => {
             <h1 class="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
               <span>All courses</span>
             </h1>
-            <p class="text-xs text-slate-400 mt-0.5">Saint Paul Institute — Teacher & Instructor Workspace</p>
+            <p class="text-xs text-slate-400 mt-0.5">Teacher & Instructor Workspace</p>
           </div>
         </div>
 
@@ -962,7 +962,7 @@ const openCreateWizard = () => {
               <h4 class="text-xs font-bold text-indigo-300 uppercase tracking-wider">🎓 Default Certificate</h4>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Active</span>
             </div>
-            <p class="text-xs text-white font-semibold">Saint Paul Institute Official Certificate</p>
+            <p class="text-xs text-white font-semibold">Official Certificate</p>
             <p class="text-[11px] text-slate-400 leading-relaxed">Standard completion certificate with student name, course title, verification QR code & signature.</p>
           </div>
 

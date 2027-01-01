@@ -227,7 +227,7 @@ const providerLabel = computed(() => {
     case 'github':
       return km ? 'គណនី GitHub OAuth' : 'GitHub OAuth'
     case 'email':
-      return km ? 'អ៊ីមែល SPI E-LMS' : 'SPI Email Auth'
+      return km ? 'អ៊ីមែល E-LMS' : 'E-LMS Email'
     case 'phone':
       return km ? 'លេខទូរស័ព្ទ OTP' : 'Phone OTP'
     default:

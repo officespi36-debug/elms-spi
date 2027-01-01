@@ -11,8 +11,8 @@ const emit = defineEmits<{
 }>()
 
 // 1. Institution Information
-const institutionName = ref(props.settings?.institution_name || 'Saint Paul Institute')
-const institutionCode = ref(props.settings?.institution_code || 'SPI')
+const institutionName = ref(props.settings?.institution_name || 'E-LMS')
+const institutionCode = ref(props.settings?.institution_code || 'E-LMS')
 const logoUrl = ref(props.settings?.site_logo || '/images/logo.png')
 const contactEmail = ref(props.settings?.contact_email || 'info@spi.edu.kh')
 const contactPhone = ref(props.settings?.contact_phone || '+855 23 888 999')
@@ -20,7 +20,7 @@ const address = ref(props.settings?.address || 'National Road 2, Angk Ta Saom, T
 const websiteUrl = ref(props.settings?.website_url || 'https://spi.edu.kh')
 
 // 2. System Settings
-const systemName = ref(props.settings?.site_name || 'SPI E-Learning System')
+const systemName = ref(props.settings?.site_name || 'E-LMS')
 const systemDescription = ref(props.settings?.system_description || 'Autonomous & Adaptive Academic Learning Management System with AI Diagnostics')
 const defaultLanguage = ref(props.settings?.default_language || 'km')
 const timeZone = ref(props.settings?.timezone || 'Asia/Phnom_Penh')
@@ -76,13 +76,13 @@ function handleSave() {
 }
 
 function handleReset() {
-  institutionName.value = 'Saint Paul Institute'
-  institutionCode.value = 'SPI'
+  institutionName.value = 'E-LMS'
+  institutionCode.value = 'E-LMS'
   contactEmail.value = 'info@spi.edu.kh'
   contactPhone.value = '+855 23 888 999'
   address.value = 'National Road 2, Angk Ta Saom, Tram Kak, Takeo Province, Cambodia'
   websiteUrl.value = 'https://spi.edu.kh'
-  systemName.value = 'SPI E-Learning System'
+  systemName.value = 'E-LMS'
   defaultLanguage.value = 'km'
   timeZone.value = 'Asia/Phnom_Penh'
   dateFormat.value = 'DD/MM/YYYY'
@@ -94,7 +94,7 @@ function handleReset() {
   quizNotifications.value = true
   aiNotifications.value = true
   maintenanceMode.value = false
-  emit('notify', '🔄 Reset to official Saint Paul Institute defaults.')
+  emit('notify', '🔄 Reset to official defaults.')
 }
 </script>
 
@@ -109,7 +109,7 @@ function handleReset() {
           </div>
           <div>
             <h2 class="text-base font-bold text-white">General Settings (ការកំណត់ទូទៅ)</h2>
-            <p class="text-[11px] text-slate-400">កំណត់ព័ត៌មាន និងការកំណត់ទូទៅរបស់ SPI E-Learning System</p>
+            <p class="text-[11px] text-slate-400">កំណត់ព័ត៌មាន និងការកំណត់ទូទៅរបស់ E-LMS</p>
           </div>
         </div>
         <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">

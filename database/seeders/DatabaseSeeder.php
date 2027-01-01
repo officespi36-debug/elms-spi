@@ -91,7 +91,7 @@ class DatabaseSeeder extends Seeder
                     'dean'        => 'H.E. Bishop Olivier Schmitthaeusler',
                     'email'       => 'fst@spilms.tech',
                     'est_year'    => 2009,
-                    'description' => 'Faculty of Science and Information Technology at Saint Paul Institute',
+                    'description' => 'Faculty of Science and Information Technology',
                     'is_active'   => true,
                 ]
             );

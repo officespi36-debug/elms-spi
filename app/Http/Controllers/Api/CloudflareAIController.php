@@ -58,7 +58,7 @@ class CloudflareAIController extends Controller
             $courseContext = $course ? "Course: {$course->title}. " : '';
             $lessonContext = $lesson ? "Lesson: {$lesson->title}. " : '';
 
-            $systemPrompt = "You are an intelligent, friendly AI Tutor at Saint Paul Institute (SPI E-LMS).
+            $systemPrompt = "You are an intelligent, friendly AI Tutor at E-LMS.
 Major: {$majorName}. {$courseContext}{$lessonContext}
 Answer clearly and pedagogically. Provide explanations, structured points, and practical examples.
 You can respond in Khmer or English matching the student's question language.";
@@ -152,7 +152,7 @@ You can respond in Khmer or English matching the student's question language.";
 
         $course = !empty($validated['course_id']) ? Course::find($validated['course_id']) : Course::first();
         $lesson = !empty($validated['lesson_id']) ? Lesson::find($validated['lesson_id']) : null;
-        $topic = $validated['topic'] ?: ($lesson ? $lesson->title : ($course ? $course->title : 'SPI Academic Module'));
+        $topic = $validated['topic'] ?: ($lesson ? $lesson->title : ($course ? $course->title : 'Academic Module'));
         $numQuestions = (int) ($validated['num_questions'] ?? 4);
         $major = $validated['major'] ?? ($course?->major?->code ?? 'it');
 
@@ -191,7 +191,7 @@ You can respond in Khmer or English matching the student's question language.";
 
         $course = !empty($validated['course_id']) ? Course::find($validated['course_id']) : Course::first();
         $lesson = !empty($validated['lesson_id']) ? Lesson::find($validated['lesson_id']) : null;
-        $topic = $validated['topic'] ?: ($lesson ? $lesson->title : ($course ? $course->title : 'SPI Academic Module'));
+        $topic = $validated['topic'] ?: ($lesson ? $lesson->title : ($course ? $course->title : 'Academic Module'));
         $text = $validated['text'] ?: ($lesson ? ($lesson->content ?: $lesson->ai_summary) : $course?->description);
 
         if (!empty($validated['async']) && $course) {
@@ -223,7 +223,7 @@ You can respond in Khmer or English matching the student's question language.";
         ]);
 
         $lang = $validated['language'] ?? 'c';
-        $task = $validated['task'] ?? 'Saint Paul Institute Practice Lab';
+        $task = $validated['task'] ?? 'E-LMS Practice Lab';
 
         $review = $this->aiService->reviewCode($validated['code'], $lang, $task);
 

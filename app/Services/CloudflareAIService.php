@@ -182,7 +182,7 @@ class CloudflareAIService
 
         // Safe graceful fallback for chat
         $userQuery = end($messages)['content'] ?? 'មេរៀន';
-        return "🎓 **ជំនួយការ AI E-LMS (Saint Paul Institute)**\n\nទាក់ទងនឹងសំណួររបស់អ្នក៖ *\"" . Str::limit($userQuery, 100) . "\"*\n\n💡 **ការពន្យល់ និងគន្លឹះអនុវត្ត៖**\n1. សូមពិនិត្យមើលខ្លឹមសារមេរៀន និងឧទាហរណ៍ក្នុងស្លាយបទបង្ហាញ។\n2. សាកល្បងអនុវត្តលំហាត់ជាក់ស្តែងក្នុងផ្ទាំង Practice Lab។\n3. ប្រសិនបើមានចម្ងល់បន្ថែម អ្នកអាចសួរគ្រូបង្រៀនផ្ទាល់ក្នុងប្រអប់ Discussion នៃវគ្គសិក្សា!";
+        return "🎓 **ជំនួយការ AI E-LMS**\n\nទាក់ទងនឹងសំណួររបស់អ្នក៖ *\"" . Str::limit($userQuery, 100) . "\"*\n\n💡 **ការពន្យល់ និងគន្លឹះអនុវត្ត៖**\n1. សូមពិនិត្យមើលខ្លឹមសារមេរៀន និងឧទាហរណ៍ក្នុងស្លាយបទបង្ហាញ។\n2. សាកល្បងអនុវត្តលំហាត់ជាក់ស្តែងក្នុងផ្ទាំង Practice Lab។\n3. ប្រសិនបើមានចម្ងល់បន្ថែម អ្នកអាចសួរគ្រូបង្រៀនផ្ទាល់ក្នុងប្រអប់ Discussion នៃវគ្គសិក្សា!";
     }
 
     /**
@@ -201,7 +201,7 @@ class CloudflareAIService
     public function generateQuiz(string $lessonContent, string $topic, int $numQuestions = 4, string $major = 'it'): array
     {
         $prompt = "
-You are an expert curriculum designer and exam specialist at Saint Paul Institute.
+You are an expert curriculum designer and exam specialist.
 Generate exactly {$numQuestions} multiple-choice questions (MCQs) for the topic: '{$topic}'.
 Target Academic Major: {$major}.
 Context / Reference Material:
@@ -252,7 +252,7 @@ Output MUST be strictly valid JSON array matching this format without any markdo
                 'options' => [
                     "Fundamental principles, syntax rules, and structured implementation of {$topic}",
                     "Deprecated legacy hardware configurations with no practical application",
-                    "Unverified third-party libraries not included in SPI standards",
+                    "Unverified third-party libraries not included in standards",
                     "None of the above choices"
                 ],
                 'correct_answer' => 0,
@@ -290,7 +290,7 @@ Output MUST be strictly valid JSON array matching this format without any markdo
             ],
             [
                 'id' => 4,
-                'question' => "Why is mastering {$topic} critical for Saint Paul Institute students?",
+                'question' => "Why is mastering {$topic} critical for students?",
                 'options' => [
                     "It bridges theoretical knowledge with hands-on lab projects and industry requirements",
                     "It is purely an optional theoretical exercise",
@@ -298,7 +298,7 @@ Output MUST be strictly valid JSON array matching this format without any markdo
                     "It has no connection to future workplace demands"
                 ],
                 'correct_answer' => 0,
-                'explanation' => "Practical alignment and experiential learning are central to the SPI curriculum.",
+                'explanation' => "Practical alignment and experiential learning are central to the curriculum.",
                 'difficulty' => 'Medium',
                 'points' => 10,
             ],
@@ -353,7 +353,7 @@ Provide output strictly in JSON format matching:
                 "Mastered core principles, structured logic, and execution patterns.",
                 "Identified common development pitfalls and standard debugging methodologies.",
                 "Applied practical problem-solving exercises to reinforce skill retention.",
-                "Connected theoretical learning to Saint Paul Institute degree competencies."
+                "Connected theoretical learning to degree competencies."
             ],
             'estimated_reading_minutes' => 5,
             'suggested_review_schedule' => "Review within 24 hours, then 3 days later, and prior to the module quiz.",
@@ -393,7 +393,7 @@ Completed Lesson: '{$completedLesson}'
 Programming Language/Tech: '{$technology}'
 Quiz Score: {$quizScore}%
 
-Act as a Senior IT Mentor & Software Architect at Saint Paul Institute. Provide:
+Act as a Senior IT Mentor & Software Architect. Provide:
 1. 'next_topic': The exact technical topic they must learn next.
 2. 'practice_project': A small hands-on task/exercise to build.
 3. 'common_pitfalls': Array of 2 common bugs/errors developers face in this next topic.
@@ -451,7 +451,7 @@ Student CEFR Level: Intermediate (B1)
 Completed Lesson: '{$completedLesson}'
 Quiz/Exercise Score: {$quizScore}%
 
-Act as an expert ESL/EFL English Instructor at Saint Paul Institute. Provide:
+Act as an expert ESL/EFL English Instructor. Provide:
 1. 'feedback': Encouraging feedback focusing on the learned grammar/topic.
 2. 'next_topic': The logical next grammar/vocabulary topic to study.
 3. 'daily_practice_task': A 5-minute practical task (Writing prompt or Speaking topic).
@@ -503,7 +503,7 @@ Student Major: Agriculture & Smart Agro-Tech
 Completed Lesson: '{$completedLesson}'
 Quiz Score: {$quizScore}%
 
-Act as an Agricultural Extension Specialist & Agronomist at Saint Paul Institute. Provide:
+Act as an Agricultural Extension Specialist & Agronomist. Provide:
 1. 'field_practice': A practical task to observe or practice in the farm/field.
 2. 'next_topic': The next logical agronomy topic (e.g. Organic pest control, Soil pH balancing, Drip irrigation).
 3. 'smart_farming_tip': A modern tech/IoT application related to this lesson.
@@ -555,7 +555,7 @@ Student Major: Social Work & Community Development
 Completed Lesson: '{$completedLesson}'
 Quiz/Assessment Score: {$quizScore}%
 
-Act as a Senior Licensed Social Worker & Academic Supervisor at Saint Paul Institute. Provide:
+Act as a Senior Licensed Social Worker & Academic Supervisor. Provide:
 1. 'reflection_question': A deep ethical reflection question based on the topic.
 2. 'simulated_case': A short scenario/case study for the student to analyze.
 3. 'next_topic': The next core social work subject (e.g. Family Assessment, Trauma-Informed Care, Referral Systems).
@@ -607,7 +607,7 @@ Student Major: Tourism & Hospitality Management
 Completed Lesson: '{$completedLesson}'
 Quiz Score: {$quizScore}%
 
-Act as a Hospitality Director & Heritage Tour Consultant at Saint Paul Institute. Provide:
+Act as a Hospitality Director & Heritage Tour Consultant. Provide:
 1. 'hospitality_scenario': A real-world customer service or tour guidance scenario.
 2. 'tour_script': A concise English speaking script example for greeting and cultural interpretation.
 3. 'next_topic': The next logical tourism topic (e.g. Eco-Tourism Guiding, Crisis Communication, Food & Beverage Revenue).
@@ -682,7 +682,7 @@ Provide a comprehensive code review in valid JSON format:
     public function diagnoseCropDisease(string $description, ?string $cropType = null): ?array
     {
         $prompt = "
-Act as an Agronomy Plant Pathologist at Saint Paul Institute in Cambodia.
+Act as an Agronomy Plant Pathologist in Cambodia.
 Crop: " . ($cropType ?: 'Rice / Cassava / Pepper / Vegetables') . "
 Reported Symptoms / Field Observation:
 \"{$description}\"
@@ -708,7 +708,7 @@ Provide diagnosis and treatment advice in valid JSON format:
     public function checkEnglishGrammar(string $text, string $targetLevel = 'B1'): ?array
     {
         $prompt = "
-Act as an ESL Writing Assessor at Saint Paul Institute.
+Act as an ESL Writing Assessor.
 Target Level: {$targetLevel}
 Student Submission:
 \"{$text}\"
@@ -736,7 +736,7 @@ Provide structured grammar feedback in valid JSON format:
     public function evaluateSocialWorkScenario(string $scenario, string $studentResponse): ?array
     {
         $prompt = "
-Act as a Social Work Academic Supervisor at Saint Paul Institute.
+Act as a Social Work Academic Supervisor.
 Scenario: \"{$scenario}\"
 Student Response: \"{$studentResponse}\"
 
@@ -761,7 +761,7 @@ Output strictly in valid JSON format:
     public function reviewHospitality(string $scenario, string $studentResponse): ?array
     {
         $prompt = "
-Act as a hospitality director and tour consultant at Saint Paul Institute.
+Act as a hospitality director and tour consultant.
 Scenario: \"{$scenario}\"
 Student Response: \"{$studentResponse}\"
 

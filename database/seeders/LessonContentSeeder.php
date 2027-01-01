@@ -406,7 +406,7 @@ public function index(Request $request)
                     'យល់ដឹងពី Primitive Data Types (int, float, char)',
                     'ដោះស្រាយ Error Syntax ទូទៅក្នុងការ Compile'
                 ],
-                'content'          => "# Introduction to C Programming Syntax\n\nភាសា C គឺជាភាសាមូលដ្ឋានដ៏សំខាន់សម្រាប់វិស្វកម្មកុំព្យូទ័រ។\n\n```c\n#include <stdio.h>\n\nint main() {\n    printf(\"Hello, World from Saint Paul Institute!\\n\");\n    return 0;\n}\n```",
+                'content'          => "# Introduction to C Programming Syntax\n\nភាសា C គឺជាភាសាមូលដ្ឋានដ៏សំខាន់សម្រាប់វិស្វកម្មកុំព្យូទ័រ។\n\n```c\n#include <stdio.h>\n\nint main() {\n    printf(\"Hello, World from E-LMS!\\n\");\n    return 0;\n}\n```",
             ]);
 
             LessonResource::updateOrCreate([

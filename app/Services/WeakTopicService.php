@@ -404,7 +404,7 @@ class WeakTopicService
                     'priority' => $t['priority'],
                 ], array_slice($weakTopics, 0, 5));
 
-                $sysPrompt = "You are the SPI E-LMS Weak Topics Learning Coach. Analyze the student's weak topics (score < 70%). Pick ONE topic ID to prioritize and give concise advice (1-2 sentences in Khmer and English). NEVER invent topic IDs. Output JSON ONLY: {\"topic_id\": int, \"advice_km\": string, \"advice_en\": string}";
+                $sysPrompt = "You are the E-LMS Weak Topics Learning Coach. Analyze the student's weak topics (score < 70%). Pick ONE topic ID to prioritize and give concise advice (1-2 sentences in Khmer and English). NEVER invent topic IDs. Output JSON ONLY: {\"topic_id\": int, \"advice_km\": string, \"advice_en\": string}";
                 $usrPrompt = 'Student weak topics: ' . json_encode($nonPiiTopics, JSON_UNESCAPED_SLASHES);
 
                 $aiResp = $this->chatService->generateStructuredOrCustomText($sysPrompt, $usrPrompt);

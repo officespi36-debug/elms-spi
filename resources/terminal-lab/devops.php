@@ -5,9 +5,9 @@
 $home = '/home/student';
 $config = ["{$home}/.gitconfig" => "[user]\n\tname = Sok Dara\n\temail = dara@spi.lab\n"];
 $url = 'https://git.spi.lab/school-site.git';
-$start = ["git clone {$url}", 'cd school-site', 'echo "<title>SPI</title>" > index.html', 'echo "<h1>Welcome</h1>" >> index.html'];
+$start = ["git clone {$url}", 'cd school-site', 'echo "<title>ELMS</title>" > index.html', 'echo "<h1>Welcome</h1>" >> index.html'];
 $push = ['git add .', 'git commit -m "Add site"', 'git push -u origin main'];
-$flow = "cat > .github/workflows/check.yml <<EOF\nname: Check\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Title\n        run: grep -q SPI index.html\nEOF";
+$flow = "cat > .github/workflows/check.yml <<EOF\nname: Check\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Title\n        run: grep -q ELMS index.html\nEOF";
 $work = fn (array $setup) => ['hosts' => ['laptop' => ['files' => $config]], 'remotes' => [$url], 'setup' => $setup];
 $infra = fn (array $files, array $setup = []) => ['hosts' => ['laptop' => ['files' => $files]], 'setup' => $setup];
 
@@ -18,10 +18,10 @@ return [
         'world' => $work([...$start, ...$push]),
         'goals' => [
             [['`.github/workflows/check.yml` នៅលើ remote', '`.github/workflows/check.yml` is on the remote'], ['remote', $url, 'main', ['has' => ['.github/workflows/check.yml' => '/jobs:/']]]],
-            [['pipeline យកកូដមក (`actions/checkout`) រួចពិនិត្យថា `index.html` មាន `SPI`', 'The pipeline gets the code (`actions/checkout`) and checks that `index.html` holds `SPI`'], ['remote', $url, 'main', ['has' => ['.github/workflows/check.yml' => '/actions\/checkout.*grep.*SPI.*index\.html/s']]]],
+            [['pipeline យកកូដមក (`actions/checkout`) រួចពិនិត្យថា `index.html` មាន `ELMS`', 'The pipeline gets the code (`actions/checkout`) and checks that `index.html` holds `ELMS`'], ['remote', $url, 'main', ['has' => ['.github/workflows/check.yml' => '/actions\/checkout.*grep.*ELMS.*index\.html/s']]]],
             [['ការដំណើរការចុងក្រោយជោគជ័យ', 'The last run succeeded'], ['ci', $url, []]],
         ],
-        'hints' => [['`mkdir -p .github/workflows` រួចសរសេរឯកសារដោយ `nano`៖ `name`, `on: push` និង `jobs`។', '`mkdir -p .github/workflows`, then write the file with `nano`: `name`, `on: push` and `jobs`.'], ['job មួយត្រូវការ `runs-on: ubuntu-latest` និង `steps`៖ មួយជា `uses: actions/checkout@v4` មួយទៀតជា `run: grep -q SPI index.html`។ មើលលទ្ធផលដោយ `gh run view --log`។', 'A job needs `runs-on: ubuntu-latest` and `steps`: one is `uses: actions/checkout@v4`, another `run: grep -q SPI index.html`. See the result with `gh run view --log`.']],
+        'hints' => [['`mkdir -p .github/workflows` រួចសរសេរឯកសារដោយ `nano`៖ `name`, `on: push` និង `jobs`។', '`mkdir -p .github/workflows`, then write the file with `nano`: `name`, `on: push` and `jobs`.'], ['job មួយត្រូវការ `runs-on: ubuntu-latest` និង `steps`៖ មួយជា `uses: actions/checkout@v4` មួយទៀតជា `run: grep -q ELMS index.html`។ មើលលទ្ធផលដោយ `gh run view --log`។', 'A job needs `runs-on: ubuntu-latest` and `steps`: one is `uses: actions/checkout@v4`, another `run: grep -q ELMS index.html`. See the result with `gh run view --log`.']],
         'solution' => ['cd school-site', 'mkdir -p .github/workflows', $flow, 'git add .', 'git commit -m "Add pipeline"', 'git push', 'gh run view --log'],
     ],
     [
@@ -54,10 +54,10 @@ return [
         'goals' => [
             [['`infra/main.tf` មាន resource `local_file`', '`infra/main.tf` has a resource `local_file`'], ['file', 'laptop', "{$home}/infra/main.tf", ['has' => '/resource\s+"local_file"\s+"\w+"/']]],
             [['អ្នកបានមើល plan មុន', 'You looked at the plan first'], ['ran', 'laptop', '/^terraform plan\b/']],
-            [['Terraform បានបង្កើត `infra/hello.txt` ដែលមាន `Hello SPI`', 'Terraform made `infra/hello.txt` with the text `Hello SPI`'], ['all', ['file', 'laptop', "{$home}/infra/hello.txt", ['has' => '/^Hello SPI\s*$/']], ['file', 'laptop', "{$home}/infra/terraform.tfstate", ['has' => '/hello\.txt/']]]],
+            [['Terraform បានបង្កើត `infra/hello.txt` ដែលមាន `Hello ELMS`', 'Terraform made `infra/hello.txt` with the text `Hello ELMS`'], ['all', ['file', 'laptop', "{$home}/infra/hello.txt", ['has' => '/^Hello ELMS\s*$/']], ['file', 'laptop', "{$home}/infra/terraform.tfstate", ['has' => '/hello\.txt/']]]],
         ],
-        'hints' => [['resource មួយមាន `filename = "hello.txt"` និង `content = "Hello SPI"`។ `terraform help` បង្ហាញឧទាហរណ៍។', 'The resource has `filename = "hello.txt"` and `content = "Hello SPI"`. `terraform help` shows an example.'], ['លំដាប់៖ `terraform init`, `terraform plan`, `terraform apply` រួចវាយ `yes`។', 'The order: `terraform init`, `terraform plan`, `terraform apply`, and then type `yes`.']],
-        'solution' => ['cd infra', "cat > main.tf <<EOF\nresource \"local_file\" \"hello\" {\n  filename = \"hello.txt\"\n  content  = \"Hello SPI\"\n}\nEOF", 'terraform init', 'terraform plan', ['laptop', 'terraform apply', ['yes']], 'cat hello.txt'],
+        'hints' => [['resource មួយមាន `filename = "hello.txt"` និង `content = "Hello ELMS"`។ `terraform help` បង្ហាញឧទាហរណ៍។', 'The resource has `filename = "hello.txt"` and `content = "Hello ELMS"`. `terraform help` shows an example.'], ['លំដាប់៖ `terraform init`, `terraform plan`, `terraform apply` រួចវាយ `yes`។', 'The order: `terraform init`, `terraform plan`, `terraform apply`, and then type `yes`.']],
+        'solution' => ['cd infra', "cat > main.tf <<EOF\nresource \"local_file\" \"hello\" {\n  filename = \"hello.txt\"\n  content  = \"Hello ELMS\"\n}\nEOF", 'terraform init', 'terraform plan', ['laptop', 'terraform apply', ['yes']], 'cat hello.txt'],
     ],
     [
         'slug' => 'tf-variables', 'title' => ['Variable និង output', 'Variables and outputs'], 'minutes' => 20, 'xp' => 100,

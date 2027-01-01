@@ -18,7 +18,7 @@ export const eng: Record<string, Tool> = {
   'ENG-L02': {
     kind: 'speak',
     prompts: [
-      { text: 'Hello, my name is ___ and I study at Saint Paul Institute.', tip: ['និយាយឈ្មោះយឺតៗ និងច្បាស់។', 'Say your name slowly and clearly.'] },
+      { text: 'Hello, my name is ___ and I study at a university in Cambodia.', tip: ['និយាយឈ្មោះយឺតៗ និងច្បាស់។', 'Say your name slowly and clearly.'] },
       { text: 'I worked, I wanted, I called.', tip: ['ចុង -ed មានបីសំឡេង៖ /t/, /ɪd/, /d/។', 'The ending -ed has three sounds: /t/, /ɪd/ and /d/.'] },
       { text: 'She sells rice and fresh fish at the market.', tip: ['បញ្ចេញសំឡេងចុងពាក្យ៖ sells, rice, fresh, fish, market។', 'Say the last sound of each word: sells, rice, fresh, fish, market.'] },
       { text: 'Could you tell me how to get to the library, please?', tip: ['ឡើងសំឡេងបន្តិចនៅចុងសំណួរសុភាព។', 'Let your voice rise a little at the end of a polite question.'] },

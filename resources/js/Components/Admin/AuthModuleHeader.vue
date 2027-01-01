@@ -607,7 +607,7 @@ const handleUnlockAll = () => {
           <!-- Modal Footer -->
           <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
             <span class="text-slate-500 dark:text-slate-400 font-medium">
-              SPI AI E-Learning Platform • Security Command
+              E-LMS • Security Command
             </span>
             <button
               @click="isReviewModalOpen = false"

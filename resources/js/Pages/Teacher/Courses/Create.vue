@@ -13,7 +13,7 @@ const currentStep = ref(1)
 const maxReachedStep = ref(1)
 const stepError = ref<string | null>(null)
 
-// 5 Official Majors of Saint Paul Institute
+// 5 Official Majors
 const defaultMajors = [
   { id: 1, name: 'IT & Networking', code: 'IT' },
   { id: 2, name: 'Tourism Management', code: 'TM' },
@@ -104,7 +104,7 @@ const form = useForm({
   code: 'IT-DEV-101',
   major_id: props.majors?.[0]?.id || 1,
   learning_mode: 'instructor_led', // 'instructor_led' | 'self_paced'
-  short_description: 'Comprehensive curriculum covering backend API development, reactive frontend UI, database design, and cloud deployment for Saint Paul Institute students.',
+  short_description: 'Comprehensive curriculum covering backend API development, reactive frontend UI, database design, and cloud deployment for students.',
   
   // Step 2: Content
   modules_data: [] as Module[],
@@ -276,7 +276,7 @@ const thumbnailPresets = [
             <span>Create New Course Wizard</span>
             <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Step {{ currentStep }} of 5</span>
           </h1>
-          <p class="text-xs text-slate-400 mt-0.5">Saint Paul Institute — 5-Step Multi-Stage Course Setup Wizard</p>
+          <p class="text-xs text-slate-400 mt-0.5">5-Step Multi-Stage Course Setup Wizard</p>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
@@ -394,7 +394,7 @@ const thumbnailPresets = [
                     {{ m.name }}
                   </option>
                 </select>
-                <p class="text-[10px] text-slate-500 mt-1">Official Saint Paul Institute academic disciplines</p>
+                <p class="text-[10px] text-slate-500 mt-1">Official academic disciplines</p>
               </div>
 
               <!-- របៀបសិក្សា (Mode) — Dropdown Instructor-led / Self-paced -->
@@ -675,13 +675,13 @@ const thumbnailPresets = [
                 </div>
 
                 <p class="text-[10px] text-slate-400 italic text-center">
-                  *Revenue split updates live automatically per Saint Paul Institute ABA PayWay configuration.
+                  *Revenue split updates live automatically per the ABA PayWay configuration.
                 </p>
               </div>
             </div>
 
             <div v-else class="p-4 bg-indigo-950/30 border border-indigo-500/30 rounded-2xl text-xs text-indigo-200">
-              ℹ️ Free courses are accessible to all enrolled Saint Paul Institute students without payment gateway checkout.
+              ℹ️ Free courses are accessible to all enrolled students without payment gateway checkout.
             </div>
           </div>
         </div>

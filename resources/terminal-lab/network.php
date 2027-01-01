@@ -7,7 +7,7 @@ $router = fn (int $x, int $y, array $ifaces, array $routes = []) => ['os' => 'ro
     'ifaces' => array_combine(array_map(fn ($n) => "GigabitEthernet0/{$n}", array_keys($ifaces)), array_map(fn ($ip) => is_array($ip) ? $ip : ['ip' => $ip], $ifaces))];
 $pc = fn (int $x, int $y, string $ip, string $gate = '', array $more = []) => ['x' => $x, 'y' => $y, 'ifaces' => ['eth0' => $ip === '' ? ['up' => false] : ['ip' => $ip]], 'routes' => $gate === '' ? [] : ['0.0.0.0/0' => $gate]] + $more;
 $win = fn (int $x, int $y, string $ip, string $gate, array $more = []) => ['os' => 'win', 'x' => $x, 'y' => $y, 'ifaces' => ['Ethernet' => ['ip' => $ip]], 'routes' => ['0.0.0.0/0' => $gate]] + $more;
-$web = ['services' => ['nginx' => ['port' => 80]], 'files' => ['/var/www/html/index.html' => "<h1>SPI intranet</h1>\n"]];
+$web = ['services' => ['nginx' => ['port' => 80]], 'files' => ['/var/www/html/index.html' => "<h1>ELMS intranet</h1>\n"]];
 $g = fn (string $host, int $n) => "{$host}:GigabitEthernet0/{$n}";
 $f = fn (string $host, int $n) => "{$host}:FastEthernet0/{$n}";
 // Two networks joined by one router: PCs on the left, a server on the right.

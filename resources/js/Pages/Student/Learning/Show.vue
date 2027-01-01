@@ -312,7 +312,7 @@ const studentCode = ref(
 `#include <stdio.h>
 
 int main() {
-    printf("Hello SPI AI-ELMS! Learning in Focus Mode.\\n");
+    printf("Hello E-LMS! Learning in Focus Mode.\\n");
     int a = 15, b = 4;
     printf("Remainder: %d %% %d = %d\\n", a, b, a % b);
     return 0;
@@ -326,7 +326,7 @@ const runCode = () => {
   codeOutput.value = 'Compiling and executing code...\n'
   setTimeout(() => {
     isRunningCode.value = false
-    codeOutput.value = `[OUTPUT - Execution Succeeded (0.04s)]\nHello SPI AI-ELMS! Learning in Focus Mode.\nRemainder: 15 % 4 = 3\n\nProcess finished with exit code 0`
+    codeOutput.value = `[OUTPUT - Execution Succeeded (0.04s)]\nHello E-LMS! Learning in Focus Mode.\nRemainder: 15 % 4 = 3\n\nProcess finished with exit code 0`
     updateProgressToServer(100, 30, true)
   }, 900)
 }

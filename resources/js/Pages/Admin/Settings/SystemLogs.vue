@@ -54,12 +54,12 @@ const logs = ref<SystemLogItem[]>(props.initialLogs && props.initialLogs.length 
     role: 'Admin',
     module: 'System Settings',
     action: 'Settings Updated',
-    description: 'Updated general settings: Institution name "Saint Paul Institute", Timezone "Asia/Phnom_Penh", Date format "DD/MM/YYYY".',
+    description: 'Updated general settings: Institution name "E-LMS", Timezone "Asia/Phnom_Penh", Date format "DD/MM/YYYY".',
     ip_address: '192.168.1.45',
     status: 'Success',
     details: {
-      institution_name: 'Saint Paul Institute',
-      institution_code: 'SPI',
+      institution_name: 'E-LMS',
+      institution_code: 'E-LMS',
       timezone: 'Asia/Phnom_Penh',
       date_format: 'DD/MM/YYYY'
     },
@@ -129,7 +129,7 @@ const logs = ref<SystemLogItem[]>(props.initialLogs && props.initialLogs.length 
     role: 'Admin',
     module: 'Academic Structure',
     action: 'Update Academic Year',
-    description: 'Enforced active academic year to "2026–2027" and verified 5 SPI major curriculum pipelines.',
+    description: 'Enforced active academic year to "2026–2027" and verified 5 major curriculum pipelines.',
     ip_address: '192.168.1.45',
     status: 'Success',
     details: {
@@ -696,7 +696,7 @@ function getRoleBadge(role: string) {
         </div>
         <div class="text-slate-500 text-[10px] flex items-center gap-1">
           <span>🔒</span>
-          <span>SPI Audit Compliance Rule: Logs are strictly append-only and cannot be manually modified.</span>
+          <span>Audit Compliance Rule: Logs are strictly append-only and cannot be manually modified.</span>
         </div>
       </div>
     </div>
@@ -786,7 +786,7 @@ function getRoleBadge(role: string) {
             <span class="text-base shrink-0">🔒</span>
             <div>
               <strong>Audit Trail Integrity:</strong>
-              This record is securely stored in compliance with Saint Paul Institute academic auditing rules. System logs cannot be deleted or altered by standard administrative users.
+              This record is securely stored in compliance with academic auditing rules. System logs cannot be deleted or altered by standard administrative users.
             </div>
           </div>
         </div>

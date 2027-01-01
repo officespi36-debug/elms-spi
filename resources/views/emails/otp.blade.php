@@ -96,11 +96,11 @@
               <table border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
                 <tr>
                   <td align="center" valign="middle" style="padding-right: 8px;">
-                    <img src="https://spilms.tech/images/logo.png" alt="SPI Logo" width="30" height="30" style="display: block; width: 30px; height: 30px; border-radius: 50%; object-fit: cover;">
+                    <img src="https://spilms.tech/images/logo.png" alt="E-LMS" width="30" height="30" style="display: block; width: 30px; height: 30px; border-radius: 50%; object-fit: cover;">
                   </td>
                   <td align="center" valign="middle">
                     <span style="font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.4px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                      SPI E-LMS
+                      E-LMS
                     </span>
                   </td>
                 </tr>
@@ -196,7 +196,7 @@
                 <tr>
                   <!-- Left: Copyright -->
                   <td align="left" valign="middle" style="font-size: 12.5px; color: #64748b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                    © {{ date('Y') }} SPI E-LMS
+                    © {{ date('Y') }} E-LMS
                   </td>
 
                   <!-- Right: Only YouTube & Telegram Icons -->

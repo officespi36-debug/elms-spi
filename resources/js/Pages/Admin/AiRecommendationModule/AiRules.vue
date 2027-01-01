@@ -185,7 +185,7 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
           <span class="text-[11px] font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
             <span>📊</span>
-            <span>ADMIN MONITORING — RECOMMENDATIONS ACCORDING TO 5 SPI MAJORS</span>
+            <span>ADMIN MONITORING — RECOMMENDATIONS ACCORDING TO 5 MAJORS</span>
           </span>
           <span class="text-[10px] text-slate-400 italic">
             Admin មិនកែ Recommendation ដោយដៃទេ Admin មានតួនាទី Monitor & Configure

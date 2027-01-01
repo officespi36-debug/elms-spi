@@ -362,7 +362,7 @@ const getStudentLearningData = (student: any) => {
               </span>
             </div>
             <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              {{ t('រៀបចំ និងភ្ជាប់និស្សិត៖', 'Organize and place students:') }} <strong class="text-emerald-600 dark:text-emerald-400">{{ t('និស្សិត (Student)', 'Student') }}</strong> ➔ <strong class="text-indigo-600 dark:text-indigo-400">{{ t('ជំនាញទាំង ៥ (5 SPI Majors)', '5 SPI Majors') }}</strong> ➔ <strong class="text-teal-600 dark:text-teal-400">{{ t('ឆ្នាំសិក្សា (Academic Year)', 'Academic Year') }}</strong>
+              {{ t('រៀបចំ និងភ្ជាប់និស្សិត៖', 'Organize and place students:') }} <strong class="text-emerald-600 dark:text-emerald-400">{{ t('និស្សិត (Student)', 'Student') }}</strong> ➔ <strong class="text-indigo-600 dark:text-indigo-400">{{ t('ជំនាញទាំង ៥ (5 Majors)', '5 Majors') }}</strong> ➔ <strong class="text-teal-600 dark:text-teal-400">{{ t('ឆ្នាំសិក្សា (Academic Year)', 'Academic Year') }}</strong>
             </p>
           </div>
         </div>
@@ -396,7 +396,7 @@ const getStudentLearningData = (student: any) => {
 
           <!-- Filter by Major (5 SPI Majors) -->
           <select v-model="selectedMajor" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold focus:outline-none focus:border-emerald-500 cursor-pointer">
-            <option value="">{{ t('ជំនាញទាំងអស់ (All Majors)', 'All Majors (5 SPI Majors)') }}</option>
+            <option value="">{{ t('ជំនាញទាំងអស់ (All Majors)', 'All Majors (5 Majors)') }}</option>
             <option v-for="m in props.majors" :key="m.id" :value="m.id">
               {{ m.name }}
             </option>
@@ -796,14 +796,14 @@ const getStudentLearningData = (student: any) => {
                 <div>
                   <label class="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400 mb-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/></svg>
-                    <span>Major (5 SPI Majors) *</span>
+                    <span>Major (5 Majors) *</span>
                   </label>
                   <select
                     v-model="studentForm.major_id"
                     required
                     class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 font-bold focus:outline-none focus:border-emerald-500 cursor-pointer"
                   >
-                    <option value="" disabled>-- ជ្រើសរើស Major (5 SPI Majors) --</option>
+                    <option value="" disabled>-- ជ្រើសរើស Major (5 Majors) --</option>
                     <option v-for="m in props.majors" :key="m.id" :value="m.id">
                       {{ m.name }} — {{ m.department?.name || 'Department' }}
                     </option>

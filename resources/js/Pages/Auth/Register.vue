@@ -145,7 +145,7 @@ const selectedRegisterSuggestionIndex = ref(-1)
 
 const emailDomains = [
   { domain: '@gmail.com', icon: '⚡', name: 'Gmail' },
-  { domain: '@spi.edu.kh', icon: '🎓', name: 'SPI Mail' },
+  { domain: '@spi.edu.kh', icon: '🎓', name: 'School Mail' },
   { domain: '@yahoo.com', icon: '📧', name: 'Yahoo' },
   { domain: '@outlook.com', icon: '💼', name: 'Outlook' },
 ]

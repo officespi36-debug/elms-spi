@@ -39,7 +39,7 @@ const defaultSession: SessionData = {
   amount_khr_raw: 120000,
   amount_usd: '≈ $30.00 USD',
   amount_usd_raw: 30.00,
-  merchant_name: 'Saint Paul Institute',
+  merchant_name: 'E-LMS',
   merchant_id: '002 328 456',
   due_date: 'June 07, 2025',
   due_date_iso: '2025-06-07',
@@ -599,7 +599,7 @@ onUnmounted(() => {
               <span>Security Notice</span>
             </div>
             <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              Only pay to the official SPI merchant account. Do not share your payment information with anyone.
+              Only pay to the official merchant account. Do not share your payment information with anyone.
             </p>
             <a href="#" class="text-[10px] text-purple-600 dark:text-purple-400 font-bold hover:underline block pt-1">
               Learn more about payment security →
@@ -722,7 +722,7 @@ onUnmounted(() => {
         </div>
 
         <div class="space-y-2.5 text-xs">
-          <div class="flex justify-between"><span class="text-slate-500">Institution:</span><span class="font-bold">Saint Paul Institute (SPI)</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Platform:</span><span class="font-bold">E-LMS</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Student Name:</span><span class="font-bold">{{ session.student_name }} ({{ session.student_id }})</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Course / Program:</span><span class="font-bold">{{ session.course_name }}</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Payment Method:</span><span class="font-bold">ABA KHQR</span></div>

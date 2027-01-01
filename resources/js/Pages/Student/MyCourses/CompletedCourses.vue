@@ -491,7 +491,7 @@ const openLatestCertificateModal = (e: Event) => {
       status: 'completed',
       progress: 100,
       teacher: {
-        name: latest.teacherName || 'SPI Instructor',
+        name: latest.teacherName || 'Instructor',
         name_kh: latest.teacherNameKh,
       },
       completedDate: latest.certIssueDate || '',
@@ -1244,7 +1244,7 @@ onUnmounted(() => {
             <div v-if="latestCertData" class="flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 dark:bg-student-canvas/80 border border-slate-200 dark:border-student-line">
               <!-- Mini Certificate Thumbnail -->
               <div class="w-14 h-16 rounded-lg bg-amber-50 border-2 border-amber-300 p-1 flex flex-col justify-between text-center shadow-md shrink-0">
-                <div class="text-[6px] font-bold text-amber-900">SAINT PAUL</div>
+                <div class="text-[6px] font-bold text-amber-900">E-LMS</div>
                 <div class="w-5 h-5 rounded-full bg-amber-400/30 border border-amber-500 mx-auto flex items-center justify-center text-[8px] text-amber-800 font-bold">
                   ★
                 </div>
@@ -1395,7 +1395,7 @@ onUnmounted(() => {
         <!-- Certificate Card Display -->
         <div class="rounded-2xl border-4 border-amber-400/60 bg-gradient-to-b from-amber-50 to-amber-100/90 text-slate-900 p-6 sm:p-8 text-center space-y-4 shadow-xl">
           <div class="space-y-1">
-            <h3 class="text-xs font-mono uppercase tracking-widest text-amber-800 font-bold">Saint Paul Institute</h3>
+            <h3 class="text-xs font-mono uppercase tracking-widest text-amber-800 font-bold">E-LMS</h3>
             <h2 class="text-xl sm:text-2xl font-serif font-black text-amber-950">Certificate of Completion</h2>
             <p class="text-[11px] text-slate-600">This is to proudly certify that</p>
           </div>
@@ -1510,7 +1510,7 @@ onUnmounted(() => {
 
         <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
           {{ localizedMissingCertReason(selectedCertCourse) }}
-          {{ currentLang === 'km' ? 'អ្នកអាចធ្វើតេស្តវាយតម្លៃឡើងវិញគ្រប់ពេល ដើម្បីទទួលបានវិញ្ញាបនបត្រផ្លូវការ។' : 'You can take or retake the assessment at any time to qualify for the official SPI certificate.' }}
+          {{ currentLang === 'km' ? 'អ្នកអាចធ្វើតេស្តវាយតម្លៃឡើងវិញគ្រប់ពេល ដើម្បីទទួលបានវិញ្ញាបនបត្រផ្លូវការ។' : 'You can take or retake the assessment at any time to qualify for the official certificate.' }}
         </p>
 
         <div class="flex items-center justify-end gap-3 pt-2">

@@ -228,7 +228,7 @@ class StudentContentApiController extends Controller
         $courseTitle = $course?->title ?: 'SPILMS Course';
         $courseCode = $course?->code ?: '';
         $teacherName = $course?->teacher?->name ?: 'Instructor';
-        $description = trim((string) ($lesson?->summary ?: $course?->description ?: 'Official course syllabus, outline, and study guide from Saint Paul Institute E-LMS.'));
+        $description = trim((string) ($lesson?->summary ?: $course?->description ?: 'Official course syllabus, outline, and study guide from E-LMS.'));
 
         $lessonTitles = [];
         if ($course) {
@@ -276,7 +276,7 @@ class StudentContentApiController extends Controller
             . '.footer{margin-top:32px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:10px;color:#64748b;}'
             . '</style></head><body>'
             . '<div class="header">'
-            . '<div class="brand">SPILMS · Saint Paul Institute E-Learning</div>'
+            . '<div class="brand">E-LMS</div>'
             . '<h1>' . $esc($title) . '</h1>'
             . '<div class="meta">Course: ' . $esc($courseTitle) . ($courseCode ? ' (' . $esc($courseCode) . ')' : '') . ' &nbsp;|&nbsp; Instructor: ' . $esc($teacherName) . '</div>'
             . '</div>'

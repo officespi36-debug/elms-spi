@@ -232,7 +232,7 @@ class AuthController extends Controller
                     "🔑 <b>លេខកូដផ្ទៀងផ្ទាត់ OTP (Email)</b>\n" .
                     "━━━━━━━━━━━━━━━━━━━━━\n\n" .
                     "សួស្តី <b>" . ($user?->name_kh ?: $safeName) . "</b> 👋\n" .
-                    "លេខកូដសម្ងាត់ 6 ខ្ទង់របស់អ្នកសម្រាប់ចូលប្រើប្រាស់ SPI E-LMS គឺ៖\n\n" .
+                    "លេខកូដសម្ងាត់ 6 ខ្ទង់របស់អ្នកសម្រាប់ចូលប្រើប្រាស់ E-LMS គឺ៖\n\n" .
                     "👉 <code>{$safeOtp}</code>\n\n" .
                     "⏰ លេខកូដនេះមានសុពលភាពរយៈពេល <b>5 នាទី</b>។\n" .
                     "📱 <b>ឧបករណ៍៖</b> {$safeDevice} ({$safeBrowser})\n" .
@@ -250,7 +250,7 @@ class AuthController extends Controller
             $resendApiKey = str_replace('ZET3HK1', 'ZET3Hk1', $resendApiKey);
         }
         $fromAddress = config('mail.from.address') ?: env('MAIL_FROM_ADDRESS', 'info@spilms.tech');
-        $fromName = config('mail.from.name') ?: env('MAIL_FROM_NAME', 'Saint Paul Institute (E-LMS)');
+        $fromName = config('mail.from.name') ?: env('MAIL_FROM_NAME', 'E-LMS');
         $fromHeader = "{$fromName} <{$fromAddress}>";
 
         $subject = "Verify Your Email: {$otp}";
@@ -260,10 +260,10 @@ class AuthController extends Controller
             $htmlContent = view('emails.otp', ['otp' => $otp, 'user' => $user])->render();
         } catch (\Throwable $viewEx) {
             Log::warning('Email view render warning: ' . $viewEx->getMessage());
-            $htmlContent = "<div style='font-family: sans-serif; padding: 24px; text-align: center;'><h2>SPI E-LMS</h2><p>Your verification code is: <strong style='font-size: 24px;'>{$otp}</strong></p><p style='color: #666;'>Code expires in 5 minutes.</p></div>";
+            $htmlContent = "<div style='font-family: sans-serif; padding: 24px; text-align: center;'><h2>E-LMS</h2><p>Your verification code is: <strong style='font-size: 24px;'>{$otp}</strong></p><p style='color: #666;'>Code expires in 5 minutes.</p></div>";
         }
 
-        $plainText = "SPI E-LMS - Verify your email address\n\nPlease enter the verification code to confirm your email address:\n\n{$otp}\n\nIf you didn't request this verification code, please ignore this email.\n(Code expires in 5 minutes)\n\nhttps://spilms.tech";
+        $plainText = "E-LMS - Verify your email address\n\nPlease enter the verification code to confirm your email address:\n\n{$otp}\n\nIf you didn't request this verification code, please ignore this email.\n(Code expires in 5 minutes)\n\nhttps://spilms.tech";
 
         $sent = false;
         $errorMsg = null;
@@ -792,7 +792,7 @@ class AuthController extends Controller
                     "🔑 <b>លេខកូដផ្ទៀងផ្ទាត់ OTP</b>\n" .
                     "━━━━━━━━━━━━━━━━━━━━━\n\n" .
                     "សួស្តី <b>" . ($user?->name_kh ?: ($user?->name ?: 'Student')) . "</b> 👋\n" .
-                    "លេខកូដសម្ងាត់ 6 ខ្ទង់របស់អ្នកសម្រាប់ចូលប្រើប្រាស់ SPI E-LMS គឺ៖\n\n" .
+                    "លេខកូដសម្ងាត់ 6 ខ្ទង់របស់អ្នកសម្រាប់ចូលប្រើប្រាស់ E-LMS គឺ៖\n\n" .
                     "👉 <code>{$otp}</code> 👈\n\n" .
                     "⏰ លេខកូដនេះមានសុពលភាពរយៈពេល <b>5 នាទី</b>។\n" .
                     "📱 សម្រាប់លេខទូរស័ព្ទ៖ <code>{$e164Phone}</code>\n\n" .

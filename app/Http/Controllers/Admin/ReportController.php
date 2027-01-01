@@ -287,7 +287,7 @@ class ReportController extends Controller
 <html>
 <head>
     <meta charset='utf-8'>
-    <title>SPI ELMS — Academic Report (" . strtoupper($type) . ")</title>
+    <title>E-LMS — Academic Report (" . strtoupper($type) . ")</title>
     <style>
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; }
         .header { border-bottom: 2px solid #0284c7; padding-bottom: 15px; margin-bottom: 25px; }
@@ -305,7 +305,7 @@ class ReportController extends Controller
 </head>
 <body onload='window.print()'>
     <div class='header'>
-        <div class='title'>SAINT PAUL INSTITUTE — ACADEMIC ANALYTICS REPORT</div>
+        <div class='title'>ACADEMIC ANALYTICS REPORT</div>
         <div class='subtitle'>Report Scope: " . strtoupper($type) . " REPORT • Generated: " . date('Y-m-d H:i') . " • " . $academicYear . "</div>
     </div>
 
@@ -331,7 +331,7 @@ class ReportController extends Controller
     <table>
         <thead>
             <tr>
-                <th>Major (5 Canonical SPI Majors)</th>
+                <th>Major (5 Canonical Majors)</th>
                 <th>Enrolled Students</th>
                 <th>Active Courses</th>
                 <th>Avg Progress</th>
@@ -378,7 +378,7 @@ class ReportController extends Controller
     </table>
 
     <div class='footer'>
-        Certified Official Academic Analytics Report • Saint Paul Institute ELMS • Confidential Administrative Record
+        Certified Official Academic Analytics Report • E-LMS • Confidential Administrative Record
     </div>
 </body>
 </html>";

@@ -54,7 +54,7 @@
 
   <!-- Preheader text for email clients -->
   <div style="display: none; font-size: 1px; color: #ffffff; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
-    Security Alert: A new login to your SPI E-LMS account ({{ $email }}) was detected.
+    Security Alert: A new login to your E-LMS account ({{ $email }}) was detected.
   </div>
 
   <!-- Outer Centering Table -->
@@ -71,11 +71,11 @@
               <table border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
                 <tr>
                   <td align="center" valign="middle" style="padding-right: 10px;">
-                    <img src="https://spilms.tech/images/logo.png" alt="SPI Logo" width="38" height="38" style="display: block; width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
+                    <img src="https://spilms.tech/images/logo.png" alt="E-LMS" width="38" height="38" style="display: block; width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
                   </td>
                   <td align="center" valign="middle">
                     <span style="font-size: 22px; font-weight: 800; color: #1c1e21; letter-spacing: -0.4px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-                      SPI E-LMS
+                      E-LMS
                     </span>
                   </td>
                 </tr>
@@ -96,7 +96,7 @@
           <tr>
             <td style="padding-bottom: 24px;">
               <p style="margin: 0; font-size: 15px; color: #1c1e21; line-height: 1.5;">
-                We detected a recent login to your SPI E-LMS account. Please review the login details below:
+                We detected a recent login to your E-LMS account. Please review the login details below:
               </p>
             </td>
           </tr>
@@ -190,10 +190,10 @@
                 This message was sent to <a href="mailto:{{ $email }}" style="color: #65676b; text-decoration: underline;">{{ $email }}</a> at your request.
               </p>
               <p style="margin: 0 0 6px 0; font-size: 12px; color: #8a8d91; line-height: 1.5;">
-                Saint Paul Institute • E-Learning Management System
+                E-LMS
               </p>
               <p style="margin: 0; font-size: 12px; color: #8a8d91; line-height: 1.5;">
-                <a href="https://spilms.tech" target="_blank" style="color: #0866ff; text-decoration: none; font-weight: 600;">spilms.tech</a> &nbsp;•&nbsp; &copy; {{ date('Y') }} SPI E-LMS. All rights reserved.
+                <a href="https://spilms.tech" target="_blank" style="color: #0866ff; text-decoration: none; font-weight: 600;">spilms.tech</a> &nbsp;•&nbsp; &copy; {{ date('Y') }} E-LMS. All rights reserved.
               </p>
             </td>
           </tr>

@@ -1117,7 +1117,7 @@ class AuthLogController extends Controller
     public function testEmergencyCall(Request $request)
     {
         $phone = $request->input('phone') ?: Setting::get('emergency_phone', config('services.emergency.phone', '0964618507'));
-        $msg = "This is a test emergency call from Saint Paul Institute Cyber Security Engine. All security channels are operational.";
+        $msg = "This is a test emergency call from E-LMS Cyber Security Engine. All security channels are operational.";
 
         $sent = EmergencyAlertService::triggerVoiceCall($phone, $msg);
         return redirect()->back()->with('success', "បានបញ្ជូនការសាកល្បង Call ទៅកាន់លេខទូរស័ព្ទ {$phone} រួចរាល់!");
@@ -1129,7 +1129,7 @@ class AuthLogController extends Controller
     public function testEmergencySms(Request $request)
     {
         $phone = $request->input('phone') ?: Setting::get('emergency_phone', config('services.emergency.phone', '0964618507'));
-        $msg = "🚨 [SPI E-LMS ALARM TEST] នេះជាសារតេស្តប្រព័ន្ធប្រកាសអាសន្នសន្តិសុខទូរស័ព្ទបន្ទាន់។ ប្រព័ន្ធដំណើរការបាន ១០០%!";
+        $msg = "🚨 [E-LMS ALARM TEST] នេះជាសារតេស្តប្រព័ន្ធប្រកាសអាសន្នសន្តិសុខទូរស័ព្ទបន្ទាន់។ ប្រព័ន្ធដំណើរការបាន ១០០%!";
 
         $sent = EmergencyAlertService::sendEmergencySms($phone, $msg);
         return redirect()->back()->with('success', "បានបញ្ជូនសារ SMS តេស្តទៅកាន់លេខទូរស័ព្ទ {$phone} រួចរាល់!");

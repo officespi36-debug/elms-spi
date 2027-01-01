@@ -641,7 +641,7 @@ const handleDownloadReceipt = () => {
       <div class="student-receipt bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative border border-slate-200">
         <div class="flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
-            <h3 class="text-base font-black font-serif uppercase tracking-wider text-slate-900">Official SPI e-Receipt</h3>
+            <h3 class="text-base font-black font-serif uppercase tracking-wider text-slate-900">Official e-Receipt</h3>
             <p class="text-[10px] text-slate-500 font-mono">REC-{{ selectedTransaction.transaction_id }}</p>
           </div>
           <button
@@ -653,7 +653,7 @@ const handleDownloadReceipt = () => {
         </div>
 
         <div class="space-y-2.5 text-xs">
-          <div class="flex justify-between"><span class="text-slate-500">Institution:</span><span class="font-bold">Saint Paul Institute (SPI)</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Platform:</span><span class="font-bold">E-LMS</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Student Name:</span><span class="font-bold">Sok Pisey (STU2024001)</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Course / Program:</span><span class="font-bold">{{ selectedTransaction.course_name }}</span></div>
           <div class="flex justify-between"><span class="text-slate-500">Payment Method:</span><span class="font-bold">{{ selectedTransaction.payment_method }}</span></div>

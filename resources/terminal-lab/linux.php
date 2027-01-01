@@ -16,10 +16,10 @@ return [
         'goals' => [
             [['មានថត `/home/student/project/docs`', 'The folder `/home/student/project/docs` exists'], ['file', 'server1', '/home/student/project/docs', ['dir' => true]]],
             [['មានឯកសារទទេ `todo.txt` ក្នុងថត `project`', 'An empty file `todo.txt` is in `project`'], ['file', 'server1', '/home/student/project/todo.txt', ['is' => '']]],
-            [['ឯកសារ `project/docs/readme.txt` មានអត្ថបទ `Hello SPI`', 'The file `project/docs/readme.txt` holds the text `Hello SPI`'], ['file', 'server1', '/home/student/project/docs/readme.txt', ['is' => 'Hello SPI']]],
+            [['ឯកសារ `project/docs/readme.txt` មានអត្ថបទ `Hello ELMS`', 'The file `project/docs/readme.txt` holds the text `Hello ELMS`'], ['file', 'server1', '/home/student/project/docs/readme.txt', ['is' => 'Hello ELMS']]],
         ],
         'hints' => [['`mkdir -p` បង្កើតថតច្រើនជាន់ក្នុងពេលតែមួយ។', '`mkdir -p` creates several levels of folders at once.'], ['`echo អត្ថបទ > ឯកសារ` សរសេរអត្ថបទចូលឯកសារ។', '`echo text > file` writes text into a file.']],
-        'solution' => ['mkdir -p project/docs', 'touch project/todo.txt', 'echo "Hello SPI" > project/docs/readme.txt'],
+        'solution' => ['mkdir -p project/docs', 'touch project/todo.txt', 'echo "Hello ELMS" > project/docs/readme.txt'],
     ],
     [
         'slug' => 'linux-copy-move', 'title' => ['ចម្លង ផ្លាស់ទី និងលុប', 'Copy, move and delete'], 'minutes' => 10, 'xp' => 50,
@@ -95,11 +95,11 @@ return [
     [
         'slug' => 'linux-bash-script', 'title' => ['ស្គ្រីប Bash សម្រាប់ backup', 'A Bash backup script'], 'minutes' => 20, 'xp' => 100,
         'intro' => ['ថត `website` ត្រូវចម្លងទុករាល់ថ្ងៃ។ សូមសរសេរស្គ្រីបមួយឲ្យធ្វើការងារនេះ។', 'The folder `website` has to be copied every day. Write a script that does it.'],
-        'world' => $pc(['files' => ['/home/student/website/index.html' => "<h1>SPI</h1>\n", '/home/student/website/style.css' => "h1 { color: navy }\n"]]),
+        'world' => $pc(['files' => ['/home/student/website/index.html' => "<h1>ELMS</h1>\n", '/home/student/website/style.css' => "h1 { color: navy }\n"]]),
         'goals' => [
             [['ស្គ្រីប `/home/student/backup.sh` ចាប់ផ្តើមដោយ `#!/bin/bash` និងមានបញ្ជា `cp`', 'The script `/home/student/backup.sh` starts with `#!/bin/bash` and uses `cp`'], ['file', 'server1', '/home/student/backup.sh', ['has' => '~^#!/bin/bash[\s\S]*\bcp\b~']]],
             [['ស្គ្រីបអាចដំណើរការបាន (សិទ្ធិ `x`)', 'The script may be run (mode `x`)'], ['file', 'server1', '/home/student/backup.sh', ['runs' => true]]],
-            [['ក្រោយដំណើរការ មានឯកសារ `/home/student/backup/website/index.html`', 'After running it, `/home/student/backup/website/index.html` exists'], ['all', ['ran', 'server1', '~backup\.sh~'], ['file', 'server1', '/home/student/backup/website/index.html', ['is' => '<h1>SPI</h1>']]]],
+            [['ក្រោយដំណើរការ មានឯកសារ `/home/student/backup/website/index.html`', 'After running it, `/home/student/backup/website/index.html` exists'], ['all', ['ran', 'server1', '~backup\.sh~'], ['file', 'server1', '/home/student/backup/website/index.html', ['is' => '<h1>ELMS</h1>']]]],
         ],
         'hints' => [['`nano backup.sh` បើកកន្លែងសរសេរ។ ស្គ្រីបគឺជាបញ្ជាធម្មតា មួយបន្ទាត់មួយបញ្ជា។', '`nano backup.sh` opens the editor. A script is ordinary commands, one per line.'], ['ក្នុងស្គ្រីប៖ `mkdir -p /home/student/backup` រួច `cp -r /home/student/website /home/student/backup/`', 'In the script: `mkdir -p /home/student/backup`, then `cp -r /home/student/website /home/student/backup/`']],
         'solution' => ['echo \'#!/bin/bash\' > backup.sh', 'echo \'mkdir -p /home/student/backup\' >> backup.sh', 'echo \'cp -r /home/student/website /home/student/backup/\' >> backup.sh', 'chmod +x backup.sh', './backup.sh'],
@@ -122,10 +122,10 @@ return [
         'goals' => [
             [['`nginx` ត្រូវបានដំឡើង និងកំពុងដំណើរការ', '`nginx` is installed and running'], ['service', 'server1', 'nginx', ['active' => true]]],
             [['`nginx` ចាប់ផ្តើមដោយខ្លួនឯងពេលបើកម៉ាស៊ីន', '`nginx` starts by itself when the machine starts'], ['service', 'server1', 'nginx', ['enabled' => true]]],
-            [['ទំព័រ `/var/www/html/index.html` មានអត្ថបទ `Welcome to SPI`', 'The page `/var/www/html/index.html` holds `Welcome to SPI`'], ['file', 'server1', '/var/www/html/index.html', ['has' => '~Welcome to SPI~']]],
+            [['ទំព័រ `/var/www/html/index.html` មានអត្ថបទ `Welcome to ELMS`', 'The page `/var/www/html/index.html` holds `Welcome to ELMS`'], ['file', 'server1', '/var/www/html/index.html', ['has' => '~Welcome to ELMS~']]],
             [['`curl http://localhost` បានចម្លើយ', '`curl http://localhost` gets an answer'], ['ran', 'server1', '~curl .*(localhost|127\.0\.0\.1|server1)~']],
         ],
         'hints' => [['`sudo apt install nginx` ដំឡើង ហើយ `systemctl start` និង `systemctl enable` គ្រប់គ្រងវា។', '`sudo apt install nginx` installs it; `systemctl start` and `systemctl enable` control it.'], ['`sudo echo ... > ឯកសារ` មិនដំណើរការទេ ព្រោះ `>` មិនមែនជា root។ សាក `echo ... | sudo tee ឯកសារ`។', '`sudo echo ... > file` fails because `>` is not root. Try `echo ... | sudo tee file`.']],
-        'solution' => ['sudo apt install nginx', 'sudo systemctl start nginx', 'sudo systemctl enable nginx', 'echo "Welcome to SPI" | sudo tee /var/www/html/index.html', 'curl http://localhost'],
+        'solution' => ['sudo apt install nginx', 'sudo systemctl start nginx', 'sudo systemctl enable nginx', 'echo "Welcome to ELMS" | sudo tee /var/www/html/index.html', 'curl http://localhost'],
     ],
 ];

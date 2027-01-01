@@ -235,7 +235,7 @@ export const terraform = async (c: Cmd): Promise<number> => {
   const run = async (): Promise<number> => {
     switch (verb) {
       case '': case 'help': case '-help':
-        out('terraform init | validate | plan | apply | destroy\nterraform output | state list | show\n\nThis simulator has the resource local_file:\n\nresource "local_file" "hello" {\n  filename = "hello.txt"\n  content  = "Hello SPI"\n}')
+        out('terraform init | validate | plan | apply | destroy\nterraform output | state list | show\n\nThis simulator has the resource local_file:\n\nresource "local_file" "hello" {\n  filename = "hello.txt"\n  content  = "Hello ELMS"\n}')
         return 0
       case 'version': case '-version': out('Terraform (SPILMS simulator)'); return 0
       case 'init':

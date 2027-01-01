@@ -31,13 +31,13 @@ class LoginSecurityAlertMail extends Mailable
      */
     public function envelope(): Envelope
     {
-        $appName = config('app.name', 'Saint Paul Institute E-LMS');
+        $appName = config('app.name', 'E-LMS');
         return new Envelope(
             from: new Address(
                 config('mail.from.address', 'security@spilms.tech'),
-                config('mail.from.name', 'SPI E-LMS Security')
+                config('mail.from.name', 'E-LMS Security')
             ),
-            subject: 'Security Alert: New Login to SPI E-LMS',
+            subject: 'Security Alert: New Login to E-LMS',
         );
     }
 

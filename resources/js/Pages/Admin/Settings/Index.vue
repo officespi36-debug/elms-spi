@@ -52,10 +52,10 @@ onMounted(() => {
 
 // Unified settings form for technical tabs
 const form = useForm({
-  site_name: props.settings.site_name || 'SPI E-Learning System',
-  site_short_name: props.settings.site_short_name || 'SPI ELMS',
-  institution_name: props.settings.institution_name || 'Saint Paul Institute',
-  institution_code: props.settings.institution_code || 'SPI',
+  site_name: props.settings.site_name || 'E-LMS',
+  site_short_name: props.settings.site_short_name || 'E-LMS',
+  institution_name: props.settings.institution_name || 'E-LMS',
+  institution_code: props.settings.institution_code || 'E-LMS',
   contact_email: props.settings.contact_email || 'info@spi.edu.kh',
   contact_phone: props.settings.contact_phone || '+855 23 888 999',
   address: props.settings.address || 'National Road 2, Angk Ta Saom, Tram Kak, Takeo Province, Cambodia',
@@ -74,8 +74,8 @@ const form = useForm({
   quiz_notifications: props.settings.quiz_notifications === '1' || props.settings.quiz_notifications === true,
   ai_notifications: props.settings.ai_notifications === '1' || props.settings.ai_notifications === true,
   maintenance_mode: props.settings.maintenance_mode === '1' || props.settings.maintenance_mode === true,
-  maintenance_message_kh: props.settings.maintenance_message_kh || 'ប្រព័ន្ធ SPI E-Learning កំពុងធ្វើការកែលម្អ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
-  maintenance_message_en: props.settings.maintenance_message_en || 'SPI E-Learning System is under scheduled maintenance. Please check back later.',
+  maintenance_message_kh: props.settings.maintenance_message_kh || 'ប្រព័ន្ធ E-LMS កំពុងធ្វើការកែលម្អ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+  maintenance_message_en: props.settings.maintenance_message_en || 'E-LMS is under scheduled maintenance. Please check back later.',
   maintenance_end_time: props.settings.maintenance_end_time || '2026-10-15T22:00',
 
   // Language & Localization
@@ -94,7 +94,7 @@ const form = useForm({
   smtp_encryption: props.settings.smtp_encryption || 'tls',
   smtp_username: props.settings.smtp_username || 'postmaster@spi.edu.kh',
   smtp_password: props.settings.smtp_password || '••••••••••••••••••••••',
-  mail_from_name: props.settings.mail_from_name || 'Saint Paul Institute',
+  mail_from_name: props.settings.mail_from_name || 'E-LMS',
   mail_from_address: props.settings.mail_from_address || 'noreply@spi.edu.kh',
   mail_reply_to: props.settings.mail_reply_to || 'info@spi.edu.kh',
   mail_daily_limit: props.settings.mail_daily_limit || '10000',
@@ -173,8 +173,8 @@ const form = useForm({
   realtime_dashboard_stats: props.settings.realtime_dashboard_stats === '1' || props.settings.realtime_dashboard_stats === true,
 
   // PWA & Offline
-  pwa_app_name: props.settings.pwa_app_name || 'SPI E-Learning',
-  pwa_short_name: props.settings.pwa_short_name || 'SPI ELMS',
+  pwa_app_name: props.settings.pwa_app_name || 'E-LMS',
+  pwa_short_name: props.settings.pwa_short_name || 'E-LMS',
   pwa_start_url: props.settings.pwa_start_url || '/student/dashboard',
   pwa_display_mode: props.settings.pwa_display_mode || 'standalone',
   pwa_theme_color: props.settings.pwa_theme_color || '#2563EB',
@@ -362,8 +362,8 @@ const runBackupNow = () => {
 }
 
 const executeRestore = () => {
-  if (restoreConfirmText.value !== 'RESTORE SPI') {
-    toast.add({ severity: 'error', summary: 'Verification Failed', detail: 'Please type RESTORE SPI exactly', life: 3000 })
+  if (restoreConfirmText.value !== 'RESTORE E-LMS') {
+    toast.add({ severity: 'error', summary: 'Verification Failed', detail: 'Please type RESTORE E-LMS exactly', life: 3000 })
     return
   }
   router.post(route('admin.settings.restore-backup'), { confirm_text: restoreConfirmText.value }, {
@@ -401,7 +401,7 @@ const filteredSidebar = computed(() => {
               <h1 class="text-xl font-bold text-white tracking-tight flex items-center gap-2">
                 <span>System Settings</span>
                 <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-normal">
-                  Saint Paul Institute
+                  E-LMS
                 </span>
               </h1>
               <p class="text-xs text-slate-400">
@@ -467,7 +467,7 @@ const filteredSidebar = computed(() => {
           <div class="bg-slate-800/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl p-3.5 space-y-4 shadow-lg sticky top-20">
             <div class="px-2 flex items-center justify-between">
               <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">⚙️ SETTINGS MODULES</h2>
-              <span class="text-[10px] text-blue-400 font-mono">SPI ELMS</span>
+              <span class="text-[10px] text-blue-400 font-mono">E-LMS</span>
             </div>
 
             <div v-for="cat in filteredSidebar" :key="cat.group" class="space-y-1">
@@ -635,11 +635,11 @@ const filteredSidebar = computed(() => {
         </div>
 
         <div class="space-y-3 text-xs text-slate-300">
-          <p>Type <strong class="text-rose-400 font-mono">RESTORE SPI</strong> below to confirm system restore:</p>
+          <p>Type <strong class="text-rose-400 font-mono">RESTORE E-LMS</strong> below to confirm system restore:</p>
           <input
             v-model="restoreConfirmText"
             type="text"
-            placeholder="Type RESTORE SPI"
+            placeholder="Type RESTORE E-LMS"
             class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white font-mono"
           />
         </div>

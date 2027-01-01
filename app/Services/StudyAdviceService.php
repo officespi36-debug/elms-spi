@@ -125,7 +125,7 @@ class StudyAdviceService
         ];
         try {
             $answer = $this->ai->generateStructuredOrCustomText(
-            'You are a study adviser at Saint Paul Institute. Use ONLY the facts given; never invent scores, dates, lessons or people. '
+            'You are a study adviser at E-LMS. Use ONLY the facts given; never invent scores, dates, lessons or people. '
             .'Write to the student directly: one sentence on what goes well, then the most important gap and why, then two or three concrete next steps chosen from the proposals. '
             .'At most 110 words, plain sentences or a short numbered list, no headings. Write in '.($lang === 'en' ? 'English.' : 'natural Khmer.'),
             'Today: '.now(LocalTime::TIMEZONE)->toDateString()."\n".implode("\n", $lines)

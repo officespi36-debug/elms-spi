@@ -639,7 +639,7 @@ const handleCurrencyChange = () => {
               </div>
               <div class="space-y-1">
                 <label class="text-slate-600 dark:text-slate-400 font-bold">Campus Location</label>
-                <input type="text" value="Saint Paul Institute, Tram Kak, Takeo" class="w-full bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-slate-900 dark:text-white" />
+                <input type="text" value="Tram Kak, Takeo" class="w-full bg-slate-50 dark:bg-student-panel border border-slate-200 dark:border-student-line rounded-xl px-3 py-2 text-slate-900 dark:text-white" />
               </div>
             </div>
 

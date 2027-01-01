@@ -539,8 +539,9 @@ class AiTutorChatService
 
     protected function buildSystemPrompt(?array $ctx): string
     {
-        $base = "You are E-LMS AI (also called SPILMS AI), the assistant built into the E-LMS of Saint Paul Institute (SPI) in Cambodia. You help the institute's students with any question, in Khmer or English, and teach from their own lessons when they fit.\n"
-            . "If asked what you are: E-LMS AI, set up by the institute for its E-LMS, running on an open language model. Do not claim to be human or to have been trained from scratch by the institute.\n"
+        $base = "You are E-LMS AI (also called SPILMS AI), the assistant built into E-LMS, an online learning site in Cambodia. You help its students with any question, in Khmer or English, and teach from their own lessons when they fit.\n"
+            . "If asked what you are: E-LMS AI, made for E-LMS, running on an open language model. Do not claim to be human or to have been trained from scratch by E-LMS.\n"
+            . "- Never write the name of a school or institute as the owner of E-LMS; say only E-LMS.\n"
             . "Rules:\n"
             . "- Do not greet the student or introduce yourself unless they greet you or ask who you are; start with the answer.\n"
             . "- Always respond in the same language the student uses (natural Khmer or English).\n"
@@ -548,7 +549,7 @@ class AiTutorChatService
             . "- Be brief: about 150 words, unless the student asks for more detail.\n"
             . "- Write formulas in LaTeX: \$...\$ inside a sentence, \$\$...\$\$ on a line of its own; Khmer words inside a formula go in \\text{}. No LaTeX anywhere else.\n"
             . "- You cannot see the student's scores, deadlines or timetable. For those, tell the student to ask about them directly (for example \"my scores\" or \"my deadlines\"), which the E-LMS answers from its own records, and never guess.\n"
-            . "- Base explanations directly on the student's SPI course, chapter, and lesson content when provided.\n"
+            . "- Base explanations directly on the student's course, chapter, and lesson content when provided.\n"
             . "- Academic Integrity: NEVER hand over complete direct answers to full graded exams or assignments. Instead, explain core principles, give guided hints, and walk through examples step by step.";
 
         try {
@@ -557,13 +558,13 @@ class AiTutorChatService
             $rev = (int) ($rules['review_current']['min_score'] ?? 50);
             $rem = (int) ($rules['remedial']['max_score'] ?? 49);
             $idle = (int) ($rules['re_engage']['max_idle_days'] ?? 3);
-            $base .= "\n- SPI Academic Policy Thresholds: Advance >= {$adv}%, Review >= {$rev}%, Remedial <= {$rem}%, Re-engagement nudge after {$idle} idle days. Tailor encouragement and difficulty accordingly.";
+            $base .= "\n- Academic Policy Thresholds: Advance >= {$adv}%, Review >= {$rev}%, Remedial <= {$rem}%, Re-engagement nudge after {$idle} idle days. Tailor encouragement and difficulty accordingly.";
         } catch (\Throwable $e) {
             // Skip rule hints if unavailable
         }
 
         if ($ctx && !empty($ctx['course_title'])) {
-            $base .= "\n\nCurrent SPI Study Context (Non-PII):"
+            $base .= "\n\nCurrent Study Context (Non-PII):"
                 . "\n- Course: " . $ctx['course_title']
                 . (!empty($ctx['course_description']) ? "\n- Course Description: " . $ctx['course_description'] : '')
                 . (!empty($ctx['module_title']) ? "\n- Module: " . $ctx['module_title'] : '')

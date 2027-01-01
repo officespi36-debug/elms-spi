@@ -30,7 +30,7 @@ const attachForm = useForm({
   title: '',
   lab_type: 'code_sandbox' as 'code_sandbox' | 'network_simulator' | 'virtual_machine',
   programming_language: 'c',
-  initial_code: "#include <stdio.h>\n\nint main() {\n    printf(\"Hello Saint Paul Institute E-LMS!\\n\");\n    return 0;\n}",
+  initial_code: "#include <stdio.h>\n\nint main() {\n    printf(\"Hello E-LMS!\\n\");\n    return 0;\n}",
   provider_url: '',
 })
 
@@ -128,9 +128,9 @@ const executeRunnerCode = () => {
     if (activeRunningLab.value?.lab_type === 'network_simulator') {
       runnerConsoleOutput.value = `[Cisco Packet Tracer Simulator Engine v8.2]\nApplying topology configs...\nInterface Gi0/0/0 changed state to UP\nLine protocol on Interface Gi0/0/0 changed state to UP\nSubnet 192.168.10.0/24 registered in routing table.\nBuilding configuration... [OK]\n✔ Network validation check passed 100%.`
     } else if (activeRunningLab.value?.lab_type === 'virtual_machine') {
-      runnerConsoleOutput.value = `[Ubuntu 24.04 LTS (x86_64)]\nroot@saintpaul-lms-vm:~# gcc -v\ngcc version 13.2.0 (Ubuntu 13.2.0-23ubuntu4)\nLinux saintpaul-node-01 6.8.0-31-generic #31-Ubuntu SMP x86_64\n✔ VM Session active. CPU: 12%, Memory: 420MB / 2048MB.`
+      runnerConsoleOutput.value = `[Ubuntu 24.04 LTS (x86_64)]\nroot@elms-vm:~# gcc -v\ngcc version 13.2.0 (Ubuntu 13.2.0-23ubuntu4)\nLinux elms-vm 6.8.0-31-generic #31-Ubuntu SMP x86_64\n✔ VM Session active. CPU: 12%, Memory: 420MB / 2048MB.`
     } else {
-      runnerConsoleOutput.value = `[GCC C Compiler Build Output]\nCompiler: gcc (Ubuntu 13.2.0) -O2\nBinary generated: /tmp/bin/lab_exec\n\n=== RUNTIME CONSOLE STDOUT ===\nHello Saint Paul Institute E-LMS!\n\nProcess exited with status code: 0\nExecution time: 0.042s`
+      runnerConsoleOutput.value = `[GCC C Compiler Build Output]\nCompiler: gcc (Ubuntu 13.2.0) -O2\nBinary generated: /tmp/bin/lab_exec\n\n=== RUNTIME CONSOLE STDOUT ===\nHello E-LMS!\n\nProcess exited with status code: 0\nExecution time: 0.042s`
     }
   }, 1000)
 }

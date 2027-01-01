@@ -245,7 +245,7 @@ class CourseFeeInvoiceService
      */
     public function getAbaPaymentSessionData(?string $invoiceNumber = null, ?User $user = null): array
     {
-        $merchantName = Setting::where('key', 'site_name')->value('value') ?: 'Saint Paul Institute';
+        $merchantName = Setting::where('key', 'site_name')->value('value') ?: 'E-LMS';
         $paymentRow = null;
         $enrollmentRow = null;
 

@@ -206,12 +206,12 @@ class PasswordResetLinkController extends Controller
 
         $resendApiKey = config('services.resend.key') ?? env('RESEND_API_KEY');
         $fromAddress = config('mail.from.address') ?? env('MAIL_FROM_ADDRESS', 'info@spilms.tech');
-        $fromName = config('mail.from.name') ?? env('MAIL_FROM_NAME', 'Saint Paul Institute (E-LMS)');
+        $fromName = config('mail.from.name') ?? env('MAIL_FROM_NAME', 'E-LMS');
         $fromHeader = "{$fromName} <{$fromAddress}>";
-        $subject = "{$code} is your SPI AI-ELMS Password Reset Code";
+        $subject = "{$code} is your E-LMS Password Reset Code";
 
         $htmlContent = view('emails.otp', ['otp' => $code, 'user' => $user])->render();
-        $plainText = "Your SPI AI-ELMS Password Reset code is: {$code}. It will expire in 5 minutes.";
+        $plainText = "Your E-LMS Password Reset code is: {$code}. It will expire in 5 minutes.";
 
         $sent = false;
 

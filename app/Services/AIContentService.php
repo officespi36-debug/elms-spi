@@ -46,7 +46,7 @@ class AIContentService
         $title = $lesson ? $lesson->title : $course->title;
         $context = $contextText ?: ($lesson ? ($lesson->content ?: $lesson->ai_summary) : $course->description);
 
-        $prompt = "Generate 4 key term study flashcards for '{$title}' in Saint Paul Institute courses. Context: " . Str::limit((string)$context, 1000) . "
+        $prompt = "Generate 4 key term study flashcards for '{$title}' in E-LMS courses. Context: " . Str::limit((string)$context, 1000) . "
 Output JSON format:
 [
   {\"id\": 1, \"front\": \"Term/Concept\", \"back\": \"Definition and usage\", \"tag\": \"Core/Syntax/Pattern\", \"mastery_level\": \"Core/Intermediate/Advanced\"}

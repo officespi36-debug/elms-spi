@@ -27,7 +27,7 @@ return [
             'sw1' => ['os' => 'switch', 'x' => 34, 'y' => 50, 'ifaces' => ['FastEthernet0/1' => [], 'FastEthernet0/2' => [], 'FastEthernet0/24' => []]],
             'r1' => ['os' => 'router', 'x' => 54, 'y' => 50, 'ifaces' => ['GigabitEthernet0/0' => ['ip' => '10.0.1.1/24'], 'GigabitEthernet0/1' => ['ip' => '10.0.2.1/24']]],
             'sw2' => ['os' => 'switch', 'x' => 72, 'y' => 50, 'ifaces' => ['FastEthernet0/1' => [], 'FastEthernet0/2' => [], 'FastEthernet0/24' => []]],
-            'web1' => ['x' => 90, 'y' => 28, 'dns' => '10.0.2.53', 'ifaces' => ['eth0' => ['ip' => '10.0.2.10/24']], 'routes' => ['0.0.0.0/0' => '10.0.2.1'], 'services' => ['nginx' => ['port' => 80]], 'files' => ['/var/www/html/index.html' => "<h1>SPI</h1>\n"]],
+            'web1' => ['x' => 90, 'y' => 28, 'dns' => '10.0.2.53', 'ifaces' => ['eth0' => ['ip' => '10.0.2.10/24']], 'routes' => ['0.0.0.0/0' => '10.0.2.1'], 'services' => ['nginx' => ['port' => 80]], 'files' => ['/var/www/html/index.html' => "<h1>ELMS</h1>\n"]],
             'dns1' => ['x' => 90, 'y' => 74, 'ifaces' => ['eth0' => ['ip' => '10.0.2.53/24']], 'routes' => ['0.0.0.0/0' => '10.0.2.1'], 'names' => ['web.spi.lab' => '10.0.2.10', 'dns.spi.lab' => '10.0.2.53']],
         ], 'cables' => [['pc1:eth0', 'sw1:FastEthernet0/1'], ['win1:Ethernet', 'sw1:FastEthernet0/2'], ['sw1:FastEthernet0/24', 'r1:GigabitEthernet0/0'], ['r1:GigabitEthernet0/1', 'sw2:FastEthernet0/24'], ['sw2:FastEthernet0/1', 'web1:eth0'], ['sw2:FastEthernet0/2', 'dns1:eth0']]],
         'try' => [
@@ -40,7 +40,7 @@ return [
     'play-git' => [
         'type' => 'code',
         'title' => ['Git', 'Git'], 'about' => ['Repository ជាមួយ remote សម្រាប់សាក', 'A repository with a remote to try things on'], 'icon' => '/images/tech/git.svg',
-        'world' => ['hosts' => ['laptop' => ['files' => $config]], 'remotes' => ['https://git.spi.lab/play.git'], 'setup' => ['git clone https://git.spi.lab/play.git', 'cd play', 'echo "<h1>SPI</h1>" > index.html', 'git add .', 'git commit -m "Add home page"', 'echo "Open 7:00" > hours.txt', 'git add .', 'git commit -m "Add opening hours"', 'git push -u origin main']],
+        'world' => ['hosts' => ['laptop' => ['files' => $config]], 'remotes' => ['https://git.spi.lab/play.git'], 'setup' => ['git clone https://git.spi.lab/play.git', 'cd play', 'echo "<h1>ELMS</h1>" > index.html', 'git add .', 'git commit -m "Add home page"', 'echo "Open 7:00" > hours.txt', 'git add .', 'git commit -m "Add opening hours"', 'git push -u origin main']],
         'try' => [
             [['មើលប្រវត្តិ', 'See the history'], ['cd ~/play', 'git status', 'git log --oneline', 'git show']],
             [['រក្សាទុក', 'Save work'], ['echo "News" > news.txt', 'git add news.txt', 'git commit -m "Add news"', 'git push']],
@@ -73,7 +73,7 @@ return [
     'play-devops' => [
         'type' => 'code',
         'title' => ['CI/CD', 'CI/CD'], 'about' => ['Pipeline ដែលដំណើរការរាល់ពេល push', 'A pipeline that runs after every push'], 'icon' => '/images/tech/githubactions.svg',
-        'world' => ['hosts' => ['laptop' => ['files' => $config]], 'remotes' => ['https://git.spi.lab/app.git'], 'setup' => ['git clone https://git.spi.lab/app.git', 'cd app', 'echo "<h1>SPI</h1>" > index.html', 'mkdir -p .github/workflows', "cat > .github/workflows/check.yml <<'EOF'\nname: Check\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Page has the name of the school\n        run: grep -q SPI index.html\n  build:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: List the files\n        run: ls -l\nEOF", 'git add .', 'git commit -m "Add page and pipeline"', 'git push -u origin main']],
+        'world' => ['hosts' => ['laptop' => ['files' => $config]], 'remotes' => ['https://git.spi.lab/app.git'], 'setup' => ['git clone https://git.spi.lab/app.git', 'cd app', 'echo "<h1>ELMS</h1>" > index.html', 'mkdir -p .github/workflows', "cat > .github/workflows/check.yml <<'EOF'\nname: Check\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Page has the name of the school\n        run: grep -q ELMS index.html\n  build:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: List the files\n        run: ls -l\nEOF", 'git add .', 'git commit -m "Add page and pipeline"', 'git push -u origin main']],
         'try' => [
             [['មើល pipeline', 'See the pipeline'], ['cd ~/app', 'cat .github/workflows/check.yml', 'gh run list', 'gh run view --log']],
             [['ធ្វើឲ្យវាបរាជ័យ', 'Make it fail'], ['echo "<h1>Hello</h1>" > index.html', 'git commit -am "Break it"', 'git push', 'gh run view --log-failed']],
@@ -83,7 +83,7 @@ return [
     'play-terraform' => [
         'type' => 'code',
         'title' => ['Terraform', 'Terraform'], 'about' => ['ពិពណ៌នាក្នុងកូដ ហើយ apply', 'Describe it in code, then apply'], 'icon' => '/images/tech/terraform.svg',
-        'world' => ['hosts' => ['laptop' => ['files' => ["{$home}/infra/main.tf" => "variable \"name\" {\n  default = \"SPI\"\n}\n\nresource \"local_file\" \"hello\" {\n  filename = \"hello.txt\"\n  content  = \"Hello \${var.name}\"\n}\n\noutput \"file\" {\n  value = local_file.hello.filename\n}\n"]]], 'setup' => ['cd infra']],
+        'world' => ['hosts' => ['laptop' => ['files' => ["{$home}/infra/main.tf" => "variable \"name\" {\n  default = \"ELMS\"\n}\n\nresource \"local_file\" \"hello\" {\n  filename = \"hello.txt\"\n  content  = \"Hello \${var.name}\"\n}\n\noutput \"file\" {\n  value = local_file.hello.filename\n}\n"]]], 'setup' => ['cd infra']],
         'try' => [
             [['ចាប់ផ្តើម', 'Begin'], ['cd ~/infra', 'cat main.tf', 'terraform init', 'terraform plan']],
             [['បង្កើត', 'Make it'], ['terraform apply', 'cat hello.txt', 'terraform output']],
