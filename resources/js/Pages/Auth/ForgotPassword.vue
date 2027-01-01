@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useForm, usePage, Link, router } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
+import AuthTopBar from '../../Components/Auth/AuthTopBar.vue'
+import MethodIcon from '../../Components/Auth/MethodIcon.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 
 const props = defineProps<{
@@ -17,7 +19,6 @@ const isVerifyingOtp = ref(false)
 const otpError = ref('')
 
 const isDark = ref(true)
-const isLangOpen = ref(false)
 
 const showSuccessModal = ref(false)
 const showErrorModal = ref(false)
@@ -26,16 +27,10 @@ const successMessage = ref('')
 const errorTitle = ref('')
 const errorMessage = ref('')
 
-const languages = [
-  { code: 'km' as LanguageCode, name: 'ភាសាខ្មែរ', label: 'ខ្មែរ', short: 'KH', flagUrl: '/images/flags/km.svg' },
-  { code: 'en' as LanguageCode, name: 'English', label: 'English', short: 'EN', flagUrl: '/images/flags/en.svg' },
-]
-
 const currentLang = computed(() => i18n.locale.value)
 
 const selectLanguage = (code: LanguageCode) => {
   i18n.setLanguage(code)
-  isLangOpen.value = false
 }
 
 const t = (key: string, defaultText?: string) => {
@@ -74,13 +69,6 @@ const applyTheme = () => {
   }
 }
 
-const handleClickOutside = (e: MouseEvent) => {
-  const target = e.target as HTMLElement
-  if (!target.closest('.lang-switcher-container')) {
-    isLangOpen.value = false
-  }
-}
-
 const flashData = computed(() => {
   const p = page.props as any
   return {
@@ -91,11 +79,9 @@ const flashData = computed(() => {
 
 onMounted(() => {
   initTheme()
-  document.addEventListener('click', handleClickOutside)
 })
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
 })
 
 // Step 1 Form
@@ -345,100 +331,19 @@ const onResetPassword = () => {
       <AuthAnimatedBackground />
     </div>
 
-    <!-- Top Navigation: Left Branding & Right Language/Theme Switchers -->
-    <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">
-      <!-- Logo Mark -->
-      <div class="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 group" @click="router.visit('/')">
-        <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain shadow-xs transition-transform duration-200 group-hover:scale-105" />
-        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E-LMS</span>
-      </div>
-
-      <!-- Right Controls: Language & Theme Switchers -->
-      <div class="flex items-center gap-2.5">
-        <!-- Language Switcher Pill -->
-        <div class="relative lang-switcher-container">
-          <button
-            type="button"
-            @click.stop="isLangOpen = !isLangOpen"
-            class="h-8 px-2.5 rounded-full bg-zinc-200/70 dark:bg-[#18181b] hover:bg-zinc-300 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 transition-all duration-150 border border-zinc-300/80 dark:border-zinc-800/80 flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none"
-            :title="currentLang === 'km' ? 'ប្តូរភាសា / Change Language' : 'Change Language / ប្តូរភាសា'"
-          >
-            <img
-              :src="languages.find(l => l.code === currentLang)?.flagUrl || '/images/flags/km.svg'"
-              :alt="currentLang"
-              class="w-3.5 h-3.5 rounded-full object-cover shrink-0"
-            />
-            <span class="text-[11px] font-bold">
-              {{ currentLang === 'km' ? 'KH' : 'EN' }}
-            </span>
-            <i :class="['pi pi-chevron-down text-[9px] text-zinc-500 transition-transform duration-150', isLangOpen ? 'rotate-180' : '']"></i>
-          </button>
-
-          <!-- Language Dropdown -->
-          <Transition
-            enter-active-class="transition duration-150 ease-out"
-            enter-from-class="transform opacity-0 scale-95 -translate-y-1"
-            enter-to-class="transform opacity-100 scale-100 translate-y-0"
-            leave-active-class="transition duration-100 ease-in"
-            leave-from-class="transform opacity-100 scale-100 translate-y-0"
-            leave-to-class="transform opacity-0 scale-95 -translate-y-1"
-          >
-            <div
-              v-if="isLangOpen"
-              class="absolute right-0 mt-1.5 w-36 rounded-xl bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 shadow-lg py-1 z-50 overflow-hidden"
-            >
-              <button
-                v-for="lang in languages"
-                :key="lang.code"
-                type="button"
-                @click="selectLanguage(lang.code)"
-                :class="[
-                  'w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors cursor-pointer select-none',
-                  currentLang === lang.code
-                    ? 'bg-zinc-100 dark:bg-zinc-800 text-blue-600 dark:text-sky-400 font-semibold'
-                    : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
-                ]"
-              >
-                <span class="flex items-center gap-2">
-                  <img :src="lang.flagUrl" :alt="lang.name" class="w-3.5 h-3.5 rounded-full object-cover shrink-0" />
-                  <span>{{ lang.name }}</span>
-                </span>
-                <i v-if="currentLang === lang.code" class="pi pi-check text-[10px] text-blue-600 dark:text-sky-400"></i>
-              </button>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- Theme Switcher Pill -->
-        <button
-          type="button"
-          @click="toggleTheme"
-          class="h-8 w-8 rounded-full bg-zinc-200/70 dark:bg-[#18181b] hover:bg-zinc-300 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 transition-all duration-150 border border-zinc-300/80 dark:border-zinc-800/80 flex items-center justify-center cursor-pointer select-none"
-          :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
-        >
-          <i :class="['pi text-xs', isDark ? 'pi-sun text-amber-400' : 'pi-moon text-indigo-400']"></i>
-        </button>
-      </div>
-    </header>
+    <AuthTopBar :lang="currentLang" :dark="isDark" @language="selectLanguage(currentLang === 'km' ? 'en' : 'km')" @theme="toggleTheme" />
 
     <!-- Centered Clean Form Stage (Manus Minimalist Style) -->
     <main class="w-full max-w-[390px] mx-auto px-4 py-4 z-10 my-auto flex flex-col items-center">
       
       <!-- Top Minimalist Icon & Heading -->
       <div class="flex flex-col items-center mb-5 text-center">
-        <div class="mb-3.5 relative group">
-          <div class="absolute -inset-1.5 bg-sky-500/20 rounded-full blur-md opacity-40 group-hover:opacity-80 transition duration-300 pointer-events-none"></div>
-          <img
-            :src="logoUrl"
-            alt="E-LMS Logo"
-            class="relative w-[72px] h-[72px] rounded-full drop-shadow-lg object-contain transition-transform duration-300 group-hover:scale-105"
-          />
-        </div>
-        <h1 class="text-2xl sm:text-[26px] font-black tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 dark:from-white dark:via-zinc-100 dark:to-zinc-300 bg-clip-text text-transparent text-center transition-colors">
+        <img :src="logoUrl" alt="E-LMS" width="80" height="80" class="mb-3 size-20" />
+        <h1 class="bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 bg-clip-text text-center text-2xl font-black tracking-tight text-transparent sm:text-[26px] dark:from-white dark:via-zinc-100 dark:to-sky-100">
           {{ t('ភ្លេចពាក្យសម្ងាត់', 'Forgot Password') }}
         </h1>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 text-center mt-1.5 mb-6 transition-colors">
-          {{ step === 1 ? (currentLang === 'km' ? 'បញ្ចូលគណនីរបស់អ្នកដើម្បីទទួលលេខកូដ OTP' : 'Enter your account to receive OTP code') : !isOtpVerified ? (selectedChannel === 'email' ? (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់កូដ OTP ពី Email' : 'Verify OTP code from Email') : (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់កូដ OTP ពី Telegram' : 'Verify OTP code from Telegram')) : (currentLang === 'km' ? 'កំណត់ពាក្យសម្ងាត់ថ្មីសម្រាប់គណនីរបស់អ្នក' : 'Set a new password for your account') }}
+        <p class="mt-1.5 text-center text-xs font-semibold text-slate-800 drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] sm:text-sm dark:text-white/95 dark:drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+          {{ step === 1 ? (currentLang === 'km' ? 'បញ្ចូលគណនីរបស់អ្នកដើម្បីទទួលលេខកូដ OTP' : 'Enter your account to receive OTP code') : !isOtpVerified ? (selectedChannel === 'email' ? (currentLang === 'km' ? 'បញ្ចូលលេខកូដ ៦ ខ្ទង់' : 'Verify OTP code from Email') : (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់កូដ OTP ពី Telegram' : 'Verify OTP code from Telegram')) : (currentLang === 'km' ? 'កំណត់ពាក្យសម្ងាត់ថ្មីសម្រាប់គណនីរបស់អ្នក' : 'Set a new password for your account') }}
         </p>
       </div>
 
@@ -451,7 +356,7 @@ const onResetPassword = () => {
           <!-- Input Account -->
           <div class="space-y-1.5 relative">
             <div class="relative">
-              <input
+              <div class="relative"><MethodIcon name="person" class="auth-field-mark" /><input
                 v-model="requestForm.email"
                 type="text"
                 required
@@ -460,11 +365,11 @@ const onResetPassword = () => {
                 autocapitalize="none"
                 spellcheck="false"
                 :placeholder="t('forgot_input_email_placeholder', 'ឈ្មោះគណនី, Email ឬ លេខទូរស័ព្ទ')"
-                class="w-full h-11 px-3.5 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs transition-colors"
+                class="auth-field"
                 @focus="isForgotEmailFocused = true"
                 @blur="onForgotEmailBlur"
                 @keydown="onForgotEmailKeydown"
-              />
+              /></div>
               <button
                 v-if="requestForm.email"
                 type="button"
@@ -512,7 +417,7 @@ const onResetPassword = () => {
                       </div>
                       <div class="truncate text-xs font-medium">
                         <span class="text-zinc-900 dark:text-zinc-100 font-semibold">{{ sug.username }}</span>
-                        <span class="text-blue-600 dark:text-sky-400 font-bold font-mono">{{ sug.domain }}</span>
+                        <span class="text-[#5e3ad6] dark:text-[#c4b5fd] font-bold font-mono">{{ sug.domain }}</span>
                       </div>
                     </div>
                     <span class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-200/60 dark:border-zinc-700/50">
@@ -538,20 +443,11 @@ const onResetPassword = () => {
                 :class="[
                   'py-3.5 px-3 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-2 select-none group',
                   selectedChannel === 'telegram'
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-950 ring-2 ring-sky-500/30'
+                    ? 'border-[#7045F5] bg-[#f5f2ff] ring-2 ring-[#7045F5]/25 dark:border-[#a78bfa] dark:bg-[#2a2644]'
                     : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] hover:border-slate-300 dark:hover:border-zinc-700'
                 ]"
               >
-                <div
-                  :class="[
-                    'w-11 h-11 rounded-2xl flex items-center justify-center transition-all',
-                    selectedChannel === 'telegram'
-                      ? 'bg-sky-500 text-white shadow-sm shadow-sky-500/30 scale-105'
-                      : 'bg-slate-100 dark:bg-zinc-800/90 text-sky-500 dark:text-sky-400 group-hover:scale-105'
-                  ]"
-                >
-                  <i class="pi pi-send text-base"></i>
-                </div>
+                <MethodIcon name="phone" class="size-9" />
                 <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                   Telegram
                 </span>
@@ -564,22 +460,13 @@ const onResetPassword = () => {
                 :class="[
                   'py-3.5 px-3 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-2 select-none group',
                   selectedChannel === 'email'
-                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-500/30'
+                    ? 'border-[#7045F5] bg-[#f5f2ff] ring-2 ring-[#7045F5]/25 dark:border-[#a78bfa] dark:bg-[#2a2644]'
                     : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] hover:border-slate-300 dark:hover:border-zinc-700'
                 ]"
               >
-                <div
-                  :class="[
-                    'w-11 h-11 rounded-2xl flex items-center justify-center transition-all',
-                    selectedChannel === 'email'
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30 scale-105'
-                      : 'bg-slate-100 dark:bg-zinc-800/90 text-blue-600 dark:text-blue-400 group-hover:scale-105'
-                  ]"
-                >
-                  <i class="pi pi-envelope text-base"></i>
-                </div>
+                <MethodIcon name="email" class="size-9" />
                 <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  Email
+                  {{ currentLang === 'km' ? 'អ៊ីមែល' : 'Email' }}
                 </span>
               </button>
             </div>
@@ -589,7 +476,7 @@ const onResetPassword = () => {
           <button
             type="submit"
             :disabled="requestForm.processing || !requestForm.email"
-            class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
+            class="auth-go"
           >
             <i v-if="requestForm.processing" class="pi pi-spin pi-spinner text-sm mr-2"></i>
             <span>{{ requestForm.processing ? (currentLang === 'km' ? 'កំពុងផ្ញើ...' : 'Sending...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ OTP' : 'Send OTP Code') }}</span>
@@ -601,15 +488,15 @@ const onResetPassword = () => {
         <div v-else class="space-y-3.5">
           
           <!-- Account Display Pill with Edit Button -->
-          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] shadow-2xs">
+          <div class="flex items-center justify-between auth-card h-[46px] rounded-full px-3.5">
             <div class="flex items-center gap-2 truncate">
-              <i class="pi pi-user text-xs text-slate-400"></i>
+              <MethodIcon name="person" class="size-5 shrink-0" />
               <span class="text-xs sm:text-sm font-medium text-slate-900 dark:text-zinc-200 truncate">{{ resetForm.email }}</span>
             </div>
             <button
               type="button"
               @click="resetToStepOne"
-              class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer ml-2 shrink-0"
+              class="text-xs font-semibold text-[#5e3ad6] dark:text-[#c4b5fd] hover:underline cursor-pointer ml-2 shrink-0"
             >
               {{ currentLang === 'km' ? 'កែប្រែ' : 'Change' }}
             </button>
@@ -621,12 +508,10 @@ const onResetPassword = () => {
             <!-- Delivery Banner: Email or Telegram -->
             <div
               v-if="selectedChannel === 'email'"
-              class="p-3 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 rounded-xl flex items-center justify-between gap-3 shadow-2xs"
+              class="auth-card rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-2xs"
             >
               <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <i class="pi pi-envelope text-xs"></i>
-                </div>
+                <MethodIcon name="email" class="size-8 shrink-0" />
                 <div class="leading-tight text-left">
                   <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
                     {{ currentLang === 'km' ? 'បានផ្ញើលេខកូដទៅអ៊ីមែល' : 'OTP Sent to Email' }}
@@ -641,12 +526,10 @@ const onResetPassword = () => {
             <!-- Telegram Banner -->
             <div
               v-else
-              class="p-3 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 rounded-xl flex items-center justify-between gap-3 shadow-2xs"
+              class="auth-card rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-2xs"
             >
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <i class="pi pi-send text-xs"></i>
-                </div>
+                <MethodIcon name="phone" class="size-8 shrink-0" />
                 <div class="leading-tight text-left min-w-0">
                   <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                     {{ flashData.sent_to_telegram
@@ -666,10 +549,9 @@ const onResetPassword = () => {
                 :href="flashData.link_telegram_url"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-lg transition shadow-xs whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0"
+                class="rounded-full bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800 transition shadow-xs whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <i class="pi pi-telegram text-xs"></i>
-                <span>{{ currentLang === 'km' ? 'បើក Telegram' : 'Open Telegram' }}</span>
+                                <span>{{ currentLang === 'km' ? 'បើក Telegram' : 'Open Telegram' }}</span>
               </a>
             </div>
 
@@ -687,7 +569,7 @@ const onResetPassword = () => {
                   @paste="handleCodePaste"
                   @input="handleCodeInput(idx, $event)"
                   @keydown="handleCodeKeyDown(idx, $event)"
-                  class="w-full h-11 text-center text-lg font-bold font-mono rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] text-slate-900 dark:text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none shadow-2xs"
+                  class="w-full h-11 text-center text-lg font-bold font-mono rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] text-slate-900 dark:text-white focus:border-[#7045F5] focus:ring-2 focus:ring-[#7045F5]/20 outline-none"
                 />
               </div>
             </div>
@@ -697,7 +579,7 @@ const onResetPassword = () => {
               type="button"
               @click="onVerifyOtp"
               :disabled="isVerifyingOtp || resetForm.code.length !== 6"
-              class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
+              class="auth-go"
             >
               <i v-if="isVerifyingOtp" class="pi pi-spin pi-spinner text-sm mr-2"></i>
               <span>{{ isVerifyingOtp ? (currentLang === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់...' : 'Verifying...') : (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់កូដ OTP' : 'Verify OTP Code') }}</span>
@@ -711,10 +593,10 @@ const onResetPassword = () => {
                 :disabled="requestForm.processing"
                 class="text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-sky-400 font-medium transition cursor-pointer inline-flex items-center gap-1.5"
               >
-                <i :class="selectedChannel === 'telegram' ? 'pi pi-envelope text-[11px]' : 'pi pi-send text-[11px]'"></i>
+                <MethodIcon :name="selectedChannel === 'telegram' ? 'email' : 'phone'" class="size-4 shrink-0" />
                 <span>
                   {{ selectedChannel === 'telegram'
-                      ? (currentLang === 'km' ? 'ផ្ញើតាម Email ជំនួសវិញ' : 'Send via Email instead')
+                      ? (currentLang === 'km' ? 'ផ្ញើតាមអ៊ីមែលជំនួសវិញ' : 'Send via Email instead')
                       : (currentLang === 'km' ? 'ផ្ញើតាម Telegram ជំនួសវិញ' : 'Send via Telegram instead') }}
                 </span>
               </button>
@@ -723,7 +605,7 @@ const onResetPassword = () => {
                 type="button"
                 @click="onRequestCode(selectedChannel)"
                 :disabled="requestForm.processing"
-                class="text-blue-600 dark:text-sky-400 font-semibold hover:underline cursor-pointer"
+                class="text-[#5e3ad6] dark:text-[#c4b5fd] font-semibold hover:underline cursor-pointer"
               >
                 {{ requestForm.processing ? (currentLang === 'km' ? 'កំពុងផ្ញើ...' : 'Sending...') : (currentLang === 'km' ? 'ផ្ញើកូដឡើងវិញ' : 'Resend Code') }}
               </button>
@@ -735,48 +617,48 @@ const onResetPassword = () => {
           <form v-else @submit.prevent="onResetPassword" class="space-y-3">
             
             <!-- OTP Verified Badge -->
-            <div class="p-2.5 bg-emerald-50 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 rounded-xl flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs">
-              <i class="pi pi-check-circle text-sm text-emerald-600"></i>
+            <div class="p-2.5 bg-emerald-50 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 rounded-full px-3.5! flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs">
+              <MethodIcon name="done" class="size-5 shrink-0" />
               <span>{{ currentLang === 'km' ? 'កូដ OTP ផ្ទៀងផ្ទាត់ត្រឹមត្រូវ!' : 'OTP Verified Successfully!' }}</span>
             </div>
 
             <!-- New Password Input -->
             <div class="relative">
-              <input
+              <div class="relative"><img :src="'/images/duo/lock.svg'" alt="" class="auth-field-mark" /><input
                 v-model="resetForm.password"
                 :type="showPassword ? 'text' : 'password'"
                 required
                 autocomplete="new-password"
                 :placeholder="currentLang === 'km' ? 'ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៨ តួ)' : 'New password (at least 8 characters)'"
-                class="w-full h-11 px-3.5 pr-10 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs"
-              />
+                class="auth-field pr-11!"
+              /></div>
               <button
                 type="button"
                 @click="showPassword = !showPassword"
                 class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-1 cursor-pointer"
                 title="Show password"
               >
-                <i :class="['pi text-xs', showPassword ? 'pi-eye-slash text-blue-600 dark:text-sky-400' : 'pi-eye']"></i>
+                <i :class="['pi text-xs', showPassword ? 'pi-eye-slash text-[#5e3ad6] dark:text-[#c4b5fd]' : 'pi-eye']"></i>
               </button>
             </div>
 
             <!-- Confirm Password Input -->
             <div class="relative">
-              <input
+              <div class="relative"><img :src="'/images/duo/lock.svg'" alt="" class="auth-field-mark" /><input
                 v-model="resetForm.password_confirmation"
                 :type="showConfirmPassword ? 'text' : 'password'"
                 required
                 autocomplete="new-password"
                 :placeholder="currentLang === 'km' ? 'វាយពាក្យសម្ងាត់ថ្មីម្តងទៀត' : 'Type the new password again'"
-                class="w-full h-11 px-3.5 pr-10 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs"
-              />
+                class="auth-field pr-11!"
+              /></div>
               <button
                 type="button"
                 @click="showConfirmPassword = !showConfirmPassword"
                 class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-1 cursor-pointer"
                 title="Show password"
               >
-                <i :class="['pi text-xs', showConfirmPassword ? 'pi-eye-slash text-blue-600 dark:text-sky-400' : 'pi-eye']"></i>
+                <i :class="['pi text-xs', showConfirmPassword ? 'pi-eye-slash text-[#5e3ad6] dark:text-[#c4b5fd]' : 'pi-eye']"></i>
               </button>
             </div>
 
@@ -784,7 +666,7 @@ const onResetPassword = () => {
             <button
               type="submit"
               :disabled="resetForm.processing || resetForm.password.length < 8 || resetForm.password !== resetForm.password_confirmation"
-              class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-[#e4e4e7] dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-150 cursor-pointer shadow-md shadow-blue-500/20 active:scale-[0.99] disabled:opacity-50 disabled:shadow-none"
+              class="auth-go"
             >
               <i v-if="resetForm.processing" class="pi pi-spin pi-spinner text-sm mr-2"></i>
               <span>{{ resetForm.processing ? (currentLang === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (currentLang === 'km' ? 'រក្សាទុកពាក្យសម្ងាត់ថ្មី' : 'Save New Password & Login') }}</span>
@@ -799,7 +681,7 @@ const onResetPassword = () => {
           <Link href="/login" class="text-slate-800 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-white font-semibold inline-flex items-center transition-colors drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             <span>{{ currentLang === 'km' ? 'ត្រឡប់ទៅទំព័រចូល' : 'Back to Sign In' }}</span>
           </Link>
-          <Link href="/register" class="text-blue-700 dark:text-white font-bold hover:underline drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+          <Link href="/register" class="text-[#5e3ad6] dark:text-[#c4b5fd] font-bold hover:underline drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             {{ currentLang === 'km' ? 'បង្កើតគណនី' : 'Register Account' }}
           </Link>
         </div>

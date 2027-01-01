@@ -326,7 +326,7 @@ const getToastBadge = (severity?: string, summary?: string) => {
             <h4 class="text-[14px] font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
               {{ message.summary || getToastTitle(message.severity) }}
             </h4>
-            <span
+            <span v-if="getToastBadge(message.severity, message.summary) !== (message.summary || getToastTitle(message.severity))"
               class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold"
               :class="{
                 'bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300/50 dark:border-emerald-700/50': message.severity === 'success',

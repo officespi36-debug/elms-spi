@@ -19,6 +19,6 @@ const tone = computed(() => TONES[Array.from(props.name || '?').reduce((sum, let
 </script>
 
 <template>
-  <img v-if="url && !broken" :src="url" alt="" loading="lazy" class="shrink-0 rounded-full border border-(--d-line) object-cover" @error="broken = true" />
+  <img v-if="url && !broken" :src="url" alt="" loading="lazy" referrerpolicy="no-referrer" class="shrink-0 rounded-full border border-(--d-line) object-cover" @error="broken = true" />
   <span v-else aria-hidden="true" class="grid shrink-0 place-items-center rounded-full text-[14px] font-medium text-white" :style="{ backgroundColor: tone }">{{ letters }}</span>
 </template>

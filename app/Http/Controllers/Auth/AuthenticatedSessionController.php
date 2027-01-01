@@ -210,13 +210,7 @@ class AuthenticatedSessionController extends Controller
         // of them: the Resend e-mail, two Telegram messages (up to 8 s each) and extra DB writes.
         $this->afterResponse(fn () => $this->recordPasswordLogin($user, $ip, $userAgent, $device, $browser));
 
-        if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        } elseif ($user->role === 'teacher') {
-            return redirect()->route('teacher.dashboard');
-        } else {
-            return redirect()->route('student.dashboard');
-        }
+        return \App\Support\SignedIn::page($user);
     }
 
     /**

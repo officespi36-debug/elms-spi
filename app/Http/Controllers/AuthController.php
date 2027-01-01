@@ -438,6 +438,7 @@ class AuthController extends Controller
                     'email' => $user->email,
                     'role' => $user->role,
                 ],
+                'person' => \App\Support\SignedIn::person($user),
                 'redirect' => $redirectUrl,
             ]);
         } catch (\Throwable $fatalEx) {
@@ -1015,6 +1016,7 @@ class AuthController extends Controller
                     'email' => $user->email,
                     'role' => $user->role,
                 ],
+                'person' => \App\Support\SignedIn::person($user),
                 'redirect' => $redirectUrl,
             ]);
         } catch (\Throwable $fatalEx) {

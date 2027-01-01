@@ -265,13 +265,7 @@ class GitHubController extends Controller
             // Auth log, Telegram alert and JWT session run after the redirect has been sent.
             $this->afterResponse(fn () => $this->recordGitHubLogin($user, $ip, $userAgent, $device, $browser, $telegramService));
 
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            } elseif ($user->role === 'teacher') {
-                return redirect()->route('teacher.dashboard');
-            }
-
-            return redirect()->route('student.dashboard');
+            return \App\Support\SignedIn::page($user);
 
         } catch (\Throwable $e) {
             try {

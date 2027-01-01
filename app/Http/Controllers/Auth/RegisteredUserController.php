@@ -102,7 +102,7 @@ class RegisteredUserController extends Controller
 
             Auth::login($user);
 
-            return redirect()->route('teacher.dashboard')->with('success', 'ចុះឈ្មោះគណនីលោកគ្រូ/អ្នកគ្រូបានជោគជ័យ!');
+            return \App\Support\SignedIn::page($user, true);
         }
 
         // ─── STUDENT REGISTRATION (NO PAYMENT) ───
@@ -189,6 +189,6 @@ class RegisteredUserController extends Controller
         // Auto Login & Redirect to Student Dashboard
         Auth::login($user);
 
-        return redirect()->route('student.dashboard')->with('success', 'ការចុះឈ្មោះបានជោគជ័យ!');
+        return \App\Support\SignedIn::page($user, true);
     }
 }

@@ -211,7 +211,8 @@ class GoogleController extends Controller
 
                 $user->update([
                     'google_id' => $safeGoogleId,
-                    'avatar' => $avatar ?: $user->avatar,
+                    // A picture the person chose here stays; only Google's own one is refreshed.
+                    'avatar' => $avatar && (!$user->avatar || str_contains($user->avatar, 'googleusercontent.com')) ? $avatar : $user->avatar,
                     'email_verified_at' => $user->email_verified_at ?: now(),
                     'is_active' => true,
                     'status' => 'active',
@@ -270,13 +271,7 @@ class GoogleController extends Controller
             // Resend e-mail and extra database writes.
             app()->terminating(fn () => $this->recordGoogleLogin($user, $ip, $userAgent, $device, $browser, $telegramService));
 
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            } elseif ($user->role === 'teacher') {
-                return redirect()->route('teacher.dashboard');
-            }
-
-            return redirect()->route('student.dashboard');
+            return \App\Support\SignedIn::page($user);
 
         } catch (\Throwable $e) {
             try {

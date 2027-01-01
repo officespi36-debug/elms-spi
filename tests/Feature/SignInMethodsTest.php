@@ -26,6 +26,8 @@ class SignInMethodsTest extends TestCase
 
     private int $emailStatus = 200;
 
+    private ?string $telegramPhoto = null;
+
     /** @var array<string, array<string, mixed>> */
     private array $oauth = [];
 
@@ -66,6 +68,9 @@ class SignInMethodsTest extends TestCase
 
             return match (true) {
                 str_contains($request->url(), 'api.resend.com') => Http::response(['id' => 'x'], $this->emailStatus),
+                $this->telegramPhoto && str_contains($request->url(), 'getUserProfilePhotos') => Http::response(['ok' => true, 'result' => ['photos' => [[['file_id' => 'f', 'width' => 320]]]]]),
+                $this->telegramPhoto && str_contains($request->url(), 'getFile') => Http::response(['ok' => true, 'result' => ['file_path' => 'photos/f.png']]),
+                $this->telegramPhoto && str_contains($request->url(), '/file/bot') => Http::response($this->telegramPhoto),
                 str_contains($request->url(), 'api.telegram.org') => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),
                 default => Http::response([], 404),
             };
@@ -212,15 +217,47 @@ class SignInMethodsTest extends TestCase
         $this->oauth = [
             'https://github.com/login/oauth/access_token' => ['access_token' => 'gh'],
             'https://api.github.com/user/emails' => [['email' => 'dev@example.com', 'primary' => true, 'verified' => true]],
-            'https://api.github.com/user' => ['id' => 99, 'login' => 'dev', 'name' => 'Dev', 'email' => null, 'avatar_url' => ''],
+            'https://api.github.com/user' => ['id' => 99, 'login' => 'dev', 'name' => 'Dev', 'email' => null, 'avatar_url' => 'https://avatars.example/dev.png'],
         ];
         parse_str(parse_url($this->get('/auth/github/redirect')->headers->get('Location'), PHP_URL_QUERY), $query);
-        $this->get('/auth/github/callback?'.http_build_query(['code' => 'c', 'state' => $query['state']]))->assertRedirect();
+        $this->get('/auth/github/callback?'.http_build_query(['code' => 'c', 'state' => $query['state']]))
+            ->assertOk()->assertInertia(fn ($page) => $page->component('Auth/SignedIn')->where('to', '/student/dashboard')->where('person.photo', 'https://avatars.example/dev.png'));
         $this->assertSame('dev@example.com', auth()->user()?->email);
 
         $this->post('/logout');
         $this->get('/auth/github/callback?code=c&state=forged')->assertRedirect('/login');
         $this->assertGuest();
+    }
+
+    public function test_google_shows_the_person_with_their_own_picture(): void
+    {
+        $part = fn (array $x) => rtrim(strtr(base64_encode(json_encode($x)), '+/', '-_'), '=');
+        $google = 'https://lh3.googleusercontent.com/a/one=s96-c';
+        $signIn = function () use ($part, $google) {
+            $this->oauth = ['https://oauth2.googleapis.com/token' => ['access_token' => 'g', 'id_token' => $part([]).'.'.$part(['email' => 'g@example.com', 'name' => 'Gina', 'sub' => '42', 'picture' => $google, 'email_verified' => true]).'.x']];
+            parse_str(parse_url($this->get('/auth/google/redirect')->headers->get('Location'), PHP_URL_QUERY), $query);
+
+            return $this->get('/auth/google/callback?'.http_build_query(['code' => 'c', 'state' => $query['state'] ?? '']));
+        };
+        $signIn()->assertOk()->assertInertia(fn ($page) => $page->component('Auth/SignedIn')->where('person.photo', $google)->where('person.name', 'Gina'));
+
+        // A picture uploaded here is not replaced by the next sign-in.
+        $user = auth()->user();
+        $user->update(['avatar' => '/user/'.$user->id.'/avatar?v=1']);
+        $this->post('/logout');
+        $signIn()->assertOk();
+        $this->assertSame('/user/'.$user->id.'/avatar?v=1', $user->refresh()->avatar);
+    }
+
+    public function test_telegram_brings_the_profile_picture(): void
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $this->telegramPhoto = $png;
+        $token = $this->postJson('/auth/telegram/qr-init')->json('token');
+        $this->bot(['data' => 'approve_qr_'.$token])->assertOk();
+        $user = User::where('telegram_chat_id', (string) self::CHAT)->first();
+        $this->assertStringStartsWith('/user/'.$user->id.'/avatar', (string) $user->avatar);
+        $this->assertSame($png, $this->get($user->avatar)->assertOk()->getContent());
     }
 
     public function test_sign_up_then_password(): void
@@ -230,7 +267,7 @@ class SignInMethodsTest extends TestCase
         $this->post('/register', [
             'name' => 'New Student', 'name_kh' => 'ថ្មី', 'email' => 'signup@example.com', 'phone' => '012888999', 'role' => 'student',
             'password' => 'long-enough-1', 'password_confirmation' => 'long-enough-1', 'major_id' => $major->id, 'terms' => true,
-        ])->assertSessionHasNoErrors()->assertRedirect();
+        ])->assertSessionHasNoErrors()->assertInertia(fn ($page) => $page->component('Auth/SignedIn')->where('isNew', true)->where('person.name_kh', 'ថ្មី'));
         $this->assertDatabaseHas('users', ['email' => 'signup@example.com', 'role' => 'student']);
         auth()->logout();
         $this->post('/login', ['email' => 'signup@example.com', 'password' => 'long-enough-1', 'turnstile_token' => 'x'])->assertSessionHasNoErrors();

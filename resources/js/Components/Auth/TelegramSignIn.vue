@@ -5,7 +5,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import QRCode from 'qrcode'
 
 const props = defineProps<{ lang: string }>()
-const emit = defineEmits<{ success: [redirect: string]; code: [] }>()
+const emit = defineEmits<{ success: [redirect: string, person: { name: string; name_kh: string; photo: string | null } | null]; code: [] }>()
 
 const km = (a: string, b: string) => (props.lang === 'km' ? a : b)
 const link = ref('')
@@ -59,7 +59,7 @@ const ask = async () => {
     if (gone) return
     if (data.status === 'approved' && data.redirect) {
       token = ''
-      emit('success', data.redirect)
+      emit('success', data.redirect, data.person ?? null)
     } else if (data.status === 'refused') {
       token = ''
       refusal.value = data.message

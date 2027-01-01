@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The marks of the ways to sign in: each company's own logo, and our own envelope for email.
-defineProps<{ name: 'google' | 'github' | 'email' | 'phone' | 'person' }>()
+defineProps<{ name: 'google' | 'github' | 'email' | 'phone' | 'person' | 'call' | 'clock' | 'info' | 'done' }>()
 </script>
 
 <template>
@@ -22,6 +22,17 @@ defineProps<{ name: 'google' | 'github' | 'email' | 'phone' | 'person' }>()
     <defs><linearGradient id="mi-person" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient></defs>
     <circle cx="12" cy="12" r="11" fill="url(#mi-person)" />
     <circle cx="12" cy="9.500" r="3.700" fill="#fff" /><path fill="#fff" d="M5.200 18.600A7 7 0 0 1 18.800 18.600A9.500 9.500 0 0 1 5.200 18.600Z" />
+  </svg>
+  <svg v-else-if="name === 'call' || name === 'clock' || name === 'info' || name === 'done'" viewBox="0 0 24 24" aria-hidden="true">
+    <defs>
+      <linearGradient id="mi-blue" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient>
+      <linearGradient id="mi-green" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#3CCB7F" /><stop offset="1" stop-color="#128A4B" /></linearGradient>
+    </defs>
+    <circle cx="12" cy="12" r="11" :fill="name === 'done' || name === 'call' ? 'url(#mi-green)' : 'url(#mi-blue)'" />
+    <path v-if="name === 'call'" fill="#fff" d="M8.900 6.300 10.400 8.900A1.100 1.100 0 0 1 10.200 10.200L9.400 11A8.500 8.500 0 0 0 13 14.600L13.800 13.800A1.100 1.100 0 0 1 15.100 13.600L17.700 15.100A1.100 1.100 0 0 1 18.100 16.500C17.500 17.800 16.300 18.400 15 18.200 10.200 17.400 6.600 13.800 5.800 9 5.600 7.700 6.200 6.500 7.500 5.900A1.100 1.100 0 0 1 8.900 6.300Z" />
+    <path v-else-if="name === 'clock'" d="M12 6.800V12.300L15.600 14.400" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" />
+    <path v-else-if="name === 'info'" d="M12 11.300V16.700M12 7.400V7.500" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" />
+    <path v-else d="m7.400 12.300 3.100 3.100 6.100-6.400" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
   <svg v-else viewBox="0 0 24 24" aria-hidden="true">
     <defs><linearGradient id="mi-mail" x1="12" y1="3.500" x2="12" y2="20.500" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient></defs>

@@ -68,7 +68,14 @@ class AvatarStore
     public static function save(User $user, UploadedFile $file): ?string
     {
         $bytes = @file_get_contents($file->getRealPath());
-        $info = $bytes !== false ? @getimagesizefromstring($bytes) : false;
+
+        return $bytes === false ? null : self::saveBytes($user, $bytes);
+    }
+
+    /** The same for a picture that is already in memory. */
+    public static function saveBytes(User $user, string $bytes): ?string
+    {
+        $info = @getimagesizefromstring($bytes);
         if (!$info || !isset(self::TYPES[$info[2]])) {
             return null;
         }
