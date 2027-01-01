@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useForm, Link, router, usePage } from '@inertiajs/vue3'
 import { i18n, type LanguageCode } from '../../Services/i18n'
-import TelegramLoginModal from '../../Components/TelegramLoginModal.vue'
+import TelegramSignIn from '../../Components/Auth/TelegramSignIn.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
@@ -293,7 +293,7 @@ const signInWays = computed(() => [
     nextTick(() => { otpEmailInputRef.value?.focus(); isEmailInputFocused.value = true })
   } },
   { key: 'phone' as const, name: currentLang.value === 'km' ? 'បន្តតាមរយៈ Telegram' : 'Continue with Telegram', go: () => {
-    recordLoginMethod('phone'); authMode.value = 'phone_otp'; phoneOtpStep.value = 1; otpPhone.value = ''; otpCode.value = ''
+    recordLoginMethod('phone'); authMode.value = 'phone_otp'; telegramByCode.value = false; phoneOtpStep.value = 1; otpPhone.value = ''; otpCode.value = ''
   } },
 ])
 
@@ -369,7 +369,16 @@ const authMode = ref<'password' | 'otp' | 'phone_otp'>('password')
 const otpStep = ref<1 | 2>(1)
 const otpEmail = ref('')
 const otpPhone = ref('')
-const otpInputType = ref<'chat_id'>('chat_id')
+const emailCodeInTelegram = ref(false)
+const telegramByCode = ref(false)
+// No message reached the person yet: they have to open the bot to get the code.
+const codeWaitsInBot = ref(false)
+const onTelegramSignedIn = (redirect: string) => {
+  authProvider.value = 'telegram'
+  isAuthenticating.value = true
+  authSuccess.value = true
+  setTimeout(() => window.location.assign(redirect), 900)
+}
 
 const phoneOtpStep = ref<1 | 2>(1)
 const otpCode = ref('')
@@ -377,10 +386,9 @@ const isOtpSending = ref(false)
 const isOtpVerifying = ref(false)
 const isPhoneOtpSending = ref(false)
 const isPhoneOtpVerifying = ref(false)
-const phoneOtpChannel = ref<'telegram_bot' | 'telegram_gateway' | null>(null)
+const phoneOtpChannel = ref<'telegram_bot' | 'telegram_gateway' | 'sms' | null>(null)
 const preferredPhoneChannel = ref<'telegram'>('telegram')
 const botOtpLink = ref('https://t.me/elms_verification_bot')
-const hasTelegramDm = ref(false)
 const otpCountdown = ref(0)
 const phoneOtpCountdown = ref(0)
 const emailResendCooldown = ref(0)
@@ -402,21 +410,27 @@ const pageSubtitle = computed(() => {
   }
   if (authMode.value === 'otp') {
     if (otpStep.value === 2) {
-      return currentLang.value === 'km' ? 'លេខកូដ ៦ ខ្ទង់ត្រូវបានផ្ញើទៅកាន់អ៊ីមែលរបស់អ្នក' : 'A 6-digit code has been sent to your email'
+      if (emailCodeInTelegram.value) {
+        return currentLang.value === 'km' ? 'អ៊ីមែលផ្ញើមិនចេញទេ។ លេខកូដត្រូវបានផ្ញើទៅ Telegram របស់អ្នក' : 'The email could not be sent. The code is in your Telegram'
+      }
+      return currentLang.value === 'km' ? 'បើរកលេខកូដមិនឃើញ សូមមើលក្នុងប្រអប់សារឥតបានការ (Spam)' : 'If you cannot find the code, look in your spam folder'
     }
     return currentLang.value === 'km' ? 'សូមបញ្ចូលអ៊ីមែលរបស់អ្នកដើម្បីទទួលលេខកូដ OTP' : 'Enter your email to receive an OTP code'
   }
   if (authMode.value === 'phone_otp') {
-    if (phoneOtpStep.value === 2) {
-      if (phoneOtpChannel.value === 'telegram_bot') {
-        return currentLang.value === 'km' ? 'លេខកូដ ៦ ខ្ទង់ត្រូវបានផ្ញើចូលទៅកាន់ Telegram (@elms_verification_bot) របស់អ្នក' : 'A 6-digit code has been sent to your Telegram (@elms_verification_bot)'
-      }
-      if (phoneOtpChannel.value === 'telegram_gateway') {
-        return currentLang.value === 'km' ? 'លេខកូដ ៦ ខ្ទង់ត្រូវបានផ្ញើទៅកាន់ Telegram (@VerificationCodes) របស់អ្នក' : 'A 6-digit code has been sent to your Telegram (@VerificationCodes)'
-      }
-      return currentLang.value === 'km' ? 'លេខកូដ ៦ ខ្ទង់ត្រូវបានផ្ញើចូលទៅកាន់ Telegram របស់អ្នក' : 'A 6-digit code has been sent to your Telegram'
+    if (!telegramByCode.value) {
+      return currentLang.value === 'km' ? 'បើក Telegram ចុច Start រួចចុច «✅ បាទ/ចាស ចូល»' : 'Open Telegram, press Start, then confirm the sign-in'
     }
-    return currentLang.value === 'km' ? 'សូមបញ្ចូល Telegram Chat ID របស់អ្នកដើម្បីទទួលលេខកូដ OTP' : 'Enter your Telegram Chat ID to receive an OTP code'
+    if (phoneOtpStep.value === 2) {
+      if (codeWaitsInBot.value) {
+        return currentLang.value === 'km' ? 'បើក Telegram រួចចុច Start ដើម្បីទទួលលេខកូដ ៦ ខ្ទង់' : 'Open Telegram and press Start to get your 6-digit code'
+      }
+      if (phoneOtpChannel.value === 'sms') {
+        return currentLang.value === 'km' ? 'លេខកូដ ៦ ខ្ទង់ត្រូវបានផ្ញើជាសារទៅទូរសព្ទរបស់អ្នក' : 'A 6-digit code has been sent to your phone by SMS'
+      }
+      return currentLang.value === 'km' ? 'លេខកូដ ៦ ខ្ទង់ត្រូវបានផ្ញើទៅ Telegram របស់អ្នក' : 'A 6-digit code has been sent to your Telegram'
+    }
+    return currentLang.value === 'km' ? 'សូមបញ្ចូលលេខទូរសព្ទរបស់អ្នក ដើម្បីទទួលលេខកូដ' : 'Enter your phone number to receive a code'
   }
   return t('login_subtitle_manus', 'សូមជ្រើសរើសវិធីសាស្ត្រដើម្បីចូលប្រើគណនីរបស់អ្នក')
 })
@@ -445,7 +459,6 @@ const selectedSuggestionIndex = ref(-1)
 
 const emailDomains = [
   { domain: '@gmail.com', icon: '⚡', name: 'Gmail' },
-  { domain: '@spi.edu.kh', icon: '🎓', name: 'School Mail' },
   { domain: '@yahoo.com', icon: '📧', name: 'Yahoo' },
   { domain: '@outlook.com', icon: '💼', name: 'Outlook' },
 ]
@@ -625,9 +638,6 @@ const formattedPhoneOtpTime = computed(() => {
 })
 
 const fullFormattedPhone = computed(() => {
-  if (otpInputType.value === 'chat_id') {
-    return otpPhone.value.trim().replace(/[^0-9\-]/g, '')
-  }
   let raw = otpPhone.value.trim()
   if (!raw) return ''
   if (raw.startsWith('+')) {
@@ -640,10 +650,6 @@ const fullFormattedPhone = computed(() => {
 })
 
 const formattedDisplayPhone = computed(() => {
-  if (otpInputType.value === 'chat_id') {
-    const raw = otpPhone.value.trim()
-    return 'Telegram ID: ' + (raw || '-')
-  }
   return otpPhone.value.trim() || '-'
 })
 
@@ -721,10 +727,7 @@ const sendEmailOtp = async () => {
       startOtpTimer(300)
       startEmailCooldown(60)
       focusFirstOtpDigit()
-      oauthNotice.value = {
-        type: 'warning',
-        message: data.message || (currentLang.value === 'km' ? 'លេខកូដ OTP ត្រូវបានផ្ញើចូលប្រអប់សំបុត្រ Gmail របស់អ្នកហើយ! សូមពិនិត្យមើល Inbox/Spam។' : 'OTP code has been sent to your email! Please check Inbox/Spam.')
-      }
+      emailCodeInTelegram.value = data.by_email === false
     } else {
       oauthNotice.value = {
         type: 'error',
@@ -831,9 +834,7 @@ const sendPhoneOtp = async () => {
         'X-Requested-With': 'XMLHttpRequest',
       },
       body: JSON.stringify({
-        phone: fullFormattedPhone.value || otpPhone.value.trim(),
-        chat_id: otpPhone.value.trim(),
-        type: otpInputType.value,
+        phone: otpPhone.value.trim(),
         channel: 'telegram',
       }),
     })
@@ -847,20 +848,12 @@ const sendPhoneOtp = async () => {
         const clean = (fullFormattedPhone.value || otpPhone.value).replace(/[^0-9]/g, '')
         botOtpLink.value = `https://t.me/elms_verification_bot?start=otp_${clean}`
       }
-      hasTelegramDm.value = !!data.has_telegram_dm
+      codeWaitsInBot.value = !data.has_telegram_dm && !data.sms_delivered && data.channel !== 'telegram_gateway'
       phoneOtpStep.value = 2
       clearOtpDigits()
       startPhoneOtpTimer(300)
       startPhoneCooldown(60)
       focusFirstOtpDigit()
-      oauthNotice.value = {
-        type: 'info',
-        message: data.message || (
-          currentLang.value === 'km'
-            ? 'លេខកូដ OTP ត្រូវបានផ្ញើទៅកាន់ Telegram របស់អ្នករួចរាល់ហើយ!'
-            : 'OTP code has been sent to your Telegram!'
-        )
-      }
     } else {
       oauthNotice.value = {
         type: 'error',
@@ -897,9 +890,7 @@ const verifyPhoneOtp = async () => {
         'X-Requested-With': 'XMLHttpRequest',
       },
       body: JSON.stringify({
-        phone: fullFormattedPhone.value || otpPhone.value.trim(),
-        chat_id: otpPhone.value.trim(),
-        type: otpInputType.value,
+        phone: otpPhone.value.trim(),
         otp: otpCode.value.trim(),
         code: otpCode.value.trim(),
       }),
@@ -1312,36 +1303,9 @@ const submit = async () => {
   })
 }
 
-const getTelegramOAuthUrl = () => {
-  const botId = (page.props as any)?.telegram?.bot_id || ''
-  if (!botId) return ''
-  const origin = typeof window !== 'undefined' && window.location.origin.includes('spilms.tech')
-    ? 'https://spilms.tech'
-    : (typeof window !== 'undefined' ? window.location.origin : 'https://spilms.tech')
-  const returnTo = `${origin}/auth/telegram/callback`
-  return `https://oauth.telegram.org/auth?client_id=${botId}&bot_id=${botId}&origin=${encodeURIComponent(origin)}&return_to=${encodeURIComponent(returnTo)}&request_access=write`
-}
-
 const isGoogleLoading = ref(false)
 const isGitHubLoading = ref(false)
 const isTelegramLoading = ref(false)
-const showTelegramModal = ref(false)
-
-const onTelegramModalSuccess = (user: any) => {
-  showTelegramModal.value = false
-  isAuthenticating.value = true
-  authSuccess.value = true
-  authProvider.value = 'telegram'
-  setTimeout(() => {
-    window.location.href = '/student/dashboard'
-  }, 1000)
-}
-
-const onUseTelegramDevice = () => {
-  showTelegramModal.value = false
-  redirectToTelegramOAuth()
-}
-
 let activePopup: Window | null = null
 let popupCheckTimer: any = null
 
@@ -1407,44 +1371,6 @@ const handleTelegramPostMessage = (event: MessageEvent) => {
         }
       }
     } catch (e) {}
-  }
-}
-
-const redirectToTelegramOAuth = () => {
-  if (typeof window === 'undefined') return
-  const url = getTelegramOAuthUrl()
-  if (!url) {
-    oauthNotice.value = {
-      type: 'error',
-      message: currentLang.value === 'km'
-        ? 'ការកំណត់ Telegram Bot មិនទាន់ពេញលេញទេ។ សូមប្រើលេខកូដ Telegram OTP ជំនួសវិញ។'
-        : 'Telegram OAuth is not configured yet. Please use Telegram OTP instead.'
-    }
-    return
-  }
-  isTelegramLoading.value = true
-  stopPopupTracking()
-
-  const width = 550
-  const height = 650
-  const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2)
-  const top = window.screenY + Math.max(0, (window.outerHeight - height) / 2)
-
-  const popup = window.open(
-    url,
-    'telegram_oauth',
-    `width=${width},height=${height},left=${left},top=${top},status=0,toolbar=0,menubar=0,location=1`
-  )
-
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-    isAuthenticating.value = true
-    authProvider.value = 'telegram'
-    setTimeout(() => {
-      window.location.assign(url)
-    }, 250)
-  } else {
-    activePopup = popup
-    popupCheckTimer = setInterval(checkPopupClosed, 300)
   }
 }
 
@@ -1563,10 +1489,6 @@ onMounted(() => {
       const flashStatus = props.status || (page.props as any).status || (page.props as any).flash?.status
       if (flashStatus) {
         statusMessage.value = flashStatus
-        showSuccessModal.value = true
-        setTimeout(() => {
-          showSuccessModal.value = false
-        }, 4500)
       }
 
       // Surface server-side OAuth or login validation errors (e.g. from Google/GitHub callbacks)
@@ -1756,14 +1678,14 @@ onUnmounted(() => {
           leave-to-class="opacity-0 -translate-y-2"
         >
           <div
-            v-if="oauthNotice && !(authMode === 'phone_otp' && phoneOtpStep === 2)"
+            v-if="oauthNotice"
             :class="[
               'w-full mb-4 rounded-xl p-3 text-xs flex items-start justify-between gap-2.5 border transition-all',
               oauthNotice.type === 'info'
-                ? 'bg-sky-500/10 border-sky-500/30 text-sky-700 dark:text-sky-300 shadow-xs'
+                ? 'bg-sky-50 border-sky-300 text-sky-800 dark:bg-sky-950 dark:border-sky-800 dark:text-sky-200'
                 : oauthNotice.type === 'warning'
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 shadow-xs'
-                  : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300 shadow-xs'
+                  ? 'bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-200'
+                  : 'bg-rose-50 border-rose-300 text-rose-800 dark:bg-rose-950 dark:border-rose-800 dark:text-rose-200'
             ]"
           >
             <div class="flex items-start gap-2.5 min-w-0 flex-1">
@@ -1775,35 +1697,7 @@ onUnmounted(() => {
               ]"></i>
               <div class="space-y-2 flex-1 min-w-0">
                 <span class="font-medium text-[11px] leading-relaxed block">{{ oauthNotice.message }}</span>
-                <!-- Quick Action: Direct Open Gmail Shortcut -->
-                <div v-if="authMode === 'otp' && otpStep === 2 && oauthNotice.type === 'warning'" class="pt-0.5">
-                  <a
-                    href="https://mail.google.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 dark:text-amber-200 font-bold text-[11px] transition-all active:scale-95 border border-amber-500/30"
-                  >
-                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
-                      <path fill="#EA4335" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.272H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.28 24 3.434 24 5.457z"/>
-                    </svg>
-                    <span>{{ currentLang === 'km' ? 'បើកមើលក្នុង Gmail' : 'Open Gmail Inbox' }}</span>
-                    <i class="pi pi-external-link text-[11px]!"></i>
-                  </a>
-                </div>
 
-                <!-- Quick Action: Direct Open Telegram Shortcut for Verification Codes -->
-                <div v-if="authMode === 'phone_otp' && phoneOtpStep === 2 && oauthNotice.type === 'info'" class="pt-0.5">
-                  <a
-                    href="https://t.me/VerificationCodes"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-800 dark:text-sky-200 font-bold text-[11px] transition-all active:scale-95 border border-sky-500/30"
-                  >
-                    <i class="pi pi-telegram text-xs text-sky-500"></i>
-                    <span>{{ currentLang === 'km' ? 'បើកមើលក្នុង @VerificationCodes' : 'Open @VerificationCodes' }}</span>
-                    <i class="pi pi-external-link text-[11px]!"></i>
-                  </a>
-                </div>
               </div>
             </div>
             <button type="button" @click="oauthNotice = null" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-white p-0.5 cursor-pointer shrink-0">
@@ -1999,7 +1893,7 @@ onUnmounted(() => {
         <!-- EMAIL OTP MODE VIEW (Optional Flow)                                       -->
         <!-- ========================================================================= -->
         <div v-else-if="authMode === 'otp'" class="w-full space-y-3 animate-fade-in">
-          <div class="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 dark:bg-zinc-950/80">
             <button
               type="button"
               @click="authMode = 'password'; step = 'identifier'"
@@ -2254,11 +2148,11 @@ onUnmounted(() => {
               />
             </div>
 
-            <div class="flex items-center justify-between text-[11px] pt-0.5">
-              <span v-if="otpCountdown > 0" class="text-zinc-500 flex items-center gap-1">
+            <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-1.5 text-xs dark:bg-zinc-950/80">
+              <span v-if="otpCountdown > 0" class="text-zinc-600 dark:text-zinc-300 flex items-center gap-1">
                 <i class="pi pi-clock text-[10px]"></i>
                 <span>{{ currentLang === 'km' ? 'ផុតកំណត់៖' : 'Expires in:' }}</span>
-                <strong class="text-amber-600 dark:text-amber-400 font-mono">{{ formattedOtpTime }}</strong>
+                <strong class="text-amber-700 dark:text-amber-400 font-mono">{{ formattedOtpTime }}</strong>
               </span>
               <span v-else class="text-rose-500 font-bold flex items-center gap-1">
                 <i class="pi pi-exclamation-circle text-[10px]"></i>
@@ -2272,7 +2166,7 @@ onUnmounted(() => {
                 :class="[
                   'font-medium text-xs transition-colors flex items-center gap-1',
                   emailResendCooldown > 0 || isOtpSending
-                    ? 'text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
+                    ? 'text-zinc-500 dark:text-zinc-400 cursor-not-allowed'
                     : 'text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 cursor-pointer hover:underline'
                 ]"
               >
@@ -2294,7 +2188,7 @@ onUnmounted(() => {
                 'w-full h-[46px] rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none',
                 otpCode.length === 6 && !isOtpVerifying
                   ? 'bg-[#7045F5] hover:bg-[#5e3ad6] text-white  cursor-pointer active:scale-[0.99]'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
+                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 cursor-not-allowed'
               ]"
             >
               <i v-if="isOtpVerifying" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2307,10 +2201,10 @@ onUnmounted(() => {
         <!-- PHONE OTP MODE VIEW (PlasGate SMS Flow)                                   -->
         <!-- ========================================================================= -->
         <div v-else-if="authMode === 'phone_otp'" class="w-full space-y-3 animate-fade-in">
-          <div class="flex items-center justify-between pb-1 border-b border-zinc-200 dark:border-zinc-800">
+          <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 dark:bg-zinc-950/80">
             <button
               type="button"
-              @click="authMode = 'password'; step = 'identifier'"
+              @click="telegramByCode ? (telegramByCode = false, phoneOtpStep = 1) : (authMode = 'password', step = 'identifier'); oauthNotice = null"
               class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
             >
               <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-sky-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -2318,7 +2212,7 @@ onUnmounted(() => {
               </svg>
               <span>{{ currentLang === 'km' ? 'ត្រឡប់ក្រោយ' : 'Back' }}</span>
             </button>
-            <div class="flex items-center gap-1.5">
+            <div v-if="telegramByCode" class="flex items-center gap-1.5">
               <span
                 :class="[
                   'w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all',
@@ -2344,20 +2238,23 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div v-if="phoneOtpStep === 1" class="space-y-3.5">
-            <!-- Telegram Chat ID Input -->
+          <TelegramSignIn v-if="!telegramByCode" :lang="currentLang" @success="onTelegramSignedIn" @code="telegramByCode = true" />
+
+          <div v-else-if="phoneOtpStep === 1" class="space-y-3.5">
             <div class="space-y-1.5">
               <label class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                {{ currentLang === 'km' ? 'Telegram Chat ID របស់អ្នក' : 'Your Telegram Chat ID' }}
+                {{ currentLang === 'km' ? 'លេខទូរសព្ទ' : 'Phone number' }}
               </label>
 
               <div class="relative w-full group">
                 <MethodIcon name="phone" class="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 pointer-events-none" />
                 <input
                   v-model="otpPhone"
-                  type="text"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
                   required
-                  :placeholder="currentLang === 'km' ? 'Chat ID ឬលេខទូរស័ព្ទ' : 'Chat ID or phone number'"
+                  :placeholder="'012 345 678'"
                   class="w-full h-[46px] pl-10 pr-10 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
                   @keydown.enter.prevent="sendPhoneOtp()"
                 />
@@ -2372,42 +2269,7 @@ onUnmounted(() => {
                 </button>
               </div>
 
-              <!-- Quick Helper Links -->
-              <div class="flex items-center justify-between text-[12px] text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] pt-0.5 px-1">
-                <span class="inline-flex items-center gap-1.5">
-                  <i class="pi pi-info-circle text-sky-500 text-xs" aria-hidden="true"></i>
-                  <span>{{ currentLang === 'km' ? 'ស្វែងរក Chat ID របស់អ្នក៖' : 'Find your Chat ID:' }}</span>
-                </span>
-                <div class="flex items-center gap-2">
-                  <a
-                    href="https://t.me/userinfobot"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 font-semibold"
-                  >
-                    <span>@userinfobot</span>
-                    <i class="pi pi-external-link text-[11px]!"></i>
-                  </a>
-                </div>
-              </div>
             </div>
-
-            <!-- Direct Official Telegram Bot Launcher (100% Free & Instant) -->
-            <a
-              href="https://t.me/elms_verification_bot"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex items-center justify-between h-[46px] px-3 rounded-full bg-white dark:bg-[#1b1c21] hover:bg-sky-50 dark:hover:bg-[#26262f] border border-sky-500 dark:border-sky-700 text-[13px] transition-all duration-150 cursor-pointer group shadow-2xs"
-            >
-              <div class="flex items-center gap-2.5 text-sky-700 dark:text-sky-300 font-semibold min-w-0">
-                <MethodIcon name="phone" class="size-6 shrink-0" />
-                <span class="truncate">{{ currentLang === 'km' ? 'បើក Bot ក្នុង Telegram' : 'Open Telegram Bot' }}</span>
-              </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-700 text-white shrink-0 flex items-center gap-1 transition-colors">
-                <span>{{ currentLang === 'km' ? 'ចុច Start' : 'Start Bot' }}</span>
-                <i class="pi pi-external-link text-[11px]!"></i>
-              </span>
-            </a>
 
             <button
               type="button"
@@ -2421,30 +2283,16 @@ onUnmounted(() => {
               ]"
             >
               <i v-if="isPhoneOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
-              <i v-else class="pi pi-telegram text-sm mr-2"></i>
-              <span>{{ isPhoneOtpSending ? (currentLang === 'km' ? 'កំពុងផ្ញើលេខកូដ...' : 'Sending code...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ OTP តាម Telegram' : 'Send OTP via Telegram') }}</span>
+              <span>{{ isPhoneOtpSending ? (currentLang === 'km' ? 'កំពុងផ្ញើលេខកូដ...' : 'Sending code...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ' : 'Send the code') }}</span>
             </button>
 
-            <p v-if="!otpPhone" class="text-[12px] text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] text-center flex items-center justify-center gap-1.5 pt-0.5">
-              <i class="pi pi-info-circle text-sky-500 text-xs"></i>
-              <span>{{ currentLang === 'km' ? 'សូមបញ្ចូល Chat ID ឬចុចបើក Bot ខាងលើដើម្បីចាប់ផ្ដើម' : 'Enter Chat ID or tap Open Bot above' }}</span>
-            </p>
           </div>
 
           <div v-else class="space-y-3.5 animate-fade-in">
             <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-800 text-xs">
               <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                <i class="pi pi-telegram text-sky-500 text-xs shrink-0"></i>
-                <span class="text-zinc-500 dark:text-zinc-400">{{ currentLang === 'km' ? 'ផ្ញើទៅកាន់៖' : 'Sent to:' }}</span>
+                <span class="text-zinc-600 dark:text-zinc-400">{{ currentLang === 'km' ? 'លេខទូរសព្ទ៖' : 'Phone:' }}</span>
                 <strong class="text-zinc-800 dark:text-zinc-200 font-mono truncate">{{ formattedDisplayPhone }}</strong>
-                <span v-if="phoneOtpChannel === 'telegram_bot'" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-                  <i class="pi pi-check-circle text-[10px]"></i>
-                  Telegram @elms_verification_bot
-                </span>
-                <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-                  <i class="pi pi-check-circle text-[10px]"></i>
-                  Telegram @VerificationCodes
-                </span>
               </div>
               <button
                 type="button"
@@ -2455,32 +2303,13 @@ onUnmounted(() => {
               </button>
             </div>
 
-            <!-- Instant Guaranteed Free Telegram Bot Delivery Card (Works 100% for all phone numbers) -->
             <a
+              v-if="codeWaitsInBot"
               :href="botOtpLink"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center justify-between p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-sky-500/15 via-sky-500/10 to-indigo-500/15 hover:from-sky-500/25 hover:to-indigo-500/25 border border-sky-500/30 text-sky-700 dark:text-sky-300 transition-all cursor-pointer group shadow-xs"
-            >
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                  <i class="pi pi-telegram text-lg"></i>
-                </div>
-                <div class="text-left min-w-0">
-                  <div class="text-xs font-bold leading-tight flex items-center gap-1.5 flex-wrap">
-                    <span>{{ currentLang === 'km' ? 'ទទួលកូដតាម Telegram Bot ភ្លាមៗ' : 'Get Code via Telegram Bot' }}</span>
-                    <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500 text-white animate-pulse">100% Free</span>
-                  </div>
-                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                    {{ currentLang === 'km' ? 'ចុចទីនេះដើម្បីទទួលកូដ ៦ ខ្ទង់លើ @elms_verification_bot' : 'Tap to receive your 6-digit OTP code on Telegram' }}
-                  </div>
-                </div>
-              </div>
-              <div class="flex items-center gap-1 text-sky-600 dark:text-sky-400 shrink-0 font-semibold text-xs ml-2">
-                <span class="hidden sm:inline">{{ currentLang === 'km' ? 'ទទួលកូដ' : 'Get Code' }}</span>
-                <i class="pi pi-arrow-up-right text-xs group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
-              </div>
-            </a>
+              class="flex h-[46px] w-full items-center justify-center rounded-full bg-sky-700 text-sm font-semibold text-white hover:bg-sky-800"
+            >{{ currentLang === 'km' ? 'បើក Telegram' : 'Open Telegram' }}</a>
 
             <!-- 6-digit Segmented PIN Input -->
             <div class="flex items-center justify-center gap-1.5 sm:gap-2 my-2 select-none" @paste="onDigitPaste">
@@ -2577,11 +2406,11 @@ onUnmounted(() => {
               />
             </div>
 
-            <div class="flex items-center justify-between text-[11px] pt-0.5">
-              <span v-if="phoneOtpCountdown > 0" class="text-zinc-500 flex items-center gap-1">
+            <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-1.5 text-xs dark:bg-zinc-950/80">
+              <span v-if="phoneOtpCountdown > 0" class="text-zinc-600 dark:text-zinc-300 flex items-center gap-1">
                 <i class="pi pi-clock text-[10px]"></i>
                 <span>{{ currentLang === 'km' ? 'ផុតកំណត់៖' : 'Expires in:' }}</span>
-                <strong class="text-amber-600 dark:text-amber-400 font-mono">{{ formattedPhoneOtpTime }}</strong>
+                <strong class="text-amber-700 dark:text-amber-400 font-mono">{{ formattedPhoneOtpTime }}</strong>
               </span>
               <span v-else class="text-rose-500 font-bold flex items-center gap-1">
                 <i class="pi pi-exclamation-circle text-[10px]"></i>
@@ -2595,7 +2424,7 @@ onUnmounted(() => {
                 :class="[
                   'font-medium text-xs transition-colors flex items-center gap-1',
                   phoneResendCooldown > 0 || isPhoneOtpSending
-                    ? 'text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
+                    ? 'text-zinc-500 dark:text-zinc-400 cursor-not-allowed'
                     : 'text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 cursor-pointer hover:underline'
                 ]"
               >
@@ -2617,7 +2446,7 @@ onUnmounted(() => {
                 'w-full h-[46px] rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center transition-all duration-200 select-none',
                 otpCode.length === 6 && !isPhoneOtpVerifying
                   ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-500/20 cursor-pointer active:scale-[0.99]'
-                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
+                  : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 cursor-not-allowed'
               ]"
             >
               <i v-if="isPhoneOtpVerifying" class="pi pi-spin pi-spinner text-sm mr-2"></i>
@@ -2711,15 +2540,6 @@ onUnmounted(() => {
         </div>
       </div>
     </Transition>
-
-    <!-- Telegram Login Modal (KOOMPI ID / Device / Phone / QR code style) -->
-    <TelegramLoginModal
-      :show="showTelegramModal"
-      :current-lang="currentLang"
-      @close="showTelegramModal = false"
-      @success="onTelegramModalSuccess"
-      @use-device="onUseTelegramDevice"
-    />
 
     <!-- Global Toast Notifications -->
     <GlobalToast />

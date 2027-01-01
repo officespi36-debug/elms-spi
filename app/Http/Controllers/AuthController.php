@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\Concerns\RunsAfterResponse;
 use App\Models\AuthLog;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\SignInCodeService;
 use App\Services\TelegramGatewayService;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
@@ -18,6 +20,13 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    use RunsAfterResponse;
+
+    private function refuse(string $message, int $status = 422): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['success' => false, 'message' => $message], $status);
+    }
+
     /**
      * Dynamic Single Identifier Lookup for Complete Auth Decision Flow.
      */
@@ -140,57 +149,41 @@ class AuthController extends Controller
 
         $email = strtolower(trim($request->email));
 
-        // Generate 6-digit random code
-        $otp = (string) rand(100000, 999999);
-        $expiresAt = now()->addMinutes(5);
-
-        // Store OTP in Cache (valid for 5 minutes)
-        try {
-            Cache::put('otp_' . $email, $otp, $expiresAt);
-        } catch (\Throwable $e) {
+        $codes = app(SignInCodeService::class);
+        if (!$codes->maySend($email)) {
+            return $this->refuse(SignInCodeService::TOO_MANY_SENDS, 429);
         }
 
-        // User Lookup or Early Creation for Infallible DB Storage
+        // An account is made only when the code comes back, so a mistyped address leaves nothing behind.
         $user = User::where('email', $email)->first();
-
-        if (!$user) {
-            $studentCode = 'STU' . date('y') . rand(1000, 9999);
-            while (User::where('student_code', $studentCode)->exists()) {
-                $studentCode = 'STU' . date('y') . rand(1000, 9999);
-            }
-
-            $emailPrefix = explode('@', $email)[0];
-            $formattedName = ucwords(str_replace(['.', '_', '-'], ' ', $emailPrefix));
-
-            try {
-                $user = User::create([
-                    'name' => $formattedName ?: 'Student',
-                    'name_kh' => $formattedName ?: 'Student',
-                    'email' => $email,
-                    'password' => Hash::make(Str::random(32)),
-                    'role' => 'student',
-                    'student_code' => $studentCode,
-                    'study_type' => 'on_campus',
-                    'otp_code' => $otp,
-                    'otp_expires_at' => $expiresAt,
-                    'email_verified_at' => null,
-                    'is_active' => true,
-                    'status' => 'active',
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning('User auto-creation in sendEmailOtp: ' . $e->getMessage());
-            }
-        } else {
-            try {
-                $user->update([
-                    'otp_code' => $otp,
-                    'otp_expires_at' => $expiresAt,
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning('OTP Database update note: ' . $e->getMessage());
-            }
+        if ($user && ($why = SignInCodeService::refusal($user))) {
+            return $this->refuse($why, 403);
         }
 
+        $otp = (string) random_int(100000, 999999);
+        $expiresAt = now()->addMinutes(5);
+        Cache::put('otp_' . $email, $otp, $expiresAt);
+        $user?->update(['otp_code' => $otp, 'otp_expires_at' => $expiresAt]);
+
+        $sent = $codes->email($email, $otp, $user, "Verify Your Email: {$otp}");
+        $this->afterResponse(fn () => $this->announceEmailCode($request, $email, $otp, $user));
+
+        if (!$sent && empty($user?->telegram_id ?: $user?->telegram_chat_id)) {
+            return $this->refuse('មិនអាចផ្ញើអ៊ីមែលបានទេ។ សូមព្យាយាមម្តងទៀត ឬជ្រើសរើសវិធីចូលផ្សេង។', 503);
+        }
+
+        return response()->json([
+            'success' => true,
+            'by_email' => $sent,
+            'message' => $sent
+                ? "លេខកូដត្រូវបានផ្ញើទៅ {$email} ហើយ។ បើរកមិនឃើញ សូមមើលក្នុងប្រអប់សារឥតបានការ (Spam)។"
+                : 'អ៊ីមែលផ្ញើមិនចេញទេ ប៉ុន្តែលេខកូដត្រូវបានផ្ញើទៅ Telegram របស់អ្នកហើយ។',
+        ]);
+    }
+
+    /** Tells the admin group, and the person when Telegram is linked. Runs after the page has its answer. */
+    private function announceEmailCode(Request $request, string $email, string $otp, ?User $user): void
+    {
         // 🔔 Dispatch Real-Time Alert to Telegram Group & User Direct Message IMMEDIATELY
         try {
             $telegramService = app(TelegramService::class);
@@ -244,135 +237,6 @@ class AuthController extends Controller
         } catch (\Throwable $tgEx) {
             Log::warning('Telegram OTP dispatch notice: ' . $tgEx->getMessage());
         }
-
-        $resendApiKey = trim((string) (config('services.resend.key') ?: env('RESEND_API_KEY') ?: ''));
-        if (str_contains($resendApiKey, 'ZET3HK1')) {
-            $resendApiKey = str_replace('ZET3HK1', 'ZET3Hk1', $resendApiKey);
-        }
-        $fromAddress = config('mail.from.address') ?: env('MAIL_FROM_ADDRESS', 'info@spilms.tech');
-        $fromName = config('mail.from.name') ?: env('MAIL_FROM_NAME', 'E-LMS');
-        $fromHeader = "{$fromName} <{$fromAddress}>";
-
-        $subject = "Verify Your Email: {$otp}";
-
-        // Render Clean Enterprise Email Template (Manus Style)
-        try {
-            $htmlContent = view('emails.otp', ['otp' => $otp, 'user' => $user])->render();
-        } catch (\Throwable $viewEx) {
-            Log::warning('Email view render warning: ' . $viewEx->getMessage());
-            $htmlContent = "<div style='font-family: sans-serif; padding: 24px; text-align: center;'><h2>E-LMS</h2><p>Your verification code is: <strong style='font-size: 24px;'>{$otp}</strong></p><p style='color: #666;'>Code expires in 5 minutes.</p></div>";
-        }
-
-        $plainText = "E-LMS - Verify your email address\n\nPlease enter the verification code to confirm your email address:\n\n{$otp}\n\nIf you didn't request this verification code, please ignore this email.\n(Code expires in 5 minutes)\n\nhttps://spilms.tech";
-
-        $sent = false;
-        $errorMsg = null;
-
-        // 1. Primary Infallible Attempt: Fast Direct cURL with IPv4 Forced & 30s Timeout
-        if ($resendApiKey && function_exists('curl_init')) {
-            for ($attempt = 1; $attempt <= 2; $attempt++) {
-                try {
-                    $ch = curl_init('https://api.resend.com/emails');
-                    curl_setopt_array($ch, [
-                        CURLOPT_RETURNTRANSFER => true,
-                        CURLOPT_POST           => true,
-                        CURLOPT_IPRESOLVE      => defined('CURL_IPRESOLVE_V4') ? CURL_IPRESOLVE_V4 : 1,
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => false,
-                        CURLOPT_CONNECTTIMEOUT => 15,
-                        CURLOPT_TIMEOUT        => 30,
-                        CURLOPT_HTTPHEADER     => [
-                            'Authorization: Bearer ' . $resendApiKey,
-                            'Content-Type: application/json',
-                            'Accept: application/json',
-                        ],
-                        CURLOPT_POSTFIELDS     => json_encode([
-                            'from'    => $fromHeader,
-                            'to'      => [$email],
-                            'subject' => $subject,
-                            'html'    => $htmlContent,
-                            'text'    => $plainText,
-                        ]),
-                    ]);
-
-                    $resCurl = curl_exec($ch);
-                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                    $curlErr = curl_error($ch);
-                    curl_close($ch);
-
-                    if ($httpCode >= 200 && $httpCode < 300) {
-                        $sent = true;
-                        Log::info("Resend Email Sent Successfully via cURL IPv4 (Attempt {$attempt}) to {$email}");
-                        break;
-                    }
-
-                    $errorMsg = $curlErr ?: $resCurl;
-                    Log::warning("Resend cURL non-200 (Attempt {$attempt}): HTTP {$httpCode} - {$errorMsg}");
-                } catch (\Throwable $curlEx) {
-                    $errorMsg = $curlEx->getMessage();
-                    Log::warning("Resend cURL Exception (Attempt {$attempt}): " . $errorMsg);
-                }
-
-                if (!$sent && $attempt < 2) {
-                    usleep(500000); // 0.5s pause before retry
-                }
-            }
-        }
-
-        // 2. Secondary Fallback: Laravel Http Client with IPv4 & Generous Timeout
-        if (!$sent && $resendApiKey) {
-            try {
-                $response = Http::withoutVerifying()
-                    ->timeout(25)
-                    ->withOptions([
-                        'curl' => [
-                            CURLOPT_IPRESOLVE      => defined('CURL_IPRESOLVE_V4') ? CURL_IPRESOLVE_V4 : 1,
-                            CURLOPT_CONNECTTIMEOUT => 15,
-                        ],
-                    ])
-                    ->withToken($resendApiKey)
-                    ->post('https://api.resend.com/emails', [
-                        'from'    => $fromHeader,
-                        'to'      => [$email],
-                        'subject' => $subject,
-                        'html'    => $htmlContent,
-                        'text'    => $plainText,
-                    ]);
-
-                if ($response->successful()) {
-                    $sent = true;
-                    Log::info("Resend Email Sent Successfully via Laravel Http to {$email}");
-                } else {
-                    $errorMsg = $response->body();
-                    Log::warning("Resend HTTP API Response error: " . $errorMsg);
-                }
-            } catch (\Throwable $resendEx) {
-                $errorMsg = $resendEx->getMessage();
-                Log::warning("Resend HTTP API exception: " . $errorMsg);
-            }
-        }
-
-        // 3. Tertiary Fallback via Mail Facade
-        if (!$sent) {
-            try {
-                Mail::send('emails.otp', ['otp' => $otp, 'user' => $user], function ($message) use ($email, $fromAddress, $fromName, $subject) {
-                    $message->to($email)
-                        ->from($fromAddress, $fromName)
-                        ->subject($subject);
-                });
-                $sent = true;
-            } catch (\Throwable $mailEx) {
-                Log::error("Mail fallback sending error: " . $mailEx->getMessage());
-                if (!$errorMsg) {
-                    $errorMsg = $mailEx->getMessage();
-                }
-            }
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'លេខកូដ OTP ត្រូវបានផ្ញើចូលប្រអប់សំបុត្រ Gmail និង Telegram របស់អ្នកហើយ!',
-        ]);
     }
 
     /**
@@ -388,6 +252,11 @@ class AuthController extends Controller
 
             $email = strtolower(trim($request->email));
             $otp = trim((string) $request->otp);
+
+            $codes = app(SignInCodeService::class);
+            if ($codes->guessedTooOften($email)) {
+                return $this->refuse(SignInCodeService::TOO_MANY_GUESSES, 429);
+            }
 
             $cachedOtp = trim((string) Cache::get('otp_' . $email));
             $user = User::where('email', $email)->first();
@@ -407,10 +276,14 @@ class AuthController extends Controller
             }
 
             if (!$isValidOtp) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតកំណត់ ៥ នាទីហើយ!',
-                ], 422);
+                $codes->wrongGuess($email);
+
+                return $this->refuse('លេខកូដមិនត្រឹមត្រូវ ឬផុតកំណត់ហើយ។ សូមពិនិត្យម្តងទៀត។');
+            }
+            $codes->rightGuess($email);
+
+            if ($user && ($why = SignInCodeService::refusal($user))) {
+                return $this->refuse($why, 403);
             }
 
             // Clean up OTP from cache
@@ -453,8 +326,6 @@ class AuthController extends Controller
                     if (!$user->email_verified_at) {
                         $user->email_verified_at = now();
                     }
-                    $user->is_active = true;
-                    $user->status = 'active';
                     $user->save();
                 } catch (\Throwable $e) {
                     Log::warning('User OTP reset note: ' . $e->getMessage());
@@ -491,63 +362,65 @@ class AuthController extends Controller
                 Log::warning('Sanctum token generation skipped: ' . $tokenEx->getMessage());
             }
 
-            // Record AuthLog
-            try {
-                $ip = $request->ip();
-                $userAgent = $request->userAgent() ?? '';
-                $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
-                $browser = $this->getBrowserName($userAgent);
+            // The login log and the alerts run after the answer, so nobody waits for them.
+            $this->afterResponse(function () use ($request, $user) {
+                try {
+                    $ip = $request->ip();
+                    $userAgent = $request->userAgent() ?? '';
+                    $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
+                    $browser = $this->getBrowserName($userAgent);
 
-                AuthLog::create([
-                    'user_id' => $user->id,
-                    'email' => $user->email,
-                    'ip_address' => $ip,
-                    'user_agent' => $userAgent,
-                    'device' => $device,
-                    'browser' => $browser,
-                    'status' => 'success',
-                ]);
-
-                // 🔔 Real-time Security Alert to Telegram Group & Direct User
-                $telegramService = app(TelegramService::class);
-                $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
-
-                // 1. Group Alert
-                $telegramService->sendAdminLoginAlert('✉️', 'EMAIL OTP', $user, [['📧', 'Email', $user->email]], $ip, "{$device} ({$browser})", '6-Digit Email OTP Verification', $adminGroupChatId);
-
-                // 2. Direct User Personal Telegram Notification (if account is linked)
-                $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
-                if (!empty($userChatId) && (string)$userChatId !== (string)$adminGroupChatId) {
-                    $alertData = $telegramService->formatLoginAlertMessage(
-                        $user->name_kh ?: $user->name,
-                        now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        "{$device} ({$browser})",
-                        (string) $ip,
-                        'Email OTP Verification'
-                    );
-
-                    $telegramService->sendDirectMessage(
-                        $userChatId,
-                        $alertData['text'],
-                        'HTML',
-                        $alertData['reply_markup']
-                    );
-                }
-
-                // 3. Security Email Alert
-                if (!empty($user->email)) {
-                    $loginDetails = [
-                        'ip' => $ip,
+                    AuthLog::create([
+                        'user_id' => $user->id,
+                        'email' => $user->email,
+                        'ip_address' => $ip,
+                        'user_agent' => $userAgent,
                         'device' => $device,
                         'browser' => $browser,
-                        'time' => now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        'location' => 'Cambodia',
-                    ];
-                    (new \App\Http\Controllers\Auth\AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
+                        'status' => 'success',
+                    ]);
+
+                    // 🔔 Real-time Security Alert to Telegram Group & Direct User
+                    $telegramService = app(TelegramService::class);
+                    $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
+
+                    // 1. Group Alert
+                    $telegramService->sendAdminLoginAlert('✉️', 'EMAIL OTP', $user, [['📧', 'Email', $user->email]], $ip, "{$device} ({$browser})", '6-Digit Email OTP Verification', $adminGroupChatId);
+
+                    // 2. Direct User Personal Telegram Notification (if account is linked)
+                    $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
+                    if (!empty($userChatId) && (string)$userChatId !== (string)$adminGroupChatId) {
+                        $alertData = $telegramService->formatLoginAlertMessage(
+                            $user->name_kh ?: $user->name,
+                            now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                            "{$device} ({$browser})",
+                            (string) $ip,
+                            'Email OTP Verification'
+                        );
+
+                        $telegramService->sendDirectMessage(
+                            $userChatId,
+                            $alertData['text'],
+                            'HTML',
+                            $alertData['reply_markup']
+                        );
+                    }
+
+                    // 3. Security Email Alert
+                    if (!empty($user->email)) {
+                        $loginDetails = [
+                            'ip' => $ip,
+                            'device' => $device,
+                            'browser' => $browser,
+                            'time' => now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                            'location' => 'Cambodia',
+                        ];
+                        (new \App\Http\Controllers\Auth\AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Email OTP security alert notice: ' . $e->getMessage());
                 }
-            } catch (\Throwable $e) {
-                Log::warning('Email OTP security alert notice: ' . $e->getMessage());
-            }
+            });
 
             $redirectUrl = match ($user->role) {
                 'admin' => '/admin/dashboard',
@@ -577,15 +450,27 @@ class AuthController extends Controller
     }
 
     /**
+     * People type either a phone number or a Telegram ID into the same box. A number that starts with
+     * 0, + or 855 is a phone; taking it for a Telegram ID sent the code to a stranger's chat.
+     */
+    private function isTelegramId(string $typed): bool
+    {
+        $typed = trim($typed);
+        $digits = preg_replace('/[^0-9]/', '', $typed);
+
+        return !preg_match('/^(\+|0|855\d{8,9}$)/', $typed) && !(str_starts_with($digits, '855') && in_array(strlen($digits), [11, 12], true));
+    }
+
+    /**
      * Send 6-digit OTP to user's Phone via PlasGate SMS Gateway.
      * Supports both existing users and new phone users.
      */
     public function sendPhoneOtp(Request $request)
     {
         $rawInput = trim((string) ($request->chat_id ?? $request->phone ?? ''));
-        $inputType = $request->input('type', '');
-        $isChatId = $inputType === 'chat_id' || !empty($request->chat_id);
+        $isChatId = $this->isTelegramId($rawInput);
         $cleanDigits = preg_replace('/[^0-9]/', '', $rawInput);
+        $codes = app(SignInCodeService::class);
 
         // 🚀 A. Direct Telegram Chat ID Mode
         if ($isChatId) {
@@ -600,31 +485,22 @@ class AuthController extends Controller
             if (strlen($cleanDigits) < 4 || strlen($cleanDigits) > 20) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'សូមបញ្ចូល Telegram Chat ID ឱ្យបានត្រឹមត្រូវ (ឧ. 123456789) ឬចុច «បើក Bot ក្នុង Telegram» ដើម្បីទទួលបាន Chat ID របស់អ្នក!',
+                    'message' => 'សូមបញ្ចូលលេខទូរសព្ទឲ្យបានត្រឹមត្រូវ (ឧ. 012 345 678)។',
                 ], 422);
             }
 
-            $otp = (string) rand(100000, 999999);
-            $expiresAt = now()->addMinutes(5);
-
-            try {
-                Cache::put('otp_phone_' . $cleanDigits, $otp, $expiresAt);
-                Cache::put('otp_chat_' . $cleanDigits, $otp, $expiresAt);
-                try {
-                    Setting::set('latest_pending_otp_phone', $cleanDigits);
-                    Setting::set('latest_pending_otp_local', $cleanDigits);
-                    Setting::set('latest_pending_otp_code', $otp);
-                    Setting::set('latest_pending_otp_time', time());
-                } catch (\Throwable $se) {}
-            } catch (\Throwable $e) {
-                Log::warning('OTP Cache store warning: ' . $e->getMessage());
+            if (!$codes->maySend('chat:' . $cleanDigits)) {
+                return $this->refuse(SignInCodeService::TOO_MANY_SENDS, 429);
             }
 
-            $user = User::where('telegram_id', $cleanDigits)
-                ->orWhere('telegram_chat_id', $cleanDigits)
-                ->orWhere('phone', $cleanDigits)
-                ->orWhere('phone', 'like', '%' . substr($cleanDigits, -8))
-                ->first();
+            $user = User::where('telegram_id', $cleanDigits)->orWhere('telegram_chat_id', $cleanDigits)->first();
+            if ($user && ($why = SignInCodeService::refusal($user))) {
+                return $this->refuse($why, 403);
+            }
+
+            $otp = (string) random_int(100000, 999999);
+            $expiresAt = now()->addMinutes(5);
+            Cache::put('otp_chat_' . $cleanDigits, $otp, $expiresAt);
 
             $targetChatId = $user?->telegram_chat_id ?: ($user?->telegram_id ?: $cleanDigits);
 
@@ -690,20 +566,15 @@ class AuthController extends Controller
                 'has_telegram_dm' => $directBotDelivered,
                 'message' => $directBotDelivered
                     ? "លេខកូដ OTP ត្រូវបានផ្ញើចូលទៅកាន់ Telegram Chat ID ({$cleanDigits}) រួចរាល់ហើយ!"
-                    : "សូមបើក Telegram Bot (@{$botUsername}) រួចចុច Start ដើម្បីទទួលលេខកូដ OTP ភ្លាមៗ!",
+                    : "សូមបើក Telegram Bot (@{$botUsername}) រួចចុច Start ដើម្បីទទួលលេខកូដ។",
             ]);
         }
 
         // 🚀 B. Standard Phone Number Mode
-        $request->validate([
-            'phone' => 'required|string',
-        ]);
-
-        $phoneInput = trim($request->phone);
+        $phoneInput = $rawInput;
         $intlPhone = \App\Services\PlasGateService::formatCambodianPhone($phoneInput);
         $localPhone = \App\Services\PlasGateService::toLocalPhone($phoneInput);
         $cleanPhone = preg_replace('/[^0-9]/', '', $phoneInput);
-        $last8 = strlen($cleanPhone) >= 8 ? substr($cleanPhone, -8) : $cleanPhone;
 
         if (strlen($cleanPhone) < 8 || strlen($cleanPhone) > 15) {
             return response()->json([
@@ -712,51 +583,22 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Generate 6-digit random code
-        $otp = (string) rand(100000, 999999);
+        if (!$codes->maySend('phone:' . $intlPhone)) {
+            return $this->refuse(SignInCodeService::TOO_MANY_SENDS, 429);
+        }
+
+        $user = SignInCodeService::accountByPhone($phoneInput);
+        if ($user && ($why = SignInCodeService::refusal($user))) {
+            return $this->refuse($why, 403);
+        }
+
+        // Kept under the whole number only: the last eight digits can belong to a foreign phone too.
+        $otp = (string) random_int(100000, 999999);
         $expiresAt = now()->addMinutes(5);
-
-        // Store OTP in Cache across all phone representations (valid for 5 minutes)
-        try {
-            Cache::put('otp_phone_' . $cleanPhone, $otp, $expiresAt);
-            Cache::put('otp_phone_' . $localPhone, $otp, $expiresAt);
-            Cache::put('otp_phone_' . $intlPhone, $otp, $expiresAt);
-            Cache::put('otp_phone_855' . ltrim($localPhone, '0'), $otp, $expiresAt);
-            if (strlen($last8) >= 8) {
-                Cache::put('otp_phone_' . $last8, $otp, $expiresAt);
-            }
-            try {
-                Setting::set('latest_pending_otp_phone', $cleanPhone);
-                Setting::set('latest_pending_otp_local', $localPhone);
-                Setting::set('latest_pending_otp_code', $otp);
-                Setting::set('latest_pending_otp_time', time());
-            } catch (\Throwable $se) {}
-        } catch (\Throwable $e) {
-            Log::warning('OTP Cache store warning: ' . $e->getMessage());
+        foreach (array_unique([$cleanPhone, $localPhone, $intlPhone]) as $form) {
+            Cache::put('otp_phone_' . $form, $otp, $expiresAt);
         }
-
-        // Find user by phone in any Cambodian format
-        $user = User::where(function ($query) use ($cleanPhone, $localPhone, $intlPhone, $phoneInput, $last8) {
-            $query->where('phone', $phoneInput)
-                ->orWhere('phone', $localPhone)
-                ->orWhere('phone', $intlPhone)
-                ->orWhere('phone', '+' . $intlPhone)
-                ->orWhere('phone', $cleanPhone);
-            if (strlen($last8) >= 8) {
-                $query->orWhere('phone', 'like', '%' . $last8);
-            }
-        })->first();
-
-        if ($user) {
-            try {
-                $user->update([
-                    'otp_code' => $otp,
-                    'otp_expires_at' => $expiresAt,
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning('User OTP update note: ' . $e->getMessage());
-            }
-        }
+        $user?->update(['otp_code' => $otp, 'otp_expires_at' => $expiresAt]);
 
         // 🚀 Check if user or phone has a linked Telegram Chat ID for 100% FREE direct bot delivery
         $telegramService = app(TelegramService::class);
@@ -767,8 +609,7 @@ class AuthController extends Controller
             ?: $user?->telegram_id
             ?: Setting::get('phone_tg_' . $cleanPhone)
             ?: Setting::get('phone_tg_' . $localPhone)
-            ?: Setting::get('phone_tg_' . $intlPhone)
-            ?: (strlen($last8) >= 8 ? Setting::get('phone_tg_' . $last8) : null);
+            ?: Setting::get('phone_tg_' . $intlPhone);
 
         $requestedChannel = strtolower(trim((string) $request->input('channel', '')));
         $dispatchChannel = 'sms';
@@ -890,7 +731,7 @@ class AuthController extends Controller
             'telegram_gateway' => 'លេខកូដផ្ទៀងផ្ទាត់ត្រូវបានផ្ញើទៅកាន់ Telegram របស់អ្នកតាមរយៈ @VerificationCodes រួចរាល់ហើយ!',
             default => $smsDelivered
                 ? 'លេខកូដ OTP ត្រូវបានផ្ញើជូនតាមរយៈសារ SMS រួចរាល់ហើយ!'
-                : 'សូមចុចប៊ូតុង Telegram Bot ខាងក្រោម ដើម្បីទទួលលេខកូដ OTP ៦ ខ្ទង់ភ្លាមៗ (ឥតគិតថ្លៃ ១០០%)!',
+                : 'សូមចុចប៊ូតុង Telegram Bot ខាងក្រោម ដើម្បីទទួលលេខកូដ។',
         };
 
         $botOtpLink = "https://t.me/{$botUsername}?start=otp_" . $localPhone;
@@ -923,14 +764,17 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            $inputType = $request->input('type', '');
-            $isChatId = $inputType === 'chat_id' || !empty($request->chat_id);
+            $isChatId = $this->isTelegramId($rawInput);
             $cleanDigits = preg_replace('/[^0-9]/', '', $rawInput);
             $phoneInput = $rawInput;
             $intlPhone = \App\Services\PlasGateService::formatCambodianPhone($phoneInput);
             $localPhone = \App\Services\PlasGateService::toLocalPhone($phoneInput);
             $cleanPhone = $cleanDigits;
-            $last8 = strlen($cleanPhone) >= 8 ? substr($cleanPhone, -8) : $cleanPhone;
+            $codes = app(SignInCodeService::class);
+            $guessKey = $isChatId ? 'chat:' . $cleanDigits : 'phone:' . $intlPhone;
+            if ($codes->guessedTooOften($guessKey)) {
+                return $this->refuse(SignInCodeService::TOO_MANY_GUESSES, 429);
+            }
             $otp = trim((string) ($request->otp ?? $request->code ?? ''));
 
             if (empty($otp)) {
@@ -940,26 +784,13 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            $cachedOtp = Cache::get('otp_chat_' . $cleanDigits)
-                ?: Cache::get('otp_phone_' . $cleanDigits)
-                ?: Cache::get('otp_phone_' . $cleanPhone)
-                ?: Cache::get('otp_phone_' . $localPhone)
-                ?: Cache::get('otp_phone_' . $intlPhone)
-                ?: Cache::get('otp_phone_855' . ltrim($localPhone, '0'))
-                ?: (strlen($last8) >= 8 ? Cache::get('otp_phone_' . $last8) : null);
+            $cachedOtp = $isChatId
+                ? Cache::get('otp_chat_' . $cleanDigits)
+                : (Cache::get('otp_phone_' . $intlPhone) ?: Cache::get('otp_phone_' . $cleanPhone));
 
-            $user = User::where(function ($query) use ($cleanDigits, $cleanPhone, $localPhone, $intlPhone, $phoneInput, $last8) {
-                $query->where('telegram_id', $cleanDigits)
-                    ->orWhere('telegram_chat_id', $cleanDigits)
-                    ->orWhere('phone', $phoneInput)
-                    ->orWhere('phone', $localPhone)
-                    ->orWhere('phone', $intlPhone)
-                    ->orWhere('phone', '+' . $intlPhone)
-                    ->orWhere('phone', $cleanPhone);
-                if (strlen($last8) >= 8) {
-                    $query->orWhere('phone', 'like', '%' . $last8);
-                }
-            })->first();
+            $user = $isChatId
+                ? User::where('telegram_id', $cleanDigits)->orWhere('telegram_chat_id', $cleanDigits)->first()
+                : SignInCodeService::accountByPhone($phoneInput);
 
             $isValidOtp = false;
 
@@ -976,10 +807,14 @@ class AuthController extends Controller
             }
 
             if (!$isValidOtp) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតកំណត់ ៥ នាទីហើយ!',
-                ], 422);
+                $codes->wrongGuess($guessKey);
+
+                return $this->refuse('លេខកូដមិនត្រឹមត្រូវ ឬផុតកំណត់ហើយ។ សូមពិនិត្យម្តងទៀត។');
+            }
+            $codes->rightGuess($guessKey);
+
+            if ($user && ($why = SignInCodeService::refusal($user))) {
+                return $this->refuse($why, 403);
             }
 
             // Clean up OTP from cache
@@ -999,7 +834,7 @@ class AuthController extends Controller
                     $studentCode = 'STU' . date('y') . rand(1000, 9999);
                 }
 
-                $formattedPhone = (strlen($cleanPhone) <= 10 && str_starts_with($cleanPhone, '0')) ? $localPhone : null;
+                $formattedPhone = $isChatId ? null : $localPhone;
                 $generatedEmail = $isChatId ? ('tg_' . $cleanDigits . '@spilms.tech') : ('phone_' . $cleanPhone . '@spilms.tech');
 
                 // Ensure unique email
@@ -1043,8 +878,6 @@ class AuthController extends Controller
                     }
                     $user->otp_code = null;
                     $user->otp_expires_at = null;
-                    $user->is_active = true;
-                    $user->status = 'active';
                     $user->save();
                 } catch (\Throwable $e) {
                     Log::warning('User phone OTP reset note: ' . $e->getMessage());
@@ -1072,8 +905,7 @@ class AuthController extends Controller
                 if (empty($user->telegram_chat_id)) {
                     $linkedChatId = Setting::get('phone_tg_' . $cleanPhone)
                         ?: Setting::get('phone_tg_' . $localPhone)
-                        ?: Setting::get('phone_tg_' . $intlPhone)
-                        ?: (strlen($last8) >= 8 ? Setting::get('phone_tg_' . $last8) : null);
+                        ?: Setting::get('phone_tg_' . $intlPhone);
                     if ($linkedChatId) {
                         $user->telegram_id = (string) $linkedChatId;
                         $user->telegram_chat_id = (string) $linkedChatId;
@@ -1105,64 +937,66 @@ class AuthController extends Controller
                 Log::warning('Sanctum token generation skipped: ' . $tokenEx->getMessage());
             }
 
-            // Record AuthLog
-            try {
-                $ip = $request->ip();
-                $userAgent = $request->userAgent() ?? '';
-                $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
-                $browser = $this->getBrowserName($userAgent);
-                $phoneDisplay = $user->phone ?: $phoneInput;
+            // The login log and the alerts run after the answer, so nobody waits for them.
+            $this->afterResponse(function () use ($request, $user, $phoneInput, $isChatId) {
+                try {
+                    $ip = $request->ip();
+                    $userAgent = $request->userAgent() ?? '';
+                    $device = str_contains(strtolower($userAgent), 'mobile') ? 'Mobile' : 'Desktop';
+                    $browser = $this->getBrowserName($userAgent);
+                    $phoneDisplay = $user->phone ?: $phoneInput;
 
-                AuthLog::create([
-                    'user_id' => $user->id,
-                    'email' => $user->email ?: $phoneDisplay,
-                    'ip_address' => $ip,
-                    'user_agent' => $userAgent,
-                    'device' => $device,
-                    'browser' => $browser,
-                    'status' => 'success',
-                ]);
-
-                // 🔔 Real-time Security Alert to Telegram Group & Direct User
-                $telegramService = app(TelegramService::class);
-                $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
-
-                // 1. Group Alert
-                $telegramService->sendAdminLoginAlert('📞', 'PHONE SMS OTP', $user, [['📞', 'Phone', (string) $phoneDisplay]], $ip, "{$device} ({$browser})", 'PlasGate 6-Digit SMS Verification', $adminGroupChatId);
-
-                // 2. Direct User Personal Telegram Notification (if account is linked)
-                $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
-                if (!empty($userChatId) && (string)$userChatId !== (string)$adminGroupChatId) {
-                    $alertData = $telegramService->formatLoginAlertMessage(
-                        $user->name_kh ?: $user->name,
-                        now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        "{$device} ({$browser})",
-                        (string) $ip,
-                        $isChatId ? 'Telegram OTP Verification' : 'Phone SMS OTP Verification'
-                    );
-
-                    $telegramService->sendDirectMessage(
-                        $userChatId,
-                        $alertData['text'],
-                        'HTML',
-                        $alertData['reply_markup']
-                    );
-                }
-
-                // 3. Security Email Alert if user has an email
-                if (!empty($user->email)) {
-                    $loginDetails = [
-                        'ip' => $ip,
+                    AuthLog::create([
+                        'user_id' => $user->id,
+                        'email' => $user->email ?: $phoneDisplay,
+                        'ip_address' => $ip,
+                        'user_agent' => $userAgent,
                         'device' => $device,
                         'browser' => $browser,
-                        'time' => now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
-                        'location' => 'Cambodia',
-                    ];
-                    (new \App\Http\Controllers\Auth\AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
+                        'status' => 'success',
+                    ]);
+
+                    // 🔔 Real-time Security Alert to Telegram Group & Direct User
+                    $telegramService = app(TelegramService::class);
+                    $adminGroupChatId = config('services.telegram.admin_chat_id') ?: env('TELEGRAM_ADMIN_CHAT_ID') ?: config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID') ?: '-5560385465';
+
+                    // 1. Group Alert
+                    $telegramService->sendAdminLoginAlert('📞', 'PHONE SMS OTP', $user, [['📞', 'Phone', (string) $phoneDisplay]], $ip, "{$device} ({$browser})", 'PlasGate 6-Digit SMS Verification', $adminGroupChatId);
+
+                    // 2. Direct User Personal Telegram Notification (if account is linked)
+                    $userChatId = $user->telegram_id ?: $user->telegram_chat_id;
+                    if (!empty($userChatId) && (string)$userChatId !== (string)$adminGroupChatId) {
+                        $alertData = $telegramService->formatLoginAlertMessage(
+                            $user->name_kh ?: $user->name,
+                            now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                            "{$device} ({$browser})",
+                            (string) $ip,
+                            $isChatId ? 'Telegram OTP Verification' : 'Phone SMS OTP Verification'
+                        );
+
+                        $telegramService->sendDirectMessage(
+                            $userChatId,
+                            $alertData['text'],
+                            'HTML',
+                            $alertData['reply_markup']
+                        );
+                    }
+
+                    // 3. Security Email Alert if user has an email
+                    if (!empty($user->email)) {
+                        $loginDetails = [
+                            'ip' => $ip,
+                            'device' => $device,
+                            'browser' => $browser,
+                            'time' => now()->setTimezone('Asia/Phnom_Penh')->format('d-M-Y h:i A'),
+                            'location' => 'Cambodia',
+                        ];
+                        (new \App\Http\Controllers\Auth\AuthenticatedSessionController())->sendSecurityAlertEmail($user, $loginDetails);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Phone OTP security alert notice: ' . $e->getMessage());
                 }
-            } catch (\Throwable $e) {
-                Log::warning('Phone OTP security alert notice: ' . $e->getMessage());
-            }
+            });
 
             $redirectUrl = match ($user->role) {
                 'admin' => '/admin/dashboard',

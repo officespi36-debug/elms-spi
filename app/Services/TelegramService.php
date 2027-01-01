@@ -788,7 +788,7 @@ class TelegramService
     /**
      * Set up Telegram Webhook with secret token for endpoint verification
      */
-    public function setupWebhook(string $url, ?string $secretToken = null): array
+    public function setupWebhook(string $url, ?string $secretToken = null, bool $dropPending = true): array
     {
         if (empty($this->botToken)) {
             return ['ok' => false, 'description' => 'Bot token not configured'];
@@ -798,7 +798,7 @@ class TelegramService
         $payload = [
             'url' => $url,
             'allowed_updates' => ['message', 'callback_query'],
-            'drop_pending_updates' => true,
+            'drop_pending_updates' => $dropPending,
         ];
 
         if (!empty($secret)) {

@@ -152,12 +152,12 @@ class HandleInertiaRequests extends Middleware
                 'warning'           => $request->session()->get('warning'),
                 'status'            => $request->session()->get('status'),
                 'message'           => $request->session()->get('message'),
+                'channel'           => $request->session()->get('channel'),
                 'sent_to_telegram'  => $request->session()->get('sent_to_telegram'),
                 'has_telegram'      => $request->session()->get('has_telegram'),
                 'link_telegram_url' => $request->session()->get('link_telegram_url') ?? $request->session()->get('telegram_url'),
                 'telegram_url'      => $request->session()->get('link_telegram_url') ?? $request->session()->get('telegram_url'),
                 'telegram_bot_name' => $request->session()->get('telegram_bot_name'),
-                'reset_user'        => $request->session()->get('reset_user'),
             ]),
         ];
     }

@@ -12,6 +12,7 @@ use App\Models\Enrollment;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\TelegramSecurityPipeline;
+use App\Services\SignInCodeService;
 use App\Services\TelegramService;
 use App\Support\LocalTime;
 use Carbon\Carbon;
@@ -236,6 +237,9 @@ class TelegramAuthController extends Controller
             }
 
             $user = User::find($session['user_id']);
+            if ($user && ($why = SignInCodeService::refusal($user))) {
+                return response()->json(['status' => 'refused', 'message' => $why]);
+            }
             if ($user) {
                 Auth::login($user, true);
                 $request->session()->regenerate();
@@ -596,6 +600,7 @@ class TelegramAuthController extends Controller
 
                 if (!empty($providedSecret) && !hash_equals($expectedSecret, (string) $providedSecret)) {
                     Log::warning("Telegram Webhook: Unauthorized request - Secret token mismatch.");
+                    $this->registerWebhookAgain($telegramService);
                     return response()->json(['error' => 'Unauthorized'], 403);
                 }
 
@@ -603,7 +608,8 @@ class TelegramAuthController extends Controller
                 // they cannot approve QR logins or link accounts.
                 $this->webhookVerified = !empty($providedSecret);
                 if (!$this->webhookVerified) {
-                    Log::warning('Telegram Webhook: request without secret token; account actions disabled for it. Re-register the webhook with telegram:sync --webhook=...');
+                    Log::warning('Telegram Webhook: request without secret token; account actions disabled for it. The webhook is registered again.');
+                    $this->registerWebhookAgain($telegramService);
                 }
             }
 
@@ -851,13 +857,7 @@ class TelegramAuthController extends Controller
 
             $contactPhone = trim($message['contact']['phone_number']);
             $cleanDigits = preg_replace('/[^0-9]/', '', $contactPhone);
-            $linkedUser = User::where(function ($q) use ($contactPhone, $cleanDigits) {
-                $q->where('phone', $contactPhone);
-                if (!empty($cleanDigits) && strlen($cleanDigits) >= 8) {
-                    $q->orWhere('phone', 'like', '%' . substr($cleanDigits, -8))
-                      ->orWhere('phone', $cleanDigits);
-                }
-            })->first();
+            $linkedUser = SignInCodeService::accountByPhone('+' . $cleanDigits);
 
             return $this->handleStartOrLinkCommand($chatId, $contactPhone, false, $senderName, $telegramUsername, $linkedUser, $telegramService, $botToken, true);
         }
@@ -1173,15 +1173,8 @@ class TelegramAuthController extends Controller
             $qrTokenToApprove = str_replace(['login_', 'qr_'], '', $deepLinkParam);
         }
 
-        if ($qrTokenToApprove && $this->webhookVerified) {
-            $approved = $this->approveQrSession($qrTokenToApprove, $chatId, [
-                'first_name' => $senderName,
-                'username'   => $telegramUsername,
-            ], $botToken);
-
-            if ($approved) {
-                return response()->json(['ok' => true]);
-            }
+        if ($qrTokenToApprove) {
+            return $this->askToConfirmSignIn($qrTokenToApprove, $chatId, $botToken);
         }
 
         // 🚀 Comprehensive Phone & OTP Parameter Detection
@@ -1200,6 +1193,14 @@ class TelegramAuthController extends Controller
             $isExplicitOtpRequest = true;
         } elseif (str_contains(strtolower($rawText), 'otp') || str_contains($rawText, 'កូដ') || str_contains(strtolower($rawText), 'code')) {
             $isExplicitOtpRequest = true;
+        }
+
+        // The code asked for this very chat: Telegram itself says who the chat belongs to.
+        if ($this->webhookVerified && $otpDigits === (string) $chatId && ($code = Cache::get('otp_chat_' . $chatId))) {
+            $message = $telegramService->formatOtpMessage($senderName, (string) $code, 5);
+            $this->sendBotReply($botToken, $chatId, $message['text'], $message['reply_markup']);
+
+            return response()->json(['ok' => true]);
         }
 
         // A phone number typed by the sender (or in an otp_<phone> deep link) is only a claim.
@@ -1223,8 +1224,6 @@ class TelegramAuthController extends Controller
             }
         }
 
-        $last8 = strlen($otpDigits) >= 8 ? substr($otpDigits, -8) : $otpDigits;
-
         // 1. Try resolving active OTP from cache across all phone representations
         $foundOtp = null;
         if (!empty($otpDigits)) {
@@ -1233,22 +1232,13 @@ class TelegramAuthController extends Controller
             $foundOtp = Cache::get('otp_phone_' . $otpDigits)
                 ?: Cache::get('otp_phone_' . $clean0)
                 ?: Cache::get('otp_phone_' . $clean855)
-                ?: Cache::get('otp_phone_' . ltrim($otpDigits, '855'))
-                ?: (strlen($last8) >= 8 ? Cache::get('otp_phone_' . $last8) : null);
+                ?: Cache::get('otp_phone_' . \App\Services\PlasGateService::formatCambodianPhone($otpDigits));
         }
 
         // 2. Resolve user in database matching phone number
         $matchedUser = null;
         if (!empty($otpDigits)) {
-            $matchedUser = User::where(function ($q) use ($otpDigits, $last8) {
-                $q->where('phone', $otpDigits)
-                  ->orWhere('phone', '0' . ltrim($otpDigits, '0'))
-                  ->orWhere('phone', '855' . ltrim($otpDigits, '0'))
-                  ->orWhere('phone', '+855' . ltrim($otpDigits, '0'));
-                if (strlen($last8) >= 8) {
-                    $q->orWhere('phone', 'like', '%' . $last8);
-                }
-            })->first();
+            $matchedUser = SignInCodeService::accountByPhone($otpDigits);
         }
 
         if (!$matchedUser && $linkedUser) {
@@ -1272,9 +1262,6 @@ class TelegramAuthController extends Controller
                 Setting::set('phone_tg_' . $localFmt, (string) $chatId);
                 Setting::set('phone_tg_' . $intlFmt, (string) $chatId);
                 Setting::set('tg_phone_' . $chatId, $localFmt);
-                if (strlen($last8) >= 8) {
-                    Setting::set('phone_tg_' . $last8, (string) $chatId);
-                }
             } catch (\Throwable $e) {}
         }
 
@@ -1478,9 +1465,24 @@ class TelegramAuthController extends Controller
             $user = User::where('telegram_username', $telegramUsername)->first();
         }
 
+        if ($user && ($why = SignInCodeService::refusal($user))) {
+            $this->sendBotReply($botToken, $chatId, TelegramService::card('🚫 មិនអាចចូលបានទេ', [], TelegramService::e($why)));
+
+            return false;
+        }
+
         if (!$user) {
+            do {
+                $studentCode = 'STU' . date('y') . random_int(1000, 9999);
+            } while (User::where('student_code', $studentCode)->exists());
+
             $user = User::create([
                 'name' => $senderName ?: 'Telegram User',
+                'name_kh' => $senderName ?: 'Telegram User',
+                'student_code' => $studentCode,
+                'study_type' => 'on_campus',
+                'email_verified_at' => now(),
+                'is_active' => true,
                 'email' => 'tg_' . $chatId . '@spilms.tech',
                 'password' => Hash::make(Str::random(32)),
                 'role' => 'student',
@@ -1517,6 +1519,43 @@ class TelegramAuthController extends Controller
         ]);
 
         return true;
+    }
+
+    /**
+     * Start in the bot only asks. The person sees which computer wants to sign in and presses the button;
+     * otherwise a link sent by somebody else would sign that person's browser in with one tap.
+     */
+    private function askToConfirmSignIn(string $token, int|string $chatId, string $botToken): \Illuminate\Http\JsonResponse
+    {
+        $session = $this->getQrSession($token);
+        $e = fn ($value) => TelegramService::e($value);
+
+        if (!$this->webhookVerified) {
+            $this->sendBotReply($botToken, $chatId, TelegramService::card('⏳ សូមចុច Start ម្តងទៀត', [], 'ការតភ្ជាប់ទើបតែត្រូវបានធ្វើឲ្យថ្មី។ សូមត្រឡប់ទៅ spilms.tech រួចចុច «បើក Telegram» ម្តងទៀត។'));
+        } elseif (!$session || ($session['status'] ?? '') !== 'pending') {
+            $this->sendBotReply($botToken, $chatId, TelegramService::card('⌛ តំណនេះផុតកំណត់ហើយ', [], 'សូមត្រឡប់ទៅ spilms.tech រួចចុច «បន្តតាមរយៈ Telegram» ម្តងទៀត។'));
+        } else {
+            $text = TelegramService::card('🔐 តើអ្នកកំពុងចូល E-LMS មែនទេ?', [
+                TelegramService::line('💻', 'ឧបករណ៍', $e(($session['device'] ?? '') . ' · ' . ($session['browser'] ?? ''))),
+                TelegramService::line('🌐', 'IP', '<code>' . $e($session['ip'] ?? '') . '</code>'),
+            ], null, '⚠️ <i>បើអ្នកមិនបានបើកទំព័រចូលដោយខ្លួនឯងទេ សូមកុំចុច។</i>');
+            $this->sendBotReply($botToken, $chatId, $text, ['inline_keyboard' => [[
+                TelegramService::button('✅ បាទ/ចាស ចូល', ['callback_data' => 'approve_qr_' . $token], 'success'),
+            ]]]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Telegram sends our secret with every message only when the address was registered with it. When
+     * it does not, the address is registered again (at most once an hour) and the next message counts.
+     */
+    private function registerWebhookAgain(TelegramService $telegramService): void
+    {
+        if (app()->isProduction() && Cache::add('tg_webhook_registered_again', true, 3600)) {
+            $this->afterResponse(fn () => $telegramService->setupWebhook(TelegramService::SITE . '/api/telegram/webhook', null, false));
+        }
     }
 
     /**

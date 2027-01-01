@@ -92,14 +92,6 @@ const flashData = computed(() => {
 onMounted(() => {
   initTheme()
   document.addEventListener('click', handleClickOutside)
-  if (props.status || (page.props as any).status || (page.props as any).flash?.status) {
-    showSuccessModal.value = true
-    successTitle.value = t('ផ្ញើកូដជោគជ័យ!', 'Code Sent Successfully!')
-    successMessage.value = props.status || (page.props as any).status || (page.props as any).flash?.status
-    setTimeout(() => {
-      showSuccessModal.value = false
-    }, 4000)
-  }
 })
 
 onUnmounted(() => {
@@ -132,7 +124,6 @@ const selectedForgotSuggestionIndex = ref(-1)
 
 const emailDomains = [
   { domain: '@gmail.com', icon: '⚡', name: 'Gmail' },
-  { domain: '@spi.edu.kh', icon: '🎓', name: 'School Mail' },
   { domain: '@yahoo.com', icon: '📧', name: 'Yahoo' },
   { domain: '@outlook.com', icon: '💼', name: 'Outlook' },
 ]
@@ -282,22 +273,10 @@ const onRequestCode = (overrideChannel?: 'telegram' | 'email') => {
       resetForm.email = requestForm.email
       step.value = 2
       isOtpVerified.value = false
-      showSuccessModal.value = true
       const flash = (pageRes?.props as any)?.flash || (pageRes?.props as any) || {}
       if (flash.channel) {
         selectedChannel.value = flash.channel
       }
-      successTitle.value = t('ផ្ញើកូដជោគជ័យ!', 'Code Sent Successfully!')
-      successMessage.value = flash.status || flash.message || props.status || (
-        selectedChannel.value === 'email'
-          ? (currentLang.value === 'km' ? 'កូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ ត្រូវបានផ្ញើទៅកាន់ Email របស់អ្នករួចរាល់ហើយ!' : 'A 6-digit OTP code has been sent to your email!')
-          : (currentLang.value === 'km' ? 'កូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ ត្រូវបានផ្ញើទៅកាន់ Telegram Bot របស់អ្នករួចរាល់ហើយ!' : 'A 6-digit OTP code has been sent to your Telegram Bot!')
-      )
-
-      setTimeout(() => {
-        showSuccessModal.value = false
-      }, 4500)
-
       nextTick(() => {
         if (digitInputs.value[0]) {
           digitInputs.value[0].focus()
@@ -333,12 +312,6 @@ const onVerifyOtp = () => {
     onSuccess: () => {
       isVerifyingOtp.value = false
       isOtpVerified.value = true
-      showSuccessModal.value = true
-      successTitle.value = t('ផ្ទៀងផ្ទាត់ជោគជ័យ!', 'Verified Successfully!')
-      successMessage.value = t('forgot_otp_verified_success', 'លេខកូដ OTP ត្រូវបានផ្ទៀងផ្ទាត់ជោគជ័យ!')
-      setTimeout(() => {
-        showSuccessModal.value = false
-      }, 3000)
     },
     onError: (errors) => {
       isVerifyingOtp.value = false
@@ -377,7 +350,7 @@ const onResetPassword = () => {
       <!-- Logo Mark -->
       <div class="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 group" @click="router.visit('/')">
         <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain shadow-xs transition-transform duration-200 group-hover:scale-105" />
-        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E LMS</span>
+        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white">E-LMS</span>
       </div>
 
       <!-- Right Controls: Language & Theme Switchers -->
@@ -565,7 +538,7 @@ const onResetPassword = () => {
                 :class="[
                   'py-3.5 px-3 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-2 select-none group',
                   selectedChannel === 'telegram'
-                    ? 'border-sky-500 bg-sky-500/10 dark:bg-sky-500/15 ring-2 ring-sky-500/30 shadow-md shadow-sky-500/10'
+                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-950 ring-2 ring-sky-500/30'
                     : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] hover:border-slate-300 dark:hover:border-zinc-700'
                 ]"
               >
@@ -591,7 +564,7 @@ const onResetPassword = () => {
                 :class="[
                   'py-3.5 px-3 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-2 select-none group',
                   selectedChannel === 'email'
-                    ? 'border-blue-600 bg-blue-500/10 dark:bg-blue-500/15 ring-2 ring-blue-500/30 shadow-md shadow-blue-500/10'
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-500/30'
                     : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#121214] hover:border-slate-300 dark:hover:border-zinc-700'
                 ]"
               >
@@ -648,7 +621,7 @@ const onResetPassword = () => {
             <!-- Delivery Banner: Email or Telegram -->
             <div
               v-if="selectedChannel === 'email'"
-              class="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl flex items-center justify-between gap-3 shadow-2xs"
+              class="p-3 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 rounded-xl flex items-center justify-between gap-3 shadow-2xs"
             >
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -656,10 +629,10 @@ const onResetPassword = () => {
                 </div>
                 <div class="leading-tight text-left">
                   <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
-                    {{ currentLang === 'km' ? 'បានផ្ញើកូដទៅកាន់ Email' : 'OTP Sent to Email' }}
+                    {{ currentLang === 'km' ? 'បានផ្ញើលេខកូដទៅអ៊ីមែល' : 'OTP Sent to Email' }}
                   </p>
                   <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {{ currentLang === 'km' ? 'សូមពិនិត្យមើល Inbox ឬ Junk/Spam' : 'Please check your Inbox or Spam folder' }}
+                    {{ currentLang === 'km' ? (!resetForm.email.includes('@') && flashData.status || 'បើរកមិនឃើញ សូមមើលក្នុងប្រអប់សារឥតបានការ (Spam)') : 'Please check your inbox or spam folder' }}
                   </p>
                 </div>
               </div>
@@ -668,7 +641,7 @@ const onResetPassword = () => {
             <!-- Telegram Banner -->
             <div
               v-else
-              class="p-3 bg-sky-500/10 border border-sky-500/20 rounded-xl flex items-center justify-between gap-3 shadow-2xs"
+              class="p-3 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 rounded-xl flex items-center justify-between gap-3 shadow-2xs"
             >
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded-lg bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -689,7 +662,8 @@ const onResetPassword = () => {
               </div>
 
               <a
-                :href="flashData.link_telegram_url || flashData.telegram_url || ('https://t.me/' + (flashData.telegram_bot_name || 'elms_verification_bot') + '?start=' + (flashData.reset_user?.id || flashData.user?.id || ''))"
+                v-if="!flashData.sent_to_telegram"
+                :href="flashData.link_telegram_url"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-lg transition shadow-xs whitespace-nowrap inline-flex items-center gap-1 cursor-pointer shrink-0"
@@ -730,7 +704,7 @@ const onResetPassword = () => {
             </button>
 
             <!-- Channel Switch & Resend Helper -->
-            <div class="flex items-center justify-between text-xs pt-1 px-0.5">
+            <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 text-xs dark:bg-zinc-950/80">
               <button
                 type="button"
                 @click="onRequestCode(selectedChannel === 'telegram' ? 'email' : 'telegram')"
@@ -761,7 +735,7 @@ const onResetPassword = () => {
           <form v-else @submit.prevent="onResetPassword" class="space-y-3">
             
             <!-- OTP Verified Badge -->
-            <div class="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs">
+            <div class="p-2.5 bg-emerald-50 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 rounded-xl flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs">
               <i class="pi pi-check-circle text-sm text-emerald-600"></i>
               <span>{{ currentLang === 'km' ? 'កូដ OTP ផ្ទៀងផ្ទាត់ត្រឹមត្រូវ!' : 'OTP Verified Successfully!' }}</span>
             </div>
@@ -773,7 +747,7 @@ const onResetPassword = () => {
                 :type="showPassword ? 'text' : 'password'"
                 required
                 autocomplete="new-password"
-                placeholder="••••••••••••"
+                :placeholder="currentLang === 'km' ? 'ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច ៨ តួ)' : 'New password (at least 8 characters)'"
                 class="w-full h-11 px-3.5 pr-10 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs"
               />
               <button
@@ -793,7 +767,7 @@ const onResetPassword = () => {
                 :type="showConfirmPassword ? 'text' : 'password'"
                 required
                 autocomplete="new-password"
-                placeholder="••••••••••••"
+                :placeholder="currentLang === 'km' ? 'វាយពាក្យសម្ងាត់ថ្មីម្តងទៀត' : 'Type the new password again'"
                 class="w-full h-11 px-3.5 pr-10 bg-white dark:bg-[#121214] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 text-xs sm:text-sm rounded-xl outline-none shadow-2xs"
               />
               <button
@@ -821,7 +795,7 @@ const onResetPassword = () => {
         </div>
 
         <!-- Footer Navigation Links -->
-        <div class="pt-2 flex items-center justify-between text-xs">
+        <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 text-xs dark:bg-zinc-950/80">
           <Link href="/login" class="text-slate-800 dark:text-zinc-100 hover:text-blue-600 dark:hover:text-white font-semibold inline-flex items-center transition-colors drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             <span>{{ currentLang === 'km' ? 'ត្រឡប់ទៅទំព័រចូល' : 'Back to Sign In' }}</span>
           </Link>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\SignInCodeService;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +12,27 @@ use Inertia\Inertia;
 
 class PasswordResetLinkController extends Controller
 {
+    /** The account behind an email, student code, Telegram name or phone number. Never a part of a number. */
+    private function account(string $typed): ?User
+    {
+        $number = ltrim($typed, '#');
+
+        return User::where('email', $typed)
+            ->orWhere('student_code', $typed)
+            ->orWhere('telegram_username', ltrim($typed, '@'))
+            ->orWhere('telegram_id', $typed)
+            ->orWhere('telegram_chat_id', $typed)
+            ->when(str_starts_with($typed, '#') && ctype_digit($number), fn ($query) => $query->orWhere('id', (int) $number))
+            ->first() ?? (str_contains($typed, '@') ? null : SignInCodeService::accountByPhone($typed));
+    }
+
+    private function refuse(Request $request, string $field, string $message, int $status)
+    {
+        return $request->is('api/*') || (!$request->header('X-Inertia') && $request->wantsJson())
+            ? response()->json(['success' => false, 'message' => $message], $status)
+            : back()->withErrors([$field => $message]);
+    }
+
     /**
      * Display the password reset link request view.
      */
@@ -34,32 +56,7 @@ class PasswordResetLinkController extends Controller
             return back()->withErrors(['email' => $msg]);
         }
 
-        $cleanDigits = preg_replace('/[^0-9]/', '', $input);
-
-        $user = User::where(function ($query) use ($input, $cleanDigits) {
-            $cleanUser = ltrim($input, '@');
-            $cleanId = ltrim($input, '#');
-
-            $query->where('email', $input)
-                ->orWhere('student_code', $input)
-                ->orWhere('phone', $input)
-                ->orWhere('telegram_username', $cleanUser)
-                ->orWhere('telegram_id', $input)
-                ->orWhere('telegram_chat_id', $input);
-
-            if (!empty($cleanDigits) && strlen($cleanDigits) >= 6) {
-                $last7 = substr($cleanDigits, -7);
-                $last8 = substr($cleanDigits, -8);
-                $query->orWhere('phone', $cleanDigits)
-                    ->orWhere('phone', '0' . ltrim($cleanDigits, '0'))
-                    ->orWhere('phone', 'like', '%' . $last7)
-                    ->orWhere('phone', 'like', '%' . $last8);
-            }
-
-            if (is_numeric($cleanId)) {
-                $query->orWhere('id', (int) $cleanId);
-            }
-        })->first();
+        $user = $this->account($input);
 
         if (!$user) {
             $msg = 'រកមិនឃើញគណនីដែលប្រើព័ត៌មាននេះទេ!';
@@ -69,8 +66,13 @@ class PasswordResetLinkController extends Controller
             return back()->withErrors(['email' => $msg]);
         }
 
+        $codes = app(SignInCodeService::class);
+        if (!$codes->maySend('reset:' . $user->id)) {
+            return $this->refuse($request, 'email', SignInCodeService::TOO_MANY_SENDS, 429);
+        }
+
         // Generate 6-digit verification code
-        $code = (string) rand(100000, 999999);
+        $code = (string) random_int(100000, 999999);
         $expiresAt = now()->addMinutes(5);
 
         // Store code in database and session for validation (valid for 5 minutes)
@@ -98,7 +100,10 @@ class PasswordResetLinkController extends Controller
         $telegramTargetId = $user->telegram_chat_id ?? $user->telegram_id ?? null;
         $hasTelegram = !empty($telegramTargetId);
         $botUsername = $telegramService->getBotUsername();
-        $linkTelegramUrl = "https://t.me/{$botUsername}?start={$user->id}";
+        $linkTelegramUrl = "https://t.me/{$botUsername}?start=" . ($user->phone ? 'otp_' . \App\Services\PlasGateService::toLocalPhone($user->phone) : 'menu');
+
+        // Somebody who only knows the student code must not learn the address from here.
+        $shownEmail = strcasecmp($input, (string) $user->email) === 0 ? $user->email : preg_replace('/(?<=^.).*(?=@)/u', '***', (string) $user->email);
 
         $sentDirectly = false;
         $sentEmail = false;
@@ -109,9 +114,7 @@ class PasswordResetLinkController extends Controller
 
         if ($channel === 'email') {
             $sentEmail = $this->sendOtpEmail($user, $code);
-            $statusMsg = $sentEmail
-                ? "លេខកូដ OTP 6 ខ្ទង់ ត្រូវបានផ្ញើទៅកាន់ Email របស់អ្នក ({$user->email}) រួចរាល់ហើយ!"
-                : "លេខកូដ OTP ត្រូវបានបង្កើតរួចរាល់ហើយ ប៉ុន្តែមានបញ្ហាក្នុងការផ្ញើ Email។ សូមពិនិត្យមើលម្ដងទៀត ឬផ្ញើតាម Telegram។";
+            $statusMsg = "លេខកូដត្រូវបានផ្ញើទៅអ៊ីមែល {$shownEmail} ហើយ។ បើរកមិនឃើញ សូមមើលក្នុងប្រអប់សារឥតបានការ (Spam)។";
         } else {
             // Channel: Telegram
             if ($hasTelegram) {
@@ -132,11 +135,17 @@ class PasswordResetLinkController extends Controller
                 }
             }
 
-            if ($sentDirectly) {
-                $statusMsg = "លេខកូដ OTP 6 ខ្ទង់ ត្រូវបានផ្ញើទៅកាន់ Telegram Bot (@{$botUsername}) របស់អ្នករួចរាល់ហើយ!";
-            } else {
-                $statusMsg = "សូមចុចប៊ូតុង «បើក Telegram» ខាងក្រោម រួចចុច START ដើម្បីទទួលលេខកូដ OTP ៦ ខ្ទង់!";
-            }
+            $statusMsg = match (true) {
+                $sentDirectly => "លេខកូដត្រូវបានផ្ញើទៅ Telegram (@{$botUsername}) របស់អ្នកហើយ។",
+                $sentEmail => "គណនីនេះមិនទាន់ភ្ជាប់ Telegram ទេ។ លេខកូដត្រូវបានផ្ញើទៅអ៊ីមែល {$shownEmail} ហើយ។",
+                default => 'លេខកូដត្រូវបានផ្ញើជាសារទៅទូរសព្ទរបស់អ្នកហើយ។',
+            };
+        }
+
+        if (!$sentDirectly && !$sentEmail && !$sentSms) {
+            return $this->refuse($request, 'email', $channel === 'email'
+                ? 'មិនអាចផ្ញើអ៊ីមែលបានទេ។ សូមព្យាយាមម្តងទៀត ឬជ្រើសរើស Telegram។'
+                : 'មិនអាចផ្ញើលេខកូដបានទេ។ សូមព្យាយាមម្តងទៀត ឬជ្រើសរើសអ៊ីមែល។', 503);
         }
 
         // Also broadcast to admin monitoring channel
@@ -158,6 +167,10 @@ class PasswordResetLinkController extends Controller
             "⏰ <b>Requested At:</b> " . now()->format('Y-m-d H:i:s') . "\n"
         );
 
+        if (!$sentDirectly && $sentEmail) {
+            $channel = 'email';
+        }
+
         $payload = [
             'success'           => true,
             'message'           => $statusMsg,
@@ -170,21 +183,6 @@ class PasswordResetLinkController extends Controller
             'link_telegram_url' => $linkTelegramUrl,
             'telegram_url'      => $linkTelegramUrl,
             'telegram_bot_name' => $botUsername,
-            'user'              => [
-                'id'           => $user->id,
-                'name'         => $user->name,
-                'email'        => $user->email,
-                'phone'        => $user->phone,
-                'student_code' => $user->student_code,
-            ],
-            'reset_user'        => [
-                'id'           => $user->id,
-                'name'         => $user->name,
-                'email'        => $user->email,
-                'phone'        => $user->phone,
-                'student_code' => $user->student_code,
-                'telegram_id'  => $user->telegram_id,
-            ],
         ];
 
         if ($request->is('api/*') || (!$request->header('X-Inertia') && $request->wantsJson())) {
@@ -199,84 +197,7 @@ class PasswordResetLinkController extends Controller
      */
     protected function sendOtpEmail(User $user, string $code): bool
     {
-        $email = $user->email;
-        if (empty($email)) {
-            return false;
-        }
-
-        $resendApiKey = config('services.resend.key') ?? env('RESEND_API_KEY');
-        $fromAddress = config('mail.from.address') ?? env('MAIL_FROM_ADDRESS', 'info@spilms.tech');
-        $fromName = config('mail.from.name') ?? env('MAIL_FROM_NAME', 'E-LMS');
-        $fromHeader = "{$fromName} <{$fromAddress}>";
-        $subject = "{$code} is your E-LMS Password Reset Code";
-
-        $htmlContent = view('emails.otp', ['otp' => $code, 'user' => $user])->render();
-        $plainText = "Your E-LMS Password Reset code is: {$code}. It will expire in 5 minutes.";
-
-        $sent = false;
-
-        // 1. Primary: Resend cURL API with IPv4
-        if ($resendApiKey) {
-            for ($attempt = 1; $attempt <= 2; $attempt++) {
-                try {
-                    $ch = curl_init('https://api.resend.com/emails');
-                    curl_setopt_array($ch, [
-                        CURLOPT_RETURNTRANSFER => true,
-                        CURLOPT_POST           => true,
-                        CURLOPT_IPRESOLVE      => defined('CURL_IPRESOLVE_V4') ? CURL_IPRESOLVE_V4 : 1,
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => false,
-                        CURLOPT_CONNECTTIMEOUT => 10,
-                        CURLOPT_TIMEOUT        => 25,
-                        CURLOPT_HTTPHEADER     => [
-                            'Authorization: Bearer ' . $resendApiKey,
-                            'Content-Type: application/json',
-                            'Accept: application/json',
-                        ],
-                        CURLOPT_POSTFIELDS     => json_encode([
-                            'from'    => $fromHeader,
-                            'to'      => [$email],
-                            'subject' => $subject,
-                            'html'    => $htmlContent,
-                            'text'    => $plainText,
-                        ]),
-                    ]);
-
-                    $resCurl = curl_exec($ch);
-                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                    curl_close($ch);
-
-                    if ($httpCode >= 200 && $httpCode < 300) {
-                        $sent = true;
-                        \Illuminate\Support\Facades\Log::info("Password reset OTP email sent successfully via Resend to {$email}");
-                        break;
-                    }
-                } catch (\Throwable $curlEx) {
-                    \Illuminate\Support\Facades\Log::warning("Password reset Resend cURL exception: " . $curlEx->getMessage());
-                }
-
-                if (!$sent && $attempt < 2) {
-                    usleep(300000);
-                }
-            }
-        }
-
-        // 2. Secondary Fallback: Laravel Mail Facade
-        if (!$sent) {
-            try {
-                \Illuminate\Support\Facades\Mail::send('emails.otp', ['otp' => $code, 'user' => $user], function ($message) use ($email, $fromAddress, $fromName, $subject) {
-                    $message->to($email)
-                        ->from($fromAddress, $fromName)
-                        ->subject($subject);
-                });
-                $sent = true;
-                \Illuminate\Support\Facades\Log::info("Password reset OTP email sent via Mail facade to {$email}");
-            } catch (\Throwable $mailEx) {
-                \Illuminate\Support\Facades\Log::warning("Password reset Mail fallback error: " . $mailEx->getMessage());
-            }
-        }
-
-        return $sent;
+        return !empty($user->email) && app(SignInCodeService::class)->email($user->email, $code, $user, "{$code} is your E-LMS Password Reset Code");
     }
 
     /**
@@ -295,32 +216,7 @@ class PasswordResetLinkController extends Controller
             return back()->withErrors(['code' => $msg]);
         }
 
-        $cleanDigits = preg_replace('/[^0-9]/', '', $input);
-
-        $user = User::where(function ($query) use ($input, $cleanDigits) {
-            $cleanUser = ltrim($input, '@');
-            $cleanId = ltrim($input, '#');
-
-            $query->where('email', $input)
-                ->orWhere('student_code', $input)
-                ->orWhere('phone', $input)
-                ->orWhere('telegram_username', $cleanUser)
-                ->orWhere('telegram_id', $input)
-                ->orWhere('telegram_chat_id', $input);
-
-            if (!empty($cleanDigits) && strlen($cleanDigits) >= 6) {
-                $last7 = substr($cleanDigits, -7);
-                $last8 = substr($cleanDigits, -8);
-                $query->orWhere('phone', $cleanDigits)
-                    ->orWhere('phone', '0' . ltrim($cleanDigits, '0'))
-                    ->orWhere('phone', 'like', '%' . $last7)
-                    ->orWhere('phone', 'like', '%' . $last8);
-            }
-
-            if (is_numeric($cleanId)) {
-                $query->orWhere('id', (int) $cleanId);
-            }
-        })->first();
+        $user = $this->account($input);
 
         if (!$user) {
             $msg = 'រកមិនឃើញគណនីនេះទេ។';
@@ -328,6 +224,11 @@ class PasswordResetLinkController extends Controller
                 return response()->json(['success' => false, 'message' => $msg], 404);
             }
             return back()->withErrors(['code' => $msg]);
+        }
+
+        $codes = app(SignInCodeService::class);
+        if ($codes->guessedTooOften('reset:' . $user->id)) {
+            return $this->refuse($request, 'code', SignInCodeService::TOO_MANY_GUESSES, 429);
         }
 
         $sessionCode = session('reset_code');
@@ -351,6 +252,7 @@ class PasswordResetLinkController extends Controller
         }
 
         if (!$isValidOtp) {
+            $codes->wrongGuess('reset:' . $user->id);
             $msg = 'លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតសុពលភាព (៥ នាទី)!';
             if ($request->is('api/*') || (!$request->header('X-Inertia') && $request->wantsJson())) {
                 return response()->json(['success' => false, 'message' => $msg], 400);
@@ -411,32 +313,7 @@ class PasswordResetLinkController extends Controller
             return back()->withErrors(['password' => $msg]);
         }
 
-        $cleanDigits = preg_replace('/[^0-9]/', '', $input);
-
-        $user = User::where(function ($query) use ($input, $cleanDigits) {
-            $cleanUser = ltrim($input, '@');
-            $cleanId = ltrim($input, '#');
-
-            $query->where('email', $input)
-                ->orWhere('student_code', $input)
-                ->orWhere('phone', $input)
-                ->orWhere('telegram_username', $cleanUser)
-                ->orWhere('telegram_id', $input)
-                ->orWhere('telegram_chat_id', $input);
-
-            if (!empty($cleanDigits) && strlen($cleanDigits) >= 6) {
-                $last7 = substr($cleanDigits, -7);
-                $last8 = substr($cleanDigits, -8);
-                $query->orWhere('phone', $cleanDigits)
-                    ->orWhere('phone', '0' . ltrim($cleanDigits, '0'))
-                    ->orWhere('phone', 'like', '%' . $last7)
-                    ->orWhere('phone', 'like', '%' . $last8);
-            }
-
-            if (is_numeric($cleanId)) {
-                $query->orWhere('id', (int) $cleanId);
-            }
-        })->first();
+        $user = $this->account($input);
 
         if (!$user) {
             $msg = 'រកមិនឃើញគណនីនេះទេ។';
@@ -444,6 +321,11 @@ class PasswordResetLinkController extends Controller
                 return response()->json(['success' => false, 'message' => $msg], 404);
             }
             return back()->withErrors(['email' => $msg]);
+        }
+
+        $codes = app(SignInCodeService::class);
+        if ($codes->guessedTooOften('reset:' . $user->id)) {
+            return $this->refuse($request, 'code', SignInCodeService::TOO_MANY_GUESSES, 429);
         }
 
         $sessionCode = session('reset_code');
@@ -467,6 +349,7 @@ class PasswordResetLinkController extends Controller
         }
 
         if (!$isValidOtp) {
+            $codes->wrongGuess('reset:' . $user->id);
             $msg = 'លេខកូដ OTP មិនត្រឹមត្រូវ ឬផុតសុពលភាព (៥ នាទី)!';
             if ($request->is('api/*') || (!$request->header('X-Inertia') && $request->wantsJson())) {
                 return response()->json(['success' => false, 'message' => $msg], 400);
@@ -491,10 +374,12 @@ class PasswordResetLinkController extends Controller
             ]);
         }
 
+        $codes->rightGuess('reset:' . $user->id);
+
         // Clear reset session
         session()->forget(['reset_code', 'reset_user_id', 'reset_user_email', 'reset_expires_at']);
 
-        $successMsg = 'ផ្លាស់ប្តូរលេខសម្ងាត់ជោគជ័យ! លោកអ្នកអាច Login បាន។';
+        $successMsg = 'ប្តូរពាក្យសម្ងាត់បានជោគជ័យ។ សូមចូលដោយពាក្យសម្ងាត់ថ្មី។';
 
         if ($request->is('api/*') || (!$request->header('X-Inertia') && $request->wantsJson())) {
             return response()->json([

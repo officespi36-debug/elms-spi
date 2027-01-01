@@ -92,9 +92,9 @@ class RegisteredUserController extends Controller
 
             $user->load(['major.department.faculty']);
 
-            dispatch(function () use ($telegramService, $user) {
+            dispatch(function () use ($user) {
                 try {
-                    $telegramService->notifyTeacherCreated($user, '[Self-registered]');
+                    app(TelegramService::class)->notifyTeacherCreated($user, '[Self-registered]');
                 } catch (\Throwable $e) {
                     Log::warning('Teacher registration Telegram notify failed: ' . $e->getMessage());
                 }
@@ -174,9 +174,9 @@ class RegisteredUserController extends Controller
         }
 
         // Send Telegram Notification asynchronously after HTTP response (Free / Direct)
-        dispatch(function () use ($telegramService, $user) {
+        dispatch(function () use ($user) {
             try {
-                $telegramService->notifyNewStudentRegistration($user, [
+                app(TelegramService::class)->notifyNewStudentRegistration($user, [
                     'method' => 'Direct (Free Registration)',
                     'amount' => 0.00,
                     'receipt' => null,

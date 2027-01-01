@@ -143,7 +143,6 @@ const selectedRegisterSuggestionIndex = ref(-1)
 
 const emailDomains = [
   { domain: '@gmail.com', icon: '⚡', name: 'Gmail' },
-  { domain: '@spi.edu.kh', icon: '🎓', name: 'School Mail' },
   { domain: '@yahoo.com', icon: '📧', name: 'Yahoo' },
   { domain: '@outlook.com', icon: '💼', name: 'Outlook' },
 ]
@@ -400,7 +399,7 @@ const submit = () => {
     <header class="w-full flex items-center justify-between px-6 sm:px-8 py-5 z-20">
       <Link href="/" class="flex items-center gap-2.5 text-zinc-900 dark:text-white cursor-pointer select-none group">
         <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain shadow-xs transition-transform duration-200 group-hover:scale-105" />
-        <span class="font-extrabold text-base tracking-tight font-sans text-zinc-900 dark:text-white">E LMS</span>
+        <span class="font-extrabold text-base tracking-tight font-sans text-zinc-900 dark:text-white">E-LMS</span>
       </Link>
 
       <div class="flex items-center gap-3">
@@ -676,13 +675,13 @@ const submit = () => {
             </div>
 
             <!-- Password Hint -->
-            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+            <div class="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs text-slate-700 dark:bg-zinc-950/80 dark:text-zinc-200">
               <i class="pi pi-info-circle text-[11px] text-blue-500 shrink-0"></i>
               <span>{{ t('register_password_hint', 'Must be at least 8 characters with numbers & letters') }}</span>
             </div>
 
             <!-- Terms Checkbox -->
-            <label class="flex items-start gap-2 text-[11px] text-slate-600 dark:text-zinc-400 cursor-pointer select-none pt-1">
+            <label class="flex items-start gap-2 rounded-2xl bg-white/90 px-3 py-2 text-xs text-slate-800 dark:bg-zinc-950/80 dark:text-zinc-200 cursor-pointer select-none">
               <input
                 v-model="form.terms"
                 type="checkbox"
@@ -807,8 +806,8 @@ const submit = () => {
         </form>
 
         <!-- Navigation Footer: Link back to Sign in -->
-        <div class="pt-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between text-xs">
-          <span class="text-slate-500 dark:text-zinc-400">
+        <div class="mt-3 flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 text-xs dark:bg-zinc-950/80">
+          <span class="text-slate-700 dark:text-zinc-300">
             {{ t('register_already_have_account', 'មានគណនីរួចហើយ?') }}
           </span>
           <Link href="/login" class="text-blue-600 dark:text-white font-semibold hover:underline inline-flex items-center">
@@ -816,16 +815,6 @@ const submit = () => {
           </Link>
         </div>
 
-        <!-- Footer Terms & Policy Legal Statement (Shifted up like Login Form) -->
-        <p class="text-[11px] text-slate-500 dark:text-zinc-500 leading-normal text-center mt-6 w-full sm:w-auto max-w-lg px-2 select-text sm:whitespace-nowrap">
-          {{ currentLang === 'km' ? 'តាមរយៈការចុះឈ្មោះ អ្នកយល់ព្រមតាម ' : 'By registering, you agree to our ' }}
-          <Link href="/terms" class="text-slate-700 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-zinc-200 underline underline-offset-2 transition-colors">
-            {{ currentLang === 'km' ? 'លក្ខខណ្ឌប្រើប្រាស់' : 'Terms of Service' }}
-          </Link>
-          {{ currentLang === 'km' ? ' និងបានអាន ' : ' and have read our ' }}
-          <Link href="/privacy" class="text-slate-700 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-zinc-200 underline underline-offset-2 transition-colors">
-            {{ currentLang === 'km' ? 'គោលការណ៍ឯកជនភាព' : 'Privacy Policy' }}</Link>{{ currentLang === 'km' ? '។' : '.' }}
-        </p>
 
         </div>
       </div>
