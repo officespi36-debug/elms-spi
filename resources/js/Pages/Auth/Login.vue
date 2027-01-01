@@ -6,6 +6,7 @@ import TelegramLoginModal from '../../Components/TelegramLoginModal.vue'
 import GlobalToast from '../../Components/GlobalToast.vue'
 import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
+import MethodIcon from '../../Components/Auth/MethodIcon.vue'
 
 const logoUrl = '/images/logo.png'
 
@@ -1733,7 +1734,7 @@ onUnmounted(() => {
           :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
           aria-label="Toggle theme"
         >
-          <i :class="['pi text-xs transition-transform duration-500 group-hover:rotate-45', isDark ? 'pi-sun text-amber-400' : 'pi-moon text-indigo-500']"></i>
+          <img :src="isDark ? '/images/duo/sun.svg' : '/images/duo/moon.svg'" alt="" class="size-5" />
         </button>
 
       </div>
@@ -1849,12 +1850,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: 0s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <svg class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 shrink-0 z-10" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-              </svg>
+              <MethodIcon name="google" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2" />
               <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_google', 'បន្តតាមរយៈគណនី ហ្គូហ្គល') }}</span>
               <span
                 v-if="mostUsedMethod === 'google'"
@@ -1876,9 +1872,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: -1.4s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <svg class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 shrink-0 fill-zinc-900 dark:fill-white z-10" viewBox="0 0 24 24">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-              </svg>
+              <MethodIcon name="github" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2 text-zinc-900 dark:text-white" />
               <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_github', 'បន្តតាមរយៈគណនី ហ្គីតហាប់') }}</span>
               <span
                 v-if="mostUsedMethod === 'github'"
@@ -1900,10 +1894,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: -2.8s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <svg class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 shrink-0 text-blue-600 dark:text-blue-400 z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="20" height="16" x="2" y="4" rx="2"/>
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-              </svg>
+              <MethodIcon name="email" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2" />
               <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_email_otp', 'បន្តតាមរយៈគណនី អ៊ីមែល') }}</span>
               <span
                 v-if="mostUsedMethod === 'email'"
@@ -1925,7 +1916,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: -4.2s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <i class="pi pi-telegram absolute left-4 top-1/2 -translate-y-1/2 shrink-0 text-sky-500 text-base z-10"></i>
+              <MethodIcon name="phone" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2" />
               <span class="text-center font-medium relative z-10">{{ currentLang === 'km' ? 'បន្តតាមរយៈ Telegram' : 'Continue with Telegram' }}</span>
               <span
                 v-if="mostUsedMethod === 'phone'"
@@ -1950,10 +1941,13 @@ onUnmounted(() => {
 
             <!-- Email / ID Input -->
             <div class="w-full relative flex items-center">
-              <i class="pi pi-envelope text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 pointer-events-none" aria-hidden="true"></i>
+              <img :src="'/images/duo/person.svg'" alt="" class="absolute left-3.5 size-5 pointer-events-none" />
               <input
                 v-model="form.email"
-                type="email"
+                type="text"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
                 required
                 autocomplete="username"
                 :placeholder="t('login_input_email_placeholder_manus', 'បញ្ចូលអាសយដ្ឋានអ៊ីមែល')"
@@ -2015,7 +2009,7 @@ onUnmounted(() => {
             <!-- Email & Role Display Pill with Edit Button -->
             <div class="flex items-center justify-between px-4 py-2.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-2xs">
               <div class="flex items-center gap-2 min-w-0">
-                <i class="pi pi-user text-xs text-zinc-400 shrink-0"></i>
+                <img :src="'/images/duo/person.svg'" alt="" class="size-5 shrink-0" />
                 <span class="text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-200 truncate">{{ form.email }}</span>
 
                 <!-- Explicit Role Badge from Database -->
@@ -2045,7 +2039,7 @@ onUnmounted(() => {
 
             <!-- Password Input with Eye Toggle -->
             <div class="w-full relative flex items-center">
-              <i class="pi pi-lock text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 pointer-events-none" aria-hidden="true"></i>
+              <img :src="'/images/duo/lock.svg'" alt="" class="absolute left-3.5 size-5 pointer-events-none" />
               <input
                 v-model="form.password"
                 :type="showPassword ? 'text' : 'password'"
@@ -2147,7 +2141,7 @@ onUnmounted(() => {
               </label>
 
               <div class="relative w-full group">
-                <i class="pi pi-envelope text-xs text-zinc-400 dark:text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-purple-500 dark:group-focus-within:text-purple-400" aria-hidden="true"></i>
+                <MethodIcon name="email" class="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref="otpEmailInputRef"
                   v-model="otpEmail"
@@ -2449,7 +2443,7 @@ onUnmounted(() => {
               </label>
 
               <div class="relative w-full group">
-                <i class="pi pi-telegram text-sm text-zinc-400 dark:text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-sky-500 dark:group-focus-within:text-sky-400" aria-hidden="true"></i>
+                <MethodIcon name="phone" class="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 pointer-events-none" />
                 <input
                   v-model="otpPhone"
                   type="text"
