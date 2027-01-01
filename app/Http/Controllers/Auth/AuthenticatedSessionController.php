@@ -163,7 +163,7 @@ class AuthenticatedSessionController extends Controller
 
             $remaining = 5 - $attempts;
             return back()->withErrors([
-                'email' => "ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ! អ្នកនៅសល់ ៖ {$remaining} ដងទៀតមុនពេលគណនីត្រូវបានសោរ។",
+                'email' => 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។ អ្នកអាចព្យាយាមបាន ' . strtr((string) $remaining, ['0' => '០', '1' => '១', '2' => '២', '3' => '៣', '4' => '៤', '5' => '៥']) . ' ដងទៀត មុនពេលគណនីត្រូវបានចាក់សោ។',
             ]);
         }
 

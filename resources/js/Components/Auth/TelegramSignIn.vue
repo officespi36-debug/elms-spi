@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Signing in with Telegram: open the bot (or scan the picture), press Start, say yes. This page
 // asks the server whether that happened and carries on by itself.
+import MethodIcon from './MethodIcon.vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import QRCode from 'qrcode'
 
@@ -95,6 +96,7 @@ onUnmounted(() => {
 <template>
   <div class="w-full space-y-3.5">
     <div v-if="problem" class="rounded-2xl border border-[#d4d7de] bg-white p-5 text-center dark:border-[#3a3d46] dark:bg-[#1b1c21]" role="alert">
+      <MethodIcon name="warn" class="mx-auto mb-3 size-10" />
       <p class="text-sm leading-relaxed text-zinc-800 dark:text-zinc-100">
         {{ problem === 'refused' ? refusal : problem === 'expired'
           ? km('តំណនេះផុតកំណត់ហើយ។', 'This link has expired.')
@@ -109,7 +111,7 @@ onUnmounted(() => {
       <div class="hidden rounded-2xl border border-[#d4d7de] bg-white p-4 sm:block dark:border-[#3a3d46] dark:bg-[#1b1c21]">
         <div class="mx-auto flex size-44 items-center justify-center rounded-xl bg-white">
           <img v-if="picture" :src="picture" :alt="km('កូដ QR សម្រាប់បើក Telegram', 'QR code that opens Telegram')" class="size-44 rounded-xl" />
-          <i v-else class="pi pi-spin pi-spinner text-xl text-sky-600" aria-hidden="true"></i>
+          <MethodIcon v-else name="wait" class="size-8 text-sky-600" />
         </div>
         <p class="mt-3 text-center text-[13px] text-zinc-700 dark:text-zinc-300">{{ km('ស្កេនដោយទូរសព្ទ ឬចុចប៊ូតុងខាងក្រោម', 'Scan with your phone, or use the button below') }}</p>
       </div>
@@ -119,12 +121,12 @@ onUnmounted(() => {
         target="_blank"
         rel="noopener noreferrer"
         :aria-disabled="!link"
-        :class="['flex h-[46px] w-full items-center justify-center rounded-full bg-sky-700 text-sm font-semibold text-white', link ? 'cursor-pointer hover:bg-sky-800' : 'pointer-events-none opacity-60']"
-      >{{ km('បើក Telegram', 'Open Telegram') }}</a>
+        :class="['flex h-[46px] w-full items-center justify-center gap-2.5 rounded-full bg-sky-700 text-sm font-semibold text-white', link ? 'cursor-pointer hover:bg-sky-800' : 'pointer-events-none opacity-60']"
+      ><MethodIcon name="plane" class="size-5" />{{ km('បើក Telegram', 'Open Telegram') }}</a>
     </template>
 
-    <button type="button" class="block w-full cursor-pointer rounded-full bg-white/82 py-2 text-center text-[13px] font-semibold text-zinc-800 hover:underline dark:bg-zinc-950/72 dark:text-zinc-100" @click="emit('code')">
-      {{ km('ប្រើលេខកូដ ៦ ខ្ទង់ជំនួសវិញ', 'Use a 6-digit code instead') }}
+    <button type="button" class="auth-card flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full text-[13px] font-semibold text-zinc-800 hover:border-[#7045f5] dark:text-zinc-100" @click="emit('code')">
+      <MethodIcon name="code" class="size-5" />{{ km('ប្រើលេខកូដ ៦ ខ្ទង់ជំនួសវិញ', 'Use a 6-digit code instead') }}
     </button>
   </div>
 </template>

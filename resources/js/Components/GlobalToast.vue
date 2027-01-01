@@ -31,9 +31,13 @@ const localizeNoticeMessage = (raw: string): string => {
   return msg
 }
 
+// The sign-in page says its own errors in a window, so they are not said here as well.
+const props = defineProps<{ ownErrors?: boolean }>()
+
 // A refused form is announced by the visit and by the page's new errors: said once.
 let lastWrong = { text: '', at: 0 }
 const sayWrong = (text: string) => {
+  if (props.ownErrors) return
   if (text === lastWrong.text && Date.now() - lastWrong.at < 1000) return
   lastWrong = { text, at: Date.now() }
   appToast.error(localizeNoticeMessage(text), currentLang.value === 'km' ? 'មិនបានជោគជ័យ' : 'Failed')

@@ -1,6 +1,13 @@
 <script setup lang="ts">
-// The marks of the ways to sign in: each company's own logo, and our own envelope for email.
-defineProps<{ name: 'google' | 'github' | 'email' | 'phone' | 'person' | 'call' | 'clock' | 'info' | 'done' | 'warn' | 'fail' }>()
+// The one icon set of the sign-in pages: each company's own logo, and our own marks in the same round style.
+const COLORS: Record<string, string> = {
+  call: 'green', done: 'green', clock: 'blue', info: 'blue', warn: 'amber', fail: 'red',
+  back: 'violet', code: 'violet', shield: 'violet', close: 'grey',
+}
+defineProps<{
+  name: 'google' | 'github' | 'email' | 'phone' | 'person' | 'call' | 'clock' | 'info' | 'done' | 'warn' | 'fail'
+    | 'back' | 'code' | 'shield' | 'close' | 'eye' | 'eye-off' | 'tick' | 'plane' | 'wait'
+}>()
 </script>
 
 <template>
@@ -23,21 +30,35 @@ defineProps<{ name: 'google' | 'github' | 'email' | 'phone' | 'person' | 'call' 
     <circle cx="12" cy="12" r="11" fill="url(#mi-person)" />
     <circle cx="12" cy="9.500" r="3.700" fill="#fff" /><path fill="#fff" d="M5.200 18.600A7 7 0 0 1 18.800 18.600A9.500 9.500 0 0 1 5.200 18.600Z" />
   </svg>
-  <svg v-else-if="name === 'call' || name === 'clock' || name === 'info' || name === 'done' || name === 'warn' || name === 'fail'" viewBox="0 0 24 24" aria-hidden="true">
+  <svg v-else-if="COLORS[name]" viewBox="0 0 24 24" aria-hidden="true">
     <defs>
       <linearGradient id="mi-blue" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient>
       <linearGradient id="mi-green" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#3CCB7F" /><stop offset="1" stop-color="#128A4B" /></linearGradient>
+      <linearGradient id="mi-violet" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#A78BFA" /><stop offset="1" stop-color="#6234EA" /></linearGradient>
+      <linearGradient id="mi-grey" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#A3AAB8" /><stop offset="1" stop-color="#6B7280" /></linearGradient>
       <linearGradient id="mi-amber" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB63D" /><stop offset="1" stop-color="#E07A00" /></linearGradient>
       <linearGradient id="mi-red" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#FF7A7A" /><stop offset="1" stop-color="#D92D3A" /></linearGradient>
     </defs>
-    <circle cx="12" cy="12" r="11" :fill="name === 'done' || name === 'call' ? 'url(#mi-green)' : name === 'warn' ? 'url(#mi-amber)' : name === 'fail' ? 'url(#mi-red)' : 'url(#mi-blue)'" />
+    <circle cx="12" cy="12" r="11" :fill="`url(#mi-${COLORS[name]})`" />
     <path v-if="name === 'call'" fill="#fff" d="M8.900 6.300 10.400 8.900A1.100 1.100 0 0 1 10.200 10.200L9.400 11A8.500 8.500 0 0 0 13 14.600L13.800 13.800A1.100 1.100 0 0 1 15.100 13.600L17.700 15.100A1.100 1.100 0 0 1 18.100 16.500C17.500 17.800 16.300 18.400 15 18.200 10.200 17.400 6.600 13.800 5.800 9 5.600 7.700 6.200 6.500 7.500 5.900A1.100 1.100 0 0 1 8.900 6.300Z" />
     <path v-else-if="name === 'clock'" d="M12 6.800V12.300L15.600 14.400" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" />
     <path v-else-if="name === 'info'" d="M12 11.300V16.700M12 7.400V7.500" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" />
     <path v-else-if="name === 'warn'" d="M12 7.300V12.700M12 16.500V16.600" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" />
-    <path v-else-if="name === 'fail'" d="m8.500 8.500 7 7M15.500 8.500l-7 7" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" />
+    <path v-else-if="name === 'fail' || name === 'close'" d="m8.500 8.500 7 7M15.500 8.500l-7 7" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" />
+    <path v-else-if="name === 'back'" d="m13.600 7.400-4.600 4.600 4.600 4.600" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" />
+    <path v-else-if="name === 'code'" d="M8 9V9.010M12 9V9.010M16 9V9.010M8 15V15.010M12 15V15.010M16 15V15.010" fill="none" stroke="#fff" stroke-width="2.700" stroke-linecap="round" />
+    <path v-else-if="name === 'shield'" fill="#fff" fill-rule="evenodd" d="M12 5.200 17.200 7V11.600C17.200 15 15 17.500 12 18.800 9 17.500 6.800 15 6.800 11.600V7ZM15.100 9.800 11.400 13.500 9.600 11.700 8.500 12.800 11.400 15.700 16.200 10.900Z" />
     <path v-else d="m7.400 12.300 3.100 3.100 6.100-6.400" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
+  <svg v-else-if="name === 'eye' || name === 'eye-off'" viewBox="0 0 24 24" aria-hidden="true">
+    <defs><linearGradient id="mi-eye" x1="12" y1="4" x2="12" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#A78BFA" /><stop offset="1" stop-color="#6234EA" /></linearGradient></defs>
+    <path fill="url(#mi-eye)" opacity=".45" d="M12 4.500C17 4.500 20.800 7.800 22.600 11.200A1.700 1.700 0 0 1 22.600 12.800C20.800 16.200 17 19.500 12 19.500S3.200 16.200 1.400 12.800A1.700 1.700 0 0 1 1.400 11.200C3.200 7.800 7 4.500 12 4.500Z" />
+    <circle cx="12" cy="12" r="4.300" fill="url(#mi-eye)" /><circle cx="13.500" cy="10.500" r="1.300" fill="#fff" />
+    <path v-if="name === 'eye-off'" d="M4.500 3.800 19.500 20.200" fill="none" stroke="#7045F5" stroke-width="2.400" stroke-linecap="round" />
+  </svg>
+  <svg v-else-if="name === 'tick'" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.600 4.600 4.600L19 7.600" fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round" /></svg>
+  <svg v-else-if="name === 'plane'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.400 3.300 2.900 10.500C1.700 11 1.800 12.300 2.900 12.600L7.500 14 18 6.900 9.700 15 9.400 19.600C9.900 19.600 10.200 19.400 10.500 19.100L12.900 16.800 17.500 20.200C18.400 20.700 19.100 20.400 19.300 19.400L22.600 4.600C22.900 3.500 22.200 2.900 21.400 3.300Z" /></svg>
+  <svg v-else-if="name === 'wait'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" class="nav-motion animate-spin" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25" /><path d="M12 3A9 9 0 0 1 21 12" /></svg>
   <svg v-else viewBox="0 0 24 24" aria-hidden="true">
     <defs><linearGradient id="mi-mail" x1="12" y1="3.500" x2="12" y2="20.500" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient></defs>
     <rect x="1" y="3.500" width="22" height="17" rx="4" fill="url(#mi-mail)" />

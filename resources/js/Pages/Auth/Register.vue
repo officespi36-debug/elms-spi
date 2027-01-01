@@ -129,9 +129,9 @@ const isRegisterEmailFocused = ref(false)
 const selectedRegisterSuggestionIndex = ref(-1)
 
 const emailDomains = [
-  { domain: '@gmail.com', icon: '⚡', name: 'Gmail' },
-  { domain: '@yahoo.com', icon: '📧', name: 'Yahoo' },
-  { domain: '@outlook.com', icon: '💼', name: 'Outlook' },
+  { domain: '@gmail.com', name: 'Gmail' },
+  { domain: '@yahoo.com', name: 'Yahoo' },
+  { domain: '@outlook.com', name: 'Outlook' },
 ]
 
 const filteredRegisterEmailSuggestions = computed(() => {
@@ -159,7 +159,6 @@ const filteredRegisterEmailSuggestions = computed(() => {
       username,
       domain: d.domain,
       fullEmail: username + d.domain,
-      icon: d.icon,
       name: d.name,
     }))
 })
@@ -429,7 +428,7 @@ const submit = () => {
         <!-- Validation Errors Alert -->
         <div v-if="Object.keys(form.errors).length > 0" class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5 text-rose-600 dark:text-rose-300 text-xs space-y-1 animate-shake">
           <div class="font-bold flex items-center gap-1.5 text-rose-500 text-[11px]">
-            <i class="pi pi-exclamation-circle text-xs"></i> {{ t('សូមពិនិត្យមើលព័ត៌មានឡើងវិញ៖', 'Please review the following:') }}
+            <MethodIcon name="warn" class="size-4 shrink-0" /> {{ t('សូមពិនិត្យមើលព័ត៌មានឡើងវិញ៖', 'Please review the following:') }}
           </div>
           <ul class="list-disc list-inside space-y-0.5 text-slate-700 dark:text-zinc-300 font-medium text-[11px]">
             <li v-for="(err, key) in form.errors" :key="key">{{ err }}</li>
@@ -497,28 +496,17 @@ const submit = () => {
                       :class="[
                         'w-full px-3 py-2.5 rounded-xl text-left text-xs flex items-center justify-between transition-all duration-150 cursor-pointer group',
                         selectedRegisterSuggestionIndex === sIdx
-                          ? 'bg-blue-50 dark:bg-zinc-800 ring-1 ring-blue-500/30 text-zinc-950 dark:text-white'
+                          ? 'bg-[#f1edff] dark:bg-zinc-800 ring-1 ring-[#7045f5]/40 text-zinc-950 dark:text-white'
                           : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200'
                       ]"
                     >
                       <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/60 flex items-center justify-center text-xs shrink-0">
-                          <svg v-if="sug.name === 'Gmail'" class="w-3.5 h-3.5" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                          </svg>
-                          <span v-else class="text-xs">{{ sug.icon }}</span>
-                        </div>
+                        <MethodIcon :name="sug.name === 'Gmail' ? 'google' : 'email'" class="size-5 shrink-0" />
                         <div class="truncate text-xs font-medium">
                           <span class="text-zinc-900 dark:text-zinc-100 font-semibold">{{ sug.username }}</span>
                           <span class="text-[#5e3ad6] dark:text-[#c4b5fd] font-bold font-mono">{{ sug.domain }}</span>
                         </div>
                       </div>
-                      <span class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-200/60 dark:border-zinc-700/50">
-                        {{ sug.name }}
-                      </span>
                     </button>
                   </div>
                 </Transition>
@@ -543,8 +531,8 @@ const submit = () => {
                   :placeholder="t('register_password_placeholder', 'Password (min. 8 chars) *')"
                   class="auth-field pr-11!"
                 /></div>
-                <button type="button" @click="showPassword = !showPassword" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer p-1">
-                  <i :class="['pi text-xs', showPassword ? 'pi-eye-slash text-slate-700 dark:text-zinc-300' : 'pi-eye']"></i>
+                <button type="button" @click="showPassword = !showPassword" :aria-label="currentLang === 'km' ? (showPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់') : showPassword ? 'Hide password' : 'Show password'" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer p-1">
+                  <MethodIcon :name="showPassword ? 'eye-off' : 'eye'" class="size-5" />
                 </button>
               </div>
 
@@ -666,7 +654,7 @@ const submit = () => {
                 :disabled="form.processing || !isStep2Valid"
                 class="auth-go"
               >
-                <i v-if="form.processing" class="pi pi-spin pi-spinner text-xs mr-1.5"></i>
+                <MethodIcon v-if="form.processing" name="wait" class="mr-2 size-4 shrink-0" />
                 <span>{{ form.processing ? (currentLang === 'km' ? 'កំពុងចុះឈ្មោះ...' : 'Registering...') : (currentLang === 'km' ? 'ចុះឈ្មោះបង្កើតគណនី' : 'Complete Registration') }}</span>
               </button>
             </div>
@@ -708,11 +696,9 @@ const submit = () => {
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
-      <div v-if="showSuccessModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm select-none">
+      <div v-if="showSuccessModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 select-none">
         <div class="max-w-xs w-full bg-white dark:bg-[#121214] rounded-2xl p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 text-center flex flex-col items-center space-y-3">
-          <div class="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <i class="pi pi-check text-xl font-bold"></i>
-          </div>
+          <MethodIcon name="done" class="size-12" />
           <div class="space-y-1">
             <h3 class="text-base font-bold text-zinc-900 dark:text-white">
               {{ successTitle || t('register_modal_success_title', 'ចុះឈ្មោះជោគជ័យ!') }}
@@ -734,11 +720,9 @@ const submit = () => {
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
-      <div v-if="showErrorModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm select-none">
+      <div v-if="showErrorModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 select-none">
         <div class="max-w-xs w-full bg-white dark:bg-[#121214] rounded-2xl p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 text-center flex flex-col items-center space-y-3">
-          <div class="w-12 h-12 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-            <i class="pi pi-exclamation-triangle text-xl font-bold"></i>
-          </div>
+          <MethodIcon name="warn" class="size-12" />
           <div class="space-y-1">
             <h3 class="text-base font-bold text-zinc-900 dark:text-white">
               {{ errorTitle || (currentLang === 'km' ? 'ព័ត៌មានមិនត្រឹមត្រូវ' : 'Invalid Information') }}
@@ -750,7 +734,7 @@ const submit = () => {
           <button
             type="button"
             @click="showErrorModal = false"
-            class="w-full py-2.5 rounded-xl bg-zinc-900 dark:bg-zinc-800 text-white text-xs font-semibold hover:bg-zinc-800 transition-colors cursor-pointer shadow-xs"
+            class="auth-go"
           >
             {{ currentLang === 'km' ? 'បិទ' : 'Close' }}
           </button>

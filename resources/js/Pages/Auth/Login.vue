@@ -422,7 +422,7 @@ const pageSubtitle = computed(() => {
   }
   if (authMode.value === 'phone_otp') {
     if (!telegramByCode.value) {
-      return currentLang.value === 'km' ? 'បើក Telegram ចុច Start រួចចុច «✅ បាទ/ចាស ចូល»' : 'Open Telegram, press Start, then confirm the sign-in'
+      return currentLang.value === 'km' ? 'បើក Telegram ចុច Start រួចចុច «បាទ/ចាស ចូល»' : 'Open Telegram, press Start, then confirm the sign-in'
     }
     if (phoneOtpStep.value === 2) {
       if (codeWaitsInBot.value) {
@@ -461,9 +461,9 @@ const isEmailInputFocused = ref(false)
 const selectedSuggestionIndex = ref(-1)
 
 const emailDomains = [
-  { domain: '@gmail.com', icon: '⚡', name: 'Gmail' },
-  { domain: '@yahoo.com', icon: '📧', name: 'Yahoo' },
-  { domain: '@outlook.com', icon: '💼', name: 'Outlook' },
+  { domain: '@gmail.com', name: 'Gmail' },
+  { domain: '@yahoo.com', name: 'Yahoo' },
+  { domain: '@outlook.com', name: 'Outlook' },
 ]
 
 const filteredEmailSuggestions = computed(() => {
@@ -492,7 +492,6 @@ const filteredEmailSuggestions = computed(() => {
       username,
       domain: d.domain,
       fullEmail: username + d.domain,
-      icon: d.icon,
       name: d.name,
     }))
 })
@@ -1659,19 +1658,14 @@ onUnmounted(() => {
             ]"
           >
             <div class="flex items-start gap-2.5 min-w-0 flex-1">
-              <i :class="[
-                'shrink-0 text-sm mt-0.5',
-                oauthNotice.type === 'info' ? 'pi pi-telegram text-sky-500 dark:text-sky-400' :
-                oauthNotice.type === 'warning' ? 'pi pi-exclamation-triangle text-amber-500 dark:text-amber-400' :
-                'pi pi-times-circle text-rose-500 dark:text-rose-400'
-              ]"></i>
+              <MethodIcon :name="oauthNotice.type === 'info' ? 'phone' : oauthNotice.type === 'warning' ? 'warn' : 'fail'" class="size-5 shrink-0" />
               <div class="space-y-2 flex-1 min-w-0">
                 <span class="font-medium text-[11px] leading-relaxed block">{{ oauthNotice.message }}</span>
 
               </div>
             </div>
             <button type="button" @click="oauthNotice = null" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-white p-0.5 cursor-pointer shrink-0">
-              <i class="pi pi-times text-[10px]"></i>
+              <MethodIcon name="close" class="size-5" />
             </button>
           </div>
         </Transition>
@@ -1748,7 +1742,7 @@ onUnmounted(() => {
 
               <!-- Production Environment: Live Cloudflare Turnstile Challenge -->
               <div v-else class="human-check">
-                <p class="absolute inset-0 flex items-center gap-2.5 px-4 text-[13px] text-zinc-600 dark:text-zinc-300"><i class="pi pi-shield text-base" aria-hidden="true"></i>{{ currentLang === 'km' ? 'កំពុងពិនិត្យសុវត្ថិភាព…' : 'Checking your browser…' }}</p>
+                <p class="absolute inset-0 flex items-center gap-2.5 px-4 text-[13px] text-zinc-600 dark:text-zinc-300"><MethodIcon name="shield" class="size-5 shrink-0" />{{ currentLang === 'km' ? 'កំពុងពិនិត្យសុវត្ថិភាព…' : 'Checking your browser…' }}</p>
                 <div ref="turnstileWidget" class="turnstile-wrapper relative"></div>
               </div>
             </div>
@@ -1759,7 +1753,7 @@ onUnmounted(() => {
               :disabled="!canContinue || isCheckingUser"
               class="auth-go"
             >
-              <i v-if="isCheckingUser" class="pi pi-spin pi-spinner text-sm mr-2"></i>
+              <MethodIcon v-if="isCheckingUser" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ isCheckingUser ? (currentLang === 'km' ? 'កំពុងពិនិត្យ...' : 'Checking...') : t('login_btn_continue_manus', 'បន្តទៅមុខ') }}</span>
             </button>
 
@@ -1790,14 +1784,15 @@ onUnmounted(() => {
                         : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
                   ]"
                 >
-                  <i :class="['text-[9px]', matchedUser.role === 'admin' ? 'pi pi-shield' : matchedUser.role === 'teacher' ? 'pi pi-briefcase' : 'pi pi-graduation-cap']"></i>
+                  <MethodIcon v-if="matchedUser.role === 'admin'" name="shield" class="size-4" />
+                  <img v-else :src="matchedUser.role === 'teacher' ? '/images/duo/briefcase.svg' : '/images/duo/graduation.svg'" alt="" class="size-4" />
                   <span>{{ matchedUser.role === 'admin' ? (currentLang === 'km' ? 'អ្នកគ្រប់គ្រង' : 'Admin') : matchedUser.role === 'teacher' ? (currentLang === 'km' ? 'គ្រូបង្រៀន' : 'Teacher') : (currentLang === 'km' ? 'និស្សិត' : 'Student') }}</span>
                 </span>
               </div>
               <button
                 type="button"
                 @click="step = 'identifier'; form.password = ''"
-                class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer ml-2 shrink-0"
+                class="text-xs font-semibold text-[#5e3ad6] dark:text-[#c4b5fd] hover:underline cursor-pointer ml-2 shrink-0"
               >
                 {{ currentLang === 'km' ? 'កែប្រែ' : 'Edit' }}
               </button>
@@ -1805,7 +1800,7 @@ onUnmounted(() => {
 
             <!-- Password Input with Eye Toggle -->
             <div class="w-full relative flex items-center">
-              <img :src="'/images/duo/lock.svg'" alt="" class="absolute left-3.5 size-5 pointer-events-none" />
+              <img :src="'/images/duo/lock.svg'" alt="" class="auth-field-mark" />
               <input
                 v-model="form.password"
                 :type="showPassword ? 'text' : 'password'"
@@ -1813,20 +1808,20 @@ onUnmounted(() => {
                 autofocus
                 autocomplete="current-password"
                 :placeholder="t('login_input_password_placeholder', 'ពាក្យសម្ងាត់')"
-                class="w-full h-[46px] pl-10 pr-11 rounded-full bg-white dark:bg-[#1b1c21] border border-[#d4d7de] dark:border-[#3a3d46] hover:border-purple-300 dark:hover:border-purple-500/50 focus:border-purple-500 dark:focus:border-purple-400 focus:ring-2 focus:ring-purple-500/20 text-zinc-900 dark:text-white placeholder-zinc-500 dark:placeholder-zinc-400 text-sm outline-none transition-all duration-150"
+                class="auth-field pr-12!"
               />
               <button
                 type="button"
-                @click="showPassword = !showPassword"
+                @click="showPassword = !showPassword" :aria-label="currentLang === 'km' ? (showPassword ? 'លាក់ពាក្យសម្ងាត់' : 'បង្ហាញពាក្យសម្ងាត់') : showPassword ? 'Hide password' : 'Show password'"
                 class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 p-1 cursor-pointer"
               >
-                <i :class="['pi text-base', showPassword ? 'pi-eye-slash text-zinc-700 dark:text-zinc-300' : 'pi-eye']"></i>
+                <MethodIcon :name="showPassword ? 'eye-off' : 'eye'" class="size-5" />
               </button>
             </div>
 
             <!-- Caps Lock Alert -->
             <div v-if="capsLockOn" class="w-full bg-amber-500/10 border border-amber-500/30 rounded-xl p-2 text-amber-700 dark:text-amber-300 text-xs flex items-center gap-2">
-              <i class="pi pi-exclamation-triangle text-xs"></i>
+              <MethodIcon name="warn" class="size-4 shrink-0" />
               <span class="text-[11px] font-medium">{{ t('login_caps_lock_active', 'Caps Lock is ON') }}</span>
             </div>
 
@@ -1843,7 +1838,7 @@ onUnmounted(() => {
               :disabled="isSubmitting || form.processing || !form.password"
               class="w-full h-[46px] rounded-full border border-[#7045F5] bg-[#7045F5] hover:bg-[#5e3ad6] text-white font-semibold text-sm flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-500 dark:disabled:border-[#3a3d46] dark:disabled:bg-[#2a2b33] dark:disabled:text-zinc-400 disabled:cursor-not-allowed"
             >
-              <i v-if="isSubmitting || form.processing" class="pi pi-spin pi-spinner text-sm mr-2"></i>
+              <MethodIcon v-if="isSubmitting || form.processing" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ currentLang === 'km' ? 'ចូលប្រព័ន្ធ' : 'Sign in' }}</span>
             </button>
 
@@ -1856,15 +1851,13 @@ onUnmounted(() => {
         <!-- EMAIL OTP MODE VIEW (Optional Flow)                                       -->
         <!-- ========================================================================= -->
         <div v-else-if="authMode === 'otp'" class="w-full space-y-3 animate-fade-in">
-          <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 dark:bg-zinc-950/80">
+          <div class="flex items-center justify-between auth-card rounded-full px-[18px] py-2">
             <button
               type="button"
               @click="authMode = 'password'; step = 'identifier'"
-              class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-blue-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
+              class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-blue-600 dark:hover:text-sky-400 flex items-center gap-2.5 cursor-pointer transition-colors"
             >
-              <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
+              <MethodIcon name="back" class="size-5 shrink-0" />
               <span>{{ currentLang === 'km' ? 'ត្រឡប់ក្រោយ' : 'Back' }}</span>
             </button>
             <!-- Sleek Minimalist Step Indicator (Circles) -->
@@ -1877,7 +1870,7 @@ onUnmounted(() => {
                     : 'bg-[#7045F5] text-white'
                 ]"
               >
-                <i v-if="otpStep > 1" class="pi pi-check text-[8px]"></i>
+                <MethodIcon v-if="otpStep > 1" name="tick" class="size-3" />
                 <span v-else>1</span>
               </span>
               <span
@@ -1928,10 +1921,10 @@ onUnmounted(() => {
                   v-if="otpEmail"
                   type="button"
                   @click="otpEmail = ''; otpEmailInputRef?.focus()"
-                  class="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 text-zinc-500 dark:text-zinc-300 hover:text-zinc-800 dark:hover:text-white flex items-center justify-center text-[10px] cursor-pointer transition-colors"
-                  title="Clear"
+                  class="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  :aria-label="currentLang === 'km' ? 'លុប' : 'Clear'"
                 >
-                  <i class="pi pi-times"></i>
+                  <MethodIcon name="close" class="size-5" />
                 </button>
 
                 <!-- Dynamic Auto-Popup Email Suggestions Dropdown (Clean & Proper Alignment) -->
@@ -1955,28 +1948,17 @@ onUnmounted(() => {
                       :class="[
                         'w-full px-3 py-2.5 rounded-xl text-left text-xs flex items-center justify-between transition-all duration-150 cursor-pointer group',
                         selectedSuggestionIndex === sIdx
-                          ? 'bg-blue-50 dark:bg-zinc-800 ring-1 ring-blue-500/30 text-zinc-950 dark:text-white'
+                          ? 'bg-[#f1edff] dark:bg-zinc-800 ring-1 ring-[#7045f5]/40 text-zinc-950 dark:text-white'
                           : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-zinc-800 dark:text-zinc-200'
                       ]"
                     >
                       <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/60 flex items-center justify-center text-xs shrink-0">
-                          <svg v-if="sug.name === 'Gmail'" class="w-3.5 h-3.5" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                          </svg>
-                          <span v-else class="text-xs">{{ sug.icon }}</span>
-                        </div>
+                        <MethodIcon :name="sug.name === 'Gmail' ? 'google' : 'email'" class="size-5 shrink-0" />
                         <div class="truncate text-xs font-medium">
                           <span class="text-zinc-900 dark:text-zinc-100 font-semibold">{{ sug.username }}</span>
                           <span class="text-[#5e3ad6] dark:text-[#c4b5fd] font-bold font-mono">{{ sug.domain }}</span>
                         </div>
                       </div>
-                      <span class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-200/60 dark:border-zinc-700/50">
-                        {{ sug.name }}
-                      </span>
                     </button>
                   </div>
                 </Transition>
@@ -1995,7 +1977,7 @@ onUnmounted(() => {
                   : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
               ]"
             >
-              <i v-if="isOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
+              <MethodIcon v-if="isOtpSending" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ isOtpSending ? (currentLang === 'km' ? 'កំពុងផ្ញើលេខកូដ...' : 'Sending code...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ OTP' : 'Send OTP') }}</span>
             </button>
           </div>
@@ -2028,7 +2010,7 @@ onUnmounted(() => {
                 placeholder="-"
                 :class="[
                   'w-10 sm:w-11 h-12 text-center text-lg sm:text-xl font-bold font-mono rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border text-zinc-900 dark:text-white outline-none shadow-xs transition-all duration-150',
-                  otpDigits[0] ? 'border-blue-600 dark:border-sky-400 bg-blue-50/40 dark:bg-sky-950/30' : 'border-zinc-300 dark:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 focus:scale-105'
+                  otpDigits[0] ? 'border-[#7045F5] dark:border-[#a78bfa]' : 'border-zinc-300 dark:border-zinc-700 focus:border-[#7045F5] dark:focus:border-[#a78bfa] focus:ring-2 focus:ring-[#7045F5]/20'
                 ]"
                 @input="onDigitInput(0, $event)"
                 @keydown="onDigitKeydown(0, $event)"
@@ -2043,7 +2025,7 @@ onUnmounted(() => {
                 placeholder="-"
                 :class="[
                   'w-10 sm:w-11 h-12 text-center text-lg sm:text-xl font-bold font-mono rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border text-zinc-900 dark:text-white outline-none shadow-xs transition-all duration-150',
-                  otpDigits[1] ? 'border-blue-600 dark:border-sky-400 bg-blue-50/40 dark:bg-sky-950/30' : 'border-zinc-300 dark:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 focus:scale-105'
+                  otpDigits[1] ? 'border-[#7045F5] dark:border-[#a78bfa]' : 'border-zinc-300 dark:border-zinc-700 focus:border-[#7045F5] dark:focus:border-[#a78bfa] focus:ring-2 focus:ring-[#7045F5]/20'
                 ]"
                 @input="onDigitInput(1, $event)"
                 @keydown="onDigitKeydown(1, $event)"
@@ -2058,7 +2040,7 @@ onUnmounted(() => {
                 placeholder="-"
                 :class="[
                   'w-10 sm:w-11 h-12 text-center text-lg sm:text-xl font-bold font-mono rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border text-zinc-900 dark:text-white outline-none shadow-xs transition-all duration-150',
-                  otpDigits[2] ? 'border-blue-600 dark:border-sky-400 bg-blue-50/40 dark:bg-sky-950/30' : 'border-zinc-300 dark:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 focus:scale-105'
+                  otpDigits[2] ? 'border-[#7045F5] dark:border-[#a78bfa]' : 'border-zinc-300 dark:border-zinc-700 focus:border-[#7045F5] dark:focus:border-[#a78bfa] focus:ring-2 focus:ring-[#7045F5]/20'
                 ]"
                 @input="onDigitInput(2, $event)"
                 @keydown="onDigitKeydown(2, $event)"
@@ -2074,7 +2056,7 @@ onUnmounted(() => {
                 placeholder="-"
                 :class="[
                   'w-10 sm:w-11 h-12 text-center text-lg sm:text-xl font-bold font-mono rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border text-zinc-900 dark:text-white outline-none shadow-xs transition-all duration-150',
-                  otpDigits[3] ? 'border-blue-600 dark:border-sky-400 bg-blue-50/40 dark:bg-sky-950/30' : 'border-zinc-300 dark:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 focus:scale-105'
+                  otpDigits[3] ? 'border-[#7045F5] dark:border-[#a78bfa]' : 'border-zinc-300 dark:border-zinc-700 focus:border-[#7045F5] dark:focus:border-[#a78bfa] focus:ring-2 focus:ring-[#7045F5]/20'
                 ]"
                 @input="onDigitInput(3, $event)"
                 @keydown="onDigitKeydown(3, $event)"
@@ -2089,7 +2071,7 @@ onUnmounted(() => {
                 placeholder="-"
                 :class="[
                   'w-10 sm:w-11 h-12 text-center text-lg sm:text-xl font-bold font-mono rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border text-zinc-900 dark:text-white outline-none shadow-xs transition-all duration-150',
-                  otpDigits[4] ? 'border-blue-600 dark:border-sky-400 bg-blue-50/40 dark:bg-sky-950/30' : 'border-zinc-300 dark:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 focus:scale-105'
+                  otpDigits[4] ? 'border-[#7045F5] dark:border-[#a78bfa]' : 'border-zinc-300 dark:border-zinc-700 focus:border-[#7045F5] dark:focus:border-[#a78bfa] focus:ring-2 focus:ring-[#7045F5]/20'
                 ]"
                 @input="onDigitInput(4, $event)"
                 @keydown="onDigitKeydown(4, $event)"
@@ -2104,21 +2086,21 @@ onUnmounted(() => {
                 placeholder="-"
                 :class="[
                   'w-10 sm:w-11 h-12 text-center text-lg sm:text-xl font-bold font-mono rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border text-zinc-900 dark:text-white outline-none shadow-xs transition-all duration-150',
-                  otpDigits[5] ? 'border-blue-600 dark:border-sky-400 bg-blue-50/40 dark:bg-sky-950/30' : 'border-zinc-300 dark:border-zinc-700 focus:border-blue-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 focus:scale-105'
+                  otpDigits[5] ? 'border-[#7045F5] dark:border-[#a78bfa]' : 'border-zinc-300 dark:border-zinc-700 focus:border-[#7045F5] dark:focus:border-[#a78bfa] focus:ring-2 focus:ring-[#7045F5]/20'
                 ]"
                 @input="onDigitInput(5, $event)"
                 @keydown="onDigitKeydown(5, $event)"
               />
             </div>
 
-            <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-1.5 text-xs dark:bg-zinc-950/80">
+            <div class="flex items-center justify-between auth-card rounded-full px-[18px] py-1.5 text-xs">
               <span v-if="otpCountdown > 0" class="text-zinc-600 dark:text-zinc-300 flex items-center gap-1">
                 <MethodIcon name="clock" class="size-4 shrink-0" />
                 <span>{{ currentLang === 'km' ? 'ផុតកំណត់៖' : 'Expires in:' }}</span>
                 <strong class="text-amber-700 dark:text-amber-400 font-mono">{{ formattedOtpTime }}</strong>
               </span>
               <span v-else class="text-rose-500 font-bold flex items-center gap-1">
-                <i class="pi pi-exclamation-circle text-[10px]"></i>
+                <MethodIcon name="warn" class="size-4 shrink-0" />
                 <span>{{ currentLang === 'km' ? 'កូដផុតកំណត់' : 'Code expired' }}</span>
               </span>
 
@@ -2133,7 +2115,7 @@ onUnmounted(() => {
                     : 'text-[#5e3ad6] dark:text-[#c4b5fd] cursor-pointer hover:underline'
                 ]"
               >
-                <i v-if="isOtpSending" class="pi pi-spin pi-spinner text-[10px]"></i>
+                <MethodIcon v-if="isOtpSending" name="wait" class="size-3.5 shrink-0" />
                 <span v-if="emailResendCooldown > 0">
                   {{ currentLang === 'km' ? `ផ្ញើម្តងទៀត (${emailResendCooldown}s)` : `Resend (${emailResendCooldown}s)` }}
                 </span>
@@ -2154,7 +2136,7 @@ onUnmounted(() => {
                   : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 cursor-not-allowed'
               ]"
             >
-              <i v-if="isOtpVerifying" class="pi pi-spin pi-spinner text-sm mr-2"></i>
+              <MethodIcon v-if="isOtpVerifying" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ isOtpVerifying ? (currentLang === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់...' : 'Verifying...') : (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់ និង ចូលប្រើប្រាស់' : 'Verify & Continue') }}</span>
             </button>
           </div>
@@ -2164,15 +2146,13 @@ onUnmounted(() => {
         <!-- PHONE OTP MODE VIEW (PlasGate SMS Flow)                                   -->
         <!-- ========================================================================= -->
         <div v-else-if="authMode === 'phone_otp'" class="w-full space-y-3 animate-fade-in">
-          <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-2 dark:bg-zinc-950/80">
+          <div class="flex items-center justify-between auth-card rounded-full px-[18px] py-2">
             <button
               type="button"
               @click="telegramByCode ? (telegramByCode = false, phoneOtpStep = 1) : (authMode = 'password', step = 'identifier'); oauthNotice = null"
-              class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-1 cursor-pointer transition-colors"
+              class="group text-[13px] font-medium text-zinc-800 dark:text-zinc-100 drop-shadow-[0_1px_3px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-2.5 cursor-pointer transition-colors"
             >
-              <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:text-sky-600 dark:group-hover:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
+              <MethodIcon name="back" class="size-5 shrink-0" />
               <span>{{ currentLang === 'km' ? 'ត្រឡប់ក្រោយ' : 'Back' }}</span>
             </button>
             <div v-if="telegramByCode" class="flex items-center gap-1.5">
@@ -2184,7 +2164,7 @@ onUnmounted(() => {
                     : 'bg-[#7045F5] text-white'
                 ]"
               >
-                <i v-if="phoneOtpStep > 1" class="pi pi-check text-[9px]"></i>
+                <MethodIcon v-if="phoneOtpStep > 1" name="tick" class="size-3" />
                 <span v-else>1</span>
               </span>
               <span class="w-3 h-0.5 rounded-full bg-zinc-300 dark:bg-zinc-700"></span>
@@ -2225,10 +2205,10 @@ onUnmounted(() => {
                   v-if="otpPhone"
                   type="button"
                   @click="otpPhone = ''"
-                  class="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 text-zinc-500 dark:text-zinc-300 hover:text-zinc-800 dark:hover:text-white flex items-center justify-center text-[10px] cursor-pointer transition-colors z-10"
-                  title="Clear"
+                  class="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer z-10"
+                  :aria-label="currentLang === 'km' ? 'លុប' : 'Clear'"
                 >
-                  <i class="pi pi-times"></i>
+                  <MethodIcon name="close" class="size-5" />
                 </button>
               </div>
 
@@ -2245,7 +2225,7 @@ onUnmounted(() => {
                   : 'bg-zinc-200 dark:bg-[#2a2b33] text-zinc-500 dark:text-zinc-400 border border-zinc-300 dark:border-[#3a3d46] cursor-not-allowed'
               ]"
             >
-              <i v-if="isPhoneOtpSending" class="pi pi-spin pi-spinner text-sm mr-2"></i>
+              <MethodIcon v-if="isPhoneOtpSending" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ isPhoneOtpSending ? (currentLang === 'km' ? 'កំពុងផ្ញើលេខកូដ...' : 'Sending code...') : (currentLang === 'km' ? 'ផ្ញើលេខកូដ' : 'Send the code') }}</span>
             </button>
 
@@ -2271,8 +2251,8 @@ onUnmounted(() => {
               :href="botOtpLink"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex h-[46px] w-full items-center justify-center rounded-full bg-sky-700 text-sm font-semibold text-white hover:bg-sky-800"
-            >{{ currentLang === 'km' ? 'បើក Telegram' : 'Open Telegram' }}</a>
+              class="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-full bg-sky-700 text-sm font-semibold text-white hover:bg-sky-800"
+            ><MethodIcon name="plane" class="size-5" />{{ currentLang === 'km' ? 'បើក Telegram' : 'Open Telegram' }}</a>
 
             <!-- 6-digit Segmented PIN Input -->
             <div class="flex items-center justify-center gap-1.5 sm:gap-2 my-2 select-none" @paste="onDigitPaste">
@@ -2369,14 +2349,14 @@ onUnmounted(() => {
               />
             </div>
 
-            <div class="flex items-center justify-between rounded-full bg-white/90 px-3.5 py-1.5 text-xs dark:bg-zinc-950/80">
+            <div class="flex items-center justify-between auth-card rounded-full px-[18px] py-1.5 text-xs">
               <span v-if="phoneOtpCountdown > 0" class="text-zinc-600 dark:text-zinc-300 flex items-center gap-1">
                 <MethodIcon name="clock" class="size-4 shrink-0" />
                 <span>{{ currentLang === 'km' ? 'ផុតកំណត់៖' : 'Expires in:' }}</span>
                 <strong class="text-amber-700 dark:text-amber-400 font-mono">{{ formattedPhoneOtpTime }}</strong>
               </span>
               <span v-else class="text-rose-500 font-bold flex items-center gap-1">
-                <i class="pi pi-exclamation-circle text-[10px]"></i>
+                <MethodIcon name="warn" class="size-4 shrink-0" />
                 <span>{{ currentLang === 'km' ? 'កូដផុតកំណត់' : 'Code expired' }}</span>
               </span>
 
@@ -2391,7 +2371,7 @@ onUnmounted(() => {
                     : 'text-[#5e3ad6] dark:text-[#c4b5fd] cursor-pointer hover:underline'
                 ]"
               >
-                <i v-if="isPhoneOtpSending" class="pi pi-spin pi-spinner text-[10px]"></i>
+                <MethodIcon v-if="isPhoneOtpSending" name="wait" class="size-3.5 shrink-0" />
                 <span v-if="phoneResendCooldown > 0">
                   {{ currentLang === 'km' ? `ផ្ញើម្តងទៀត (${phoneResendCooldown}s)` : `Resend (${phoneResendCooldown}s)` }}
                 </span>
@@ -2412,7 +2392,7 @@ onUnmounted(() => {
                   : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 cursor-not-allowed'
               ]"
             >
-              <i v-if="isPhoneOtpVerifying" class="pi pi-spin pi-spinner text-sm mr-2"></i>
+              <MethodIcon v-if="isPhoneOtpVerifying" name="wait" class="mr-2 size-4 shrink-0" />
               <span>{{ isPhoneOtpVerifying ? (currentLang === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់...' : 'Verifying...') : (currentLang === 'km' ? 'ផ្ទៀងផ្ទាត់ និង ចូលប្រើប្រាស់' : 'Verify & Continue') }}</span>
             </button>
           </div>
@@ -2452,11 +2432,9 @@ onUnmounted(() => {
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
-      <div v-if="showSuccessModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm select-none">
+      <div v-if="showSuccessModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 select-none">
         <div class="max-w-xs w-full bg-white dark:bg-[#121214] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-2xl text-center flex flex-col items-center space-y-3">
-          <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-[#5e3ad6] dark:text-[#c4b5fd] flex items-center justify-center">
-            <i class="pi pi-check text-lg font-bold"></i>
-          </div>
+          <MethodIcon name="done" class="size-12" />
           <h3 class="text-sm font-bold text-zinc-900 dark:text-white">
             {{ statusMessage ? (currentLang === 'km' ? 'ជូនដំណឹង' : 'Notice') : (currentLang === 'km' ? 'ចូលប្រព័ន្ធជោគជ័យ' : 'Sign In Successful') }}
           </h3>
@@ -2466,7 +2444,7 @@ onUnmounted(() => {
           <button
             type="button"
             @click="showSuccessModal = false"
-            class="w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold cursor-pointer shadow-xs transition-colors"
+            class="auth-go"
           >
             {{ currentLang === 'km' ? 'យល់ព្រម' : 'Got it' }}
           </button>
@@ -2483,11 +2461,9 @@ onUnmounted(() => {
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
-      <div v-if="showErrorModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm select-none">
+      <div v-if="showErrorModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 select-none">
         <div class="max-w-xs w-full bg-white dark:bg-[#121214] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-2xl text-center flex flex-col items-center space-y-3">
-          <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-            <i class="pi pi-exclamation-triangle text-lg font-bold"></i>
-          </div>
+          <MethodIcon name="warn" class="size-12" />
           <h3 class="text-sm font-bold text-zinc-900 dark:text-white">
             {{ currentLang === 'km' ? 'ការផ្ទៀងផ្ទាត់មិនជោគជ័យ' : 'Authentication Failed' }}
           </h3>
@@ -2497,7 +2473,7 @@ onUnmounted(() => {
           <button
             type="button"
             @click="showErrorModal = false"
-            class="w-full py-2.5 px-4 rounded-xl bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+            class="auth-go"
           >
             {{ currentLang === 'km' ? 'បិទ' : 'Close' }}
           </button>
@@ -2506,7 +2482,7 @@ onUnmounted(() => {
     </Transition>
 
     <!-- Global Toast Notifications -->
-    <GlobalToast />
+    <GlobalToast own-errors />
 
   </div>
 </template>

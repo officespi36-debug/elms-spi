@@ -55,7 +55,7 @@ const again = () => (props.to ? window.location.assign(props.to) : window.locati
       <span v-if="!isSuccess" class="auth-ring nav-motion"></span>
       <PersonAvatar v-if="isSuccess && person" :name="t(person.name_kh, person.name)" :src="photo" class="auth-photo" />
       <MethodIcon v-else-if="mark" :name="mark" class="size-14 text-zinc-900 dark:text-white" />
-      <img v-else :src="'/images/auth/avatar.svg'" alt="" width="104" height="104" class="size-[104px]" />
+      <MethodIcon v-else name="person" class="size-16" />
       <svg v-if="isSuccess" viewBox="0 0 24 24" class="auth-check"><circle cx="12" cy="12" r="12" fill="#15803d" /><path d="m7 12.400 3.400 3.400 6.700-7" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </div>
 
