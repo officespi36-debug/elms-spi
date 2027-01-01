@@ -85,6 +85,11 @@ class OnboardingTest extends TestCase
         // Asked once per set of answers; a step that was done leaves the plan; other answers need another plan.
         $this->post('/welcome/plan');
         $this->assertCount(1, $asked);
+        // The same answers given again are arranged again, and the old plan stays until then.
+        $this->post('/welcome', self::STUDENT);
+        $this->get('/welcome/ready')->assertInertia(fn ($page) => $page->where('ask', true)->where('steps.0.ai', true));
+        $this->post('/welcome/plan');
+        $this->assertCount(2, $asked);
         LabRun::create(['user_id' => $student->id, 'tool' => 'AG-L04', 'ok' => true, 'summary' => [], 'input' => '{}', 'ms' => 1]);
         $this->get('/welcome/ready')->assertInertia(fn ($page) => $page->where('steps.0.code', 'AG-L01'));
         $this->post('/welcome', ['goal' => 'grades'] + self::STUDENT);

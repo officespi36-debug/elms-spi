@@ -51,7 +51,10 @@ const leap = () => {
   spot.value = Math.min(Math.max(spot.value + way, 0), props.size - 1)
 }
 onMounted(() => { if (props.working) timer = setInterval(leap, 950) })
-onUnmounted(rest)
+// Afterwards it waves now and then from the first stop.
+const waves = ref(0)
+const waving = setInterval(() => { if (!props.working) waves.value++ }, 4500)
+onUnmounted(() => { rest(); clearInterval(waving) })
 watch(() => props.working, working => { if (!working) { rest(); spot.value = 0 } })
 const robot = computed(() => {
   const { x, y } = places.value[Math.min(spot.value, places.value.length - 1)]
@@ -89,7 +92,7 @@ const at = (i: number) => {
       </li>
     </ol>
 
-    <div class="robot-place nav-motion" :style="robot" aria-hidden="true" data-robot-place><div :key="`${spot}-${working}`" class="robot-leap nav-motion"><AiRobot :mood="working ? 'thinking' : 'hello'" class="h-[58px] w-auto text-(color:--d-ink) lg:h-[72px]" /></div></div>
+    <div class="robot-place nav-motion" :style="robot" aria-hidden="true" data-robot-place><div :key="`${spot}-${working}`" class="robot-leap nav-motion"><AiRobot :key="waves" :mood="working ? 'thinking' : 'hello'" class="h-[58px] w-auto text-(color:--d-ink) lg:h-[72px]" /></div></div>
   </div>
 </template>
 

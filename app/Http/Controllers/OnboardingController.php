@@ -34,12 +34,15 @@ class OnboardingController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StartPlanService $start): RedirectResponse
     {
         abort_unless($this->may($request), 403);
         $this->onboarding->save($request->user(), $request->only(['program', 'goal', 'level', 'hours', 'help', 'feature']));
 
         $student = $request->user()->role === 'student';
+        if ($student) {
+            $start->again($request->user());
+        }
 
         return redirect()->route($student ? 'welcome.ready' : $request->user()->role.'.dashboard');
     }

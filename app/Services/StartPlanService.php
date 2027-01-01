@@ -57,11 +57,18 @@ class StartPlanService
         StoredFiles::ensure('onboarding_plan', fn () => Schema::hasColumn('onboarding_profiles', 'plan'), self::addColumn(...));
     }
 
-    /** Whether the AI may arrange a plan now: allowed for students, answered, and not yet made for these answers. */
+    /** The questions were answered again, so the AI arranges again, also for the same answers. The old plan stays until the new one is there. */
+    public function again(User $student): void
+    {
+        Cache::forget("start_plan_failed.{$student->id}");
+        Cache::put("start_plan_again.{$student->id}", 1, 600);
+    }
+
+    /** Whether the AI may arrange a plan now: allowed for students, answered, and not yet made since the last answers. */
     public function wanted(User $student): bool
     {
         return FeatureAccess::grants('student', ['Use AI Assistant']) && $this->about($student) !== null
-            && $this->stored($student) === [] && ! Cache::has("start_plan_failed.{$student->id}");
+            && ! Cache::has("start_plan_failed.{$student->id}") && (Cache::has("start_plan_again.{$student->id}") || $this->stored($student) === []);
     }
 
     /** The steps that are still to do, in the order of the AI; empty without a plan. @return list<array<string, mixed>> */
@@ -107,6 +114,7 @@ class StartPlanService
             return false;
         }
         try {
+            Cache::forget("start_plan_again.{$student->id}");
             $about = $this->about($student);
             $pool = $this->pool($student);
             $wanted = min(self::STEPS[$about['hours']] ?? 5, count($pool));

@@ -4,6 +4,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { Check, LoaderCircle } from 'lucide-vue-next'
 import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
 import WelcomeShell from '@/Components/Welcome/WelcomeShell.vue'
+import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import { ownWords } from '@/lab/api'
 import { i18n } from '@/Services/i18n'
 
@@ -51,6 +52,9 @@ const next = () => {
     onError: errors => { const wrong = steps.findIndex(row => errors[row.key]); if (wrong >= 0) go(wrong) },
   })
 }
+// The robot goes along from question to question, hops at every choice and thinks while the answers are sent.
+const hops = ref(0)
+const stop = (index: number) => `${steps.length > 1 ? (index / (steps.length - 1)) * 100 : 50}%`
 const leaving = ref(false)
 const later = () => {
   leaving.value = true
@@ -66,10 +70,17 @@ const title = computed(() => ({
 <template>
   <Head :title="title" />
   <WelcomeShell>
-      <p v-if="person" class="flex max-w-full items-center gap-3 text-[16px]" data-person><PersonAvatar :name="name" :src="person.photo" class="size-11" /><span class="min-w-0 [overflow-wrap:anywhere]">{{ t('សួស្តី', 'Hello') }} {{ name }}<span v-if="person.username" class="block text-[13px] text-(color:--d-muted)" data-username>@{{ person.username }}</span></span></p>
-      <div class="mt-5 flex items-center gap-3 text-sm text-(color:--d-muted)">
-        <div class="flex gap-1.5" aria-hidden="true"><span v-for="(row, index) in steps" :key="row.key" class="h-1.5 w-10 rounded-full" :class="index <= at ? 'bg-(--d-accent)' : 'bg-(--d-raised)'"></span></div>
-        <p class="tabular-nums" aria-live="polite" data-step>{{ at + 1 }}/{{ steps.length }}</p>
+      <div class="flex w-full flex-col items-center justify-center gap-x-14 gap-y-5 sm:flex-row sm:items-end">
+        <p v-if="person" class="flex max-w-full items-center gap-3 text-[16px]" data-person><PersonAvatar :name="name" :src="person.photo" class="size-11" /><span class="min-w-0 [overflow-wrap:anywhere]">{{ t('សួស្តី', 'Hello') }} {{ name }}<span v-if="person.username" class="block text-[13px] text-(color:--d-muted)" data-username>@{{ person.username }}</span></span></p>
+        <div class="flex items-end gap-5 text-sm text-(color:--d-muted)">
+          <div class="relative mx-7 h-[86px] w-[200px] sm:w-[240px]" aria-hidden="true">
+            <span class="absolute inset-x-0 bottom-[7px] h-1 rounded-full bg-(--d-raised)"></span>
+            <span class="walk nav-motion absolute bottom-[7px] left-0 h-1 rounded-full bg-(--d-accent)" :style="{ width: stop(at) }"></span>
+            <span v-for="(row, index) in steps" :key="row.key" class="absolute bottom-0 size-[18px] -translate-x-1/2 rounded-full border-2" :class="index <= at ? 'border-(--d-accent) bg-(--d-accent)' : 'border-(--d-line-strong) bg-(--d-canvas)'" :style="{ left: stop(index) }"></span>
+            <div class="walk nav-motion absolute bottom-[20px] -translate-x-1/2" :style="{ left: stop(at) }" data-robot-place><div :key="at" class="leap nav-motion"><AiRobot :key="hops" :mood="form.processing ? 'thinking' : 'hello'" class="h-[64px] w-auto text-(color:--d-ink)" /></div></div>
+          </div>
+          <p class="tabular-nums leading-[18px]" aria-live="polite" data-step>{{ at + 1 }}/{{ steps.length }}</p>
+        </div>
       </div>
 
       <form class="mt-6 flex w-full flex-col items-center" @submit.prevent="next">
@@ -80,7 +91,7 @@ const title = computed(() => ({
           <legend class="sr-only">{{ say(step) }}</legend>
           <div class="flex flex-wrap justify-center gap-3 sm:gap-4">
             <label v-for="option in step.options" :key="option.key" class="welcome-tile relative flex w-full cursor-pointer items-center gap-4 rounded-[24px] border bg-(--d-panel) px-4 py-3.5 sm:min-h-[212px] sm:flex-col sm:justify-start sm:px-4 sm:pb-5 sm:pt-9 sm:text-center" :class="[width, isOn(option.key) ? 'is-on border-(--d-accent)' : 'border-(--d-line) hover:border-(--d-line-strong)']" :data-option="option.key">
-              <input v-model="form[step.key]" :type="step.many ? 'checkbox' : 'radio'" :name="step.key" :value="option.key" class="sr-only" @change="form.clearErrors(step.key)" />
+              <input v-model="form[step.key]" :type="step.many ? 'checkbox' : 'radio'" :name="step.key" :value="option.key" class="sr-only" @change="form.clearErrors(step.key); hops++" />
               <svg v-if="hours(option.key)" viewBox="0 0 72 72" class="size-12 shrink-0 sm:size-[72px]" aria-hidden="true">
                 <circle cx="36" cy="36" r="31" fill="none" stroke="var(--d-raised)" stroke-width="7" />
                 <circle cx="36" cy="36" r="31" fill="none" stroke="var(--d-accent)" stroke-width="7" stroke-linecap="round" pathLength="10" :stroke-dasharray="`${Math.min(hours(option.key), 10)} 10`" transform="rotate(-90 36 36)" />
@@ -108,5 +119,8 @@ const title = computed(() => ({
 <style scoped>
 .welcome-tile.is-on { background: color-mix(in srgb, var(--d-accent) 9%, var(--d-panel)); box-shadow: inset 0 0 0 1px var(--d-accent); }
 .welcome-tile:has(:focus-visible) { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+.walk { transition: left .5s cubic-bezier(.4, 0, .5, 1), width .5s cubic-bezier(.4, 0, .5, 1); }
+.leap { animation: leap .5s ease-out; }
+@keyframes leap { 45% { transform: translateY(-22px); } }
 .welcome-go:disabled { background: var(--d-raised); color: var(--d-muted); opacity: 1; }
 </style>

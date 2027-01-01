@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import type { PlanCard } from '@/Components/Common/planCard'
 import AiMark from '@/Components/Welcome/AiMark.vue'
@@ -22,13 +22,18 @@ const about = computed(() => {
 // The goal stands at the end of the road, so it is not repeated among the other answers.
 const goal = computed(() => props.answers.find(answer => answer.key === 'goal') ?? null)
 const others = computed(() => props.answers.filter(answer => answer.key !== 'goal'))
+// A quick answer still leaves time to see what the AI does: the robot walks a few stops first.
+const SEEN = 3900
+let timer: ReturnType<typeof setTimeout> | undefined
+onUnmounted(() => clearTimeout(timer))
 onMounted(() => {
   if (!props.ask) return
+  const began = Date.now()
   router.post('/welcome/plan', {}, {
     replace: true, showProgress: false,
     // Pages fetched ahead still hold the old order.
     onSuccess: () => router.flushAll(),
-    onFinish: () => { working.value = false },
+    onFinish: () => { timer = setTimeout(() => { working.value = false }, Math.max(0, SEEN - (Date.now() - began))) },
   })
 })
 </script>
