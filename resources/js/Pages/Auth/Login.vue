@@ -8,7 +8,8 @@ import AuthProcessLoader from '../../Components/AuthProcessLoader.vue'
 import AuthAnimatedBackground from '../../Components/AuthAnimatedBackground.vue'
 import MethodIcon from '../../Components/Auth/MethodIcon.vue'
 
-const logoUrl = '/images/logo.png'
+const logoUrl = '/images/elms-logo.svg'
+const markUrl = '/images/elms-mark.svg'
 
 const props = defineProps<{
   status?: string
@@ -1704,10 +1705,8 @@ onUnmounted(() => {
     <header class="w-full relative z-20 flex items-center justify-between px-6 py-5 sm:px-8">
       <!-- Logo Mark -->
       <div class="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 group" @click="router.visit('/')">
-        <div class="border-beam-logo-sm p-[1.5px] rounded-full flex items-center justify-center shrink-0">
-          <img :src="logoUrl" alt="E-LMS" class="w-7 h-7 rounded-full object-contain block transition-transform duration-200 group-hover:scale-105" />
-        </div>
-        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">E LMS</span>
+        <img :src="markUrl" alt="" width="36" height="36" class="size-9 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+        <span class="font-extrabold tracking-tight text-lg font-sans text-zinc-900 dark:text-white drop-shadow-[0_1px_6px_rgba(255,255,255,0.95)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">E-LMS</span>
       </div>
 
       <!-- Right Controls: Language & Theme Switchers -->
@@ -1716,13 +1715,13 @@ onUnmounted(() => {
         <button
           type="button"
           @click="toggleLanguage"
-          class="p-1.5 h-8 w-8 rounded-full bg-white/90 dark:bg-[#121214]/80 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-[#1c1c1f] transition-all duration-150 border border-zinc-300/80 dark:border-zinc-800 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+          class="h-9 w-9 rounded-full bg-white/90 dark:bg-[#121214]/80 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-[#1c1c1f] transition-all duration-150 border border-zinc-300/80 dark:border-zinc-800 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
           :title="currentLang === 'km' ? 'ប្តូរទៅជាភាសាអង់គ្លេស (Switch to English)' : 'Switch to Khmer (ប្តូរទៅជាភាសាខ្មែរ)'"
         >
           <img
             :src="currentLang === 'km' ? '/images/flags/km.svg' : '/images/flags/en.svg'"
             :alt="currentLang"
-            class="w-5 h-3.5 object-cover rounded-[3px] shadow-xs ring-1 ring-zinc-300/60 dark:ring-zinc-700/60 transition-transform duration-200 group-hover:scale-110"
+            class="size-[22px] object-cover rounded-full shadow-xs ring-1 ring-zinc-300/60 dark:ring-zinc-700/60 transition-transform duration-200 group-hover:scale-110"
           />
         </button>
 
@@ -1730,29 +1729,29 @@ onUnmounted(() => {
         <button
           type="button"
           @click="toggleTheme($event)"
-          class="w-8 h-8 rounded-full bg-white/90 dark:bg-[#121214]/80 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-[#1c1c1f] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-all duration-150 border border-zinc-300/80 dark:border-zinc-800 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
+          class="w-9 h-9 rounded-full bg-white/90 dark:bg-[#121214]/80 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-[#1c1c1f] text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-all duration-150 border border-zinc-300/80 dark:border-zinc-800 shadow-xs flex items-center justify-center cursor-pointer select-none active:scale-95 group focus:outline-none"
           :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
           aria-label="Toggle theme"
         >
-          <img :src="isDark ? '/images/duo/sun.svg' : '/images/duo/moon.svg'" alt="" class="size-5" />
+          <img :src="isDark ? '/images/duo/sun.svg' : '/images/duo/moon.svg'" alt="" class="size-[22px]" />
         </button>
 
       </div>
     </header>
 
     <!-- Main Auth Center Stage -->
-    <main class="w-full flex-grow flex flex-col items-center justify-center px-4 py-6 relative z-10">
+    <main class="w-full flex-grow flex flex-col items-center justify-center px-4 py-3 relative z-10">
 
       <!-- Normal Form View (When not in full loading overlay) -->
       <div v-if="!isAuthenticating" class="w-full max-w-[390px] flex flex-col items-center">
 
         <!-- Center E-LMS Logo -->
-        <div class="mb-3.5 relative group">
-          <div class="absolute -inset-1.5 bg-sky-500/20 rounded-full blur-md opacity-40 group-hover:opacity-80 transition duration-300 pointer-events-none"></div>
+        <div class="mb-3">
           <img
             :src="logoUrl"
             alt="E-LMS Logo"
-            class="relative w-[72px] h-[72px] rounded-full drop-shadow-lg object-contain transition-transform duration-300 group-hover:scale-105"
+            width="88" height="88"
+            class="size-[88px]"
           />
         </div>
 
@@ -1850,7 +1849,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: 0s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <MethodIcon name="google" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2" />
+              <MethodIcon name="google" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2" />
               <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_google', 'បន្តតាមរយៈគណនី ហ្គូហ្គល') }}</span>
               <span
                 v-if="mostUsedMethod === 'google'"
@@ -1872,7 +1871,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: -1.4s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <MethodIcon name="github" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2 text-zinc-900 dark:text-white" />
+              <MethodIcon name="github" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2 text-zinc-900 dark:text-white" />
               <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_github', 'បន្តតាមរយៈគណនី ហ្គីតហាប់') }}</span>
               <span
                 v-if="mostUsedMethod === 'github'"
@@ -1894,7 +1893,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: -2.8s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <MethodIcon name="email" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2" />
+              <MethodIcon name="email" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2" />
               <span class="text-center font-medium relative z-10">{{ t('login_btn_continue_email_otp', 'បន្តតាមរយៈគណនី អ៊ីមែល') }}</span>
               <span
                 v-if="mostUsedMethod === 'email'"
@@ -1916,7 +1915,7 @@ onUnmounted(() => {
                 <div class="border-beam-spinner" style="animation-delay: -4.2s;"></div>
                 <div class="border-beam-inner"></div>
               </div>
-              <MethodIcon name="phone" class="absolute left-4 top-1/2 z-10 size-6 shrink-0 -translate-y-1/2" />
+              <MethodIcon name="phone" class="absolute left-4 top-1/2 z-10 size-[26px] shrink-0 -translate-y-1/2" />
               <span class="text-center font-medium relative z-10">{{ currentLang === 'km' ? 'បន្តតាមរយៈ Telegram' : 'Continue with Telegram' }}</span>
               <span
                 v-if="mostUsedMethod === 'phone'"
@@ -1941,7 +1940,7 @@ onUnmounted(() => {
 
             <!-- Email / ID Input -->
             <div class="w-full relative flex items-center">
-              <img :src="'/images/duo/person.svg'" alt="" class="absolute left-3.5 size-5 pointer-events-none" />
+              <MethodIcon name="person" class="absolute left-3.5 size-5 pointer-events-none" />
               <input
                 v-model="form.email"
                 type="text"
@@ -2009,7 +2008,7 @@ onUnmounted(() => {
             <!-- Email & Role Display Pill with Edit Button -->
             <div class="flex items-center justify-between px-4 py-2.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-2xs">
               <div class="flex items-center gap-2 min-w-0">
-                <img :src="'/images/duo/person.svg'" alt="" class="size-5 shrink-0" />
+                <MethodIcon name="person" class="size-5 shrink-0" />
                 <span class="text-xs sm:text-sm font-medium text-zinc-900 dark:text-zinc-200 truncate">{{ form.email }}</span>
 
                 <!-- Explicit Role Badge from Database -->

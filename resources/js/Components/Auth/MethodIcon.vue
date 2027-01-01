@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The marks of the ways to sign in: each company's own logo, and our own envelope for email.
-defineProps<{ name: 'google' | 'github' | 'email' | 'phone' }>()
+defineProps<{ name: 'google' | 'github' | 'email' | 'phone' | 'person' }>()
 </script>
 
 <template>
@@ -14,11 +14,18 @@ defineProps<{ name: 'google' | 'github' | 'email' | 'phone' }>()
     <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
   </svg>
   <svg v-else-if="name === 'phone'" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="11" fill="#2AABEE" />
+    <defs><linearGradient id="mi-telegram" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#3DBEFF" /><stop offset="1" stop-color="#1488D8" /></linearGradient></defs>
+    <circle cx="12" cy="12" r="11" fill="url(#mi-telegram)" />
     <path fill="#fff" d="M5.9 11.75c3.2-1.4 5.34-2.32 6.41-2.77 3.05-1.27 3.69-1.49 4.1-1.5.09 0 .3.02.43.13.11.09.14.21.16.3.01.09.03.28.01.43-.16 1.74-.88 5.96-1.24 7.9-.15.83-.45 1.1-.74 1.13-.63.06-1.11-.42-1.72-.82-.96-.63-1.5-1.02-2.43-1.63-1.07-.71-.38-1.1.23-1.74.16-.17 2.95-2.7 3-2.93.01-.03.01-.14-.05-.19-.06-.06-.16-.04-.22-.02-.1.02-1.6 1.01-4.52 2.99-.43.29-.82.44-1.16.43-.38-.01-1.12-.22-1.67-.4-.67-.22-1.2-.33-1.16-.7.03-.19.29-.39.79-.58z" />
   </svg>
+  <svg v-else-if="name === 'person'" viewBox="0 0 24 24" aria-hidden="true">
+    <defs><linearGradient id="mi-person" x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient></defs>
+    <circle cx="12" cy="12" r="11" fill="url(#mi-person)" />
+    <circle cx="12" cy="9.500" r="3.700" fill="#fff" /><path fill="#fff" d="M5.200 18.600A7 7 0 0 1 18.800 18.600A9.500 9.500 0 0 1 5.200 18.600Z" />
+  </svg>
   <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="1" y="3.5" width="22" height="17" rx="4" fill="#2F7BFF" />
-    <path fill="#BFE0FF" d="M5 3.500H19A4 4 0 0 1 22.700 6L13.800 13A3 3 0 0 1 10.200 13L1.300 6A4 4 0 0 1 5 3.500Z" />
+    <defs><linearGradient id="mi-mail" x1="12" y1="3.500" x2="12" y2="20.500" gradientUnits="userSpaceOnUse"><stop stop-color="#4FA8FF" /><stop offset="1" stop-color="#1D5BF0" /></linearGradient></defs>
+    <rect x="1" y="3.500" width="22" height="17" rx="4" fill="url(#mi-mail)" />
+    <path fill="#E4F2FF" d="M5 3.500H19A4 4 0 0 1 22.700 6L13.800 13A3 3 0 0 1 10.200 13L1.300 6A4 4 0 0 1 5 3.500Z" />
   </svg>
 </template>
