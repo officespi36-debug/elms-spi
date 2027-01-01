@@ -49,7 +49,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <PlanRoad class="mt-10 sm:mt-12" :steps="steps" :size="size" :working="working" :goal="goal" />
+    <PlanRoad class="mt-20 sm:mt-24" :steps="steps" :size="size" :working="working" :goal="goal" />
 
     <div class="mt-8 flex w-full max-w-[420px] flex-col items-center">
       <Link href="/student/dashboard" class="h-12 w-full px-8 text-[15px]" :class="working ? 'dash-outline' : 'dash-solid'" data-open>{{ working ? t('បើកផ្ទាំងគ្រប់គ្រង មិនរង់ចាំ', 'Open the dashboard now') : t('បើកផ្ទាំងគ្រប់គ្រង', 'Open my dashboard') }}</Link>

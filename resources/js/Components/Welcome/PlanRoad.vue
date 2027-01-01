@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import AiRobot from '@/Components/Student/Ai/AiRobot.vue'
 import { planImage, type PlanCard } from '@/Components/Common/planCard'
 import { i18n } from '@/Services/i18n'
 
 // The first steps as stops on one road that ends at the student's own goal. While the AI works the road and its
-// empty stops are already there, and a light travels along it.
+// empty stops are already there, and the AI's robot leaps from stop to stop; then it waits at the first one.
 const props = defineProps<{ steps: PlanCard[]; size: number; working: boolean; goal: { km: string; en: string; image: string } | null }>()
 const t = (km: string, en: string) => (i18n.locale.value === 'km' ? km : en)
 
@@ -40,6 +41,22 @@ const road = computed(() => places.value.map((to, i) => {
   const half = (to.x - from.x) / 2
   return `C${from.x + half} ${from.y} ${to.x - half} ${to.y} ${to.x} ${to.y}`
 }).join(''))
+// Where the robot stands: to the last stop and back again for as long as the AI works.
+const spot = ref(0)
+let way = 1
+let timer: ReturnType<typeof setInterval> | undefined
+const rest = () => { clearInterval(timer); timer = undefined }
+const leap = () => {
+  if (spot.value + way < 0 || spot.value + way >= props.size) way = -way
+  spot.value = Math.min(Math.max(spot.value + way, 0), props.size - 1)
+}
+onMounted(() => { if (props.working) timer = setInterval(leap, 950) })
+onUnmounted(rest)
+watch(() => props.working, working => { if (!working) { rest(); spot.value = 0 } })
+const robot = computed(() => {
+  const { x, y } = places.value[Math.min(spot.value, places.value.length - 1)]
+  return { left: wide.value ? `${(x / WIDTH) * 100}%` : `${x}px`, top: `${y - (wide.value ? 42 : 34)}px` }
+})
 const at = (i: number) => {
   const { x, y } = places.value[i]
   return { left: wide.value ? `${(x / WIDTH) * 100}%` : '0', top: `${y}px`, '--x': `${x}px`, '--w': `${span.value / columns.value - 14}px`, '--turn': `${0.15 + i * 0.13}s` }
@@ -51,13 +68,12 @@ const at = (i: number) => {
     <svg :viewBox="`0 0 ${wide ? WIDTH : 140} ${height}`" :width="wide ? '100%' : 140" :height="height" preserveAspectRatio="none" class="absolute left-0 top-0 overflow-visible" fill="none" stroke-linecap="round" aria-hidden="true">
       <path :d="road" stroke="var(--d-raised)" stroke-width="16" />
       <path :d="road" stroke="var(--d-line-strong)" stroke-width="2" stroke-dasharray="2 11" />
-      <path v-if="working" :d="road" pathLength="100" class="road-light nav-motion" stroke="#9a78ff" stroke-width="6" />
-      <path v-else :key="road" :d="road" pathLength="100" class="road-drawn nav-motion" stroke="#9a78ff" stroke-width="4" />
+      <path v-if="!working" :key="road" :d="road" pathLength="100" class="road-drawn nav-motion" stroke="#9a78ff" stroke-width="4" />
     </svg>
 
     <ol :aria-label="t('ជំហានដំបូង', 'First steps')" data-steps>
       <template v-if="working">
-        <li v-for="n in size" :key="`place-${n}`" class="stop" :style="at(n - 1)" aria-hidden="true"><span class="stop-disc text-[22px] font-light tabular-nums text-(color:--d-muted)">{{ n }}</span></li>
+        <li v-for="n in size" :key="`place-${n}`" class="stop" :class="n - 1 === spot && 'is-lit'" :style="at(n - 1)" aria-hidden="true"><span class="stop-disc text-[22px] font-light tabular-nums text-(color:--d-muted)">{{ n }}</span></li>
       </template>
       <template v-else>
         <li v-for="(step, index) in steps" :key="step.href" class="stop is-in nav-motion" :class="!index && 'is-first'" :style="at(index)">
@@ -72,6 +88,8 @@ const at = (i: number) => {
           <span class="stop-words"><span class="block text-[13px] leading-[1.6] text-(color:--d-muted)">{{ t('គោលដៅរបស់អ្នក', 'Your goal') }}</span><span class="block text-balance text-[15px] font-medium leading-[1.6]">{{ t(goal.km, goal.en) }}</span></span></span>
       </li>
     </ol>
+
+    <div class="robot-place nav-motion" :style="robot" aria-hidden="true" data-robot-place><div :key="`${spot}-${working}`" class="robot-leap nav-motion"><AiRobot :mood="working ? 'thinking' : 'hello'" class="h-[58px] w-auto text-(color:--d-ink) lg:h-[72px]" /></div></div>
   </div>
 </template>
 
@@ -90,7 +108,9 @@ a.stop-link:focus-visible .stop-disc { outline: 3px solid var(--d-accent); outli
 .is-first .stop-no { background: var(--d-accent-fill); color: var(--d-on-accent); }
 .is-goal .stop-disc { border: 3px solid #22a455; background: color-mix(in srgb, #22a455 12%, var(--d-panel)); }
 .is-in { animation: stop-in .5s cubic-bezier(.2, 1.3, .4, 1) var(--turn) backwards; }
-.road-light { stroke-dasharray: 9 200; animation: road-run 2.2s ease-in-out infinite; }
+.is-lit .stop-disc { border-color: #9a78ff; background: color-mix(in srgb, #9a78ff 14%, var(--d-panel)); }
+.robot-place { position: absolute; z-index: 2; transform: translate(-50%, -100%); pointer-events: none; transition: left .5s cubic-bezier(.4, 0, .5, 1), top .5s cubic-bezier(.4, 0, .5, 1); }
+.robot-leap { animation: robot-leap .5s ease-out; }
 .road-drawn { stroke-dasharray: 100 200; animation: road-draw 1.1s ease-out backwards; }
 .is-wide .stop { width: var(--w); transform: translateX(-50%); }
 .is-wide .stop-link { flex-direction: column; gap: 12px; text-align: center; }
@@ -100,6 +120,6 @@ a.stop-link:focus-visible .stop-disc { outline: 3px solid var(--d-accent); outli
 .is-wide .is-goal .stop-disc { width: 104px; height: 104px; margin-top: -52px; }
 .is-wide .is-goal .stop-link { gap: 6px; }
 @keyframes stop-in { from { opacity: 0; scale: .6; } }
-@keyframes road-run { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -100; } }
+@keyframes robot-leap { 45% { transform: translateY(-34px); } }
 @keyframes road-draw { from { stroke-dashoffset: 100; } }
 </style>
