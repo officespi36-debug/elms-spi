@@ -213,7 +213,7 @@ const isAuthenticating = ref(false)
 const authSuccess = ref(false)
 const authLoadingTitle = ref('')
 const authLoadingSubtitle = ref('')
-const authProvider = ref<'google' | 'telegram' | 'github' | 'email' | 'phone' | 'general'>('telegram')
+const authProvider = ref<'google' | 'telegram' | 'github' | 'email' | 'phone' | 'general' | 'new'>('general')
 const statusMessage = ref<string | null>(null)
 
 // Dynamic Most Used Login Method for 'ជម្រើសល្អបំផុត' / 'Best Choice' badge (Defaults to 'google')
@@ -351,10 +351,10 @@ const handleCheckIdentifier = async () => {
     } else {
       matchedUser.value = null
       // Step 2: New Account -> Seamlessly redirect to the full SPI Academic Registration Wizard
-      authProvider.value = 'email'
+      authProvider.value = 'new'
       isAuthenticating.value = true
-      authLoadingTitle.value = currentLang.value === 'km' ? 'គណនីថ្មី! កំពុងនាំអ្នកទៅកាន់ផ្ទាំងចុះឈ្មោះ...' : 'New Account! Redirecting to Registration...'
-      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ដើម្បីបំពេញព័ត៌មានចុះឈ្មោះ...' : 'Please wait a moment to complete your registration profile...'
+      authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងបើកទំព័រចុះឈ្មោះ...' : 'Opening the sign-up page...'
+      authLoadingSubtitle.value = currentLang.value === 'km' ? 'អ្នកមិនទាន់មានគណនីទេ សូមចុះឈ្មោះសិន...' : 'You do not have an account yet, so please sign up first...'
 
       setTimeout(() => {
         router.visit(`/register?email=${encodeURIComponent(form.email.trim())}`)
@@ -752,8 +752,8 @@ const verifyEmailOtp = async () => {
   isOtpVerifying.value = true
   isAuthenticating.value = true
   authSuccess.value = false
-  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់ OTP...' : 'Verifying OTP...'
-  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងផ្ទៀងផ្ទាត់ និងនាំអ្នកទៅកាន់ Dashboard' : 'Please wait a moment while verifying your OTP...'
+  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់លេខកូដ...' : 'Checking your code...'
+  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងផ្ទៀងផ្ទាត់ និងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង' : 'Please wait a moment while we check your code...'
 
   try {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
@@ -779,11 +779,11 @@ const verifyEmailOtp = async () => {
     } catch (e) {
       if (response.ok || response.status === 200 || response.redirected) {
         authSuccess.value = true
-        authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'OTP Verified Successfully!'
-        authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to your dashboard...'
+        authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Code confirmed!'
+        authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
         setTimeout(() => {
           window.location.assign('/dashboard')
-        }, 2600)
+        }, 900)
         return
       }
       data = {
@@ -793,14 +793,14 @@ const verifyEmailOtp = async () => {
 
     if (response.ok && data.success) {
       authSuccess.value = true
-      authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'OTP Verified Successfully!'
-      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to your dashboard...'
+      authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Code confirmed!'
+      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
       if (data.token) {
         try { localStorage.setItem('auth_token', data.token) } catch (e) {}
       }
       setTimeout(() => {
         window.location.assign(data.redirect || '/student/dashboard')
-      }, 2600)
+      }, 900)
     } else {
       isAuthenticating.value = false
       authSuccess.value = false
@@ -894,8 +894,8 @@ const verifyPhoneOtp = async () => {
   isPhoneOtpVerifying.value = true
   isAuthenticating.value = true
   authSuccess.value = false
-  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់ OTP Telegram...' : 'Verifying Telegram OTP...'
-  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងផ្ទៀងផ្ទាត់ និងនាំអ្នកទៅកាន់ Dashboard' : 'Please wait a moment while verifying your OTP...'
+  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់លេខកូដ Telegram...' : 'Checking your Telegram code...'
+  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងផ្ទៀងផ្ទាត់ និងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង' : 'Please wait a moment while we check your code...'
 
   try {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
@@ -924,11 +924,11 @@ const verifyPhoneOtp = async () => {
     } catch (e) {
       if (response.ok || response.status === 200 || response.redirected) {
         authSuccess.value = true
-        authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Phone OTP Verified Successfully!'
-        authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to your dashboard...'
+        authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Code confirmed!'
+        authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
         setTimeout(() => {
           window.location.assign('/dashboard')
-        }, 2600)
+        }, 900)
         return
       }
       data = {
@@ -938,14 +938,14 @@ const verifyPhoneOtp = async () => {
 
     if (response.ok && data.success) {
       authSuccess.value = true
-      authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Phone OTP Verified Successfully!'
-      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to your dashboard...'
+      authLoadingTitle.value = currentLang.value === 'km' ? 'ផ្ទៀងផ្ទាត់ជោគជ័យ!' : 'Code confirmed!'
+      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
       if (data.token) {
         try { localStorage.setItem('auth_token', data.token) } catch (e) {}
       }
       setTimeout(() => {
         window.location.assign(data.redirect || '/student/dashboard')
-      }, 2600)
+      }, 900)
     } else {
       isAuthenticating.value = false
       authSuccess.value = false
@@ -1241,6 +1241,7 @@ const submit = async () => {
   // Activate authenticating screen with loading indicator
   isAuthenticating.value = true
   authSuccess.value = false
+  authProvider.value = 'general'
   authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់គណនី...' : 'Authenticating account...'
   authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងពិនិត្យមើលព័ត៌មាន...' : 'Please wait a moment while checking your credentials...'
 
@@ -1282,7 +1283,7 @@ const submit = async () => {
     onSuccess: () => {
       authSuccess.value = true
       authLoadingTitle.value = currentLang.value === 'km' ? 'ចូលប្រព័ន្ធជោគជ័យ!' : 'Sign In Successful!'
-      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to your dashboard...'
+      authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
       isSubmitting.value = false
     },
     onError: (errors: any) => {
@@ -1350,8 +1351,9 @@ const onTelegramModalSuccess = (user: any) => {
   showTelegramModal.value = false
   isAuthenticating.value = true
   authSuccess.value = true
+  authProvider.value = 'telegram'
   authLoadingTitle.value = currentLang.value === 'km' ? 'ចូលប្រើប្រាស់ Telegram ជោគជ័យ!' : 'Telegram Login Successful!'
-  authLoadingSubtitle.value = currentLang.value === 'km' ? 'កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to Dashboard...'
+  authLoadingSubtitle.value = currentLang.value === 'km' ? 'កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
   setTimeout(() => {
     window.location.href = '/student/dashboard'
   }, 1000)
@@ -1421,8 +1423,9 @@ const handleTelegramPostMessage = (event: MessageEvent) => {
         } else if (data.result && (data.result.id || typeof data.result === 'object')) {
           isAuthenticating.value = true
           isTelegramLoading.value = true
+          authProvider.value = 'telegram'
           authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់ Telegram...' : 'Verifying Telegram Account...'
-          authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងរៀបចំ Dashboard ជូនលោកអ្នក' : 'Please wait a moment while setting up your dashboard...'
+          authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងរៀបចំផ្ទាំងគ្រប់គ្រងជូនអ្នក' : 'Please wait a moment while setting up your dashboard...'
           handleTelegramAuthSuccess(data.result)
         }
       }
@@ -1458,8 +1461,9 @@ const redirectToTelegramOAuth = () => {
 
   if (!popup || popup.closed || typeof popup.closed === 'undefined') {
     isAuthenticating.value = true
+    authProvider.value = 'telegram'
     authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងតភ្ជាប់ទៅកាន់ Telegram...' : 'Connecting to Telegram...'
-    authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងនាំអ្នកទៅកាន់ Telegram Login' : 'Please wait a moment while redirecting to Telegram...'
+    authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Telegram' : 'Please wait a moment while we take you to Telegram...'
     setTimeout(() => {
       window.location.assign(url)
     }, 250)
@@ -1474,7 +1478,7 @@ const handleTelegramAuthSuccess = async (tgUser: any) => {
   isAuthenticating.value = true
   isTelegramLoading.value = true
   authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងផ្ទៀងផ្ទាត់ Telegram...' : 'Verifying Telegram Account...'
-  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត ប្រព័ន្ធកំពុងរៀបចំ Dashboard ជូនលោកអ្នក' : 'Please wait a moment while setting up your dashboard...'
+  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងរៀបចំផ្ទាំងគ្រប់គ្រងជូនអ្នក' : 'Please wait a moment while setting up your dashboard...'
 
   try {
     const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
@@ -1494,10 +1498,10 @@ const handleTelegramAuthSuccess = async (tgUser: any) => {
     if (data.success) {
       authSuccess.value = true
       authLoadingTitle.value = currentLang.value === 'km' ? 'ចូលប្រើប្រាស់ Telegram ជោគជ័យ!' : 'Telegram Login Successful!'
-      authLoadingSubtitle.value = currentLang.value === 'km' ? 'កំពុងនាំអ្នកទៅកាន់ Dashboard...' : 'Redirecting to Dashboard...'
+      authLoadingSubtitle.value = currentLang.value === 'km' ? 'កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Taking you to your dashboard...'
       setTimeout(() => {
         window.location.href = data.redirect || '/student/dashboard'
-      }, 2600)
+      }, 900)
     } else {
       isAuthenticating.value = false
       authSuccess.value = false
@@ -1537,8 +1541,8 @@ const redirectToGoogleOAuth = () => {
   authProvider.value = 'google'
   isGoogleLoading.value = true
   isAuthenticating.value = true
-  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងតភ្ជាប់ទៅកាន់ ហ្គូហ្គល...' : 'Connecting to Google...'
-  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Google...' : 'Please wait a moment while redirecting to Google...'
+  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងតភ្ជាប់ទៅកាន់ Google...' : 'Connecting to Google...'
+  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ Google...' : 'Please wait a moment while we take you to Google...'
 
   const emailParam = form.email ? `?email=${encodeURIComponent(form.email.trim())}` : ''
   setTimeout(() => {
@@ -1551,8 +1555,8 @@ const redirectToGitHubOAuth = () => {
   authProvider.value = 'github'
   isGitHubLoading.value = true
   isAuthenticating.value = true
-  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងតភ្ជាប់ទៅកាន់ ហ្គីតហាប់...' : 'Connecting to GitHub...'
-  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ GitHub...' : 'Please wait a moment while redirecting to GitHub...'
+  authLoadingTitle.value = currentLang.value === 'km' ? 'កំពុងតភ្ជាប់ទៅកាន់ GitHub...' : 'Connecting to GitHub...'
+  authLoadingSubtitle.value = currentLang.value === 'km' ? 'សូមរង់ចាំមួយភ្លែត កំពុងនាំអ្នកទៅកាន់ GitHub...' : 'Please wait a moment while we take you to GitHub...'
 
   setTimeout(() => {
     window.location.href = '/auth/github/redirect'

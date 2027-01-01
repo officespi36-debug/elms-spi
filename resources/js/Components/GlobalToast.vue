@@ -100,6 +100,9 @@ onMounted(() => {
     const rawUrl = (visit?.url?.pathname || visit?.url?.href || visit?.url || '').toString().toLowerCase()
     lastMethod = method
 
+    // Sign-in and sign-up have their own waiting screen; a second one would cover it.
+    if (/^\/(login|register)$/.test(visit?.url?.pathname || '')) return
+
     // NEVER show center loader for logout, silent updates, or in-page preserveState GET filter/tab/sort visits
     if (
       rawUrl.includes('logout') ||
