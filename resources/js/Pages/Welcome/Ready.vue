@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import { ArrowRight } from 'lucide-vue-next'
 import type { PlanCard } from '@/Components/Common/PersonalPlan.vue'
 import { labImage } from '@/Components/Student/Lab/work'
+import AiMark from '@/Components/Welcome/AiMark.vue'
 import WelcomeShell from '@/Components/Welcome/WelcomeShell.vue'
 import { i18n } from '@/Services/i18n'
 
@@ -34,11 +35,7 @@ onMounted(() => {
 <template>
   <Head :title="title" />
   <WelcomeShell>
-    <div class="relative grid size-[92px] place-items-center rounded-full bg-(--d-panel)" aria-hidden="true">
-      <span class="absolute inset-0 rounded-full border-4 border-(--d-raised)"></span>
-      <span v-if="working" class="nav-motion absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-(--d-accent)"></span>
-      <img :src="'/images/duo/ai.svg'" alt="" width="46" height="46" class="size-[46px]" />
-    </div>
+    <AiMark :state="working ? 'working' : planned ? 'done' : 'plain'" />
     <div class="mt-5 text-center" role="status" aria-live="polite" data-ready :data-state="working ? 'working' : planned ? 'ai' : 'rules'">
       <h1 class="text-[24px] font-medium leading-[1.5] sm:text-[30px]">{{ title }}</h1>
       <p class="mt-1 text-[15px] leading-relaxed text-(color:--d-muted)">{{ about }}</p>
