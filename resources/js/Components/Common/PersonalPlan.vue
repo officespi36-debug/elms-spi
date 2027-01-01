@@ -2,20 +2,18 @@
 import { computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { ArrowRight } from 'lucide-vue-next'
-import { labImage } from '@/Components/Student/Lab/work'
+import { planImage, type PlanCard } from '@/Components/Common/planCard'
 import { canOpen } from '@/Components/Student/studentNav'
 import { i18n } from '@/Services/i18n'
 
 // What to open next, from the answers to the first questions and the person's own records.
-export interface PlanCard { kind: string; code?: string; km: string; en: string; href: string; why: { km: string; en: string }; ai?: boolean }
 const props = defineProps<{ cards?: PlanCard[] }>()
 
 const t = (km: string, en: string) => (i18n.locale.value === 'km' ? km : en)
-const IMAGES: Record<string, string> = { skill: 'practice', course: 'courses' }
 const page = usePage<any>()
 const student = computed(() => page.props.auth?.user?.role === 'student')
 const planned = computed(() => !!props.cards?.some(card => card.ai))
-const title = computed(() => (planned.value ? t('ផែនការដែល E-LMS AI រៀបចំឲ្យអ្នក', 'Your plan from E-LMS AI') : t('ណែនាំសម្រាប់អ្នក', 'Suggested for you')))
+const title = computed(() => (planned.value ? t('ផែនការពី E-LMS AI', 'Your AI plan') : t('ណែនាំសម្រាប់អ្នក', 'Suggested for you')))
 // A student with a plan sees all of it; one without can have it made.
 const link = computed(() => {
   if (!student.value) return { href: '/welcome', name: t('កែចម្លើយ', 'Change answers') }
@@ -33,7 +31,7 @@ const link = computed(() => {
     <ul class="mt-3 grid gap-3 md:grid-flow-col md:auto-cols-fr">
       <li v-for="card in cards" :key="card.href" class="min-w-0">
         <Link :href="card.href" class="flex min-h-16 min-w-0 items-center gap-3 rounded-[20px] bg-(--d-raised)/50 px-4 py-2 hover:bg-(--d-raised)" :data-plan-card="card.kind">
-          <img :src="card.code ? labImage(card.code) : `/images/duo/${IMAGES[card.kind] ?? card.kind}.svg`" alt="" width="36" height="36" class="size-9 shrink-0" />
+          <img :src="planImage(card)" alt="" width="36" height="36" class="size-9 shrink-0" />
           <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-relaxed" :title="t(card.km, card.en)">{{ t(card.km, card.en) }}</span><span class="block truncate text-[13px] leading-relaxed text-(color:--d-muted)" :title="t(card.why.km, card.why.en)">{{ t(card.why.km, card.why.en) }}</span></span>
           <ArrowRight class="size-4 shrink-0 text-(color:--d-muted)" aria-hidden="true" />
         </Link>

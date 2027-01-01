@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
-import PersonalPlan, { type PlanCard } from '@/Components/Common/PersonalPlan.vue'
+import PersonalPlan from '@/Components/Common/PersonalPlan.vue'
+import type { PlanCard } from '@/Components/Common/planCard'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import TodaysGoalWidget from '@/Components/Student/TodaysGoalWidget.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'

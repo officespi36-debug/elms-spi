@@ -67,7 +67,15 @@ const GLYPHS: Record<string, string> = { it: 'code', sw: 'social', ag: 'agricult
 export const glyph = (name: string) => `/images/glyphs/${name}.svg`
 export const programGlyph = (program: string) => glyph(GLYPHS[program] ?? 'practice')
 export const LANGUAGE_ICONS: Record<string, string> = { sql: glyph('database'), python: '/images/tech/python.svg', javascript: '/images/tech/javascript.svg', c: '/images/tech/c.svg' }
-export const exerciseGlyph = (row: { slug: string; program: string }) => LANGUAGE_ICONS[row.slug.split('-')[0]] ?? programGlyph(row.program)
+// What an exercise is about, so that those of one program can be told apart.
+const TOPICS: Record<string, string> = {
+  'rice-pest-image-id': 'inspect', 'soil-and-fertiliser': 'soil', 'field-calculations': 'math',
+  'present-tense-fill': 'pen', 'linking-ideas': 'link', 'conditionals-passive': 'book',
+  'ethical-case-study': 'scales', 'listening-skills': 'discussion', 'case-management': 'folder',
+  'tour-itinerary-order': 'route', 'guest-service': 'smile', 'tour-costing': 'coins',
+}
+export const topicGlyph = (slug: string) => LANGUAGE_ICONS[slug.split('-')[0]] ?? (TOPICS[slug] ? glyph(TOPICS[slug]) : undefined)
+export const exerciseGlyph = (row: { slug: string; program: string }) => topicGlyph(row.slug) ?? programGlyph(row.program)
 
 export const spent = (seconds: number) => {
   const minutes = Math.floor(seconds / 60)

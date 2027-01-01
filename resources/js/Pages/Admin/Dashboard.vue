@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PlatformOverview from '@/Components/Admin/PlatformOverview.vue'
-import PersonalPlan, { type PlanCard } from '@/Components/Common/PersonalPlan.vue'
+import PersonalPlan from '@/Components/Common/PersonalPlan.vue'
+import type { PlanCard } from '@/Components/Common/planCard'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { ref, computed, defineAsyncComponent, onMounted } from 'vue'
 import { router, Link, usePage } from '@inertiajs/vue3'

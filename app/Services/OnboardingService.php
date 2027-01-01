@@ -111,11 +111,11 @@ class OnboardingService
     {
         $answers = $this->answers($user);
         $program = Programs::of($user);
-        $rows = [['key' => 'program', 'answer' => $program ? array_intersect_key(Programs::ALL[$program], ['km' => 0, 'en' => 0]) : null]];
+        $rows = [['key' => 'program', 'answer' => $program ? array_intersect_key(Programs::ALL[$program], ['km' => 0, 'en' => 0, 'image' => 0]) : null]];
         foreach (OnboardingQuestions::all($user->role) as $key => $step) {
             if ($key !== 'program') {
                 $option = collect($step['options'])->firstWhere('key', (string) ($answers[$key] ?? ''));
-                $rows[] = ['key' => $key, 'answer' => $option ? ['km' => $option['km'], 'en' => $option['en']] : null];
+                $rows[] = ['key' => $key, 'answer' => $option ? ['km' => $option['km'], 'en' => $option['en'], 'image' => $option['image']] : null];
             }
         }
 

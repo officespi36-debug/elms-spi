@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Link, Head } from '@inertiajs/vue3'
-import PersonalPlan, { type PlanCard } from '@/Components/Common/PersonalPlan.vue'
+import PersonalPlan from '@/Components/Common/PersonalPlan.vue'
+import type { PlanCard } from '@/Components/Common/planCard'
 import TeacherLayout from '@/Layouts/TeacherLayout.vue'
 import { useTheme } from '@/composables/useTheme'
 import { i18n } from '@/Services/i18n'
