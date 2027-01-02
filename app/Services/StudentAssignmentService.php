@@ -23,12 +23,12 @@ class StudentAssignmentService
 
     public const FILE_TYPES = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 'txt', 'zip', 'jpg', 'jpeg', 'png', 'webp', 'c', 'cpp', 'h', 'java', 'py', 'sql', 'html', 'css', 'js', 'php'];
 
-    /** Courses whose assignments the student may open: published, enrolled, of their own major. */
+    /** Courses whose assignments the student may open: published, enrolled, of their own program. */
     public static function courseIds(User $user): Collection
     {
         return Course::whereIn('id', Enrollment::where('student_id', $user->id)->whereIn('status', ['active', 'completed'])->pluck('course_id'))
             ->where('status', 'published')
-            ->when($user->major_id, fn ($q) => $q->where('major_id', $user->major_id))
+            ->when($user->major_id, fn ($q) => $q->whereIn('major_id', \App\Support\Programs::peers((int) $user->major_id)))
             ->pluck('id');
     }
 

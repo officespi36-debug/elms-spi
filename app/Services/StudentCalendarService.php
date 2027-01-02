@@ -60,7 +60,7 @@ class StudentCalendarService
         return TimetableService::published()
             ->where(fn ($q) => $q->whereIn('course_id', $courses->keys())
                 // A meeting for a whole major has no course.
-                ->when($user->major_id, fn ($q) => $q->orWhere(fn ($q) => $q->whereNull('course_id')->where('major_id', $user->major_id))))
+                ->when($user->major_id, fn ($q) => $q->orWhere(fn ($q) => $q->whereNull('course_id')->whereIn('major_id', \App\Support\Programs::peers((int) $user->major_id)))))
             ->where('start_at', '<=', $to->copy()->utc())
             ->where(fn ($q) => $q->where('end_at', '>=', $from->copy()->utc())->orWhere('repeat_until', '>=', $from->format('Y-m-d')))
             ->with('teacher:id,name,name_kh')->get()
@@ -95,8 +95,8 @@ class StudentCalendarService
         QuizSittingService::ready();
         $quizzes = Quiz::whereIn('course_id', $courses->keys())->where('status', 'published')->where('title', '!=', 'General Question Bank Vault')
             ->get(['id', 'course_id', 'title', 'type', 'opens_at'])
-            // An assignment of another major cannot be opened.
-            ->filter(fn ($quiz) => $quiz->type !== 'assignment' || ! $user->major_id || (int) $courses[$quiz->course_id]->major_id === (int) $user->major_id)
+            // An assignment of another program cannot be opened.
+            ->filter(fn ($quiz) => $quiz->type !== 'assignment' || \App\Support\Programs::opens((int) $user->major_id, (int) $courses[$quiz->course_id]->major_id))
             ->keyBy('id');
         $deadlines = Deadline::whereIn('course_id', $courses->keys())->oldest('id')->get(['id', 'course_id', 'linked_type', 'linked_id', 'title', 'due_at', 'status']);
         $due = $deadlines->where('linked_type', 'quiz')->whereNotNull('linked_id')->keyBy('linked_id');

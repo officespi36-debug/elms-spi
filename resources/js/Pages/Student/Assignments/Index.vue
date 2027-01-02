@@ -63,6 +63,12 @@ const clear = () => { search.value = ''; course.value = '' }
 
 const next = computed(() => byTab.value.todo.find(row => row.due_at && !row.closed && !isPast(row.due_at)) ?? null)
 const open = computed(() => byTab.value.todo.filter(row => !row.closed).length + byTab.value.returned.length)
+const summary = computed(() => {
+  if (open.value) return t(`អ្នកមាន ${open.value} កិច្ចការត្រូវប្រគល់`, `You have ${open.value} to hand in`)
+  if (!props.assignments.length) return t('មិនទាន់មានកិច្ចការក្នុងវគ្គរបស់អ្នកទេ', 'Your courses have no assignments yet')
+  // Closed work that was never handed in is not "everything handed in".
+  return byTab.value.todo.length ? t('គ្មានកិច្ចការដែលអាចប្រគល់បានឥឡូវនេះទេ', 'Nothing can be handed in right now') : t('អ្នកបានប្រគល់កិច្ចការទាំងអស់ហើយ', 'Everything is handed in')
+})
 const day = (iso: string) => Number(toInputParts(iso).date.slice(8))
 const month = (iso: string) => when(iso, false).split(' ')[1]
 
@@ -94,7 +100,7 @@ const empty = computed(() => ({
     <div class="mx-auto max-w-[1440px] space-y-5 pb-10 text-(color:--d-ink)" data-assignment-list>
       <header>
         <h1 class="text-[24px] font-semibold leading-[1.5] text-(color:--d-ink) sm:text-[28px]">{{ t('កិច្ចការសិក្សា', 'Assignments') }}</h1>
-        <p class="mt-1 text-sm text-(color:--d-muted)">{{ open ? t(`អ្នកមាន ${open} កិច្ចការត្រូវប្រគល់`, `You have ${open} to hand in`) : t('អ្នកបានប្រគល់កិច្ចការទាំងអស់ហើយ', 'Everything is handed in') }}</p>
+        <p class="mt-1 text-sm text-(color:--d-muted)">{{ summary }}</p>
       </header>
 
       <Link v-if="next" :href="`/student/assignments/${next.id}`" data-next class="dash-glow group grid overflow-hidden rounded-[28px] sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-center">

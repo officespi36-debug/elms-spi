@@ -58,7 +58,7 @@ class SearchController extends Controller
 
         $tasks = $mine->isEmpty() ? collect() : Quiz::whereIn('course_id', $mine)->where('status', 'published')->where('title', 'like', $like)
             // The page of an assignment is closed to students of another major.
-            ->when($user->major_id, fn ($w) => $w->where(fn ($w) => $w->where('type', '!=', 'assignment')->orWhereHas('course', fn ($c) => $c->where('major_id', $user->major_id))))
+            ->when($user->major_id, fn ($w) => $w->where(fn ($w) => $w->where('type', '!=', 'assignment')->orWhereHas('course', fn ($c) => $c->whereIn('major_id', \App\Support\Programs::peers((int) $user->major_id)))))
             ->with('course:id,title,title_kh')->latest('id')->take(self::EACH)->get(['id', 'course_id', 'type', 'title'])
             ->map(fn ($quiz) => ['key' => "quiz:{$quiz->id}", 'type' => $quiz->type === 'assignment' ? 'assignment' : 'quiz', 'title_en' => $quiz->title, 'title_km' => $quiz->title,
                 'href' => $quiz->type === 'assignment' ? "/student/assignments/{$quiz->id}" : "/student/quiz/{$quiz->id}"] + $of($quiz->course));

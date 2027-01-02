@@ -136,7 +136,7 @@ class QuizResultService
     private function gradedAssignments(User $user): Collection
     {
         $courseIds = Course::whereIn('id', StudentRecords::enrollments($user)->pluck('course_id')->unique()->sort()->values())
-            ->where('status', 'published')->when($user->major_id, fn ($c) => $c->where('major_id', $user->major_id))->pluck('id');
+            ->where('status', 'published')->when($user->major_id, fn ($c) => $c->whereIn('major_id', \App\Support\Programs::peers((int) $user->major_id)))->pluck('id');
         $open = Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
             ->where(fn ($q) => $q->where('status', 'published')->orWhereNull('status'))->pluck('id');
 

@@ -104,8 +104,8 @@ class CertificateAwardService
 
         return $rows->map(function (array $row) use ($known, $majors, $own, $quizzes, $nominations, $certificates) {
             $key = "{$row['course_id']}:{$row['student_id']}";
-            // Students get the assignments of their own major only.
-            $assigned = empty($own[$row['student_id']]) || (int) $own[$row['student_id']] === (int) $majors[$row['course_id']];
+            // Students get the assignments of their own program only.
+            $assigned = \App\Support\Programs::opens((int) ($own[$row['student_id']] ?? 0), (int) $majors[$row['course_id']]);
             $needs = self::requirements($row, $quizzes, $assigned);
             $complete = collect($needs)->every(fn ($need) => $need['done']);
             $nomination = $nominations->get($key);
@@ -188,7 +188,7 @@ class CertificateAwardService
         CourseGradeRule::ready();
         $row = $this->results->forStudent($student, courseId: $course->id, items: true)[0] ?? null;
         $quizzes = Quiz::where('course_id', $course->id)->where('type', '!=', 'assignment')->whereHas('questions')->pluck('id')->flip();
-        $assigned = ! $student->major_id || (int) $student->major_id === (int) $course->major_id;
+        $assigned = \App\Support\Programs::opens((int) $student->major_id, (int) $course->major_id);
         $stand = $row ? $this->stand(collect([$row]))[0] : null;
         $row ??= [
             'items' => $this->results->openWork($course)->all(), 'finished' => false, 'average' => null, 'result' => null,

@@ -120,9 +120,9 @@ class CourseResultService
 
             $tries = $attempts->get($enrollment->student_id, collect())->groupBy('quiz_id');
             $sent = $submissions->get($enrollment->student_id, collect())->keyBy('quiz_id');
-            // Not asked of anyone: a quiz without questions. Not asked of this student: assignments of another major.
+            // Not asked of anyone: a quiz without questions. Not asked of this student: assignments of another program.
             $asked = fn (Quiz $quiz) => $quiz->type === 'assignment'
-                ? ! $enrollment->student->major_id || (int) $enrollment->student->major_id === (int) $course->major_id
+                ? \App\Support\Programs::opens((int) $enrollment->student->major_id, (int) $course->major_id)
                 : (bool) $quiz->questions_exists;
             $list = $work->where('course_id', $course->id)->map(fn (Quiz $quiz) => $this->item($quiz, $tries->get($quiz->id), $sent->get($quiz->id), $asked($quiz)))
                 // Work that cannot be opened stays only when the student has already done it.

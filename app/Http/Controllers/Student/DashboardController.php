@@ -1079,7 +1079,7 @@ class DashboardController extends Controller
                     $asCourse = $as->quiz?->course ?? $as->course;
                     $asTitle = $as->quiz?->title ?: $as->title;
                     // The page of one task is closed to students of another major.
-                    $canOpenTask = $as->quiz && (empty($user->major_id) || (int) $asCourse?->major_id === (int) $user->major_id);
+                    $canOpenTask = $as->quiz && \App\Support\Programs::opens((int) $user->major_id, (int) $asCourse?->major_id);
                     $asScore = $as->score !== null ? (int) $as->score : null;
                     $asStatusRaw = strtolower((string) ($as->status ?? 'submitted'));
                     $asStatusEn = ['graded' => 'Graded', 'late' => 'Submitted late', 'returned' => 'Needs changes'][$asStatusRaw] ?? 'Submitted';
@@ -1259,7 +1259,7 @@ class DashboardController extends Controller
             }
 
             return !$handedIn->has($id)
-                && (empty($user->major_id) || (int) $d->course?->major_id === (int) $user->major_id);
+                && \App\Support\Programs::opens((int) $user->major_id, (int) $d->course?->major_id);
         });
 
         return [$open->take(4)->values(), $types];
@@ -1311,7 +1311,7 @@ class DashboardController extends Controller
         try {
             // Same assignments as the Assignments page: published, enrolled course, own major.
             $courseIds = $enrollments
-                ->filter(fn ($e) => empty($user->major_id) || (int) $e->course?->major_id === (int) $user->major_id)
+                ->filter(fn ($e) => \App\Support\Programs::opens((int) $user->major_id, (int) $e->course?->major_id))
                 ->pluck('course_id')->all();
             $assignments = $courseIds
                 ? Quiz::whereIn('course_id', $courseIds)->where('type', 'assignment')
@@ -1335,7 +1335,7 @@ class DashboardController extends Controller
                 }
                 $deadline = $deadlines->get($id);
                 $due = $deadline?->due_at ? Carbon::parse($deadline->due_at) : null;
-                $isLate = !$submission && $due && $due->isPast();
+                $isLate = $submission?->status !== 'returned' && $due && $due->isPast(); // a draft was never handed in
                 $overview[$isLate ? 'overdueAssignments' : 'pendingAssignments']++;
                 // Late work is still accepted unless the teacher closed it, so the student is shown where to send it.
                 if ($isLate && !$deadline->auto_lock) {

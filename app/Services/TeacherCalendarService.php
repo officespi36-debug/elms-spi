@@ -132,8 +132,8 @@ class TeacherCalendarService
         $assignment = $quiz->type === 'assignment';
         $major = $assignment ? $quiz->course?->major_id : null;
         $students = User::whereIn('id', Enrollment::where('course_id', $quiz->course_id)->whereIn('status', ['active', 'completed'])->select('student_id'))
-            // An assignment cannot be opened by a student of another major.
-            ->when($assignment, fn ($q) => $q->where(fn ($q) => $q->whereNull('major_id')->orWhere('major_id', $major)))
+            // An assignment cannot be opened by a student of another program.
+            ->when($assignment, fn ($q) => $q->where(fn ($q) => $q->whereNull('major_id')->orWhereIn('major_id', \App\Support\Programs::peers((int) $major))))
             ->orderBy('name')->get(['id', 'name', 'name_kh', 'student_code']);
         $done = ($assignment
             ? AssignmentSubmission::where('quiz_id', $quiz->id)->whereNotIn('status', ['draft', 'returned'])
@@ -159,6 +159,6 @@ class TeacherCalendarService
             ->concat(QuizAttempt::where('user_id', $student->id)->whereIn('quiz_id', $ids)->whereNotNull('submitted_at')->pluck('quiz_id'))->flip();
 
         return $deadlines->reject(fn ($d) => $sent->has($d->linked_id)
-            || ($d->quiz_type === 'assignment' && $student->major_id && (int) $d->course_major !== (int) $student->major_id));
+            || ($d->quiz_type === 'assignment' && ! \App\Support\Programs::opens((int) $student->major_id, (int) $d->course_major)));
     }
 }

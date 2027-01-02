@@ -48,6 +48,11 @@ class AssignmentsPageTest extends TestCase
         $this->assertSame(1, $overview()['overdueAssignments']);
         $this->assertSame("/student/assignments/{$this->assignment->id}", $overview()['overdueTasks'][0]['href']);
 
+        // A draft was never handed in, so it is late as well.
+        $draft = AssignmentSubmission::create(['user_id' => $this->student->id, 'quiz_id' => $this->assignment->id, 'status' => 'draft']);
+        $this->assertSame([0, 1], [$overview()['pendingAssignments'], $overview()['overdueAssignments']]);
+        $draft->delete();
+
         // Closed by the teacher: counted, but not offered.
         $deadline->update(['auto_lock' => true]);
         $this->assertSame(1, $overview()['overdueAssignments']);
@@ -65,6 +70,19 @@ class AssignmentsPageTest extends TestCase
         $this->assignment->delete();
         $this->get('/student/assignments')->assertInertia(fn ($page) => $page->has('assignments', 0));
         $this->assertSame(0, Quiz::count());
+    }
+
+    public function test_a_program_with_several_majors_shares_its_assignments(): void
+    {
+        $major = fn (string $name, string $code) => Major::create(['department_id' => Department::value('id'), 'code' => $code, 'name' => $name, 'is_active' => true])->id;
+        $this->student->update(['major_id' => $major('Information Technology', 'M-2')]);
+        $this->actingAs($this->student)->get('/student/assignments')->assertInertia(fn ($page) => $page->has('assignments', 1));
+        $this->get("/student/assignments/{$this->assignment->id}")->assertOk();
+        $this->assertSame(1, app(DashboardController::class)->resolveDashboardPayload($this->student, true)[0]['overview']['pendingAssignments']);
+
+        $this->student->update(['major_id' => $major('Agriculture', 'M-3')]);
+        $this->actingAs($this->student->refresh())->get('/student/assignments')->assertInertia(fn ($page) => $page->has('assignments', 0));
+        $this->get("/student/assignments/{$this->assignment->id}")->assertRedirect('/student/assignments?notice=assignment-enrol');
     }
 
     public function test_work_goes_from_hand_in_to_return_to_grade(): void

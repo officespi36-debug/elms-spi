@@ -363,7 +363,7 @@ class StudentNotificationService
                     ->latest()
                     ->get()
                     ->filter(fn ($q) => $q->type === 'assignment'
-                        ? empty($user->major_id) || (int) $q->course?->major_id === (int) $user->major_id
+                        ? \App\Support\Programs::opens((int) $user->major_id, (int) $q->course?->major_id)
                         : $q->questions_count > 0);
                 $done = AssignmentSubmission::where('user_id', $user->id)->whereIn('quiz_id', $tasks->pluck('id'))
                     ->whereNotIn('status', ['draft', 'returned'])->pluck('quiz_id')

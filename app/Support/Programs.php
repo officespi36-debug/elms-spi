@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Cache;
  */
 final class Programs
 {
+    private const PEERS = 'majors.programs';
+
     public const ALL = [
         'IT' => ['km' => 'ព័ត៌មានវិទ្យា', 'en' => 'Information Technology', 'image' => 'code', 'about' => ['km' => 'កូដ បណ្តាញ និងម៉ាស៊ីនមេ', 'en' => 'Code, networks and servers']],
         'SW' => ['km' => 'សង្គមកិច្ច', 'en' => 'Social Work', 'image' => 'social', 'about' => ['km' => 'ការងារករណី និងការសម្ភាសន៍', 'en' => 'Case work and interviews']],
@@ -53,6 +55,21 @@ final class Programs
         return Major::orderBy('id')->get(['id', 'code', 'name'])->filter(fn (Major $major) => self::ofMajor($major) === $program)->pluck('id')->all();
     }
 
+    /** A program can have several majors: these are the ones that belong with this one, itself included. @return list<int> */
+    public static function peers(int $major): array
+    {
+        $programs = Cache::memo()->remember(self::PEERS, 600, fn () => Major::get(['id', 'code', 'name'])
+            ->mapWithKeys(fn (Major $row) => [$row->id => self::ofMajor($row)])->filter()->all());
+
+        return isset($programs[$major]) ? array_keys($programs, $programs[$major], true) : [$major];
+    }
+
+    /** Assignments of a course open for students of its program, and for students without a major. */
+    public static function opens(?int $studentMajor, ?int $courseMajor): bool
+    {
+        return ! $studentMajor || ($courseMajor && ($studentMajor === $courseMajor || in_array($courseMajor, self::peers($studentMajor), true)));
+    }
+
     /** The major a new student of a program gets: the active one with the most published courses. */
     public static function majorFor(string $program): ?Major
     {
@@ -88,6 +105,7 @@ final class Programs
     public static function forget(int $major): void
     {
         Cache::forget(self::cacheKey($major));
+        Cache::memo()->forget(self::PEERS);
     }
 
     private static function cacheKey(int $major): string

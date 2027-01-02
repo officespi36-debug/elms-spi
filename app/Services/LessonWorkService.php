@@ -90,11 +90,11 @@ class LessonWorkService
         return in_array(strtolower((string) $quiz->type), ['assignment', 'homework', 'project'], true);
     }
 
-    /** A quiz without questions cannot be taken, and assignments open only for students of the course's major. */
+    /** A quiz without questions cannot be taken, and assignments open only for students of the course's program. */
     public static function canOpen(User $user, Course $course, Quiz $quiz): bool
     {
         return self::isAssignment($quiz)
-            ? ! $user->major_id || (int) $user->major_id === (int) $course->major_id
+            ? \App\Support\Programs::opens((int) $user->major_id, (int) $course->major_id)
             : $quiz->questions_count > 0;
     }
 }
