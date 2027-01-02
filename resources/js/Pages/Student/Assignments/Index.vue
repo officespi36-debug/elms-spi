@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import { Check, ChevronDown, ChevronRight, Lock, RotateCcw, Search } from 'lucide-vue-next'
+import { Check, ChevronDown, ChevronRight, Clock3, Lock, RotateCcw, Search } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import LineTabs from '@/Components/Student/LineTabs.vue'
@@ -74,10 +74,10 @@ const summary = computed(() => {
 // How an assignment goes, open until the student has handed in something.
 const isNew = !props.assignments.some(row => ['submitted', 'returned', 'graded'].includes(row.state))
 const steps = computed(() => [
-  [t('បើកកិច្ចការ', 'Open it'), t('ចុច «ចាប់ផ្ដើម» រួចអានអ្វីដែលគ្រូឱ្យធ្វើ។', 'Press “Start” and read what your teacher asks for.')],
-  [t('ធ្វើ និងប្រគល់', 'Do it and hand it in'), t('ដាក់ឯកសារ ចម្លើយ ឬតំណ រួចចុច «ប្រគល់កិច្ចការ»។', 'Add a file, an answer or a link, then press “Hand in”.')],
-  [t('គ្រូពិនិត្យ', 'Your teacher reviews'), t('រង់ចាំក្នុង «បានប្រគល់»។ បើត្រូវកែ វានឹងទៅ «ត្រូវកែ»។', 'It waits under “Submitted”. If it needs changes, it moves to “Returned”.')],
-  [t('ទទួលពិន្ទុ', 'Get your score'), t('មើលពិន្ទុ និងមតិយោបល់ក្នុង «មានពិន្ទុ»។', 'See the score and comment under “Graded”.')],
+  [t('បើកកិច្ចការ', 'Open it'), t('ចុច «ចាប់ផ្ដើម» រួចអានអ្វីដែលគ្រូឱ្យធ្វើ។', 'Press “Start” and read what your teacher asks for.'), 'document'],
+  [t('ធ្វើ និងប្រគល់', 'Do it and hand it in'), t('ដាក់ឯកសារ ចម្លើយ ឬតំណ រួចចុច «ប្រគល់កិច្ចការ»។', 'Add a file, an answer or a link, then press “Hand in”.'), 'hand-in'],
+  [t('គ្រូពិនិត្យ', 'Your teacher reviews'), t('រង់ចាំក្នុង «បានប្រគល់»។ បើត្រូវកែ វានឹងទៅ «ត្រូវកែ»។', 'It waits under “Submitted”. If it needs changes, it moves to “Returned”.'), 'review'],
+  [t('ទទួលពិន្ទុ', 'Get your score'), t('មើលពិន្ទុ និងមតិយោបល់ក្នុង «មានពិន្ទុ»។', 'See the score and comment under “Graded”.'), 'score'],
 ])
 const day = (iso: string) => Number(toInputParts(iso).date.slice(8))
 const month = (iso: string) => when(iso, false).split(' ')[1]
@@ -96,7 +96,8 @@ const action = (row: Row) => ({
   returned: t('កែ', 'Revise'),
   graded: t('មើលពិន្ទុ', 'See result'),
 }[row.state])
-const strong = (row: Row) => row.can_submit && row.state !== 'submitted'
+// One filled button a screen: the card above the list, or else the first row that can be worked on.
+const lead = computed(() => (tab.value === 'todo' && next.value ? null : shown.value.find(row => row.can_submit && row.state !== 'submitted')?.id))
 const empty = computed(() => ({
   todo: [t('គ្មានកិច្ចការត្រូវធ្វើទេ', 'Nothing to do'), t('កិច្ចការថ្មីពីគ្រូនឹងបង្ហាញនៅទីនេះ។', 'New work from your teachers appears here.')],
   submitted: [t('គ្មានកិច្ចការកំពុងរង់ចាំគ្រូទេ', 'Nothing is waiting for a teacher'), t('កិច្ចការដែលអ្នកប្រគល់ នឹងនៅទីនេះរហូតដល់គ្រូពិនិត្យ។', 'Work you hand in stays here until your teacher reviews it.')],
@@ -128,17 +129,17 @@ const empty = computed(() => ({
 
       <details v-if="assignments.length" :open="isNew" class="group/how rounded-[22px] border border-(--d-line) bg-(--d-panel)" data-how>
         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">{{ t('កិច្ចការដំណើរការដូចម្ដេច?', 'How do assignments work?') }}<ChevronDown class="size-4 shrink-0 text-(color:--d-muted) group-open/how:rotate-180" aria-hidden="true" /></summary>
-        <ol class="grid gap-x-8 gap-y-4 px-5 pb-5 pt-1 sm:grid-cols-2 xl:grid-cols-4">
-          <li v-for="(step, i) in steps" :key="i" class="flex gap-3">
-            <span class="grid size-7 shrink-0 place-items-center rounded-full border border-(--d-line-strong) text-sm tabular-nums" aria-hidden="true">{{ i + 1 }}</span>
-            <span class="min-w-0"><span class="block text-[15px] font-medium leading-relaxed">{{ step[0] }}</span><span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ step[1] }}</span></span>
+        <ol class="grid gap-x-8 gap-y-5 px-5 pb-6 pt-2 sm:grid-cols-2 xl:grid-cols-4">
+          <li v-for="(step, i) in steps" :key="i" class="flex gap-3.5">
+            <img :src="`/images/duo/${step[2]}.svg`" alt="" width="40" height="40" class="size-10 shrink-0" />
+            <span class="min-w-0"><span class="block text-[15px] font-medium leading-relaxed">{{ i + 1 }}. {{ step[0] }}</span><span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ step[1] }}</span></span>
           </li>
         </ol>
       </details>
 
       <LineTabs :tabs="tabs" :active="tab" :label="t('ស្ថានភាពកិច្ចការ', 'Assignment status')" panel="assignment-panel" @choose="choose" />
 
-      <div v-if="byTab[tab].length > 3 || search || course !== ''" class="flex flex-wrap gap-3" role="search">
+      <div v-if="byTab[tab].length > 6 || search || course !== ''" class="flex flex-wrap gap-3" role="search">
         <label class="relative min-w-48 flex-1 lg:max-w-md">
           <span class="sr-only">{{ t('ស្វែងរកកិច្ចការ', 'Search assignments') }}</span>
           <Search class="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-(color:--d-muted)" aria-hidden="true" />
@@ -158,9 +159,9 @@ const empty = computed(() => ({
         <template v-if="shown.length">
           <section v-for="group in groups" :key="group.key" class="mb-6 last:mb-0" :data-group="group.key">
             <h2 v-if="group.title" class="mb-2.5 text-base font-medium leading-relaxed">{{ group.title }} <span class="ml-1 font-normal tabular-nums text-(color:--d-muted)">{{ group.rows.length }}</span></h2>
-            <ul class="grid gap-3">
+            <ul class="divide-y divide-(--d-line) overflow-hidden rounded-[24px] border border-(--d-line) bg-(--d-panel)">
               <li v-for="row in group.rows" :key="row.id">
-                <Link :href="`/student/assignments/${row.id}`" :data-assignment="row.id" class="nav-motion group flex flex-wrap items-center gap-x-4 gap-y-3.5 rounded-[22px] border border-(--d-line) bg-(--d-panel) p-4 transition-colors hover:border-(--d-line-strong) sm:flex-nowrap sm:px-5">
+                <Link :href="`/student/assignments/${row.id}`" :data-assignment="row.id" class="nav-motion group flex flex-wrap items-center gap-x-4 gap-y-3.5 p-4 -outline-offset-2 transition-colors hover:bg-(--d-raised) sm:flex-nowrap sm:px-6 sm:py-5">
                   <span class="relative grid size-12 shrink-0 self-start place-items-center rounded-full border border-(--d-line-strong) sm:self-center">
                     <span v-if="row.state === 'graded'" class="text-lg tabular-nums" :class="(row.score ?? 0) >= 50 ? 'text-(color:--d-done)' : 'text-(color:--d-accent)'">{{ score(row.score) }}</span>
                     <CourseMark v-else :title="row.course || row.title" class="size-6" :class="row.closed && 'opacity-50 grayscale'" />
@@ -174,12 +175,12 @@ const empty = computed(() => ({
                     <span v-if="row.feedback" class="mt-1.5 line-clamp-2 border-l-2 border-(--d-line-strong) pl-3 text-sm leading-relaxed">{{ row.feedback }}</span>
                   </span>
                   <span class="min-w-0 text-sm leading-relaxed text-(color:--d-muted) max-sm:w-full max-sm:pl-16 sm:w-56 sm:shrink-0">
-                    <span v-if="(row.state === 'todo' || row.state === 'draft') && row.due_at && !row.closed" class="block text-[15px] font-medium" :class="isPressing(row.due_at) ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'">{{ left(row.due_at) }}</span>
+                    <span v-if="(row.state === 'todo' || row.state === 'draft') && row.due_at && !row.closed" class="flex items-center gap-1.5 text-[15px] font-medium" :class="isPressing(row.due_at) ? 'text-(color:--d-accent)' : 'text-(color:--d-ink)'"><Clock3 class="size-4 shrink-0" aria-hidden="true" />{{ left(row.due_at) }}</span>
                     <span class="block">{{ note(row) }}</span>
                     <span v-if="row.state === 'draft'" class="block">{{ t('មានសេចក្ដីព្រាង', 'Draft saved') }}</span>
                     <span v-if="row.late && row.state !== 'returned'" class="block">{{ t('ប្រគល់យឺត', 'Handed in late') }}</span>
                   </span>
-                  <span class="h-11 shrink-0 px-5 text-sm max-sm:w-full sm:min-w-32" :class="strong(row) ? 'dash-solid' : 'dash-outline'">{{ action(row) }}</span>
+                  <span class="h-11 shrink-0 px-5 text-sm max-sm:w-full sm:min-w-36" :class="row.id === lead ? 'dash-solid' : 'dash-outline'">{{ action(row) }}<ChevronRight class="size-4" aria-hidden="true" /></span>
                 </Link>
               </li>
             </ul>

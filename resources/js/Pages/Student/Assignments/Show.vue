@@ -130,6 +130,15 @@ const steps = computed(() => {
     { label: t('ពិន្ទុ និងមតិយោបល់', 'Score and comment'), note: state.value === 'graded' ? when(work.value?.reviewed_at ?? null) : '', done: state.value === 'graded', here: false },
   ]
 })
+// Numbered lines become steps, and what to hand in stands apart; any other text stays as the teacher wrote it.
+const task = computed(() => {
+  const lines = (instructions.value ?? '').split(/\r?\n/)
+  const list: string[] = []
+  while (lines.length && new RegExp(`^${list.length + 1}[.)]\\s`).test(lines[0])) list.push(lines.shift()!.replace(/^\d+[.)]\s+/, ''))
+  const rest = lines.join('\n').trim()
+  const give = rest.match(/^(អ្វីដែលត្រូវប្រគល់|What to hand in)\s*[៖:]\s*([\s\S]+)$/)
+  return { list, rest: give ? '' : rest, give: give ? [give[1], give[2]] : null }
+})
 const field = 'w-full rounded-full border border-(--d-line-strong) bg-transparent px-3.5 text-[15px] leading-relaxed placeholder:text-(color:--d-muted)'
 </script>
 
@@ -159,8 +168,14 @@ const field = 'w-full rounded-full border border-(--d-line-strong) bg-transparen
           </section>
 
           <section class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7">
-            <h2 class="text-lg">{{ t('លក្ខខណ្ឌ និងសេចក្ដីណែនាំ', 'What to do') }}</h2>
-            <p v-if="instructions" class="mt-3 whitespace-pre-line break-words text-[15px] leading-loose">{{ instructions }}</p>
+            <h2 class="flex items-center gap-3 text-lg"><img :src="'/images/duo/document.svg'" alt="" width="32" height="32" class="size-8" />{{ t('អ្វីដែលត្រូវធ្វើ', 'What to do') }}</h2>
+            <template v-if="instructions">
+              <ol v-if="task.list.length" class="mt-5 space-y-3.5">
+                <li v-for="(line, i) in task.list" :key="i" class="flex gap-3.5 text-[15px] leading-relaxed"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-(--d-raised) text-sm tabular-nums">{{ i + 1 }}</span><span class="min-w-0 break-words pt-0.5">{{ line }}</span></li>
+              </ol>
+              <p v-if="task.rest" class="mt-4 whitespace-pre-line break-words text-[15px] leading-loose">{{ task.rest }}</p>
+              <div v-if="task.give" class="mt-5 border-t border-(--d-line) pt-4" data-give><p class="text-sm text-(color:--d-muted)">{{ task.give[0] }}</p><p class="mt-1 whitespace-pre-line break-words text-[15px] leading-relaxed">{{ task.give[1] }}</p></div>
+            </template>
             <p v-else class="mt-3 text-sm leading-relaxed text-(color:--d-muted)">{{ t('គ្រូមិនបានសរសេរសេចក្ដីណែនាំបន្ថែមទេ។ បើមិនច្បាស់ សូមសួរគ្រូ។', 'Your teacher added no instructions. Ask them if anything is unclear.') }}</p>
             <ul v-if="assignment.files.length" class="mt-5 space-y-2">
               <li v-for="file in assignment.files" :key="file.url">
@@ -173,7 +188,7 @@ const field = 'w-full rounded-full border border-(--d-line-strong) bg-transparen
 
           <!-- Hand in -->
           <form v-if="showForm" class="rounded-[28px] border border-(--d-line) bg-(--d-panel) p-5 sm:p-7" novalidate data-work-form @submit.prevent="send('submit')">
-            <h2 class="text-lg">{{ t('កិច្ចការរបស់អ្នក', 'Your work') }}</h2>
+            <h2 class="flex items-center gap-3 text-lg"><img :src="'/images/duo/hand-in.svg'" alt="" width="32" height="32" class="size-8" />{{ t('កិច្ចការរបស់អ្នក', 'Your work') }}</h2>
             <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ t('ភ្ជាប់ឯកសារ សរសេរចម្លើយ ឬដាក់តំណ។ យ៉ាងហោចណាស់មួយ។', 'Add a file, write an answer or paste a link. At least one of them.') }}</p>
 
             <div class="mt-5">
