@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 class EnrollmentService
 {
+    /** From here on (20:59 in Cambodia) joining a course of another program asks first, so a later enrolment is meant. */
+    public const ASKED_SINCE = '2027-01-02 13:59:00';
+
     /** Why a student cannot join this course by themselves right now, or null when they can. */
     public function closedReason(Course $course): ?string
     {
@@ -32,23 +35,28 @@ class EnrollmentService
      * chose stay, and so does every course with a finished lesson, a quiz, handed-in work or a certificate.
      * With $ownChoice, courses the student joined but never worked in are left too: a student who has just got a
      * program starts with the courses of that program only.
+     * With $before, every older enrolment counts, whoever made it and whatever its status says: only real work
+     * (a finished lesson, a handed-in quiz or assignment, a certificate) or a payment keeps the course.
      * The record is only cancelled: the progress is kept and the student can join again from the catalogue.
      *
      * @return int how many enrolments were cancelled
      */
-    public function leaveOtherPrograms(?int $studentId = null, bool $ownChoice = false): int
+    public function leaveOtherPrograms(?int $studentId = null, bool $ownChoice = false, ?string $before = null): int
     {
-        $programs = Major::get(['id', 'code', 'name'])->mapWithKeys(fn (Major $major) => [$major->id => Programs::ofMajor($major)])->filter();
         $rows = DB::table('enrollments as e')
             ->join('users as u', 'u.id', '=', 'e.student_id')->join('courses as c', 'c.id', '=', 'e.course_id')
-            ->where('u.role', 'student')->whereNotNull('u.major_id')->where('e.status', 'active')
-            ->where(fn ($q) => $q
+            ->where('u.role', 'student')->whereNotNull('u.major_id')->whereNotNull('c.major_id')
+            ->when($before, fn ($q) => $q->whereIn('e.status', ['active', 'completed'])
+                ->where(fn ($q) => $q->whereNull('e.enrolled_at')->orWhere('e.enrolled_at', '<', $before))
+                ->where(fn ($q) => $q->whereNull('e.source')->orWhere('e.source', '!=', 'payment'))
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('payments as p')->whereColumn('p.student_id', 'e.student_id')->whereColumn('p.course_id', 'e.course_id')->where('p.status', 'paid')))
+            ->unless($before, fn ($q) => $q->where('e.status', 'active')->where(fn ($q) => $q
                 ->where(fn ($q) => $q->whereNull('e.enrolled_by')->where(fn ($q) => $q->whereIn('e.source', ['system', 'manual'])->orWhereNull('e.source')))
                 ->when($ownChoice, fn ($q) => $q->orWhere(fn ($q) => $q->where('e.source', 'self')
-                    ->where(fn ($q) => $q->whereNull('e.enrolled_by')->orWhereColumn('e.enrolled_by', 'e.student_id')))))
+                    ->where(fn ($q) => $q->whereNull('e.enrolled_by')->orWhereColumn('e.enrolled_by', 'e.student_id'))))))
             ->when($studentId, fn ($q) => $q->where('e.student_id', $studentId))
             ->get(['e.id', 'e.student_id', 'e.course_id', 'u.major_id as own', 'c.major_id as major'])
-            ->filter(fn ($row) => isset($programs[$row->own], $programs[$row->major]) && $programs[$row->own] !== $programs[$row->major]);
+            ->filter(fn ($row) => ! in_array((int) $row->major, Programs::peers((int) $row->own), true));
         if ($rows->isEmpty()) {
             return 0;
         }
@@ -59,9 +67,9 @@ class EnrollmentService
                 ->whereIn('p.user_id', $students)->whereNotNull('p.completed_at')->distinct()
                 ->get(['p.user_id as student', DB::raw('COALESCE(l.course_id, m.course_id) as course')]))
             ->concat(DB::table('quiz_attempts as a')->join('quizzes as q', 'q.id', '=', 'a.quiz_id')
-                ->whereIn('a.user_id', $students)->distinct()->get(['a.user_id as student', 'q.course_id as course']))
+                ->whereIn('a.user_id', $students)->whereNotNull('a.submitted_at')->distinct()->get(['a.user_id as student', 'q.course_id as course']))
             ->concat(DB::table('assignment_submissions as s')->join('quizzes as q', 'q.id', '=', 's.quiz_id')
-                ->whereIn('s.user_id', $students)->distinct()->get(['s.user_id as student', 'q.course_id as course']))
+                ->whereIn('s.user_id', $students)->where('s.status', '!=', 'draft')->distinct()->get(['s.user_id as student', 'q.course_id as course']))
             ->concat(DB::table('certificates')->whereIn('student_id', $students)->distinct()->get(['student_id as student', 'course_id as course']))
             ->mapWithKeys(fn ($row) => ["{$row->student}:{$row->course}" => true]);
         $rows = $rows->reject(fn ($row) => $worked->has("{$row->student_id}:{$row->course_id}"));

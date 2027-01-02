@@ -34,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.guard' => \App\Http\Middleware\GuardAdmin::class,
             'first.questions' => \App\Http\Middleware\AskFirstQuestions::class,
             'own.program' => \App\Http\Middleware\EnsureOwnProgramLab::class,
+            'keep.program' => \App\Http\Middleware\KeepOwnProgram::class,
             'own.course' => \App\Http\Middleware\EnsureOwnCourse::class,
         ]);
         $middleware->preventRequestForgery(except: [

@@ -645,7 +645,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ─── STUDENT (FR: A5 Student column) ───
-    Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
+    Route::middleware(['role:student', 'keep.program'])->prefix('student')->name('student.')->group(function () {
         Route::get('/dashboard', [Student\DashboardController::class, 'index'])->middleware('first.questions:student')->name('dashboard');
         Route::get('/browse', [Student\BrowseController::class, 'index'])->name('browse');
         Route::get('/browse/{course}', [Student\BrowseController::class, 'show'])->name('browse.show');

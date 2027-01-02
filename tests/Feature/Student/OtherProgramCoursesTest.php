@@ -63,5 +63,24 @@ class OtherProgramCoursesTest extends TestCase
         foreach ([$own, $sameProgram, $studied, $given, $open] as $kept) {
             $this->assertSame('active', $kept->refresh()->status);
         }
+
+        // The first page the student opens: old enrolments of any kind go unless there is real work or a payment.
+        $old = ['enrolled_at' => '2027-01-01 00:00:00'];
+        $given->update($old);
+        $studied->update($old);
+        $seeded = $enrol($student, $course($farm, 'seeded'), $old + ['enrolled_by' => $teacher->id]);
+        $seeded->update(['status' => 'completed', 'source' => 'admin']);
+        $paid = $enrol($student, $course($farm, 'paid'), $old);
+        $paid->update(['source' => 'payment']);
+        $bought = $enrol($student, $shop = $course($farm, 'bought'), $old);
+        \Illuminate\Support\Facades\DB::table('payments')->insert(['student_id' => $student->id, 'course_id' => $shop->id, 'teacher_id' => $teacher->id, 'amount' => 5, 'status' => 'paid']);
+        $meant = $enrol($student, $course($farm, 'meant'), ['enrolled_at' => '2027-01-02 14:30:00']);
+        $this->actingAs($student)->get('/student/my-courses/enrolled')->assertOk();
+        foreach ([$given, $seeded] as $left) {
+            $this->assertSame('cancelled', $left->refresh()->status);
+        }
+        foreach ([$own, $sameProgram, $studied, $paid, $bought, $meant, $open] as $kept) {
+            $this->assertSame('active', $kept->refresh()->status);
+        }
     }
 }
