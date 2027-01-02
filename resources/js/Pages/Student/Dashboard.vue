@@ -14,7 +14,6 @@ import { canOpen } from '@/Components/Student/studentNav'
 import DashSection from '@/Components/Student/DashSection.vue'
 import { STATUSES, statusName, type Status, type Summary } from '@/Components/Attendance/attendance'
 import { formatMoment } from '@/composables/cambodiaTime'
-import GuideShow from '@/Components/Student/GuideShow.vue'
 import type { DashIconName } from '@/Components/Student/dashIcons'
 import { i18n } from '@/Services/i18n'
 import {
@@ -516,11 +515,8 @@ const continueTitle = computed(() => {
   const c = continueCourseData.value
   return (km.value ? c?.title_kh || c?.title : c?.title) || ''
 })
-const guideCourse = computed(() => {
-  const c = continueCourseData.value
-  return c ? { title: continueTitle.value, lesson: (km.value ? c.lastLesson_kh || c.lastLesson : c.lastLesson) || '', href: c.href, progress: Math.round(Number(c.progress) || 0) } : null
-})
-const mayOpen = (href: string) => canOpen(href, (page.props as any)?.student_permissions ?? null)
+const coursesFailed = computed(() => !!props.failedParts?.includes('courses'))
+const notLoaded = computed(() => (km.value ? 'ទាញទិន្នន័យមិនបាន' : 'Could not be loaded'))
 // "47h 37m" -> numbers and units, so the units can be drawn smaller.
 const valueParts = (value: string | number) => {
   const found = [...String(value).matchAll(/(\d+(?:[.,]\d+)?)\s*([^\d\s]*)/g)]
@@ -576,8 +572,8 @@ const valueParts = (value: string | number) => {
             {{ continueCourseData.progress === 100 ? (km ? 'ពិនិត្យវគ្គឡើងវិញ' : 'Review course') : notStartedYet ? (km ? 'ចាប់ផ្តើមរៀន' : 'Start learning') : (km ? 'រៀនបន្ត' : 'Continue learning') }}
           </Link>
         </section>
-        <section v-else-if="totalCoursesCount" class="dash-glow flex flex-col items-start gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 class="text-[15px] font-normal leading-relaxed text-(color:--d-ink)">{{ km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.' }}</h2>
+        <section v-else-if="totalCoursesCount || (!loading && !coursesFailed && !dashboardUnavailable)" data-first-step class="dash-glow flex flex-col items-start gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 class="text-[15px] font-normal leading-relaxed text-(color:--d-ink)">{{ totalCoursesCount ? (km ? 'មិនទាន់មានវគ្គសិក្សាកំពុងរៀននៅឡើយទេ។' : 'No active courses in progress yet.') : (km ? 'ជ្រើសរើសវគ្គដំបូងរបស់អ្នក ដើម្បីចាប់ផ្តើមរៀន' : 'Choose your first course to start learning') }}</h2>
           <Link href="/student/browse" prefetch cache-for="30s" class="dash-solid h-11 shrink-0 px-5 text-sm">{{ km ? 'ស្វែងរកវគ្គសិក្សា' : 'Browse courses' }}</Link>
         </section>
       </header>
@@ -615,13 +611,8 @@ const valueParts = (value: string | number) => {
           </Link>
         </section>
 
-        <!-- NEXT STEPS from the first questions: below the charts once there are courses -->
-        <PersonalPlan v-if="!totalCoursesCount" :cards="plan" />
-
-        <!-- HOW E-LMS WORKS: only until the student has a first course -->
-        <GuideShow v-if="!loading && !totalCoursesCount" :km="km" :course="guideCourse" :allowed="mayOpen" />
-
-        <template v-if="totalCoursesCount">
+        <!-- The same page for everybody: a student without a course sees it with empty charts -->
+        <template v-if="totalCoursesCount || !loading">
           <!-- THREE CHARTS -->
           <div class="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
             <DashSection class="md:col-span-2 xl:col-span-1" :title="km ? 'ការរៀនក្នុង 8 សប្តាហ៍' : 'My last 8 weeks'">
@@ -638,7 +629,7 @@ const valueParts = (value: string | number) => {
             <DashSection :title="km ? 'វឌ្ឍនភាពតាមវគ្គ' : 'Progress per course'">
               <p v-if="chartCourses.length" class="mb-4 text-[15px] leading-relaxed text-(color:--d-ink)">{{ km ? `រៀនចប់ ${finishedCourses} ក្នុង ${chartCourses.length} វគ្គ` : `${finishedCourses} of ${chartCourses.length} courses finished` }}</p>
               <CourseColumns v-if="chartCourses.length" :courses="chartCourses" :km="km" />
-              <p v-else class="flex flex-1 items-center justify-center py-10 text-center text-sm leading-relaxed text-(color:--d-muted)">{{ km ? 'វគ្គរបស់អ្នកមិនទាន់មានមេរៀនទេ' : 'Your courses have no lessons yet' }}</p>
+              <p v-else class="flex flex-1 items-center justify-center py-10 text-center text-sm leading-relaxed text-(color:--d-muted)">{{ coursesFailed ? notLoaded : totalCoursesCount ? (km ? 'វគ្គរបស់អ្នកមិនទាន់មានមេរៀនទេ' : 'Your courses have no lessons yet') : (km ? 'វឌ្ឍនភាពនឹងបង្ហាញ ពេលអ្នកចុះឈ្មោះវគ្គ' : 'Your progress appears here once you enrol') }}</p>
             </DashSection>
           </div>
 
@@ -647,7 +638,7 @@ const valueParts = (value: string | number) => {
           <!-- COURSES IN DETAIL + DEADLINES -->
           <div class="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <DashSection :title="km ? 'វគ្គសិក្សាលម្អិត' : 'Courses in detail'" href="/student/my-courses/enrolled" :href-label="km ? 'វគ្គទាំងអស់' : 'All courses'">
-              <table class="w-full table-fixed text-left text-sm leading-relaxed" data-course-table>
+              <table v-if="courseRows.length" class="w-full table-fixed text-left text-sm leading-relaxed" data-course-table>
                 <thead class="text-(color:--d-muted)">
                   <tr class="border-b border-(color:--d-line)">
                     <th scope="col" class="pb-2 pr-3 font-normal">{{ km ? 'វគ្គ' : 'Course' }}</th>
@@ -682,6 +673,7 @@ const valueParts = (value: string | number) => {
                   </tr>
                 </tbody>
               </table>
+              <p v-else class="flex flex-1 items-center justify-center py-10 text-center text-sm leading-relaxed text-(color:--d-muted)">{{ coursesFailed ? notLoaded : (km ? 'មិនទាន់មានវគ្គក្នុងបញ្ជីនេះទេ' : 'No courses in this list yet') }}</p>
             </DashSection>
             <DashSection :title="overdueTasks.length ? (km ? 'កាលកំណត់' : 'Deadlines') : (km ? 'កាលកំណត់ខាងមុខ' : 'Coming up')" href="/student/calendar" :href-label="km ? 'ប្រតិទិន' : 'Calendar'">
               <ul v-if="upcomingEvents.length || overdueTasks.length" class="space-y-2.5">
