@@ -403,7 +403,9 @@ class StudentBrowseCatalogTest extends TestCase
         $titles = fn (string $query) => array_column($this->actingAs($this->student)->get('/student/browse?sort=title' . $query)->assertOk()
             ->viewData('page')['props']['courses']['data'], 'title');
 
-        $this->assertSame(['B networking', 'C information', 'A tourism'], $titles(''));
+        $this->assertSame(['B networking', 'C information'], $titles(''), 'only the own program');
+        $this->assertSame([], $titles('&q=tourism'), 'a search stays in the own program');
+        $this->assertSame(['B networking', 'C information', 'A tourism'], $titles('&others=1'));
         $this->assertSame(['A tourism', 'B networking'], $titles("&category[]={$sister->id}&category[]={$this->tourismMajor->id}"));
     }
 

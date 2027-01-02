@@ -55,6 +55,7 @@ class BrowseController extends Controller
             'sort'       => ['nullable', 'string', 'in:popular,newest,title,duration'],
             'view'       => ['nullable', 'string', 'in:grid,list'],
             'page'       => ['nullable', 'integer', 'min:1'],
+            'others'     => ['nullable', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -74,6 +75,11 @@ class BrowseController extends Controller
         $selectedLevels = array_values(array_unique(array_filter($validated['level'] ?? [])));
         $price = $validated['price'] ?? 'all';
         $sort = $validated['sort'] ?? 'popular';
+
+        // A student sees the courses of their own program; those of other programs only when asked for.
+        $ownMajors = $user?->role === 'student' && $user->major_id ? \App\Support\Programs::peers((int) $user->major_id) : [];
+        $others = $ownMajors && (!empty($validated['others']) || array_diff($selectedCategories, $ownMajors));
+        $scope = $others ? [] : $ownMajors;
 
         $savedView = is_array($user?->preferences) ? ($user->preferences['courses_view'] ?? 'grid') : 'grid';
         $urlView = $validated['view'] ?? null;
@@ -115,12 +121,13 @@ class BrowseController extends Controller
             'levels'     => $selectedLevels,
             'price'      => $price,
             'state'      => $stateStamp,
+            'scope'      => $scope,
         ]));
 
         // Self-excluding facet counts cached for 60s by filter hash
-        $facets = Cache::remember("browse_facets_v2_{$filterHash}", 60, function () use ($q, $selectedCategories, $selectedLevels, $price, $totalPublished) {
+        $facets = Cache::remember("browse_facets_v3_{$filterHash}", 60, function () use ($q, $selectedCategories, $selectedLevels, $price, $totalPublished, $scope) {
             // 1. Category (major) facet counts (excluding self filter: category)
-            $catBase = $this->baseCatalogQuery($q, [], $selectedLevels, $price);
+            $catBase = $this->baseCatalogQuery($q, [], $selectedLevels, $price, $scope);
             $catCounts = $catBase
                 ->selectRaw('courses.major_id, COUNT(*) as agg_count')
                 ->groupBy('courses.major_id')
@@ -128,6 +135,7 @@ class BrowseController extends Controller
 
             $majors = Major::query()
                 ->select('id', 'name', 'name_kh', 'is_active')
+                ->when($scope, fn ($query) => $query->whereIn('id', $scope))
                 ->orderBy('id')
                 ->get();
 
@@ -161,7 +169,7 @@ class BrowseController extends Controller
             }
 
             // 2. Level facet counts (excluding self filter: level)
-            $lvlBase = $this->baseCatalogQuery($q, $selectedCategories, [], $price);
+            $lvlBase = $this->baseCatalogQuery($q, $selectedCategories, [], $price, $scope);
             $lvlCounts = $lvlBase
                 ->whereNotNull('courses.level')
                 ->selectRaw('LOWER(courses.level) as lvl_key, COUNT(*) as agg_count')
@@ -175,7 +183,7 @@ class BrowseController extends Controller
             ];
 
             // 3. Price facet counts (excluding self filter: price)
-            $priceBase = $this->baseCatalogQuery($q, $selectedCategories, $selectedLevels, 'all');
+            $priceBase = $this->baseCatalogQuery($q, $selectedCategories, $selectedLevels, 'all', $scope);
             $priceRow = $priceBase
                 ->selectRaw('
                     COUNT(*) as all_count,
@@ -200,14 +208,13 @@ class BrowseController extends Controller
 
         // The course cards are the same for every student: cache the page as plain arrays
         // (the cache refuses objects), keyed by filters + sort + page + catalog version.
-        // Courses of the student's own program come first, unless one major was asked for.
+        // With other programs shown, the student's own program comes first, unless one major was asked for.
         $page = max(1, (int) ($validated['page'] ?? 1));
-        $ownMajors = $user?->role === 'student' && $user->major_id ? \App\Support\Programs::peers((int) $user->major_id) : [];
-        $first = $selectedCategories ? [] : $ownMajors;
+        $first = $others && !$selectedCategories ? $ownMajors : [];
         $catalogPage = Cache::remember(
             "browse_page_v3_{$filterHash}_{$sort}_{$page}_" . implode('-', $first),
             60,
-            fn () => $this->buildCatalogPage($q, $selectedCategories, $selectedLevels, $price, $sort, $page, $hasReviewsTable, $progressService, $first)
+            fn () => $this->buildCatalogPage($q, $selectedCategories, $selectedLevels, $price, $sort, $page, $hasReviewsTable, $progressService, $first, $scope)
         );
 
         // This student's enrolments, progress, next lessons and wishlist, cached under a
@@ -235,6 +242,7 @@ class BrowseController extends Controller
             'facets'         => $facets,
             'totalPublished' => $totalPublished,
             'ownMajors'      => $ownMajors,
+            'others'         => (bool) $others,
             'filters'        => [
                 'q'        => $q,
                 'category' => $selectedCategories,
@@ -500,9 +508,9 @@ class BrowseController extends Controller
      * @param  array<int, int>     $first  majors whose courses stand before the others
      * @return array{items: array<int, array<string, mixed>>, total: int}
      */
-    private function buildCatalogPage(string $q, array $categories, array $levels, string $price, string $sort, int $page, bool $hasReviewsTable, CourseProgressService $progressService, array $first = []): array
+    private function buildCatalogPage(string $q, array $categories, array $levels, string $price, string $sort, int $page, bool $hasReviewsTable, CourseProgressService $progressService, array $first = [], array $scope = []): array
     {
-        $query = $this->baseCatalogQuery($q, $categories, $levels, $price)
+        $query = $this->baseCatalogQuery($q, $categories, $levels, $price, $scope)
             ->with([
                 'teacher:id,name,name_kh,email,avatar,role',
                 'major:id,name,name_kh',
@@ -923,9 +931,10 @@ class BrowseController extends Controller
      * @param  array<int, int>     $categories
      * @param  array<int, string>  $levels
      */
-    private function baseCatalogQuery(string $q, array $categories, array $levels, string $price): Builder
+    private function baseCatalogQuery(string $q, array $categories, array $levels, string $price, array $scope = []): Builder
     {
-        $query = Course::query()->where('courses.status', 'published');
+        $query = Course::query()->where('courses.status', 'published')
+            ->when($scope, fn (Builder $own) => $own->whereIn('courses.major_id', $scope));
 
         if ($q !== '') {
             $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);

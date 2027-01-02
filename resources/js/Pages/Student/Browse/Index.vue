@@ -88,6 +88,7 @@ const props = defineProps<{
   }
   totalPublished: number
   ownMajors?: number[]
+  others?: boolean
   filters: {
     q?: string
     category?: number[]
@@ -292,7 +293,7 @@ const categoriesList = computed(() => [...(props.facets?.categories || [])].sort
 const levelsList = computed(() => props.facets?.levels || [])
 const priceCounts = computed(() => props.facets?.prices || { all: 0, free: 0, paid: 0 })
 // Majors without a course stay in the filter panel only.
-const chipCategories = computed(() => categoriesList.value.filter((c) => c.count > 0 || selectedCategories.value.includes(c.id)))
+const chipCategories = computed(() => categoriesList.value.filter((c) => (c.count > 0 && categoriesList.value.some((o) => o.id !== c.id && o.count > 0)) || selectedCategories.value.includes(c.id)))
 const allMajorsCount = computed(() => categoriesList.value.reduce((sum, c) => sum + c.count, 0))
 const drawerFilterCount = computed(() => selectedCategories.value.length + selectedLevels.value.length + (selectedPrice.value !== 'all' ? 1 : 0))
 
@@ -374,6 +375,7 @@ const buildCatalogParams = (draft: CatalogDraft = {}): Record<string, any> => {
   if (levels.length > 0) params.level = [...levels]
   if (price !== 'all') params.price = price
   if (page && page > 1) params.page = page
+  if (props.others) params.others = 1
   return params
 }
 
@@ -1000,10 +1002,11 @@ onUnmounted(() => {
         </template>
 
         <div v-else class="rounded-[28px] border border-(color:--d-line) bg-(--d-panel) px-6 py-16 text-center">
-          <h2 class="text-xl leading-relaxed text-(color:--d-ink)">{{ totalPublished > 0 ? t('browse_empty_filtered_title') : t('browse_empty_catalog_title') }}</h2>
-          <p class="mx-auto mt-1 max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ totalPublished > 0 ? t('browse_empty_filtered_desc') : t('browse_empty_catalog_desc') }}</p>
-          <button v-if="totalPublished > 0" type="button" class="dash-outline mt-6 h-11 cursor-pointer px-6 text-sm" v-on="catalogIntent(() => CLEARED)" @click="clearAllFilters">{{ t('browse_clear_filters_btn') }}</button>
+          <h2 class="text-xl leading-relaxed text-(color:--d-ink)">{{ hasActiveFilters ? t('browse_empty_filtered_title') : t('browse_empty_catalog_title') }}</h2>
+          <p class="mx-auto mt-1 max-w-md text-sm leading-relaxed text-(color:--d-muted)">{{ hasActiveFilters ? t('browse_empty_filtered_desc') : t('browse_empty_catalog_desc') }}</p>
+          <button v-if="hasActiveFilters" type="button" class="dash-outline mt-6 h-11 cursor-pointer px-6 text-sm" v-on="catalogIntent(() => CLEARED)" @click="clearAllFilters">{{ t('browse_clear_filters_btn') }}</button>
         </div>
+        <p v-if="ownMajors?.length" class="mt-8 text-center"><Link :href="others ? '/student/browse' : '/student/browse?others=1'" class="text-sm text-(color:--d-muted) underline-offset-4 hover:text-(color:--d-ink) hover:underline" data-programs>{{ others ? (km ? 'បង្ហាញតែវគ្គក្នុងជំនាញរបស់ខ្ញុំ' : 'Show only courses of my program') : (km ? 'មើលវគ្គជំនាញផ្សេង' : 'See courses of other programs') }}</Link></p>
       </section>
       </div>
     </div>
