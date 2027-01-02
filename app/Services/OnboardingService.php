@@ -224,6 +224,7 @@ class OnboardingService
                 AcademicRecord::where('user_id', $fresh->id)->update([
                     'major_id' => $major->id, 'department_id' => $major->department_id, 'faculty_id' => $major->department?->faculty_id,
                 ]);
+                app(EnrollmentService::class)->leaveOtherPrograms($fresh->id);
             }
             // A goal the student has since set elsewhere stays, unless this answer changed.
             if (($before['hours'] ?? null) !== $answers['hours']) {

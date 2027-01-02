@@ -153,8 +153,11 @@ class RegisteredUserController extends Controller
                 ->where('major_id', $user->major_id)
                 ->get();
 
-            if ($coursesToEnroll->isEmpty()) {
-                $coursesToEnroll = Course::where('status', 'published')->take(2)->get();
+            // The same program can have several majors. Never a course of another program.
+            if ($coursesToEnroll->isEmpty() && $program = \App\Support\Programs::ofMajor($user->major)) {
+                $coursesToEnroll = Course::where('status', 'published')
+                    ->whereIn('major_id', \App\Support\Programs::majorIds($program))
+                    ->get();
             }
 
             foreach ($coursesToEnroll as $course) {

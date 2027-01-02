@@ -218,7 +218,8 @@ class CourseApprovalAndEnrollmentSeeder extends Seeder
 
         $allPublishedCourses = Course::where('status', 'published')->get();
 
-        $enrollmentPlan = [
+        // The plan goes by position in the list, so on the real site it would enrol real students in any course.
+        $enrollmentPlan = ! app()->environment(['local', 'testing']) ? [] : [
             ['student_idx' => 0, 'course_code' => 'CRS-IT-WD101', 'status' => 'active', 'days_ago' => 30],
             ['student_idx' => 1, 'course_code' => 'CRS-IT-CP101', 'status' => 'completed', 'days_ago' => 45],
             ['student_idx' => 2, 'course_code' => 'CRS-TM-TB101', 'status' => 'active', 'days_ago' => 20],

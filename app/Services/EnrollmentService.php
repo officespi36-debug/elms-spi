@@ -4,13 +4,66 @@ namespace App\Services;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Major;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\Programs;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class EnrollmentService
 {
+    /**
+     * Takes students out of courses of other programs that nobody chose for them. The Dashboard once enrolled
+     * everybody without a major in every course. Courses that the student, a teacher, the office or a payment
+     * chose stay, and so does every course with a finished lesson, a quiz, handed-in work or a certificate.
+     * The record is only cancelled: the progress is kept and the student can join again from the catalogue.
+     *
+     * @return int how many enrolments were cancelled
+     */
+    public function leaveOtherPrograms(?int $studentId = null): int
+    {
+        $programs = Major::get(['id', 'code', 'name'])->mapWithKeys(fn (Major $major) => [$major->id => Programs::ofMajor($major)])->filter();
+        $rows = DB::table('enrollments as e')
+            ->join('users as u', 'u.id', '=', 'e.student_id')->join('courses as c', 'c.id', '=', 'e.course_id')
+            ->where('u.role', 'student')->whereNotNull('u.major_id')->where('e.status', 'active')->whereNull('e.enrolled_by')
+            ->where(fn ($q) => $q->whereIn('e.source', ['system', 'manual'])->orWhereNull('e.source'))
+            ->when($studentId, fn ($q) => $q->where('e.student_id', $studentId))
+            ->get(['e.id', 'e.student_id', 'e.course_id', 'u.major_id as own', 'c.major_id as major'])
+            ->filter(fn ($row) => isset($programs[$row->own], $programs[$row->major]) && $programs[$row->own] !== $programs[$row->major]);
+        if ($rows->isEmpty()) {
+            return 0;
+        }
+
+        $students = $rows->pluck('student_id')->unique()->all();
+        $worked = collect()
+            ->concat(DB::table('lesson_progress as p')->join('lessons as l', 'l.id', '=', 'p.lesson_id')->leftJoin('modules as m', 'm.id', '=', 'l.module_id')
+                ->whereIn('p.user_id', $students)->whereNotNull('p.completed_at')->distinct()
+                ->get(['p.user_id as student', DB::raw('COALESCE(l.course_id, m.course_id) as course')]))
+            ->concat(DB::table('quiz_attempts as a')->join('quizzes as q', 'q.id', '=', 'a.quiz_id')
+                ->whereIn('a.user_id', $students)->distinct()->get(['a.user_id as student', 'q.course_id as course']))
+            ->concat(DB::table('assignment_submissions as s')->join('quizzes as q', 'q.id', '=', 's.quiz_id')
+                ->whereIn('s.user_id', $students)->distinct()->get(['s.user_id as student', 'q.course_id as course']))
+            ->concat(DB::table('certificates')->whereIn('student_id', $students)->distinct()->get(['student_id as student', 'course_id as course']))
+            ->mapWithKeys(fn ($row) => ["{$row->student}:{$row->course}" => true]);
+        $rows = $rows->reject(fn ($row) => $worked->has("{$row->student_id}:{$row->course_id}"));
+
+        foreach ($rows->pluck('id')->chunk(500) as $ids) {
+            Enrollment::whereIn('id', $ids)->update(['status' => 'cancelled']);
+        }
+        foreach ($rows as $row) {
+            Cache::forget("student_course_overview_{$row->student_id}_{$row->course_id}_v1");
+        }
+        foreach ($rows->pluck('student_id')->unique() as $id) {
+            Cache::forget("student.{$id}.new_enrollments");
+            Cache::forget("student.{$id}.enrolled_count");
+            Cache::forget("student_learning_content_{$id}_v1");
+            app(DashboardAnalyticsService::class)->invalidateUserCache((int) $id);
+        }
+
+        return $rows->count();
+    }
+
     /**
      * Canonical Enrollment Method across all entry points.
      *
