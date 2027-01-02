@@ -22,17 +22,11 @@ const props = withDefaults(defineProps<{
 
 const { currentLang, t } = useLanguage()
 
-const defaultAcademicYears = [
-  { id: 1, name: 'Academic Year 2026 – 2027', code: 'AY-2026-2027', status: 'active' },
-  { id: 2, name: 'Academic Year 2025 – 2026', code: 'AY-2025-2026', status: 'upcoming' },
-  { id: 3, name: 'Academic Year 2024 – 2025', code: 'AY-2024-2025', status: 'completed' },
-  { id: 4, name: 'Academic Year 2023 – 2024', code: 'AY-2023-2024', status: 'completed' },
-]
-
-const availableAcademicYears = computed(() => {
-  return props.academicYears && props.academicYears.length > 0
-    ? props.academicYears
-    : defaultAcademicYears
+const availableAcademicYears = computed(() => props.academicYears)
+// A student may still have a year that is no longer in the list; the form keeps showing it.
+const formYears = computed(() => {
+  const names = props.academicYears.map(ay => ay.name)
+  return studentForm.academic_year && !names.includes(studentForm.academic_year) ? [studentForm.academic_year, ...names] : names
 })
 
 // Search & Filter state
@@ -78,8 +72,7 @@ const studentForm = useForm({
   gender: 'male',
   dob: '',
   major_id: '' as string | number,
-  academic_year: 'Academic Year 2026 – 2027',
-  academic_year_id: null as number | null,
+  academic_year: '',
   status: 'active',
 })
 
@@ -119,12 +112,12 @@ const filteredStudents = computed(() => {
 const openCreateModal = () => {
   isEditMode.value = false
   studentForm.reset()
+  studentForm.clearErrors()
   studentForm.id = null
   studentForm.role = 'student'
   
-  // Format: SPI-2026-XXX
-  const nextNum = props.students.length + 1
-  studentForm.student_code = `SPI-2026-${String(nextNum).padStart(3, '0')}`
+  // Left empty, the server gives a code nobody has yet.
+  studentForm.student_code = ''
   studentForm.name = ''
   studentForm.email = ''
   studentForm.password = ''
@@ -132,8 +125,7 @@ const openCreateModal = () => {
   studentForm.gender = 'male'
   studentForm.dob = ''
   studentForm.major_id = props.majors[0]?.id || ''
-  studentForm.academic_year = availableAcademicYears.value[0]?.name || 'Academic Year 2026 – 2027'
-  studentForm.academic_year_id = availableAcademicYears.value[0]?.id || null
+  studentForm.academic_year = (availableAcademicYears.value.find(ay => ay.status === 'active') ?? availableAcademicYears.value[0])?.name || ''
   studentForm.status = 'active'
   
   initialStudentMajorId.value = null
@@ -147,22 +139,22 @@ const openCreateModal = () => {
 const openEditModal = (student: any) => {
   isEditMode.value = true
   studentForm.reset()
+  studentForm.clearErrors()
   studentForm.id = student.id
   studentForm.role = 'student'
-  studentForm.student_code = student.student_code || `SPI-2026-${String(student.id).padStart(3, '0')}`
+  studentForm.student_code = student.student_code || ''
   studentForm.name = student.name || ''
   studentForm.email = student.email || ''
   studentForm.password = ''
   studentForm.phone = student.phone || ''
   studentForm.gender = student.gender || 'male'
   studentForm.dob = student.dob ? String(student.dob).slice(0, 10) : ''
-  studentForm.major_id = student.major_id || (props.majors[0]?.id || '')
-  studentForm.academic_year = student.academic_year || availableAcademicYears.value[0]?.name || 'Academic Year 2026 – 2027'
-  studentForm.academic_year_id = student.academic_year_id || null
+  studentForm.major_id = student.major_id || ''
+  studentForm.academic_year = student.academic_year || ''
   studentForm.status = student.status || 'active'
   
   initialStudentMajorId.value = student.major_id
-  initialStudentEnrollmentsCount.value = student.learning_summary?.enrolled_courses ?? student.enrollments?.length ?? 0
+  initialStudentEnrollmentsCount.value = student.learning_summary?.enrolled_courses ?? 0
   initialMajorName.value = student.major?.name || 'Current Major'
 
   if (showProfileModal.value) {
@@ -192,7 +184,7 @@ const saveStudent = () => {
         } else {
           triggerToast(
             'រក្សាទុកបានជោគជ័យ (Saved)',
-            `ព័ត៌មាននិស្សិត "${studentName}" (${studentForm.student_code}) ត្រូវបានកែសម្រួលដោយជោគជ័យ`
+            `ព័ត៌មាននិស្សិត "${studentName}" ត្រូវបានកែសម្រួលដោយជោគជ័យ`
           )
         }
       },
@@ -208,7 +200,7 @@ const saveStudent = () => {
         studentForm.reset()
         triggerToast(
           'បង្កើតនិស្សិតជោគជ័យ (Created)',
-          `គណនីនិស្សិត "${studentName}" (${studentForm.student_code}) ត្រូវបានបង្កើតក្នុងប្រព័ន្ធដោយជោគជ័យ`
+          `គណនីនិស្សិត "${studentName}" ត្រូវបានបង្កើតក្នុងប្រព័ន្ធដោយជោគជ័យ`
         )
       },
       onError: () => {
@@ -272,71 +264,29 @@ const bulkToggleStatus = (targetStatus: 'active' | 'suspended') => {
 // Export CSV
 const exportCSV = (dataList = filteredStudents.value) => {
   const headers = ['Student ID', 'Full Name', 'Email', 'Phone', 'Major', 'Department', 'Academic Year', 'Status']
-  const rows = dataList.map(s => [
-    s.student_code || `SPI-2026-${String(s.id).padStart(3, '0')}`,
-    s.name,
-    s.email,
-    s.phone || '',
-    s.major?.name || 'Information Technology',
-    s.major?.department?.name || 'Department of IT',
-    s.academic_year || 'Academic Year 2026 – 2027',
-    s.status || 'active'
-  ])
-
-  const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(e => e.map(x => `"${x}"`).join(','))].join('\n')
-  const encodedUri = encodeURI(csvContent)
+  const rows = dataList.map(s => [s.student_code, s.name, s.email, s.phone, s.major?.name, s.major?.department?.name, s.academic_year, s.status])
+  // Quotes are doubled, and a value that starts like a formula stays text in Excel.
+  const cell = (value: any) => `"${String(value ?? '').replace(/^(?=[=+\-@])/, "'").replace(/"/g, '""')}"`
+  const file = URL.createObjectURL(new Blob(['\uFEFF' + [headers, ...rows].map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
-  link.setAttribute('href', encodedUri)
-  link.setAttribute('download', `SPI_Students_${new Date().toISOString().slice(0, 10)}.csv`)
+  link.href = file
+  link.download = `E-LMS_Students_${new Date().toISOString().slice(0, 10)}.csv`
   document.body.appendChild(link)
   link.click()
-  document.body.removeChild(link)
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(file), 1000)
 }
 
-// AI Learning Summary & At-Risk computation helpers
-const isStudentAtRisk = (student: any) => {
-  if (!student) return false
-  const seedAtRiskCodes = ['SPI-2026-004', 'SPI-2026-009', 'SPI-2026-012']
-  return seedAtRiskCodes.includes(student.student_code) || student.status === 'suspended'
-}
-
-const getStudentLearningData = (student: any) => {
-  if (!student) {
-    return {
-      enrolledCourses: 0,
-      completedCourses: 0,
-      quizAverage: 0,
-      assignmentStatus: 'No Submissions',
-      learningProgress: 0,
-      atRisk: false
-    }
-  }
-
-  const atRisk = isStudentAtRisk(student)
-  if (student.learning_summary) {
-    return {
-      enrolledCourses: student.learning_summary.enrolled_courses ?? (student.enrollments?.length || 0),
-      completedCourses: student.learning_summary.completed_courses ?? 0,
-      quizAverage: student.learning_summary.average_quiz_score ?? 0,
-      assignmentStatus: student.learning_summary.assignment_status ?? 'In Progress',
-      learningProgress: student.learning_summary.overall_progress ?? 0,
-      atRisk
-    }
-  }
-
-  const codeNum = parseInt(student.student_code?.replace(/\D/g, '') || String(student.id)) || 1
-  const enrolled = (student.enrollments && student.enrollments.length > 0) ? student.enrollments.length : ((codeNum % 3) + 3)
-  const completed = atRisk ? 0 : Math.min(enrolled - 1, (codeNum % 2) + 1)
-  const quizAvg = atRisk ? 38 : (65 + (codeNum * 7) % 30)
-  const progress = atRisk ? 24 : Math.min(100, Math.round((completed / enrolled) * 100) + 15)
-
+// Only real results: nobody is marked before a quiz has been scored.
+const needsHelp = (student: any) => student?.learning_summary?.average_quiz_score != null && student.learning_summary.average_quiz_score < 50
+const learningOf = (student: any) => {
+  const row = student?.learning_summary ?? {}
   return {
-    enrolledCourses: enrolled,
-    completedCourses: completed,
-    quizAverage: quizAvg,
-    assignmentStatus: quizAvg > 60 ? 'Completed' : 'In Progress',
-    learningProgress: progress,
-    atRisk
+    enrolledCourses: row.enrolled_courses ?? 0,
+    completedCourses: row.completed_courses ?? 0,
+    quizAverage: row.average_quiz_score == null ? '–' : `${row.average_quiz_score}%`,
+    assignments: row.assignments_total ? `${row.assignments_done}/${row.assignments_total}` : '–',
+    learningProgress: row.overall_progress ?? 0,
   }
 }
 </script>
@@ -385,7 +335,7 @@ const getStudentLearningData = (student: any) => {
             <input
               v-model="search"
               type="text"
-              :placeholder="t('ស្វែងរកអត្តលេខ (SPI-2026-001), ឈ្មោះ, Email...', 'Search Student ID (SPI-2026-001), Name, Email...')"
+              :placeholder="t('ស្វែងរកអត្តលេខ ឈ្មោះ Email...', 'Search Student ID, Name, Email...')"
               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all font-sans"
             />
             <span class="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">
@@ -393,7 +343,7 @@ const getStudentLearningData = (student: any) => {
             </span>
           </div>
 
-          <!-- Filter by Major (5 SPI Majors) -->
+          <!-- Filter by Major  -->
           <select v-model="selectedMajor" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold focus:outline-none focus:border-emerald-500 cursor-pointer">
             <option value="">{{ t('ជំនាញទាំងអស់ (All Majors)', 'All Majors (5 Majors)') }}</option>
             <option v-for="m in props.majors" :key="m.id" :value="m.id">
@@ -498,7 +448,7 @@ const getStudentLearningData = (student: any) => {
               <td class="py-3.5 px-4 whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-mono font-bold text-xs">
                   <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
-                  <span>{{ student.student_code || `SPI-2026-${String(student.id).padStart(3, '0')}` }}</span>
+                  <span>{{ student.student_code || '–' }}</span>
                 </span>
               </td>
 
@@ -542,10 +492,10 @@ const getStudentLearningData = (student: any) => {
               <td class="py-3.5 px-4 whitespace-nowrap">
                 <div class="font-bold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1.5">
                   <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/></svg>
-                  <span>{{ student.major?.name || 'Information Technology' }}</span>
+                  <span>{{ student.major?.name || '–' }}</span>
                 </div>
                 <div class="text-[11px] text-emerald-700 dark:text-emerald-400/90 font-medium mt-0.5 flex items-center gap-1">
-                  <span>{{ student.major?.department?.name || 'Department of Computer Science' }}</span>
+                  <span>{{ student.major?.department?.name || '–' }}</span>
                 </div>
               </td>
 
@@ -553,7 +503,7 @@ const getStudentLearningData = (student: any) => {
               <td class="py-3.5 px-4 whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
                   <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                  <span>{{ student.academic_year || student.academicYear?.name || 'Academic Year 2026 – 2027' }}</span>
+                  <span>{{ student.academic_year || '–' }}</span>
                 </span>
               </td>
 
@@ -561,7 +511,7 @@ const getStudentLearningData = (student: any) => {
               <td class="py-3.5 px-4 text-center whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold font-mono bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
                   <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                  <span>{{ student.learning_summary?.enrolled_courses ?? student.enrollments?.length ?? 0 }} Subjects</span>
+                  <span>{{ student.learning_summary?.enrolled_courses ?? 0 }} Subjects</span>
                 </span>
               </td>
 
@@ -674,14 +624,14 @@ const getStudentLearningData = (student: any) => {
                 <!-- 1. Student ID -->
                 <div>
                   <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Student ID <span class="text-emerald-600 font-mono">(e.g. SPI-2026-001)</span> *
+                    Student ID <span class="font-normal text-slate-500">{{ isEditMode ? '' : '(ទុកទំនេរ៖ បង្កើតដោយស្វ័យប្រវត្តិ)' }}</span>
                   </label>
                   <div class="relative">
                     <input
                       v-model="studentForm.student_code"
                       type="text"
-                      required
-                      placeholder="SPI-2026-001"
+                      maxlength="50"
+                      placeholder="STU261234"
                       class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-400 font-mono font-bold focus:outline-none focus:border-emerald-500 uppercase"
                     />
                     <span class="absolute left-3 top-2.5 text-slate-400">
@@ -719,7 +669,7 @@ const getStudentLearningData = (student: any) => {
                       v-model="studentForm.email"
                       type="email"
                       required
-                      placeholder="dara@spi.edu.kh"
+                      placeholder="dara@example.com"
                       class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-emerald-500"
                     />
                     <span class="absolute left-3 top-2.5 text-slate-400">
@@ -791,7 +741,7 @@ const getStudentLearningData = (student: any) => {
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Major (5 SPI Majors) -->
+                <!-- Major  -->
                 <div>
                   <label class="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400 mb-1">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/></svg>
@@ -820,8 +770,8 @@ const getStudentLearningData = (student: any) => {
                     required
                     class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-indigo-700 dark:text-indigo-300 font-bold focus:outline-none focus:border-indigo-500 cursor-pointer"
                   >
-                    <option v-for="ay in availableAcademicYears" :key="ay.id" :value="ay.name">
-                      {{ ay.name }}
+                    <option v-for="year in formYears" :key="year" :value="year">
+                      {{ year }}
                     </option>
                   </select>
                 </div>
@@ -910,6 +860,10 @@ const getStudentLearningData = (student: any) => {
               </div>
             </div>
 
+            <ul v-if="studentForm.hasErrors" role="alert" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300" data-form-errors>
+              <li v-for="(message, field) in studentForm.errors" :key="field">{{ message }}</li>
+            </ul>
+
             <!-- Modal Footer -->
             <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end items-center gap-3">
               <button
@@ -952,7 +906,7 @@ const getStudentLearningData = (student: any) => {
                 <h3 class="text-lg font-black text-slate-900 dark:text-white">{{ viewingStudent.name }}</h3>
                 <div class="flex items-center gap-2 mt-1">
                   <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-mono font-bold text-xs">
-                    {{ viewingStudent.student_code || `SPI-2026-${String(viewingStudent.id).padStart(3, '0')}` }}
+                    {{ viewingStudent.student_code || '–' }}
                   </span>
                   <span
                     :class="viewingStudent.status === 'active' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'"
@@ -980,25 +934,25 @@ const getStudentLearningData = (student: any) => {
                 <div>
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Major</span>
                   <p class="font-bold text-slate-900 dark:text-white text-xs mt-0.5">
-                    {{ viewingStudent.major?.name || 'Information Technology' }}
+                    {{ viewingStudent.major?.name || '–' }}
                   </p>
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Department</span>
                   <p class="font-semibold text-slate-800 dark:text-slate-200 text-xs mt-0.5">
-                    {{ viewingStudent.major?.department?.name || 'Department of Computer Science' }}
+                    {{ viewingStudent.major?.department?.name || '–' }}
                   </p>
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Academic Year</span>
                   <p class="font-bold text-indigo-700 dark:text-indigo-400 text-xs mt-0.5 font-mono">
-                    {{ viewingStudent.academic_year || 'Academic Year 2026 – 2027' }}
+                    {{ viewingStudent.academic_year || '–' }}
                   </p>
                 </div>
                 <div>
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Degree Program</span>
                   <p class="font-semibold text-slate-800 dark:text-slate-200 text-xs mt-0.5">
-                    {{ viewingStudent.major?.degree_level || 'Bachelor Degree (4 Years)' }}
+                    {{ viewingStudent.major?.degree_level || '–' }}
                   </p>
                 </div>
               </div>
@@ -1021,7 +975,7 @@ const getStudentLearningData = (student: any) => {
                 <div>
                   <span class="text-[10px] text-slate-400 uppercase font-semibold block">Gender (ភេទ)</span>
                   <p class="text-slate-900 dark:text-slate-100 font-semibold capitalize text-xs">
-                    {{ viewingStudent.gender === 'female' ? 'Female (ស្រី)' : (viewingStudent.gender === 'other' ? 'Other' : 'Male (ប្រុស)') }}
+                    {{ viewingStudent.gender === 'female' ? 'Female (ស្រី)' : (viewingStudent.gender === 'other' ? 'Other' : viewingStudent.gender === 'male' ? 'Male (ប្រុស)' : '–') }}
                   </p>
                 </div>
                 <div>
@@ -1042,11 +996,11 @@ const getStudentLearningData = (student: any) => {
                 </div>
                 <!-- At-Risk Status Badge -->
                 <span
-                  :class="isStudentAtRisk(viewingStudent) ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300 border-rose-200 dark:border-rose-800' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'"
+                  :class="needsHelp(viewingStudent) ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300 border-rose-200 dark:border-rose-800' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'"
                   class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 font-sans"
                 >
-                  <span class="w-1.5 h-1.5 rounded-full" :class="isStudentAtRisk(viewingStudent) ? 'bg-rose-500' : 'bg-emerald-500'"></span>
-                  <span>{{ isStudentAtRisk(viewingStudent) ? 'At-Risk Student ⚠️' : 'Normal / On Track ✓' }}</span>
+                  <span class="w-1.5 h-1.5 rounded-full" :class="needsHelp(viewingStudent) ? 'bg-rose-500' : 'bg-emerald-500'"></span>
+                  <span>{{ needsHelp(viewingStudent) ? 'ត្រូវការជំនួយ (Quiz < 50%)' : viewingStudent.learning_summary?.average_quiz_score == null ? 'មិនទាន់មានពិន្ទុ (No score yet)' : 'ធម្មតា (On track)' }}</span>
                 </span>
               </div>
 
@@ -1055,25 +1009,25 @@ const getStudentLearningData = (student: any) => {
                 <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs">
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold block">Enrolled Courses</span>
                   <span class="text-base font-black text-slate-900 dark:text-white mt-0.5 block font-mono">
-                    {{ getStudentLearningData(viewingStudent).enrolledCourses }}
+                    {{ learningOf(viewingStudent).enrolledCourses }}
                   </span>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs">
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold block">Completed Courses</span>
                   <span class="text-base font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block font-mono">
-                    {{ getStudentLearningData(viewingStudent).completedCourses }}
+                    {{ learningOf(viewingStudent).completedCourses }}
                   </span>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs">
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold block">Average Quiz Score</span>
                   <span class="text-base font-black text-indigo-600 dark:text-indigo-400 mt-0.5 block font-mono">
-                    {{ getStudentLearningData(viewingStudent).quizAverage }}%
+                    {{ learningOf(viewingStudent).quizAverage }}
                   </span>
                 </div>
                 <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700 shadow-xs">
-                  <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold block">Assignment Status</span>
+                  <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold block">Assignments handed in</span>
                   <span class="text-xs font-bold text-teal-600 dark:text-teal-400 mt-1 block font-mono">
-                    {{ getStudentLearningData(viewingStudent).assignmentStatus }}
+                    {{ learningOf(viewingStudent).assignments }}
                   </span>
                 </div>
               </div>
@@ -1082,13 +1036,13 @@ const getStudentLearningData = (student: any) => {
               <div class="space-y-1 pt-1">
                 <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-400 font-medium">
                   <span>Overall Progress</span>
-                  <span class="font-bold font-mono text-slate-900 dark:text-white">{{ getStudentLearningData(viewingStudent).learningProgress }}%</span>
+                  <span class="font-bold font-mono text-slate-900 dark:text-white">{{ learningOf(viewingStudent).learningProgress }}%</span>
                 </div>
                 <div class="w-full bg-slate-200 dark:bg-slate-700/80 h-2 rounded-full overflow-hidden">
                   <div
                     class="h-full rounded-full transition-all duration-500"
-                    :class="getStudentLearningData(viewingStudent).learningProgress < 40 ? 'bg-rose-500' : (getStudentLearningData(viewingStudent).learningProgress < 75 ? 'bg-amber-500' : 'bg-emerald-500')"
-                    :style="{ width: `${getStudentLearningData(viewingStudent).learningProgress}%` }"
+                    :class="learningOf(viewingStudent).learningProgress < 40 ? 'bg-rose-500' : (learningOf(viewingStudent).learningProgress < 75 ? 'bg-amber-500' : 'bg-emerald-500')"
+                    :style="{ width: `${learningOf(viewingStudent).learningProgress}%` }"
                   ></div>
                 </div>
               </div>

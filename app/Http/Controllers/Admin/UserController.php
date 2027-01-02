@@ -10,6 +10,7 @@ use App\Models\Major;
 use App\Models\User;
 use App\Services\TelegramService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -18,15 +19,20 @@ class UserController extends Controller
 {
     private function getSummaryStats()
     {
+        // One query: every further one takes a long way to the production database.
+        $rows = User::query()->selectRaw('role, status, COUNT(*) AS n')->groupBy('role', 'status')->toBase()->get();
+        $count = fn (?string $role, ?string $status = null) => (int) $rows
+            ->filter(fn ($row) => ($role === null || $row->role === $role) && ($status === null || $row->status === $status))->sum('n');
+
         return [
-            'total_users'     => User::count(),
-            'total_admins'    => User::where('role', 'admin')->count(),
-            'total_teachers'  => User::where('role', 'teacher')->count(),
-            'total_students'  => User::where('role', 'student')->count(),
-            'total_suspended' => User::where('status', 'suspended')->count(),
-            'active_admins'   => User::where('role', 'admin')->where('status', 'active')->count(),
-            'active_teachers' => User::where('role', 'teacher')->where('status', 'active')->count(),
-            'active_students' => User::where('role', 'student')->where('status', 'active')->count(),
+            'total_users'     => $count(null),
+            'total_admins'    => $count('admin'),
+            'total_teachers'  => $count('teacher'),
+            'total_students'  => $count('student'),
+            'total_suspended' => $count(null, 'suspended'),
+            'active_admins'   => $count('admin', 'active'),
+            'active_teachers' => $count('teacher', 'active'),
+            'active_students' => $count('student', 'active'),
         ];
     }
 
@@ -110,42 +116,12 @@ class UserController extends Controller
 
     public function students()
     {
+        $numbers = $this->studentNumbers();
         $students = User::where('role', 'student')
-            ->with(['major.department.faculty', 'enrollments.course', 'academicYear', 'quizAttempts', 'lessonProgress'])
+            ->with(['major.department.faculty', 'academicYear'])
             ->latest()
             ->get()
-            ->map(function ($student) {
-                $enrolledCoursesCount = $student->enrollments->count();
-                $completedCoursesCount = $student->enrollments->where('status', 'completed')->count();
-                
-                // Average quiz score
-                $quizAvg = $student->quizAttempts->count() > 0
-                    ? round($student->quizAttempts->avg('score'), 1)
-                    : 0;
-
-                // Overall progress: from lesson progress or completed courses
-                $progressCount = $student->lessonProgress->count();
-                $overallProgress = $progressCount > 0
-                    ? round($student->lessonProgress->avg('percent'), 1)
-                    : ($enrolledCoursesCount > 0 ? round(($completedCoursesCount / $enrolledCoursesCount) * 100, 1) : 0);
-
-                // Quiz / Assignment stats
-                $passedQuizzes = $student->quizAttempts->where('passed', true)->count();
-                $totalQuizzes = $student->quizAttempts->count();
-                $assignmentStatus = $totalQuizzes > 0
-                    ? "{$passedQuizzes}/{$totalQuizzes} Passed"
-                    : ($enrolledCoursesCount > 0 ? 'In Progress' : 'No Submissions');
-
-                $student->learning_summary = [
-                    'enrolled_courses'   => $enrolledCoursesCount,
-                    'completed_courses'  => $completedCoursesCount,
-                    'average_quiz_score' => $quizAvg,
-                    'assignment_status'  => $assignmentStatus,
-                    'overall_progress'   => $overallProgress,
-                ];
-
-                return $student;
-            });
+            ->each(fn ($student) => $student->learning_summary = $numbers($student));
 
         return Inertia::render('Admin/UserManagementModule/Students', [
             'students'      => $students,
@@ -154,6 +130,77 @@ class UserController extends Controller
             'academicYears' => AcademicYear::orderBy('name', 'desc')->get(),
             'summaryStats'  => $this->getSummaryStats(),
         ]);
+    }
+
+    /**
+     * The learning numbers of every student, counted as on the student's own Dashboard, in five queries
+     * for all students together (the production database is far away).
+     */
+    private function studentNumbers(): \Closure
+    {
+        $ofCourse = 'COALESCE(lessons.course_id, modules.course_id)';
+        $enrolled = DB::table('enrollments')->join('courses', 'courses.id', '=', 'enrollments.course_id')
+            ->whereIn('enrollments.status', ['active', 'completed'])->where('courses.status', 'published')
+            ->get(['enrollments.student_id', 'enrollments.course_id', 'courses.major_id'])->groupBy('student_id');
+        $lessons = DB::table('lessons')->leftJoin('modules', 'modules.id', '=', 'lessons.module_id')
+            ->selectRaw("$ofCourse AS course, COUNT(*) AS n")->groupByRaw($ofCourse)->pluck('n', 'course');
+        $done = DB::table('lesson_progress')->join('lessons', 'lessons.id', '=', 'lesson_progress.lesson_id')
+            ->leftJoin('modules', 'modules.id', '=', 'lessons.module_id')->whereNotNull('lesson_progress.completed_at')
+            ->selectRaw("lesson_progress.user_id, $ofCourse AS course, COUNT(*) AS n")->groupByRaw("lesson_progress.user_id, $ofCourse")
+            ->get()->groupBy('user_id')->map(fn ($rows) => $rows->pluck('n', 'course'));
+        $assignments = DB::table('quizzes')->leftJoin('assignment_submissions', fn ($join) => $join->on('assignment_submissions.quiz_id', '=', 'quizzes.id')
+                ->whereNotIn('assignment_submissions.status', ['draft', 'returned']))
+            ->where('quizzes.type', 'assignment')->where(fn ($q) => $q->where('quizzes.status', 'published')->orWhereNull('quizzes.status'))
+            ->get(['quizzes.id', 'quizzes.course_id', 'assignment_submissions.user_id'])->groupBy('course_id');
+        // Every quiz counts once, with its best result.
+        $scores = DB::table('quiz_attempts')->whereNotNull('submitted_at')->whereNotNull('score')
+            ->selectRaw('user_id, quiz_id, MAX(score) AS best')->groupBy('user_id', 'quiz_id')->get()->groupBy('user_id');
+
+        return function (User $student) use ($enrolled, $lessons, $done, $assignments, $scores) {
+            $courses = $enrolled->get($student->id, collect());
+            $percents = $courses->filter(fn ($c) => ($lessons[$c->course_id] ?? 0) > 0)->map(function ($c) use ($student, $lessons, $done) {
+                $finished = (int) ($done->get($student->id)[$c->course_id] ?? 0);
+
+                return $finished >= $lessons[$c->course_id] ? 100 : min(99, (int) round($finished / $lessons[$c->course_id] * 100));
+            });
+            $work = $courses->filter(fn ($c) => empty($student->major_id) || (int) $c->major_id === (int) $student->major_id)
+                ->flatMap(fn ($c) => $assignments->get($c->course_id, collect()));
+            $best = $scores->get($student->id, collect());
+
+            return [
+                'enrolled_courses' => $courses->count(),
+                'completed_courses' => $percents->filter(fn ($percent) => $percent === 100)->count(),
+                'average_quiz_score' => $best->isEmpty() ? null : (int) round($best->avg('best')),
+                'assignments_total' => $work->unique('id')->count(),
+                'assignments_done' => $work->where('user_id', $student->id)->unique('id')->count(),
+                'overall_progress' => $percents->isEmpty() ? 0 : (int) round($percents->avg()),
+            ];
+        };
+    }
+
+    /** A code nobody has yet; the column accepts each code only once. */
+    private function freeCode(string $role): string
+    {
+        $number = User::withoutGlobalScope('faculty')->where('role', $role)->count();
+        do {
+            $code = $role === 'student'
+                ? 'STU' . date('y') . random_int(1000, 9999)
+                : sprintf('%s-%s-%03d', $role === 'teacher' ? 'TEA' : 'ADM', date('Y'), ++$number);
+        } while (DB::table('users')->where('student_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** The year is chosen by name; its id always follows, so the two never disagree. */
+    private function withYear(array $data): array
+    {
+        if (!empty($data['academic_year'])) {
+            $data['academic_year_id'] = AcademicYear::where('name', $data['academic_year'])->value('id');
+        } elseif (!empty($data['academic_year_id'])) {
+            $data['academic_year'] = AcademicYear::where('id', $data['academic_year_id'])->value('name');
+        }
+
+        return $data;
     }
 
     public function suspendedUsers()
@@ -189,7 +236,7 @@ class UserController extends Controller
             'email'            => 'required|email|unique:users,email',
             'role'             => 'required|in:admin,teacher,student',
             'password'         => 'nullable|string|min:6',
-            'student_code'     => 'nullable|string|max:50',
+            'student_code'     => 'nullable|string|max:50|unique:users,student_code',
             'major_id'         => 'nullable|exists:majors,id',
             'academic_year'    => 'nullable|string|max:255',
             'academic_year_id' => 'nullable|exists:academic_years,id',
@@ -202,26 +249,15 @@ class UserController extends Controller
             'bio'              => 'nullable|string',
         ]);
 
-        if (!empty($data['academic_year_id']) && empty($data['academic_year'])) {
-            $data['academic_year'] = AcademicYear::where('id', $data['academic_year_id'])->value('name');
-        } elseif (!empty($data['academic_year']) && empty($data['academic_year_id'])) {
-            $data['academic_year_id'] = AcademicYear::where('name', $data['academic_year'])->value('id');
-        }
+        $data = $this->withYear($data);
 
         $rawPassword = $data['password'] ?? ('Pass@' . rand(10000, 99999));
         $data['password'] = bcrypt($rawPassword);
         $data['status'] = $data['status'] ?? 'active';
         $data['is_active'] = ($data['status'] === 'active');
 
-        if ($data['role'] === 'student' && empty($data['student_code'])) {
-            $nextNum = User::withoutGlobalScope('faculty')->where('role', 'student')->count() + 1;
-            $data['student_code'] = sprintf('SPI-%s-%03d', date('Y'), $nextNum);
-        } elseif ($data['role'] === 'teacher' && empty($data['student_code'])) {
-            $nextNum = User::withoutGlobalScope('faculty')->where('role', 'teacher')->count() + 1;
-            $data['student_code'] = sprintf('TEA-%s-%03d', date('Y'), $nextNum);
-        } elseif ($data['role'] === 'admin' && empty($data['student_code'])) {
-            $nextNum = User::withoutGlobalScope('faculty')->where('role', 'admin')->count() + 1;
-            $data['student_code'] = sprintf('ADM-%s-%03d', date('Y'), $nextNum);
+        if (empty($data['student_code'])) {
+            $data['student_code'] = $this->freeCode($data['role']);
         }
 
         $user = User::create($data);
@@ -242,7 +278,7 @@ class UserController extends Controller
             'email'            => 'required|email|unique:users,email,' . $user->id,
             'role'             => 'required|in:admin,teacher,student',
             'password'         => 'nullable|string|min:6',
-            'student_code'     => 'nullable|string|max:50',
+            'student_code'     => 'nullable|string|max:50|unique:users,student_code,' . $user->id,
             'major_id'         => 'nullable|exists:majors,id',
             'academic_year'    => 'nullable|string|max:255',
             'academic_year_id' => 'nullable|exists:academic_years,id',
@@ -255,11 +291,7 @@ class UserController extends Controller
             'bio'              => 'nullable|string',
         ]);
 
-        if (!empty($data['academic_year_id']) && empty($data['academic_year'])) {
-            $data['academic_year'] = AcademicYear::where('id', $data['academic_year_id'])->value('name');
-        } elseif (!empty($data['academic_year']) && empty($data['academic_year_id'])) {
-            $data['academic_year_id'] = AcademicYear::where('name', $data['academic_year'])->value('id');
-        }
+        $data = $this->withYear($data);
 
         if (!empty($data['password'])) {
             $data['password'] = bcrypt($data['password']);
