@@ -136,8 +136,10 @@ class CourseController extends Controller
 
         $totalLessonsDone = (int) $allCoursesList->sum('completedLessons');
         $totalLessonsAll = (int) $allCoursesList->sum('totalLessons');
-        $overallProgress = $allCoursesList->isNotEmpty()
-            ? (int) round((float) $allCoursesList->avg('progress'))
+        // A course without lessons yet has nothing to progress in; the Dashboard leaves it out too.
+        $withLessons = $allCoursesList->where('status', '!=', 'coming_soon');
+        $overallProgress = $withLessons->isNotEmpty()
+            ? (int) round((float) $withLessons->avg('progress'))
             : 0;
         $certificatesCount = (int) $allCoursesList->where('has_certificate', true)->count();
 
