@@ -86,6 +86,7 @@ const props = defineProps<{
     totalPublished: number
   }
   totalPublished: number
+  ownMajors?: number[]
   filters: {
     q?: string
     category?: number[]
@@ -271,7 +272,22 @@ const catalogItems = computed<CatalogCourse[]>(() => {
   })
 })
 
-const categoriesList = computed(() => props.facets?.categories || [])
+// Without a chosen major the student's own program stands first, apart from the other programs.
+const isOwn = (major?: number | null) => major != null && (props.ownMajors ?? []).includes(Number(major))
+const sections = computed(() => {
+  const all = catalogItems.value
+  const own = selectedCategories.value.length ? [] : all.filter((c) => isOwn(c.majorId))
+  if (!own.length) return [{ key: 'all', title: listHeading.value, count: props.courses.total as number | null, items: all }]
+  const others = all.filter((c) => !isOwn(c.majorId))
+  // A long list goes over several pages: then only the whole is known, not each part.
+  const count = (items: CatalogCourse[]) => (props.courses.last_page > 1 ? null : items.length)
+  return [
+    { key: 'own', title: km.value ? 'វគ្គក្នុងជំនាញរបស់អ្នក' : 'Courses of your program', count: count(own), items: own },
+    { key: 'others', title: km.value ? 'វគ្គជំនាញផ្សេង' : 'Courses of other programs', count: count(others), items: others },
+  ].filter((section) => section.items.length)
+})
+
+const categoriesList = computed(() => [...(props.facets?.categories || [])].sort((a, b) => Number(isOwn(b.id)) - Number(isOwn(a.id))))
 const levelsList = computed(() => props.facets?.levels || [])
 const priceCounts = computed(() => props.facets?.prices || { all: 0, free: 0, paid: 0 })
 // Majors without a course stay in the filter panel only.
@@ -910,10 +926,11 @@ onUnmounted(() => {
         </div>
 
         <template v-else-if="catalogItems.length">
-          <h2 class="mb-3 flex items-baseline gap-2 text-lg font-semibold leading-[1.6] text-(color:--d-ink)">{{ listHeading }}<span class="text-sm font-normal tabular-nums text-(color:--d-muted)">{{ courses.total }}</span></h2>
+          <section v-for="section in sections" :key="section.key" class="mb-8 last:mb-0" :data-section="section.key">
+          <h2 class="mb-3 flex items-baseline gap-2 text-lg font-semibold leading-[1.6] text-(color:--d-ink)">{{ section.title }}<span v-if="section.count !== null" class="text-sm font-normal tabular-nums text-(color:--d-muted)">{{ section.count }}</span></h2>
           <ul :class="viewMode === 'grid' && GRID">
             <CourseCard
-              v-for="course in catalogItems"
+              v-for="course in section.items"
               :key="course.id"
               :row="viewMode === 'list'"
               :title="course.title"
@@ -958,6 +975,7 @@ onUnmounted(() => {
               </button>
             </CourseCard>
           </ul>
+          </section>
 
           <nav v-if="courses.last_page > 1" :aria-label="km ? 'ទំព័រ' : 'Pagination'" class="mt-10 flex flex-wrap items-center justify-center gap-2">
             <template v-for="(link, idx) in courses.links" :key="idx">

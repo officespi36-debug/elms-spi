@@ -13,6 +13,19 @@ use Illuminate\Support\Facades\DB;
 
 class EnrollmentService
 {
+    /** Why a student cannot join this course by themselves right now, or null when they can. */
+    public function closedReason(Course $course): ?string
+    {
+        $km = app()->getLocale() === 'km';
+        if (!($course->is_open ?? true)) {
+            return $km ? 'ការចុះឈ្មោះសម្រាប់វគ្គនេះត្រូវបានបិទ។' : 'Enrollment is closed for this course.';
+        }
+        $full = $course->max_students !== null
+            && Enrollment::where('course_id', $course->id)->whereIn('status', ['active', 'completed'])->count() >= (int) $course->max_students;
+
+        return $full ? ($km ? 'វគ្គនេះមានសិស្សពេញចំនួនហើយ។' : 'This course has reached its maximum enrollment.') : null;
+    }
+
     /**
      * Takes students out of courses of other programs that nobody chose for them. The Dashboard once enrolled
      * everybody without a major in every course. Courses that the student, a teacher, the office or a payment

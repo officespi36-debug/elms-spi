@@ -200,11 +200,14 @@ class BrowseController extends Controller
 
         // The course cards are the same for every student: cache the page as plain arrays
         // (the cache refuses objects), keyed by filters + sort + page + catalog version.
+        // Courses of the student's own program come first, unless one major was asked for.
         $page = max(1, (int) ($validated['page'] ?? 1));
+        $ownMajors = $user?->role === 'student' && $user->major_id ? \App\Support\Programs::peers((int) $user->major_id) : [];
+        $first = $selectedCategories ? [] : $ownMajors;
         $catalogPage = Cache::remember(
-            "browse_page_v2_{$filterHash}_{$sort}_{$page}",
+            "browse_page_v3_{$filterHash}_{$sort}_{$page}_" . implode('-', $first),
             60,
-            fn () => $this->buildCatalogPage($q, $selectedCategories, $selectedLevels, $price, $sort, $page, $hasReviewsTable, $progressService)
+            fn () => $this->buildCatalogPage($q, $selectedCategories, $selectedLevels, $price, $sort, $page, $hasReviewsTable, $progressService, $first)
         );
 
         // This student's enrolments, progress, next lessons and wishlist, cached under a
@@ -231,6 +234,7 @@ class BrowseController extends Controller
             'courses'        => $courses,
             'facets'         => $facets,
             'totalPublished' => $totalPublished,
+            'ownMajors'      => $ownMajors,
             'filters'        => [
                 'q'        => $q,
                 'category' => $selectedCategories,
@@ -455,16 +459,8 @@ class BrowseController extends Controller
             ], 200);
         }
 
-        if (Schema::hasColumn('courses', 'is_open') && !$course->is_open) {
-            return response()->json(['message' => 'Enrollment is closed for this course.'], 422);
-        }
-        if (Schema::hasColumn('courses', 'max_students') && $course->max_students !== null) {
-            $count = Enrollment::where('course_id', $course->id)
-                ->whereIn('status', ['active', 'completed'])
-                ->count();
-            if ($count >= (int) $course->max_students) {
-                return response()->json(['message' => 'This course has reached its maximum enrollment.'], 422);
-            }
+        if ($closed = app(\App\Services\EnrollmentService::class)->closedReason($course)) {
+            return response()->json(['message' => $closed], 422);
         }
 
         try {
@@ -501,9 +497,10 @@ class BrowseController extends Controller
      *
      * @param  array<int, int>     $categories
      * @param  array<int, string>  $levels
+     * @param  array<int, int>     $first  majors whose courses stand before the others
      * @return array{items: array<int, array<string, mixed>>, total: int}
      */
-    private function buildCatalogPage(string $q, array $categories, array $levels, string $price, string $sort, int $page, bool $hasReviewsTable, CourseProgressService $progressService): array
+    private function buildCatalogPage(string $q, array $categories, array $levels, string $price, string $sort, int $page, bool $hasReviewsTable, CourseProgressService $progressService, array $first = []): array
     {
         $query = $this->baseCatalogQuery($q, $categories, $levels, $price)
             ->with([
@@ -519,6 +516,9 @@ class BrowseController extends Controller
                 ->withAvg('reviews as reviews_avg_rating', 'rating');
         }
 
+        if ($first) {
+            $query->orderByRaw('CASE WHEN courses.major_id IN (' . implode(',', array_map('intval', $first)) . ') THEN 0 ELSE 1 END');
+        }
         if ($sort === 'newest') {
             $query->orderByDesc('courses.created_at')->orderByDesc('courses.id');
         } elseif ($sort === 'title') {

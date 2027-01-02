@@ -163,7 +163,10 @@ class StudentBrowseCatalogTest extends TestCase
         // Invalid filter params return 422
         $this->actingAs($this->student)->get('/student/browse?price=invalid')->assertStatus(422);
         $this->actingAs($this->student)->get('/student/browse?sort=invalid_sort')->assertStatus(422);
-        $this->actingAs($this->student)->get('/student/browse?category[]=999999')->assertStatus(422);
+        $this->actingAs($this->student)->get('/student/browse?category[]=0')->assertStatus(422);
+        // A program that does not exist (any more) is an empty list, not an error page
+        $this->actingAs($this->student)->get('/student/browse?category[]=999999')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('courses.total', 0));
         $this->actingAs($this->student)->get('/student/browse?level[]=expert')->assertStatus(422);
         $this->actingAs($this->student)->get('/student/browse?q=' . str_repeat('a', 101))->assertStatus(422);
     }
@@ -362,29 +365,64 @@ class StudentBrowseCatalogTest extends TestCase
 
     public function test_browse_catalog_has_no_n_plus_one_queries(): void
     {
-        for ($i = 1; $i <= 10; $i++) {
-            $c = $this->createCourseWithLessons(['title' => "Perf Course {$i}"], [600, 900]);
-            Enrollment::create([
-                'student_id' => $this->student->id,
-                'course_id' => $c->id,
-                'status' => 'active',
-                'source' => 'self',
-            ]);
-            CourseWishlist::create([
-                'user_id' => $this->student->id,
-                'course_id' => $c->id,
-            ]);
-        }
+        $add = function (int $from, int $to) {
+            for ($i = $from; $i <= $to; $i++) {
+                $c = $this->createCourseWithLessons(['title' => "Perf Course {$i}"], [600, 900]);
+                Enrollment::create(['student_id' => $this->student->id, 'course_id' => $c->id, 'status' => 'active', 'source' => 'self']);
+                CourseWishlist::create(['user_id' => $this->student->id, 'course_id' => $c->id]);
+            }
+        };
+        // Looking up tables and columns is remembered for web requests (CachedSchemaBuilder), not in tests
+        $count = function () {
+            \Illuminate\Support\Facades\Cache::flush();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($this->student)->get('/student/browse')->assertStatus(200);
+            DB::disableQueryLog();
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
+            return count(array_filter(DB::getQueryLog(), fn ($q) => !preg_match('/sqlite_master|pragma_/', $q['query'])));
+        };
 
-        $this->actingAs($this->student)->get('/student/browse')->assertStatus(200);
+        $add(1, 2);
+        $few = $count();
+        $add(3, 12);
+        $this->assertLessThanOrEqual($few, $count(), 'The page asks the database more often when there are more courses.');
+    }
 
-        $queries = DB::getQueryLog();
-        DB::disableQueryLog();
+    public function test_own_program_comes_first_and_every_major_of_it_counts(): void
+    {
+        $sister = Major::create(['department_id' => $this->itMajor->department_id, 'name' => 'IT & Networking', 'code' => 'ITN', 'is_active' => true]);
+        \App\Support\Programs::forget($sister->id);
+        $this->student->forceFill(['major_id' => $this->itMajor->id])->save();
+        $make = fn (string $title, Major $major) => Course::create([
+            'title' => $title, 'code' => $title, 'major_id' => $major->id, 'teacher_id' => $this->teacher->id, 'status' => 'published', 'price' => 0, 'level' => 'beginner',
+        ]);
+        $make('A tourism', $this->tourismMajor);
+        $make('B networking', $sister);
+        $make('C information', $this->itMajor);
+        $titles = fn (string $query) => array_column($this->actingAs($this->student)->get('/student/browse?sort=title' . $query)->assertOk()
+            ->viewData('page')['props']['courses']['data'], 'title');
 
-        // Bounded query count regardless of 10 courses + enrollments + wishlists
-        $this->assertLessThanOrEqual(20, count($queries), 'Unexpected N+1 queries detected: ' . count($queries));
+        $this->assertSame(['B networking', 'C information', 'A tourism'], $titles(''));
+        $this->assertSame(['A tourism', 'B networking'], $titles("&category[]={$sister->id}&category[]={$this->tourismMajor->id}"));
+    }
+
+    public function test_closed_and_full_courses_cannot_be_joined(): void
+    {
+        $course = Course::create(['title' => 'Closed', 'code' => 'CLOSED', 'major_id' => $this->itMajor->id, 'teacher_id' => $this->teacher->id, 'status' => 'published', 'price' => 0, 'level' => 'beginner', 'is_open' => false]);
+        $module = Module::create(['course_id' => $course->id, 'title' => 'Module', 'order' => 1]);
+        Lesson::create(['course_id' => $course->id, 'module_id' => $module->id, 'title' => 'One', 'type' => 'video', 'order' => 1]);
+        $join = function () use ($course) {
+            $this->actingAs($this->student)->postJson("/student/courses/{$course->id}/enroll")->assertStatus(422);
+            $this->actingAs($this->student)->post("/student/courses/{$course->id}/enroll")->assertSessionHas('error');
+            $this->actingAs($this->student)->postJson("/api/student/courses/{$course->id}/enroll")->assertStatus(422);
+            $this->assertSame(0, Enrollment::where('student_id', $this->student->id)->where('course_id', $course->id)->count());
+        };
+        $join();
+        $course->update(['is_open' => true, 'max_students' => 0]);
+        $join();
+        $course->update(['max_students' => 1]);
+        $this->actingAs($this->student)->post("/student/courses/{$course->id}/enroll")->assertRedirect();
+        $this->assertSame('active', Enrollment::where('student_id', $this->student->id)->where('course_id', $course->id)->value('status'));
     }
 }

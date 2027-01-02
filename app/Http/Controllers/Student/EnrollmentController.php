@@ -34,6 +34,12 @@ class EnrollmentController extends Controller
             ->whereIn('status', ['active', 'completed'])
             ->exists();
 
+        if (!$alreadyActive && ($closed = $enrollmentService->closedReason($course))) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $closed], 422)
+                : back()->with('error', $closed);
+        }
+
         // Do not enroll before payment when course price > 0
         if ((float) ($course->price ?? 0) > 0 && !$alreadyActive) {
             return redirect()->route('student.payments.create', $course->id)
