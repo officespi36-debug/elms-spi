@@ -56,7 +56,7 @@ class CourseApprovalAndEnrollmentSeeder extends Seeder
                     ['order' => 1, 'kh_title' => 'ម៉ូឌុល ១៖ គោលគំនិតមូលដ្ឋាន']
                 );
                 Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 1: Introduction & Principles', 'kh_title' => 'មេរៀនទី១៖ ការណែនាំ និងគោលការណ៍គ្រឹះ', 'order' => 1, 'duration_seconds' => 3000, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/sintel/trailer.mp4']);
-                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 2: Core Methodologies', 'kh_title' => 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល', 'order' => 2, 'duration_seconds' => 3600, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/bunny/trailer.mp4']);
+                Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 2: Core Methodologies', 'kh_title' => 'មេរៀនទី២៖ វិធីសាស្ត្រស្នូល', 'order' => 2, 'duration_seconds' => 3600, 'video_provider' => 'mp4', 'video_url' => 'https://media.w3.org/2010/05/video/movie_300.mp4']);
                 Lesson::create(['course_id' => $c->id, 'module_id' => $mod->id, 'title' => 'Unit 3: Practical Laboratory Case', 'kh_title' => 'មេរៀនទី៣៖ ករណីសិក្សាអនុវត្តជាក់ស្តែង', 'order' => 3, 'duration_seconds' => 4500, 'video_provider' => 'mp4', 'video_url' => 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4']);
             }
 

@@ -786,35 +786,59 @@ const normalizedPrimaryVideoUrl = computed(() => {
 
 const activeMp4Url = computed(() => normalizedPrimaryVideoUrl.value)
 
-// A dropped connection or a decoder hiccup: load the video again once and go on from the same second.
-// Only a second failure is shown to the student.
-const reloadedLessonId = ref<number | string | null>(null)
-const handleVideoError = () => {
+// A dropped connection or a decoder hiccup: load the video again, waiting a little longer each time,
+// and go on from the same second. The student sees a message only when none of the tries worked.
+const VIDEO_RETRY_WAITS = [0, 1500, 4000, 8000]
+let videoTries = 0
+// The file arrives but this device cannot play it: loading again does not help, so the message says so.
+const videoUnplayable = ref(false)
+let videoBreak: { lesson: number | string | null; at: number; playing: boolean; resumed: boolean } | null = null
+let videoRetryTimer: ReturnType<typeof setTimeout> | undefined
+const forgetVideoBreak = () => {
+  clearTimeout(videoRetryTimer)
+  videoTries = 0
+  videoBreak = null
+}
+const resumeAfterBreak = () => {
   const el = html5VideoRef.value
-  const id = props.currentLesson?.id ?? null
-  if (!el || reloadedLessonId.value === id) {
+  if (!el || !videoBreak || videoBreak.lesson !== (props.currentLesson?.id ?? null)) return
+  videoBreak.resumed = true
+  if (videoBreak.at > 0 && videoBreak.at < el.duration) el.currentTime = videoBreak.at
+  if (videoBreak.playing) el.play().catch(() => {})
+}
+const handleVideoError = () => {
+  const lesson = props.currentLesson?.id ?? null
+  if (!videoBreak || videoBreak.lesson !== lesson) {
+    forgetVideoBreak()
+    videoBreak = { lesson, at: html5VideoRef.value?.currentTime || 0, playing: isVideoPlaying.value, resumed: false }
+  }
+  videoBreak.resumed = false
+  clearTimeout(videoRetryTimer)
+  videoUnplayable.value = html5VideoRef.value?.error?.code === MediaError.MEDIA_ERR_DECODE
+  if (videoTries >= (videoUnplayable.value ? 1 : VIDEO_RETRY_WAITS.length)) {
+    isBuffering.value = false
+    isVideoPlaying.value = false
     videoPlaybackError.value = true
     return
   }
-  reloadedLessonId.value = id
-  const position = currentSeconds.value
-  const wasPlaying = isVideoPlaying.value
-  el.addEventListener('loadedmetadata', () => {
-    if (position > 0 && position < el.duration) el.currentTime = position
-    if (wasPlaying) el.play().catch(() => {})
-  }, { once: true })
-  el.load()
+  if (videoBreak.playing) isBuffering.value = true
+  videoRetryTimer = setTimeout(() => html5VideoRef.value?.load(), VIDEO_RETRY_WAITS[videoTries++])
 }
 
 const retryVideoPlayback = () => {
+  videoTries = 0
+  if (videoBreak) videoBreak.playing = true
   videoPlaybackError.value = false
-  nextTick(() => {
-    if (html5VideoRef.value && activeMp4Url.value) {
-      html5VideoRef.value.load()
-      html5VideoRef.value.play().catch(() => {})
-    }
-  })
+  // The player is drawn again and loads by itself; it starts where it stopped.
+  nextTick(() => { if (!videoBreak) html5VideoRef.value?.play().catch(() => {}) })
 }
+// The network is back: no need to press the button.
+const retryWhenOnline = () => { if (videoPlaybackError.value && !videoUnplayable.value) retryVideoPlayback() }
+onMounted(() => window.addEventListener('online', retryWhenOnline))
+onUnmounted(() => {
+  clearTimeout(videoRetryTimer)
+  window.removeEventListener('online', retryWhenOnline)
+})
 
 // Teacher Display Name
 const teacherDisplay = computed(() => {
@@ -876,6 +900,7 @@ watch(() => props.currentLesson, (newLesson) => {
     isLockedPlay.value = false
     isPreviewMode.value = false
     videoPlaybackError.value = false
+    forgetVideoBreak()
     hasStartedVideoOnce.value = false
     localLessonThumbnail.value = newLesson.thumbnail || null
 
@@ -1174,6 +1199,7 @@ const handleVideoLoadedMetadata = () => {
     el.currentTime = 0
     currentSeconds.value = 0
   }
+  resumeAfterBreak()
 }
 
 let lastProgressSaveAt = 0
@@ -1181,6 +1207,10 @@ const handleHtml5TimeUpdate = () => {
   const el = html5VideoRef.value
   if (!el) return
   const pos = el.currentTime || 0
+  // While the video loads again it stands at 0: keep the second the student had reached.
+  if (videoBreak && !videoBreak.resumed) return
+  // Played on for a few seconds, or moved by the student: the break is over, and a later one gets all its tries again.
+  if (videoBreak && Math.abs(pos - videoBreak.at) > 3) forgetVideoBreak()
   if (pos > 0) hasMediaActivity.value = true
   currentSeconds.value = pos
   if (pos > maxWatchedSeconds.value) {
@@ -1195,6 +1225,7 @@ const handleHtml5TimeUpdate = () => {
 }
 
 const togglePlayPause = () => {
+  if (videoBreak) videoBreak.playing = !isVideoPlaying.value
   if (!isVideoPlaying.value) {
     hasStartedVideoOnce.value = true
     hasMediaActivity.value = true
@@ -2536,10 +2567,10 @@ onUnmounted(() => {
                 </svg>
               </div>
               <p class="text-sm font-semibold text-rose-300">
-                {{ isKm ? 'មិនអាចផ្ទុកវីដេអូបានទេ' : 'Unable to load video' }}
+                {{ videoUnplayable ? (isKm ? 'ឧបករណ៍នេះមិនអាចចាក់វីដេអូនេះបានទេ' : 'This device cannot play this video') : (isKm ? 'មិនអាចផ្ទុកវីដេអូបានទេ' : 'Unable to load video') }}
               </p>
               <p class="text-xs text-slate-400 max-w-sm">
-                {{ isKm ? 'សូមពិនិត្យមើលការភ្ជាប់អ៊ីនធឺណិត ឬចុចប៊ូតុងខាងក្រោមដើម្បីព្យាយាមម្តងទៀត។' : 'Please check your internet connection or click retry below.' }}
+                {{ videoUnplayable ? (isKm ? 'សូមសាកល្បងលើទូរសព្ទ ឬកុំព្យូទ័រផ្សេង ឬប្រាប់គ្រូឱ្យប្តូរវីដេអូ។' : 'Try another phone or computer, or ask your teacher to replace the video.') : (isKm ? 'សូមពិនិត្យមើលការភ្ជាប់អ៊ីនធឺណិត ឬចុចប៊ូតុងខាងក្រោមដើម្បីព្យាយាមម្តងទៀត។' : 'Please check your internet connection or click retry below.') }}
               </p>
               <button
                 @click="retryVideoPlayback"

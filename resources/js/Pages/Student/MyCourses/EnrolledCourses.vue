@@ -84,7 +84,7 @@ const noteOf = (c: Course) => {
 const empty = computed(() => ({
   all: { title: t('អ្នកមិនទាន់មានវគ្គសិក្សា', 'You have no courses yet'), text: t('ជ្រើសវគ្គមួយ រួចចាប់ផ្តើមរៀនបានភ្លាម។', 'Pick one and start right away.') },
   history: { title: t('មិនទាន់មានប្រវត្តិរៀន', 'Nothing studied yet'), text: t('វគ្គដែលអ្នកបានបើករៀន នឹងបង្ហាញនៅទីនេះ។', 'Courses you have opened show up here.') },
-  certificates: { title: t('មិនទាន់មានវិញ្ញាបនបត្រ', 'No certificates yet'), text: t('រៀនគ្រប់មេរៀនក្នុងវគ្គមួយ ដើម្បីទទួលបានវិញ្ញាបនបត្រ។', 'Finish every lesson of a course to earn one.') },
+  certificates: { title: t('មិនទាន់មានវិញ្ញាបនបត្រ', 'No certificates yet'), text: t('រៀនគ្រប់មេរៀន និងធ្វើកម្រងសំណួរ កិច្ចការឱ្យជាប់។ បន្ទាប់មក គ្រូស្នើ ហើយរដ្ឋបាលចេញវិញ្ញាបនបត្រឱ្យអ្នក។', 'Finish every lesson and pass the quizzes and assignments. Then your teacher nominates you and the administration issues it.') },
 }[props.filters.tab]))
 const action = (c: Course) => {
   if (c.status === 'completed') return { text: t('ពិនិត្យឡើងវិញ', 'Review'), solid: false }
