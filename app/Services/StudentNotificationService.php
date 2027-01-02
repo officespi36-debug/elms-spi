@@ -6,6 +6,8 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Announcement;
 use App\Models\AssignmentSubmission;
 use App\Models\AttendanceRequest;
+use App\Models\Course;
+use App\Models\CourseMaterial;
 use App\Models\LabSubmission;
 use App\Models\PortfolioProject;
 use App\Support\LabTools;
@@ -20,6 +22,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Support\LocalTime;
+use App\Support\TeacherNames;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -312,13 +315,25 @@ class StudentNotificationService
                 && $row->created_at->greaterThanOrEqualTo($joinedAt[(int) $courseId]);
 
             if ($enrolledCourseIds->isNotEmpty()) {
+                // News of a course says which teacher it came from.
+                $courses = Course::whereIn('id', $enrolledCourseIds)->get(['id', 'title', 'title_kh', 'teacher_id'])->keyBy('id');
+                TeacherNames::on($courses);
+                $from = function ($courseId) use ($courses): array {
+                    $course = $courses->get((int) $courseId);
+                    $teacher = $course?->teacher;
+
+                    return [
+                        implode(' · ', array_filter([$teacher?->name_kh ?: $teacher?->name, $course?->title_kh ?: $course?->title])),
+                        implode(' · ', array_filter([$teacher?->name, $course?->title])),
+                    ];
+                };
                 $recentLessons = Lesson::where(function ($q) use ($enrolledCourseIds) {
                     $q->whereIn('course_id', $enrolledCourseIds)
                       ->orWhereHas('module', function ($mq) use ($enrolledCourseIds) {
                           $mq->whereIn('course_id', $enrolledCourseIds);
                       });
                 })
-                    ->with(['course:id,title,title_kh', 'module.course:id,title,title_kh'])
+                    ->with('module:id,course_id')
                     ->latest()
                     ->take(30)
                     ->get()
@@ -330,10 +345,8 @@ class StudentNotificationService
                 foreach ($recentLessons as $l) {
                     $rawTs = $l->created_at ?? $l->updated_at;
                     $parsedTs = $rawTs ? Carbon::parse($rawTs) : null;
-                    $course = $l->course ?? $l->module?->course;
-                    $courseTitleEn = $course?->title ?? 'Course';
-                    $courseTitleKm = $course?->title_kh ?: $courseTitleEn;
                     $courseId = $l->course_id ?? $l->module?->course_id;
+                    [$fromKm, $fromEn] = $from($courseId);
                     $lessonTitleKm = $l->kh_title ?: $l->title;
 
                     $items[] = [
@@ -343,8 +356,8 @@ class StudentNotificationService
                         'label_en'    => 'New lesson',
                         'title_km'    => $lessonTitleKm,
                         'title_en'    => $l->title,
-                        'desc_km'     => $courseTitleKm,
-                        'desc_en'     => $courseTitleEn,
+                        'desc_km'     => $fromKm,
+                        'desc_en'     => $fromEn,
                         'time_km'     => $parsedTs ? self::formatKhmerRelativeTime($parsedTs) : '—',
                         'time_en'     => $parsedTs ? self::formatEnglishRelativeTime($parsedTs) : '—',
                         'type'        => 'lesson',
@@ -352,6 +365,34 @@ class StudentNotificationService
                         'read'        => false,
                         'link'        => $courseId ? "/student/courses/{$courseId}/lessons/{$l->id}" : '/student/my-courses/enrolled',
                         'created_at'  => $parsedTs ? $parsedTs->toIso8601String() : '',
+                    ];
+                }
+
+                // Files a teacher added: one line for a lesson, and none while the lesson itself is still listed as new.
+                $files = CourseMaterial::whereIn('course_id', $enrolledCourseIds)->with('lesson:id,title,kh_title')->latest('id')->take(40)->get()
+                    ->filter(fn ($file) => $isNews($file->course_id, $file) && ! $recentLessons->contains('id', $file->lesson_id) && app(CourseContentService::class)->isAvailable($file))
+                    ->groupBy(fn ($file) => "{$file->course_id}:{$file->lesson_id}")->take(10);
+                foreach ($files as $group) {
+                    $file = $group->first();
+                    [$fromKm, $fromEn] = $from($file->course_id);
+                    $name = $file->file_name ?: $file->title;
+                    $more = $group->count() - 1;
+                    $items[] = [
+                        'id'          => 17000000 + (int) $file->id,
+                        'key'         => 'material:' . (int) $file->id,
+                        'label_km'    => 'ឯកសារថ្មី',
+                        'label_en'    => 'New file',
+                        'title_km'    => $more ? "{$name} និង {$more} ទៀត" : $name,
+                        'title_en'    => $more ? "{$name} and {$more} more" : $name,
+                        'desc_km'     => implode(' · ', array_filter([$fromKm, $file->lesson?->kh_title ?: $file->lesson?->title])),
+                        'desc_en'     => implode(' · ', array_filter([$fromEn, $file->lesson?->title])),
+                        'time_km'     => self::formatKhmerRelativeTime($file->created_at),
+                        'time_en'     => self::formatEnglishRelativeTime($file->created_at),
+                        'type'        => 'lesson',
+                        'defaultRead' => false,
+                        'read'        => false,
+                        'link'        => $file->lesson_id ? "/student/courses/{$file->course_id}/lessons/{$file->lesson_id}" : '/student/content',
+                        'created_at'  => $file->created_at->toIso8601String(),
                     ];
                 }
 
@@ -412,8 +453,8 @@ class StudentNotificationService
                         'key'        => 'quiz:' . (int) $q->id,
                         'label_km'   => $isTask ? 'កិច្ចការថ្មី' : ($later ? 'Quiz ខាងមុខ' : 'Quiz ថ្មី'),
                         'label_en'   => $isTask ? 'New assignment' : ($later ? 'Coming quiz' : 'New quiz'),
-                        'desc_km'    => $later ? 'បើកថ្ងៃទី ' . $opens->format('d/m') . ' ម៉ោង ' . $opens->format('H:i') : ($q->course?->title_kh ?: ($q->course?->title ?? '')),
-                        'desc_en'    => $later ? 'Opens ' . $opens->format('j M') . ' at ' . $opens->format('H:i') : ($q->course?->title ?? ''),
+                        'desc_km'    => $later ? 'បើកថ្ងៃទី ' . $opens->format('d/m') . ' ម៉ោង ' . $opens->format('H:i') : $from($q->course_id)[0],
+                        'desc_en'    => $later ? 'Opens ' . $opens->format('j M') . ' at ' . $opens->format('H:i') : $from($q->course_id)[1],
                         'time_km'    => self::formatKhmerRelativeTime($q->created_at),
                         'time_en'    => self::formatEnglishRelativeTime($q->created_at),
                         'created_at' => $q->created_at->toIso8601String(),

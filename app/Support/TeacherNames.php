@@ -6,7 +6,7 @@ use App\Models\Course;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
-/** The teacher's name for a list of courses, without asking the database on every page. */
+/** The teacher's name and picture for a list of courses, without asking the database on every page. */
 class TeacherNames
 {
     /** A changed name shows after this long. */
@@ -18,8 +18,8 @@ class TeacherNames
         $courses = collect($courses)->filter();
         $ids = $courses->pluck('teacher_id')->filter()->unique()->sort()->values();
         // Arrays: the cache does not restore objects.
-        $rows = $ids->isEmpty() ? [] : Cache::remember('teacher_names:'.$ids->implode(','), self::SECONDS,
-            fn () => User::whereIn('id', $ids)->get(['id', 'name', 'name_kh'])->mapWithKeys(fn ($user) => [$user->id => $user->getAttributes()])->all());
+        $rows = $ids->isEmpty() ? [] : Cache::remember('teacher_faces:'.$ids->implode(','), self::SECONDS,
+            fn () => User::whereIn('id', $ids)->get(['id', 'name', 'name_kh', 'avatar'])->mapWithKeys(fn ($user) => [$user->id => $user->getAttributes()])->all());
         $teachers = array_map(fn (array $row) => (new User)->newFromBuilder($row), $rows);
 
         foreach ($courses as $course) {

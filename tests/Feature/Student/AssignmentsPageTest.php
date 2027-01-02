@@ -5,13 +5,17 @@ namespace Tests\Feature\Student;
 use App\Models\AssignmentSubmission;
 use App\Http\Controllers\Student\DashboardController;
 use App\Models\Course;
+use App\Models\CourseMaterial;
 use App\Models\Deadline;
 use App\Models\Department;
 use App\Models\Enrollment;
 use App\Models\Faculty;
+use App\Models\Lesson;
 use App\Models\Major;
+use App\Models\Module;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Services\StudentNotificationService;
 use App\Support\SampleAssignments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -145,5 +149,41 @@ class AssignmentsPageTest extends TestCase
         $this->assertSame(SampleAssignments::instructions('លំហាត់ Loop និង Array'), ['km' => $loops->fresh()->message_kh, 'en' => $loops->fresh()->message_en]);
         $this->assertSame(['Read chapter 4', $empty], [$written->fresh()->message_kh, $unknown->fresh()->message_kh]);
         $this->actingAs($this->student)->get("/student/assignments/{$loops->linked_id}")->assertOk()->assertSee('10 numbers');
+    }
+
+    public function test_the_student_sees_who_the_teacher_is(): void
+    {
+        $this->teacher->update(['name_kh' => 'បណ្ឌិត សុខ', 'avatar' => '/user/5/avatar?v=1']);
+        $this->actingAs($this->student)->get('/student/assignments')->assertInertia(fn ($page) => $page
+            ->where('assignments.0.teacher_id', $this->teacher->id)->where('assignments.0.teacher_km', 'បណ្ឌិត សុខ')->where('assignments.0.teacher_avatar', '/user/5/avatar?v=1'));
+        $this->get("/student/assignments/{$this->assignment->id}")->assertInertia(fn ($page) => $page->where('assignment.teacher_avatar', '/user/5/avatar?v=1'));
+    }
+
+    public function test_the_bell_says_what_a_teacher_added_and_who(): void
+    {
+        Enrollment::query()->update(['enrolled_at' => now()->subWeek()]);
+        $course = $this->assignment->course_id;
+        $module = Module::create(['course_id' => $course, 'title' => 'One'])->id;
+        $lesson = fn (string $title, $at) => tap(Lesson::create(['course_id' => $course, 'module_id' => $module, 'title' => $title]), fn ($l) => $l->forceFill(['created_at' => $at])->saveQuietly());
+        $file = fn (?int $in, string $name, string $path = 'https://files.example/a.pdf') => CourseMaterial::create(['course_id' => $course, 'lesson_id' => $in, 'title' => $name, 'type' => 'pdf', 'file_name' => $name, 'file_path' => $path, 'status' => 'ready']);
+        $old = $lesson('Old lesson', now()->subMonth());
+        $new = $lesson('New lesson', now());
+        $file($old->id, 'one.pdf');
+        $file($old->id, 'two.pdf');
+        $file($new->id, 'with-the-lesson.pdf');
+        $file($old->id, 'lost.pdf', '/uploads/lost.pdf');
+        $items = collect(StudentNotificationService::all($this->student)['items']);
+
+        $news = $items->where('label_en', 'New file')->values();
+        $this->assertSame(['two.pdf and 1 more'], $news->pluck('title_en')->all());
+        $this->assertSame("{$this->teacher->name} · Web · Old lesson", $news[0]['desc_en']);
+        $this->assertSame("/student/courses/{$course}/lessons/{$old->id}", $news[0]['link']);
+        foreach (['New lesson' => 'New lesson', 'New assignment' => 'Capstone'] as $label => $title) {
+            $item = $items->firstWhere('label_en', $label);
+            $this->assertSame([$title, "{$this->teacher->name} · Web"], [$item['title_en'], $item['desc_en']]);
+        }
+
+        // Another student's course is no news.
+        $this->assertSame([], collect(StudentNotificationService::all(User::factory()->createOne(['role' => 'student']))['items'])->where('type', 'lesson')->all());
     }
 }

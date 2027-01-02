@@ -172,6 +172,8 @@ class StudentAssignmentService
             'course_km' => $quiz->course?->title_kh,
             'teacher' => $quiz->course?->teacher?->name,
             'teacher_km' => $quiz->course?->teacher?->name_kh,
+            'teacher_id' => $quiz->course?->teacher?->id,
+            'teacher_avatar' => $quiz->course?->teacher?->avatar,
             'due_at' => $due?->toIso8601String(),
             'state' => $state,
             'closed' => $closed,

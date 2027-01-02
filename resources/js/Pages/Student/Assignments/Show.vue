@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
-import { ArrowLeft, Check, Download, ExternalLink, Eye, EyeOff, FileText, Link2, Lock, RotateCcw, UploadCloud, X } from 'lucide-vue-next'
+import { ArrowLeft, Check, Download, ExternalLink, Eye, EyeOff, FileText, Link2, Lock, MessageCircle, RotateCcw, UploadCloud, X } from 'lucide-vue-next'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import FilePreview from '@/Components/Common/FilePreview.vue'
+import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
 import { workLinks } from '@/Components/Common/workLinks'
 import { useAssignmentWords, type AssignmentBase } from '@/Components/Student/Assignments/assignment'
 
@@ -149,7 +150,12 @@ const field = 'w-full rounded-full border border-(--d-line-strong) bg-transparen
 
       <header class="mt-2 mb-6">
         <h1 class="max-w-3xl text-2xl font-normal leading-relaxed sm:text-3xl sm:leading-relaxed">{{ assignment.title }}</h1>
-        <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ [courseName(assignment), moduleName, teacherName(assignment)].filter(Boolean).join(' · ') }}</p>
+        <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ [courseName(assignment), moduleName].filter(Boolean).join(' · ') }}</p>
+        <div v-if="assignment.teacher_id" class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3" data-teacher>
+          <PersonAvatar :name="assignment.teacher" :src="assignment.teacher_avatar" class="size-14 !text-lg" />
+          <p class="min-w-0"><span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ t('គ្រូដែលទទួល និងដាក់ពិន្ទុកិច្ចការនេះ', 'Receives and grades this work') }}</span><span class="block text-base font-medium leading-relaxed">{{ teacherName(assignment) }}</span></p>
+          <Link :href="`/student/messages?with=${assignment.teacher_id}`" class="dash-outline h-11 px-5 text-sm sm:ml-4"><MessageCircle class="size-4" aria-hidden="true" />{{ t('ផ្ញើសារទៅគ្រូ', 'Message the teacher') }}</Link>
+        </div>
       </header>
 
       <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

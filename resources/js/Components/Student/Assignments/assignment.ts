@@ -12,6 +12,8 @@ export interface AssignmentBase {
   course_km: string | null
   teacher: string | null
   teacher_km: string | null
+  teacher_id: number | null
+  teacher_avatar: string | null
   due_at: string | null
   state: AssignmentState
   closed: boolean

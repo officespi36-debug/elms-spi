@@ -6,6 +6,7 @@ import StudentLayout from '@/Layouts/StudentLayout.vue'
 import CourseMark from '@/Components/Student/CourseMark.vue'
 import LineTabs from '@/Components/Student/LineTabs.vue'
 import PageEmpty from '@/Components/Student/PageEmpty.vue'
+import PersonAvatar from '@/Components/Common/PersonAvatar.vue'
 import DotNumber from '@/Components/Student/DotNumber.vue'
 import { toInputParts } from '@/composables/cambodiaTime'
 import { useAssignmentWords, type AssignmentBase } from '@/Components/Student/Assignments/assignment'
@@ -171,7 +172,8 @@ const empty = computed(() => ({
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block text-base font-medium leading-relaxed">{{ row.title }}</span>
-                    <span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ courseName(row) }}<template v-if="teacherName(row)">, {{ teacherName(row) }}</template></span>
+                    <span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ courseName(row) }}</span>
+                    <span v-if="teacherName(row)" class="mt-1 flex items-center gap-2 text-sm leading-relaxed text-(color:--d-muted)"><PersonAvatar :name="row.teacher" :src="row.teacher_avatar" class="size-6 !text-[10px]" />{{ teacherName(row) }}</span>
                     <span v-if="row.feedback" class="mt-1.5 line-clamp-2 border-l-2 border-(--d-line-strong) pl-3 text-sm leading-relaxed">{{ row.feedback }}</span>
                   </span>
                   <span class="min-w-0 text-sm leading-relaxed text-(color:--d-muted) max-sm:w-full max-sm:pl-16 sm:w-56 sm:shrink-0">
