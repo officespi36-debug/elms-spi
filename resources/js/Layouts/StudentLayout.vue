@@ -23,9 +23,9 @@ import { startHoverTips } from '@/hoverTips'
 import PageSkeleton from '@/Components/Student/PageSkeleton.vue'
 import { prefetchPage, prefetchPageAndWait } from '@/instantNav'
 import { canOpen, learningKeyOf, learningNavFor, studentKeyOf, studentNavFor } from '@/Components/Student/studentNav'
-import { learningFull, learningSide, setLearningFull } from '@/Components/Student/learningFull'
+import { learningSide } from '@/Components/Student/learningFull'
 import { resizeAvatarFile } from '@/composables/resizeAvatar'
-import { ArrowLeft, Menu, Minimize2, RefreshCw, ChevronDown, X } from 'lucide-vue-next'
+import { ArrowLeft, Menu, RefreshCw, ChevronDown, X } from 'lucide-vue-next'
 
 const { isDark, toggleTheme, setTheme } = useTheme()
 
@@ -840,13 +840,11 @@ const activeNavKey = computed(() => studentKeyOf(pendingNavPath.value || page.ur
 
 // My Learning over the whole window (computers; a phone already gives the page its full width).
 const isLearning = computed(() => learningKeyOf(page.url) !== null)
-const isFull = computed(() => learningFull.value && isLearning.value && isLgScreen.value)
+const isFull = computed(() => isLearning.value && isLgScreen.value)
 const learningItems = computed(() => learningNavFor(studentPermissions.value))
 const activeLearningKey = computed(() => learningKeyOf(pendingNavPath.value || page.url))
 watch(() => isFull.value && !isSidebarCollapsed.value, on => { learningSide.value = on }, { immediate: true })
 const openLearning = () => {
-  setLearningFull(true)
-  if (isLearning.value) return
   const href = learningItems.value[0]?.href
   if (!href) return
   pendingNavPath.value = href
@@ -1168,11 +1166,10 @@ const onIconError = (e: Event) => {
       style="view-transition-name: student-topbar;"
       :class="[isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[272px]', isNotificationOpen || isProfileOpen ? 'z-[55] lg:z-40' : 'z-40', 'sticky top-0 bg-[var(--student-nav)] border-b border-white/[0.06] transition-[padding] duration-300 ease-out shadow-[0_2px_12px_-4px_rgba(2,6,23,0.45)]']"
     >
-      <!-- My Learning over the whole window: the way back, where you are, the way out -->
+      <!-- My Learning over the whole window: the way back and where you are -->
       <div v-if="isFull" class="flex h-16 items-center gap-3 px-6 xl:px-7 2xl:px-8" data-learning-bar>
         <Link href="/student/dashboard" prefetch="hover" cache-for="30s" class="nav-motion -ml-3 flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] text-(color:--d-muted) transition-colors hover:text-(color:--d-ink)" @click="pendingNavPath = '/student/dashboard'"><ArrowLeft class="size-[18px]" aria-hidden="true" />{{ currentLang === 'km' ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard' }}</Link>
         <p class="flex items-center gap-2.5 text-[17px] font-semibold leading-relaxed text-(color:--d-ink)"><NavIcon name="myLearning" class="size-6" />{{ currentLang === 'km' ? 'ការសិក្សារបស់ខ្ញុំ' : 'My Learning' }}</p>
-        <button type="button" data-learning-exit class="nav-motion -mr-3 ml-auto flex h-11 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[15px] text-(color:--d-muted) transition-colors hover:text-(color:--d-ink)" :title="currentLang === 'km' ? 'ចេញពីពេញអេក្រង់' : 'Leave full screen'" @click="setLearningFull(false)"><Minimize2 class="size-[18px]" aria-hidden="true" />{{ currentLang === 'km' ? 'ចេញ' : 'Exit' }}</button>
       </div>
       <div v-else class="flex h-16 items-center gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 xl:px-7 2xl:px-8 max-w-[1680px] mx-auto">
 

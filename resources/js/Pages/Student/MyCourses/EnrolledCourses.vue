@@ -144,7 +144,7 @@ const box = 'nav-motion h-11 max-sm:w-full cursor-pointer appearance-none rounde
         <CourseCard
           v-for="c in enrollments" :key="c.id" :row="rows" :title="c.title" :name="titleOf(c)" :image="c.thumbnail" :major="c.category" :tags="tagsOf(c)" :teacher="pick(c.teacher.name_kh, c.teacher.name)"
           :level="c.level" :students="c.studentsCount" :rating="c.rating" :reviews="c.reviewsCount" :href="c.overviewHref" :play-href="action(c) ? c.learningHref : null" :is-new="c.is_new" :note="noteOf(c)"
-          :progress="{ done: c.completedLessons, total: c.totalLessons, percent: c.progress }" @open="markSeen(c)"
+          :opened="c.status === 'in_progress' && !c.completedLessons" :progress="{ done: c.completedLessons, total: c.totalLessons, percent: c.progress }" @open="markSeen(c)"
         >
           <Link v-if="c.has_certificate && c.certificateHref" :href="c.certificateHref" class="dash-outline size-10" :aria-label="t('មើលវិញ្ញាបនបត្រ', 'Certificate')" :title="t('មើលវិញ្ញាបនបត្រ', 'Certificate')"><Award class="size-[18px]" aria-hidden="true" /></Link>
           <Link v-if="action(c)" :href="c.learningHref" prefetch="hover" cache-for="30s" class="h-10 px-4 text-sm" :class="action(c)!.solid ? 'dash-solid' : 'dash-outline'" @click="markSeen(c)">{{ action(c)!.text }}</Link>

@@ -13,6 +13,7 @@ const props = defineProps<{
   title: string; name: string; image?: string | null; major?: string | null; tags?: string[]
   teacher?: string | null; level?: string | null; students?: number; rating?: number | null; reviews?: number
   href: string; playHref?: string | null; row?: boolean; isNew?: boolean; note?: string | null
+  opened?: boolean // a lesson was opened, none is finished yet
   progress?: { done: number; total: number; percent: number } | null
 }>()
 defineEmits<{ open: [] }>()
@@ -20,6 +21,7 @@ defineEmits<{ open: [] }>()
 const { currentLang } = useLanguage()
 const t = (kh: string, en: string) => (currentLang.value === 'km' ? kh : en)
 const lessons = computed(() => (props.progress ? t(`${props.progress.done} នៃ ${props.progress.total} មេរៀន`, `${props.progress.done} of ${props.progress.total} lessons`) : ''))
+const openedText = computed(() => t('បានបើករៀនហើយ', 'Lesson opened'))
 </script>
 
 <template>
@@ -37,6 +39,7 @@ const lessons = computed(() => (props.progress ? t(`${props.progress.done} ន�
       <p class="text-sm leading-[1.8] text-(color:--d-ink)">{{ teacher }}</p>
       <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-relaxed text-(color:--d-muted)">
         <span v-if="progress?.total" class="tabular-nums" :class="progress.done >= progress.total && 'text-(color:--d-done)'">{{ lessons }}</span>
+        <span v-if="opened">{{ openedText }}</span>
         <CourseLevel :level="level" />
         <span v-if="students" class="inline-flex items-center gap-1.5 tabular-nums"><Users class="size-4" aria-hidden="true" />{{ t(`${students} នាក់`, `${students} ${students === 1 ? 'student' : 'students'}`) }}</span>
         <span v-if="note">{{ note }}</span>
@@ -68,7 +71,7 @@ const lessons = computed(() => (props.progress ? t(`${props.progress.done} ន�
       <div v-else class="mt-auto h-px bg-(--d-line)"></div>
       <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-2 gap-y-3 pt-3">
         <span v-if="note" class="text-sm font-medium leading-relaxed text-(color:--d-muted)">{{ note }}</span>
-        <span v-else class="text-sm tabular-nums leading-relaxed" :class="progress && progress.done >= progress.total ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'">{{ lessons }}</span>
+        <span v-else class="text-sm tabular-nums leading-relaxed" :class="progress && progress.done >= progress.total ? 'text-(color:--d-done)' : 'text-(color:--d-muted)'">{{ lessons }}<span v-if="opened" class="block text-[13px] leading-normal text-(color:--d-ink)">{{ openedText }}</span></span>
         <span class="relative z-[2] ml-auto flex gap-2"><slot /></span>
       </div>
     </div>

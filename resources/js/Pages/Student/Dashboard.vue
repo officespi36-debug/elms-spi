@@ -384,7 +384,7 @@ const kpiCards = computed<KpiCardData[]>(() => {
     { key: 'enrolled', icon: 'courses', label: km ? 'វគ្គសិក្សារបស់ខ្ញុំ' : 'My courses', value: o?.courses ?? enrolled.length,
       caption: courseParts || (km ? 'មិនទាន់មានវគ្គ' : 'No courses yet'), href: '/student/my-courses/enrolled' },
     { key: 'in_progress', icon: 'progress', label: km ? 'វឌ្ឍនភាពសិក្សា' : 'Learning progress', value: `${o?.learningProgress ?? 0}%`,
-      caption: km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses', href: '/student/progress/learning-time' },
+      caption: enrolled.length && !o?.learningProgress ? (km ? 'មិនទាន់រៀនចប់មេរៀនណាមួយទេ' : 'No lesson finished yet') : (km ? 'មធ្យមនៃវគ្គទាំងអស់' : 'Average of all courses'), href: '/student/progress/learning-time' },
     { key: 'goals', icon: 'assignment', label: km ? 'កិច្ចការមិនទាន់ប្រគល់' : 'Pending work', value: noWork ? '–' : open,
       caption: noWork ? notRead : o?.overdueAssignments ? (km ? `ហួសកំណត់ ${o.overdueAssignments}` : `${o.overdueAssignments} overdue`) : (km ? 'គ្មានកិច្ចការហួសកំណត់' : 'Nothing overdue'),
       alert: o?.overdueAssignments ? 'overdue' : null, href: '/student/assignments' },

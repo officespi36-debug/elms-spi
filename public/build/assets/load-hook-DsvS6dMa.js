@@ -1,1 +1,0 @@
-import{i as e}from"./DiagramPreview-BNwey0KV.js";async function d(i,o,c,s){if(!i.ascii&&!o.loadAscii)return;const t=i[e];t&&!s.has(i)&&s.set(i,await t());const r=i.ascii?.bind(i)??c.hook;if(r||!o.loadAscii)return r;const a=await o.loadAscii();if(typeof a!="function")throw new TypeError(`The ascii entry of "${o.id}" has no ascii function`);return c.hook=a,a}export{d as loadAscii};

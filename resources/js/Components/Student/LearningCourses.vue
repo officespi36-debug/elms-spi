@@ -4,7 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3'
 import CourseMark from './CourseMark.vue'
 import { learningCourses, loadLearningCourses } from './learningFull'
 
-// The courses still being studied, under the learning menu: one click opens the next lesson.
+// The courses not finished yet, started or not, under the learning menu: one click opens the next lesson.
 defineProps<{ lang: string }>()
 defineEmits<{ go: [href: string] }>()
 const page = usePage<any>()
@@ -14,7 +14,7 @@ onMounted(() => { void loadLearningCourses(Number(page.props.auth?.user?.id || 0
 
 <template>
   <section v-if="learningCourses.length" class="mt-4 border-t border-(color:--d-line) pt-4" aria-labelledby="studying-title" data-studying>
-    <h2 id="studying-title" class="mb-1 px-3 text-sm font-medium leading-relaxed text-(color:--d-muted)">{{ lang === 'km' ? 'កំពុងរៀន' : 'Studying now' }}</h2>
+    <h2 id="studying-title" class="mb-1 px-3 text-sm font-medium leading-relaxed text-(color:--d-muted)">{{ lang === 'km' ? 'វគ្គមិនទាន់រៀនចប់' : 'Courses to finish' }}</h2>
     <ul class="space-y-0.5">
       <li v-for="c in learningCourses" :key="c.id">
         <Link :href="c.href" prefetch="hover" cache-for="30s" :title="lang === 'km' ? c.titleKh : c.title" class="nav-motion flex min-h-11 items-center gap-3 rounded-full px-3 text-[15px] leading-relaxed transition-colors hover:bg-(--d-raised)" :class="openId === c.id ? 'font-medium text-(color:--d-accent)' : 'text-(color:--d-ink)'" @click="$emit('go', c.href)">

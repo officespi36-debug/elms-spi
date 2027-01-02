@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   roomy?: boolean
   // Gradient pictures instead of one-colour glyphs; every row key needs one in navPictures.
   colourful?: boolean
-  // Sections that open a page of their own when clicked, instead of only unfolding.
+  // Sections that lead to a menu of their own: one click opens it, so they never unfold here.
   direct?: string[]
 }>(), { collapsed: false })
 
@@ -49,7 +49,8 @@ const zones = computed(() => [
 
 // The menu row that is, or holds, the page the student is on.
 const holder = computed(() => props.items.find(item => item.key === props.activeKey || item.children?.some(page => page.key === props.activeKey)) ?? null)
-const holderSection = computed(() => (holder.value?.children ? holder.value.key : null))
+const isDirect = (item: NavItem) => !!props.direct?.includes(item.key)
+const holderSection = computed(() => (holder.value?.children && !isDirect(holder.value) ? holder.value.key : null))
 
 // One section is open at a time. It starts as the last page left it, then moves to this page's section.
 const open = ref<string | null>(past ? past.open : holderSection.value)
@@ -72,7 +73,7 @@ const onKeydown = (event: KeyboardEvent) => {
     .filter(el => !el.closest('[inert]') && getComputedStyle(el).visibility === 'visible')
   const at = rows.indexOf(row)
   const section = row.closest<HTMLElement>('[data-module]')?.dataset.module
-  const item = props.items.find(entry => entry.key === section && entry.children)
+  const item = props.items.find(entry => entry.key === section && entry.children && !isDirect(entry))
   const head = item ? rows.find(el => el.dataset.row === item.key) : undefined
   let target: HTMLElement | undefined
   if (event.key === 'ArrowDown') target = rows[(at + 1) % rows.length]
@@ -212,6 +213,27 @@ onBeforeUnmount(() => {
               <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
             </Link>
 
+            <!-- A section with a menu of its own -->
+            <button
+              v-else-if="isDirect(item)"
+              type="button"
+              :data-row="item.key"
+              :aria-label="collapsed ? text(item) : undefined"
+              :aria-current="holdsHere(item) ? 'true' : undefined"
+              :class="['nav-motion nav-row', rowState(item.key, zone.foot)]"
+              @mouseenter="peekSection(item)"
+              @click="emit('section', item.key)"
+            >
+              <NavIcon v-if="colourful" :name="item.key" class="nav-motion nav-icon" />
+              <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
+              <template v-if="!collapsed">
+                <span class="min-w-0 flex-1 truncate text-left"><span class="nav-motion nav-name">{{ text(item) }}</span></span>
+                <span v-if="item.badge" class="nav-count">{{ item.badge }}</span>
+                <svg class="nav-motion nav-caret nav-go" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z" /></svg>
+              </template>
+              <span v-else-if="item.badge" class="nav-dot" aria-hidden="true"></span>
+            </button>
+
             <!-- A section with its own pages -->
             <template v-else>
               <button
@@ -222,7 +244,7 @@ onBeforeUnmount(() => {
                 :aria-label="collapsed ? text(item) : undefined"
                 :class="['nav-motion nav-row', rowState(item.key, zone.foot), !collapsed && open === item.key ? 'is-open' : '']"
                 @mouseenter="peekSection(item)"
-                @click="direct?.includes(item.key) ? emit('section', item.key) : toggle(item)"
+                @click="toggle(item)"
               >
                 <NavIcon v-if="colourful" :name="item.key" class="nav-motion nav-icon" />
                 <svg v-else class="nav-motion nav-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false" v-html="glyph(item.icon, holdsHere(item))" />
@@ -261,9 +283,9 @@ onBeforeUnmount(() => {
             </template>
 
             <!-- Narrow menu: the name, and the section's pages, open beside the icon -->
-            <div v-if="collapsed" :class="['nav-motion nav-flyout', item.children ? 'has-pages' : '']">
+            <div v-if="collapsed" :class="['nav-motion nav-flyout', item.children && !isDirect(item) ? 'has-pages' : '']">
               <p class="nav-flyout-title"><span class="truncate">{{ text(item) }}</span></p>
-              <ul v-if="item.children" role="list" :aria-label="text(item)" class="mt-1.5 space-y-0.5">
+              <ul v-if="item.children && !isDirect(item)" role="list" :aria-label="text(item)" class="mt-1.5 space-y-0.5">
                 <li v-for="page in item.children" :key="page.key">
                   <Link
                     :href="page.href"
@@ -488,6 +510,15 @@ onBeforeUnmount(() => {
 }
 .nav-row.is-open .nav-caret {
   transform: rotate(180deg);
+}
+.nav-go {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .nav-row:hover .nav-go {
+    transform: translateX(3px);
+  }
 }
 
 .nav-count {

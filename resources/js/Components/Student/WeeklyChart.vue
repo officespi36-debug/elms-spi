@@ -78,7 +78,7 @@ const point = (e: PointerEvent) => {
             <path v-for="s in series" v-show="sum(s.key)" :key="s.key" :d="line(s.key)" fill="none" :style="{ stroke: s.colour }" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
           </template>
         </svg>
-        <p v-if="empty" class="absolute inset-0 flex items-center justify-center text-center text-sm leading-relaxed text-(color:--d-muted)"><span class="bg-(--d-panel) px-3 py-1 rounded-full">{{ km ? 'មិនទាន់មានសកម្មភាពក្នុង 8 សប្តាហ៍នេះ' : 'No activity in these 8 weeks yet' }}</span></p>
+        <p v-if="empty" class="absolute inset-0 flex items-center justify-center text-center text-sm leading-relaxed text-(color:--d-muted)"><span class="bg-(--d-panel) px-3 py-1 rounded-full">{{ km ? 'ក្រាហ្វនឹងឡើង ពេលអ្នករៀនចប់មេរៀនមួយ' : 'The chart rises when you finish a lesson' }}</span></p>
         <template v-else>
           <span v-if="at !== null" class="absolute inset-y-0 w-px bg-(--d-line-strong)" :style="{ left: x(at) + '%' }"></span>
           <template v-for="(w, i) in weeks" :key="w.start">
