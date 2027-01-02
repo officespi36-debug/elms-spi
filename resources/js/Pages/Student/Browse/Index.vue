@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
 import { ArrowDownWideNarrow, Bookmark, ChevronDown, LayoutGrid, List, LoaderCircle, Search, SlidersHorizontal, X } from 'lucide-vue-next'
+import OtherProgramDialog from '@/Components/Student/OtherProgramDialog.vue'
 import CourseCard from '@/Components/Student/CourseCard.vue'
 import { learningSide } from '@/Components/Student/learningFull'
 import { coursePicture } from '@/Components/Student/courseIcons'
@@ -632,12 +633,17 @@ const toggleWishlist = async (course: CatalogCourse) => {
 }
 
 // Enroll action (Free -> POST enroll, Paid -> Checkout redirect)
-const handleEnroll = async (course: CatalogCourse) => {
+const askOther = ref<InstanceType<typeof OtherProgramDialog> | null>(null)
+const handleEnroll = async (course: CatalogCourse, sure = false) => {
   if (course.isComingSoon || enrollingCourseId.value === course.id) return
   if (course.isOpen === false) {
     wishlistErrorMsg.value = currentLang.value === 'km'
       ? 'ការចុះឈ្មោះសម្រាប់វគ្គនេះត្រូវបានបិទ។'
       : 'Enrollment is closed for this course.'
+    return
+  }
+  if (!sure && props.ownMajors?.length && !isOwn(course.majorId)) {
+    askOther.value?.open(() => handleEnroll(course, true))
     return
   }
 
@@ -1038,6 +1044,7 @@ onUnmounted(() => {
         </div>
       </div>
     </dialog>
+    <OtherProgramDialog ref="askOther" />
   </StudentLayout>
 </template>
 

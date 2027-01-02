@@ -52,5 +52,16 @@ class OtherProgramCoursesTest extends TestCase
         app(EnrollmentService::class)->enroll($student, $other, 'self', $student);
         $this->assertSame('active', $unasked->refresh()->status);
         $this->assertSame(0, app(EnrollmentService::class)->leaveOtherPrograms(), 'chosen by the student now');
+
+        // Choosing a program: courses joined before but never worked in are left too, whatever a teacher gave stays.
+        $given = $enrol($student, $course($farm, 'given'), ['enrolled_by' => $teacher->id]);
+        $given->update(['source' => 'teacher']);
+        $this->assertSame(2, app(EnrollmentService::class)->leaveOtherPrograms(ownChoice: true));
+        foreach ([$chosen, $unasked] as $left) {
+            $this->assertSame('cancelled', $left->refresh()->status);
+        }
+        foreach ([$own, $sameProgram, $studied, $given, $open] as $kept) {
+            $this->assertSame('active', $kept->refresh()->status);
+        }
     }
 }

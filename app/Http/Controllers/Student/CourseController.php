@@ -1070,9 +1070,8 @@ class CourseController extends Controller
                 ->withSum('lessons as duration_seconds_sum', 'duration_seconds')
                 ->withCount(['enrollments' => fn ($q) => $q->whereIn('status', ['active', 'completed'])]);
 
-            // Student's major first, then beginner level, then popularity.
-            $userMajorId = $user->major_id ? (int) $user->major_id : 0;
-            $query->orderByRaw('CASE WHEN major_id = ? THEN 0 ELSE 1 END', [$userMajorId])
+            // Only the student's own program, beginner level first, then popularity.
+            $query->when($user->major_id, fn ($q) => $q->whereIn('major_id', \App\Support\Programs::peers((int) $user->major_id)))
                 ->orderByRaw("CASE WHEN LOWER(COALESCE(level, '')) = 'beginner' THEN 0 ELSE 1 END")
                 ->orderByDesc('enrollments_count')
                 ->orderByDesc('id');
@@ -3014,6 +3013,7 @@ class CourseController extends Controller
                 'price'            => $priceVal,
                 'priceDisplay'     => $isFree ? 'Free' : ('$' . number_format($priceVal, 2)),
                 'isFree'           => $isFree,
+                'otherProgram'     => !\App\Support\Programs::opens((int) $user?->major_id, (int) $realCourse->major_id),
                 'rating'           => $avgRating,
                 'reviewsCount'     => $reviewsCount,
                 'instructor'       => [

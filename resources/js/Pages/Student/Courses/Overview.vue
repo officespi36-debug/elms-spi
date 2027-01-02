@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
+import OtherProgramDialog from '@/Components/Student/OtherProgramDialog.vue'
 import StudentLayout from '@/Layouts/StudentLayout.vue'
 import { useLanguage } from '@/Services/i18n'
 import DashSection from '@/Components/Student/DashSection.vue'
@@ -112,6 +113,7 @@ interface CourseOverviewPayload {
   price: number
   priceDisplay: string
   isFree: boolean
+  otherProgram?: boolean
   rating?: number | null
   reviewsCount: number
   instructor: {
@@ -137,6 +139,7 @@ const { t, currentLang } = useLanguage()
 
 const enrolling = ref(false)
 const enrollFailed = ref(false)
+const enrollRefused = ref('')
 const avatarFailed = ref(false)
 const wishlistedState = ref(Boolean(props.courseData?.isWishlisted))
 const wishlistPending = ref(false)
@@ -314,18 +317,27 @@ const toggleWishlist = async () => {
   }
 }
 
-const handleEnroll = () => {
+const askOther = ref<InstanceType<typeof OtherProgramDialog> | null>(null)
+const handleEnroll = (sure = false) => {
   if (!course.value || course.value.status === 'coming_soon' || enrolling.value) return
+  if (!sure && course.value.otherProgram) {
+    askOther.value?.open(() => handleEnroll(true))
+    return
+  }
   if (!course.value.isFree && course.value.price > 0) {
     router.visit(course.value.checkoutHref)
     return
   }
   enrolling.value = true
   enrollFailed.value = false
+  enrollRefused.value = ''
   router.post(course.value.enrollHref, {}, {
     preserveScroll: true,
     onSuccess: () => {
       enrolledOptimistic.value = true
+    },
+    onError: (errors) => {
+      enrollRefused.value = Object.values(errors)[0] ?? ''
     },
     onNetworkError: () => {
       enrollFailed.value = true
@@ -424,11 +436,12 @@ onMounted(() => {
             <p class="mt-1 text-sm leading-relaxed text-(color:--d-muted)">{{ course.status === 'coming_soon' ? (km ? 'គ្រូកំពុងរៀបចំមេរៀន' : 'The teacher is preparing the lessons') : (km ? 'ចុះឈ្មោះ ដើម្បីរៀនមេរៀនទាំងអស់' : 'Enroll to study every lesson') }}</p>
           </template>
           <p v-if="enrollFailed" role="alert" class="mt-3 text-sm leading-relaxed text-(color:--d-accent)">{{ km ? 'ចុះឈ្មោះមិនបាន។ សូមពិនិត្យអ៊ីនធឺណិត រួចព្យាយាមម្តងទៀត។' : 'Could not enroll. Check your internet, then try again.' }}</p>
+          <p v-if="enrollRefused" role="alert" class="mt-3 text-sm leading-relaxed text-(color:--d-accent)">{{ enrollRefused }}</p>
           <div class="mt-4 grid gap-2.5">
             <button v-if="course.status === 'coming_soon'" type="button" disabled class="dash-outline h-12 text-[15px]">{{ t('overview_coming_soon') }}</button>
             <Link v-else-if="course.isPendingPayment" :href="course.checkoutHref" class="dash-solid h-12 text-[15px]">{{ t('overview_complete_payment') }}</Link>
             <Link v-else-if="course.status === 'completed' || isEnrolledComputed" :href="course.continueHref" prefetch="hover" cache-for="3m" class="dash-solid h-12 text-[15px]"><Play class="size-4 fill-current" aria-hidden="true" />{{ course.status === 'completed' ? t('overview_review_course') : course.completedLessons > 0 ? t('overview_continue_learning') : t('overview_start_learning') }}</Link>
-            <button v-else type="button" :disabled="enrolling" class="dash-solid h-12 cursor-pointer text-[15px]" @click="handleEnroll">{{ enrolling ? t('browse_cta_enrolling') : (course.isFree ? t('overview_enroll_free') : t('overview_enroll_paid')) }}</button>
+            <button v-else type="button" :disabled="enrolling" class="dash-solid h-12 cursor-pointer text-[15px]" @click="handleEnroll()">{{ enrolling ? t('browse_cta_enrolling') : (course.isFree ? t('overview_enroll_free') : t('overview_enroll_paid')) }}</button>
             <button type="button" :disabled="wishlistPending" :aria-pressed="wishlistedState" class="dash-outline h-12 cursor-pointer text-[15px]" @click="toggleWishlist"><Bookmark class="size-[18px]" :class="wishlistedState && 'fill-(--d-accent) text-(color:--d-accent)'" aria-hidden="true" />{{ wishlistedState ? (km ? 'បានរក្សាទុក' : 'Saved') : (km ? 'រក្សាទុក' : 'Save') }}</button>
           </div>
         </aside>
@@ -556,6 +569,7 @@ onMounted(() => {
       <h2 class="text-2xl font-light leading-[1.5] text-(color:--d-ink)">{{ t('browse_empty_filtered_title') }}</h2>
       <Link href="/student/browse" class="dash-solid h-12 px-7 text-[15px]">{{ t('overview_back_browse') }}</Link>
     </div>
+    <OtherProgramDialog ref="askOther" />
   </StudentLayout>
 </template>
 

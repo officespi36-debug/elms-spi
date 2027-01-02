@@ -571,29 +571,24 @@ class StudentAiAgent
         $inMajor = false;
         try {
             $base = Course::query()->where('status', 'published')->whereNotIn('id', $enrolledIds ?: [0]);
-            if ($this->user->major_id) {
-                $suggested = (clone $base)->where('major_id', $this->user->major_id)->latest('id')->limit(5)->get(['id', 'title', 'title_kh', 'code']);
-                $inMajor = $suggested->isNotEmpty();
-            }
-            if ($suggested->isEmpty()) {
-                $suggested = $base->latest('id')->limit(5)->get(['id', 'title', 'title_kh', 'code']);
-            }
+            $inMajor = (bool) $this->user->major_id;
+            $suggested = $base->when($inMajor, fn ($q) => $q->whereIn('major_id', \App\Support\Programs::peers((int) $this->user->major_id)))
+                ->latest('id')->limit(5)->get(['id', 'title', 'title_kh', 'code']);
         } catch (\Throwable $e) {
             $suggested = collect();
         }
 
         $parts = [];
         if ($suggested->isNotEmpty()) {
-            if (!$inMajor && $this->user->major_id) {
-                $parts[] = $this->t('អ្នកបានចុះឈ្មោះគ្រប់វគ្គក្នុងជំនាញរបស់អ្នករួចហើយ។ វគ្គផ្សេងទៀតដែលអ្នកអាចរៀនបន្ថែម៖', "You're already enrolled in every course of your major. Other courses you can also take:");
-            }
             $parts[] = '### ' . ($inMajor ? $this->t('វគ្គក្នុងជំនាញរបស់អ្នក', 'Courses in your major') : $this->t('វគ្គដែលអ្នកអាចចុះឈ្មោះ', 'Courses you can join'));
             foreach ($suggested as $course) {
                 $title = $this->lang === 'km' ? ($course->title_kh ?: $course->title) : ($course->title ?: $course->title_kh);
                 $parts[] = '- **' . $title . '**' . ($course->code ? ' · ' . $course->code : '');
             }
         } else {
-            $parts[] = $this->t('អ្នកបានចុះឈ្មោះគ្រប់វគ្គដែលមានរួចហើយ។', "You're already enrolled in every available course.");
+            $parts[] = $inMajor
+                ? $this->t('អ្នកបានចុះឈ្មោះគ្រប់វគ្គក្នុងជំនាញរបស់អ្នករួចហើយ។', "You're already enrolled in every course of your program.")
+                : $this->t('អ្នកបានចុះឈ្មោះគ្រប់វគ្គដែលមានរួចហើយ។', "You're already enrolled in every available course.");
         }
         $parts[] = '### ' . $this->t('របៀបចុះឈ្មោះ', 'How to enroll');
         $parts[] = $this->t(

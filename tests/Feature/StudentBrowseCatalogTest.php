@@ -414,7 +414,7 @@ class StudentBrowseCatalogTest extends TestCase
         Lesson::create(['course_id' => $course->id, 'module_id' => $module->id, 'title' => 'One', 'type' => 'video', 'order' => 1]);
         $join = function () use ($course) {
             $this->actingAs($this->student)->postJson("/student/courses/{$course->id}/enroll")->assertStatus(422);
-            $this->actingAs($this->student)->post("/student/courses/{$course->id}/enroll")->assertSessionHas('error');
+            $this->actingAs($this->student)->post("/student/courses/{$course->id}/enroll")->assertSessionHasErrors('course');
             $this->actingAs($this->student)->postJson("/api/student/courses/{$course->id}/enroll")->assertStatus(422);
             $this->assertSame(0, Enrollment::where('student_id', $this->student->id)->where('course_id', $course->id)->count());
         };

@@ -30,17 +30,22 @@ class EnrollmentService
      * Takes students out of courses of other programs that nobody chose for them. The Dashboard once enrolled
      * everybody without a major in every course. Courses that the student, a teacher, the office or a payment
      * chose stay, and so does every course with a finished lesson, a quiz, handed-in work or a certificate.
+     * With $ownChoice, courses the student joined but never worked in are left too: a student who has just got a
+     * program starts with the courses of that program only.
      * The record is only cancelled: the progress is kept and the student can join again from the catalogue.
      *
      * @return int how many enrolments were cancelled
      */
-    public function leaveOtherPrograms(?int $studentId = null): int
+    public function leaveOtherPrograms(?int $studentId = null, bool $ownChoice = false): int
     {
         $programs = Major::get(['id', 'code', 'name'])->mapWithKeys(fn (Major $major) => [$major->id => Programs::ofMajor($major)])->filter();
         $rows = DB::table('enrollments as e')
             ->join('users as u', 'u.id', '=', 'e.student_id')->join('courses as c', 'c.id', '=', 'e.course_id')
-            ->where('u.role', 'student')->whereNotNull('u.major_id')->where('e.status', 'active')->whereNull('e.enrolled_by')
-            ->where(fn ($q) => $q->whereIn('e.source', ['system', 'manual'])->orWhereNull('e.source'))
+            ->where('u.role', 'student')->whereNotNull('u.major_id')->where('e.status', 'active')
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->whereNull('e.enrolled_by')->where(fn ($q) => $q->whereIn('e.source', ['system', 'manual'])->orWhereNull('e.source')))
+                ->when($ownChoice, fn ($q) => $q->orWhere(fn ($q) => $q->where('e.source', 'self')
+                    ->where(fn ($q) => $q->whereNull('e.enrolled_by')->orWhereColumn('e.enrolled_by', 'e.student_id')))))
             ->when($studentId, fn ($q) => $q->where('e.student_id', $studentId))
             ->get(['e.id', 'e.student_id', 'e.course_id', 'u.major_id as own', 'c.major_id as major'])
             ->filter(fn ($row) => isset($programs[$row->own], $programs[$row->major]) && $programs[$row->own] !== $programs[$row->major]);
@@ -71,6 +76,8 @@ class EnrollmentService
             Cache::forget("student.{$id}.new_enrollments");
             Cache::forget("student.{$id}.enrolled_count");
             Cache::forget("student_learning_content_{$id}_v1");
+            Cache::forget("student.{$id}.continue_recommended");
+            app(LearningActivityService::class)->invalidateUserCache((int) $id);
             app(DashboardAnalyticsService::class)->invalidateUserCache((int) $id);
         }
 
