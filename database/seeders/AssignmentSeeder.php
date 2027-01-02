@@ -7,6 +7,7 @@ use App\Models\Deadline;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Support\LocalTime;
+use App\Support\SampleAssignments;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
@@ -43,6 +44,7 @@ class AssignmentSeeder extends Seeder
                     '23:59'
                 );
 
+                $text = SampleAssignments::instructions($item['title']);
                 Deadline::firstOrCreate(
                     ['course_id' => $course->id, 'linked_type' => 'quiz', 'linked_id' => $quiz->id],
                     [
@@ -57,8 +59,8 @@ class AssignmentSeeder extends Seeder
                         'auto_reminder_24h' => true,
                         'auto_reminder_1h' => true,
                         'auto_lock' => false,
-                        'message_kh' => 'សូមអានសេចក្តីណែនាំ ហើយប្រគល់ឯកសារ ការភ្ជាប់ Link ឬអត្ថបទចម្លើយមុនកាលបរិច្ឆេទកំណត់។',
-                        'message_en' => 'Please read the instructions and submit before the deadline.',
+                        'message_kh' => $text['km'] ?? null,
+                        'message_en' => $text['en'] ?? null,
                         'status' => 'active',
                     ]
                 );

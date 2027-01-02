@@ -55,10 +55,12 @@ const groups = computed(() => {
   const late = shown.value.filter(row => !row.closed && isPast(row.due_at))
   return [
     { key: 'late', title: t('ហួសកំណត់ តែនៅប្រគល់បាន', 'Past due, can still be handed in'), rows: late },
-    { key: 'open', title: t('ត្រូវធ្វើបន្ទាប់', 'Coming up'), rows: shown.value.filter(row => !row.closed && !late.includes(row)) },
+    // The one due first already stands above the list.
+    { key: 'open', title: t('ត្រូវធ្វើបន្ទាប់', 'Coming up'), rows: shown.value.filter(row => !row.closed && !late.includes(row) && (filtering.value || row.id !== next.value?.id)) },
     { key: 'closed', title: t('បិទទទួលហើយ', 'Closed'), rows: shown.value.filter(row => row.closed) },
   ].filter(group => group.rows.length)
 })
+const filtering = computed(() => search.value.trim() !== '' || course.value !== '')
 const clear = () => { search.value = ''; course.value = '' }
 
 const next = computed(() => byTab.value.todo.find(row => row.due_at && !row.closed && !isPast(row.due_at)) ?? null)
@@ -69,6 +71,14 @@ const summary = computed(() => {
   // Closed work that was never handed in is not "everything handed in".
   return byTab.value.todo.length ? t('គ្មានកិច្ចការដែលអាចប្រគល់បានឥឡូវនេះទេ', 'Nothing can be handed in right now') : t('អ្នកបានប្រគល់កិច្ចការទាំងអស់ហើយ', 'Everything is handed in')
 })
+// How an assignment goes, open until the student has handed in something.
+const isNew = !props.assignments.some(row => ['submitted', 'returned', 'graded'].includes(row.state))
+const steps = computed(() => [
+  [t('បើកកិច្ចការ', 'Open it'), t('ចុច «ចាប់ផ្ដើម» រួចអានអ្វីដែលគ្រូឱ្យធ្វើ។', 'Press “Start” and read what your teacher asks for.')],
+  [t('ធ្វើ និងប្រគល់', 'Do it and hand it in'), t('ដាក់ឯកសារ ចម្លើយ ឬតំណ រួចចុច «ប្រគល់កិច្ចការ»។', 'Add a file, an answer or a link, then press “Hand in”.')],
+  [t('គ្រូពិនិត្យ', 'Your teacher reviews'), t('រង់ចាំក្នុង «បានប្រគល់»។ បើត្រូវកែ វានឹងទៅ «ត្រូវកែ»។', 'It waits under “Submitted”. If it needs changes, it moves to “Returned”.')],
+  [t('ទទួលពិន្ទុ', 'Get your score'), t('មើលពិន្ទុ និងមតិយោបល់ក្នុង «មានពិន្ទុ»។', 'See the score and comment under “Graded”.')],
+])
 const day = (iso: string) => Number(toInputParts(iso).date.slice(8))
 const month = (iso: string) => when(iso, false).split(' ')[1]
 
@@ -115,6 +125,16 @@ const empty = computed(() => ({
         </span>
         <span class="px-5 pb-5 sm:p-6"><span class="dash-solid h-11 px-6 text-sm">{{ action(next) }}<ChevronRight class="h-4 w-4" aria-hidden="true" /></span></span>
       </Link>
+
+      <details v-if="assignments.length" :open="isNew" class="group/how rounded-[22px] border border-(--d-line) bg-(--d-panel)" data-how>
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 text-[15px] font-medium [&::-webkit-details-marker]:hidden">{{ t('កិច្ចការដំណើរការដូចម្ដេច?', 'How do assignments work?') }}<ChevronDown class="size-4 shrink-0 text-(color:--d-muted) group-open/how:rotate-180" aria-hidden="true" /></summary>
+        <ol class="grid gap-x-8 gap-y-4 px-5 pb-5 pt-1 sm:grid-cols-2 xl:grid-cols-4">
+          <li v-for="(step, i) in steps" :key="i" class="flex gap-3">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full border border-(--d-line-strong) text-sm tabular-nums" aria-hidden="true">{{ i + 1 }}</span>
+            <span class="min-w-0"><span class="block text-[15px] font-medium leading-relaxed">{{ step[0] }}</span><span class="block text-sm leading-relaxed text-(color:--d-muted)">{{ step[1] }}</span></span>
+          </li>
+        </ol>
+      </details>
 
       <LineTabs :tabs="tabs" :active="tab" :label="t('ស្ថានភាពកិច្ចការ', 'Assignment status')" panel="assignment-panel" @choose="choose" />
 

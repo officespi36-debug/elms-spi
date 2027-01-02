@@ -12,6 +12,7 @@ use App\Models\Faculty;
 use App\Models\Major;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Support\SampleAssignments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -116,5 +117,33 @@ class AssignmentsPageTest extends TestCase
         $this->actingAs($this->teacher)->get($file)->assertOk();
         $this->actingAs(User::factory()->createOne(['role' => 'teacher']))->get($file)->assertNotFound();
         $this->actingAs(User::factory()->createOne(['role' => 'student']))->get($file)->assertNotFound();
+    }
+
+    public function test_sample_assignments_say_what_to_do_and_a_teachers_text_stays(): void
+    {
+        $courseId = $this->assignment->course_id;
+        $deadline = function (string $title, string $text) use ($courseId): Deadline {
+            $quiz = Quiz::create(['course_id' => $courseId, 'title' => $title, 'type' => 'assignment', 'passing_score' => 50, 'status' => 'published']);
+
+            return Deadline::create(['teacher_id' => $this->teacher->id, 'course_id' => $courseId, 'linked_type' => 'quiz', 'linked_id' => $quiz->id,
+                'title' => $title, 'due_at' => now()->addDay(), 'status' => 'active', 'message_kh' => $text]);
+        };
+        $empty = SampleAssignments::EMPTY[0];
+        $loops = $deadline('លំហាត់ Loop និង Array', $empty);
+        $written = $deadline('ភ្ជាប់ API និងការធ្វើ Authentication', 'Read chapter 4');
+        $unknown = $deadline('Something else', $empty);
+        $run = fn () => (require database_path('migrations/2027_01_03_090000_say_what_to_do_in_the_sample_assignments.php'))->up();
+
+        // The same exercise in a course of another program is left alone.
+        $major = Major::findOrFail($this->student->major_id);
+        $major->update(['code' => 'MJR-ENG-003', 'name' => 'English Literature']);
+        $run();
+        $this->assertSame($empty, $loops->fresh()->message_kh);
+
+        $major->update(['code' => 'MJR-IT-001', 'name' => 'Information Technology']);
+        $run();
+        $this->assertSame(SampleAssignments::instructions('លំហាត់ Loop និង Array'), ['km' => $loops->fresh()->message_kh, 'en' => $loops->fresh()->message_en]);
+        $this->assertSame(['Read chapter 4', $empty], [$written->fresh()->message_kh, $unknown->fresh()->message_kh]);
+        $this->actingAs($this->student)->get("/student/assignments/{$loops->linked_id}")->assertOk()->assertSee('10 numbers');
     }
 }
